@@ -1,0 +1,157 @@
+{
+  "baseCommit": "c811cea9697d83fa3a0ba26530c515cff90d8bc3",
+  "sourceFixCommit": "835acae7d89a5d67609e7ef2a9cfa9d077804b1f",
+  "createdUtc": "2026-10-22T20:20:35.635340+00:00",
+  "status": "author fix ready for independent review",
+  "issue": "QA-C811-UI-001",
+  "productFilesChanged": [
+    "web/src/game/AutoPass.tsx"
+  ],
+  "testFilesChanged": [
+    "web/src/game/ContinuousPass.test.tsx"
+  ],
+  "before": {
+    "failed": 2,
+    "skipped": 24
+  },
+  "after": {
+    "passed": 44,
+    "files": 4,
+    "scope": [
+      "ContinuousPass",
+      "ContinuousPassRecovery",
+      "AutoPass",
+      "FinishedSummary"
+    ]
+  },
+  "webBuild": true,
+  "typeChecks": true,
+  "realBrowserAfterPatch": false,
+  "fullSuite": false,
+  "wasmChanged": false,
+  "rustChanged": false,
+  "abiChanged": false,
+  "deckAdmissionChanged": false,
+  "fourthBatchIncluded": false,
+  "push": false,
+  "ciTriggered": false,
+  "deployed": false,
+  "runs": [
+    {
+      "name": "terminal-before-01",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "src/game/ContinuousPass.test.tsx",
+        "--maxWorkers=1",
+        "--no-file-parallelism",
+        "--testNamePattern",
+        "authoritative terminal status without refresh"
+      ],
+      "sourceHead": "c811cea9697d83fa3a0ba26530c515cff90d8bc3",
+      "referenceCommit": "c811cea9697d83fa3a0ba26530c515cff90d8bc3",
+      "sourceFilesMatched": 581,
+      "testOnlyChanges": [
+        "web/src/game/ContinuousPass.test.tsx"
+      ],
+      "startUtc": "2026-10-22T20:18:39.619147+00:00",
+      "exitCode": 1,
+      "seconds": 1.141,
+      "logSha256": "73cb202a268d015936690e503ea18f131462dc90c96fec41043c57cd3f77b179"
+    },
+    {
+      "name": "terminal-after-02",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "src/game/ContinuousPass.test.tsx",
+        "src/game/ContinuousPassRecovery.test.tsx",
+        "src/game/AutoPass.test.tsx",
+        "src/game/FinishedSummary.test.tsx",
+        "--maxWorkers=1",
+        "--no-file-parallelism"
+      ],
+      "sourceHead": "c811cea9697d83fa3a0ba26530c515cff90d8bc3",
+      "referenceCommit": "835acae7d89a5d67609e7ef2a9cfa9d077804b1f",
+      "sourceFilesMatched": 582,
+      "testOnlyChanges": [],
+      "startUtc": "2026-10-22T20:19:00.455893+00:00",
+      "exitCode": 0,
+      "seconds": 3.555,
+      "logSha256": "0ecc23330a341837799468842fb0509f9b0496b4c5ca39350f1cae8b16a1eb31"
+    },
+    {
+      "name": "production-build-03",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "sourceHead": "c811cea9697d83fa3a0ba26530c515cff90d8bc3",
+      "referenceCommit": "835acae7d89a5d67609e7ef2a9cfa9d077804b1f",
+      "sourceFilesMatched": 582,
+      "testOnlyChanges": [],
+      "startUtc": "2026-10-22T20:19:14.841714+00:00",
+      "exitCode": 0,
+      "seconds": 8.372,
+      "logSha256": "b3697067c08fee72bb50f8fc0e5a422267433f709c4368e2a6358f6e430d3798"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "runs/terminal-before-01.json.gz",
+      "sha256": "388da0c04ea0cec11e22267a0099052de4d962bdd49c2d9121c61a329686b23d",
+      "uncompressedSha256": "c11dc57bb2db6f6893d75fa6d0940e69c34358dcea9e83cda8b3be2de61112f7",
+      "bytes": 27785
+    },
+    {
+      "path": "runs/terminal-before-01.log.gz",
+      "sha256": "45f56e39d05c6025699480143e4eee625f7334ed5e631f217c8aff8b9c692f8b",
+      "uncompressedSha256": "73cb202a268d015936690e503ea18f131462dc90c96fec41043c57cd3f77b179",
+      "bytes": 795
+    },
+    {
+      "path": "runs/terminal-after-02.json.gz",
+      "sha256": "31e359066ad865bd716775094687e0f91775b78279e9427924224d35f0b503c2",
+      "uncompressedSha256": "9118bcf538f1fc63fee46e05f4a72c229c2e79f5f985cde15ca3817f7fddfbf2",
+      "bytes": 27764
+    },
+    {
+      "path": "runs/terminal-after-02.log.gz",
+      "sha256": "ff1d7ada8cc66f1f22aa4b967018a9a7ca0dea094dd006a3f10695d6d428cace",
+      "uncompressedSha256": "0ecc23330a341837799468842fb0509f9b0496b4c5ca39350f1cae8b16a1eb31",
+      "bytes": 222
+    },
+    {
+      "path": "runs/production-build-03.json.gz",
+      "sha256": "ff44f267c73db4e2e2698edb264ab084c36b7d147499418bd726e708203040fd",
+      "uncompressedSha256": "a76165d1fd57e563cb9eb2105aad4b70ae2351dd693353b62def8be53c0ccee9",
+      "bytes": 27687
+    },
+    {
+      "path": "runs/production-build-03.log.gz",
+      "sha256": "c5f342bd7070473208058f7deea11015aa7acc75667cff5cd47bc6f2eeee083f",
+      "uncompressedSha256": "b3697067c08fee72bb50f8fc0e5a422267433f709c4368e2a6358f6e430d3798",
+      "bytes": 310
+    }
+  ],
+  "builtAssets": [
+    {
+      "path": "web/dist/index.html",
+      "bytes": 475,
+      "sha256": "398c5fd0ede3066498201880eddd9371d837bd8f89524d13581a309adcbe003d"
+    },
+    {
+      "path": "web/dist/assets/index-1asbQbnG.css",
+      "bytes": 201218,
+      "sha256": "074f064efd2c2aa6896068376744ca4c6f3229ae607183c14acbacc552089604"
+    },
+    {
+      "path": "web/dist/assets/index-BGWenhMs.js",
+      "bytes": 413874,
+      "sha256": "75d61a7a689a5a31694344b37ca7ee32a7956d00d2c6523c8c44155df94ffc2f"
+    }
+  ]
+}

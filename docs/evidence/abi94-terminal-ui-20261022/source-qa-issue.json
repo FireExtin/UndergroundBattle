@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "c811cea9697d83fa3a0ba26530c515cff90d8bc3",
+  "issueId": "QA-C811-UI-001",
+  "before": [
+    "对局已结束",
+    "本局已结束，可回顾牌桌",
+    "遇到选择，连续让过已停止，请先完成选择"
+  ],
+  "afterReload": "对局已结束，连续让过已停止",
+  "impact": "Stale instruction only; no gameplay progression or persistence failure observed, and pass control is disabled.",
+  "originalBrowserScope": [
+    "Does not claim exhaustive testing of all 213 cards or all ABI94 mechanisms.",
+    "Does not claim Bot strength, multiplayer with independent human opponents, mobile coverage, or inaccessible fourth-batch WIP coverage.",
+    "Existing native/WASM/Web/Worker suite counts are inherited deployment context and were not rerun or counted as browser evidence.",
+    "The independent history-74-file replay and two P2 fixes are inherited deployment evidence; this newly created browser table does not independently replay those legacy snapshots."
+  ],
+  "inputFiles": [
+    {
+      "path": "/home/ddd/Documents/Codex/2026-10-22/task-6/DOMESTIC_C811_BROWSER_QA_RESULTS_2026-10-22.json",
+      "sha256": "9e8f66d24bf20c3640461ff1bdf44c9d5f349068b965bdbaeed9a843eb9e31ef"
+    },
+    {
+      "path": "/home/ddd/Documents/Codex/2026-10-22/task-6/DOMESTIC_C811_TERMINAL_EVIDENCE_2026-10-22.json",
+      "sha256": "8f866900dde2fe832f1b33aa954b1b39405871ec268c03ce6936bc948b048a47"
+    }
+  ],
+  "privacy": "Only the reported text and source file digests retained; no table invite, seat credentials or session data copied."
+}
