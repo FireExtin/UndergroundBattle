@@ -277,10 +277,12 @@ impl Game {
         let mut ids = BTreeSet::new();
         for p in ps {
             let c = &p.carrier;
+            let d = catalog::catalog().cards.iter().find(|d| d.id == c.definition)
+                .ok_or("JC055时间费用载体不是登记卡牌")?;
             if c.id.is_empty() || !ids.insert(&c.id) || c.face_down || c.controller != f.actor || c.owner >= self.players.len()
                 || p.remaining >= c.time_markers || p.region.is_some_and(|r| r >= self.regions.len())
-                || !matches!(catalog::card(&c.definition).kind.as_str(), "character" | "attachment")
-                || (c.definition != "BQ026" && (catalog::card(&c.definition).kind == "attachment") != p.attachment_host.is_some())
+                || !matches!(d.kind.as_str(), "character" | "attachment")
+                || (c.definition != "BQ026" && (d.kind == "attachment") != p.attachment_host.is_some())
                 || p.attachment_host.as_ref().is_some_and(|h| h.is_empty() || h == &c.id)
                 || (c.id == f.source.card.id && (!same(c, &f.source.card) || p.region != f.source.region))
                 || self.in_play(&c.id).is_some_and(|(_, now)| now.definition != c.definition || now.owner != c.owner) { return Err("JC055时间费用载体或数量错误".into()); }
@@ -355,8 +357,8 @@ impl Game {
         let c = self.players[f.actor].graveyard.remove(pos); self.red_attach(f.actor, c, self.regions[r].card.id.clone()); Ok(())
     }
     fn jz34_sacrifice_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
-        self.original_region(&f.source).into_iter().flat_map(|r| self.regions[r].cards.iter().filter(|c|
-            c.controller == f.actor && !c.face_down && c.id != f.source.card.id && catalog::card(&c.definition).kind == "character")
+        self.original_region(&f.source).into_iter().flat_map(|r| self.region_characters(r).filter(|c|
+            c.controller == f.actor && !c.face_down && c.id != f.source.card.id)
             .map(move |c| self.option(c, f.actor, Some(r), None))).collect()
     }
     pub(crate) fn jz34_enter(&mut self, f: ResolutionFrame) -> RuleResult<()> {

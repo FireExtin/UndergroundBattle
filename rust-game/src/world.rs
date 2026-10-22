@@ -77,7 +77,7 @@ impl Game {
             .regions
             .iter()
             .enumerate()
-            .flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r, c)))
+            .flat_map(|(r, _)| self.region_characters(r).map(move |c| (r, c)))
             .filter(|(_, c)| {
                 c.controller == seat && !c.face_down && card(&c.definition).kind == "character"
             })

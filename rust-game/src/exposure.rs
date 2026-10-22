@@ -227,13 +227,11 @@ impl Game {
     pub(crate) fn wm040_heal(&mut self, f: &ResolutionFrame) {
         self.add_society_markers(f.actor, 1, 0);
         if let Some(r) = self.original_region(&f.source) {
-            for c in &mut self.regions[r].cards {
-                if !c.face_down
-                    && c.controller == f.actor
-                    && catalog::card(&c.definition).kind == "character"
-                {
-                    c.wounds = 0;
-                }
+            let ids = self.region_characters(r)
+                .filter(|c| !c.face_down && c.controller == f.actor)
+                .map(|c| c.id.clone()).collect::<Vec<_>>();
+            for id in ids {
+                if let Some(c) = self.board_mut(&id) { c.wounds = 0; }
             }
         }
     }

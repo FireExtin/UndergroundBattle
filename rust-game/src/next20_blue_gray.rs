@@ -713,6 +713,8 @@ impl Game {
                     let o = observation.as_ref().ok_or("召集人缺少真实现身观察")?;
                     let v = &o.revealed;
                     let c = &v.card;
+                    let d = catalog::catalog().cards.iter().find(|d| d.id == c.definition)
+                        .ok_or("召集人的历史现身观察不是登记卡牌")?;
                     if s.card.definition != "JZ23"
                         || o.event_id.is_empty()
                         || o.turn != self.turn
@@ -722,7 +724,7 @@ impl Game {
                         || c.id == s.card.id
                         || c.controller != actor
                         || c.owner >= self.players.len()
-                        || catalog::card(&c.definition).kind != "character"
+                        || d.kind != "character"
                         || v.region != s.region
                         || v.source_region_instance != s.source_region_instance
                         || v.source_region_instance.is_none()
