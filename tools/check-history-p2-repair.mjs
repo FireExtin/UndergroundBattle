@@ -17,6 +17,7 @@ const scenarios = [], inputs = [];
 let commands = 0, views = 0, rejected = 0, malformedRejections = 0, departedControls = 0;
 for (const file of files) {
   const bytes = readFileSync(path.join(directory, file)), scenario = JSON.parse(bytes);
+  scenario.name = file.slice(0, -5);
   assertCurrentCatalog(scenario.catalog);
   assertCurrentSourceBindings(scenario.sourceBindings);
   let state = scenario.initialState;

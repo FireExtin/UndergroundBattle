@@ -25,7 +25,8 @@ fn bindings() -> Value {
 }
 
 fn layout() -> Game {
-    let mut g = Game::new("independent-history".into(), "LOCAL".into(), "teams".into(),
+    // Match the existing HTTP host's 24-hex room route without changing state in JS.
+    let mut g = Game::new("0123456789abcdef01234567".into(), "LOCAL".into(), "teams".into(),
         "P0".into(), "watchers".into(), 9).unwrap();
     for seat in 1..4 { g.join(format!("P{seat}"), "watchers".into()).unwrap(); }
     for p in &mut g.players { p.ready = true; }
