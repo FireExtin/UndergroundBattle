@@ -25,6 +25,9 @@ mod batch4_warden_tests;
 mod batch4_markers;
 #[cfg(test)]
 mod batch4_markers_tests;
+mod batch4_vampires;
+#[cfg(test)]
+mod batch4_vampires_tests;
 mod batch4;
 mod batch4_chance;
 #[cfg(test)]
