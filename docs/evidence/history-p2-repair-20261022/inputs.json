@@ -1,0 +1,22 @@
+{
+  "baseline": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+  "runtimeCommit": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+  "independentInputFiles": [
+    {
+      "path": "/home/ddd/Documents/Codex/2026-10-22/task-2/history-new-review/review.txt",
+      "bytes": 11894,
+      "sha256": "8b870778ac66548f8debd9945df4bf4258cd4bf7f948b68f452e2be5f122f07a"
+    },
+    {
+      "path": "/home/ddd/Documents/Codex/2026-10-22/task-2/history-new-review/independent-history-tests.patch",
+      "bytes": 19412,
+      "sha256": "8f6e4afaf5e57346dea9c156d425b0ba4107bca5886b363fc6bd482caf27fcd1"
+    },
+    {
+      "path": "/home/ddd/Documents/Codex/2026-10-22/task-2/history-new-review/coverage-74-files.csv",
+      "bytes": 31241,
+      "sha256": "85f0391f1510774f82379d6284184caf6e4e456568f849dddd3ba6edfb4ec8da"
+    }
+  ],
+  "authorScope": "Two P2 classes only, no fourth-batch source or new review verdict"
+}

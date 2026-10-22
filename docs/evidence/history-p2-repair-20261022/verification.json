@@ -1,0 +1,467 @@
+{
+  "baseline": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+  "runtimeFixCommit": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+  "validatedSourceCommit": "15d3b064640af5ffdb6df559e9d727ccdcb3e8b2",
+  "runtimeFilesChanged": [
+    "rust-game/src/exposure.rs",
+    "rust-game/src/next20_red.rs",
+    "rust-game/src/next20_blue_gray.rs",
+    "rust-game/src/world.rs"
+  ],
+  "native": {
+    "originalBaseline": {
+      "passed": 2,
+      "failed": 5,
+      "ignored": 0
+    },
+    "finalExtendedRegressions": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "adjacentLib": {
+      "passed": 68,
+      "failed": 0,
+      "ignored": 0,
+      "filteredOut": 1531,
+      "runtimeEqualToValidatedCommit": true
+    },
+    "uniquePassingCases": 75,
+    "notFullWorkspace": true
+  },
+  "wasm": {
+    "ok": true,
+    "scenarios": 7,
+    "commands": 62,
+    "views": 284,
+    "rejectedCommands": 8,
+    "malformedRejections": 6,
+    "departedControls": 2,
+    "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+    "currentSourceManifestSha256": "a648d7c2d9d5782fbf071cd9c73ee69b9cec61173f1fef57601fc5697c6c2acc",
+    "inputs": [
+      {
+        "file": "jc055-unknown-payment-carrier.json",
+        "bytes": 883007,
+        "sha256": "07f5ffce7474759512d152fe8d155dd2bcd4af547ab62381952ba8404e9ce789"
+      },
+      {
+        "file": "jz23-unknown-reveal.json",
+        "bytes": 1388632,
+        "sha256": "b3e175f4866684856df2d8ea22963304e6e0d3ac46c77806c9f2582ec1d28f10"
+      },
+      {
+        "file": "jz26-composing-actual-trigger.json",
+        "bytes": 2251045,
+        "sha256": "9ffc13a6c996f39c88e468b37f4cc9f081d47a692c8eee59d933663e14af273f"
+      },
+      {
+        "file": "jz34-attached-choice.json",
+        "bytes": 2620828,
+        "sha256": "0ae70b0cc53e499778bc8d8b82fa6b2cad0198c62e88fcb8eb7303b12762403d"
+      },
+      {
+        "file": "moscow-attached-choice.json",
+        "bytes": 2178094,
+        "sha256": "0ae68328af2155e8b7738bc8dd5d90067c7d442abb25d64dbee431397679d2f8"
+      },
+      {
+        "file": "wm040-attached.json",
+        "bytes": 1192770,
+        "sha256": "1c8b3421873a8316ee10d44dc5e0cd13329aa57535a9ab2e7325d26db7bd640e"
+      },
+      {
+        "file": "wm040-board-control.json",
+        "bytes": 1193898,
+        "sha256": "1e45e1e72b3316e9fbce7687ad8c53a587a72eca9ef2545647d2a629e66d30c7"
+      }
+    ],
+    "fullTransitionsEqual": true,
+    "opaqueStateUnchanged": true,
+    "scope": "Fresh Native/WASM targeted parity, not browser acceptance or full suite"
+  },
+  "worker": {
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "acceptedCommands": 54,
+    "rejectedCommands": 8,
+    "projections": 248,
+    "malformedHttp400Responses": 8,
+    "reopens": 7,
+    "perScenario": [
+      {
+        "scenario": "jc055-unknown-payment-carrier",
+        "accepted": 2,
+        "rejected": 0,
+        "projections": 8,
+        "malformedRejections": 4,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      },
+      {
+        "scenario": "jz23-unknown-reveal",
+        "accepted": 6,
+        "rejected": 0,
+        "projections": 24,
+        "malformedRejections": 4,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      },
+      {
+        "scenario": "jz26-composing-actual-trigger",
+        "accepted": 14,
+        "rejected": 0,
+        "projections": 56,
+        "malformedRejections": 0,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      },
+      {
+        "scenario": "jz34-attached-choice",
+        "accepted": 11,
+        "rejected": 5,
+        "projections": 64,
+        "malformedRejections": 0,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      },
+      {
+        "scenario": "moscow-attached-choice",
+        "accepted": 11,
+        "rejected": 3,
+        "projections": 56,
+        "malformedRejections": 0,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      },
+      {
+        "scenario": "wm040-attached",
+        "accepted": 5,
+        "rejected": 0,
+        "projections": 20,
+        "malformedRejections": 0,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      },
+      {
+        "scenario": "wm040-board-control",
+        "accepted": 5,
+        "rejected": 0,
+        "projections": 20,
+        "malformedRejections": 0,
+        "reopen": true,
+        "wasmSha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef",
+        "scope": "Local HTTP/D1, not browser or deployment"
+      }
+    ]
+  },
+  "build": {
+    "recipe": {
+      "command": [
+        "bash",
+        "rust-game-wasm/build.sh"
+      ],
+      "cwd": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix",
+      "offline": true,
+      "CARGO_HOME": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../.tools/cargo",
+      "RUSTUP_HOME": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../.tools/rustup",
+      "UNDERGROUNDBATTLE_BUILD_ROOT": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../abi94-recovery-build",
+      "WASM_BINDGEN": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../.tools/wasm-bindgen-0.2.104-from-crate/bin/wasm-bindgen",
+      "CC": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../.tools/batch3-zig-cc",
+      "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER": "/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../.tools/zig-cc",
+      "RUSTFLAGS": "--remap-path-prefix=/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix/../.tools/cargo=/__undergroundbattle/cargo --remap-path-prefix=/home/ddd/Documents/Codex/2026-10-21/task-3/UndergroundBattle-abi94-recovery-fix=/__undergroundbattle/source",
+      "guard": "Original tools/build-storage.mjs, jobs1 / on-disk and memory launch guards / release codegen-units256"
+    },
+    "offline": true,
+    "builds": [
+      "wasm-build-01",
+      "wasm-build-02"
+    ],
+    "secondBuildReason": "test fixture room ID changed; identical guest bytes, runtime unchanged",
+    "outputs": [
+      {
+        "file": "rust-game-wasm/pkg/hegemony_wasm.d.ts",
+        "bytes": 3921,
+        "sha256": "c957ff06db12352cfc9ebb92a45f1707432e53972efcbee7df24c8b9c211a758"
+      },
+      {
+        "file": "rust-game-wasm/pkg/hegemony_wasm.js",
+        "bytes": 18203,
+        "sha256": "fb262978c41802322caec9fa9dd38ff6e273ff019865fd401a82afd78c1cfebb"
+      },
+      {
+        "file": "rust-game-wasm/pkg/hegemony_wasm_bg.wasm",
+        "bytes": 5034031,
+        "sha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef"
+      },
+      {
+        "file": "rust-game-wasm/pkg/hegemony_wasm_bg.wasm.d.ts",
+        "bytes": 1944,
+        "sha256": "5ebdfb8ff652624f96dfba3d1dcecf1ec3db65c65846a3579ad1aa94372dbdf3"
+      },
+      {
+        "file": "rust-game-wasm/pkg/package.json",
+        "bytes": 33,
+        "sha256": "89c47db7851f89caec72da4f215ebc21cf1e294aeef3b45d2583562d846ab035"
+      }
+    ],
+    "package": "Web typecheck/Vite and Worker dry-run passed at identical runtime/guest, no deployment",
+    "workerModules": [
+      {
+        "path": "sites/dist/server/d2370599bcdf5a826c8447addc9abdab0be841e5-hegemony_wasm_bg.wasm",
+        "bytes": 5034031,
+        "sha256": "1b4a9f582888de95f08cde7a1ccc0c3d1fd2ecc75b8546fe5ec060222d6f34ef"
+      },
+      {
+        "path": "sites/dist/server/index.js",
+        "bytes": 50181,
+        "sha256": "71e867e59d3220bb4ead746ccb3e758b54b3db11c2e3ad25425daef0739688d1"
+      }
+    ]
+  },
+  "executionHistory": [
+    {
+      "run": "baseline-native-01",
+      "result": "2 pass / 5 reproduced product failures"
+    },
+    {
+      "run": "minimal-fix-native-01",
+      "result": "6 pass / 1 Moscow failure; initial edit touched wrong loop, corrected before runtime commit"
+    },
+    {
+      "run": "expanded-native-02",
+      "result": "7 pass, sacrifice completion and illegal choice controls"
+    },
+    {
+      "run": "expanded-native-03",
+      "result": "5 pass / 2 fixture failures: one-defense wounded negative controls died; replaced with three-defense controls"
+    },
+    {
+      "run": "expanded-native-04",
+      "result": "7 pass"
+    },
+    {
+      "run": "expanded-native-05",
+      "result": "7 pass with compiler input bindings and opaque exports"
+    },
+    {
+      "run": "fixed-native-06",
+      "result": "7 pass at 0386"
+    },
+    {
+      "run": "wasm-parity-launch-01",
+      "result": "driver prelaunch backup guard error, no product command executed"
+    },
+    {
+      "run": "worker-directed-01",
+      "result": "default isolated runner failed; diagnostics below established sandbox localhost restriction"
+    },
+    {
+      "run": "worker-diagnostics-02",
+      "result": "7 setup failures: sandbox listen EPERM 127.0.0.1; no game command executed"
+    },
+    {
+      "run": "worker-directed-03",
+      "result": "7 fixture failures: non-hex native room ID not routable in existing HTTP host; no host route change"
+    },
+    {
+      "run": "fixed-native-07",
+      "result": "7 pass at 15d3 with valid HTTP fixture room ID"
+    },
+    {
+      "run": "wasm-parity-04",
+      "result": "7 scenarios / 62 commands / 284 views equal, 8 rejected commands, 6 malformed domain errors, 2 departed-history controls"
+    },
+    {
+      "run": "worker-directed-04",
+      "result": "7 pass, localhost access approved by tool; HTTP/D1 only"
+    }
+  ],
+  "runs": [
+    {
+      "name": "adjacent-native-01",
+      "receipt": "runs/adjacent-native-01.json.gz",
+      "exitCode": 0,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "c0fa006d34d9493a10dac3f05fefdfa8a0ac512663f0f363854d7fe66f79db9b"
+    },
+    {
+      "name": "baseline-native-01",
+      "receipt": "runs/baseline-native-01.json.gz",
+      "exitCode": 101,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "b66115f73e045c6ab119cf2df2fbcbc59e42178ce9d0b22b04900d79cd2a8519"
+    },
+    {
+      "name": "clock-build-01",
+      "receipt": "runs/clock-build-01.json.gz",
+      "exitCode": 0,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "d6026aa26756853667336e5618b3db4901fed3b6882147fef5f64f7071a56b81"
+    },
+    {
+      "name": "expanded-native-02",
+      "receipt": "runs/expanded-native-02.json.gz",
+      "exitCode": 0,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "75a517427d2e6bc8d5f0d796afe3b006586b82bc21fae2e9e6c06796e78e2aba"
+    },
+    {
+      "name": "expanded-native-03",
+      "receipt": "runs/expanded-native-03.json.gz",
+      "exitCode": 101,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "88284b3da5745aff2a86d18dfd128c1c17ea75c24361b013a5bd6bcda1ddd956"
+    },
+    {
+      "name": "expanded-native-04",
+      "receipt": "runs/expanded-native-04.json.gz",
+      "exitCode": 0,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "21fd70dab6d8fae47d2e4a63d38e218e29056e34358c4b78deacb7f0dfd6b066"
+    },
+    {
+      "name": "expanded-native-05",
+      "receipt": "runs/expanded-native-05.json.gz",
+      "exitCode": 0,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "a1c5f509e9f8d675501fb2f6896c51756651fdbd1db0bd25691058a3b063b67a"
+    },
+    {
+      "name": "fixed-native-06",
+      "receipt": "runs/fixed-native-06.json.gz",
+      "exitCode": 0,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "dcefc544e4f3733bb0157000a429ecc730281390be5432a3b5b8baee72aef00e"
+    },
+    {
+      "name": "fixed-native-07",
+      "receipt": "runs/fixed-native-07.json.gz",
+      "exitCode": 0,
+      "sourceHead": "15d3b064640af5ffdb6df559e9d727ccdcb3e8b2",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "3355ed5429d88f26e7d38581419b6f776c9d5a1a4da7f6688354cf30d9521945"
+    },
+    {
+      "name": "minimal-fix-native-01",
+      "receipt": "runs/minimal-fix-native-01.json.gz",
+      "exitCode": 101,
+      "sourceHead": "ecd0d16cb26c3b268729c3d5c6b5501b0972ea37",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "5592ed6c746f6fdfda6bf42e11b4d456aa07b14e87a18f72ed19a72148e8d7a2"
+    },
+    {
+      "name": "package-build-01",
+      "receipt": "runs/package-build-01.json.gz",
+      "exitCode": 0,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "2c8c83e384c73c30ced05c43cc426f28264690aa125f82690a8cda3093413525"
+    },
+    {
+      "name": "wasm-build-01",
+      "receipt": "runs/wasm-build-01.json.gz",
+      "exitCode": 0,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "86ae4b66aff6581b9186e031a3773d96a8cf7df4ef0934758afc1b27dc98b091"
+    },
+    {
+      "name": "wasm-build-02",
+      "receipt": "runs/wasm-build-02.json.gz",
+      "exitCode": 0,
+      "sourceHead": "15d3b064640af5ffdb6df559e9d727ccdcb3e8b2",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "caa5de66f4055b3e2868fe28919b22fad924d58160097a227e0a2eccabc18a11"
+    },
+    {
+      "name": "wasm-parity-02",
+      "receipt": "runs/wasm-parity-02.json.gz",
+      "exitCode": 0,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "859535c8c0a8d2944bdb02a9a6327f6933883658635e4eda02801d4597f1616e"
+    },
+    {
+      "name": "wasm-parity-03",
+      "receipt": "runs/wasm-parity-03.json.gz",
+      "exitCode": 0,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "859535c8c0a8d2944bdb02a9a6327f6933883658635e4eda02801d4597f1616e"
+    },
+    {
+      "name": "wasm-parity-04",
+      "receipt": "runs/wasm-parity-04.json.gz",
+      "exitCode": 0,
+      "sourceHead": "15d3b064640af5ffdb6df559e9d727ccdcb3e8b2",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "b2d811bf2e9531540befd9d0cd2958c6066d5d7792dc937e77d9eecfb6fda409"
+    },
+    {
+      "name": "worker-diagnostics-02",
+      "receipt": "runs/worker-diagnostics-02.json.gz",
+      "exitCode": 1,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "e8f4df0445441ae5c7d2fb7090e34d8987caff6e89c0e6147d0336bfedb756ca"
+    },
+    {
+      "name": "worker-directed-01",
+      "receipt": "runs/worker-directed-01.json.gz",
+      "exitCode": 1,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "53d55db94b47b48522cb1a41cb683ded16e1dea8b5cc2c4f9a9285c0d2596f99"
+    },
+    {
+      "name": "worker-directed-03",
+      "receipt": "runs/worker-directed-03.json.gz",
+      "exitCode": 1,
+      "sourceHead": "0386c74f066aa21e49864f2678dcd26a7cd1f59f",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "47257e2bd0aa7804ceb918dc533999c369095e3225e92fd66304f91bfe164f3e"
+    },
+    {
+      "name": "worker-directed-04",
+      "receipt": "runs/worker-directed-04.json.gz",
+      "exitCode": 0,
+      "sourceHead": "15d3b064640af5ffdb6df559e9d727ccdcb3e8b2",
+      "sourceManifestKind": "per-run full runtime Rust file hashes",
+      "logSha256": "5d5910bd98dce95708997b7999a9fc72fb8dbc900c2aaae3da1963ce4211ce30"
+    }
+  ],
+  "boundaries": {
+    "authorVerificationOnly": true,
+    "independentFixReview": "pending parent review",
+    "gameAndRoomBothCoveredNatively": true,
+    "wasmOnlyExistingRoomApi": "No new standalone Game restore ABI was added",
+    "sourceVersionsSchemaAndCatalogUnchanged": true,
+    "webSourceChanged": false,
+    "webTestsReexecuted": false,
+    "newFullGameRequired": false,
+    "browserPlayed": false,
+    "fullNativeOrWasmMatrixReexecuted": false,
+    "fourthBatchTouched": false,
+    "pushRetried": false,
+    "mainMerged": false,
+    "deployment": false,
+    "ciTriggered": false,
+    "settingsOrPermissionsChanged": false
+  }
+}

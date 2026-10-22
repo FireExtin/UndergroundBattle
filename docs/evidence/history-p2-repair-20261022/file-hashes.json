@@ -1,0 +1,272 @@
+[
+  {
+    "path": "before/jc055-unknown-payment-carrier.json.gz",
+    "bytes": 17455,
+    "sha256": "aa2c8a1f4231b7ef8893098f9ae7fc91f3de20ebff42cbe69affb49365bae2ee"
+  },
+  {
+    "path": "before/jz23-unknown-reveal.json.gz",
+    "bytes": 40761,
+    "sha256": "4470ea6b3b1033de9f9e882042577102e970fd7325ddfc081e866cd98bfe4acc"
+  },
+  {
+    "path": "before/jz26-composing-actual-trigger.json.gz",
+    "bytes": 92809,
+    "sha256": "26ac46c23e06c544d99143aeb990109bf0e1c660d3af4fded3830f4d3404a3d8"
+  },
+  {
+    "path": "before/jz34-attached-choice.json.gz",
+    "bytes": 58038,
+    "sha256": "3c103d2e2deece1c5bdf7f5328945582eba6646ef12aa3f884831fca489d21b9"
+  },
+  {
+    "path": "before/moscow-attached-choice.json.gz",
+    "bytes": 54080,
+    "sha256": "1920703b8acfb9b7204c6ad47909039569a8392eaf51adda26e4025d62c9076a"
+  },
+  {
+    "path": "before/wm040-attached.json.gz",
+    "bytes": 31884,
+    "sha256": "6c193348d1d1d629713a13164bbf597a1e482141de009fcb1573ea241d0244ff"
+  },
+  {
+    "path": "before/wm040-board-control.json.gz",
+    "bytes": 31171,
+    "sha256": "9e5e648a54a8c700a72adf77ff5e23227c501c94a01048a52f41290113e73d6c"
+  },
+  {
+    "path": "independent-original.rs.gz",
+    "bytes": 5487,
+    "sha256": "ffcfab436cb34ddcc7b2e5a93278786857d1caae064e6d3c8b5f6039da783f10"
+  },
+  {
+    "path": "inputs.json",
+    "bytes": 902,
+    "sha256": "c075ae1d193968869782fa5e952a8a61960dc264c335d36777198ece941404b8"
+  },
+  {
+    "path": "native-source-inputs.json",
+    "bytes": 24238,
+    "sha256": "a648d7c2d9d5782fbf071cd9c73ee69b9cec61173f1fef57601fc5697c6c2acc"
+  },
+  {
+    "path": "room.current.json.gz",
+    "bytes": 563920,
+    "sha256": "8433dbb51bc5de90e66822b358ea66dd3db27345a643f1de28edef8db657d4d2"
+  },
+  {
+    "path": "runner.py",
+    "bytes": 3392,
+    "sha256": "5493d6296bc75c1ee21fd73342e17204a9fbf076201457b15c5b78e4366b1e4b"
+  },
+  {
+    "path": "runs/adjacent-native-01.json.gz",
+    "bytes": 9310,
+    "sha256": "ced2b18a436cb48648aa729bb89c55fa5dd37eecd3086296dd179fb190337f4a"
+  },
+  {
+    "path": "runs/adjacent-native-01.log.gz",
+    "bytes": 2281,
+    "sha256": "38bd47ab42507df875ffcad436db9f6304260bfb67f6967a0637f1b2448cb2ab"
+  },
+  {
+    "path": "runs/baseline-native-01.json.gz",
+    "bytes": 9208,
+    "sha256": "12ccb34c2c1a69bc0f33e93b826dec072be6bb4aef347f4b40e1b6b21265f700"
+  },
+  {
+    "path": "runs/baseline-native-01.log.gz",
+    "bytes": 1236,
+    "sha256": "0a6ade0b90dad9bc0ed9d6e0db7eda84617a3798dd6549cd3c26ad1a56fa7388"
+  },
+  {
+    "path": "runs/clock-build-01.json.gz",
+    "bytes": 9188,
+    "sha256": "0ef957404a92be3e583f68a8ba33a4504ec83087f82272e3beb1e81c3f70f044"
+  },
+  {
+    "path": "runs/clock-build-01.log.gz",
+    "bytes": 179,
+    "sha256": "47da6715b75c04a71015d7369e30d0d440cfbff111455df04b870fac17be3780"
+  },
+  {
+    "path": "runs/expanded-native-02.json.gz",
+    "bytes": 9250,
+    "sha256": "2fb372c9a6bb0987e8d8db8a7530bee83c185e715fb26c9891de5f1b841e3ca6"
+  },
+  {
+    "path": "runs/expanded-native-02.log.gz",
+    "bytes": 821,
+    "sha256": "ea04a653c66ca072f22e9fa09d05ead2d3516faf9c1e762d3d6a2cd81db018a7"
+  },
+  {
+    "path": "runs/expanded-native-03.json.gz",
+    "bytes": 9254,
+    "sha256": "168345a4ca6d75b1614b180fea91cb11c653d5a3b35e66d9f967db0f9f1041b0"
+  },
+  {
+    "path": "runs/expanded-native-03.log.gz",
+    "bytes": 992,
+    "sha256": "a460e93b90968710c8dd89277470201ba09c95fcd41baf3271a58ded945dd505"
+  },
+  {
+    "path": "runs/expanded-native-04.json.gz",
+    "bytes": 9251,
+    "sha256": "5ac692863f2e99b5f87d929f2a7a9361c5703a1bceacb630b26f3a92a410ad14"
+  },
+  {
+    "path": "runs/expanded-native-04.log.gz",
+    "bytes": 824,
+    "sha256": "3575a5cc68cdb09e137ed16365e0733d4cad4cf908bc04ba87d17d2fe40aa38a"
+  },
+  {
+    "path": "runs/expanded-native-05.json.gz",
+    "bytes": 9295,
+    "sha256": "e2ede266da630dee785a98c87880190152a483cacfcd6a8cf2c1c4f9f59f1ff5"
+  },
+  {
+    "path": "runs/expanded-native-05.log.gz",
+    "bytes": 780,
+    "sha256": "0820bcf4611fe9ad0c4670d8a6c21cce07c0cce682e4ea38c53f269632695bf3"
+  },
+  {
+    "path": "runs/fixed-native-06.json.gz",
+    "bytes": 9194,
+    "sha256": "dbda1601cf58d73c628132ef58bf98df0894f5fee8050c212bfaba9400523f57"
+  },
+  {
+    "path": "runs/fixed-native-06.log.gz",
+    "bytes": 780,
+    "sha256": "71d3f944f5cd145f2be039599bad7e5ebf464e15fa92e74fc3c93a25909c260b"
+  },
+  {
+    "path": "runs/fixed-native-07.json.gz",
+    "bytes": 9228,
+    "sha256": "c77b5e7be16ff594a6065fa91b9a6bfcd11ba7cda4fa1716eb0cc609f514d99f"
+  },
+  {
+    "path": "runs/fixed-native-07.log.gz",
+    "bytes": 825,
+    "sha256": "6b65c9804832293ed69726116768111ce6ac7baeb327edeb393f30f9c9896452"
+  },
+  {
+    "path": "runs/minimal-fix-native-01.json.gz",
+    "bytes": 9256,
+    "sha256": "a949415a4f5249c6d7219d48df39e8326d8dc1506aa2a81782d31b1efff0c1aa"
+  },
+  {
+    "path": "runs/minimal-fix-native-01.log.gz",
+    "bytes": 997,
+    "sha256": "664d28b5ee04a25be1f099ef1faccffa7e5de04d5cb3793edb391e4587f6c5c6"
+  },
+  {
+    "path": "runs/package-build-01.json.gz",
+    "bytes": 9159,
+    "sha256": "4069f8dfca0491422026a9cb5e69dc8cf427d8c0ad7c5cc1dedcc471476c06a8"
+  },
+  {
+    "path": "runs/package-build-01.log.gz",
+    "bytes": 659,
+    "sha256": "94db1757a4e7a8d202143ce70b04bb2cbcd9ae43b3c8bd5448e00388c4b1a79c"
+  },
+  {
+    "path": "runs/wasm-build-01.json.gz",
+    "bytes": 9114,
+    "sha256": "5469961579e7c5144b2dea62016ca3482b1c7ab4b37c17817389be83cac4de6e"
+  },
+  {
+    "path": "runs/wasm-build-01.log.gz",
+    "bytes": 395,
+    "sha256": "def2a8268ab1a64716cb2aa5b75ec85409e2d928e743a37a6b058711217db912"
+  },
+  {
+    "path": "runs/wasm-build-02.json.gz",
+    "bytes": 9153,
+    "sha256": "0161ff3aabf47bb75839ab4270c0784491803ab10e61ddc27dd7c342eb96a057"
+  },
+  {
+    "path": "runs/wasm-build-02.log.gz",
+    "bytes": 298,
+    "sha256": "91db26b05bb3aa9e46ec2ccf5abe8362f984790835ef4bf18dc5ba07a3681864"
+  },
+  {
+    "path": "runs/wasm-parity-02.json.gz",
+    "bytes": 9211,
+    "sha256": "c1a27faea6772f3667e9a10fa47a218eda71f2e85c894881ac67d09882f28386"
+  },
+  {
+    "path": "runs/wasm-parity-02.log.gz",
+    "bytes": 787,
+    "sha256": "ec94ca72c192561b47c5f2c0893df6f2d86ead673432e4c2862b11b82a61f49e"
+  },
+  {
+    "path": "runs/wasm-parity-03.json.gz",
+    "bytes": 9220,
+    "sha256": "cb002dd201985322b8167c937749d23465c024b65055f38344857976cbba1ad5"
+  },
+  {
+    "path": "runs/wasm-parity-03.log.gz",
+    "bytes": 787,
+    "sha256": "ec94ca72c192561b47c5f2c0893df6f2d86ead673432e4c2862b11b82a61f49e"
+  },
+  {
+    "path": "runs/wasm-parity-04.json.gz",
+    "bytes": 9209,
+    "sha256": "c9b49cfc9bb5db4c829c800051de9d8b77cc3a6e9dac2f614b314ca1ca4a37b2"
+  },
+  {
+    "path": "runs/wasm-parity-04.log.gz",
+    "bytes": 783,
+    "sha256": "fcc675e6fc0b5da80f4abcaae3097d96a42c79c4a1c35a4e64bbe26c612341b8"
+  },
+  {
+    "path": "runs/wasm-parity-launch-01.json",
+    "bytes": 235,
+    "sha256": "13411818499c963d4a4f4b3992bbd649e94f1f04eda98eaaccd2d35a95fc1789"
+  },
+  {
+    "path": "runs/worker-diagnostics-02.json.gz",
+    "bytes": 9211,
+    "sha256": "df24611f098e53680306ef306e562fcc95479a95a62d49d3a5fdf3a42cd8086a"
+  },
+  {
+    "path": "runs/worker-diagnostics-02.log.gz",
+    "bytes": 547,
+    "sha256": "6c3a5de3f258cf90061ad8e2b7b3c5511727f7ab1c6af24988c49101127601bf"
+  },
+  {
+    "path": "runs/worker-directed-01.json.gz",
+    "bytes": 9181,
+    "sha256": "4dc2a9c72ce8bfe4f03a45f960558b99deb83ee1ff8b517d2b31ee31d2602709"
+  },
+  {
+    "path": "runs/worker-directed-01.log.gz",
+    "bytes": 183,
+    "sha256": "609cc599b5188176167f42d7b9a5de9cdb1c96a1c873a3ccb0b37474e4983493"
+  },
+  {
+    "path": "runs/worker-directed-03.json.gz",
+    "bytes": 9222,
+    "sha256": "a87b74818bd9bb27bc8dd7267184f431e7c0ff264df1edde886f6b76bf528fd9"
+  },
+  {
+    "path": "runs/worker-directed-03.log.gz",
+    "bytes": 842,
+    "sha256": "5784892ba37e40ca96b279400c13147772ca78c883d17f0ea6b9e5d760d35eae"
+  },
+  {
+    "path": "runs/worker-directed-04.json.gz",
+    "bytes": 9196,
+    "sha256": "2cc79d19e28534bbaac2eff16deacead7edbb09655684ac9f550df2736845146"
+  },
+  {
+    "path": "runs/worker-directed-04.log.gz",
+    "bytes": 600,
+    "sha256": "b2dee86c239e69a54801fce961a3146f4e5de7cd12cdb5dca896c7796d762cf8"
+  },
+  {
+    "path": "verification.json",
+    "bytes": 17639,
+    "sha256": "1edf3125b81634f2f9fc9d73d24e1236cb48e914f8b70e0a40ad7c9ebdd7618e"
+  }
+]
