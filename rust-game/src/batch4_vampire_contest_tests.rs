@@ -691,12 +691,10 @@ fn b_contest_bq038_witnesses_and_capture_identity_cannot_be_rewritten() {
     checkpoint(&g);
 }
 
-// This is a real B start + BQ038 start-trigger + paid WM022 response, not a
-// seeded public-hook fixture. A owns the protocol change. Keep the expected
-// behavior as an explicit ignored regression until that contract is delivered.
-#[test]
-#[ignore = "A-owned start response/nesting protocol is unresolved on baseline 47256d59"]
-fn b_contest_protocol_response_reveal_must_dispatch_before_outer_commit() {
+// Actual paid BQ032 -> BQ038 -> WM022 response, extended by the A/B
+// verification clone. Stop on the original frame identity: a forced trigger
+// may replace it without decreasing stack depth.
+fn a_b_paid_response() -> Game {
     let mut g = layout();
     attached(&mut g, "BQ038", 0, "society:p0");
     fund(&mut g, 2, "WM022", 3);
@@ -719,13 +717,39 @@ fn b_contest_protocol_response_reveal_must_dispatch_before_outer_commit() {
             ..Action::new("reveal")
         },
     );
-    pass_top(&mut g);
-    assert!(g
-        .pending
-        .as_ref()
-        .is_none_or(|p| p.choice.kind != m::COMMIT_KIND));
-    assert!(g.stack.last().is_some_and(|s| s.frame.as_ref().is_some_and(|f| f.ability_key == crate::pack_a_contest::SHADOW_REVEAL)),
-        "The response-generated forced reveal declaration must reach the stack before the outer start resumes; stack={:?}; effects={:?}", g.stack.iter().map(|s|s.frame.as_ref().map(|f|f.ability_key.as_str())).collect::<Vec<_>>(), g.effects.iter().map(|e|match e { Effect::Declare{declaration}=>declaration.ability.key.as_str(), Effect::MysticContinue{..}=>"MysticContinue", _=>"other" }).collect::<Vec<_>>());
+    let original = g.stack.last().unwrap().id.clone();
+    for _ in 0..16 {
+        if !g.stack.iter().any(|s| s.id == original) { break; }
+        pass(&mut g);
+    }
+    assert!(!g.stack.iter().any(|s| s.id == original));
+    g
+}
+#[test]
+fn b_contest_protocol_response_reveal_must_dispatch_before_outer_commit() {
+    let g = a_b_paid_response();
+    assert!(g.pending.as_ref().is_none_or(|p| p.choice.kind != m::COMMIT_KIND));
+    assert!(g.stack.last().is_some_and(|s| s.frame.as_ref().is_some_and(|f|
+        f.ability_key == crate::pack_a_contest::SHADOW_REVEAL)));
+    checkpoint(&g);
+}
+
+#[test]
+#[ignore = "B379 start receipt validates only current layer; must resolve original ID in mystic_states"]
+fn a_b_nested_start_receipt_must_keep_outer_bq038_while_child_is_active() {
+    let mut g = a_b_paid_response();
+    let child_frame = g.stack.last().unwrap().id.clone();
+    for _ in 0..16 {
+        if !g.stack.iter().any(|s| s.id == child_frame) { break; }
+        let seat = (0..4).find(|s| g.legal_actions(*s).iter().any(|a| a.action.kind == "pass")).unwrap();
+        let before = serde_json::to_string(&g).unwrap();
+        let result = g.apply(seat, Action::new("pass"));
+        assert!(result.is_ok(), "outer BQ038 must remain valid during child start: {:?}; rejected command unchanged={}",
+            result.err(), before == serde_json::to_string(&g).unwrap());
+        checkpoint(&g);
+    }
+    assert!(g.mystic_contest.as_ref().unwrap().parent.is_some());
+    assert!(g.stack.iter().any(|s|s.frame.as_ref().is_some_and(|f|f.ability_key == b::START)));
     checkpoint(&g);
 }
 
