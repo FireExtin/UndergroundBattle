@@ -1,6 +1,6 @@
 /**
  * Explicit UWPro template identities, adapted from RETORETO/UnderWorldPro.
- * Source and permission record: docs/UWPRO_IMPORT_2026-10-21.md.
+ * Source and permission record: docs/README.md.
  * Identity review does not certify UWPro rule equivalence or add card admission.
  * Keep paths exact: never infer a mapping from a filename prefix at runtime.
  */

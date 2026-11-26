@@ -1,15 +1,8 @@
-# 项目文档
+# 规则、架构与来源
 
-当前架构、运行方式、卡池和发布边界以[根README](../README.md)及实际代码为入口。
+- [卡牌与部署状态](STATUS.md)列出当前可交付范围。[卡牌规格](factions/card-specifications.json)保存版本、原图、印刷字段与规则疑点。
+- [规则裁定](rules/)补充特定卡的目标、费用、恢复与区域解释。[原版说明与勘误](../resource/ymsj-fun.github.io/public/docs/)是核对印刷规则的依据。
+- `rust-game/src` 中的 Game 管理规则状态，RoomEnvelope 管理房间身份、版本、席位视图和服务端时钟。Native 和 WASM 共用这两层。
+- Native 宿主使用 Axum/SQLite。Sites 的 HTTP 入口鉴权，服务层核对请求意图，存储层在 D1 事务中提交房间版本、日志及回执。浏览器只消费服务端投影和合法动作。
 
-隐秘世界的持续开发约定：每个交付版本只保留最新内核，不兼容旧牌桌，优先性能与体积；旧身份明确拒绝并要求新开，保留数据，不增加旧核路由或迁移层。当前规则正确性、u64精度、状态完整性、权限、费用和幂等保护仍必须保留。
-
-- [ABI93单核清理](LATEST_KERNEL_ONLY_2026-10-21.md)：删除范围、注明边界的体积/启动/内存实测，以及固定677a7b1的独立补验结果。
-- [当前机制夹具迁移](CURRENT_FIXTURES_ABI93_2026-10-21.md)：重新生成的Native输入、共享夹具、构建闭包与本轮实际全套进度；未完成项单列。
-- [9950X Ubuntu恢复](UBUNTU_RECOVERY_2026-10-21.md)：精确GitHub/Sites源码与ABI93字节恢复、本机重新验证、源码忽略规则修复及发布/任务显示阻塞。
-- [2026-10-21本地审查后整改](LOCAL_CORRECTNESS_AUDIT_2026-10-21.md)：固定100161b基线及此前ABI90阶段的历史记录；其中原始ABI77–89输入不再是当前运行依赖，后续复审/发布状态以根README为准。
-- [卡牌研究与准入资料](factions/README.md)：研究索引和来源证据；不是运行时完整支持清单。
-- [完整机制设计资料](architecture/full-mechanics-design/README.md)：设计与研究范围，不能替代当前已实现能力。
-- [早期云端切片说明](HEGEMONY_CLOUD_SLICE_2026-10-02.md)、[蓝色最低切片候选](BLUE_MINIMUM_AIR_CANDIDATE_2026-10-06.md)：保留历史上下文，不作为最新版本或当前验收状态。
-
-本目录包含历史发布、探针源码、JSON回放、运行日志、补丁和图像证据。文件日期、版本及证据范围需要分别核对；不能把整个目录当作生成缓存，也不能把某次历史测试通过升级为当前全套通过。固定版本审查的逐文件覆盖账本与完整报告在对应交付包中，后续整改另存记录。
+UWPro 牌组导入中的模板标识和映射源自 RETORETO 的 UnderWorldPro，来源版本为 `0d60c78b68697867697f20f0c171e41445735cc4`。项目维护者已确认获得代码及插画作者的直接复用许可。逐项来源路径在客户端映射中保留。[UnderWorldPro 来源](https://github.com/RETORETO/UnderWorldPro/tree/0d60c78b68697867697f20f0c171e41445735cc4) · [映射](../web/src/game/uwDeckManifest.ts)

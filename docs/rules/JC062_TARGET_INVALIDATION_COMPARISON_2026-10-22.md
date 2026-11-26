@@ -14,4 +14,4 @@
 
 原始PDF SHA256：规则手册 `2a771874efbdb3ad8a339ea01ff62888766090d075fe2e013632c79de1aeba35`；勘误/释疑 `916aa6a9f50ac7e737b517358e0c4270f715d0ed7391d55c8fcb629392a71d38`。
 
-[现有第三批说明](../factions/batch20-third-2026-10-21.md) · [原规则手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf) · [原勘误/释疑](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)
+现有第三批说明 · [原规则手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf) · [原勘误/释疑](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)
