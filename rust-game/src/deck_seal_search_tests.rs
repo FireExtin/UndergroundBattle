@@ -48,13 +48,7 @@ fn search(g: &mut Game, actor: usize, dream: bool) -> String {
         host
     }
 }
-fn selected(g: &Game, ids: Vec<String>) -> Action {
-    Action {
-        choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()),
-        selected: Some(ids),
-        ..Action::new("choose")
-    }
-}
+use crate::unit_support::choice_action as selected;
 fn fixture(name: &str, g: &Game) {
     checkpoint(g);
     if let Ok(dir) = std::env::var("DECK_SEAL_UI_FIXTURE_DIR") {

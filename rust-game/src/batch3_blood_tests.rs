@@ -1,5 +1,5 @@
 use crate::{model::*,unit_support::*};
-fn grave(g:&mut Game,print:&str,owner:usize)->String{let c=g.make_card(print,owner);let id=c.id.clone();g.players[owner].graveyard.push(c);id}
+use crate::unit_support::grave;
 fn pending(g:&mut Game){for _ in 0..48{if g.pending.is_some(){restore(g);return;}if !g.effects.is_empty(){g.drive().unwrap();}else{pass(g);}}panic!("missing blood pending");}
 fn enter(g:&mut Game,seat:usize)->String{let id=field(g,"JC029",seat);g.enter_triggers(seat,"JC029",&id,false);id}
 fn accept_pair(g:&mut Game){pending(g);assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key=="batch3-bq037-feed"));choose(g,vec!["accept".into()]);}

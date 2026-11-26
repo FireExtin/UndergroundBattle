@@ -1,22 +1,11 @@
 //! Explicit prepared native layouts. All choices/payments/responses use real
 //! commands; fixture exports are for WASM/UI regression, not natural gameplay.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, model::*, rules::*};
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for r in &mut g.regions {
-        r.influence = [0; 2];
-    }
-    g
-}
-fn held(g: &mut Game, def: &str, seat: usize) -> String {
-    let c = g.make_card(def, seat);
-    let id = c.id.clone();
-    g.players[seat].hand.push(c);
-    id
-}
+use crate::unit_support::game_without_influence as initial;
+use crate::unit_support::held;
 fn hands(g: &mut Game, counts: [usize; 4]) {
     for (s, n) in counts.into_iter().enumerate() {
         g.players[s].hand.clear();

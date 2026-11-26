@@ -276,3 +276,214 @@ pub(crate) fn deck_cards(g: &mut Game, seat: usize, ids: &[&str]) -> Vec<String>
     g.players[seat].deck = cards;
     out
 }
+
+
+#[cfg(not(feature = "society-fixtures"))]
+pub(crate) fn game_without_influence(actor: usize) -> Game {
+    let mut g = crate::jc029_tests::game(actor);
+    for region in &mut g.regions { region.influence = [0; 2]; }
+    g
+}
+
+#[cfg(not(feature = "society-fixtures"))]
+pub(crate) fn game_with_empty_decks(actor: usize) -> Game {
+    let mut g = crate::jc029_tests::game(actor);
+    for player in &mut g.players { player.deck.clear(); }
+    g
+}
+
+pub(crate) fn choice_action(g: &Game, selected: Vec<String>) -> Action {
+    Action {
+        choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()),
+        selected: Some(selected),
+        ..Action::new("choose")
+    }
+}
+
+pub(crate) fn grave(g: &mut Game, definition: &str, seat: usize) -> String {
+    let card = g.make_card(definition, seat);
+    let id = card.id.clone();
+    g.players[seat].graveyard.push(card);
+    id
+}
+
+#[cfg(not(feature = "society-fixtures"))]
+pub(crate) mod room {
+    //! Commands, journal replay, persistence and all-seat projections for prepared Room fixtures.
+    use crate::{model::{Action, Game}, room::{Decision, RoomCommand, RoomEnvelope, SessionAction}};
+    use serde_json::{json, Value};
+
+    pub(crate) struct RoomTrace {
+        pub(crate) name: &'static str,
+        pub(crate) room: RoomEnvelope,
+        pub(crate) initial: Value,
+        pub(crate) steps: Vec<Value>,
+        prefix: &'static str,
+    }
+
+    impl RoomTrace {
+        pub(crate) fn for_layout(name: &'static str, mut g: Game, room_id: &str, prefix: &'static str) -> Self {
+            g.room_id = room_id.into();
+            let room = crate::jc029_tests::envelope(&g);
+            let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..room.game.players.len()).map(|s|room.view(s,0)).collect::<Vec<_>>()});
+            Self {
+                name,
+                room,
+                initial,
+                steps: vec![],
+                prefix,
+            }
+        }
+
+        pub(crate) fn command(&mut self, seat: usize, action: SessionAction, error: bool) {
+            let state = serde_json::to_string(&self.room).unwrap();
+            let command = RoomCommand {
+                command_id: format!("{}-{}-{}", self.prefix, self.name, self.steps.len()),
+                expected_version: self.room.revision,
+                action,
+            };
+            let expected = self
+                .room
+                .transition(seat, Some(command.clone()), 0)
+                .unwrap();
+            assert_eq!(
+                expected.error_code.is_some(),
+                error,
+                "{} action {:?}: {:?}", self.name, command.action, expected.error_message
+            );
+            if !error {
+                assert_eq!(
+                    serde_json::to_string(&self.room.replay_events(&expected.journal).unwrap())
+                        .unwrap(),
+                    expected.state
+                );
+            }
+            if error {
+                assert_eq!(expected.state, state);
+            }
+            self.room = RoomEnvelope::from_persisted(&expected.state).unwrap();
+            assert_eq!(serde_json::to_string(&self.room).unwrap(), expected.state);
+            let game = serde_json::to_string(&self.room.game).unwrap();
+            assert_eq!(
+                serde_json::to_string(&Game::from_persisted(&game).unwrap()).unwrap(),
+                game
+            );
+            self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"views":(0..self.room.game.players.len()).map(|s|self.room.view(s,0)).collect::<Vec<_>>()}));
+        }
+
+        pub(crate) fn action(&mut self, seat: usize, action: Action) {
+            if let Some(w) = self.room.pacing.window.clone() {
+                let intent_id = format!("{}-intent-{}", self.prefix, self.steps.len());
+                self.command(
+                    seat,
+                    SessionAction::BeginResponse {
+                        window_id: w.id.clone(),
+                        intent_id: intent_id.clone(),
+                    },
+                    false,
+                );
+                self.command(
+                    seat,
+                    SessionAction::SubmitResponse {
+                        window_id: w.id,
+                        intent_id,
+                        action,
+                    },
+                    false,
+                );
+            } else {
+                self.command(seat, SessionAction::Game { action }, false);
+            }
+        }
+
+        pub(crate) fn finish(&mut self) {
+            for _ in 0..64 {
+                if self.room.game.pending.is_some() {
+                    return;
+                }
+                if self.room.game.stack.is_empty() {
+                    return;
+                }
+                let w = self
+                    .room
+                    .pacing
+                    .window
+                    .clone()
+                    .expect("responsive paid frame");
+                let seat = *w
+                    .members
+                    .iter()
+                    .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
+                    .unwrap()
+                    .0;
+                self.command(seat, SessionAction::PassResponse { window_id: w.id }, false);
+            }
+            panic!("finite stack did not finish");
+        }
+
+        pub(crate) fn legal(
+            &self,
+            actor: usize,
+            kind: &str,
+            source: &str,
+            target: Option<&str>,
+            region: Option<usize>,
+        ) -> Action {
+            self.room
+                .game
+                .legal_actions(actor)
+                .into_iter()
+                .find(|a| {
+                    a.action.kind == kind
+                        && a.action.card_id.as_deref() == Some(source)
+                        && target.is_none_or(|t| a.action.target_id.as_deref() == Some(t))
+                        && region.is_none_or(|r| a.action.region == Some(r))
+                })
+                .unwrap_or_else(|| panic!("{} missing {kind} for {source}", self.name))
+                .action
+        }
+
+        pub(crate) fn response_priority(&mut self, actor: usize) {
+            for _ in 0..8 {
+                let window = self
+                    .room
+                    .pacing
+                    .window
+                    .clone()
+                    .expect("live response window");
+                if window.holder_team == self.room.game.team(actor) {
+                    return;
+                }
+                let seat = *window
+                    .members
+                    .iter()
+                    .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
+                    .unwrap()
+                    .0;
+                self.command(
+                    seat,
+                    SessionAction::PassResponse {
+                        window_id: window.id,
+                    },
+                    false,
+                );
+            }
+            panic!("response priority did not reach actor");
+        }
+    }
+
+    pub(crate) fn with_duplicate_receipts(mut case: Value) -> Value {
+        for step in case["steps"].as_array_mut().unwrap() {
+            let state = step["expected"]["state"].as_str().unwrap();
+            let room = RoomEnvelope::from_persisted(state).unwrap();
+            let seat = step["seat"].as_u64().unwrap() as usize;
+            let command = serde_json::from_value(step["command"].clone()).unwrap();
+            let duplicate = room.transition(seat, Some(command), 0).unwrap();
+            assert_eq!(duplicate.outcome, "rejected");
+            assert!(!duplicate.changed && duplicate.journal.is_empty());
+            assert_eq!(duplicate.state, state);
+            step["duplicate"] = serde_json::to_value(duplicate).unwrap();
+        }
+        case
+    }
+}

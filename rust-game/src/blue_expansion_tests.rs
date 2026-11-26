@@ -1,26 +1,15 @@
 //! Offline native layouts; all plays, reveals, payments and choices are real
 //! Game/Room transitions. These are candidates, not independent UI playtests.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
 use std::sync::atomic::AtomicUsize;
 
 static INVALID_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for r in &mut g.regions {
-        r.influence = [0; 2];
-    }
-    g
-}
-fn held(g: &mut Game, def: &str, seat: usize) -> String {
-    let c = g.make_card(def, seat);
-    let id = c.id.clone();
-    g.players[seat].hand.push(c);
-    id
-}
+use crate::unit_support::game_without_influence as initial;
+use crate::unit_support::held;
 fn play(g: &mut Game, actor: usize, def: &str, target: &str) -> String {
     let id = held(g, def, actor);
     let a = g

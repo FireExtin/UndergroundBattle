@@ -3,10 +3,7 @@
 use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject};
 use crate::{catalog, deck, model::*, room::*, rules::*};
 
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner); let id = c.id.clone();
-    g.players[owner].hand.push(c); id
-}
+use crate::unit_support::held;
 fn curse(g: &mut Game, actor: usize, host: &str) -> String {
     let source = held(g, "JC089", actor);
     let action = g.legal_actions(actor).into_iter().find(|a|

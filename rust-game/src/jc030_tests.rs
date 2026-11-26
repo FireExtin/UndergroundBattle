@@ -2,10 +2,7 @@
 use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject};
 use crate::{catalog, model::*, rules::*};
 
-fn hand(g: &mut Game, id: &str, owner: usize) -> String {
-    let c = g.make_card(id, owner);
-    let id = c.id.clone(); g.players[owner].hand.push(c); id
-}
+use crate::unit_support::held as hand;
 fn play(g: &Game, actor: usize, id: &str, target: &str) -> Action {
     g.legal_actions(actor).into_iter().find(|a| a.action.kind == "play" && a.action.card_id.as_deref() == Some(id) && a.action.target_id.as_deref() == Some(target)).unwrap_or_else(|| panic!("real offered spell missing: definition={} resources={} legal={:?}", g.players[actor].hand.iter().find(|c|c.id==id).unwrap().definition,g.resources(actor),g.legal_actions(actor).iter().filter(|a|a.action.card_id.as_deref()==Some(id)).map(|a|&a.action).collect::<Vec<_>>())).action
 }

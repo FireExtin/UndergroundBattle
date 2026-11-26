@@ -9,12 +9,7 @@ use crate::{
     rules::*,
 };
 
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn play(g: &Game, actor: usize, source: &str, target: &str, mode: Option<&str>) -> Action {
     g.legal_actions(actor)
         .into_iter()

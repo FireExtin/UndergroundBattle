@@ -3,12 +3,7 @@
 use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject};
 use crate::{catalog, deck, model::*, rules::*};
 
-fn held(g: &mut Game, def: &str, seat: usize) -> String {
-    let c = g.make_card(def, seat);
-    let id = c.id.clone();
-    g.players[seat].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn move_fixture(g: &mut Game, id: &str, r: usize) {
     let (_, c) = g.remove_board(id).unwrap();
     g.regions[r].cards.push(c);

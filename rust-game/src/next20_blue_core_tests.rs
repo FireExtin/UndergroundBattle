@@ -2,12 +2,7 @@
 //! layouts. No patched kernel, fixture registry, or name-only BQ009 is used.
 use crate::{catalog, model::*, next20_blue_vampires as blue, unit_support::*};
 
-fn grave(g: &mut Game, definition: &str, owner: usize) -> String {
-    let c = g.make_card(definition, owner);
-    let id = c.id.clone();
-    g.players[owner].graveyard.push(c);
-    id
-}
+use crate::unit_support::grave;
 fn attachment(g: &mut Game, definition: &str, controller: usize, host: &str) -> String {
     let c = g.make_card(definition, controller);
     let id = c.id.clone();

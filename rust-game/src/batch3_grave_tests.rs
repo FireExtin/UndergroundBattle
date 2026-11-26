@@ -1,8 +1,6 @@
 use crate::{catalog, model::*, unit_support::*};
 
-fn grave(g: &mut Game, id: &str, owner: usize) -> String {
-    let c = g.make_card(id, owner); let id = c.id.clone(); g.players[owner].graveyard.push(c); id
-}
+use crate::unit_support::grave;
 fn activate(source: &str, target: &str) -> Action {
     Action { card_id: Some(source.into()), target_id: Some(target.into()), ..Action::new("activate") }
 }

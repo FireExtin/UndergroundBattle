@@ -7,7 +7,6 @@ use crate::{
     rules::{self, *},
 };
 
-pub(crate) use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     match id {
         "WM039" => {

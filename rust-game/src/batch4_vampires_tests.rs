@@ -3,9 +3,7 @@
 use crate::{batch4_vampires as v, catalog, model::*, rules::*, unit_support::*};
 use crate::jc029_tests::pass_top;
 
-fn grave(g: &mut Game, id: &str, seat: usize) -> String {
-    let c = g.make_card(id, seat); let uid = c.id.clone(); g.players[seat].graveyard.push(c); uid
-}
+use crate::unit_support::grave;
 fn feed(source: &str, target: &str) -> Action {
     Action { card_id: Some(source.into()), target_id: Some(target.into()), ability_id: Some(v::FEED_TARGET.into()), ..Action::new("activate") }
 }

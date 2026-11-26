@@ -63,12 +63,7 @@ fn mill(g: &mut Game, actor: usize) {
     choose(g, vec!["accept".into()]);
     resolve(g);
 }
-fn grave(g: &mut Game, id: &str, actor: usize) -> String {
-    let c = g.make_card(id, actor);
-    let uid = c.id.clone();
-    g.players[actor].graveyard.push(c);
-    uid
-}
+use crate::unit_support::grave;
 fn prepare_from_end(g: &mut Game) {
     // Fixture starts at the public end-step window, then client passes advance
     // the real turn and preparation observation, without calling emit_event.

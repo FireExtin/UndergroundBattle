@@ -9,12 +9,7 @@ fn at(g: &mut Game, id: &str, seat: usize, region: usize) -> String {
     g.regions[region].cards.push(c);
     id
 }
-fn grave(g: &mut Game, id: &str, owner: usize) -> String {
-    let c = g.make_card(id, owner);
-    let id = c.id.clone();
-    g.players[owner].graveyard.push(c);
-    id
-}
+use crate::unit_support::grave;
 fn until_choice(g: &mut Game) {
     for _ in 0..48 {
         if g.pending.is_some() {

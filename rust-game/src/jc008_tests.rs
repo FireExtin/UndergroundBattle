@@ -47,12 +47,7 @@ fn field(g: &mut Game, def: &str, owner: usize) -> String {
     g.regions[0].cards.push(c);
     id
 }
-fn hand(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held as hand;
 fn fund(g: &mut Game, actor: usize, def: &str, count: usize) {
     for _ in 0..count {
         let c = g.make_card(def, actor);

@@ -6,12 +6,7 @@ use crate::jc029_tests::{
 use crate::room::{Decision, RoomCommand, RoomEnvelope, SessionAction};
 use crate::{catalog, deck, model::*, rules::*};
 
-fn held(g: &mut Game, definition: &str, owner: usize) -> String {
-    let c = g.make_card(definition, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn deploy(g: &mut Game, seat: usize, id: &str, region: usize) {
     let action = g
         .legal_actions(seat)

@@ -9,12 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 static INVALID_SEQ: AtomicUsize = AtomicUsize::new(0);
 static ROOM_SEQ: AtomicUsize = AtomicUsize::new(0);
 
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn deploy(g: &mut Game, actor: usize) -> String {
     let old = held(g, "XQ24", actor);
     fund(g, actor, "JC059", 4);

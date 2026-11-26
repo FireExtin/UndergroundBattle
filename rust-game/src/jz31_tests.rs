@@ -1,24 +1,13 @@
 //! Explicit offline layouts; real paid commands, response windows and four-seat
 //! persisted projections. Primitive mutations are identified in each test.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, rules::*};
 use std::collections::BTreeMap;
 
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for r in &mut g.regions {
-        r.influence = [0; 2];
-    }
-    g
-}
-fn held(g: &mut Game, def: &str, seat: usize) -> String {
-    let c = g.make_card(def, seat);
-    let id = c.id.clone();
-    g.players[seat].hand.push(c);
-    id
-}
+use crate::unit_support::game_without_influence as initial;
+use crate::unit_support::held;
 fn cast(g: &mut Game, def: &str, actor: usize, target: &str) {
     let source = held(g, def, actor);
     let a = g

@@ -8,12 +8,7 @@ fn at(g: &mut Game, id: &str, seat: usize, region: usize) -> String {
     g.regions[region].cards.push(c);
     id
 }
-fn grave(g: &mut Game, id: &str, seat: usize) -> String {
-    let c = g.make_card(id, seat);
-    let id = c.id.clone();
-    g.players[seat].graveyard.push(c);
-    id
-}
+use crate::unit_support::grave;
 fn deck(g: &mut Game, id: &str, seat: usize) -> String {
     let c = g.make_card(id, seat);
     let id = c.id.clone();

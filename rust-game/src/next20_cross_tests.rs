@@ -1,13 +1,7 @@
 //! Cross-package acceptance paths. Every client command round-trips all four views.
 use crate::{catalog, model::*, rules::*, unit_support::*};
 
-fn request(g: &Game, selected: Vec<String>) -> Action {
-    Action {
-        choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()),
-        selected: Some(selected),
-        ..Action::new("choose")
-    }
-}
+use crate::unit_support::choice_action as request;
 fn grave(g: &mut Game, definition: &str) -> String {
     let c = g.make_card(definition, 0);
     let id = c.id.clone();

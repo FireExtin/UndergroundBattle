@@ -1,6 +1,6 @@
 //! Explicit native layouts with real payment, declaration, response and Room
 //! commands. These tests are developer regressions, not independent UI playtests.
-use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject};
+use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, pass_top, reject};
 use crate::{catalog, model::*, room::*, rules::*};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -33,14 +33,8 @@ fn red_time_jz30_declaration_and_stack_program_tampering_rejected() {
     pass_top(&mut g); fixture("jz30-admitted-entry-after-exclusion", &g);
 }
 
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for r in &mut g.regions { r.influence = [0; 2]; }
-    g
-}
-fn held(g: &mut Game, def: &str, seat: usize) -> String {
-    let c = g.make_card(def, seat); let id = c.id.clone(); g.players[seat].hand.push(c); id
-}
+use crate::unit_support::game_without_influence as initial;
+use crate::unit_support::held;
 fn attached(g: &mut Game, def: &str, seat: usize, host: &str) -> String {
     let c = g.make_card(def, seat); let id = c.id.clone();
     g.attachments.push(Attachment { card: c, host_id: host.into() }); id

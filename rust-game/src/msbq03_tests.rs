@@ -2,7 +2,7 @@ use crate::{msbq03 as m,catalog,model::*,unit_support::*};
 use crate::jc029_tests::pass_top;
 fn setup()->Game{let mut g=game();g.players[0].society_zone.card=Some(g.make_card(m::ID,0));fund(&mut g,0,"JC096",4);g}
 fn host(g:&mut Game,seat:usize)->String{let c=g.make_card("BQ091",seat);let id=c.id.clone();g.attachments.push(Attachment{card:c,host_id:g.regions[0].card.id.clone()});id}
-fn grave(g:&mut Game,id:&str,seat:usize)->String{let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
+use crate::unit_support::grave;
 fn action(g:&Game,key:&str,target:Option<String>)->Action{Action{card_id:Some(g.players[0].society_zone.card.as_ref().unwrap().id.clone()),ability_id:Some(key.into()),target_id:target,..Action::new("activate")}}
 #[test]
 fn msbq03_printed_black_six_closed_colors_and_corpse_copy_exception(){let s=crate::society::definition(m::ID).unwrap();assert_eq!((s.card.color.as_str(),s.starting_hand,s.subtitle.as_str()),("黑",6,"斯卡拉跨国集团"));assert!(!s.card.supported);for c in &catalog::catalog().cards{assert_eq!(crate::society::validate_construction(s,&[catalog::DeckEntry{card_id:c.id.clone(),count:1}],&catalog::catalog().cards).is_ok(),matches!(c.color.as_str(),"黑"|"白"|"中立"));}assert_eq!(crate::deck::copy_limit_for_society(catalog::card("XQ46"),Some(m::ID)),None);assert_eq!(crate::deck::copy_limit_for_society(catalog::card("XQ46"),None),Some(3));assert_eq!(crate::deck::copy_limit_for_society(catalog::card("BQ091"),Some(m::ID)),Some(3));}

@@ -1,22 +1,11 @@
 //! Explicit offline layouts, real commands and restored four-seat projections.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, rules::*};
 
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for p in &mut g.players {
-        p.deck.clear();
-    }
-    g
-}
-fn held(g: &mut Game, id: &str, owner: usize) -> String {
-    let c = g.make_card(id, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::game_with_empty_decks as initial;
+use crate::unit_support::held;
 fn deploy(g: &mut Game, actor: usize, id: &str) {
     let a = g
         .legal_actions(actor)

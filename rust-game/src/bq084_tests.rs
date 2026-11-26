@@ -12,7 +12,7 @@ fn bq084_returned_character_host_is_registered_for_real_attachment_observation()
  let before=g.players[0].hand.len();choose(&mut g,vec!["accept".into()]);pass_top(&mut g);
  assert_eq!(g.players[0].hand.len(),before+1);assert!(g.pending.is_none()&&g.stack.is_empty());restore(&mut g);
 }
-fn grave(g:&mut Game,id:&str,seat:usize)->String{let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
+use crate::unit_support::grave;
 fn setup(anchor_owner:Option<usize>)->(Game,String,String,Option<String>){
  let mut g=game();fund(&mut g,0,"JC096",5);let source=held(&mut g,"BQ084",0);let target=grave(&mut g,"JC001",0);
  let anchor=anchor_owner.map(|owner|{let c=g.make_card("BQ009",owner);let id=c.id.clone();g.sealed_cards.push(SealedCard{card:c,host_id:"society:p0".into()});id});(g,source,target,anchor)

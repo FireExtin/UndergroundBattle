@@ -9,12 +9,7 @@ use crate::{
     room::{RoomCommand, RoomEnvelope, SessionAction},
     rules::*,
 };
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn library(g: &mut Game, actor: usize, defs: &[&str]) -> Vec<String> {
     g.players[actor].deck.clear();
     let mut ids = Vec::new();
@@ -46,13 +41,7 @@ fn accept(g: &mut Game) -> ResolutionFrame {
     };
     (**frame).clone()
 }
-fn selection(g: &Game, selected: Vec<String>) -> Action {
-    Action {
-        choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()),
-        selected: Some(selected),
-        ..Action::new("choose")
-    }
-}
+use crate::unit_support::choice_action as selection;
 fn fixture(kind: &str, g: &Game) {
     if let Ok(dir) = std::env::var("SEARCH_FRONTEND_DIR") {
         std::fs::create_dir_all(&dir).unwrap();

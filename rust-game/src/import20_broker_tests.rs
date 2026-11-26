@@ -2,7 +2,7 @@
 //! continuations roundtrip through Game; no browser or independent claims.
 use crate::{catalog, import20_broker as b, model::*, rules::*, unit_support::*};
 use crate::jc029_tests::pass_top;
-fn corpse(g:&mut Game,id:&str,seat:usize)->String{let c=g.make_card(id,seat);let uid=c.id.clone();g.players[seat].graveyard.push(c);uid}
+use crate::unit_support::grave as corpse;
 fn attachment(g:&mut Game)->String{
     fund(g,2,"JC029",3);let hand=held(g,"JC033",2);g.begin_window(Window::Action(1));
     act(g,2,Action{card_id:Some(hand),target_id:Some("society:p2".into()),..Action::new("play")});pass_top(g);

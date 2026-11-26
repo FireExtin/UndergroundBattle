@@ -2,12 +2,7 @@
 //! suggestions; these are not WASM, Worker, UI or public-admission evidence.
 use crate::{catalog, model::*, next20_blue_vampires as blue, rules::*, unit_support::*};
 
-fn grave(g: &mut Game, id: &str, seat: usize) -> String {
-    let c = g.make_card(id, seat);
-    let id = c.id.clone();
-    g.players[seat].graveyard.push(c);
-    id
-}
+use crate::unit_support::grave;
 fn entry(g: &mut Game, source: &str, id: &str, target: Option<&str>) -> ResolutionFrame {
     let (r, c) = g.board(source).unwrap();
     let source = g.next20_source(c, r);

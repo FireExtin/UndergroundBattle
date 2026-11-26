@@ -1,7 +1,7 @@
 //! Explicit native layouts; all actual commands round-trip opaque and four views.
 use crate::{batch4_wendigo as w, catalog, model::*, rules::*, unit_support::*};
 use crate::jc029_tests::pass_top;
-fn grave(g:&mut Game,id:&str,actor:usize)->String {let c=g.make_card(id,actor);let uid=c.id.clone();g.players[actor].graveyard.push(c);uid}
+use crate::unit_support::grave;
 fn activate(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),ability_id:Some(w::GRAVE.into()),..Action::new("activate")});}
 fn deck(g:&mut Game,ids:&[&str])->Vec<String>{g.players[0].deck.clear();ids.iter().map(|id|{let c=g.make_card(id,0);let uid=c.id.clone();g.players[0].deck.push(c);uid}).collect()}
 fn enter(g:&mut Game)->String {

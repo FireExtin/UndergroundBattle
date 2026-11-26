@@ -29,7 +29,7 @@ fn xq35_return_accepts_attachment_with_bq030_and_restores() {
     restore(&mut g);
     assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&envelope(&g)).unwrap()).is_ok());
 }
-fn grave(g:&mut Game,id:&str,seat:usize)->String {let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
+use crate::unit_support::grave;
 fn setup()->(Game,String,String){let mut g=game();fund(&mut g,0,"JC001",1);let source=grave(&mut g,"XQ35",0);let paid=grave(&mut g,"JC001",0);(g,source,paid)}
 fn action(source:&str,paid:&str)->Action{Action{card_id:Some(source.into()),ability_id:Some(xq35::KEY.into()),cost_selected:Some(vec![paid.into()]),..Action::new("activate")}}
 #[test]

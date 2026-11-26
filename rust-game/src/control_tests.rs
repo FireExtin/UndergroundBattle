@@ -204,12 +204,7 @@ fn field(g: &mut Game, def: &str, seat: usize) -> String {
     g.regions[0].cards.push(c);
     id
 }
-fn hand(g: &mut Game, def: &str, seat: usize) -> String {
-    let c = g.make_card(def, seat);
-    let id = c.id.clone();
-    g.players[seat].hand.push(c);
-    id
-}
+use crate::unit_support::held as hand;
 fn fund(g: &mut Game, seat: usize, def: &str, n: usize) {
     for _ in 0..n {
         let c = g.make_card(def, seat);

@@ -21,12 +21,7 @@ fn library(g: &mut Game, actor: usize, defs: &[&str]) -> Vec<String> {
         })
         .collect()
 }
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn trigger(g: &mut Game, def: &str, owner: usize, actor: usize) -> String {
     let id = board(g, def, owner, 2);
     g.board_mut(&id).unwrap().controller = actor;
@@ -39,13 +34,7 @@ fn accept(g: &mut Game) {
     choose(g, vec!["accept".into()]);
     pass_top(g);
 }
-fn selection(g: &Game, selected: Vec<String>) -> Action {
-    Action {
-        choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()),
-        selected: Some(selected),
-        ..Action::new("choose")
-    }
-}
+use crate::unit_support::choice_action as selection;
 fn fixture(kind: &str, g: &Game) {
     if let Ok(dir) = std::env::var("ENTRY_SEARCH_FRONTEND_DIR") {
         std::fs::create_dir_all(&dir).unwrap();

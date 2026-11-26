@@ -11,7 +11,7 @@ fn emit(g: &mut Game, id: &str, event: Event) {
     let (r,c) = g.in_play(id).unwrap();
     let s = g.source_snapshot(c,r); g.emit_event(s.card.controller,s,event); g.drive().unwrap(); restore(g);
 }
-fn choose_request(g: &Game, ids: Vec<String>) -> Action { Action { choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()), selected: Some(ids), ..Action::new("choose") } }
+use crate::unit_support::choice_action as choose_request;
 
 #[test]
 fn next20_red_prints_and_exact_program_admission() {

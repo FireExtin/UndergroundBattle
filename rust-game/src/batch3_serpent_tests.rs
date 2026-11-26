@@ -1,5 +1,5 @@
 use crate::{model::*,unit_support::*};
-fn grave(g:&mut Game,print:&str,owner:usize)->String{let c=g.make_card(print,owner);let id=c.id.clone();g.players[owner].graveyard.push(c);id}
+use crate::unit_support::grave;
 fn begin(g:&mut Game){g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();}
 fn pending(g:&mut Game){for _ in 0..32{if g.pending.is_some(){restore(g);return;}pass(g);}panic!("pending missing");}
 #[test]fn batch3_bq087_forced_prepare_binds_own_target_before_stack_and_resolves_rng_once_after_source_departure(){

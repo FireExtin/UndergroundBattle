@@ -12,13 +12,7 @@ fn activate(id: &str, key: &str) -> Action {
         ..Action::new("activate")
     }
 }
-fn selection(g: &Game, ids: Vec<String>) -> Action {
-    Action {
-        choice_id: Some(g.pending.as_ref().unwrap().choice.id.clone()),
-        selected: Some(ids),
-        ..Action::new("choose")
-    }
-}
+use crate::unit_support::choice_action as selection;
 fn deck(g: &mut Game, actor: usize, defs: &[&str]) -> Vec<String> {
     g.players[actor].deck.clear();
     let mut ids = vec![];

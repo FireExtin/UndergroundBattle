@@ -7,16 +7,11 @@ use crate::{
     room::*,
     rules::*,
 };
-use serde_json::{json, Value};
+use serde_json::json;
 use std::path::Path;
 
 const KEY: &str = "jc095-convert-enemy-original-region-influence";
-fn held(g: &mut Game, definition: &str, actor: usize) -> String {
-    let card = g.make_card(definition, actor);
-    let id = card.id.clone();
-    g.players[actor].hand.push(card);
-    id
-}
+use crate::unit_support::held;
 fn restore(g: &Game) {
     let raw = serde_json::to_string(g).unwrap();
     let restored = Game::from_persisted(&raw).unwrap();
@@ -406,128 +401,19 @@ fn jc095_assets_hidden_and_region_movement_do_not_retrigger_entry_or_apply_print
 
 /// One explicit offline layout followed by continuous actual Native commands.
 /// Every checkpoint reloads both strict loaders and replays the real journal.
-struct Trace {
-    name: &'static str,
-    room: RoomEnvelope,
-    initial: Value,
-    steps: Vec<Value>,
+use crate::unit_support::room::RoomTrace as Trace;
+trait Scenario {
+    fn new(name: &'static str, g: Game) -> Self;
+    fn export(&self);
+    fn choose(&mut self, selected: Vec<String>);
+    fn source(&self, actor: usize) -> String;
+    fn advance(&mut self);
+    fn until(&mut self, predicate: impl Fn(&Game) -> bool);
 }
-impl Trace {
-    fn new(name: &'static str, mut g: Game) -> Self {
-        g.room_id = "950000000000000000000001".into();
-        let room = envelope(&g);
-        let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..room.game.players.len()).map(|s|room.view(s,0)).collect::<Vec<_>>()});
-        Self {
-            name,
-            room,
-            initial,
-            steps: vec![],
-        }
-    }
-    fn command(&mut self, seat: usize, action: SessionAction, error: bool) {
-        let state = serde_json::to_string(&self.room).unwrap();
-        let command = RoomCommand {
-            command_id: format!("jc095-{}-{}", self.name, self.steps.len()),
-            expected_version: self.room.revision,
-            action,
-        };
-        let expected = self
-            .room
-            .transition(seat, Some(command.clone()), 0)
-            .unwrap();
-        assert_eq!(
-            expected.error_code.is_some(),
-            error,
-            "{:?}",
-            expected.error_message
-        );
-        if !error {
-            assert_eq!(
-                serde_json::to_string(&self.room.replay_events(&expected.journal).unwrap())
-                    .unwrap(),
-                expected.state
-            );
-        }
-        if error {
-            assert_eq!(expected.state, state);
-        }
-        self.room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-        assert_eq!(serde_json::to_string(&self.room).unwrap(), expected.state);
-        let game = serde_json::to_string(&self.room.game).unwrap();
-        assert_eq!(
-            serde_json::to_string(&Game::from_persisted(&game).unwrap()).unwrap(),
-            game
-        );
-        self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"views":(0..self.room.game.players.len()).map(|s|self.room.view(s,0)).collect::<Vec<_>>()}));
-    }
-    fn action(&mut self, seat: usize, action: Action) {
-        if let Some(w) = self.room.pacing.window.clone() {
-            let intent_id = format!("jc095-intent-{}", self.steps.len());
-            self.command(
-                seat,
-                SessionAction::BeginResponse {
-                    window_id: w.id.clone(),
-                    intent_id: intent_id.clone(),
-                },
-                false,
-            );
-            self.command(
-                seat,
-                SessionAction::SubmitResponse {
-                    window_id: w.id,
-                    intent_id,
-                    action,
-                },
-                false,
-            );
-        } else {
-            self.command(seat, SessionAction::Game { action }, false);
-        }
-    }
-    fn finish(&mut self) {
-        for _ in 0..64 {
-            if self.room.game.pending.is_some() {
-                return;
-            }
-            if self.room.game.stack.is_empty() {
-                return;
-            }
-            let w = self
-                .room
-                .pacing
-                .window
-                .clone()
-                .expect("responsive paid frame");
-            let seat = *w
-                .members
-                .iter()
-                .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
-                .unwrap()
-                .0;
-            self.command(seat, SessionAction::PassResponse { window_id: w.id }, false);
-        }
-        panic!("finite stack did not finish");
-    }
-    fn legal(
-        &self,
-        actor: usize,
-        kind: &str,
-        source: &str,
-        target: Option<&str>,
-        region: Option<usize>,
-    ) -> Action {
-        self.room
-            .game
-            .legal_actions(actor)
-            .into_iter()
-            .find(|a| {
-                a.action.kind == kind
-                    && a.action.card_id.as_deref() == Some(source)
-                    && target.is_none_or(|t| a.action.target_id.as_deref() == Some(t))
-                    && region.is_none_or(|r| a.action.region == Some(r))
-            })
-            .unwrap_or_else(|| panic!("{} missing {kind} for {source}", self.name))
-            .action
+
+impl Scenario for Trace {
+    fn new(name: &'static str, g: Game) -> Self {
+        Self::for_layout(name, g, "950000000000000000000001", "jc095")
     }
     fn export(&self) {
         if let Ok(dir) = std::env::var("JC095_NATIVE_DIR") {
@@ -544,39 +430,6 @@ impl Trace {
                 .unwrap();
         }
     }
-}
-
-impl Trace {
-    fn response_priority(&mut self, actor: usize) {
-        for _ in 0..8 {
-            let window = self
-                .room
-                .pacing
-                .window
-                .clone()
-                .expect("live response window");
-            if window.holder_team == self.room.game.team(actor) {
-                return;
-            }
-            let seat = *window
-                .members
-                .iter()
-                .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
-                .unwrap()
-                .0;
-            self.command(
-                seat,
-                SessionAction::PassResponse {
-                    window_id: window.id,
-                },
-                false,
-            );
-        }
-        panic!("response priority did not reach actor");
-    }
-}
-
-impl Trace {
     fn choose(&mut self, selected: Vec<String>) {
         let p = self.room.game.pending.clone().expect("pending choice");
         self.action(
@@ -646,6 +499,8 @@ impl Trace {
         panic!("{} did not reach bounded state", self.name);
     }
 }
+
+
 
 #[test]
 fn jc095_room_paid_deploy_accept_and_decline_are_optional_untargeted_and_public() {

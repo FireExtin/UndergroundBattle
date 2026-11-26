@@ -152,7 +152,7 @@ fn pack_a_public_requires_personal_exposure() {
         if exposed {reject(&mut g,0,action);} else {act(&mut g,0,action);assert!(g.regions[0].cards.iter().any(|c|c.definition=="BQ082"&&c.face_down));}
     }
 }
-fn corpse(g: &mut Game, id: &str, seat: usize) -> String {let c=g.make_card(id,seat);let uid=c.id.clone();g.players[seat].graveyard.push(c);uid}
+use crate::unit_support::grave as corpse;
 fn poison(g: &mut Game, target: &str) {
     fund(g,0,"BQ082",4);let id=held(g,"BQ082",0);act(g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});pass_top(g);
     assert_eq!(g.pending.as_ref().unwrap().choice.kind,"trigger");choose(g,vec![target.into()]);

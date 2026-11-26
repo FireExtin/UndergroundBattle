@@ -4,12 +4,7 @@ use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, game,
 use crate::{catalog, deck, model::*, room::*, rules::*};
 use std::collections::BTreeMap;
 
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn stats(g: &Game, id: &str) -> (u32, u32) {
     let (r, c) = g.board(id).unwrap();
     (g.current_icons(c, r).influence, g.defense(c, r))

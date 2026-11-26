@@ -8,7 +8,7 @@ fn rewards(g:&mut Game)->usize{
         } else if !g.stack.is_empty(){pass(g);}else if !g.effects.is_empty(){g.drive().unwrap();}else{restore(g);return accepted;}
     }panic!("grave rewards must terminate");
 }
-fn grave(g:&mut Game,print:&str,owner:usize)->String{let c=g.make_card(print,owner);let id=c.id.clone();g.players[owner].graveyard.push(c);id}
+use crate::unit_support::grave;
 fn begin(g:&mut Game,source:&str){g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();choose(g,vec![source.into()]);}
 fn pending(g:&mut Game){for _ in 0..32{if g.pending.is_some(){restore(g);return;}pass(g);}panic!("missing pending");}
 #[test]fn batch3_bq079_paid_deploy_then_actual_discard_and_mill_grant_independent_permanent_icons(){

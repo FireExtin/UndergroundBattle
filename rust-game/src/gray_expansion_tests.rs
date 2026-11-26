@@ -8,12 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::atomic::AtomicUsize;
 static INVALID_SEQ: AtomicUsize = AtomicUsize::new(0);
 
-fn held(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn city(g: &mut Game, region: usize) {
     g.regions[region].card = g.make_card("DQJC112", 0);
 }

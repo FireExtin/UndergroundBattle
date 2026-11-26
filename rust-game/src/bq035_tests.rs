@@ -1069,130 +1069,18 @@ fn bq035_impossible_recipient_and_duplicate_live_uid_reject_but_control_change_k
 
 // Prepared initial layouts; every following transition is a real Room command,
 // full journal replay, exact restore and every-seat private projection.
-struct Trace {
-    name: &'static str,
-    room: RoomEnvelope,
-    initial: Value,
-    steps: Vec<Value>,
+use crate::unit_support::room::RoomTrace as Trace;
+trait Scenario {
+    fn new(name: &'static str, g: Game) -> Self;
+    fn export(&self);
+    fn choose(&mut self, selected: Vec<String>);
+    fn advance(&mut self);
+    fn until(&mut self, predicate: impl Fn(&Game) -> bool);
 }
-impl Trace {
-    fn new(name: &'static str, mut g: Game) -> Self {
-        g.room_id = "350000000000000000000001".into();
-        let room = crate::jc029_tests::envelope(&g);
-        let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..room.game.players.len()).map(|s|room.view(s,0)).collect::<Vec<_>>()});
-        Self {
-            name,
-            room,
-            initial,
-            steps: vec![],
-        }
-    }
-    fn command(&mut self, seat: usize, action: SessionAction, error: bool) {
-        let state = serde_json::to_string(&self.room).unwrap();
-        let command = RoomCommand {
-            command_id: format!("bq035-{}-{}", self.name, self.steps.len()),
-            expected_version: self.room.revision,
-            action,
-        };
-        let expected = self
-            .room
-            .transition(seat, Some(command.clone()), 0)
-            .unwrap();
-        assert_eq!(
-            expected.error_code.is_some(),
-            error,
-            "{} action {:?}: {:?}",
-            self.name,
-            command.action,
-            expected.error_message
-        );
-        if !error {
-            assert_eq!(
-                serde_json::to_string(&self.room.replay_events(&expected.journal).unwrap())
-                    .unwrap(),
-                expected.state
-            );
-        }
-        if error {
-            assert_eq!(expected.state, state);
-        }
-        self.room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-        assert_eq!(serde_json::to_string(&self.room).unwrap(), expected.state);
-        let game = serde_json::to_string(&self.room.game).unwrap();
-        assert_eq!(
-            serde_json::to_string(&Game::from_persisted(&game).unwrap()).unwrap(),
-            game
-        );
-        self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"views":(0..self.room.game.players.len()).map(|s|self.room.view(s,0)).collect::<Vec<_>>()}));
-    }
-    fn action(&mut self, seat: usize, action: Action) {
-        if let Some(w) = self.room.pacing.window.clone() {
-            let intent_id = format!("bq035-intent-{}", self.steps.len());
-            self.command(
-                seat,
-                SessionAction::BeginResponse {
-                    window_id: w.id.clone(),
-                    intent_id: intent_id.clone(),
-                },
-                false,
-            );
-            self.command(
-                seat,
-                SessionAction::SubmitResponse {
-                    window_id: w.id,
-                    intent_id,
-                    action,
-                },
-                false,
-            );
-        } else {
-            self.command(seat, SessionAction::Game { action }, false);
-        }
-    }
-    fn finish(&mut self) {
-        for _ in 0..64 {
-            if self.room.game.pending.is_some() {
-                return;
-            }
-            if self.room.game.stack.is_empty() {
-                return;
-            }
-            let w = self
-                .room
-                .pacing
-                .window
-                .clone()
-                .expect("responsive paid frame");
-            let seat = *w
-                .members
-                .iter()
-                .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
-                .unwrap()
-                .0;
-            self.command(seat, SessionAction::PassResponse { window_id: w.id }, false);
-        }
-        panic!("finite stack did not finish");
-    }
-    fn legal(
-        &self,
-        actor: usize,
-        kind: &str,
-        source: &str,
-        target: Option<&str>,
-        region: Option<usize>,
-    ) -> Action {
-        self.room
-            .game
-            .legal_actions(actor)
-            .into_iter()
-            .find(|a| {
-                a.action.kind == kind
-                    && a.action.card_id.as_deref() == Some(source)
-                    && target.is_none_or(|t| a.action.target_id.as_deref() == Some(t))
-                    && region.is_none_or(|r| a.action.region == Some(r))
-            })
-            .unwrap_or_else(|| panic!("{} missing {kind} for {source}", self.name))
-            .action
+
+impl Scenario for Trace {
+    fn new(name: &'static str, g: Game) -> Self {
+        Self::for_layout(name, g, "350000000000000000000001", "bq035")
     }
     fn export(&self) {
         if let Ok(dir) = std::env::var("BQ035_NATIVE_DIR") {
@@ -1208,6 +1096,99 @@ impl Trace {
                 .write_all(&bytes)
                 .unwrap();
         }
+    }
+    fn choose(&mut self, selected: Vec<String>) {
+        let p = self.room.game.pending.clone().expect("pending choice");
+        self.action(
+            p.seat,
+            Action {
+                choice_id: Some(p.choice.id),
+                selected: Some(selected),
+                ..Action::new("choose")
+            },
+        );
+    }
+    fn advance(&mut self) {
+        if let Some(p) = self.room.game.pending.clone() {
+            let ids = p
+                .choice
+                .options
+                .iter()
+                .map(|o| o.id.clone())
+                .collect::<Vec<_>>();
+            let action = if matches!(
+                &p.resolution,
+                ChoiceResolution::Forecast { .. }
+                    | ChoiceResolution::Frame {
+                        choice: FrameChoice::Forecast { .. },
+                        ..
+                    }
+            ) {
+                Action {
+                    choice_id: Some(p.choice.id),
+                    top: Some(ids),
+                    bottom: Some(vec![]),
+                    ..Action::new("choose")
+                }
+            } else if matches!(&p.resolution, ChoiceResolution::Bottom { .. }) {
+                Action {
+                    choice_id: Some(p.choice.id),
+                    bottom: Some(ids),
+                    ..Action::new("choose")
+                }
+            } else if matches!(&p.resolution, ChoiceResolution::Damage { .. }) {
+                Action {
+                    choice_id: Some(p.choice.id),
+                    allocations: Some(
+                        [(ids[0].clone(), p.choice.amount.unwrap())]
+                            .into_iter()
+                            .collect(),
+                    ),
+                    ..Action::new("choose")
+                }
+            } else {
+                Action {
+                    choice_id: Some(p.choice.id),
+                    selected: Some(ids.into_iter().take(p.choice.min.unwrap_or(0)).collect()),
+                    ..Action::new("choose")
+                }
+            };
+            self.action(p.seat, action);
+        } else if let Some(window) = self.room.pacing.window.clone() {
+            let seat = *window
+                .members
+                .iter()
+                .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
+                .unwrap()
+                .0;
+            self.command(
+                seat,
+                SessionAction::PassResponse {
+                    window_id: window.id,
+                },
+                false,
+            );
+        } else {
+            let seat = (0..self.room.game.players.len())
+                .find(|s| {
+                    self.room
+                        .game
+                        .legal_actions(*s)
+                        .iter()
+                        .any(|a| a.action.kind == "pass")
+                })
+                .unwrap();
+            self.action(seat, Action::new("pass"));
+        }
+    }
+    fn until(&mut self, predicate: impl Fn(&Game) -> bool) {
+        for _ in 0..192 {
+            if predicate(&self.room.game) {
+                return;
+            }
+            self.advance();
+        }
+        panic!("{} did not reach bounded state", self.name);
     }
 }
 
@@ -1475,130 +1456,6 @@ fn bq035_room_continuous_paid_grants_responses_duel_and_round_boundary() {
         true,
     );
     t.export();
-}
-impl Trace {
-    fn response_priority(&mut self, actor: usize) {
-        for _ in 0..8 {
-            let window = self
-                .room
-                .pacing
-                .window
-                .clone()
-                .expect("live response window");
-            if window.holder_team == self.room.game.team(actor) {
-                return;
-            }
-            let seat = *window
-                .members
-                .iter()
-                .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
-                .unwrap()
-                .0;
-            self.command(
-                seat,
-                SessionAction::PassResponse {
-                    window_id: window.id,
-                },
-                false,
-            );
-        }
-        panic!("response priority did not reach actor");
-    }
-}
-impl Trace {
-    fn choose(&mut self, selected: Vec<String>) {
-        let p = self.room.game.pending.clone().expect("pending choice");
-        self.action(
-            p.seat,
-            Action {
-                choice_id: Some(p.choice.id),
-                selected: Some(selected),
-                ..Action::new("choose")
-            },
-        );
-    }
-    fn advance(&mut self) {
-        if let Some(p) = self.room.game.pending.clone() {
-            let ids = p
-                .choice
-                .options
-                .iter()
-                .map(|o| o.id.clone())
-                .collect::<Vec<_>>();
-            let action = if matches!(
-                &p.resolution,
-                ChoiceResolution::Forecast { .. }
-                    | ChoiceResolution::Frame {
-                        choice: FrameChoice::Forecast { .. },
-                        ..
-                    }
-            ) {
-                Action {
-                    choice_id: Some(p.choice.id),
-                    top: Some(ids),
-                    bottom: Some(vec![]),
-                    ..Action::new("choose")
-                }
-            } else if matches!(&p.resolution, ChoiceResolution::Bottom { .. }) {
-                Action {
-                    choice_id: Some(p.choice.id),
-                    bottom: Some(ids),
-                    ..Action::new("choose")
-                }
-            } else if matches!(&p.resolution, ChoiceResolution::Damage { .. }) {
-                Action {
-                    choice_id: Some(p.choice.id),
-                    allocations: Some(
-                        [(ids[0].clone(), p.choice.amount.unwrap())]
-                            .into_iter()
-                            .collect(),
-                    ),
-                    ..Action::new("choose")
-                }
-            } else {
-                Action {
-                    choice_id: Some(p.choice.id),
-                    selected: Some(ids.into_iter().take(p.choice.min.unwrap_or(0)).collect()),
-                    ..Action::new("choose")
-                }
-            };
-            self.action(p.seat, action);
-        } else if let Some(window) = self.room.pacing.window.clone() {
-            let seat = *window
-                .members
-                .iter()
-                .find(|(_, d)| matches!(d, Decision::Undecided { .. }))
-                .unwrap()
-                .0;
-            self.command(
-                seat,
-                SessionAction::PassResponse {
-                    window_id: window.id,
-                },
-                false,
-            );
-        } else {
-            let seat = (0..self.room.game.players.len())
-                .find(|s| {
-                    self.room
-                        .game
-                        .legal_actions(*s)
-                        .iter()
-                        .any(|a| a.action.kind == "pass")
-                })
-                .unwrap();
-            self.action(seat, Action::new("pass"));
-        }
-    }
-    fn until(&mut self, predicate: impl Fn(&Game) -> bool) {
-        for _ in 0..192 {
-            if predicate(&self.room.game) {
-                return;
-            }
-            self.advance();
-        }
-        panic!("{} did not reach bounded state", self.name);
-    }
 }
 
 #[test]

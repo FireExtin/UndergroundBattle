@@ -223,12 +223,7 @@ fn independent_ab_ten_bq038_nonqualifying_nested_ring_does_not_add_bonus() {
     assert!(g.mystic_contest.is_none());
     checkpoint(&g);
 }
-fn grave(g: &mut Game, id: &str, seat: usize) -> String {
-    let c = g.make_card(id, seat);
-    let id = c.id.clone();
-    g.players[seat].graveyard.push(c);
-    id
-}
+use crate::unit_support::grave;
 fn attached(g: &mut Game, id: &str, seat: usize, host: &str) -> String {
     let c = g.make_card(id, seat);
     let id = c.id.clone();

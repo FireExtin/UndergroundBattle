@@ -1,23 +1,12 @@
 //! Native explicit layouts; paid Game commands and persisted Room transitions.
 //! This is engine regression evidence, not independent desktop play acceptance.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
 
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for p in &mut g.players {
-        p.deck.clear();
-    }
-    g
-}
-fn held(g: &mut Game, def: &str, actor: usize) -> String {
-    let c = g.make_card(def, actor);
-    let id = c.id.clone();
-    g.players[actor].hand.push(c);
-    id
-}
+use crate::unit_support::game_with_empty_decks as initial;
+use crate::unit_support::held;
 fn deploy(g: &mut Game, def: &str, actor: usize, region: usize) -> String {
     fund(g, actor, def, 2);
     let id = held(g, def, actor);

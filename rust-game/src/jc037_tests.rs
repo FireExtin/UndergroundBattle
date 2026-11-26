@@ -54,12 +54,7 @@ fn hidden(g: &mut Game, owner: usize, region: usize) -> String {
     g.board_mut(&id).unwrap().face_down = true;
     id
 }
-fn held(g: &mut Game, def: &str, actor: usize) -> String {
-    let c = g.make_card(def, actor);
-    let id = c.id.clone();
-    g.players[actor].hand.push(c);
-    id
-}
+use crate::unit_support::held;
 fn investigation(g: &Game, id: &str) -> u32 {
     let (r, c) = g.board(id).unwrap();
     g.current_icons(c, r).investigation

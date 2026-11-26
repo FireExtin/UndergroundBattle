@@ -83,12 +83,7 @@ fn attach(g: &mut Game, def: &str, owner: usize, host: &str) -> String {
     });
     id
 }
-fn hand(g: &mut Game, def: &str, owner: usize) -> String {
-    let c = g.make_card(def, owner);
-    let id = c.id.clone();
-    g.players[owner].hand.push(c);
-    id
-}
+use crate::unit_support::held as hand;
 fn activate(id: &str, key: &str, target: Option<String>) -> Action {
     Action {
         card_id: Some(id.into()),

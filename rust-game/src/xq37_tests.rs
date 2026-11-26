@@ -1,15 +1,9 @@
 //! Explicit Native layouts, real paid actions, choices and persisted Room commands.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
-fn initial(actor: usize) -> Game {
-    let mut g = game(actor);
-    for r in &mut g.regions {
-        r.influence = [0; 2];
-    }
-    g
-}
+use crate::unit_support::game_without_influence as initial;
 fn held(g: &mut Game, owner: usize) -> String {
     let c = g.make_card("XQ37", owner);
     let id = c.id.clone();

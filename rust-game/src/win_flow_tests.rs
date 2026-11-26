@@ -255,12 +255,7 @@ fn region(g: &mut Game, index: usize, definition: &str) {
     g.regions[index].card = g.make_card(definition, 0);
     g.regions[index].influence = [0, 0];
 }
-fn held(g: &mut Game, definition: &str, seat: usize) -> String {
-    let card = g.make_card(definition, seat);
-    let id = card.id.clone();
-    g.players[seat].hand.push(card);
-    id
-}
+use crate::unit_support::held;
 fn accept_entry(case: &mut Case, region: usize, actor: usize) {
     case.until(|g| g.pending.is_some());
     let p = case.room.game.pending.clone().unwrap();
