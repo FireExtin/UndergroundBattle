@@ -10,7 +10,6 @@ pub(crate) fn definition() -> Definition {
     a.play_only = true;
     with_abilities(vec![a])
 }
-pub(crate) fn related(a: &AbilitySpec) -> bool { a.key.starts_with("bq061-") || a.ops.iter().chain(a.modes.iter().flat_map(|m| &m.ops)).any(|o| matches!(o, Op::BQ061Recover)) }
 fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key.starts_with("bq061-") || f.steps.iter().any(|s| matches!(s.op, Op::BQ061Recover)) }
 pub(crate) fn validate_action(c: &Card, a: &Action) -> RuleResult<()> {
     if c.definition != ID { return Ok(()); }
@@ -60,19 +59,5 @@ impl Game {
             let f=i.frame.as_ref().ok_or("钻研故纸堆实际事务缺帧")?;self.validate_bq061_frame(f)?;
             if f.source.card.definition!=ID || f.cursor!=0 || i.id!=f.frame_id || i.controller!=f.actor || i.reveal || i.deploy_region.is_some() || i.target.is_some() || i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)) {return Err("钻研故纸堆实际事务与原帧不符".into());}
         }Ok(())
-    }
-    pub(crate) fn validate_bq061_state(&self)->RuleResult<()> {
-        let mut ids=BTreeSet::new();
-        let mut check=|f:&ResolutionFrame|->RuleResult<()> {self.validate_bq061_frame(f)?;if frame_related(f)&&!ids.insert(f.frame_id.clone()){return Err("钻研故纸堆同帧不能重复续体".into());}Ok(())};
-        for i in &self.stack {self.validate_bq061_play(i)?;if let Some(f)=&i.frame {check(f)?;}}
-        for e in &self.effects {match e {Effect::Frame{frame}=>check(frame)?,Effect::Declare{declaration:d} if d.source.card.definition==ID||related(&d.ability)=>return Err("钻研故纸堆没有触发声明".into()),_=>{}}}
-        if let Some(p)=&self.pending {match &p.resolution {
-            ChoiceResolution::Frame{frame:f,choice} if frame_related(f)||matches!(choice,FrameChoice::BQ061Recover)=>{
-                check(f)?;if f.source.card.definition!=ID {return Err("钻研故纸堆待选来源不符".into());}let options=self.bq061_options(f);
-                if f.source.card.definition!=ID || !matches!(choice,FrameChoice::BQ061Recover) || f.cursor!=1 || self.players[f.actor].eliminated || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor)
-                    || !self.mystic_instance_valid(&p.choice.id) || p.choice.kind!="graveyard" || p.choice.title!=TITLE || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || options.is_empty() || !same(&options,&p.choice.options) {return Err("钻研故纸堆强制单选或原墓地选项损坏".into());}
-            },
-            ChoiceResolution::Declare{declaration:d,..} if d.source.card.definition==ID||related(&d.ability)=>return Err("钻研故纸堆不能伪装触发待选".into()),_=>{}
-        }}Ok(())
     }
 }

@@ -252,41 +252,4 @@ impl Game {
             if projected.card.controller != f.actor || f.targets[1].id == att.card.id { return Err("卡门新宿主绑定的操控者或实体无效".into()); }
         } Ok(())
     }
-    pub(crate) fn validate_cq24_state(&self) -> RuleResult<()> {
-        for e in &self.control_effects { if let ControlLifetime::CQ24Attachment { source_instance, event_id, turn } = &e.lifetime {
-            if e.recipient >= self.players.len() || *turn == 0 || *turn > self.turn || !self.mystic_instance_valid(source_instance)
-                || !self.mystic_instance_valid(event_id) || source_instance == event_id || source_instance == &e.target_instance
-                || !matches!(e.subtype_change, SubtypeChange::None) || !self.cq24_current_attachment(&e.target_instance).is_some_and(|a| (!a.card.face_down || crate::batch4_plans::secret(&a.card))
-                    && catalog::has_kind(catalog::card(&a.card.definition), "attachment") && catalog::card(&a.card.definition).cost <= 3) {
-                return Err("卡门的永久附属控制记录无效".into());
-            }
-        } }
-        for item in &self.stack { if let Some(f) = &item.frame { if frame_related(f) && !self.validated_cross_card_frame(f)? {
-            self.validate_cq24_frame(f)?; let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-            if item.id != f.frame_id || item.controller != f.actor || item.card.is_some() != play || item.reveal != (f.ability_key == "reveal")
-                || item.deploy_region != (if play { f.source.region } else { None }) || item.target != f.targets.first().map(|t| t.id.clone())
-                || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) { return Err("卡门响应帧外壳无效".into()); }
-        } } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } if related(&d.source.card.definition, &d.ability) && !self.validated_cross_card_declaration(d)? => self.validate_cq24_declaration(d)?,
-            Effect::Frame { frame: f } if frame_related(f) => self.validate_cq24_frame(f)?, _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::CQ24Reattach { draft } => {
-                self.validate_cq24_draft(draft)?;
-                let d = &draft.declaration; let slot = host_slot(self.cq24_host_source(d.actor, &draft.attachment)).ok_or("卡门重结附规格缺失")?;
-                let expected = Choice { id: p.choice.id.clone(), kind: HOST.into(), title: TITLE.into(), description: "选择符合数量限制的选项，然后确认。".into(),
-                    player_id: player_id(d.actor), options: self.binding_options(d.actor, &d.source, &slot), preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                if p.seat != d.actor || p.choice.id.is_empty() || expected.options.is_empty() || !same(&p.choice, &expected) { return Err("卡门只能在原响应前选择一个合法新宿主或保留原宿主".into()); }
-            },
-            ChoiceResolution::Declare { declaration: d, stage } if related(&d.source.card.definition, &d.ability) && !self.validated_cross_card_declaration(d)? => {
-                self.validate_cq24_declaration(d)?;
-                let expected = Choice { id: p.choice.id.clone(), kind: "trigger".into(), title: format!("{}：{}", catalog::card(ID).name, d.ability.label),
-                    description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(d.actor), options: self.binding_options(d.actor, &d.source, &d.ability.targets[0]),
-                    preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                if p.seat != d.actor || p.choice.id.is_empty() || !matches!(stage, DeclareChoice::Target) || expected.options.is_empty() || !same(&p.choice, &expected) { return Err("卡门进场只选择原敌方附属或放弃".into()); }
-            },
-            ChoiceResolution::Frame { frame: f, .. } if frame_related(f) && !self.validated_cross_card_frame(f)? => return Err("卡门重结附须在响应前完成绑定，不能在结算中临时改选".into()), _ => {},
-        } } Ok(())
-    }
 }

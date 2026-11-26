@@ -3,24 +3,20 @@
     "module": "xq37_tests",
     "env": {
       "GREEN_EVIDENCE_DIR": "xq37/trace/{test}",
-      "XQ37_FRONTEND_DIR": "xq37/native",
-      "XQ37_INVALID_DIR": "xq37/invalid"
+      "XQ37_FRONTEND_DIR": "xq37/native"
     },
     "tests": [
       "xq37_qualified_entry_rechecks_current_count_and_decline_is_noop",
-      "xq37_final_room_command_and_duplicate_receipt_export",
-      "xq37_invalid_entry_frame_and_root_hidden_flag_rejected_and_exported"
+      "xq37_final_room_command_and_duplicate_receipt_export"
     ]
   },
   "xq27": {
     "module": "xq27_tests",
     "env": {
-      "XQ27_FRONTEND_DIR": "xq27/native",
-      "XQ27_INVALID_DIR": "xq27/invalid"
+      "XQ27_FRONTEND_DIR": "xq27/native"
     },
     "tests": [
-      "xq27_stack_restore_final_response_and_duplicate_receipts",
-      "xq27_persisted_stack_mutants_rejected_by_game_and_room"
+      "xq27_stack_restore_final_response_and_duplicate_receipts"
     ]
   },
   "jc050": {
@@ -56,8 +52,7 @@
       "death_observer_normal_discard_private_choice_random_and_empty_hand",
       "death_observer_priest_exact_markers_move_control_exhaustion_and_leave_reset",
       "death_observer_contract_freezes_original_region_before_and_after_response",
-      "death_observer_contract_threshold_runs_existing_win_window_and_team_victory",
-      "death_observer_persisted_declarations_atomic_guards_and_discard_cursor_are_closed"
+      "death_observer_contract_threshold_runs_existing_win_window_and_team_victory"
     ]
   },
   "bounded-entry": {
@@ -151,16 +146,14 @@
   "jc095": {
     "module": "jc095_tests",
     "env": {
-      "JC095_NATIVE_DIR": "jc095/native",
-      "JC095_INVALID_DIR": "jc095/invalid"
+      "JC095_NATIVE_DIR": "jc095/native"
     },
     "filter": "jc095_tests::"
   },
   "jc046": {
     "module": "jc046_tests",
     "env": {
-      "JC046_NATIVE_DIR": "jc046/native",
-      "JC046_INVALID_DIR": "jc046/invalid"
+      "JC046_NATIVE_DIR": "jc046/native"
     },
     "filter": "jc046_tests::"
   }

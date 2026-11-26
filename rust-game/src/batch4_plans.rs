@@ -166,32 +166,4 @@ impl Game {
             _ => return Err("非本批固定计划完成程序".into()),
         } Ok(())
     }
-    pub(crate) fn validate_plan_state(&self) -> RuleResult<()> {
-        for c in self.batch3_physical_cards().filter(|c| c.advancement_markers > 0) {
-            if !self.marker_move_carrier(&c.id) { return Err("推进标志只能属于有效在场角色或附属".into()); }
-        }
-        let mut frames = BTreeSet::new(); let mut completed = BTreeSet::new();
-        for f in &self.bq065_cancelled {self.bq065_cancelled_frame(f)?;if !completed.insert(f.source.card.id.clone()){return Err("计划失效收据重复".into());}}
-        for a in self.attachments.iter().filter(|a| is_plan(&a.card)) {
-            if a.host_id != format!("society:p{}", a.card.controller) || !self.attachment_host_valid(a) { return Err("计划失去本人稳定秘社区宿主".into()); }
-        }
-        let mut completion = |s: &SourceSnapshot, key: &str| -> RuleResult<()> { if key == COMPLETE && !completed.insert(s.card.id.clone()) { return Err("同一计划达成阈值不能重复完成".into()); } Ok(()) };
-        for item in &self.stack { if let Some(f) = &item.frame { if is_plan(&f.source.card) {
-            self.validate_plan_frame(f)?;
-            if !frames.insert(&f.frame_id) || item.id != f.frame_id || item.controller != f.actor || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)
-                || item.card.is_some() != (f.ability_key == "attach") || item.reveal || item.deploy_region.is_some() || item.target != f.targets.first().map(|t| t.id.clone())
-                || item.card.as_ref().is_some_and(|c| c.definition != f.source.card.definition || c.face_down != f.source.card.face_down || c.owner != f.source.card.owner || c.controller != f.actor || c.advancement_markers != 0)
-            { return Err("计划响应外壳、秘密朝向或实例不符".into()); }
-            completion(&f.source, &f.ability_key)?;
-        } } }
-        for effect in &self.effects { if let Effect::Declare { declaration: d } = effect { if is_plan(&d.source.card) { self.validate_plan_declaration(d)?; completion(&d.source, &d.ability.key)?; } } }
-        for e in &self.effects {if let Effect::Frame{frame:f}=e {if is_plan(&f.source.card) {self.validate_plan_frame(f)?;completion(&f.source,&f.ability_key)?;}}}
-        if self.pending.as_ref().is_some_and(|p| matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. } if is_plan(&d.source.card)&&d.source.card.definition!="BQ065")) { return Err("计划达成推进是强制触发，不能改成可选选择".into()); }
-        if let Some(p)=&self.pending {match &p.resolution {ChoiceResolution::Declare{declaration:d,..} if d.source.card.definition=="BQ065"=>{self.bq065_pending(p)?;completion(&d.source,&d.ability.key)?;},ChoiceResolution::Frame{frame:f,choice:FrameChoice::BQ065Shield{..}}=>{self.bq065_pending(p)?;completion(&f.source,&f.ability_key)?;},_=>{}}}
-        for a in self.attachments.iter().filter(|a| is_plan(&a.card) && self.plan_threshold(&a.card).is_some_and(|limit| a.card.advancement_markers >= limit)) {
-            if a.card.face_down || !completed.contains(&a.card.id) { return Err("已达阈值计划必须公开并保留唯一强制完成程序".into()); }
-        }
-        self.validate_phantom_search_state()?;
-        Ok(())
-    }
 }

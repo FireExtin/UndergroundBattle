@@ -56,10 +56,7 @@ def pack_source_regions():
     assert raw['currentIdentity'] == catalog['engineVersion']
     assert raw['originalState'] == raw['legal'][0]['initial']['state']
     assert raw['originalViews'] == raw['legal'][0]['initial']['views']
-    view = raw['originalViews'][0]
-    invalid = [{**row, 'roomId': view['roomId'], 'inviteCode': view['inviteCode'], 'revision': view['version']}
-               for row in raw['cases']]
-    write('jc041-regions', {'catalog': catalog, 'scenarios': raw['legal'], 'invalid': invalid})
+    write('jc041-regions', {'catalog': catalog, 'scenarios': raw['legal']})
 
 
 def assemble():
@@ -99,11 +96,7 @@ def assemble():
     pack_source_regions()
     for name in ['bq035', 'wm062', 'jz46']:
         scenarios = rows(RAW / name / 'native')
-        invalid = rows(RAW / name / 'invalid')
-        for key, row in invalid.items():
-            row['inputName'] = key + '.json'
-        write(name, {'catalog': next(iter(scenarios.values()))['catalog'], 'scenarios': list(scenarios.values()),
-                     'invalid': list(invalid.values()), 'negative': [{'file': k + '.json'} for k in invalid]})
+        write(name, {'catalog': next(iter(scenarios.values()))['catalog'], 'scenarios': list(scenarios.values())})
     for path in sorted((RAW / 'next20').glob('*.jsonl')):
         pack_public_room(path)
     sealed = rows(RAW / 'sealed-ui')

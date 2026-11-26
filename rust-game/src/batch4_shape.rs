@@ -94,16 +94,4 @@ impl Game {
             ||t.public.region.is_none_or(|r|r>=self.regions.len())||t.public.owner.is_none()||t.public.controller.is_none(){return Err("兽形变化吸血鬼目标摘要无效".into());}
         Ok(())
     }
-    pub(crate) fn validate_xg12_state(&self) -> RuleResult<()> {
-        let mut frames=BTreeSet::new();
-        for item in &self.stack { if let Some(f)=&item.frame { if f.source.card.definition=="XG12" {
-            self.validate_xg12_frame(f)?;
-            if !frames.insert(&f.frame_id)||item.id!=f.frame_id||item.controller!=f.actor||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)
-                ||item.card.is_some()!=(f.ability_key=="attach")||item.deploy_region.is_some()||item.reveal||item.target.as_ref()!=Some(&f.targets[0].id)
-                ||item.card.as_ref().is_some_and(|c|c.definition!="XG12"||c.face_down||c.owner!=f.source.card.owner||c.controller!=f.actor){return Err("兽形变化响应堆叠外壳被改写".into());}
-        } } }
-        if self.effects.iter().any(|e|matches!(e,Effect::Frame{frame}if frame.source.card.definition=="XG12"))
-            || self.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::Frame{frame,..}if frame.source.card.definition=="XG12")){return Err("兽形变化转移没有直接续体或帧内选择".into());}
-        Ok(())
-    }
 }

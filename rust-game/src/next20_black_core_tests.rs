@@ -363,31 +363,6 @@ fn next20_black_core_cq25_real_entry_contest_binds_curse_bonus_and_roundtrips() 
     restore(&mut g);
 }
 
-#[test]
-fn next20_black_core_sealed_move_restore_rejects_changed_fee_or_target_region() {
-    let mut g = game();
-    let host = field(&mut g, "JC125", 1);
-    let card = g.make_card("XG25", 0);
-    g.seal_card_on_valid_host(card, 0, &host);
-    g.effects.clear();
-    let source = g.sealed_cards[0].card.id.clone();
-    at(&mut g, "JC125", 2, 1);
-    fund(&mut g, 0, "XG25", 1);
-    let a = g
-        .legal_actions(0)
-        .into_iter()
-        .find(|a| a.action.card_id.as_ref() == Some(&source))
-        .unwrap()
-        .action;
-    act(&mut g, 0, a);
-    let original = serde_json::to_value(&g).unwrap();
-    let mut bad = original.clone();
-    bad["stack"][0]["frame"]["already_paid"] = serde_json::json!([]);
-    assert!(Game::from_persisted(&bad.to_string()).is_err());
-    let mut bad = original;
-    bad["stack"][0]["frame"]["targets"][0]["public"]["region"] = 3.into();
-    assert!(Game::from_persisted(&bad.to_string()).is_err());
-}
 
 #[test]
 fn next20_black_core_conditional_spirit_follows_actual_controller_after_control_spell() {

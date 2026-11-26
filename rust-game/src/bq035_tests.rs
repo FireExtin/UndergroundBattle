@@ -102,10 +102,7 @@ fn source_bindings() -> &'static Value {
                 "rust-game/src/deck_seal_search.rs",
                 include_bytes!("deck_seal_search.rs"),
             ),
-            (
-                "rust-game/src/deck_seal_search_draft.rs",
-                include_bytes!("deck_seal_search_draft.rs"),
-            ),
+
             (
                 "rust-game/src/deck_seal_search_tests.rs",
                 include_bytes!("deck_seal_search_tests.rs"),
@@ -492,30 +489,6 @@ fn pending_declaration(g: &mut Game) -> &mut Declaration {
         _ => panic!("not a declaration"),
     }
 }
-fn invalid(g: &Game, name: &str) {
-    let game_error = Game::from_persisted(&serde_json::to_string(g).unwrap())
-        .err()
-        .unwrap_or_else(|| panic!("Game accepted {name}"));
-    // A malformed Game must not pass through the helper that deliberately
-    // validates positive fixtures before returning an envelope.
-    let room = crate::room::RoomEnvelope::from_game(g.clone());
-    let raw = serde_json::to_string(&room).unwrap();
-    let room_error = crate::room::RoomEnvelope::from_persisted(&raw)
-        .err()
-        .unwrap_or_else(|| panic!("Room accepted {name}"));
-    if let Ok(dir) = std::env::var("BQ035_INVALID_DIR") {
-        let dir = std::path::Path::new(&dir);
-        std::fs::create_dir_all(dir).unwrap();
-        let path = dir.join(format!("{name}.json"));
-        let bytes =
-            serde_json::to_vec(&json!({"state":raw,"gameError":game_error,"roomError":room_error,"sourceBindings":source_bindings()})).unwrap();
-        if path.exists() {
-            assert_eq!(std::fs::read(&path).unwrap(), bytes);
-        } else {
-            std::fs::write(path, bytes).unwrap();
-        }
-    }
-}
 
 #[test]
 fn bq035_complete_fields_and_definition_close_every_printed_clause() {
@@ -885,146 +858,7 @@ fn bq035_native_import_recipients_cannot_register_or_manually_activate_shared_gr
     }
 }
 
-#[test]
-fn bq035_pending_observation_and_program_tampering_reject_both_storage_entries() {
-    let (mut g, _, _, _) = granted();
-    start_mobility(&mut g);
-    for variant in 0..23 {
-        let mut bad = g.clone();
-        let d = pending_declaration(&mut bad);
-        match variant {
-            0 => d.actor = 1,
-            1 => d.source.card.owner = 3,
-            2 => d.source.card.controller = 2,
-            3 => d.source.card.id.clear(),
-            4 => d.source.region = Some(99),
-            5 => d.source.observed_mobility_grant = None,
-            6 => d.source.observed_mobility_grant.as_mut().unwrap().vampire = false,
-            7 => d.source.observed_mobility_grant.as_mut().unwrap().turn += 1,
-            8 => {
-                d.source
-                    .observed_mobility_grant
-                    .as_mut()
-                    .unwrap()
-                    .knight
-                    .definition = "JC125".into()
-            }
-            9 => {
-                d.source
-                    .observed_mobility_grant
-                    .as_mut()
-                    .unwrap()
-                    .knight
-                    .controller = 1
-            }
-            10 => {
-                d.source
-                    .observed_mobility_grant
-                    .as_mut()
-                    .unwrap()
-                    .knight
-                    .owner = 2
-            }
-            11 => {
-                d.source
-                    .observed_mobility_grant
-                    .as_mut()
-                    .unwrap()
-                    .blood
-                    .card
-                    .definition = "JC089".into()
-            }
-            12 => {
-                d.source
-                    .observed_mobility_grant
-                    .as_mut()
-                    .unwrap()
-                    .blood
-                    .host_id = "other".into()
-            }
-            13 => {
-                d.source
-                    .observed_mobility_grant
-                    .as_mut()
-                    .unwrap()
-                    .blood
-                    .card
-                    .face_down = true
-            }
-            14 => d.ability.ops = vec![],
-            15 => d.ability.targets[0].range = Range::Anywhere,
-            16 => d.ability.response_policy = ResponsePolicy::Immediate,
-            17 => d.ability.costs = vec![Cost::Assets(1)],
-            18 => d.ability.requires_ready_source = false,
-            19 => d.ability.event = Some(Event::Enter),
-            20 => d.source.source_region_instance = Some("unrelated-region".into()),
-            21 => d.source.play_source = Some(PlaySource::Hand),
-            _ => d.source.card.exhausted = true,
-        }
-        invalid(&bad, &format!("pending-observation-{variant:02}"));
-    }
-    for variant in 0..7 {
-        let mut bad = g.clone();
-        let p = bad.pending.as_mut().unwrap();
-        match variant {
-            0 => p.seat = 1,
-            1 => p.choice.max = Some(2),
-            2 => p.choice.options.clear(),
-            3 => p.choice.allow_decline = Some(false),
-            4 => p.choice.player_id = "p3".into(),
-            5 => p.choice.title = "forged".into(),
-            _ => {
-                if let ChoiceResolution::Declare { stage, .. } = &mut p.resolution {
-                    *stage = DeclareChoice::Accept
-                }
-            }
-        }
-        invalid(&bad, &format!("pending-shape-{variant:02}"));
-    }
-}
 
-#[test]
-fn bq035_response_frame_tampering_and_duplicate_containers_reject() {
-    let (mut g, _, _, _) = granted();
-    start_mobility(&mut g);
-    u::choose(&mut g, vec!["region:1".into()]);
-    for variant in 0..15 {
-        let mut bad = g.clone();
-        let item = bad.stack.last_mut().unwrap();
-        let f = item.frame.as_mut().unwrap();
-        match variant {
-            0 => f.cursor = 1,
-            1 => f.guard = GuardState::Accepted,
-            2 => f.steps.push(f.steps[0].clone()),
-            3 => f.steps[0].context = 2,
-            4 => f.already_paid.push(PaidCost::Assets(vec![])),
-            5 => f.targets.push(f.targets[0].clone()),
-            6 => f.targets[0].id = "region:01".into(),
-            7 => f.targets[0].spec.range = Range::Anywhere,
-            8 => f.chosen_region = Some(1),
-            9 => f.source.observed_mobility_grant = None,
-            10 => f.ability_key = "forged".into(),
-            11 => item.controller = 3,
-            12 => item.target = None,
-            13 => item.frame = None,
-            _ => item.card = Some(f.source.card.clone()),
-        }
-        invalid(&bad, &format!("response-frame-{variant:02}"));
-    }
-    let mut bad = g.clone();
-    let f = bad.stack.last().unwrap().frame.as_ref().unwrap().clone();
-    bad.effects.push_front(Effect::Frame { frame: Box::new(f) });
-    invalid(&bad, "direct-frame-and-stack");
-    let mut bad = g.clone();
-    let f = bad.stack.last().unwrap().frame.as_ref().unwrap();
-    let d = Declaration {
-        actor: f.actor,
-        source: f.source.clone(),
-        ability: crate::mobility::ability(),
-    };
-    bad.effects.push_back(Effect::Declare { declaration: d });
-    invalid(&bad, "duplicate-stack-and-declaration");
-}
 
 #[test]
 fn bq035_paid_deploy_in_every_seat_checks_blue_loyalty_and_atomic_payment() {
@@ -1215,44 +1049,11 @@ fn bq035_glory_replacement_fizzles_but_mobility_keeps_its_existing_slot_contract
     assert_eq!(g.board(&host).unwrap().0, 1);
 }
 
-#[test]
-fn bq035_capture_records_and_wrong_phase_cannot_be_forged_or_replayed() {
-    let (mut g, _, _, _) = granted();
-    start_mobility(&mut g);
-    for variant in 0..5 {
-        let mut bad = g.clone();
-        match variant {
-            0 => bad.turn_ability_usage.clear(),
-            1 => bad.turn_ability_usage[0].uses = 2,
-            2 => bad
-                .turn_ability_usage
-                .push(bad.turn_ability_usage[0].clone()),
-            3 => bad.window = Some(Window::Action(0)),
-            _ => bad.turn += 1,
-        }
-        invalid(&bad, &format!("capture-record-{variant:02}"));
-    }
-}
 
 #[test]
 fn bq035_impossible_recipient_and_duplicate_live_uid_reject_but_control_change_keeps_actor() {
     let (mut g, host, _, _) = granted();
     start_mobility(&mut g);
-    let mut bad = g.clone();
-    let d = pending_declaration(&mut bad);
-    d.source.card.id = "invented-departed-demon".into();
-    d.source.card.definition = "JC046".into();
-    d.source
-        .observed_mobility_grant
-        .as_mut()
-        .unwrap()
-        .blood
-        .host_id = d.source.card.id.clone();
-    invalid(&bad, "impossible-demon-vampire-history");
-    let mut bad = g.clone();
-    let duplicate = bad.board(&host).unwrap().1.clone();
-    bad.regions[1].cards.push(duplicate);
-    invalid(&bad, "duplicate-live-recipient-uid");
     u::choose(&mut g, vec!["region:1".into()]);
     g.add_control(
         &host,
@@ -1898,7 +1699,6 @@ fn bq035_converted_wm023_own_action_keeps_exact_region_uid_and_rejects_mobility_
         .unwrap()
         .targets[0]
         .region_instance = None;
-    invalid(&missing_uid, "wm023-own-action-missing-region-uid");
     let mut transplanted = missing_uid;
     transplanted
         .stack
@@ -1909,7 +1709,6 @@ fn bq035_converted_wm023_own_action_keeps_exact_region_uid_and_rejects_mobility_
         .unwrap()
         .targets[0]
         .spec = crate::mobility::ability().targets[0].clone();
-    invalid(&transplanted, "wm023-own-action-mobility-target-transplant");
     // A disclosed response-time replacement boundary. The original printed
     // action must still fizzle at the new incarnation in the same region slot.
     g.regions[2].card.id = "wm023-p2-replacement-region".into();

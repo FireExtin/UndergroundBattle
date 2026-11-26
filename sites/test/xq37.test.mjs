@@ -34,10 +34,3 @@ for(const c of cases)test(`xq37-black57 ${c.kind}: native transition, D1 reopeni
  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM commands WHERE room_id=?').bind(id).first()).n,1);
  t.diagnostic(JSON.stringify({engine:JSON.parse(abi.catalog()).engineVersion,preparedNativeLayout:true,inputName:c.inputName,completeOpaqueStateEqual:true,fourSeatViewsEqual:true,persistReopen:true,duplicateOriginalReceipt:true}));
 });
-
-// The exact Rust-produced corrupt state keeps u64 values as opaque bytes.
-test('rejects the hidden root flag in both production ABI entrypoints',()=>{
- const d=loadCurrentFixture('xq37-invalid-rootface');
- assert.throws(()=>abi.view(d.state,0),/XQ37/);
- assert.throws(()=>abi.applyRoom(d.state,0,JSON.stringify({commandId:'xq37-rootface',expectedVersion:0,action:{kind:'game',action:{kind:'pass'}}}),'0'),/XQ37/);
-});

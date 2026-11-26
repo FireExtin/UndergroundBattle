@@ -15,7 +15,6 @@ pub(crate) fn society()->SocietyDefinition{
  let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"圣甲虫药业","kind":"society","type":"秘社/企业","subtypes":["企业"],"color":"黑","society":"圣甲虫药业","unique":true,"supported":false,"text":"构筑只允许黑、白、中立，无名尸体不限张。行动1、横置：将本人墓地一张无名尸体封印在目标本方圣甲虫产业附属上。本方产业每封印一张角色牌获得永久势力1。行动3、横置，每局一次：检索一张圣甲虫产业牌，展示入手后洗牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();SocietyDefinition{card,subtitle:"斯卡拉跨国集团".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlackWhiteNeutralCorpse],unresolved_abilities:Default::default()}
 }
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("msbq03-")||a.ops.iter().any(|o|matches!(o,Op::MSBQ03{..}))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::MSBQ03Industry))}
 fn ours(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("msbq03-")||f.steps.iter().any(|s|matches!(s.op,Op::MSBQ03{..}))||f.targets.iter().any(|t|t.spec.predicate==Some(TargetPredicate::MSBQ03Industry))}
 impl Game{
  pub(crate) fn msbq03_industry(&self,actor:usize,s:&SourceSnapshot,c:&Card)->bool{s.card.definition==ID&&!c.face_down&&c.controller==actor&&catalog::card(&c.definition).subtitle.as_deref()==Some(INDUSTRY)&&self.attachments.iter().any(|a|a.card==*c&&self.attachment_host_valid(a))}
@@ -53,16 +52,5 @@ impl Game{
   self.msbq03_frame(f)?;if seat!=f.actor||f.cursor!=1||search!=(f.ability_key==SEARCH)||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||ids.len()!=1||!self.msbq03_options(f,search).iter().any(|o|o.id==ids[0]){return Err("圣甲虫须选择原区域的一张实际牌".into());}
   if search{let i=self.players[seat].deck.iter().position(|c|c.id==ids[0]).ok_or("检索牌不在牌库")?;let c=self.players[seat].deck.remove(i);let c=self.fresh(c);self.note(format!("{} 展示检索的 {}",self.players[seat].name,catalog::card(&c.definition).name));self.players[seat].hand.push(c);self.shuffle_player(seat);}
   else{if !self.valid_bound_target(seat,&f.source,&f.targets[0])||!self.seal_host_valid(&f.targets[0].id){return Err("原产业目标已失效".into());}let c=self.bq095_take_reference(&f.source.card,&ids[0])?;self.seal_card_on_valid_host(c,seat,&f.targets[0].id);}Ok(())
- }
- pub(crate) fn validate_msbq03_state(&self)->RuleResult<()>{
-  let mut frames=BTreeSet::new();let mut check=|f:&ResolutionFrame|->RuleResult<()>{self.msbq03_frame(f)?;if ours(f)&&!frames.insert(f.frame_id.clone()){return Err("圣甲虫原帧不能重复存在".into());}Ok(())};
-  for i in &self.stack{if let Some(f)=&i.frame{check(f)?;if ours(f)&&(i.card.is_some()||i.id!=f.frame_id||i.controller!=f.actor||i.reveal||i.deploy_region.is_some()||i.target.as_deref()!=f.targets.first().map(|t|t.id.as_str())||f.cursor!=0){return Err("圣甲虫实际堆叠外壳不符".into());}}}
-  for e in &self.effects{match e{Effect::Frame{frame:f}=>{check(f)?;if ours(f){return Err("圣甲虫单步没有独立执行续体".into());}},Effect::Declare{declaration:d}if d.source.card.definition==ID||related(&d.ability)=>return Err("圣甲虫没有触发声明".into()),_=>{}}}
-  if let Some(p)=&self.pending{match &p.resolution{ChoiceResolution::Frame{frame:f,choice}if ours(f)||matches!(choice,FrameChoice::MSBQ03{..})=>{
-   if f.source.card.definition!=ID||f.actor>=self.players.len(){return Err("圣甲虫待选必须携带原秘社与有效行动者".into());}
-   check(f)?;let FrameChoice::MSBQ03{search}=choice else{return Err("圣甲虫待选类型不能替换".into());};let options=self.msbq03_options(f,*search);
-   let expected=Choice{id:p.choice.id.clone(),kind:if *search{"search"}else{"msbq03-corpse"}.into(),title:if *search{"检索产业，展示入手后洗牌"}else{"选择墓地一张无名尸体封印"}.into(),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(f.actor),options,min:Some(1),max:Some(1),amount:None,allow_decline:Some(false),preview_cards:vec![]};
-   if !ours(f)||f.cursor!=1||*search!=(f.ability_key==SEARCH)||p.seat!=f.actor||!self.mystic_instance_valid(&p.choice.id)||expected.options.is_empty()||!same(&expected,&p.choice)||!*search&&(!self.valid_bound_target(f.actor,&f.source,&f.targets[0])||!self.seal_host_valid(&f.targets[0].id)){return Err("圣甲虫待选、原目标或实际可选牌损坏".into());}
-  },ChoiceResolution::Declare{declaration:d,..}if d.source.card.definition==ID||related(&d.ability)=>return Err("圣甲虫没有触发待选".into()),_=>{}}}Ok(())
  }
 }

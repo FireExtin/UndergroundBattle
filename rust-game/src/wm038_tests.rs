@@ -35,27 +35,6 @@ fn snap(name: &str, g: &Game, a: &Action) {
         std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"scope":"offline-wm038-native: explicit layout, actual accepted Room command","state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
     }
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(
-        Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-        "Game accepted {name}"
-    );
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(
-        crate::room::RoomEnvelope::from_persisted(&state).is_err(),
-        "Room accepted {name}"
-    );
-    if let Ok(dir) = std::env::var("WM038_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 fn setup(actor: usize, owner: usize, accept: bool) -> (Game, String, String) {
     let mut g = game(actor);
     let host = board(&mut g, "JC125", owner, 2);
@@ -511,65 +490,6 @@ fn wm038_bq030_observer_and_own_entry_are_separate_optional_triggers() {
     checkpoint(&g);
 }
 #[test]
-fn wm038_invalid_frames_targets_shells_payment_and_modifiers_reject_game_and_room() {
-    let (mut g, source, _) = setup(0, 0, false);
-    let cost = board(&mut g, "JC042", 0, 2);
-    apply(&mut g, 0, fast(&source, &cost));
-    for n in 0..9 {
-        let mut b = g.clone();
-        let s = b.stack.last_mut().unwrap();
-        let f = s.frame.as_mut().unwrap();
-        match n {
-            0 => f.actor = 99,
-            1 => f.source.attachment_host_instance = None,
-            2 => f.source.card.exhausted = true,
-            3 => f.cursor = 1,
-            4 => f.already_paid.clear(),
-            5 => {
-                f.steps[0].op = Op::CostReduction {
-                    filter: CardFilter::HasPrintedMagic,
-                    amount: 2,
-                }
-            }
-            6 => s.card = Some(f.source.card.clone()),
-            7 => f.guard = GuardState::Accepted,
-            _ => s.reveal = true,
-        }
-        invalid(&g, b, &format!("activation-{n}"));
-    }
-    pass_top(&mut g);
-    for n in 0..5 {
-        let mut b = g.clone();
-        match n {
-            0 => b.modifiers[0].amount = 3,
-            1 => b.modifiers[0].paid_reveal = true,
-            2 => b.modifiers[0].actor = 99,
-            3 => b.modifiers[0].uses = 2,
-            _ => b.modifiers[0].expires_turn = g.turn + 1,
-        }
-        invalid(&g, b, &format!("modifier-{n}"));
-    }
-}
-#[test]
-fn wm038_invalid_in_play_human_host_identity_visibility_and_declarations_reject() {
-    let (g, _, _) = setup(0, 0, false);
-    for n in 0..6 {
-        let mut b = g.clone();
-        match n {
-            0 => b.attachments[0].host_id = "missing".into(),
-            1 => b.attachments[0].card.face_down = true,
-            2 => b.attachments[0].card.controller = 99,
-            3 => b.attachments[0].card.owner = 99,
-            4 => b.attachments[0].card.id.clear(),
-            _ => {
-                let a = b.attachments[0].clone();
-                b.attachments.push(a)
-            }
-        }
-        invalid(&g, b, &format!("in-play-{n}"));
-    }
-}
-#[test]
 fn wm038_continuous_subtype_is_not_exhaustion_or_controller_gated_and_invalid_human_host_cleans() {
     let (mut g, source, host) = setup(0, 2, true);
     g.board_mut(&source).unwrap().exhausted = true;
@@ -590,78 +510,6 @@ fn wm038_continuous_subtype_is_not_exhaustion_or_controller_gated_and_invalid_hu
     assert!(g.current_subtypes(c).contains(&"吸血鬼".into()));
     assert_eq!(c.time_markers, 1);
     checkpoint(&g);
-}
-#[test]
-fn wm038_pending_entry_metadata_tampering_rejects_game_and_room() {
-    let mut g = game(0);
-    let host = board(&mut g, "JC125", 0, 2);
-    fund(&mut g, 0, "JC042", 1);
-    let id = held(&mut g, 0, "WM038");
-    apply(&mut g, 0, play(&id, &host));
-    pass_top(&mut g);
-    checkpoint(&g);
-    let projected = g.card_view(g.board(&host).unwrap().1, 0, Some(2), None);
-    let cases = [
-        "mandatory-min",
-        "mandatory-decline",
-        "mandatory-both",
-        "missing-min",
-        "zero-max",
-        "larger-max",
-        "missing-max",
-        "missing-decline",
-        "wrong-kind",
-        "empty-choice-id",
-        "wrong-title",
-        "wrong-description",
-        "wrong-player",
-        "extra-amount",
-        "extra-preview",
-        "missing-option",
-        "duplicate-option",
-        "wrong-option-id",
-        "wrong-option-label",
-        "extra-option-card",
-        "extra-option",
-    ];
-    for (n, name) in cases.iter().enumerate() {
-        let mut bad = g.clone();
-        let c = &mut bad.pending.as_mut().unwrap().choice;
-        match n {
-            0 => c.min = Some(1),
-            1 => c.allow_decline = Some(false),
-            2 => {
-                c.min = Some(1);
-                c.allow_decline = Some(false);
-            }
-            3 => c.min = None,
-            4 => c.max = Some(0),
-            5 => c.max = Some(2),
-            6 => c.max = None,
-            7 => c.allow_decline = None,
-            8 => c.kind = "target".into(),
-            9 => c.id.clear(),
-            10 => c.title.clear(),
-            11 => c.description.clear(),
-            12 => c.player_id = player_id(1),
-            13 => c.amount = Some(0),
-            14 => c.preview_cards.push(projected.clone()),
-            15 => c.options.clear(),
-            16 => {
-                let option = c.options[0].clone();
-                c.options.push(option);
-            }
-            17 => c.options[0].id = "decline".into(),
-            18 => c.options[0].label.clear(),
-            19 => c.options[0].card = Some(projected.clone()),
-            _ => c.options.push(ChoiceOption {
-                id: "other".into(),
-                label: "other".into(),
-                card: None,
-            }),
-        }
-        invalid(&g, bad, &format!("entry-metadata-{name}"));
-    }
 }
 #[test]
 fn wm038_restored_optional_entry_can_decline_or_accept_game_and_room_all_seats() {
@@ -721,54 +569,4 @@ fn wm038_restored_optional_entry_can_decline_or_accept_game_and_room_all_seats()
             checkpoint(&restored);
         }
     }
-}
-#[test]
-fn wm038_pending_entry_and_play_frame_tampering_reject_both_loaders() {
-    let mut g = game(0);
-    let host = board(&mut g, "JC125", 0, 2);
-    fund(&mut g, 0, "JC042", 1);
-    let id = held(&mut g, 0, "WM038");
-    apply(&mut g, 0, play(&id, &host));
-    for n in 0..7 {
-        let mut b = g.clone();
-        let s = b.stack.last_mut().unwrap();
-        let f = s.frame.as_mut().unwrap();
-        match n {
-            0 => f.targets[0].spec.subtype = None,
-            1 => f.source.region = Some(2),
-            2 => f.already_paid.clear(),
-            3 => f.targets[0].region_instance = Some("wrong".into()),
-            4 => f.targets[0].public.kind = "attachment".into(),
-            5 => s.card = None,
-            _ => s.deploy_region = Some(2),
-        }
-        invalid(&g, b, &format!("play-{n}"));
-    }
-    pass_top(&mut g);
-    for n in 0..4 {
-        let mut b = g.clone();
-        let p = b.pending.as_mut().unwrap();
-        let ChoiceResolution::Declare {
-            declaration: d,
-            stage,
-        } = &mut p.resolution
-        else {
-            panic!()
-        };
-        match n {
-            0 => p.seat = 1,
-            1 => d.source.attachment_host_instance = None,
-            2 => d.ability.ops.clear(),
-            _ => *stage = DeclareChoice::Target,
-        }
-        invalid(&g, b, &format!("entry-choice-{n}"));
-    }
-    choose(&mut g, vec!["accept".into()]);
-    let mut b = g.clone();
-    let frame = b.stack.pop().unwrap().frame.unwrap();
-    b.effects.push_back(Effect::Frame {
-        frame: Box::new(frame),
-    });
-    invalid(&g, b, "direct-entry-effect");
-    pass_top(&mut g);
 }

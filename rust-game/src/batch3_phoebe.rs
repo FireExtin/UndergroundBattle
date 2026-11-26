@@ -98,17 +98,6 @@ impl Game {
         self.mobility_immutable_identity(spell)?;
         self.mobility_immutable_identity(target)
     }
-    pub(crate) fn validate_cq07_pending(&self, p: &Pending, d: &Declaration, stage: &DeclareChoice) -> RuleResult<()> {
-        self.validate_batch3_declaration(d)?;
-        let options = vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }];
-        if !matches!(stage, DeclareChoice::Accept) || p.seat != d.actor || p.choice.player_id != player_id(d.actor)
-            || p.choice.id.is_empty() || p.choice.title != format!("{}：{}", catalog::card("CQ07").name, d.ability.label)
-            || p.choice.kind != "trigger" || p.choice.min != Some(0) || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || !same(&p.choice.options, &options)
-        { return Err("菲碧必须保留原玩家的可选触发选择".into()); }
-        Ok(())
-    }
 }
 fn rules_for_spell(id: &str, key: &str) -> bool {
     crate::rules::definition(id).abilities.iter().any(|a| a.key == key && a.event.is_none() && !a.activation_only)

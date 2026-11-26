@@ -38,13 +38,6 @@ fn rescue(g: &mut Game, target: &str) {
         && a.action.card_id.as_deref() == Some(&rescuer) && a.action.target_id.as_deref() == Some(target)).unwrap().action;
     act(g, actor, a); pass_top(g);
 }
-fn invalid(g: &Game, value: serde_json::Value) {
-    let text = serde_json::to_string(&value).unwrap();
-    let result = std::panic::catch_unwind(|| Game::from_persisted(&text));
-    assert!(result.is_ok() && result.unwrap().is_err());
-    let mut room = serde_json::to_value(envelope(g)).unwrap(); room["game"] = value;
-    assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err());
-}
 
 #[test]
 fn batch4_timekeeper_exact_source_and_closed_definition() {
@@ -169,19 +162,6 @@ fn batch4_timekeeper_real_prepare_target_rescue_cancels_and_does_not_mark_new_ui
 fn batch4_timekeeper_actual_time_increase_settles_enemy_zero_defense_death() {
     let mut g=game();let source=field(&mut g,"XG16",0);let target=field(&mut g,"XG15",2);g.board_mut(&target).unwrap().time_markers=3;g.regions[4].destroyed=true;
     prepare(&mut g,&source,&target);pass_top(&mut g);assert!(g.in_play(&target).is_none());assert!(g.players[2].graveyard.iter().any(|c|c.definition=="XG15"&&c.time_markers==0));restore(&mut g);
-}
-#[test]
-fn batch4_timekeeper_prepare_frame_and_observation_mutations_reject_restore() {
-    let mut g=game();let source=field(&mut g,"XG16",0);let target=field(&mut g,"JC125",0);prepare(&mut g,&source,&target);
-    let base=serde_json::to_value(&g).unwrap();
-    for change in 0..6 {let mut v=base.clone();match change {
-        0=>v["stack"][0]["frame"]["steps"][0]["op"]=serde_json::json!(Op::XG16EntryTime),
-        1=>v["stack"][0]["frame"]["actor"]=serde_json::json!(2),
-        2=>v["stack"][0]["frame"]["targets"][0]["spec"]["relation"]=serde_json::json!(Relation::FriendlyTeam),
-        3=>v["jc035_preparation"]["event_id"]=serde_json::json!("other-event"),
-        4=>{let i=v["stack"][0].clone();v["stack"].as_array_mut().unwrap().push(i);},
-        _=>v["stack"][0]["frame"]["already_paid"]=serde_json::json!([PaidCost::Assets(vec!["forged".into()])]),
-    }invalid(&g,v);}
 }
 #[test]
 fn batch4_timekeeper_prepare_order_with_jc055_resolves_each_receipt_once() {

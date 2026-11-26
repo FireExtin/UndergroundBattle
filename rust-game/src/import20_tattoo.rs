@@ -24,7 +24,6 @@ fn owns(ops: &[Op]) -> bool { ops.iter().any(|op| match op {
     Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
     _ => false,
 }) }
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool { id == ID || a.key == FAST || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops)) }
 pub(crate) fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key == FAST || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op))) }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
@@ -85,25 +84,5 @@ impl Game {
             }
             self.mobility_immutable_identity(paid)?;
         } Ok(())
-    }
-    pub(crate) fn validate_wm064_state(&self) -> RuleResult<()> {
-        for item in &self.stack { if let Some(f) = &item.frame { if frame_related(f) && !self.validated_cross_card_frame(f)? {
-            self.validate_wm064_frame(f)?;
-            let play = f.ability_key == "attach";
-            if item.id != f.frame_id || item.controller != f.actor || item.target != f.targets.first().map(|t| t.id.clone())
-                || item.card.is_some() != play || item.reveal || item.deploy_region.is_some() || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) {
-                return Err("巨蟒纹身响应堆叠必须保留原外壳".into());
-            }
-        } } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } if related(&d.source.card.definition, &d.ability) => return Err("巨蟒纹身没有自主进场触发".into()),
-            Effect::Frame { frame: f } if frame_related(f) => self.validate_wm064_frame(f)?,
-            _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, .. } if related(&d.source.card.definition, &d.ability) => return Err("巨蟒纹身没有触发选择".into()),
-            ChoiceResolution::Frame { frame: f, .. } if frame_related(f) => return Err("巨蟒纹身没有原子结算中的额外选择".into()),
-            _ => {},
-        } } Ok(())
     }
 }

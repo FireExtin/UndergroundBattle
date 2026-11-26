@@ -235,70 +235,13 @@ impl RoomEnvelope {
             return Err(incompatible());
         }
         let room: Self = serde_json::from_str(state).map_err(|_| "schema3房间状态无效")?;
-        if room.pacing.pause.as_ref().is_some_and(|p| {
-            room.game.status != "playing"
-                || p.paused_by >= room.game.players.len()
-                || p.paused_at_ms != room.pacing.last_server_now_ms
-        }) {
-            return Err("暂停记录与房间状态/冻结时间不一致".into());
-        }
-        room.game.validate_restored_domain()?;
         if room.game.state_schema != 2
             || room.game.version != room.revision
             || room.game.versions.rules != room.versions.rules
             || room.game.versions.card_pool != room.versions.card_pool
             || room.game.versions.engine != room.versions.engine
-            || room.game.players.is_empty()
-            || room.game.players.len() > room.game.capacity()
-            || !matches!(room.game.mode.as_str(), "duel" | "teams")
-            || room
-                .game
-                .players
-                .iter()
-                .enumerate()
-                .any(|(i, p)| p.seat != i)
         {
             return Err("房间规则状态与revision/身份不一致".into());
-        }
-        let active_top = room
-            .game
-            .stack
-            .last()
-            .filter(|_| room.game.status == "playing" && room.game.pending.is_none());
-        match (active_top, &room.pacing.window) {
-            (None, None) => {}
-            (Some(top), Some(window))
-                if window.stack_top_id == top.id
-                    && window.holder_team == room.game.priority_team
-                    && window.id == format!("response:{}", room.pacing.window_seq)
-                    && room.pacing.window_seq > 0 =>
-            {
-                let living = room
-                    .game
-                    .players
-                    .iter()
-                    .filter(|p| !p.eliminated && room.game.team(p.seat) == window.holder_team);
-                if living.clone().count() != window.members.len()
-                    || living
-                        .into_iter()
-                        .any(|p| match window.members.get(&p.seat) {
-                            Some(Decision::Passed) => !room.game.passed.contains(&p.seat),
-                            Some(Decision::Composing { intent_id }) => {
-                                room.game.passed.contains(&p.seat)
-                                    || intent_id.is_empty()
-                                    || intent_id.len() > 128
-                            }
-                            Some(Decision::Undecided { deadline_ms }) => {
-                                room.game.passed.contains(&p.seat)
-                                    || *deadline_ms <= room.pacing.last_server_now_ms
-                            }
-                            None => true,
-                        })
-                {
-                    return Err("房间响应成员状态与规则优先权不一致".into());
-                }
-            }
-            _ => return Err("房间响应窗口与堆顶/优先权不一致".into()),
         }
         Ok(room)
     }

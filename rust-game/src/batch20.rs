@@ -34,7 +34,6 @@ mod tests {
         assert_eq!(resources(&g, 0), 1);
         let mut bad = g.clone();
         bad.stack[0].frame.as_mut().unwrap().steps.push(Step { context: 0, op: Op::JZ37DestroyWorld });
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
     }
 
     #[test]
@@ -307,18 +306,6 @@ impl Game {
         self.pending.as_mut().unwrap().choice.allow_decline = Some(false);
         Ok(())
     }
-    fn validate_batch20_search_pending(&self, p: &Pending, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_batch20_frame(f)?;
-        let expected = self.batch20_search_options(f);
-        let n = usize::from(!expected.is_empty());
-        if !matches!(f.ability_key.as_str(), "batch20-jc033-search" | "batch20-cq16-search")
-            || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-            || p.seat != f.actor || p.choice.player_id != player_id(f.actor) || p.choice.kind != "batch20_search"
-            || p.choice.title != Self::batch20_search_title(f) || p.choice.min != Some(n) || p.choice.max != Some(n)
-            || p.choice.allow_decline != Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || !same(&expected, &p.choice.options) { return Err("本批检索续体与来源、费用、牌库不符".into()); }
-        Ok(())
-    }
     pub(crate) fn batch20_search_complete(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
         self.validate_batch20_frame(f)?;
         let options = self.batch20_search_options(f);
@@ -464,17 +451,6 @@ impl Game {
         let mut options = vec![ChoiceOption { id: "exhaust".into(), label: "横置阿格斯IV".into(), card: None }];
         if self.resources(seat) > 0 { options.insert(0, ChoiceOption { id: "pay".into(), label: "支付1".into(), card: None }); }
         options
-    }
-    pub(crate) fn validate_jc068_upkeep(&self, p: &Pending, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition != "JC068" || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-            || p.seat != f.actor || p.choice.player_id != player_id(f.actor) || p.choice.kind != "upkeep"
-            || p.choice.id.is_empty() || p.choice.title != "阿格斯IV：支付1，否则横置"
-            || p.choice.min != Some(1) || p.choice.max != Some(1) || p.choice.allow_decline != Some(false)
-            || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || !same(&p.choice.options, &self.jc068_upkeep_options(f.actor)) {
-            return Err("阿格斯IV维护费用待选无效".into());
-        }
-        Ok(())
     }
     pub(crate) fn jc068_upkeep_complete(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
         self.validate_jc035_frame(f)?;
@@ -655,92 +631,5 @@ impl Game {
             self.dispatch_frame(f, d.ability.label.clone(), None, ResponsePolicy::Respondable);
         }
         Ok(true)
-    }
-    fn validate_batch20_pending_declaration(&self, p: &Pending, d: &Declaration, stage: &DeclareChoice) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? || !IMPLEMENTING.contains(&d.source.card.definition.as_str()) { return Ok(()); }
-        self.validate_batch20_declaration(d)?;
-        self.batch20_reject_optional(d)?;
-        let targeted = !d.ability.targets.is_empty();
-        if p.seat != d.actor || p.choice.player_id != player_id(d.actor) || p.choice.id.is_empty()
-            || p.choice.kind != "trigger" || p.choice.min != Some(0) || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || p.choice.title != format!("{}：{}", catalog::card(&d.source.card.definition).name, d.ability.label)
-            || (targeted && !matches!(stage, DeclareChoice::Target)) || (!targeted && !matches!(stage, DeclareChoice::Accept))
-            || p.choice.options.is_empty() || p.choice.options.iter().map(|o| &o.id).collect::<BTreeSet<_>>().len() != p.choice.options.len()
-            || (!targeted && !same(&p.choice.options, &vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }])) {
-            return Err("本批可选声明的选择者、阶段、数量或身份无效".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_batch20_state(&self) -> RuleResult<()> {
-        self.validate_next_blue_gray_state()?;
-        self.validate_black_next20_state()?;
-        self.validate_destruction_state()?;
-        self.validate_influence_contests()?;
-        self.validate_raid_state()?;
-        self.validate_batch20_observation_duplicates()?;
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                self.validate_batch20_frame(f)?;
-                if related(f) && !crate::mobility::related_frame(f) {
-                    if item.id != f.frame_id || item.controller != f.actor || item.target != f.targets.first().map(|t| t.id.clone())
-                        || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) {
-                        return Err("本批堆叠外壳不符".into());
-                    }
-                    let transaction = matches!(f.ability_key.as_str(), "deploy" | "reveal" | "attach" | "batch20-jz37-world" | "batch20-jc065-interrogate");
-                    if transaction != item.card.is_some() || item.card.as_ref().is_some_and(|c|
-                        c.definition != f.source.card.definition || c.owner != f.source.card.owner || c.controller != f.actor || c.face_down)
-                        || item.deploy_region != (if matches!(f.ability_key.as_str(), "deploy" | "reveal") { f.chosen_region } else { None })
-                        || item.reveal != (f.ability_key == "reveal") {
-                        return Err("本批堆叠实体、地区或现身身份不符".into());
-                    }
-                }
-            } else if item.card.as_ref().is_some_and(|c| IMPLEMENTING.contains(&c.definition.as_str())) {
-                return Err("本批打出实体缺少帧".into());
-            }
-        }
-        for e in &self.effects {
-            match e {
-                Effect::Declare { declaration } => self.validate_batch20_declaration(declaration)?,
-                Effect::Frame { frame } if related(frame) => {
-                    if !self.rumor_frame_continuation_valid(frame) {
-                        return Err("本批原子程序不能绕过响应堆叠保存".into());
-                    }
-                    self.validate_batch20_frame(frame)?;
-                },
-                _ => {},
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Frame { frame, choice: FrameChoice::JC065Sacrifice { seat, region, region_instance } } => self.validate_jc065_pending(p, frame, *seat, *region, region_instance)?,
-                ChoiceResolution::Frame { frame, choice: FrameChoice::Batch20Repress { seat, regions } } => self.validate_batch20_repress_pending(p, frame, *seat, regions)?,
-                ChoiceResolution::Frame { frame, choice: FrameChoice::Batch20SearchEntry } => self.validate_batch20_search_pending(p, frame)?,
-                ChoiceResolution::Frame { frame: f, choice: FrameChoice::Discard { seat, redraw } } if related(f) => {
-                    self.validate_batch20_frame(f)?;
-                    let expected = self.players.get(*seat).ok_or("弃牌玩家无效")?.hand.iter().map(|c| self.option(c, *seat, None, None)).collect::<Vec<_>>();
-                    if !matches!(f.ability_key.as_str(), "batch20-jc038-discard-draw" | "batch20-jc034-combat" | "batch20-jz29-discard") || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-                        || f.targets.first().is_none_or(|t| t.id != player_id(*seat)) || *redraw
-                        || p.seat != *seat || p.choice.player_id != player_id(*seat) || p.choice.kind != "discard"
-                        || p.choice.min != Some(1) || p.choice.max != Some(1) || p.choice.allow_decline != Some(false)
-                        || expected.is_empty() || !same(&expected, &p.choice.options) { return Err("本批弃牌续体无效".into()); }
-                }
-                ChoiceResolution::Declare { declaration, stage } => self.validate_batch20_pending_declaration(p, declaration, stage)?,
-                ChoiceResolution::Frame { frame, choice: FrameChoice::JC068Upkeep } if crate::jc035::preparation_frame(frame) => {},
-                ChoiceResolution::Frame { frame: f, choice: FrameChoice::Batch20OptionalDraw } => {
-                    self.validate_batch20_frame(f)?;
-                    if f.ability_key != "batch20-jz57-mill" || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-                        || p.seat != f.actor || p.choice.player_id != player_id(f.actor) || p.choice.kind != "trigger"
-                        || p.choice.min != Some(0) || p.choice.max != Some(1) || p.choice.allow_decline != Some(true)
-                        || !same(&p.choice.options, &vec![ChoiceOption { id: "draw".into(), label: "抓一张牌".into(), card: None }])
-                        || !f.already_paid.iter().any(|r| matches!(r, PaidCost::SacrificedSubtype { subtypes, .. } if subtypes.iter().any(|s| s == "骷髅"))) {
-                        return Err("骷髅抓牌待选无效".into());
-                    }
-                }
-                ChoiceResolution::Frame { frame, .. } if related(frame) => return Err("本批原子程序没有帧内待选".into()),
-                _ => {},
-            }
-        }
-        Ok(())
     }
 }

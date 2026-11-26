@@ -517,27 +517,6 @@ fn next20_blue_shown_post_effect_uses_real_contest_and_resumes_after_blood() {
     restore(&mut g);
 }
 #[test]
-fn next20_blue_state_rejects_duplicate_target_observations_and_response_shell_edits() {
-    let mut g = game();
-    field(&mut g, "BQ034", 0);
-    let target = field(&mut g, "JC029", 0);
-    let tx = cast_frame(&mut g, &target);
-    let _ = observed_counter(&mut g, &tx);
-    g.validate_next20_blue_state().unwrap();
-    let duplicate = g.effects.iter().find(|e| matches!(e,Effect::Declare { declaration } if declaration.ability.key == blue::COUNTER)).unwrap().clone();
-    let mut bad = g.clone();
-    bad.effects.push_back(duplicate);
-    assert!(bad.validate_next20_blue_state().is_err());
-    let mut bad = g.clone();
-    let Effect::Declare { declaration } = bad.effects.iter_mut().find(|e| matches!(e,Effect::Declare { declaration } if declaration.ability.key == blue::COUNTER)).unwrap() else { panic!() };
-    declaration.ability.ops.push(Op::Draw {
-        player: PlayerRef::Actor,
-        count: 9,
-        end: DeckEnd::Top,
-    });
-    assert!(bad.validate_next20_blue_state().is_err());
-}
-#[test]
 fn next20_blue_counter_normal_enemy_play_trigger_response_choice_and_room_restore() {
     let mut g = game();
     field(&mut g, "BQ034", 0);

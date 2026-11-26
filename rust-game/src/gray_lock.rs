@@ -10,17 +10,6 @@ fn contains_lock_op(op: &Op) -> bool {
     }
 }
 impl Game {
-    fn validate_persisted_gray_lock_frame(&self, frame: &ResolutionFrame, pending_choice: bool) -> RuleResult<()> {
-        self.validate_gray_lock_frame(frame)?;
-        // These three closed programs each execute one atomic operation. They
-        // never suspend after accepting the target guard or create a frame choice.
-        // Preserve the runtime validator separately: an executing frame may have
-        // Accepted internally, but no persisted gray frame can reach that state.
-        if matches!(frame.source.card.definition.as_str(), "JC069" | "JZ43")
-            && (pending_choice || !matches!(frame.guard, GuardState::Unchecked) || frame.cursor != 0)
-        { return Err("灰色锁定原子程序不能保存已通过守卫、已执行游标或帧选择".into()); }
-        Ok(())
-    }
     pub(crate) fn validate_gray_lock_frame(&self, frame: &ResolutionFrame) -> RuleResult<()> {
         if self.validated_cross_card_frame(frame)? { return Ok(()); }
         let printed = matches!(frame.source.card.definition.as_str(), "JC069" | "JZ43")
@@ -48,49 +37,6 @@ impl Game {
             || serde_json::to_value(&frame.targets[0].spec).unwrap() != serde_json::to_value(&a.targets[0]).unwrap()
             || !valid_paid
         { return Err("灰色锁定完整程序、实例、目标或冻结行动者不符".into()); }
-        Ok(())
-    }
-    pub(crate) fn validate_gray_lock_state(&self) -> RuleResult<()> {
-        let declaration = |d: &Declaration| -> RuleResult<()> {
-            if self.validated_cross_card_declaration(d)? { return Ok(()); }
-            let relevant = matches!(d.source.card.definition.as_str(), "JC069" | "JZ43")
-                || d.ability.ops.iter().any(contains_lock_op)
-                || d.ability.modes.iter().any(|m| m.ops.iter().any(contains_lock_op))
-                || d.ability.targets.iter().chain(d.ability.modes.iter().flat_map(|m| &m.targets))
-                    .any(|t| t.predicate == Some(TargetPredicate::JC069LockedAnchor));
-            if relevant {
-                rules::validate_ability(&d.source.card.definition, &d.ability)?;
-                if d.actor >= self.players.len() || d.source.card.controller != d.actor
-                    || d.source.card.owner >= self.players.len() || d.source.card.face_down
-                    || d.source.card.id.is_empty() || d.source.region.is_none_or(|r| r >= self.regions.len())
-                    || (d.source.card.definition == "JZ43" && d.source.source_region_instance.as_ref().is_none_or(|id| id.is_empty()))
-                { return Err("灰色锁定声明实例或冻结行动者不符".into()); }
-            }
-            Ok(())
-        };
-        for item in &self.stack {
-            if let Some(frame) = &item.frame {
-                if self.validated_cross_card_frame(frame)? { continue; } self.validate_persisted_gray_lock_frame(frame, false)?; }
-        }
-        for e in &self.effects {
-            match e {
-                Effect::Frame { frame } if crate::mobility::related_frame(frame) => return Err("机动不能绕过响应队列".into()),
-                Effect::Frame { frame } => self.validate_persisted_gray_lock_frame(frame, false)?,
-                Effect::Declare { declaration: d } => declaration(d)?,
-                _ => {},
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration, .. } if self.validated_cross_card_declaration(declaration)? => {
-                    self.validate_mobility_state()?;
-                }
-                ChoiceResolution::Frame { frame, .. } if crate::mobility::related_frame(frame) => return Err("机动没有帧内续体".into()),
-                ChoiceResolution::Frame { frame, .. } => self.validate_persisted_gray_lock_frame(frame, true)?,
-                ChoiceResolution::Declare { declaration: d, .. } => declaration(d)?,
-                _ => {},
-            }
-        }
         Ok(())
     }
 }

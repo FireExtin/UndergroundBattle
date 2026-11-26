@@ -54,50 +54,6 @@ impl Game {
                 && crate::rules::definition(&c.definition).traits.renown
         }).map(|c| self.option(c, f.actor, None, None)).collect())
     }
-    pub(crate) fn validate_phantom_search_state(&self) -> RuleResult<()> {
-        let mut sacrifices = BTreeSet::new();
-        let mut remember = |f: &ResolutionFrame| -> RuleResult<()> {
-            if f.ability_key == KEY && (!sacrifices.insert(f.source.card.id.clone())
-                || self.batch3_physical_cards().any(|c| c.id == f.frame_id)) {
-                return Err("同一次计划牺牲不能重复检索，物理牌UID不能冒充程序帧".into());
-            }
-            Ok(())
-        };
-        for item in &self.stack { if let Some(f) = &item.frame { remember(f)?; } }
-        for e in &self.effects { if let Effect::Frame { frame } = e { remember(frame)?; } }
-        if let Some(Pending { resolution: ChoiceResolution::Frame { frame, .. }, .. }) = &self.pending { remember(frame)?; }
-        // A queued executable frame is always before its single search step.
-        // Its consumed cursor exists only inside the actor-private pending.
-        for e in &self.effects {
-            if let Effect::Frame { frame } = e {
-                if frame.ability_key == KEY && frame.cursor != 0 {
-                    return Err("已消费的幻影英雄检索不能重新进入效果队列".into());
-                }
-            }
-        }
-        let Some(p) = &self.pending else { return Ok(()); };
-        let related = p.choice.kind == KIND || matches!(&p.resolution, ChoiceResolution::Frame { frame, choice }
-            if frame.source.card.definition == "XG21" || frame.ability_key == KEY
-                || frame.steps.iter().any(|s| search_op(&s.op))
-                || matches!(choice, FrameChoice::XG21RenownSearch));
-        if !related { return Ok(()); }
-        let ChoiceResolution::Frame { frame, choice: FrameChoice::XG21RenownSearch } = &p.resolution else {
-            return Err("幻影英雄待选必须使用其固定续体".into());
-        };
-        self.phantom_search_frame(frame)?;
-        let options = self.phantom_candidates(frame)?;
-        let count = usize::from(!options.is_empty());
-        if p.choice.id.is_empty() || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || p.choice.description != "选择符合数量限制的选项，然后确认。"
-            || self.players[frame.actor].eliminated || p.seat != frame.actor
-            || p.choice.player_id != format!("p{}", frame.actor) || p.choice.kind != KIND
-            || p.choice.title != TITLE || p.choice.min != Some(count) || p.choice.max != Some(count)
-            || p.choice.allow_decline != Some(false)
-            || serde_json::to_value(&p.choice.options).unwrap() != serde_json::to_value(options).unwrap() {
-            return Err("幻影英雄私有候选、数量或原行动者不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn phantom_search_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
         self.phantom_search_frame(&frame)?;
         if self.players[frame.actor].eliminated { return Ok(()); }

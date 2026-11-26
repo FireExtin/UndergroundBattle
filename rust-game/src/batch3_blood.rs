@@ -31,10 +31,6 @@ impl Game{
         let (printed,extra)=match f.already_paid.as_slice(){[PaidCost::Assets(ids)]=>(ids.as_slice(),None),[PaidCost::Assets(ids),PaidCost::BQ029ExtraAssets(extra)] if f.ability_key=="deploy" && f.money_units(1)==1=>(ids.as_slice(),Some(extra.as_slice())),_=>return false};
         let all=printed.iter().chain(extra.into_iter().flatten()).map(String::as_str).collect::<Vec<_>>();f.money_units(0)<=2 && all.iter().all(|id|!id.is_empty() && *id!=f.source.card.id.as_str()) && all.iter().collect::<BTreeSet<_>>().len()==all.len() && !self.players.iter().enumerate().any(|(seat,p)|seat!=f.actor && p.assets.iter().any(|a|all.contains(&a.id.as_str())))
     }
-    pub(crate) fn validate_bq029_raid_pending(&self,p:&Pending,d:&Declaration,stage:&DeclareChoice)->RuleResult<()> {
-        self.validate_batch3_declaration(d)?;let options=self.binding_options(d.actor,&d.source,&d.ability.targets[0]);
-        if d.ability.key!="raid-1" || !matches!(stage,DeclareChoice::Target) || options.is_empty() || p.seat!=d.actor || p.choice.player_id!=player_id(d.actor) || p.choice.id.is_empty() || p.choice.title!=format!("{}：{}",catalog::card("BQ029").name,d.ability.label) || p.choice.kind!="trigger" || p.choice.min!=Some(0) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&options,&p.choice.options){return Err("赤鳞近卫袭击须保留原现身目标选择".into());}Ok(())
-    }
     pub(crate) fn current_non_asset(&self,c:&Card,actor:usize)->bool{catalog::card(&c.definition).keywords.iter().any(|k|k=="非资产") || matches!(c.definition.as_str(),"CQ27"|"BQ029"|"BQ031"|"BQ032") && self.players.get(actor).is_some_and(|p|p.society_zone.exposure>0)}
     pub(crate) fn bq029_pay_extra(&mut self,actor:usize)->RuleResult<PaidCost>{Ok(self.capture_money(actor,1)?.extra_money(false))}
     pub(crate) fn bq029_observe_entry(&mut self,id:&str,extra:Option<BQ029ExtraPayment>){
@@ -67,10 +63,6 @@ impl Game{
             || !o.subtypes.iter().any(|t|t=="吸血鬼") || !(printed.subtypes.iter().any(|t|t=="吸血鬼" || t=="人类") || c.definition=="JC030") || o.subtypes.iter().collect::<BTreeSet<_>>().len()!=o.subtypes.len() || o.subtypes.iter().any(|t|!printed.subtypes.contains(t) && !matches!(t.as_str(),"吸血鬼"|"奴仆"|"邪教徒"|"宿主"|"不死生物"|"骷髅"))
             || o.turn!=self.turn || o.event_id==c.id || o.event_id==s.card.id || o.event_id.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).is_none_or(|n|n==0 || n>self.sequence){return Err("穿刺公观察的原操控者、当前类别或进场身份不符".into());}self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_blood_trigger_pending(&self,p:&Pending,d:&Declaration,stage:&DeclareChoice)->RuleResult<()> {
-        self.validate_batch3_declaration(d)?;
-        if !matches!((d.source.card.definition.as_str(),d.ability.key.as_str()),("BQ037","batch3-bq037-feed")|("BQ029","batch3-bq029-feed")) || !matches!(stage,DeclareChoice::Accept) || p.seat!=d.actor || p.choice.player_id!=player_id(d.actor) || p.choice.id.is_empty() || p.choice.title!=format!("{}：{}",catalog::card(&d.source.card.definition).name,d.ability.label) || p.choice.kind!="trigger" || p.choice.min!=Some(0) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&vec![ChoiceOption{id:"accept".into(),label:"发动触发能力".into(),card:None}]){return Err("穿刺公饮血须保留原可选进场声明".into());}Ok(())
-    }
     fn blood_recipients(&self,f:&ResolutionFrame)->RuleResult<Vec<String>>{
         match f.steps.as_slice(){[Step{op:Op::BQ037FeedPair{observation:Some(o)},..}]=>Ok(vec![o.entered.card.id.clone(),f.source.card.id.clone()]),[Step{op:Op::BQ029SelfFeed{..},..}]=>Ok(vec![f.source.card.id.clone()]),_=>Err("非准入饮血程序".into())}
     }
@@ -94,10 +86,6 @@ impl Game{
         while state.cursor<state.recipients.len(){if let Some(c)=self.blood_drinker(&state.recipients[state.cursor]){let seat=c.controller;let title=format!("{}：饮血1",catalog::card(&c.definition).name);let options=self.blood_options(seat);if !options.is_empty(){self.choice(seat,"batch3-blood",title,options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BloodFeed{state}});return Ok(());}}state.completed.push(BloodFeedStep{recipient:state.recipients[state.cursor].clone(),attached:None});state.cursor+=1;}Ok(())
     }
     pub(crate) fn bq037_feed_start(&mut self,f:ResolutionFrame)->RuleResult<()> {let recipients=self.blood_recipients(&f)?;self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})}
-    pub(crate) fn validate_blood_pending(&self,p:&Pending,f:&ResolutionFrame,state:&BloodFeedCursor)->RuleResult<()> {
-        self.validate_batch3_frame(f)?;self.validate_blood_cursor(f,state)?;let id=state.recipients.get(state.cursor).ok_or("饮血游标越界")?;let c=self.blood_drinker(id).ok_or("原饮血角色已失效")?;let options=self.blood_options(c.controller);
-        if state.recipients!=self.blood_recipients(f)? || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || options.is_empty() || p.seat!=c.controller || p.choice.player_id!=player_id(c.controller) || p.choice.id.is_empty() || p.choice.kind!="batch3-blood" || p.choice.title!=format!("{}：饮血1",catalog::card(&c.definition).name) || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&options){return Err("饮血待选须由当前操控者使用本人墓地或秘社封印".into());}Ok(())
-    }
     pub(crate) fn blood_feed_complete(&mut self,f:&ResolutionFrame,mut state:BloodFeedCursor,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         self.validate_batch3_frame(f)?;self.validate_blood_cursor(f,&state)?;let host=state.recipients.get(state.cursor).ok_or("饮血续体越界")?.clone();let c=self.blood_drinker(&host).ok_or("饮血原角色已失效")?;
         if f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || state.recipients!=self.blood_recipients(f)? || chooser!=c.controller || selected.len()!=1 || !self.blood_options(chooser).iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("饮血确认来源、操控者或鲜血选择不符".into());}
@@ -112,9 +100,6 @@ impl Game{
     fn bq037_front_vampire(&self,f:&ResolutionFrame)->bool{f.targets.first().and_then(|t|self.board(&t.id)).is_some_and(|(_,c)|c.face_down && c.controller==f.actor && catalog::card(&c.definition).kind=="character" && catalog::card(&c.definition).subtypes.iter().any(|s|s=="吸血鬼"))}
     fn bq037_reveal_options(&self,f:&ResolutionFrame)->Vec<ChoiceOption>{f.targets.first().and_then(|t|self.board(&t.id)).map(|(r,c)|vec![self.option(c,f.actor,Some(r),Some("令该吸血鬼现身"))]).unwrap_or_default()}
     pub(crate) fn bq037_reveal_start(&mut self,f:ResolutionFrame)->RuleResult<()> {if self.bq037_front_vampire(&f){let options=self.bq037_reveal_options(&f);self.choice(f.actor,"batch3-bq037-reveal","穿刺公：可以令目标吸血鬼现身".into(),options,0,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ037Reveal});}Ok(())}
-    pub(crate) fn validate_bq037_reveal_pending(&self,p:&Pending,f:&ResolutionFrame)->RuleResult<()> {
-        self.validate_batch3_frame(f)?;if f.ability_key!="batch3-bq037-reveal" || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || !self.bq037_front_vampire(f) || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor) || p.choice.id.is_empty() || p.choice.kind!="batch3-bq037-reveal" || p.choice.title!="穿刺公：可以令目标吸血鬼现身" || p.choice.min!=Some(0) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&self.bq037_reveal_options(f)){return Err("穿刺公现身待选与原暗藏者绑定不符".into());}Ok(())
-    }
     pub(crate) fn bq037_reveal_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         self.validate_batch3_frame(f)?;if chooser!=f.actor || f.ability_key!="batch3-bq037-reveal" || f.cursor!=1 || selected.len()>1 || !self.bq037_front_vampire(f) || selected.first().is_some_and(|id|Some(id)!=f.targets.first().map(|t|&t.id)) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("穿刺公现身确认含无关目标或费用".into());}if let Some(id)=selected.first(){self.world_reveal(chooser,id,false)?;}Ok(())
     }

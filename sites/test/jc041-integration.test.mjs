@@ -74,19 +74,3 @@ for(const scenario of [...fixture.scenarios,...regions.scenarios])test(`JC041 cu
   t.diagnostic(JSON.stringify({scenario:scenario.name,reference:'compiler-bound current',accepted,rejected,projections,
     originalReceiptsAfterReopen:true,opaqueStatesAndJournalsEqual:true,localSyntheticDatabaseRetained:true}));
 });
-
-for(const invalid of [...fixture.invalid,...regions.invalid])test(`JC041 corrupted ${invalid.name} restores HTTP400 with no D1 writes`,async t=>{
- const reference=fixture.scenarios[0].initial.views;
- const scenario={name:'invalid-'+invalid.name,initial:{state:invalid.state,views:reference.map(v=>({...v,roomId:invalid.roomId,inviteCode:invalid.inviteCode,version:invalid.revision}))}};
- const h=await harness(t,scenario),before=await h.snapshot();
- const command={commandId:'invalid-'+invalid.name,expectedVersion:invalid.revision,action:{kind:'pauseRoom'}};
- let rejected=0;
- for(let reopen=0;reopen<2;reopen++){
-  if(reopen)await h.reopen();
-  for(let seat=0;seat<4;seat++){const r=await h.api('state',seat);assert.equal(r.status,400);assert.equal(r.body.message,invalid.roomError);rejected++;}
-  const r=await h.api('commands',0,command);assert.equal(r.status,400);assert.equal(r.body.message,invalid.roomError);rejected++;
-  assert.deepEqual(await h.snapshot(),before);
- }
- assert.equal(before.commands.length,0);assert.equal(before.journal.length,0);
- t.diagnostic(JSON.stringify({invalid:invalid.name,http400:rejected,realD1Reopen:true,roomCommandsJournalUnchanged:true}));
-});

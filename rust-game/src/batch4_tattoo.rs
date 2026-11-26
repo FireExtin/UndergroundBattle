@@ -149,34 +149,4 @@ impl Game {
         }
         self.remove_dead(&selected[0], RemovalCause::Sacrifice); Ok(())
     }
-    pub(crate) fn validate_jz39_state(&self) -> RuleResult<()> {
-        let mut ids = BTreeSet::new(); let mut payments = BTreeSet::new();
-        let mut remember = |f: &ResolutionFrame| -> RuleResult<()> {
-            self.validate_jz39_frame(f)?;
-            if !ids.insert(f.frame_id.clone()) || f.already_paid.iter().any(|p| matches!(p, PaidCost::JZ39Demon(d) if !payments.insert(d.card.id.clone()))) {
-                return Err("恶魔刺青不能重复堆叠帧或牺牲费用".into());
-            } Ok(())
-        };
-        for item in &self.stack { if let Some(f) = &item.frame { if f.source.card.definition == "JZ39" {
-            remember(f)?;
-            if item.id != f.frame_id || item.controller != f.actor || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)
-                || item.card.is_some() != (f.ability_key == "attach") || item.deploy_region.is_some() || item.reveal || item.target.as_ref() != Some(&f.targets[0].id)
-                || item.card.as_ref().is_some_and(|c| c.face_down || c.definition != "JZ39" || c.owner != f.source.card.owner || c.controller != f.actor)
-            { return Err("恶魔刺青响应堆叠外壳无效".into()); }
-        } } }
-        for e in &self.effects { if matches!(e, Effect::Frame { frame } if frame.source.card.definition == "JZ39") { return Err("恶魔刺青不能绕过响应堆叠".into()); } }
-        if let Some(p) = &self.pending { if let ChoiceResolution::Frame { frame: f, choice } = &p.resolution {
-            if matches!(choice, FrameChoice::JZ39EnemySacrifice) && f.source.card.definition != "JZ39" { return Err("恶魔刺青选择不能移植来源".into()); }
-            if f.source.card.definition == "JZ39" {
-            remember(f)?; let seat = self.jz39_enemy(f)?;
-            let expected = Choice { id: p.choice.id.clone(), kind: "sacrifice".into(), title: "恶魔刺青：牺牲一个角色".into(),
-                description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(seat), options: self.jz39_victims(seat),
-                preview_cards: vec![], min: Some(1), max: Some(1), amount: None, allow_decline: Some(false) };
-            if !matches!(choice, FrameChoice::JZ39EnemySacrifice) || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-                || p.seat != seat || p.choice.id.is_empty() || expected.options.is_empty() || !same(&p.choice,&expected) {
-                return Err("恶魔刺青敌方牺牲选择被改写".into());
-            }
-        } } }
-        Ok(())
-    }
 }

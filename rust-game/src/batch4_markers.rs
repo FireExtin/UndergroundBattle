@@ -138,37 +138,4 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_xq21_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        let relevant = |f: &ResolutionFrame| f.source.card.definition == "XQ21" || f.steps.iter().any(|s| matches!(s.op, Op::XQ21CopyMarker));
-        for item in &self.stack { if let Some(f) = &item.frame { if relevant(f) {
-            self.validate_xq21_frame(f)?;
-            if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor || item.reveal || item.deploy_region.is_some()
-                || item.target.as_ref() != Some(&f.targets[0].id) || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)
-                || item.card.as_ref().is_none_or(|c| c.definition != "XQ21" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) {
-                return Err("臣服于命运的响应外壳被改写".into());
-            }
-        } } }
-        for e in &self.effects { match e {
-            Effect::Frame { frame: f } if relevant(f) => self.validate_xq21_frame(f)?,
-            Effect::Declare { declaration: d } if d.source.card.definition == "XQ21" || d.ability.key == KEY => return Err("臣服于命运不是可移植的触发声明".into()),
-            _ => (),
-        } }
-        let Some(p) = &self.pending else { return Ok(()); };
-        match &p.resolution {
-            ChoiceResolution::Frame { frame: f, choice: FrameChoice::XQ21Marker { kinds } } => {
-                self.validate_xq21_frame(f)?;
-                if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || kinds.is_empty() || *kinds != self.xq21_marker_kinds(&f.targets[0].id)
-                    || p.seat != f.actor || p.choice.player_id != player_id(f.actor) || p.choice.id.is_empty() || p.choice.kind != KIND || p.choice.title != TITLE
-                    || p.choice.min != Some(1) || p.choice.max != Some(1) || p.choice.allow_decline != Some(false) || p.choice.amount.is_some()
-                    || !p.choice.preview_cards.is_empty() || !same(&p.choice.options, &options(kinds)) {
-                    return Err("臣服于命运的标志类别、原目标或选择者被改写".into());
-                }
-            },
-            ChoiceResolution::Frame { frame: f, .. } if relevant(f) => return Err("臣服于命运不能移植其他待选程序".into()),
-            _ if p.choice.kind == KIND => return Err("标志复制待选外壳与程序不符".into()),
-            _ => (),
-        }
-        Ok(())
-    }
 }

@@ -422,47 +422,4 @@ impl Game {
             .filter(|b| b.target_instance == c.id && b.turn == self.turn)
             .count() as u32
     }
-    pub(crate) fn validate_industry_state(&self) -> RuleResult<()> {
-        self.validate_step_resource_state()?;
-        for b in &self.industry_bonuses {
-            if b.turn != self.turn || b.source.ability_key != SEALED {
-                return Err("产业调查增益回合或来源无效".into());
-            }
-            self.validate_industry_frame(&b.source)?;
-        }
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                if frame_related(f) {
-                    self.validate_industry_frame(f)?;
-                }
-            }
-        }
-        for e in &self.effects {
-            match e {
-                Effect::Frame { frame } if frame_related(frame) => {
-                    self.validate_industry_frame(frame)?
-                }
-                Effect::Declare { declaration: d }
-                    if related(&d.source.card.definition, &d.ability) =>
-                {
-                    self.validate_industry_declaration(d)?
-                }
-                _ => {}
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Frame { frame, .. } if frame_related(frame) => {
-                    self.validate_industry_frame(frame)?
-                }
-                ChoiceResolution::Declare { declaration: d, .. }
-                    if related(&d.source.card.definition, &d.ability) =>
-                {
-                    self.validate_industry_declaration(d)?
-                }
-                _ => {}
-            }
-        }
-        Ok(())
-    }
 }

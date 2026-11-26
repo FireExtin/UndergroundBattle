@@ -137,15 +137,6 @@ impl Game {
         if !paid { return Err("回收须保留真实原费用与横置收据".into()); }
         Ok(())
     }
-    pub(crate) fn validate_jz25_pending(&self, p: &Pending, d: &Declaration, stage: &DeclareChoice) -> RuleResult<()> {
-        let options = self.binding_options(d.actor, &d.source, &d.ability.targets[0]);
-        if !matches!(stage, DeclareChoice::Target) || p.seat != d.actor || p.choice.player_id != player_id(d.actor)
-            || p.choice.id.is_empty() || p.choice.title != format!("{}：{}", catalog::card("JZ25").name, d.ability.label)
-            || p.choice.kind != "trigger" || p.choice.min != Some(0) || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || !same(&options, &p.choice.options) { return Err("卡迪纳猎杀者须由原操控者选择目标玩家".into()); }
-        Ok(())
-    }
     pub(crate) fn jz25_seal_random_hand(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let seat = f.targets[0].id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).ok_or("封印目标玩家无效")?;
         if !self.seal_host_valid(&f.source.card.id) || self.players[seat].eliminated || self.players[seat].hand.is_empty() { return Ok(()); }

@@ -69,19 +69,6 @@ impl Game {
         self.pending.as_mut().unwrap().choice.allow_decline=Some(false);
         Ok(true)
     }
-    pub(crate) fn validate_jc062_pending(&self,p:&Pending,f:&ResolutionFrame,inspected:&[Card])->RuleResult<()> {
-        self.validate_jc062_frame(f)?;
-        if f.cursor!=1 || f.targets.is_empty() || inspected.len()!=f.targets.len()
-            || inspected.iter().zip(&f.targets).any(|(c,t)| c.id!=t.id || !c.face_down || c.owner>=self.players.len() || c.controller>=self.players.len()
-                || !catalog::catalog().cards.iter().any(|d|d.id==c.definition && d.kind=="character")
-                || self.board(&c.id).is_none_or(|(_,live)|live!=c))
-            || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor) || p.choice.id.is_empty()
-            || p.choice.kind!=KIND || p.choice.title!=TITLE || !p.choice.options.is_empty() || !p.choice.preview_cards.is_empty()
-            || p.choice.min!=Some(0) || p.choice.max!=Some(0) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() {
-            return Err("调查档案的私密检视快照、选择者或确认阶段不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc062_inspect_complete(&self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],inspected:&[Card])->RuleResult<()> {
         self.validate_jc062_frame(f)?;
         if chooser!=f.actor || f.cursor!=1 || inspected.len()!=f.targets.len() || !selected.is_empty()

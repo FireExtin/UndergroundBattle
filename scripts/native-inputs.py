@@ -24,7 +24,6 @@ PACKETS = {
     'cq-pair': 'CQ_PAIR_NATIVE_OUT', 'cq13': 'CQ13_NATURAL_OUT', 'doom-clock': 'DOOM_NATURAL_OUT',
     'next20-candidate-room': 'NEXT20_CANDIDATE_NATIVE_OUT',
     'sentinel-worker': 'SENTINEL_WORKER_WITNESS', 'sentinel-platform': 'SENTINEL_PLATFORM_WITNESS',
-    'xq24-invalid': 'XQ24_CONTAINER_EVIDENCE_FILE',
 }
 for name in """bq045 bq049 bq052 bq058 bq060 bq061 bq062 bq063 bq065 bq067 bq084 bq086
                bq088 cq09 cq10 cq11 cq27 jc028 jc053 jc097 jz53 lc04 msbq03 mscq02 msjc12
@@ -35,8 +34,7 @@ for name in """bq045 bq049 bq052 bq058 bq060 bq061 bq062 bq063 bq065 bq067 bq084
 DIRECTORIES = {
     'NEXT20_NATURAL_OUT_DIR': 'next20', 'BQ030_TRACE_DIR': 'bq030',
     'WIN_FLOW_EVIDENCE_DIR': 'win-flow', 'XQ24_TRACE_DIR': 'xq24',
-    'BQ035_INVALID_DIR': 'bq035/invalid', 'WM062_NEGATIVE_DIR': 'wm062/invalid',
-    'JZ46_INVALID_DIR': 'jz46/invalid', 'JC041_P2_DIR': 'jc041-p2',
+    'JC041_P2_DIR': 'jc041-p2',
     'XQ23_CURRENT_CORE_NATIVE_DIR': 'xq23/native', 'XQ23_CURRENT_NATIVE_DIR': 'xq23-owner/native',
 }
 for name in 'bq035 jc035 jc041 jc044 jc054 jc057 jc066 jz46 msjc0405 response_preview wm062'.split():
@@ -102,8 +100,7 @@ def selected_inputs():
         native_tests(group.get('module'), paths, group.get('tests'), group.get('integrationTarget'))
     for card in 'jc052 jc061 jc087 jc094 jz35 wm023 wm038 wm056 xq25'.split():
         native_tests(card + '_tests', {'GREEN_EVIDENCE_DIR': card + '/trace',
-                                      card.upper() + '_EVIDENCE_DIR': card + '/native',
-                                      card.upper() + '_INVALID_DIR': card + '/invalid'})
+                                      card.upper() + '_EVIDENCE_DIR': card + '/native'})
     for color, module, variable in [
         ('blue', 'blue_minimum_tests', 'BLUE_FRONTEND_DIR'),
         ('black', 'black_expansion_tests', 'BLACK_EXPANSION_EVIDENCE_DIR'),

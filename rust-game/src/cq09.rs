@@ -68,19 +68,4 @@ impl Game{
   if let Some(t)=f.targets.first(){if !same(&t.spec,&a.targets[0])||!self.mystic_instance_valid(&t.id)||t.public.instance_id!=t.id||t.public.kind!="character"||t.public.owner!=Some(player_id(self.bq095_frozen_reference_seat(&f.source.card,&f.frame_id)))||t.public.controller!=Some(player_id(self.bq095_frozen_reference_seat(&f.source.card,&f.frame_id)))||t.public.region.is_some()||t.region_instance.is_some()||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some(){return Err("CQ09原个人墓地角色目标被改写".into());}}Ok(())
  }
  pub(crate) fn cq09_return(&mut self,f:&ResolutionFrame)->RuleResult<()>{self.validate_cq09_frame(f)?;if f.cursor!=1||f.ability_key!=END{return Err("CQ09复归只能沿原结束帧".into());}let r=f.source.region.unwrap();if self.region_live(r)&&f.source.source_region_instance.as_ref()==Some(&self.regions[r].card.id)&&self.bq095_reference_cards(&f.source.card).iter().any(|c|c.id==f.targets[0].id){self.own_graveyard_entry(&f.source.card,f.actor,r,&f.targets[0].id)?;}Ok(())}
- pub(crate) fn validate_cq09_state(&self)->RuleResult<()>{
-  let mut frames=BTreeSet::new();let mut events=BTreeSet::new();
-  let mut remember=|s:&SourceSnapshot,ops:&[Op]|->RuleResult<()>{if let [Op::CQ09EndReturn{observation:Some(o)}]=ops{if !events.insert(s.card.id.clone()){return Err("CQ09原结束观察重复消费".into());}}Ok(())};
-  for item in &self.stack{self.validate_cq09_play(item)?;if let Some(f)=&item.frame{if frame_related(f){self.validate_cq09_frame(f)?;remember(&f.source,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;if !frames.insert(&f.frame_id)||item.id!=f.frame_id||item.controller!=f.actor||item.card.is_some()||item.reveal||item.deploy_region.is_some()||item.target!=f.targets.first().map(|t|t.id.clone())||f.cursor!=0{return Err("CQ09响应外壳不符或重复".into());}}}}
-  for e in &self.effects{match e{Effect::Declare{declaration:d} if related(&d.ability)=>{self.validate_cq09_declaration(d)?;remember(&d.source,&d.ability.ops)?;},Effect::Frame{frame} if frame_related(frame)=>return Err("CQ09不能伪造独立执行续体".into()),_=>()}}
-  if let Some(p)=&self.pending{match &p.resolution{
-   ChoiceResolution::Declare{declaration:d,stage} if related(&d.ability)=>{
-    self.validate_cq09_declaration(d)?;remember(&d.source,&d.ability.ops)?;
-    let (options,valid_stage)=if d.ability.key==END{(self.binding_options(d.actor,&d.source,&d.ability.targets[0]),matches!(stage,DeclareChoice::Target))}else{(vec![ChoiceOption{id:"accept".into(),label:"发动触发能力".into(),card:None}],matches!(stage,DeclareChoice::Accept))};
-    let expected=Choice{id:p.choice.id.clone(),kind:"trigger".into(),title:format!("{}：{}",crate::batch3_trap::source_label(&d.source),d.ability.label),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(d.actor),options,preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true)};
-    if !valid_stage||!self.mystic_instance_valid(&p.choice.id)||p.seat!=d.actor||expected.options.is_empty()||!same(&p.choice,&expected){return Err("CQ09触发待选被改写".into());}
-   },
-   ChoiceResolution::Frame{frame,choice} if frame_related(frame)=>{self.validate_cq09_frame(frame)?;if frame.ability_key!=REVEAL||!matches!(choice,FrameChoice::MysticCommit{..}|FrameChoice::MysticReward{..}){return Err("CQ09仅允许真实隐秘对抗待选".into());}},_=>()
-  }}Ok(())
- }
 }

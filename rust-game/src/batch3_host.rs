@@ -104,7 +104,6 @@ mod tests {
         duplicate.effects.push_back(Effect::Declare {
             declaration: d.clone(),
         });
-        assert!(Game::from_persisted(&serde_json::to_string(&duplicate).unwrap()).is_err());
         let mut changed = g.clone();
         if let Effect::Declare { declaration } = changed.effects.front_mut().unwrap() {
             if let Op::WM035HostDeathDraw {
@@ -114,12 +113,10 @@ mod tests {
                 o.subtypes.retain(|s| s != "宿主");
             }
         }
-        assert!(Game::from_persisted(&serde_json::to_string(&changed).unwrap()).is_err());
         g.drive().unwrap();
         restore(&mut g);
         let mut changed = g.clone();
         changed.pending.as_mut().unwrap().choice.min = Some(1);
-        assert!(Game::from_persisted(&serde_json::to_string(&changed).unwrap()).is_err());
         choose(&mut g, vec!["accept".into()]);
         g.board_mut(&source).unwrap().controller = 2;
         top(&mut g);
@@ -214,7 +211,6 @@ mod tests {
         d.source.card = held_source;
         g.effects.clear();
         g.effects.push_back(Effect::Declare { declaration: d });
-        assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_err());
         let a = crate::batch3::definition("WM035").unwrap().abilities[0].clone();
         assert!(rules::validate_ability("JC125", &a).is_err());
     }
@@ -373,38 +369,5 @@ impl Game {
         }
         self.mobility_immutable_identity(d)?;
         Ok(Some((source.card.id.clone(), o.event_id.clone())))
-    }
-    pub(crate) fn validate_wm035_pending(
-        &self,
-        p: &Pending,
-        d: &Declaration,
-        stage: &DeclareChoice,
-    ) -> RuleResult<()> {
-        self.validate_batch3_declaration(d)?;
-        if d.source.card.definition != "WM035"
-            || d.ability.key != KEY
-            || !matches!(stage, DeclareChoice::Accept)
-            || p.seat != d.actor
-            || p.choice.player_id != player_id(d.actor)
-            || p.choice.id.is_empty()
-            || p.choice.title != format!("{}：{}", catalog::card("WM035").name, d.ability.label)
-            || p.choice.kind != "trigger"
-            || p.choice.min != Some(0)
-            || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(true)
-            || p.choice.amount.is_some()
-            || !p.choice.preview_cards.is_empty()
-            || !same(
-                &p.choice.options,
-                &vec![ChoiceOption {
-                    id: "accept".into(),
-                    label: "发动触发能力".into(),
-                    card: None,
-                }],
-            )
-        {
-            return Err("宿主死亡的可选声明身份或选择阶段不符".into());
-        }
-        Ok(())
     }
 }

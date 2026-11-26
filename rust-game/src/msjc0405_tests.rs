@@ -152,7 +152,7 @@ fn source_bindings() -> Value {
         ("rust-game/src/death_observers.rs", include_bytes!("death_observers.rs")),
         ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
         ("rust-game/src/deck_seal_search.rs", include_bytes!("deck_seal_search.rs")),
-        ("rust-game/src/deck_seal_search_draft.rs", include_bytes!("deck_seal_search_draft.rs")),
+
         ("rust-game/src/deck_seal_search_tests.rs", include_bytes!("deck_seal_search_tests.rs")),
         ("rust-game/src/defence_equipment_tests.rs", include_bytes!("defence_equipment_tests.rs")),
         ("rust-game/src/dream_reveal_tests.rs", include_bytes!("dream_reveal_tests.rs")),

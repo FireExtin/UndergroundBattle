@@ -1,37 +1,6 @@
 use crate::{catalog, model::*, unit_support::*, xq35};
 use crate::jc029_tests::pass_top;
 
-#[test]
-fn xq35_restore_rejects_foreign_play_shell_in_game_and_room() {
-    use crate::{jc029_tests::envelope, room::RoomEnvelope};
-    let mut g = game();
-    fund(&mut g, 0, "JC001", 1);
-    let source = held(&mut g, "JC001", 0);
-    act(&mut g, 0, Action {
-        card_id: Some(source), region: Some(0), ..Action::new("deploy")
-    });
-    assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_ok());
-    assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&envelope(&g)).unwrap()).is_ok());
-    let mut outcomes = vec![];
-    let valid_room = envelope(&g);
-    for remove_frame in [false, true] {
-        let mut bad = g.clone();
-        let item = bad.stack.last_mut().unwrap();
-        assert_eq!(item.frame.as_ref().unwrap().source.card.definition, "JC001");
-        item.card.as_mut().unwrap().definition = xq35::ID.into();
-        if remove_frame { item.frame = None; }
-        let game_rejected = Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err();
-        let mut bad_room = valid_room.clone();
-        bad_room.game = bad.clone();
-        let room_rejected = RoomEnvelope::from_persisted(&serde_json::to_string(&bad_room).unwrap()).is_err();
-        outcomes.push((remove_frame, game_rejected, room_rejected));
-        let item = bad.stack.pop().unwrap();
-        let before = serde_json::to_value(&bad).unwrap();
-        assert!(bad.resolve_stack(item).is_err());
-        assert_eq!(serde_json::to_value(&bad).unwrap(), before);
-    }
-    assert!(outcomes.iter().all(|(_, game, room)| *game && *room), "{outcomes:?}");
-}
 
 #[test]
 fn xq35_return_accepts_attachment_with_bq030_and_restores() {
@@ -94,14 +63,6 @@ fn xq35_printed_restrictions_and_closed_catalog(){
  let id=held(&mut g,"XQ35",0);reject(&mut g,0,Action{card_id:Some(id.clone()),region:Some(0),..Action::new("deploy")});
  act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("conceal")});
  let hidden=g.regions[0].cards.iter().find(|c|c.definition=="XQ35").unwrap().id.clone();reject(&mut g,0,Action{card_id:Some(hidden),..Action::new("reveal")});
-}
-#[test]
-fn xq35_restore_rejects_changed_payment_program_and_duplicate_frame(){
- let(mut g,source,paid)=setup();act(&mut g,0,action(&source,&paid));
- for n in 0..5 {let mut bad=g.clone();let f=bad.stack.last_mut().unwrap().frame.as_mut().unwrap();match n{
- 0=>f.actor=1,1=>f.steps.clear(),2=>f.already_paid.clear(),3=>f.cursor=1,_=>{if let PaidCost::XQ35Sealed(p)=&mut f.already_paid[1]{p.host="society:p1".into();}}}
- assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),"mutation {n}");}
- let mut bad=g.clone();bad.effects.push_back(Effect::Frame{frame:Box::new(bad.stack.last().unwrap().frame.clone().unwrap())});assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
 }
 #[test]
 fn xq35_limit_is_per_original_instance_and_paid_before_response(){

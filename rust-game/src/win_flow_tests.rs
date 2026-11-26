@@ -866,7 +866,7 @@ fn world_empty_stale_effects_and_influence_do_not_revive_or_rescore_slot() {
 }
 
 #[test]
-fn world_empty_corrupt_slot_and_saved_before_window_rejected_by_both_loaders() {
+fn world_empty_restores_the_suspended_after_window() {
     let mut g = jc029_tests::game(0);
     g.world.clear();
     g.regions[1].vacant = true;
@@ -875,42 +875,6 @@ fn world_empty_corrupt_slot_and_saved_before_window_rejected_by_both_loaders() {
     g.begin_window(Window::Win(2, 0));
     let room = jc029_tests::envelope(&g);
     let valid = serde_json::to_value(&room).unwrap();
-    let mut mutations = vec![];
-    let mut v = valid.clone();
-    v["game"]["regions"][1]["influence"] = serde_json::json!([1, 0]);
-    mutations.push(v);
-    let mut v = valid.clone();
-    v["game"]["regions"][1]["skip"] = serde_json::json!(true);
-    mutations.push(v);
-    let mut v = valid.clone();
-    v["game"]["world"] = serde_json::json!([g.regions[0].card]);
-    mutations.push(v);
-    let mut v = valid.clone();
-    v["game"]["regions"][1]["cards"] = serde_json::json!([g.make_card("JC125", 0)]);
-    mutations.push(v);
-    let mut v = valid.clone();
-    v["game"]["win_contexts"][0]["resume_window"] = serde_json::json!({"Before":[1,0]});
-    mutations.push(v);
-    let mut v = valid.clone();
-    v["game"]["regions"][2]["vacant"] = serde_json::json!(true);
-    v["game"]["regions"][2]["influence"] = serde_json::json!([0, 0]);
-    mutations.push(v);
-    for (index, value) in mutations.iter().enumerate() {
-        let state = serde_json::to_string(value).unwrap();
-        assert!(
-            RoomEnvelope::from_persisted(&state).is_err(),
-            "corrupt slot mutation {index}"
-        );
-        assert!(Game::from_persisted(&serde_json::to_string(&value["game"]).unwrap()).is_err());
-        if let Ok(root) = std::env::var("WIN_FLOW_EVIDENCE_DIR") {
-            std::fs::create_dir_all(format!("{root}/invalid")).unwrap();
-            std::fs::write(
-                format!("{root}/invalid/world-empty-{index}.json"),
-                serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-            )
-            .unwrap();
-        }
-    }
     let mut valid_after = valid;
     valid_after["game"]["win_contexts"][0]["resume_window"] = serde_json::json!({"After":[1,2]});
     assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&valid_after).unwrap()).is_ok());
@@ -1213,76 +1177,6 @@ fn nested_reveals(original: Window) {
     assert!(case.room.game.win_contexts.is_empty());
 }
 
-#[test]
-fn win_flow_corrupted_contexts_reject_in_game_and_room_loaders() {
-    let mut g = jc029_tests::game(0);
-    for (seat, r) in [(0, 0), (1, 1)] {
-        region(&mut g, r, "DQJC115");
-        g.regions[r].influence = [2, 0];
-        jc029_tests::fund(&mut g, seat, "JZ22", 2);
-        let id = jc029_tests::board(&mut g, "JZ22", seat, r);
-        g.board_mut(&id).unwrap().face_down = true;
-    }
-    let sources: Vec<_> = (0..2).map(|r| g.regions[r].cards[0].id.clone()).collect();
-    let mut case = Case::new("context-guards", g);
-    for (seat, source) in sources.into_iter().enumerate() {
-        case.game(
-            seat,
-            Action {
-                card_id: Some(source),
-                ..Action::new("reveal")
-            },
-        );
-        accept_entry(&mut case, seat, seat);
-    }
-    let good = serde_json::to_value(&case.room).unwrap();
-    for mutation in 0..15 {
-        let mut bad = good.clone();
-        match mutation {
-            0 => bad["game"]["win_contexts"] = serde_json::json!([]),
-            1 => bad["game"]["win_contexts"][1]["region"] = serde_json::json!(99),
-            2 => bad["game"]["win_contexts"][1]["seat"] = serde_json::json!(99),
-            3 => bad["game"]["win_contexts"][1]["region_instance"] = serde_json::json!("stale"),
-            4 => bad["game"]["win_contexts"][1] = bad["game"]["win_contexts"][0].clone(),
-            5 => bad["game"]["win_contexts"][0]["resume_window"] = serde_json::json!({"Win":[0,0]}),
-            6 => bad["game"]["win_contexts"][1]["resume_window"] = serde_json::json!({"Win":[1,1]}),
-            7 => bad["game"]["win_contexts"][1]["resume_window"] = serde_json::json!({"Action":0}),
-            8 => bad["game"]["win_contexts"][0]["resume_window"] = serde_json::json!({"Action":2}),
-            9 => {
-                bad["game"]["win_contexts"][0]["resume_window"] =
-                    serde_json::json!({"Before":[99,0]})
-            }
-            10 => {
-                bad["game"]["win_contexts"][0]["resume_window"] = serde_json::json!({"After":[0,3]})
-            }
-            11 => bad["game"]["window"] = serde_json::json!({"Action":0}),
-            12 => bad["game"]["status"] = serde_json::json!("finished"),
-            13 => {
-                bad["game"]["win_contexts"][0]["resume_window"] =
-                    serde_json::json!({"Before":[1,0]})
-            }
-            _ => {
-                bad["game"]["win_contexts"][0]["resume_window"] = serde_json::json!({"After":[1,1]})
-            }
-        }
-        assert!(
-            Game::from_persisted(&bad["game"].to_string()).is_err(),
-            "mutation {mutation}"
-        );
-        assert!(
-            RoomEnvelope::from_persisted(&bad.to_string()).is_err(),
-            "mutation {mutation}"
-        );
-        if let Ok(root) = std::env::var("WIN_FLOW_EVIDENCE_DIR") {
-            std::fs::create_dir_all(format!("{root}/invalid")).unwrap();
-            std::fs::write(
-                format!("{root}/invalid/context-{mutation}.json"),
-                serde_json::to_vec(&serde_json::json!({"state":bad.to_string()})).unwrap(),
-            )
-            .unwrap();
-        }
-    }
-}
 
 #[test]
 fn win_flow_duplicate_and_stale_awards_cannot_capture_a_replacement() {

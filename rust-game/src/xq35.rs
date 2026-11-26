@@ -94,26 +94,4 @@ impl Game {
         let id=c.id.clone(); self.regions[0].cards.push(c);
         self.enter_triggers(f.actor,ID,&id,false); Ok(())
     }
-    pub(crate) fn validate_xq35_state(&self)->RuleResult<()> {
-        let mut ids=BTreeSet::new();
-        for item in &self.stack {
-            if item.card.as_ref().is_some_and(|c| c.definition == ID) {
-                return Err("白骨仆人不能作为正面打出或付费现身事务恢复".into());
-            }
-            if let Some(f)=&item.frame { if related_frame(f) || f.source.card.definition==ID {
-                self.validate_xq35_frame(f)?;
-                if !ids.insert(&f.frame_id) || item.id!=f.frame_id || item.controller!=f.actor || item.card.is_some()
-                    || item.reveal || item.deploy_region.is_some() || item.target.is_some() || f.cursor!=0 {
-                    return Err("白骨仆人响应外壳或重复续体无效".into());
-                }
-            }}
-        }
-        for e in &self.effects {match e {
-            Effect::Frame{frame} if related_frame(frame)=>{self.validate_xq35_frame(frame)?;if !ids.insert(&frame.frame_id){return Err("白骨仆人续体重复".into());}},
-            Effect::DeathCaller{caller}=>self.validate_xq35_frame(&caller.frame)?,
-            _=>()
-        }}
-        if let Some(p)=&self.pending {if let ChoiceResolution::Frame{frame,..}=&p.resolution {if related_frame(frame){return Err("白骨仆人结算不产生额外待选".into());}}}
-        Ok(())
-    }
 }

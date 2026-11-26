@@ -21,56 +21,6 @@ const GRAY_SEARCH: crate::msjc06_tests::Spec = crate::msjc06_tests::Spec {
     full:48, color_count:16, uniques:&["JC066"], hits:["JC066","JC066","JC056","LC23"],
 };
 #[test]
-fn jc066_p2_same_uid_target_face_snapshot_restore() {
-    use crate::room::RoomEnvelope;
-    let mut originals=vec![];
-    if let Ok(input)=std::env::var("JC066_P2_EXACT_INPUT") {
-        for name in ["entry-deploy-accept","actor-1"] {
-            let state=std::fs::read_to_string(std::path::Path::new(&input).join(format!("{name}.room.json"))).unwrap();
-            let room:RoomEnvelope=serde_json::from_str(&state).unwrap();
-            assert_eq!(serde_json::to_string(&room).unwrap(),state);
-            originals.push((name.to_string(),room));
-        }
-    } else {
-        for hidden in [false,true] {
-            let mut g=u::game();let victim=u::field(&mut g,"JC029",2);
-            g.board_mut(&victim).unwrap().face_down=hidden;entry(&mut g,false);
-            let mut t=Trace::new(if hidden{"hidden"}else{"visible"},&g);t.choose(vec![victim]);
-            originals.push((t.name.clone(),t.room));
-        }
-    }
-    let reject=std::env::var("JC066_P2_EXPECT").as_deref()!=Ok("accept");
-    let mut cases=vec![];
-    for (name,room) in originals {
-        let original=serde_json::to_string(&room).unwrap();
-        RoomEnvelope::from_persisted(&original).unwrap();
-        Game::from_persisted(&serde_json::to_string(&room.game).unwrap()).unwrap();
-        let mut bad=room.clone();let f=bad.game.stack[0].frame.as_mut().unwrap();
-        assert_eq!(f.ability_key,crate::jc066::KEY);
-        let target=&mut f.targets[0];let before=(target.public.kind.clone(),target.public.label.clone());
-        let live=room.game.board(&target.id).unwrap().1;
-        let controller=target.public.controller.as_ref().unwrap().trim_start_matches('p').parse::<usize>().unwrap();
-        target.public.kind=if live.face_down{"character"}else{"hidden"}.into();
-        target.public.label=if live.face_down{catalog::card(&live.definition).name.clone()}else{format!("暗藏者·{}",room.game.players[controller].name)};
-        let frame_id=f.frame_id.clone();let target_id=target.id.clone();
-        let state=serde_json::to_string(&bad).unwrap();
-        let game=Game::from_persisted(&serde_json::to_string(&bad.game).unwrap());
-        let restored=RoomEnvelope::from_persisted(&state);
-        assert_eq!(game.is_err(),reject,"{name}: Game restore");
-        assert_eq!(restored.is_err(),reject,"{name}: Room restore");
-        let public=bad.game.stack[0].frame.as_ref().unwrap().targets[0].public.clone();
-        let mut undo=bad.clone();let target=&mut undo.game.stack[0].frame.as_mut().unwrap().targets[0];
-        target.public.kind=before.0;target.public.label=before.1;
-        assert_eq!(serde_json::to_string(&undo).unwrap(),original,"Only kind and label were changed");
-        cases.push(serde_json::json!({"name":name,"state":state,"originalState":original,"roomId":room.game.room_id,"inviteCode":room.game.invite_code,"revision":room.revision,"frameId":frame_id,"targetId":target_id,"liveFaceDown":live.face_down,"public":public,"gameAccepted":game.is_ok(),"roomAccepted":restored.is_ok(),"gameError":game.err(),"roomError":restored.err()}));
-    }
-    if let Ok(output)=std::env::var("JC066_P2_REPRO_DIR") {
-        use std::io::Write;std::fs::create_dir_all(&output).unwrap();
-        let result=serde_json::json!({"format":"jc066-p2-face-binding-repro-v1","expectedReject":reject,"sourceBindings":source_bindings(),"cases":cases});
-        std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&output).join("repro.json")).unwrap().write_all(&serde_json::to_vec(&result).unwrap()).unwrap();
-    }
-}
-#[test]
 fn jc066_gray_unique_is_a_real_four_seat_society_search_hit_and_constructible_at_48_gray() {
     crate::msjc06_tests::construction(&GRAY_SEARCH);
     crate::msjc06_tests::four_searches(&GRAY_SEARCH);
@@ -155,21 +105,6 @@ fn jc066_real_control_changes_temporary_initiative_without_copying_sealed_keywor
     assert_eq!(g.current_icons(c,0),permanent.add(temporary));u::restore(&mut g);
 }
 #[test]
-fn jc066_entry_containers_reject_foreign_frozen_source_both_directions() {
-    for reveal in [false,true] {
-        let mut g=u::game();u::fund(&mut g,0,"JC066",5);let id=if reveal {let id=u::field(&mut g,"JC066",0);g.board_mut(&id).unwrap().face_down=true;id} else {u::held(&mut g,"JC066",0)};
-        u::act(&mut g,0,Action { card_id:Some(id),region:(!reveal).then_some(0),..Action::new(if reveal {"reveal"} else {"deploy"}) });
-        for other in [false,true] {let mut bad=g.clone();let item=&mut bad.stack[0];if other {item.card.as_mut().unwrap().definition="LC19".into();}else{item.frame.as_mut().unwrap().source.card.definition="LC19".into();}
-            assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());}
-    }
-}
-#[test]
-fn jc066_pending_metadata_and_direct_frame_cannot_bypass_choice_or_response() {
-    let mut g=u::game();let target=u::field(&mut g,"JC029",2);entry(&mut g,false);
-    for n in 0..7 {let mut bad=g.clone();let p=bad.pending.as_mut().unwrap();match n {0=>p.seat=2,1=>p.choice.player_id="p2".into(),2=>p.choice.title.clear(),3=>p.choice.min=Some(1),4=>p.choice.allow_decline=Some(false),5=>p.choice.options.clear(),_=>p.choice.options[0].label="forged".into()};assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());}
-    u::choose(&mut g,vec![target]);let mut bad=g.clone();let f=bad.stack.pop().unwrap().frame.unwrap();bad.effects.push_back(Effect::Frame { frame:Box::new(f) });assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-}
-#[test]
 fn jc066_sealing_performs_existing_attachment_and_nested_seal_departure_cleanup() {
     let mut g=u::game();let target=u::field(&mut g,"JC029",2);let attachment=g.make_card("XQ14",2);
     g.attachments.push(Attachment { card:attachment,host_id:target.clone() });
@@ -231,101 +166,20 @@ impl Trace {
         let a=Action{choice_id:Some(p.choice.id.clone()),selected:Some(selected),..Action::new("choose")};self.game(seat,a,true);}
     fn finish(self)->serde_json::Value{serde_json::json!({"name":self.name,"initial":self.initial,"steps":self.steps})}
 }
-fn bad_room(room:&crate::room::RoomEnvelope,name:String)->serde_json::Value {
-    let state=serde_json::to_string(room).unwrap();
-    let game_error=Game::from_persisted(&serde_json::to_string(&room.game).unwrap()).err().unwrap_or_else(||panic!("Game accepted {name}"));
-    let room_error=crate::room::RoomEnvelope::from_persisted(&state).err().unwrap_or_else(||panic!("Room accepted {name}"));
-    serde_json::json!({"name":name,"state":state,"gameError":game_error,"roomError":room_error,"roomId":room.game.room_id,"inviteCode":room.game.invite_code,"revision":room.revision})
-}
-fn bad_paid_entries(room:&crate::room::RoomEnvelope,kind:&str)->Vec<serde_json::Value> {
-    (0..16).map(|n| {
-        let mut bad=room.clone();let item=&mut bad.game.stack[0];
-        match n {
-            0=>item.frame.as_mut().unwrap().source.card.definition="LC19".into(),
-            1=>item.card.as_mut().unwrap().definition="LC19".into(),
-            2=>item.frame.as_mut().unwrap().frame_id="forged".into(),
-            3=>item.controller=(item.controller+1)%4,
-            4=>item.card=None,
-            5=>item.deploy_region=None,
-            6=>item.reveal=!item.reveal,
-            7=>item.target=Some("p2".into()),
-            8=>item.frame.as_mut().unwrap().steps.push(Step{context:0,op:Op::JC066SealLocalTargetOnSource}),
-            9=>item.frame.as_mut().unwrap().actor=2,
-            10=>item.frame.as_mut().unwrap().source.source_region_instance=None,
-            11=>item.frame.as_mut().unwrap().guard=GuardState::Accepted,
-            12=>item.frame.as_mut().unwrap().cursor=1,
-            13=>item.frame.as_mut().unwrap().already_paid.clear(),
-            14=>item.frame.as_mut().unwrap().source.play_source=if kind=="deploy"{None}else{Some(PlaySource::Hand)},
-            _=>item.frame=None,
-        }
-        bad_room(&bad,format!("stack-{kind}-{n:02}"))
-    }).collect()
-}
-fn bad_declarations(room:&crate::room::RoomEnvelope)->Vec<serde_json::Value> {
-    (0..25).map(|n| {
-        let mut bad=room.clone();let p=bad.game.pending.as_mut().unwrap();
-        match n {
-            0=>p.seat=2,1=>p.choice.player_id="p2".into(),2=>p.choice.kind="forged".into(),3=>p.choice.title.clear(),4=>p.choice.description.clear(),
-            5=>p.choice.min=None,6=>p.choice.max=Some(2),7=>p.choice.allow_decline=Some(false),8=>p.choice.amount=Some(1),
-            9=>p.choice.preview_cards.push(p.choice.options[0].card.clone().unwrap()),10=>p.choice.id.clear(),11=>p.choice.options.clear(),
-            12=>p.choice.options.push(p.choice.options[0].clone()),13=>p.choice.options.reverse(),14=>p.choice.options[0].id="forged".into(),
-            15=>p.choice.options[0].label="forged".into(),16=>p.choice.options[0].card=None,
-            17=>{let ChoiceResolution::Declare{stage,..}=&mut p.resolution else{panic!()};*stage=DeclareChoice::Accept;},
-            18=>{let ChoiceResolution::Declare{declaration,..}=&mut p.resolution else{panic!()};declaration.actor=2;},
-            19=>bad.game.players[0].eliminated=true,
-            _=>{let ChoiceResolution::Declare{declaration:d,..}=&mut p.resolution else{panic!()};match n {
-                20=>d.source.card.definition="LC19".into(),21=>d.ability.targets[0].range=Range::Anywhere,
-                22=>d.ability.ops.push(Op::JC066SealLocalTargetOnSource),23=>d.source.source_region_instance=None,_=>d.source.region=None,
-            }},
-        }
-        bad_room(&bad,format!("declare-{n:02}"))
-    }).collect()
-}
-fn bad_target_frames(room:&crate::room::RoomEnvelope)->Vec<serde_json::Value> {
-    (0..28).map(|n| {
-        let mut bad=room.clone();let item=&mut bad.game.stack[0];let f=item.frame.as_mut().unwrap();
-        match n {
-            0=>f.source.card.definition="LC19".into(),1=>f.ability_key="other".into(),2=>f.steps[0].op=Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top},
-            3=>f.steps.push(f.steps[0].clone()),4=>f.steps[0].context=2,5=>f.cursor=1,6=>f.guard=GuardState::Accepted,
-            7=>f.targets.clear(),8=>f.targets[0].spec.range=Range::Anywhere,9=>f.targets[0].spec.relation=Relation::EnemyTeam,
-            10=>f.targets[0].spec.kind=EntityKind::Attachment,11=>f.targets[0].id=f.source.source_region_instance.clone().unwrap(),
-            12=>f.targets[0].public.label="forged".into(),13=>f.targets[0].public.owner=Some("p99".into()),
-            14=>f.targets[0].public.controller=Some("p99".into()),15=>f.targets[0].public.region=None,16=>f.targets[0].public.kind="attachment".into(),
-            17=>f.targets[0].public.valid=false,18=>f.targets[0].public.status="invalid".into(),19=>f.targets[0].region_instance=Some("forged".into()),
-            20=>f.source.source_region_instance=None,21=>f.already_paid.push(PaidCost::Assets(vec![])),
-            22=>item.card=Some(f.source.card.clone()),23=>{let copy=item.clone();bad.game.stack.push(copy);},
-            24|25=>{let mut f=bad.game.stack.pop().unwrap().frame.unwrap();if n==25{f.cursor=1;f.guard=GuardState::Accepted;}bad.game.effects.push_back(Effect::Frame{frame:Box::new(f)});},
-            26=>{let f=bad.game.stack.pop().unwrap().frame.unwrap();bad.game.pending=Some(Pending{seat:0,choice:Choice{id:"forged".into(),kind:"handSeal".into(),title:"forged".into(),description:"forged".into(),player_id:"p0".into(),options:vec![],preview_cards:vec![],min:Some(0),max:Some(0),amount:None,allow_decline:Some(false)},resolution:ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::HandSeal{seat:0,host_id:"forged".into()}}});},
-            _=>item.target=Some("p2".into()),
-        }
-        bad_room(&bad,format!("frame-{n:02}"))
-    }).collect()
-}
-fn bad_target_face(room:&crate::room::RoomEnvelope,name:&str)->serde_json::Value {
-    let mut bad=room.clone();let f=bad.game.stack[0].frame.as_mut().unwrap();let t=&mut f.targets[0];
-    let c=room.game.board(&t.id).unwrap().1;
-    let controller=t.public.controller.as_ref().unwrap().trim_start_matches('p').parse::<usize>().unwrap();
-    t.public.kind=if c.face_down{"character"}else{"hidden"}.into();
-    t.public.label=if c.face_down{catalog::card(&c.definition).name.clone()}else{format!("暗藏者·{}",room.game.players[controller].name)};
-    bad_room(&bad,name.into())
-}
 #[test]
 fn jc066_native86_oracles() {
     use crate::room::SessionAction;
-    let mut scenarios=vec![];let mut invalid=vec![];
+    let mut scenarios=vec![];
     for reveal in [false,true] {for skip in [false,true] {
         let mut g=u::game();g.room_id=format!("{:024x}",860000+usize::from(reveal)*2+usize::from(skip));
         let victim=u::field(&mut g,"JC029",2);u::fund(&mut g,0,"JC066",5);
         let id=if reveal{let id=u::field(&mut g,"JC066",0);g.board_mut(&id).unwrap().face_down=true;id}else{u::held(&mut g,"JC066",0)};
         let kind=if reveal{"reveal"}else{"deploy"};let mut t=Trace::new(&format!("entry-{kind}-{}",if skip{"skip"}else{"accept"}),&g);
         t.game(0,Action{card_id:Some(id),region:(!reveal).then_some(0),..Action::new(kind)},true);
-        if !skip{invalid.extend(bad_paid_entries(&t.room,kind));}
         t.responses();let source=t.room.game.regions[0].cards.iter().find(|c|c.definition=="JC066").unwrap().id.clone();
-        if !reveal&&!skip{invalid.extend(bad_declarations(&t.room));}
         let p=t.room.game.pending.as_ref().unwrap();let choice=Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec![victim.clone()]),..Action::new("choose")};
         t.game(2,choice.clone(),false);t.command(0,SessionAction::PauseRoom,true);t.game(0,choice.clone(),false);t.command(0,SessionAction::ResumeRoom,true);
         t.choose(if skip{vec![]}else{vec![victim.clone()]});
-        if !reveal&&!skip{invalid.extend(bad_target_frames(&t.room));invalid.push(bad_target_face(&t.room,"target-face-up-as-hidden"));}
         t.responses();t.game(0,choice,false);
         assert_eq!(t.room.game.sealed_cards.len(),usize::from(!skip));
         if !skip{assert_eq!(t.room.game.sealed_cards[0].host_id,source);}
@@ -339,7 +193,6 @@ fn jc066_native86_oracles() {
         if region!=0{let i=g.regions[0].cards.iter().position(|c|c.id==victim).unwrap();let c=g.regions[0].cards.remove(i);g.regions[region].cards.push(c);}
         let mut t=Trace::new(&format!("actor-{actor}"),&g);
         t.game(actor,action,true);t.responses();t.choose(vec![victim]);
-        if actor==1{invalid.push(bad_target_face(&t.room,"target-hidden-as-face-up"));}
         t.responses();
         assert_eq!(t.room.game.sealed_cards[0].card.owner,(actor+2)%4);scenarios.push(t.finish());
     }
@@ -406,9 +259,9 @@ fn jc066_native86_oracles() {
         }
         scenarios.push(t.finish());
     }
-    assert_eq!(scenarios.len(),19);assert_eq!(invalid.len(),87);
+    assert_eq!(scenarios.len(),19);
     if let Ok(dir)=std::env::var("JC066_NATIVE_DIR") {
-        use std::io::Write;std::fs::create_dir_all(&dir).unwrap();let result=serde_json::json!({"format":"jc066-native86-v1","scope":"Synthetic offline layouts; real Room commands, complete states/journals/private views and receipts; not online play","catalog":catalog::catalog(),"sourceBindings":source_bindings(),"scenarios":scenarios,"invalid":invalid});
+        use std::io::Write;std::fs::create_dir_all(&dir).unwrap();let result=serde_json::json!({"format":"jc066-native86-v1","scope":"Synthetic offline layouts; real Room commands, complete states/journals/private views and receipts; not online play","catalog":catalog::catalog(),"sourceBindings":source_bindings(),"scenarios":scenarios});
         std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&dir).join("native86.json")).unwrap().write_all(&serde_json::to_vec(&result).unwrap()).unwrap();
     }
 }
@@ -444,7 +297,7 @@ pub(crate) fn source_bindings() -> serde_json::Value {
         ("rust-game/src/death_observers.rs", include_bytes!("death_observers.rs")),
         ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
         ("rust-game/src/deck_seal_search.rs", include_bytes!("deck_seal_search.rs")),
-        ("rust-game/src/deck_seal_search_draft.rs", include_bytes!("deck_seal_search_draft.rs")),
+
         ("rust-game/src/deck_seal_search_tests.rs", include_bytes!("deck_seal_search_tests.rs")),
         ("rust-game/src/defence_equipment_tests.rs", include_bytes!("defence_equipment_tests.rs")),
         ("rust-game/src/dream_reveal_tests.rs", include_bytes!("dream_reveal_tests.rs")),

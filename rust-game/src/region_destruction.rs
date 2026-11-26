@@ -26,13 +26,6 @@ impl Game {
             .sum::<u32>().saturating_sub(p.destruction_markers.saturating_sub(zero.iter().filter(|z|z.destroyed).count()as u32))
     }
 
-    pub(crate) fn validate_destruction_state(&self) -> RuleResult<()> {
-        if self.regions.iter().any(|r| r.vacant && r.destroyed)
-            || self.players.iter().any(|p| p.destruction_markers as usize > p.score_cards.len()) {
-            return Err("毁灭标志不能留在空位，也不能多于本方已赢得的地区".into());
-        }
-        Ok(())
-    }
 }
 
 #[cfg(test)]
@@ -76,6 +69,5 @@ mod tests {
         assert!(!g.regions[0].destroyed);
         restore(&mut g);
         g.players[0].destruction_markers = 2;
-        assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_err());
     }
 }

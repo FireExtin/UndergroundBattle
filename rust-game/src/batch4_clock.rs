@@ -98,11 +98,4 @@ impl Game {
         }
         self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_clock_state(&self)->RuleResult<()> {
-        self.validate_wm037_state()?;
-        for item in &self.stack { if let Some(f)=&item.frame { self.validate_clock_frame(f)?; } }
-        for e in &self.effects { if let Effect::Frame{frame}=e { self.validate_clock_frame(frame)?; } }
-        if let Some(Pending{resolution:ChoiceResolution::Frame{frame,..},..})=&self.pending { self.validate_clock_frame(frame)?; }
-        Ok(())
-    }
 }

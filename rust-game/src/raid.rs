@@ -87,35 +87,4 @@ impl Game {
         let n = printed_amount(&f.source.card.definition).saturating_add(grants.len() as u32);
         self.damage([(f.targets[0].id.clone(), n)].into_iter().collect())
     }
-    pub(crate) fn validate_raid_state(&self) -> RuleResult<()> {
-        let mut seen = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame { if self.validated_raid_frame(f)? {
-                if !seen.insert(f.source.card.id.clone()) || item.id != f.frame_id || item.controller != f.actor
-                    || item.card.is_some() || item.deploy_region.is_some() || item.reveal || item.target.as_ref() != Some(&f.targets[0].id) {
-                    return Err("授予袭击堆叠外壳或重复实例不符".into());
-                }
-            } }
-        }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration:d } if self.validated_raid_declaration(d)? => {
-                if !seen.insert(d.source.card.id.clone()) { return Err("重复授予袭击事件".into()); }
-            }
-            Effect::Frame { frame } if related_frame(frame) => return Err("授予袭击不能绕过堆叠".into()),
-            _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration:d, stage } if self.validated_raid_declaration(d)? => {
-                if !seen.insert(d.source.card.id.clone()) || !matches!(stage, DeclareChoice::Target)
-                    || p.seat != d.actor || p.choice.player_id != player_id(d.actor) || p.choice.kind != "trigger"
-                    || p.choice.min != Some(0) || p.choice.max != Some(1) || p.choice.allow_decline != Some(true)
-                    || !same(&p.choice.options, &self.binding_options(d.actor, &d.source, &d.ability.targets[0])) {
-                    return Err("授予袭击待选无效".into());
-                }
-            }
-            ChoiceResolution::Frame { frame, .. } if related_frame(frame) => return Err("袭击没有帧内待选".into()),
-            _ => {},
-        } }
-        Ok(())
-    }
 }

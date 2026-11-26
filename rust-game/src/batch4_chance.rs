@@ -141,33 +141,4 @@ impl Game {
     pub(crate) fn wm058_reveal(&mut self, f: &ResolutionFrame) {
         if let Some(r) = f.source.region.filter(|r| !self.regions[*r].vacant && f.source.source_region_instance.as_ref() == Some(&self.regions[*r].card.id)) { let enemy = 1 - self.team(f.actor); self.remove_influence_recorded(r,enemy,u32::MAX); }
     }
-    pub(crate) fn validate_wm058_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new(); let mut events = BTreeSet::new();
-        for r in &self.wm058_receipts { self.wm058_source(r.source.card.controller, &r.source)?; self.wm058_observation(r.source.card.controller, &r.source, &r.observation)?;
-            if r.source.card.face_down || r.source.play_source.is_some() || !events.insert(receipt_key(&r.source, &r.observation)) { return Err("钱斯目标消费收据重复或来源无效".into()); }
-            if let TaxOutcome::Paid { frame_id } | TaxOutcome::Countered { frame_id } | TaxOutcome::NoCard { frame_id } = &r.outcome {
-                if self.wm058_instance(frame_id).is_none_or(|n| n <= self.wm058_instance(&r.observation.event_id).unwrap()) || !frames.insert(frame_id.clone()) { return Err("钱斯消费须保留后于卡牌声明的独立帧".into()); }
-            }
-        }
-        let mut remember = |s: &SourceSnapshot, ops: &[Op]| -> RuleResult<()> { if let [Op::WM058Tax { observation: Some(o) }] = ops { if !events.insert(receipt_key(s, o)) { return Err("钱斯同次卡牌目标事件已消费或重复排队".into()); } } Ok(()) };
-        for item in &self.stack { if let Some(f) = &item.frame { if f.source.card.definition == "WM058" && !self.validated_cross_card_frame(f)? {
-            self.validate_wm058_frame(f)?; remember(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?; let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-            if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) || item.card.is_some() != play || item.reveal != (f.ability_key == "reveal") || item.deploy_region != if play { f.source.region } else { None } || item.target.is_some()
-                || item.card.as_ref().is_some_and(|c| c.definition != "WM058" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) { return Err("钱斯堆叠外壳或帧重复".into()); }
-        } } }
-        for e in &self.effects { match e { Effect::Declare { declaration: d } if d.source.card.definition == "WM058" && !self.validated_cross_card_declaration(d)? => { self.validate_wm058_declaration(d)?; remember(&d.source, &d.ability.ops)?; }, Effect::Frame { frame: f } if f.source.card.definition == "WM058" && !self.validated_cross_card_frame(f)? => return Err("钱斯程序不能绕过响应".into()), _ => {}, } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, stage } if d.source.card.definition == "WM058" && !self.validated_cross_card_declaration(d)? => {
-                self.validate_wm058_declaration(d)?; remember(&d.source, &d.ability.ops)?;
-                let expected = Choice { id: p.choice.id.clone(), kind: "trigger".into(), title: format!("{}：{}", catalog::card("WM058").name, d.ability.label), description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(d.actor), options: vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }], preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                if !matches!(stage, DeclareChoice::Accept) || p.seat != d.actor || p.choice.id.is_empty() || !same(&p.choice, &expected) { return Err("钱斯触发须由原操控者接受或放弃".into()); }
-            },
-            ChoiceResolution::Frame { frame: f, choice } if f.source.card.definition == "WM058" => {
-                self.validate_wm058_frame(f)?; let o = self.wm058_tax(f)?; let seat = o.card.card.controller; remember(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?;
-                let expected = Choice { id: p.choice.id.clone(), kind: "wm058-payment".into(), title: PAY_TITLE.into(), description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(seat), options: self.wm058_pay_options(seat), preview_cards: vec![], min: Some(1), max: Some(1), amount: None, allow_decline: Some(false) };
-                if !matches!(choice, FrameChoice::WM058Payment) || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || self.resources(seat) == 0 || !self.wm058_card_present(o) || !frames.insert(f.frame_id.clone()) || p.seat != seat || p.choice.id.is_empty() || !same(&p.choice, &expected) { return Err("钱斯支付只能保存原卡牌操控者及原费用选项".into()); }
-            },
-            ChoiceResolution::Frame { choice: FrameChoice::WM058Payment, .. } => return Err("钱斯支付不能移植其他来源".into()), _ => {},
-        } } Ok(())
-    }
 }

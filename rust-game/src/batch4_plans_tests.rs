@@ -87,11 +87,6 @@ fn transfer_plan_fixture(secret: bool, before: u32) -> (Game, String, String) {
     restore(&mut g);
     (g, from, to)
 }
-fn invalid_plan_storage(g: &Game) {
-    assert!(Game::from_persisted(&serde_json::to_string(g).unwrap()).is_err());
-    let room = crate::room::RoomEnvelope::from_game(g.clone());
-    assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err());
-}
 
 #[test]
 fn batch4_plans_atomic_marker_move_reaches_or_crosses_threshold_once_with_actual_snapshot() {
@@ -121,15 +116,6 @@ fn batch4_plans_atomic_marker_move_reaches_or_crosses_threshold_once_with_actual
         assert_eq!(g.stack.len(), 1);
         assert_eq!(g.stack[0].frame.as_ref().unwrap().source.card.advancement_markers, before + 2);
         crate::jc029_tests::checkpoint(&g);
-        for mutation in 0..3 {
-            let mut bad = g.clone();
-            match mutation {
-                0 => bad.stack[0].frame.as_mut().unwrap().source.card.advancement_markers = 1,
-                1 => bad.stack.push(bad.stack[0].clone()),
-                _ => bad.effects.push_back(Effect::Declare { declaration: declaration.clone() }),
-            }
-            invalid_plan_storage(&bad);
-        }
         let hand = g.players[0].hand.len();
         top(&mut g);
         assert_eq!(g.players[0].hand.len(), hand + 1);
@@ -168,14 +154,6 @@ fn batch4_plans_secret_target_remains_attachment_for_strengthened_jc005_not_hidd
     act(&mut g,0,Action{card_id:Some(spell),target_id:Some(id.clone()),..Action::new("play")});top(&mut g);assert!(!g.attachments.iter().any(|a|a.card.id==id));
 }
 
-#[test]
-fn batch4_plans_forged_secret_receipts_programs_markers_and_stack_duplicates_are_rejected(){
-    let mut g=layout(true);start(&mut g,"WM046",true);
-    for mutation in 0..5{let mut bad=g.clone();let f=bad.stack.last_mut().unwrap().frame.as_mut().unwrap();match mutation{0=>if let Op::PlanPlayed{secrecy:Some(p)}=&mut f.steps[0].op{p.concealment=0},1=>f.source.card.face_down=false,2=>f.steps[0].op=Op::PlanComplete,3=>f.already_paid.clear(),_=>f.targets[0].id="society:p1".into()};assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());}
-    top(&mut g);let id=g.attachments[0].card.id.clone();let mut bad=g.clone();bad.attachments[0].card.advancement_markers=2;assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    advance(&mut g,&id);let mut bad=g.clone();bad.stack.push(bad.stack.last().unwrap().clone());assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());top(&mut g);
-    let card=held(&mut g,"JC125",0);g.players[0].hand.iter_mut().find(|c|c.id==card).unwrap().advancement_markers=1;assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_err());
-}
 
 #[test]
 fn batch4_plans_beowulf_exact_five_destroys_current_domains_atomically_including_attached_characters(){

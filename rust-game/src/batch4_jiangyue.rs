@@ -86,17 +86,6 @@ impl Game {
             .is_some_and(|d|d.subtypes.iter().any(|s|s=="法术"||s=="阴")))
             .map(|c|self.option(c,actor,None,None)).collect()
     }
-    pub(crate) fn validate_lc16_pending(&self,p:&Pending,f:&ResolutionFrame)->RuleResult<()> {
-        self.validate_jc035_frame(f)?;
-        if f.source.card.definition!="LC16" || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted)
-            || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor) || p.choice.id.is_empty()
-            || p.choice.kind!=KIND || p.choice.title!=TITLE || p.choice.min!=Some(0) || p.choice.max!=Some(1)
-            || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || !same(&p.choice.options,&self.lc16_candidates(f.actor)) {
-            return Err("江月检索只属于原准备玩家及其当前牌库".into());
-        }
-        Ok(())
-    }
     pub(crate) fn lc16_search_start(&mut self,f:&ResolutionFrame)->RuleResult<()> {
         self.validate_jc035_frame(f)?;
         let options=self.lc16_candidates(f.actor);
@@ -127,15 +116,6 @@ impl Game {
         }
         // One fixed operation has finished. Do not insert a second frame or
         // reopen the already-resolved preparation receipt after the private choice.
-        Ok(())
-    }
-    pub(crate) fn validate_lc16_state(&self)->RuleResult<()> {
-        if let Some(p)=&self.pending {
-            if matches!(&p.resolution,ChoiceResolution::Frame{choice:FrameChoice::LC16Search,..}) || p.choice.kind==KIND {
-                let ChoiceResolution::Frame{frame,choice:FrameChoice::LC16Search}=&p.resolution else {return Err("江月检索缺少固定续体".into());};
-                self.validate_lc16_pending(p,frame)?;
-            }
-        }
         Ok(())
     }
 }

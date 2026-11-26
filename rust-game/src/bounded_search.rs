@@ -81,66 +81,6 @@ impl Game {
         }
         Ok(candidates)
     }
-    pub(crate) fn validate_entry_search_choice(&self) -> RuleResult<()> {
-        let Some(p) = &self.pending else {
-            return Ok(());
-        };
-        let framed = matches!(
-            &p.resolution,
-            ChoiceResolution::Frame {
-                choice: FrameChoice::BQ104EmployeeSearch | FrameChoice::XQ48PasserSearch,
-                ..
-            }
-        );
-        if !framed
-            && p.choice.kind != "bq104_employee_search"
-            && p.choice.kind != "xq48_passer_search"
-        {
-            return Ok(());
-        }
-        let ChoiceResolution::Frame { frame, choice } = &p.resolution else {
-            return Err("进场检索待选程序无效".into());
-        };
-        let employee = match choice {
-            FrameChoice::BQ104EmployeeSearch => true,
-            FrameChoice::XQ48PasserSearch => false,
-            _ => return Err("进场检索待选程序无效".into()),
-        };
-        let actor = self.entry_search_actor(frame, employee)?;
-        let candidates = self.entry_search_candidates(actor, employee)?;
-        let expected = candidates
-            .iter()
-            .map(|c| self.option(c, actor, None, None))
-            .collect::<Vec<_>>();
-        let min = if employee && !candidates.is_empty() {
-            1
-        } else {
-            0
-        };
-        let max = if employee {
-            min
-        } else {
-            candidates.len().min(3)
-        };
-        if self.players[actor].eliminated
-            || p.seat != actor
-            || p.choice.player_id != format!("p{actor}")
-            || p.choice.kind
-                != if employee {
-                    "bq104_employee_search"
-                } else {
-                    "xq48_passer_search"
-                }
-            || p.choice.min != Some(min)
-            || p.choice.max != Some(max)
-            || p.choice.allow_decline != Some(false)
-            || serde_json::to_value(&p.choice.options).unwrap()
-                != serde_json::to_value(expected).unwrap()
-        {
-            return Err("进场检索待选快照与行动者牌库不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn entry_search_start(
         &mut self,
         frame: ResolutionFrame,

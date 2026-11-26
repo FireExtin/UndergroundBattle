@@ -166,21 +166,6 @@ impl Game {
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::Batch20Repress { seat, regions } });
         Ok(())
     }
-    pub(crate) fn validate_batch20_repress_pending(&self, p: &Pending, f: &ResolutionFrame, seat: usize, regions: &[(usize,String,u32)]) -> RuleResult<()> {
-        self.validate_batch20_frame(f)?;
-        if seat >= self.players.len() { return Err("遏制选择者无效".into()); }
-        let n = Self::batch20_repress_amount(f)?.min(regions.iter().map(|(_,_,n)| *n as usize).sum());
-        if !matches!(f.ability_key.as_str(), "batch20-jc040-repress" | "batch20-jc065-interrogate")
-            || f.cursor != (if f.ability_key == "batch20-jc065-interrogate" { 2 } else { 1 }) || !matches!(f.guard, GuardState::Accepted)
-            || f.targets[if f.ability_key == "batch20-jc065-interrogate" { 2 } else { 0 }].id != player_id(seat) || p.seat != seat || p.choice.player_id != player_id(seat)
-            || p.choice.kind != "influence" || p.choice.title != format!("遏制{n}：选择并移除本方势力标志")
-            || p.choice.min != Some(n) || p.choice.max != Some(n) || p.choice.amount != Some(n as u32) || p.choice.allow_decline != Some(false)
-            || n == 0 || !same(&regions.to_vec(), &self.batch20_repress_regions(seat))
-            || !same(&p.choice.options, &self.batch20_repress_options(regions, n)) {
-            return Err("遏制数量、原地区、势力标志或待选载荷无效".into());
-        }
-        Ok(())
-    }
     pub(crate) fn batch20_repress_complete(&mut self, f: &ResolutionFrame, chooser: usize, seat: usize, regions: &[(usize,String,u32)], selected: &[String]) -> RuleResult<()> {
         self.validate_batch20_frame(f)?;
         let n = Self::batch20_repress_amount(f)?.min(regions.iter().map(|(_,_,n)| *n as usize).sum());
@@ -193,27 +178,6 @@ impl Game {
             let _reg = self.regions.get_mut(*r).filter(|r| !r.vacant && r.card.id == *uid && r.influence[team] >= count).ok_or("遏制原地区已失效")?;
             self.remove_influence_recorded(*r,team,count);
         }
-        Ok(())
-    }
-    pub(crate) fn validate_batch20_observation_duplicates(&self) -> RuleResult<()> {
-        let mut seen = BTreeSet::new();
-        let mut check = |s: &SourceSnapshot, ops: &[Op]| -> RuleResult<()> {
-            if let Some(id) = observation_id(ops) {
-                if !seen.insert((s.card.id.clone(), id.to_owned())) { return Err("同一来源重复保存同一观察事件".into()); }
-            }
-            Ok(())
-        };
-        for s in &self.stack { if let Some(f) = &s.frame { check(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?; } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration:d } => check(&d.source, &d.ability.ops)?,
-            Effect::Frame { frame:f } => check(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?,
-            _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration:d, .. } => check(&d.source, &d.ability.ops)?,
-            ChoiceResolution::Frame { frame:f, .. } => check(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?,
-            _ => {},
-        } }
         Ok(())
     }
 }

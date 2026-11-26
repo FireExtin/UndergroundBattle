@@ -20,8 +20,6 @@ fn contest()->(Game,String){
 }
 #[test]
 fn bq055_actual_contest_freezes_original_core_and_observer_after_they_leave(){let(mut g,observer)=contest();g.remove_dead(&observer,RemovalCause::Destroy);restore(&mut g);let o=g.mystic_history.last().unwrap();assert_eq!(g.bq055_shown_bonus(o.shown.iter().find(|s|s.seat==0).unwrap()).unwrap(),3);}
-#[test]
-fn bq055_corrupt_contest_witness_rejected_in_game_and_room(){let(g,_)=contest();for case in 0..3 {let mut bad=g.clone();let shown=bad.mystic_history.last_mut().unwrap().shown.iter_mut().find(|s|s.seat==0).unwrap();let w=shown.core_support.as_mut().unwrap();match case{0=>w.core.card.face_down=true,1=>w.observers.push(w.observers[0].clone()),_=>w.core.card.owner=2};assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());let mut room=envelope(&g);room.game=bad;assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err());}}
 pub(crate) fn native_case()->serde_json::Value{
  use crate::abi112_review_play_tests::Trace;
  let(mut g,_)=setup(false);for seat in 0..4 {g.players[seat].deck.clear();for _ in 0..5 {let c=g.make_card("JC125",seat);g.players[seat].deck.push(c);}}

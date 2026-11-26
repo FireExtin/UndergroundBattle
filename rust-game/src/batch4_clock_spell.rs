@@ -15,14 +15,6 @@ pub(crate) fn definition()->Definition {
             Op::MoveBottomToHand{player:PlayerRef::Actor,count:2},Op::MysticContest{actor_bonus:0}],None);
     a.play_only=true;with_abilities(vec![a])
 }
-fn owns(ops:&[Op])->bool {
-    ops.iter().any(|op|match op {
-        Op::WM037ShownTime{..}=>true,
-        Op::ForEachLivingPlayer(body)|Op::ForEachLivingPlayerFromActor(body)=>owns(body),
-        Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),
-        _=>false,
-    })
-}
 pub(crate) fn validate_action(a:&Action)->RuleResult<()> {
     if *a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),..Action::new("play")})
         || a.ability_id.as_deref().is_some_and(|key|key!=PLAY) {return Err("戴森的计谋打出不指定目标或额外弃牌费用".into());}
@@ -116,36 +108,6 @@ impl Game {
             || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=2
                 && ids.iter().all(|id|self.mystic_instance_valid(id)&&*id!=c.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()) {
             return Err("戴森的计谋须保留费用、弃一/底二入手/可选对抗完整次序".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_wm037_state(&self)->RuleResult<()> {
-        let related=|f:&ResolutionFrame|matches!(f.source.card.definition.as_str(),"WM037"|"WM036")||f.ability_key.starts_with("clock-wm037-")
-            || f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)));
-        for item in &self.stack {if let Some(f)=&item.frame {if related(f){self.validate_wm037_frame(f)?;}}}
-        for e in &self.effects {if let Effect::Frame{frame:f}=e {if related(f){self.validate_wm037_frame(f)?;}}}
-        if let Some(p)=&self.pending {
-            if let ChoiceResolution::Frame{frame:f,choice}=&p.resolution {
-                if !related(f){return Ok(());}if f.source.card.definition=="WM036"&&f.ability_key==crate::wm036::PLAY{return self.validate_wm036_state();}self.validate_wm037_frame(f)?;
-                let (kind,title,options,min)=match choice {
-                    FrameChoice::WM037Contest if f.cursor==3&&f.ability_key==PLAY&&self.wm037_has_four_time()=>
-                        (MAY_KIND,MAY_TITLE,vec![ChoiceOption{id:"contest".into(),label:"进行一次隐秘对抗".into(),card:None}],0),
-                    FrameChoice::WM037TimeTarget if f.ability_key==crate::wm036::SHOWN=>
-                        (crate::wm036::TIME_KIND,crate::wm036::TIME_TITLE,self.binding_options(f.actor,&f.source,&crate::batch4_clock::time_target()),0),
-                    FrameChoice::WM037TimeTarget if f.ability_key==SHOWN=>
-                        (TARGET_KIND,TARGET_TITLE,self.binding_options(f.actor,&f.source,&crate::batch4_clock::time_target()),1),
-                    // Shared discard, contest commit and reward continuations
-                    // retain their own existing validators and privacy policy.
-                    FrameChoice::Discard{seat,redraw:false} if f.ability_key==PLAY&&f.cursor==1&&*seat==f.actor=>return Ok(()),
-                    FrameChoice::MysticCommit{..}|FrameChoice::MysticReward{..} if f.ability_key==PLAY=>return Ok(()),
-                    _=>return Err("戴森待选与原执行阶段不符".into()),
-                };
-                if p.seat!=f.actor||p.choice.player_id!=player_id(f.actor)||p.choice.kind!=kind||p.choice.title!=title
-                    || p.choice.min!=Some(min)||p.choice.max!=Some(1)||p.choice.allow_decline!=Some(min==0)
-                    || p.choice.amount.is_some()||!p.choice.preview_cards.is_empty()||!same(&p.choice.options,&options) {
-                    return Err("戴森待选只能属于原本人及当前合法选项".into());
-                }
-            }
         }
         Ok(())
     }

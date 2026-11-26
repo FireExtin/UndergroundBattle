@@ -92,22 +92,4 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_xq20_state(&self) -> RuleResult<()> {
-        let mut seen = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame { if f.source.card.definition == "XQ20" {
-                self.validate_xq20_frame(f)?;
-                if !seen.insert(&f.frame_id) || item.id != f.frame_id || item.controller != f.actor || item.reveal
-                    || item.deploy_region.is_some() || item.target.as_ref() != Some(&f.targets[0].id) || f.cursor != 0
-                    || !matches!(f.guard, GuardState::Unchecked) || item.card.as_ref().is_none_or(|c| {
-                        let mut expected = f.source.card.clone(); expected.id = c.id.clone();
-                        c.id.is_empty() || c.id == f.source.card.id || c.id == f.frame_id || *c != expected
-                    }) {
-                    return Err("灵魂通道响应外壳与原程序不符".into());
-                }
-            } }
-        }
-        // The single counter operation does not pause for another player choice.
-        Ok(())
-    }
 }

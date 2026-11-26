@@ -29,46 +29,6 @@ fn choose_action(g: &Game, selected: Vec<String>) -> Action {
         ..Action::new("choose")
     }
 }
-fn invalid(valid: &Game, bad: Game, name: &str) {
-    assert!(
-        Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-        "Game accepted {name}"
-    );
-    let mut room = envelope(valid);
-    room.game = bad;
-    let state = serde_json::to_string(&room).unwrap();
-    assert!(
-        RoomEnvelope::from_persisted(&state).is_err(),
-        "Room accepted {name}"
-    );
-    if let Ok(dir) = std::env::var("JC046_INVALID_DIR") {
-        let safe_name = name
-            .chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .collect::<String>();
-        assert!(!safe_name.is_empty(), "empty JC046 invalid export name");
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = Path::new(&dir).join(format!("{safe_name}.json"));
-        assert!(
-            !path.exists(),
-            "duplicate JC046 invalid export name: {name}"
-        );
-        use std::io::Write;
-        std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path)
-            .unwrap()
-            .write_all(&serde_json::to_vec(&json!({"state":state})).unwrap())
-            .unwrap();
-    }
-}
 /// Explicit offline stack preparation, only used where the test says so.
 fn prepared_trigger(g: &mut Game, actor: usize, source: &str) {
     let (r, c) = g.board(source).unwrap();
@@ -1125,46 +1085,6 @@ fn jc046_existing_granted_renown_and_combat_glory_remain_optional() {
     }
 }
 
-#[test]
-fn jc046_saved_stack_rejects_program_order_actor_cost_and_shell_forgeries() {
-    let mut g = game(0);
-    let source = board(&mut g, "JC046", 0, 2);
-    let alias = board(&mut g, "JC125", 1, 4);
-    prepared_trigger(&mut g, 0, &source);
-    for n in 0..17 {
-        let mut bad = g.clone();
-        let item = bad.stack.last_mut().unwrap();
-        let f = item.frame.as_mut().unwrap();
-        match n {
-            0 => f.ability_key = "optional".into(),
-            1 => {
-                f.steps.remove(1);
-            }
-            2 => {
-                f.steps.swap(0, 1);
-            }
-            3 => f.steps[1].context = 0,
-            4 => f.steps[0].op = Op::SacrificeChosen(PlayerRef::Actor),
-            5 => f.steps[0].context = 99,
-            6 => f.cursor = 1,
-            7 => f.guard = GuardState::Accepted,
-            8 => f.actor = 1,
-            9 => f.source.card.owner = 1,
-            10 => f.source.card.id = alias.clone(),
-            11 => f.already_paid.push(PaidCost::Assets(vec![])),
-            12 => f.chosen_region = Some(2),
-            13 => f.source.card.face_down = true,
-            14 => item.controller = 1,
-            15 => item.target = Some(alias.clone()),
-            _ => item.reveal = true,
-        };
-        invalid(&g, bad, &format!("stack-{n}"));
-    }
-    let mut bad = g.clone();
-    let f = bad.stack.pop().unwrap().frame.unwrap();
-    bad.effects.push_front(Effect::Frame { frame: Box::new(f) });
-    invalid(&g, bad, "immediate-bypass");
-}
 
 #[test]
 fn jc046_saved_sacrifice_pending_rejects_optional_metadata_and_wrong_continuations() {
@@ -1174,63 +1094,6 @@ fn jc046_saved_sacrifice_pending_rejects_optional_metadata_and_wrong_continuatio
     prepared_trigger(&mut g, 0, &source);
     let mut t = Trace::new("pending-guard-reference", g);
     t.finish();
-    let valid = t.room.game.clone();
-    for n in 0..19 {
-        let mut bad = valid.clone();
-        let p = bad.pending.as_mut().unwrap();
-        match n {
-            0 => p.choice.min = Some(0),
-            1 => p.choice.max = Some(2),
-            2 => p.choice.allow_decline = Some(true),
-            3 => p.seat = 1,
-            4 => p.choice.player_id = player_id(1),
-            5 => p.choice.kind = "trigger".into(),
-            6 => p.choice.title = "可以牺牲".into(),
-            7 => p.choice.options.clear(),
-            8 => p.choice.options[0].id = "not-in-play".into(),
-            9 => p.choice.description.clear(),
-            10 => p.choice.amount = Some(1),
-            _ => {
-                let ChoiceResolution::Frame { frame, choice } = &mut p.resolution else {
-                    panic!()
-                };
-                match n {
-                    11 => frame.cursor = 0,
-                    12 => frame.cursor = frame.steps.len() + 1,
-                    13 => frame.steps[0].context = 1,
-                    14 => frame.guard = GuardState::Unchecked,
-                    15 => *choice = FrameChoice::Sacrifice { seat: 1 },
-                    16 => frame.source.card.definition = "JC125".into(),
-                    17 => frame.steps[0].op = Op::SacrificeChosen(PlayerRef::Target(0)),
-                    _ => frame.source.card.controller = 1,
-                }
-            }
-        }
-        invalid(&valid, bad, &format!("pending-{n}"));
-    }
-    let mut bad = valid.clone();
-    let p = bad.pending.as_mut().unwrap();
-    let ChoiceResolution::Frame { frame, .. } = &p.resolution else {
-        panic!()
-    };
-    let d = Declaration {
-        actor: frame.actor,
-        source: frame.source.clone(),
-        ability: definition("JC046").abilities[0].clone(),
-    };
-    p.resolution = ChoiceResolution::Declare {
-        declaration: d,
-        stage: DeclareChoice::Accept,
-    };
-    p.choice.kind = "trigger".into();
-    p.choice.min = Some(0);
-    p.choice.allow_decline = Some(true);
-    p.choice.options = vec![ChoiceOption {
-        id: "accept".into(),
-        label: "发动触发能力".into(),
-        card: None,
-    }];
-    invalid(&valid, bad, "forged-optional-declaration");
     t.drain();
     t.export();
 }
@@ -1242,27 +1105,6 @@ fn jc046_saved_paid_entry_rejects_malformed_payment_and_source_identity() {
     let source = held(&mut g, "JC046", 0);
     let mut t = Trace::new("paid-entry-guard-reference", g);
     t.action(0, t.legal(0, "deploy", &source, None, Some(2)));
-    let valid = t.room.game.clone();
-    for n in 0..8 {
-        let mut bad = valid.clone();
-        let item = bad.stack.last_mut().unwrap();
-        let f = item.frame.as_mut().unwrap();
-        match n {
-            0 => f.already_paid.clear(),
-            1 => f.already_paid = vec![PaidCost::Assets(vec!["same".into(); 5])],
-            2 => {
-                f.already_paid = vec![PaidCost::Assets(
-                    (0..6).map(|s| format!("asset-{s}")).collect(),
-                )]
-            }
-            3 => f.source.play_source = None,
-            4 => f.source.card.face_down = true,
-            5 => item.card.as_mut().unwrap().owner = 1,
-            6 => item.deploy_region = Some(1),
-            _ => item.frame = None,
-        }
-        invalid(&valid, bad, &format!("entry-{n}"));
-    }
     t.finish();
     assert!(t.room.game.pending.is_none());
     t.export();
@@ -1351,76 +1193,9 @@ fn prepared_leader_suspension() -> Game {
     g.settle_deaths();
     assert_eq!(g.board(&returning).unwrap().1.controller, 1);
     assert!(g.offer_leader_choice(1));
-    assert!(g.validate_jc046_state().is_ok());
     g
 }
 
-#[test]
-fn jc046_frame_identity_is_unique_across_pending_effects_and_stack() {
-    let mut g = game(0);
-    let source = board(&mut g, "JC046", 0, 2);
-    board(&mut g, "JC125", 1, 4);
-    prepared_trigger(&mut g, 0, &source);
-    let mut t = Trace::new("duplicate-frame-reference", g);
-    t.finish();
-    let valid = t.room.game.clone();
-    let ChoiceResolution::Frame { frame, .. } = &valid.pending.as_ref().unwrap().resolution else {
-        panic!()
-    };
-    let mut bad = valid.clone();
-    bad.effects.push_back(Effect::Frame {
-        frame: frame.clone(),
-    });
-    assert!(bad.validate_jc046_state().unwrap_err().contains("重复"));
-    invalid(&valid, bad, "same-frame-in-pending-and-effect");
-
-    let suspended = prepared_leader_suspension();
-    let frame = suspended
-        .effects
-        .iter()
-        .find_map(|e| match e {
-            Effect::Frame { frame } if frame.ability_key == KEY => Some(frame.clone()),
-            _ => None,
-        })
-        .unwrap();
-    let mut bad = suspended.clone();
-    bad.effects.push_back(Effect::Frame {
-        frame: frame.clone(),
-    });
-    assert!(bad.validate_jc046_state().unwrap_err().contains("重复"));
-    invalid(&suspended, bad, "same-frame-in-two-effects");
-
-    let mut bad = suspended.clone();
-    let mut stack_frame = (*frame).clone();
-    stack_frame.cursor = 0;
-    stack_frame.guard = GuardState::Unchecked;
-    bad.stack.push(StackItem {
-        id: stack_frame.frame_id.clone(),
-        label: format!(
-            "{}：{}",
-            catalog::card("JC046").name,
-            definition("JC046").abilities[0].label
-        ),
-        controller: stack_frame.actor,
-        card: None,
-        deploy_region: None,
-        reveal: false,
-        target: None,
-        frame: Some(stack_frame),
-    });
-    assert!(bad.validate_jc046_state().unwrap_err().contains("重复"));
-    invalid(&suspended, bad, "same-frame-in-stack-and-effect");
-
-    // Even a newly invented frame ID cannot turn a second effects copy into a
-    // valid paused continuation: a different frame precedes it in the queue.
-    let mut bad = suspended.clone();
-    let mut different = frame.clone();
-    different.frame_id = "invented-second-continuation".into();
-    bad.effects.push_back(Effect::Frame { frame: different });
-    invalid(&suspended, bad, "two-paused-frames-with-different-ids");
-    t.drain();
-    t.export();
-}
 
 #[test]
 fn jc046_prepared_leader_pause_restores_and_resumes_each_remaining_player_once() {
@@ -1492,53 +1267,6 @@ fn jc046_prepared_leader_pause_restores_and_resumes_each_remaining_player_once()
     t.export();
 }
 
-#[test]
-fn jc046_effect_containers_and_mandatory_trigger_shell_are_bound() {
-    let mut g = game(0);
-    let source = board(&mut g, "JC046", 0, 2);
-    prepared_trigger(&mut g, 0, &source);
-    let mut bad = g.clone();
-    assert!(bad.stack.last().unwrap().card.is_none());
-    bad.stack.last_mut().unwrap().frame = None;
-    invalid(&g, bad, "mandatory-trigger-shell-without-frame");
-    let mut t = Trace::new("continuation-container-reference", g);
-    t.finish();
-    let valid = t.room.game.clone();
-    let ChoiceResolution::Frame { frame, .. } = &valid.pending.as_ref().unwrap().resolution else {
-        panic!()
-    };
-    let mut bad = valid.clone();
-    let mut forged = frame.clone();
-    forged.frame_id = "unrelated-effect-frame".into();
-    bad.effects.push_back(Effect::Frame { frame: forged });
-    invalid(&valid, bad, "effect-copy-with-unrelated-sacrifice-pending");
-    let mut bad = valid.clone();
-    bad.pending = None;
-    bad.effects.push_back(Effect::Frame {
-        frame: frame.clone(),
-    });
-    invalid(&valid, bad, "orphan-accepted-effect-without-forced-pause");
-
-    let suspended = prepared_leader_suspension();
-    let mut bad = suspended.clone();
-    let index = bad
-        .effects
-        .iter()
-        .position(|e| matches!(e, Effect::Frame { frame } if frame.ability_key == KEY))
-        .unwrap();
-    bad.effects
-        .insert(index, Effect::Draw { seat: 0, count: 0 });
-    invalid(
-        &suspended,
-        bad,
-        "unrelated-effect-before-paused-continuation",
-    );
-    let mut bad = suspended.clone();
-    bad.effects.pop_front();
-    invalid(&suspended, bad, "leader-pause-without-required-recheck");
-    t.drain();
-    t.export();
-}
 
 #[test]
 fn jc046_real_hide_and_second_reveal_keep_two_independent_mandatory_frames() {

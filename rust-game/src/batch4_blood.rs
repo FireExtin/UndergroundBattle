@@ -157,27 +157,4 @@ impl Game {
         if let Some(r)=region.filter(|r|self.region_live(*r)) {if self.physical_region_time_markers(r)>=4 {self.regions[r].destroyed=true;}}
         Ok(())
     }
-    pub(crate) fn validate_jz36_state(&self)->RuleResult<()> {
-        if let Some(p)=&self.pending {if let ChoiceResolution::JZ36Payment{draft}=&p.resolution {
-            self.validate_jz36_draft(draft)?;let options=self.jz36_cost_options(draft.actor);
-            if p.seat!=draft.actor || p.choice.id.is_empty() || p.choice.id==draft.card.id || p.choice.kind!=CHOICE || p.choice.title!=TITLE
-                || p.choice.player_id!=player_id(draft.actor) || p.choice.min!=Some(0) || p.choice.max!=Some(options.len())
-                || p.choice.amount.is_some() || p.choice.allow_decline!=Some(true) || !p.choice.preview_cards.is_empty()
-                || p.choice.description!="选择符合数量限制的选项，然后确认。" || !same(&p.choice.options,&options) {
-                return Err("血祭未付费选择的数量、玩家、选项或续体被改写".into());
-            }
-        }else if matches!(&p.resolution,ChoiceResolution::Frame{frame,..} if frame.source.card.definition=="JZ36") {
-            return Err("血祭结算后没有额外选择续体".into());
-        }}
-        let mut frames=BTreeSet::new();
-        for item in &self.stack {if let Some(f)=&item.frame {if f.source.card.definition=="JZ36" && !self.validated_cross_card_frame(f)? {
-            self.validate_jz36_frame(f)?;
-            if !frames.insert(&f.frame_id) || item.id!=f.frame_id || item.controller!=f.actor || item.target!=Some(f.targets[0].id.clone())
-                || item.reveal || item.deploy_region.is_some() || item.card.as_ref().is_none_or(|c|c.definition!="JZ36" || c.face_down || c.controller!=f.actor || c.owner!=f.source.card.owner) {
-                return Err("血祭堆叠外壳、实体和程序不一致".into());
-            }
-        }}}
-        for e in &self.effects {if matches!(e,Effect::Frame{frame} if frame.source.card.definition=="JZ36") {return Err("血祭原子程序不能停留在未绑定队列".into());}}
-        Ok(())
-    }
 }

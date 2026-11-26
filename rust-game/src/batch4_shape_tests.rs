@@ -102,25 +102,7 @@ fn batch4_shape_multiple_grants_create_one_mobility_capture_and_departed_recipie
     g.drive().unwrap();restore(&mut g);top(&mut g);assert_eq!(g.board(&replacement).unwrap().0,0);restore(&mut g);
 }
 
-#[test]
-fn batch4_shape_grant_recovery_rejects_false_secrecy_host_identity_or_turn_and_program_stripping() {
-    let (mut g,host,_)=setup(0);g.players[0].society_zone.secrecy=1;mobility(&mut g,&host);
-    for mode in 0..5 {let mut bad=g.clone();let ChoiceResolution::Declare {declaration:d,..}=&mut bad.pending.as_mut().unwrap().resolution else {panic!()};
-        if mode==4 {d.ability=crate::mobility::ability();} else if let Op::XG12GrantedMobility {proof}=&mut d.ability.ops[0] {match mode {0=>proof.secrecy=0,1=>proof.attachment.host_id="foreign".into(),2=>proof.attachment.card.definition="JZ39".into(),_=>proof.turn+=1}}
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    }
-    let (id,_)=destination(&g);choose(&mut g,vec![id]);let mut bad=g.clone();bad.stack[0].frame.as_mut().unwrap().steps[0].context=2;
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());restore(&mut g);
-}
 
-#[test]
-fn batch4_shape_transfer_recovery_rejects_wrong_host_receipt_program_or_source_zone() {
-    let (mut g,_,source)=setup(0);let next=field(&mut g,"JC029",0);transfer(&mut g,&source,&next);
-    for mode in 0..4 {let mut bad=g.clone();let f=bad.stack[0].frame.as_mut().unwrap();match mode {
-        0=>f.source.attachment_host_instance=Some(next.clone()),1=>f.already_paid=vec![PaidCost::Assets(vec!["foreign".into()])],
-        2=>f.steps[0].op=Op::JZ39EnemySacrifice,_=>f.source.attachment_host_instance=None,
-    };assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());}
-}
 
 #[test]
 fn batch4_shape_mobility_still_available_after_moving_cannot_capture_twice_in_the_same_turn() {

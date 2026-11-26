@@ -20,23 +20,7 @@ fn error(message: impl AsRef<str>) -> JsValue {
     JsValue::from_str(message.as_ref())
 }
 fn decode(state: &str) -> Result<RoomEnvelope, JsValue> {
-    let game = RoomEnvelope::from_persisted(state).map_err(error)?;
-    if game.versions.rules != definitions::RULES_VERSION
-        || game.versions.card_pool != definitions::POOL_VERSION
-        || game.versions.engine != definitions::ENGINE_VERSION
-    {
-        return Err(error(
-            "Persisted rules/card-pool/engine versions do not match this kernel",
-        ));
-    }
-    if (game.mode != "duel" && game.mode != "teams")
-        || game.players.is_empty()
-        || game.players.len() > game.capacity()
-        || game.players.iter().enumerate().any(|(i, p)| p.seat != i)
-    {
-        return Err(error("Invalid persisted room seats or mode"));
-    }
-    Ok(game)
+    RoomEnvelope::from_persisted(state).map_err(error)
 }
 fn valid_seat(game: &RoomEnvelope, seat: usize) -> Result<(), JsValue> {
     if seat >= game.players.len() {

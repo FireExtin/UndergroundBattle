@@ -264,14 +264,6 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn pack_a_rumor_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
-        if f.source.card.definition == "BQ093" && f.ability_key == crate::import20_industry::MILL {
-            self.validate_industry_frame(f)?;
-            return Ok(true);
-        }
-        if !matches!(f.ability_key.as_str(), EARTH_SHOWN | SHADOW_WIN | crate::import20_broker::SHOWN) { return Ok(false); }
-        self.validate_pack_a_frame(f)?; Ok(true)
-    }
     pub(crate) fn pack_a_observe_mystic_win(&mut self, outcome: &ContestOutcome) {
         let Some(team) = outcome.winner_team else { return; };
         let mut sources = vec![];
@@ -320,77 +312,5 @@ impl Game {
             .zip(self.mystic_instance_number(&f.frame_id))
             .is_some_and(|((source, transaction), frame)| source < transaction && transaction.checked_add(1) == Some(frame))
             && *c == expected
-    }
-    pub(crate) fn validate_pack_a_state(&self) -> RuleResult<()> {
-        // Check recursive ownership before source-specific early returns, in
-        // every persisted container, including forged foreign source frames.
-        for item in &self.stack { if let Some(f) = &item.frame { self.validate_pack_a_frame(f)?; }
-            else if item.card.as_ref().is_some_and(|c| CARDS.contains(&c.definition.as_str())) { return Err("隐秘卡响应对象缺少原程序帧".into()); } }
-        for e in &self.effects { match e {
-            Effect::Frame { frame } => self.validate_pack_a_frame(frame)?,
-            Effect::Declare { declaration } => self.validate_pack_a_declaration(declaration)?,
-            _ => (),
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Frame { frame,.. } => self.validate_pack_a_frame(frame)?,
-            ChoiceResolution::Declare { declaration,.. } => self.validate_pack_a_declaration(declaration)?,
-            _ => (),
-        } }
-        let mut frames = BTreeSet::new(); let mut events = BTreeSet::new();
-        let mut remember = |source:&SourceSnapshot,ops:&[Op]| -> RuleResult<()> {
-            if let Some(Op::MysticWin { contest_id:Some(id) }) = ops.first() {
-                if !events.insert((source.card.id.clone(),id.clone())) { return Err("同一观察者不能重复消费同次隐秘获胜".into()); }
-            }
-            Ok(())
-        };
-        for item in &self.stack { if let Some(f) = &item.frame {
-            if !CARDS.contains(&f.source.card.definition.as_str()) || self.validated_cross_card_frame(f)? { continue; }
-            self.validate_pack_a_frame(f)?; remember(&f.source,&f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?;
-            let transaction = matches!(f.ability_key.as_str(),"deploy"|"reveal"|EARTH);
-            if !frames.insert(&f.frame_id) || item.id != f.frame_id || item.controller != f.actor || f.cursor != 0
-                || !matches!(f.guard,GuardState::Unchecked) || item.card.is_some() != transaction || item.reveal != (f.ability_key == "reveal")
-                || item.target != f.targets.first().map(|t| t.id.clone())
-                || item.deploy_region != if matches!(f.ability_key.as_str(),"deploy"|"reveal") { f.chosen_region } else { None }
-                || item.card.as_ref().is_some_and(|c| !self.pack_a_transaction_matches(f,c)) {
-                return Err("隐秘卡响应外壳与原执行帧不符".into());
-            }
-        } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration:d } if CARDS.contains(&d.source.card.definition.as_str()) && !self.validated_cross_card_declaration(d)? => {
-                self.validate_pack_a_declaration(d)?; remember(&d.source,&d.ability.ops)?;
-            },
-            Effect::Frame { frame:f } if CARDS.contains(&f.source.card.definition.as_str()) && !self.validated_cross_card_frame(f)? => {
-                self.validate_pack_a_frame(f)?;
-                if !self.rumor_frame_continuation_valid(f) || !frames.insert(&f.frame_id) { return Err("隐秘卡执行续体只能来自真实暂停的传闻，不能绕过响应".into()); }
-            },
-            _ => (),
-        } }
-        let Some(p) = &self.pending else { return Ok(()); };
-        match &p.resolution {
-            ChoiceResolution::Declare { declaration:d,stage } if CARDS.contains(&d.source.card.definition.as_str()) && !self.validated_cross_card_declaration(d)? => {
-                self.validate_pack_a_declaration(d)?; remember(&d.source,&d.ability.ops)?;
-                if d.ability.key == SHADOW_REVEAL { return Err("阴影之子的现身触发不可改为可选".into()); }
-                let (options,expected_stage) = if let Some(t) = d.ability.targets.first() { (self.binding_options(d.actor,&d.source,t),DeclareChoice::Target) }
-                    else { (vec![ChoiceOption { id:"accept".into(),label:"发动触发能力".into(),card:None }],DeclareChoice::Accept) };
-                let expected = Choice { id:p.choice.id.clone(),kind:"trigger".into(),title:format!("{}：{}",catalog::card(&d.source.card.definition).name,d.ability.label),
-                    description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(d.actor),options,preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true) };
-                if p.seat != d.actor || !self.mystic_instance_valid(&p.choice.id) || !same(stage,&expected_stage) || !same(&p.choice,&expected) { return Err("隐秘触发声明待选被改写".into()); }
-            },
-            ChoiceResolution::Frame { frame:f,choice } if CARDS.contains(&f.source.card.definition.as_str()) && !self.validated_cross_card_frame(f)? => {
-                self.validate_pack_a_frame(f)?;
-                if !frames.insert(&f.frame_id) { return Err("隐秘卡待选帧重复".into()); }
-                match choice {
-                    FrameChoice::MysticCommit { .. }|FrameChoice::MysticReward { .. } => (),
-                    FrameChoice::Discard { seat,redraw:false } if f.ability_key == SHADOW_WIN && f.cursor == 2 && f.targets[0].id == player_id(*seat) => {
-                        let options = self.players[*seat].hand.iter().map(|c| self.option(c,*seat,None,None)).collect::<Vec<_>>();
-                        let expected = Choice { id:p.choice.id.clone(),kind:"discard".into(),title:"弃 1 张手牌".into(),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(*seat),options,preview_cards:vec![],min:Some(1),max:Some(1),amount:None,allow_decline:Some(false) };
-                        if p.seat != *seat || !self.mystic_instance_valid(&p.choice.id) || !same(&p.choice,&expected) { return Err("阴影之子弃牌必须保留原目标玩家私有选择".into()); }
-                    },
-                    _ => return Err("隐秘卡不能移植其他待选程序".into()),
-                }
-            },
-            _ => (),
-        }
-        Ok(())
     }
 }

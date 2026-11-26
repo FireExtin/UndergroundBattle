@@ -72,31 +72,13 @@ impl Game {
             self.place_board_markers(&source.card.id,crate::batch4_markers::MarkerKind::PermanentDefense,1);
         }
     }
-    pub(crate) fn validate_bq079_markers(&self)->RuleResult<()> {
-        // XQ20 may move the physical defense markers off the original Ghoul;
-        // fresh/private-zone entities still cannot retain them.
-        if self.batch3_physical_cards().any(|c|c.permanent_defense_markers>0 && !self.marker_move_carrier(&c.id)){return Err("永久防御标志只能留在有效在场角色或附属".into());}
-        Ok(())
-    }
     pub(crate) fn bq079_upkeep_start(&mut self,f:&ResolutionFrame)->RuleResult<()> {
         if self.bq095_reference_cards(&f.source.card).is_empty(){self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);}
         else{let options=self.bq095_reference_cards(&f.source.card).iter().map(|c|self.option(c,f.actor,None,None)).collect();self.choice(f.actor,"batch3-bq079-bottom",UPKEEP.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::BQ079Upkeep});}Ok(())
-    }
-    pub(crate) fn validate_bq079_pending(&self,p:&Pending,f:&ResolutionFrame)->RuleResult<()> {
-        self.validate_jc035_frame(f)?;
-        let options=self.bq095_reference_cards(&f.source.card).iter().map(|c|self.option(c,f.actor,None,None)).collect::<Vec<_>>();
-        if f.source.card.definition!="BQ079" || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || options.is_empty() || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor) || p.choice.id.is_empty()
-            || p.choice.kind!="batch3-bq079-bottom" || p.choice.title!=UPKEEP || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&options,&p.choice.options){return Err("食尸鬼强制准备待选与原来源或墓地不符".into());}Ok(())
     }
     pub(crate) fn bq079_upkeep_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         self.validate_jc035_frame(f)?;
         if chooser!=f.actor || f.source.card.definition!="BQ079" || f.cursor!=1 || selected.len()!=1 || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("食尸鬼准备确认包含非准入载荷".into());}
         let c=self.bq095_take_reference(&f.source.card,&selected[0])?;let c=self.reset_zone_card(c);self.players[f.actor].deck.push(c);Ok(())
-    }
-    pub(crate) fn validate_bq079_trigger_pending(&self,p:&Pending,d:&Declaration,stage:&DeclareChoice)->RuleResult<()> {
-        self.validate_batch3_declaration(d)?;
-        if d.ability.key!=KEY || !matches!(stage,DeclareChoice::Accept) || p.seat!=d.actor || p.choice.player_id!=player_id(d.actor) || p.choice.id.is_empty()
-            || p.choice.title!=format!("{}：{}",catalog::card("BQ079").name,d.ability.label) || p.choice.kind!="trigger" || p.choice.min!=Some(0) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || !same(&p.choice.options,&vec![ChoiceOption{id:"accept".into(),label:"发动触发能力".into(),card:None}]) {return Err("食尸鬼入墓触发须保留原可选声明".into());}Ok(())
     }
 }

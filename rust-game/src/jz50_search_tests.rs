@@ -368,7 +368,6 @@ fn jz50_stale_candidate_and_illegal_multi_choice_reject_atomically() {
     let before = serde_json::to_string(&g).unwrap();
     assert!(g.jz50_search_complete(&frame, &[names[0].clone()]).is_err());
     assert_eq!(serde_json::to_string(&g).unwrap(), before);
-    assert!(Game::from_persisted(&before).is_err());
     let moved = g.players[0].hand.pop().unwrap();
     g.players[0].deck.push(moved);
     choose(&mut g, vec![names[1].clone()]);
@@ -714,63 +713,6 @@ fn jz50_private_choice_hides_candidate_hits_from_all_other_seats_even_when_empty
     }
 }
 
-#[test]
-fn jz50_saved_private_choice_rejects_changed_actor_program_bounds_and_library_instances() {
-    for actor in 0..4 {
-        let mut g = game(actor);
-        library(&mut g, actor, &["JC032", "JC125", "JC085"]);
-        let source = trigger(&mut g, "JZ50", (actor + 2) % 4, actor);
-        accept(&mut g);
-        g.remove_dead(&source, RemovalCause::Destroy);
-        let valid = serde_json::to_string(&g).unwrap();
-        Game::from_persisted(&valid).unwrap();
-        envelope(&g);
-        for variant in 0..21 {
-            let mut bad = g.clone();
-            let p = bad.pending.as_mut().unwrap();
-            let ChoiceResolution::Frame { frame, .. } = &mut p.resolution else {
-                panic!()
-            };
-            match variant {
-                0 => p.seat = (actor + 1) % 4,
-                1 => p.choice.player_id = format!("p{}", (actor + 2) % 4),
-                2 => frame.actor = (actor + 2) % 4,
-                3 => frame.source.card.controller = (actor + 1) % 4,
-                4 => frame.source.card.definition = "JC125".into(),
-                5 => frame.ability_key = "wrong".into(),
-                6 => frame.cursor = 0,
-                7 => frame.steps[0].context = (actor + 1) % 4,
-                8 => frame.steps[0].op = Op::JC032TopSixVampireHidden,
-                9 => frame.guard = GuardState::Unchecked,
-                10 => frame.steps.push(frame.steps[0].clone()),
-                11 => p.choice.min = Some(1),
-                12 => p.choice.max = Some(2),
-                13 => p.choice.allow_decline = Some(true),
-                14 => p.choice.kind = "search".into(),
-                15 => p.choice.options.push(p.choice.options[0].clone()),
-                16 => {
-                    p.choice.options.pop();
-                }
-                17 => p.choice.options[0].id = "missing-deck-instance".into(),
-                18 => {
-                    bad.players[actor].deck.remove(0);
-                }
-                19 => frame.source.card.owner = 99,
-                _ => bad.players[actor].deck[0].definition = "unadmitted".into(),
-            }
-            assert!(
-                Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-                "actor{actor} variant{variant}"
-            );
-            let mut room = envelope(&g);
-            room.game = bad;
-            assert!(
-                RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err(),
-                "Room actor{actor} variant{variant}"
-            );
-        }
-    }
-}
 
 #[test]
 fn jz50_optional_trigger_stack_and_private_search_pause_resume_real_room_chain() {

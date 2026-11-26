@@ -44,21 +44,10 @@ impl Game{
         if !self.attachments.iter().any(|a|a.card.id==f.source.card.id && a.card.named_character.is_none() && !a.card.face_down){return Ok(());}
         let options=self.xq26_names();self.choice(f.actor,"batch3-xq26-name","通缉令：说出一个当前牌池角色牌名称".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ26Name});Ok(())
     }
-    pub(crate) fn validate_xq26_pending(&self,p:&Pending,f:&ResolutionFrame)->RuleResult<()> {
-        self.validate_batch3_grave_frame(f)?;
-        if f.ability_key!=NAME || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || !self.attachments.iter().any(|a|a.card.id==f.source.card.id && a.card.named_character.is_none() && !a.card.face_down) || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor) || p.choice.id.is_empty() || p.choice.kind!="batch3-xq26-name" || p.choice.title!="通缉令：说出一个当前牌池角色牌名称" || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&self.xq26_names()){return Err("通缉令命名待选与原来源或当前角色名集合不符".into());}Ok(())
-    }
     pub(crate) fn xq26_name_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         self.validate_batch3_grave_frame(f)?;
         if chooser!=f.actor || f.ability_key!=NAME || f.cursor!=1 || selected.len()!=1 || !self.xq26_names().iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("通缉令只能命名一个准入角色牌名称".into());}
         if let Some(c)=self.attachments.iter_mut().find(|a|a.card.id==f.source.card.id).map(|a|&mut a.card){c.named_character=Some(selected[0].clone());}Ok(())
     }
     pub(crate) fn xq26_wanted_resolve(&mut self,f:&ResolutionFrame,o:&NamedEntryObservation){self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);self.remove_dead(&o.entered.card.id,RemovalCause::Destroy);}
-    pub(crate) fn validate_named_characters(&self)->RuleResult<()> {
-        for c in self.batch3_physical_cards().filter(|c|c.named_character.is_some()) {if c.definition!="XQ26" || c.face_down || !self.attachments.iter().any(|a|a.card==*c && self.attachment_host_valid(a)) || !self.xq26_names().iter().any(|o|Some(&o.id)==c.named_character.as_ref()){return Err("通缉令名称只能留在原场内附属实例".into());}}Ok(())
-    }
-    pub(crate) fn validate_xq26_trigger_pending(&self,p:&Pending,d:&Declaration,stage:&DeclareChoice)->RuleResult<()> {
-        self.validate_xq26_declaration(d)?;
-        if d.ability.key!=NAME || !matches!(stage,DeclareChoice::Accept) || p.seat!=d.actor || p.choice.player_id!=player_id(d.actor) || p.choice.id.is_empty() || p.choice.title!=format!("{}：{}",catalog::card("XQ26").name,d.ability.label) || p.choice.kind!="trigger" || p.choice.min!=Some(0) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&vec![ChoiceOption{id:"accept".into(),label:"发动触发能力".into(),card:None}]){return Err("通缉令进场声明须保留可选命名阶段".into());}Ok(())
-    }
 }

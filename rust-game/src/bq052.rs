@@ -74,19 +74,6 @@ impl Game {
         // The printed effect already chose its random region; chaos must not reroll it.
         self.enter_triggers_with_extra(f.actor,&definition,&id,false,None,None,true);Ok(())
     }
-    pub(crate) fn validate_bq052_state(&self)->RuleResult<()> {
-        let mut ids=BTreeSet::new();
-        for item in &self.stack {
-            self.validate_bq052_play(item)?;
-            if let Some(f)=&item.frame {
-                if f.source.card.definition==ID&&!matches!(f.ability_key.as_str(),"attach"|PREPARE|PLACE){return Err("BQ052不能携带其他来源能力".into());}
-                self.bq052_frame(f)?;
-                if f.ability_key==PLACE&&(item.card.is_some()||item.id!=f.frame_id||item.controller!=f.actor||item.target.is_some()||item.reveal||item.deploy_region.is_some()||f.cursor!=0||!ids.insert(&f.frame_id)){return Err("BQ052牺牲帧堆叠外壳或唯一载体损坏".into());}
-            }
-        }
-        for e in &self.effects {if let Effect::Frame{frame}=e{self.bq052_frame(frame)?;if frame.ability_key==PLACE{return Err("BQ052单步不能保留游离续体".into());}}}
-        if self.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::Frame{frame,..}if frame.ability_key==PLACE)){return Err("BQ052三触手是支付，不能伪造结算待选".into());}Ok(())
-    }
     pub(crate) fn validate_bq052_play(&self,item:&StackItem)->RuleResult<()> {
         if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
         let f=item.frame.as_ref().ok_or("BQ052结附事务不能缺原帧")?;let s=&f.source;let c=&s.card;

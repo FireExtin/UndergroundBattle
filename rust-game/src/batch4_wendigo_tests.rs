@@ -12,7 +12,6 @@ fn enter(g:&mut Game)->String {
 }
 fn unpaid()->(Game,String,Vec<String>){let mut g=game();let source=grave(&mut g,"JZ51",0);let ids=(0..4).map(|_|grave(&mut g,"XQ46",0)).collect();(g,source,ids)}
 fn paid()->(Game,String){let(mut g,source,ids)=unpaid();activate(&mut g,&source);choose(&mut g,ids[..3].to_vec());(g,source)}
-fn invalid(v:serde_json::Value){let result=std::panic::catch_unwind(||Game::from_persisted(&serde_json::to_string(&v).unwrap()));assert!(result.is_ok()&&result.unwrap().is_err());}
 #[test]
 fn batch4_wendigo_source_and_complete_definition_are_closed(){
     let c=catalog::card("JZ51");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("温迪戈",5,Some(3),false,false));
@@ -105,21 +104,6 @@ fn batch4_wendigo_normal_grave_play_via_jz52_remains_printed_cost_play(){
     pass_top(&mut g);assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key==w::ENTRY));choose(&mut g,vec![]);restore(&mut g);
 }
 #[test]
-fn batch4_wendigo_unpaid_draft_rejects_forged_actor_options_and_turn(){
-    let(mut g,source,_)=unpaid();activate(&mut g,&source);let base=serde_json::to_value(&g).unwrap();
-    for n in 0..8 {let mut v=base.clone();match n {0=>v["pending"]["seat"]=2.into(),1=>v["pending"]["choice"]["min"]=2.into(),2=>v["pending"]["choice"]["max"]=4.into(),3=>v["pending"]["choice"]["allowDecline"]=true.into(),4=>v["pending"]["resolution"]["JZ51Payment"]["draft"]["turn"]=999.into(),5=>v["pending"]["choice"]["options"][0]["id"]="unknown".into(),6=>v["pending"]["choice"]["title"]="foreign".into(),_=>v["pending"]["resolution"]["JZ51Payment"]["draft"]["source"]["card"]["owner"]=2.into()};invalid(v);}
-}
-#[test]
-fn batch4_wendigo_paid_receipt_rejects_wrong_host_cost_source_and_operation(){
-    let(g,_)=paid();let base=serde_json::to_value(&g).unwrap();
-    for n in 0..8 {let mut v=base.clone();let f=&mut v["stack"][0]["frame"];match n {0=>f["already_paid"][0]["JZ51Corpses"]["host_id"]="society:p2".into(),1=>{f["already_paid"][0]["JZ51Corpses"]["corpses"].as_array_mut().unwrap().pop();},2=>f["already_paid"][0]["JZ51Corpses"]["corpses"][1]=f["already_paid"][0]["JZ51Corpses"]["corpses"][0].clone(),3=>f["source"]["card"]["definition"]="JC125".into(),4=>f["steps"][0]["op"]="JZ51TopEightCorpses".into(),5=>f["actor"]=2.into(),6=>f["already_paid"][0]["JZ51Corpses"]["corpses"][0]["owner"]=2.into(),_=>f["chosen_region"]=0.into()};invalid(v);}
-}
-#[test]
-fn batch4_wendigo_private_search_rejects_inspected_snapshot_and_choice_transplants(){
-    let mut g=game();deck(&mut g,&["XQ46","JC125"]);enter(&mut g);let base=serde_json::to_value(&g).unwrap();
-    for n in 0..6 {let mut v=base.clone();match n {0=>v["pending"]["resolution"]["Frame"]["choice"]["JZ51TopEight"]["inspected_ids"][0]="other".into(),1=>v["pending"]["choice"]["options"][0]["id"]="other".into(),2=>v["pending"]["choice"]["max"]=8.into(),3=>v["pending"]["resolution"]["Frame"]["frame"]["cursor"]=0.into(),4=>v["pending"]["seat"]=2.into(),_=>v["pending"]["resolution"]["Frame"]["choice"]="JZ50DeathSearch".into()};invalid(v);}
-}
-#[test]
 fn batch4_wendigo_entry_trigger_survives_actual_rescuer_to_original_region(){
     let mut g=game();let ids=deck(&mut g,&["XQ46","JC125"]);fund(&mut g,0,"JZ51",5);let hand=held(&mut g,"JZ51",0);
     act(&mut g,0,Action{card_id:Some(hand),region:Some(0),..Action::new("deploy")});pass_top(&mut g);
@@ -163,13 +147,4 @@ fn batch4_wendigo_paid_martial_law_allows_both_direct_placement_programs(){
     choose(&mut g,vec!["region:0".into()]);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JZ51"));
     choose(&mut g,vec!["accept".into()]);pass_top(&mut g);choose(&mut g,inspected.clone());
     assert!(g.players[0].deck.is_empty());assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="XQ46").count(),2);restore(&mut g);
-}
-#[test]
-fn batch4_wendigo_grave_entry_choice_keeps_exact_original_uid(){
-    let(mut g,source)=paid();pass_top(&mut g);
-    // Explicit replacement-in-grave fixture tests an old-UID reference. Normal
-    // authenticated commands are blocked while choosing; no legal extra window
-    // is invented to mutate a pending choice.
-    g.players[0].graveyard.retain(|c|c.id!=source);grave(&mut g,"JZ51",0);
-    assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_err());
 }

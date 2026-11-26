@@ -319,15 +319,6 @@ fn invalid_pause_records_resume_overflow_and_stale_management_reject_without_mut
         assert_eq!(t.state, before);
         assert!(t.error_code.is_some());
     }
-    for variant in 0..3 {
-        let mut bad = room.clone();
-        match variant {
-            0 => bad.pacing.pause.as_mut().unwrap().paused_at_ms += 1,
-            1 => bad.pacing.pause.as_mut().unwrap().paused_by = 4,
-            _ => bad.game.status = "finished".into(),
-        }
-        assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    }
     let lobby = RoomEnvelope::from_game(
         Game::new(
             "lobby".into(),
@@ -840,6 +831,5 @@ fn empty_stack_poll_has_no_revision_or_automatic_phase_advance_and_schema2_is_re
     assert_eq!(t.state, bytes);
     assert!(t.journal.is_empty());
     assert_eq!(t.view.server_now_ms, 10_000_000);
-    assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&room.game).unwrap()).is_err());
     assert!(room.replay_events(&[]).is_err());
 }

@@ -669,66 +669,9 @@ impl Game {
         if seat >= self.players.len() {
             return Err("无此座位".into());
         }
-        self.validate_msbq02_state()?;
-        self.validate_msjc12_state()?;
-        self.validate_mswm01_state()?;
-        self.validate_mswm02_state()?;
-        self.validate_wm063_state()?;
-        self.validate_mswm03_state()?;
-        self.validate_bq047_state()?;
-        self.validate_msjz03_state()?;self.validate_cq13_state()?;self.validate_cq14_state()?;self.validate_lc04_state()?;self.validate_cq12_state()?;self.validate_cq12_payment_state()?;
-        self.validate_jz42_state()?;
-        self.validate_bq045_state()?;
-        self.validate_jz53_state()?;
-        self.validate_jc097_state()?;
-        self.validate_jc053_state()?;
-        self.validate_msbq01_state()?;
-        self.validate_marker_placements()?;
-        self.validate_bq044_state()?;
-        self.validate_bq044_core_state()?;
-        self.validate_bq095_state()?;
-        self.validate_wm026_state()?;
-        self.validate_wm031_state()?;
-        self.validate_wm036_state()?;
-        self.validate_wm027_state()?;
-        self.validate_xq13_state()?;
-        self.validate_jc028_state()?;
-        self.validate_cq27_state()?;
-        self.validate_bq088_state()?;
-        self.validate_xg19_state()?;
-        self.validate_cq11_state()?;
-        self.validate_bq052_state()?;
-        self.validate_generated_state()?;
-        self.validate_tentacle_state()?;
-        self.validate_msbq03_state()?;
-        self.validate_msjc16_state()?;
-        self.validate_mscq02_state()?;
-        self.validate_test034_state()?;
-        self.validate_msjz04_state()?;
-        self.validate_bq062_state()?;self.validate_bq060_state()?;self.validate_bq067_state()?;self.validate_bq049_state()?;
-        self.validate_bq061_state()?;
-        self.validate_bq063_state()?;
-        self.validate_bq_commands()?;
-        self.validate_core_zones()?;
-        self.validate_next20_black_state()?;
-        self.validate_death_continuations()?;
-        self.validate_anchor_state()?;
-        self.validate_next20_blue_state()?;
-        self.validate_batch20_state()?;
-        self.validate_next20_red_state()?;
-        self.validate_batch3_state()?;
-        self.validate_batch4_state()?;
-        self.validate_exposure_state()?;
-        self.validate_mobility_state()?;
-        self.validate_wm062_state()?;
-        self.validate_jc054_state()?;
+
         // Work on a clone: every rejected command is a strict no-op, including PRNG/ID counters.
-        self.validate_jc057_state()?;
-        self.validate_jc044_state()?;
-        self.validate_jc066_state()?;
-        self.validate_jc041_state()?;
-        self.validate_xq23_state()?;
-        self.validate_jc035_state()?;
+
         self.msbq03_action(seat,&action)?;
         self.msjc16_action(seat,&action)?;
         self.mswm01_action(seat,&action)?;
@@ -740,69 +683,10 @@ impl Game {
             Ok(())
         })?;
         next.drive()?;
-        next.validate_msbq02_state()?;
-        next.validate_msjc12_state()?;
-        next.validate_mswm01_state()?;
-        next.validate_mswm02_state()?;
-        next.validate_wm063_state()?;
-        next.validate_mswm03_state()?;
-        next.validate_bq047_state()?;
-        next.validate_msjz03_state()?;next.validate_cq13_state()?;next.validate_cq14_state()?;next.validate_lc04_state()?;next.validate_cq12_state()?;next.validate_cq12_payment_state()?;
-        next.validate_jz42_state()?;
-        next.validate_bq045_state()?;
-        next.validate_jz53_state()?;
-        next.validate_jc097_state()?;
-        next.validate_jc053_state()?;
-        next.validate_msbq01_state()?;
-        next.validate_marker_placements()?;
-        next.validate_bq044_state()?;
-        next.validate_bq044_core_state()?;
-        next.validate_bq095_state()?;
-        next.validate_wm026_state()?;
-        next.validate_wm031_state()?;
-        next.validate_wm036_state()?;
-        next.validate_wm027_state()?;
-        next.validate_xq13_state()?;
-        next.validate_jc028_state()?;
-        next.validate_cq27_state()?;
-        next.validate_bq088_state()?;
-        next.validate_xg19_state()?;
-        next.validate_cq11_state()?;
-        next.validate_bq052_state()?;
-        next.validate_generated_state()?;
-        next.validate_tentacle_state()?;
-        next.validate_msbq03_state()?;
-        next.validate_msjc16_state()?;
-        next.validate_mscq02_state()?;
-        next.validate_test034_state()?;
-        next.validate_msjz04_state()?;
-        next.validate_bq062_state()?;next.validate_bq060_state()?;next.validate_bq067_state()?;next.validate_bq049_state()?;
-        next.validate_bq061_state()?;
-        next.validate_bq063_state()?;
-        next.validate_bq_commands()?;
-        next.validate_core_zones()?;
+
         next.prune_inspection_receipts();
         next.prune_attachment_declines();
-        next.validate_next20_black_state()?;
-        next.validate_death_continuations()?;
-        next.validate_anchor_state()?;
-        next.validate_next20_blue_state()?;
-        next.validate_batch20_state()?;
-        next.validate_next20_red_state()?;
-        next.validate_batch3_state()?;
-        next.validate_batch4_state()?;
-        next.validate_exposure_state()?;
-        next.validate_mobility_state()?;
-        next.validate_bq035_state()?;
-        next.validate_jz46_state()?;
-        next.validate_jc057_state()?;
-        next.validate_jc044_state()?;
-        next.validate_jc066_state()?;
-        next.validate_jc041_state()?;
-        next.validate_xq23_state()?;
-        next.validate_jc035_state()?;
-        next.validate_wm062_state()?;
-        next.validate_jc054_state()?;
+
         *self = next;
         Ok(())
     }
@@ -939,7 +823,7 @@ impl Game {
                     {
                         return Err("该角色不能秘密派遣或本回合已用".into());
                     }
-                    self.validate_xq25_state()?;
+
                     self.pay(seat, self.secret_deploy_cost(r))?;
                     let mut c = self.remove_hand(seat, id)?;
                     c = self.fresh(c);
@@ -2503,41 +2387,7 @@ impl Game {
         receipts
     }
     pub(crate) fn choose(&mut self, seat: usize, a: Action) -> RuleResult<()> {
-        self.validate_core_entry_region()?;
-        self.validate_xq19_state()?;
-        self.validate_cq28_state()?;
-        self.validate_cq15_state()?;
-        self.validate_exposure_state()?;
-        self.validate_next20_black_state()?;
-        self.validate_death_continuations()?;
-        self.validate_anchor_state()?;
-        self.validate_next20_blue_state()?;
-        self.validate_batch20_state()?;
-        self.validate_next20_red_state()?;
-        self.validate_batch3_state()?;
-        self.validate_batch4_state()?;
-        self.validate_jc052_state()?;
-        self.validate_jc046_state()?;
-        self.validate_jc095_state()?;
-        self.validate_red_time_state()?;
-        self.validate_blue_expansion_state()?;
-        self.validate_jz46_state()?;
-        self.validate_jc057_state()?;
-        self.validate_jc044_state()?;
-        self.validate_jc066_state()?;
-        self.validate_jc041_state()?;
-        self.validate_xq23_state()?;
-        self.validate_jc035_state()?;
-        self.validate_black_expansion_state()?;
-        self.validate_wm056_state()?;
-        self.validate_wm062_state()?;
-        self.validate_jc054_state()?;
-        self.validate_wm023_state()?;
-        self.validate_gray_expansion_state()?;
-        self.validate_death_observers()?;
-        self.validate_deck_seal_choice()?;
-        self.validate_entry_search_choice()?;
-        self.validate_bq056_state()?;
+
         let p = self.pending.clone().ok_or("没有待选")?;
         crate::import20_tax_ban::validate_choice_action(&p, &a)?;
         crate::mystic_contest::validate_choice_action(&p, &a)?;

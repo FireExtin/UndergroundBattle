@@ -72,12 +72,4 @@ impl Game{
         let Effect::Declare{declaration}=self.effects.remove(pos).unwrap()else{unreachable!()};self.entry_order_groups[i].remaining.retain(|id|id!=&selected[0]);if self.entry_order_groups[i].remaining.is_empty(){self.entry_order_groups.remove(i);}
         self.declare_trigger_ordered(declaration)
     }
-    pub(crate) fn validate_entry_order_groups(&self)->RuleResult<()> {
-        let mut groups=BTreeSet::new();let mut members=BTreeSet::new();
-        for g in &self.entry_order_groups{if g.actor>=self.players.len() || self.players[g.actor].eliminated || g.turn!=self.turn || g.entry_instance.strip_prefix('i').and_then(|s|s.parse::<u64>().ok()).is_none_or(|n|n==0 || n>self.sequence) || !groups.insert((g.entry_instance.clone(),g.actor)) || g.remaining.is_empty() || g.remaining.iter().any(|id|id.is_empty() || !members.insert(id.clone())){return Err("进场触发排序的回合、玩家、原实例或能力引用不符".into());}self.entry_order_options(g)?;}
-        if let Some(p)=&self.pending{if let ChoiceResolution::Batch3EntryOrder{entry_instance}=&p.resolution{
-            let g=self.entry_order_groups.iter().find(|g|g.actor==p.seat && g.entry_instance==*entry_instance).ok_or("进场排序待选缺少原观察组")?;
-            if g.remaining.len()<2 || p.choice.id.is_empty() || p.choice.player_id!=player_id(g.actor) || p.choice.kind!="batch3-entry-order" || p.choice.title!="选择下一个进入堆叠的触发能力" || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&self.entry_order_options(g)?){return Err("进场排序待选的操控者、原队列或选项不符".into());}
-        }}Ok(())
-    }
 }

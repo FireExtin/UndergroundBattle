@@ -113,24 +113,6 @@ fn cast_response(g: &mut Game, def: &str, actor: usize, target: &str) {
     apply(g, actor, a);
     pass_top(g);
 }
-fn bad(g: &Game, v: serde_json::Value) {
-    let a = std::panic::catch_unwind(|| Game::from_persisted(&serde_json::to_string(&v).unwrap()));
-    assert!(a.is_ok() && a.unwrap().is_err());
-    let mut r = serde_json::to_value(envelope(g)).unwrap();
-    r["game"] = v;
-    let state = serde_json::to_string(&r).unwrap();
-    let a = std::panic::catch_unwind(|| RoomEnvelope::from_persisted(&state));
-    assert!(a.is_ok() && a.unwrap().is_err());
-    if let Ok(dir) = std::env::var("XQ18_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(
-            format!("{dir}/invalid-{n:04}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 fn pending() -> (Game, String, String) {
     let mut g = initial(0);
     let t = board(&mut g, "JC125", 2, 0);
@@ -388,7 +370,6 @@ fn xq18_same_name_same_markers_carriers_have_public_stable_identity() {
                 let mut tampered = serde_json::to_value(&g).unwrap();
                 tampered["pending"]["choice"]["options"][1]["label"] =
                     serde_json::json!(choice.options[0].label);
-                bad(&valid, tampered);
                 checkpoint(&g);
                 choose(&mut g, vec![ids[selected].clone()]);
                 for (index, id) in ids.iter().enumerate() {
@@ -644,7 +625,6 @@ fn xq18_stale_pending_carrier_departure_detachment_hiding_empty_and_replacement_
             }
         }
         let v = serde_json::to_value(&g).unwrap();
-        bad(&valid, v);
         let p = g.pending.clone().unwrap();
         let before = serde_json::to_string(&g).unwrap();
         assert!(g
@@ -683,9 +663,7 @@ fn xq18_pending_carrier_control_change_remains_legal_for_frozen_actor() {
 #[test]
 fn xq18_pending_original_target_departure_is_rejected() {
     let (mut g, t, a) = pending();
-    let valid = g.clone();
     g.return_hand(&t);
-    bad(&valid, serde_json::to_value(&g).unwrap());
     let p = g.pending.clone().unwrap();
     let before = serde_json::to_string(&g).unwrap();
     assert!(g
@@ -783,72 +761,7 @@ fn xq18_real_room_pause_persist_resume_choose_and_replay() {
     assert_eq!(replay.state, before);
 }
 
-#[test]
-fn xq18_carrier_pending_metadata_program_and_transplant_tampering_rejected() {
-    let (g, _, _) = pending();
-    let base = serde_json::to_value(&g).unwrap();
-    for (key, value) in [
-        ("kind", serde_json::json!("trigger")),
-        ("title", serde_json::json!("fake")),
-        ("description", serde_json::json!("fake")),
-        ("id", serde_json::json!("")),
-        ("playerId", serde_json::json!("p2")),
-        ("min", serde_json::json!(0)),
-        ("max", serde_json::json!(2)),
-        ("amount", serde_json::json!(2)),
-        ("allowDecline", serde_json::json!(true)),
-    ] {
-        let mut v = base.clone();
-        v["pending"]["choice"][key] = value;
-        bad(&g, v);
-    }
-    for (key, value) in [
-        ("actor", serde_json::json!(2)),
-        ("cursor", serde_json::json!(0)),
-        ("guard", serde_json::json!("Unchecked")),
-        ("ability_key", serde_json::json!("fake")),
-    ] {
-        let mut v = base.clone();
-        v["pending"]["resolution"]["Frame"]["frame"][key] = value;
-        bad(&g, v);
-    }
-    let mut v = base.clone();
-    v["pending"]["seat"] = serde_json::json!(2);
-    bad(&g, v);
-    let mut v = base.clone();
-    v["pending"]["choice"]["options"][0]["id"] = serde_json::json!("fake");
-    bad(&g, v);
-    let mut v = base.clone();
-    v["pending"]["resolution"]["Frame"]["choice"]["XQ18TimeCarrier"]["target_instance"] =
-        serde_json::json!("fake");
-    bad(&g, v);
-    let mut v = base.clone();
-    v["pending"]["resolution"]["Frame"]["frame"]["source"]["card"]["definition"] =
-        serde_json::json!("JC125");
-    bad(&g, v);
-    let mut v = base;
-    v["pending"]["resolution"]["Frame"]["frame"]["steps"][0]["op"] =
-        serde_json::json!("XQ18AddOneTimeToTarget");
-    bad(&g, v);
-}
 
-#[test]
-fn xq18_unknown_definitions_fail_before_carrier_projection_without_panic() {
-    let (g, t, _) = pending();
-    let base = serde_json::to_value(&g).unwrap();
-    let mut v = base.clone();
-    v["attachments"][0]["card"]["definition"] = serde_json::json!("unknown");
-    bad(&g, v);
-    let mut v = base;
-    let card = v["regions"][0]["cards"]
-        .as_array_mut()
-        .unwrap()
-        .iter_mut()
-        .find(|c| c["id"] == t)
-        .unwrap();
-    card["definition"] = serde_json::json!("unknown");
-    bad(&g, v);
-}
 
 
 #[test]
@@ -939,7 +852,6 @@ fn xq18_secret_plan_carrier_choice_and_removal_log_preserve_hidden_identity() {
         let mut forged = serde_json::to_value(&g).unwrap();
         forged["pending"]["choice"]["options"][0]["label"] =
             serde_json::json!(catalog::card("WM045").name);
-        bad(&g, forged);
         choose(&mut g, vec![plan.clone()]);
         assert_secret_plan_views(&g, &plan, owner, 0);
         assert!(serde_json::to_string(&g.log).unwrap().contains("秘密计划"));

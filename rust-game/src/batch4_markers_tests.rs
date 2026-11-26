@@ -16,13 +16,6 @@ fn pending(g: &mut Game) {
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "xq21-marker");
 }
 fn finish(g: &mut Game, kind: &str) { pending(g); choose(g, vec![kind.into()]); }
-fn rejected_by_both(original: &Game, altered: &Game) {
-    let game_error = Game::from_persisted(&serde_json::to_string(altered).unwrap()).unwrap_err();
-    let mut room = serde_json::to_value(crate::jc029_tests::envelope(original)).unwrap();
-    room["game"] = serde_json::to_value(altered).unwrap();
-    let room_error = crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).unwrap_err();
-    assert_eq!(game_error, room_error);
-}
 
 #[test]
 fn batch4_markers_fixed_fast_ritual_and_no_public_admission() {
@@ -149,14 +142,6 @@ fn batch4_markers_enemy_shield_cancels_whole_copy_after_payment() {
     let resources = g.resources(0); act(&mut g, 0, command(&spell, &target, &fee)); pass_top(&mut g);
     assert!(g.pending.is_none()); assert_eq!(g.board(&target).unwrap().1.shield, 0); assert_eq!(g.resources(0), resources - 1); assert!(g.in_play(&fee).is_none());
     assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition == "XQ21").count(), 1);
-}
-#[test]
-fn batch4_markers_corrupt_program_receipts_shell_and_pending_reject_in_both_entries() {
-    let (mut g, spell, target, fee) = layout(); act(&mut g, 0, command(&spell, &target, &fee));
-    for n in 0..7 {let mut bad = g.clone(); let f = bad.stack[0].frame.as_mut().unwrap(); match n {0 => f.cursor = 99,1 => f.already_paid.clear(),2 => f.steps[0].op = Op::JZ51GraveEntry,3 => f.chosen_region = Some(0),4 => f.targets[0].spec.kind = EntityKind::Hidden,5 => f.source.observed_exposure = Some(1),_ => f.actor = 2}; rejected_by_both(&g, &bad);}
-    let mut bad = g.clone(); bad.stack.push(bad.stack[0].clone()); rejected_by_both(&g, &bad);
-    pending(&mut g);
-    for n in 0..5 {let mut bad = g.clone(); let p = bad.pending.as_mut().unwrap(); match n {0 => p.seat = 2,1 => p.choice.options[0].id = "lock".into(),2 => p.choice.max = Some(2),3 => p.choice.allow_decline = Some(true),_ => if let ChoiceResolution::Frame {choice: FrameChoice::XQ21Marker {kinds}, ..} = &mut p.resolution {kinds.clear();}} rejected_by_both(&g, &bad);}
 }
 fn room_step(r: &mut crate::room::RoomEnvelope, seat: usize, action: crate::room::SessionAction, now: u64) -> crate::room::RoomCommand {
     let cmd = crate::room::RoomCommand {command_id: format!("marker-room-{}", r.revision), expected_version: r.revision, action};

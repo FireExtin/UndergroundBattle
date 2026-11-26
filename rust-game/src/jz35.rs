@@ -24,12 +24,6 @@ fn related(f: &ResolutionFrame) -> bool {
         || f.ability_key == KEY
         || f.steps.iter().any(|s| has_op(std::slice::from_ref(&s.op)))
 }
-fn declaration_related(d: &Declaration) -> bool {
-    d.source.card.definition == "JZ35"
-        || d.ability.key == KEY
-        || has_op(&d.ability.ops)
-        || d.ability.modes.iter().any(|m| has_op(&m.ops))
-}
 pub(crate) fn definition() -> Definition {
     let mut play = rules::ability(
         KEY,
@@ -178,67 +172,6 @@ impl Game {
                     && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
         {
             return Err("JZ35冻结来源、支付或固定牺牲返回帧无效".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_jz35_state(&self) -> RuleResult<()> {
-        for s in &self.stack {
-            if let Some(f) = &s.frame {
-                if self.validated_cross_card_frame(f)? { continue; }
-                self.validate_jz35_frame(f)?;
-                if related(f) || s.card.as_ref().is_some_and(|c| c.definition == "JZ35") {
-                    if !related(f)
-                        || !matches!(f.guard, GuardState::Unchecked)
-                        || s.id != f.frame_id
-                        || s.controller != f.actor
-                        || s.deploy_region.is_some()
-                        || s.reveal
-                        || s.target.is_some()
-                        || s.card.as_ref().is_none_or(|c| {
-                            c.definition != "JZ35"
-                                || c.face_down
-                                || c.owner != f.source.card.owner
-                                || c.controller != f.actor
-                        })
-                    {
-                        return Err("JZ35事务必须保留未结算的响应堆栈外壳".into());
-                    }
-                }
-            } else if s.card.as_ref().is_some_and(|c| c.definition == "JZ35") {
-                return Err("JZ35事务缺少固定帧".into());
-            }
-        }
-        for e in &self.effects {
-            match e {
-                Effect::Frame { frame } if crate::mobility::related_frame(frame) => return Err("机动不能绕过响应队列".into()),
-                Effect::Frame { frame } => {
-                    self.validate_jz35_frame(frame)?;
-                    if related(frame) {
-                        return Err("JZ35不能绕过响应堆栈或重复执行".into());
-                    }
-                }
-                Effect::Declare { declaration } if declaration_related(declaration) => {
-                    return Err("JZ35不是可触发声明".into())
-                }
-                _ => {}
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration, .. } if self.validated_cross_card_declaration(declaration)? => {
-                    self.validate_mobility_state()?;
-                }
-                ChoiceResolution::Frame { frame, .. } if crate::mobility::related_frame(frame) => return Err("机动没有帧内续体".into()),
-                ChoiceResolution::Frame { frame, .. } if related(frame) => {
-                    return Err("JZ35无可持久化的牺牲返回续体".into())
-                }
-                ChoiceResolution::Declare { declaration, .. }
-                    if declaration_related(declaration) =>
-                {
-                    return Err("JZ35无触发待选".into())
-                }
-                _ => {}
-            }
         }
         Ok(())
     }

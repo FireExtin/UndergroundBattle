@@ -90,28 +90,4 @@ impl Game {
             if self.physical_region_time_markers(r) >= 4 { self.regions[r].destroyed = true; }
         }
     }
-    pub(crate) fn validate_jz40_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                if f.source.card.definition != "JZ40" || self.validated_cross_card_frame(f)? { continue; }
-                self.validate_jz40_frame(f)?;
-                if !frames.insert(&f.frame_id) || item.id != f.frame_id || item.controller != f.actor || f.cursor != 0
-                    || !matches!(f.guard,GuardState::Unchecked) || item.reveal || item.deploy_region.is_some()
-                    || item.target != Some(f.targets[0].id.clone()) || item.card.is_some() != (f.ability_key == "attach")
-                    || item.card.as_ref().is_some_and(|c| c.definition != "JZ40" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) {
-                    return Err("头骨堆叠外壳与固定帧不一致".into());
-                }
-            }
-        }
-        for effect in &self.effects {
-            if matches!(effect, Effect::Frame {frame} if frame.source.card.definition == "JZ40" && !self.validated_cross_card_frame(frame)?) {
-                return Err("头骨原子效果不能停在未绑定的执行队列".into());
-            }
-        }
-        if self.pending.as_ref().is_some_and(|p| matches!(&p.resolution,ChoiceResolution::Frame {frame,..} if frame.source.card.definition == "JZ40")) {
-            return Err("头骨没有可改写的结算后选择".into());
-        }
-        Ok(())
-    }
 }

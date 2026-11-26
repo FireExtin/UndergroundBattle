@@ -49,16 +49,4 @@ impl Game {
             self.record_marker_placement(MarkerPlacement { turn: self.turn, carrier: c.clone(), kind, before, placed: after-before });
         }
     }
-    pub(crate) fn validate_marker_placements(&self) -> RuleResult<()> {
-        let mut ids = BTreeSet::new();
-        for e in &self.first_marker_placements {
-            if e.turn != self.turn || e.placed == 0
-                || e.before.checked_add(e.placed) != Some(e.kind.count(&e.carrier))
-                || e.carrier.owner >= self.players.len() || e.carrier.controller >= self.players.len()
-                || !self.mystic_instance_valid(&e.carrier.id) || !ids.insert(&e.carrier.id)
-            { return Err("逐次标志放置的首次回执、回合或实体身份损坏".into()); }
-            self.mobility_immutable_identity(&e.carrier)?;
-        }
-        Ok(())
-    }
 }

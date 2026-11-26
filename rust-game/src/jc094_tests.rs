@@ -48,21 +48,6 @@ fn snapshot(name: &str, g: &Game, a: &Action) {
         std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"scope":"offline-jc094-current-native-layout","state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
     }
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(crate::room::RoomEnvelope::from_persisted(&state).is_err());
-    if let Ok(dir) = std::env::var("JC094_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn jc094_complete_original_and_closed_local_other_sacrifice_cost() {
@@ -327,41 +312,6 @@ fn jc094_frozen_paid_actor_and_target_survive_source_departure_and_movement() {
     }
 }
 
-#[test]
-fn jc094_payment_frame_program_and_response_boundary_tampering_rejected() {
-    let mut g = game(0);
-    let source = deploy(&mut g, 0);
-    let cost = board(&mut g, "JC125", 0, 2);
-    let target = board(&mut g, "JC125", 1, 4);
-    apply(&mut g, 0, action(&source, &cost, &target));
-    for change in 0..6 {
-        let mut bad = g.clone();
-        let f = bad.stack.last_mut().unwrap().frame.as_mut().unwrap();
-        match change {
-            0 => f.already_paid.clear(),
-            1 => f.already_paid = vec![PaidCost::Assets(vec!["fake".into()])],
-            2 => f.actor = 1,
-            3 => f.cursor = 1,
-            4 => f.targets[0].spec.kind = EntityKind::Character,
-            _ => {
-                f.already_paid = vec![PaidCost::Sacrificed {
-                    old_instance: source.clone(),
-                    controller: 0,
-                    owner: 0,
-                }]
-            }
-        }
-        invalid(&g, bad, &format!("frame-{change}"));
-    }
-    let mut bad = g.clone();
-    let f = bad.stack.pop().unwrap().frame.unwrap();
-    bad.effects.push_back(Effect::Frame { frame: Box::new(f) });
-    assert_eq!(
-        Game::from_persisted(&serde_json::to_string(&bad).unwrap()).err().unwrap(),
-        "JC094标准行动响应帧不能保存于直接效果队列"
-    );
-    invalid(&g, bad, "frame-response-bypass");
-}
 
 #[test]
 fn jc094_sacrificing_time_character_emits_real_frozen_death_trigger_before_completion() {

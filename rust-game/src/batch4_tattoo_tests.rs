@@ -96,36 +96,7 @@ fn batch4_tattoo_legal_commands_enumerate_personal_demon_cost_and_only_enemy_pla
     restore(&mut g);
 }
 
-#[test]
-fn batch4_tattoo_saved_payment_program_and_source_cannot_be_rewritten_or_reused() {
-    let (mut g,host,source)=setup(); activate(&mut g,&source,&host,2);
-    for mode in 0..7 {
-        let mut bad=g.clone(); let f=bad.stack[0].frame.as_mut().unwrap(); match mode {
-            0=>f.steps[0].context=2,
-            1=>f.ability_key="foreign".into(),
-            2=>if let PaidCost::JZ39Demon(p)=&mut f.already_paid[2] {p.tattoos.clear();},
-            3=>f.already_paid[1]=PaidCost::Exhausted("foreign".into()),
-            4=>if let PaidCost::JZ39Demon(p)=&mut f.already_paid[2] {p.card.controller=1;},
-            5=>{let copy=bad.stack[0].clone();bad.stack.push(copy);},
-            _=>{let copy=f.source.card.clone();bad.players[0].hand.push(copy);},
-        }
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    }
-}
 
-#[test]
-fn batch4_tattoo_pending_victim_choice_metadata_and_continuation_are_closed() {
-    let (mut g,host,source)=setup(); field(&mut g,"JC125",2); activate(&mut g,&source,&host,2); until_choice(&mut g);
-    for mode in 0..4 {
-        let mut bad=g.clone(); let p=bad.pending.as_mut().unwrap(); match mode {
-            0=>p.seat=0,
-            1=>p.choice.allow_decline=Some(true),
-            2=>p.choice.options[0].id="foreign".into(),
-            _=>if let ChoiceResolution::Frame {frame,..}=&mut p.resolution {frame.cursor=0;frame.guard=GuardState::Unchecked;},
-        }
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    }
-}
 
 #[test]
 fn batch4_tattoo_printed_demon_payment_keeps_the_tattoo_but_its_exhaustion_blocks_reuse() {

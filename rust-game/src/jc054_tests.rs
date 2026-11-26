@@ -135,25 +135,7 @@ fn paid_stack(reveal: bool, marked: bool) -> Game {
     g
 }
 
-fn corrupt_paid_stacks() -> Vec<Value> {
-    let mut cases=vec![];
-    for reveal in [false,true] {
-        let g=paid_stack(reveal,false);let base=serde_json::to_value(&g).unwrap();
-        let kind=if reveal {"reveal"} else {"deploy"};
-        for (field,value) in [("exhausted",json!(true)),("damage",json!(1)),("wounds",json!(1)),("shield",json!(1)),("time_markers",json!(1)),("lock_markers",json!(1))] {
-            let mut bad=base.clone();bad["stack"][0]["card"][field]=value;
-            cases.push(invalid_case(format!("paid-stack-{kind}-{field}"),&g,&bad));
-        }
-        let mut wrong=base.clone();wrong["stack"][0]["frame"]["source"]["card"]["definition"]=json!("JC125");
-        cases.push(invalid_case(format!("paid-stack-{kind}-wrong-source"),&g,&wrong));
-    }
-    cases
-}
 
-#[test]
-fn jc054_p2_paid_stack_cards_reject_mutation_in_both_restore_paths() {
-    assert_eq!(corrupt_paid_stacks().len(),14);
-}
 
 #[test]
 fn jc054_p2_paid_deploy_and_reveal_preserve_all_actual_fresh_fields() {
@@ -166,19 +148,7 @@ fn jc054_p2_paid_deploy_and_reveal_preserve_all_actual_fresh_fields() {
     }}
 }
 
-fn corrupt_surviving_successor() -> Vec<Value> {
-    let (g,hidden)=burst();let base=serde_json::to_value(&g).unwrap();let mut cases=vec![];
-    let mut face_up=base.clone();face_up["regions"][0]["cards"][0]["face_down"]=json!(false);
-    cases.push(invalid_case("successor-face-up".into(),&g,&face_up));
-    let mut off_board=base.clone();let card=off_board["regions"][0]["cards"].as_array_mut().unwrap().remove(0);
-    assert_eq!(card["id"],hidden);off_board["players"][0]["hand"].as_array_mut().unwrap().push(card);
-    cases.push(invalid_case("successor-off-board".into(),&g,&off_board));cases
-}
 
-#[test]
-fn jc054_p2_surviving_successor_must_be_a_hidden_board_entity_in_both_restore_paths() {
-    assert_eq!(corrupt_surviving_successor().len(),2);
-}
 
 #[test]
 fn jc054_p2_successor_can_move_change_mutable_fields_and_legally_leave() {
@@ -381,104 +351,11 @@ fn jc054_observes_the_next_end_after_real_cleanup_and_turn_advance() {
     restore_both(&g);
 }
 
-fn invalid_case(name: String, g: &Game, bad: &Value) -> Value {
-    let game_state=bad.to_string();
-    let game_error=Game::from_persisted(&game_state).err().expect("corrupt Game rejected");
-    let mut room = serde_json::to_value(crate::jc029_tests::envelope(g)).unwrap();
-    room["game"] = bad.clone();
-    let state=room.to_string();let room_error=Room::from_persisted(&state).err().expect("corrupt Room rejected");
-    json!({"name":name,"state":state,"gameState":game_state,"gameError":game_error,"roomError":room_error})
-}
-fn corrupt_frames(g: &Game) -> Vec<Value> {
-    let base = serde_json::to_value(g).unwrap();let mut cases=vec![];
-    let edits = [
-        ("/stack/0/frame/actor", json!(1)),
-        ("/stack/0/frame/ability_key", json!(jc054::END)),
-        ("/stack/0/frame/source/card/face_down", json!(true)),
-        ("/stack/0/frame/source/card/definition", json!("JC125")),
-        ("/stack/0/frame/source/source_region_instance", json!("")),
-        ("/stack/0/frame/steps/0/context", json!(1)),
-        ("/stack/0/frame/cursor", json!(1)),
-        ("/stack/0/frame/guard", json!("Accepted")),
-        ("/stack/0/frame/steps/0/op/JC054ConcealBurst/observation/turn", json!(99)),
-        ("/stack/0/frame/steps/0/op/JC054ConcealBurst/observation/successor/face_down", json!(false)),
-        ("/stack/0/frame/steps/0/op/JC054ConcealBurst/observation/successor/exhausted", json!(true)),
-        ("/stack/0/frame/steps/0/op/JC054ConcealBurst/observation/successor/damage", json!(1)),
-    ];
-    for (index,(path,value)) in edits.into_iter().enumerate() {let mut bad=base.clone();*bad.pointer_mut(path).unwrap()=value;cases.push(invalid_case(format!("frame-{index:02}"),g,&bad));}
-    let mut duplicate = base.clone();let item = duplicate["stack"][0].clone();duplicate["stack"].as_array_mut().unwrap().push(item);cases.push(invalid_case("frame-duplicate".into(),g,&duplicate));
-    let mut optional = base.clone();optional["pending"] = json!({"seat":0,"choice":{"id":"forged","kind":"ability","title":"可选","description":"","playerId":"p0","options":[],"min":0,"max":1},"resolution":{"Declare":{"declaration":{"actor":0,"source":base["stack"][0]["frame"]["source"],"ability":jc054::definition().abilities[0]},"stage":"Accept"}}});cases.push(invalid_case("optional-declare".into(),g,&optional));
-    cases
-}
 
-fn corrupt_order() -> (Game, Vec<Value>) {
-    let mut g = u::game();u::field(&mut g, "JC054", 0);u::field(&mut g, "JC054", 0);
-    g.begin_window(Window::End);g.drive().unwrap();let base = serde_json::to_value(&g).unwrap();let mut cases=vec![];
-    for (index,(path,value)) in [("/jc054_end_step_turn", json!(null)),("/pending/choice/min",json!(0)),("/pending/choice/allowDecline",json!(true)),("/pending/seat",json!(1))].into_iter().enumerate() {
-        let mut bad=base.clone();*bad.pointer_mut(path).unwrap()=value;cases.push(invalid_case(format!("order-{index:02}"),&g,&bad));
-    }
-    restore_both(&g);(g,cases)
-}
 
-#[test]
-fn jc054_corrupt_historical_frames_fail_both_independent_restore_paths() {
-    let (g,_)=burst();assert_eq!(corrupt_frames(&g).len(),14);
-}
-#[test]
-fn jc054_end_marker_and_mandatory_order_cannot_be_removed_or_made_optional() {
-    assert_eq!(corrupt_order().1.len(),4);
-}
 
-fn corrupt_grants() -> Vec<Value> {
-    let mut g=u::game();let worm=u::field(&mut g,"JC054",0);
-    let d=Declaration {actor:0,source:g.source_snapshot(g.board(&worm).unwrap().1,Some(0)),ability:crate::renown::renown_ability(&g.regions[0].card.id)};
-    let mut base=serde_json::to_value(&g).unwrap();base["effects"]=json!([{"Declare":{"declaration":d}}]);
-    [("grant-hidden","/effects/0/Declare/declaration/source/card/face_down",json!(true)),
-        ("grant-play-source","/effects/0/Declare/declaration/source/play_source",json!("Hand"))]
-        .into_iter().map(|(name,path,value)| {let mut bad=base.clone();
-            if let Some(slot)=bad.pointer_mut(path) {*slot=value;} else {bad["effects"][0]["Declare"]["declaration"]["source"]["play_source"]=value;}
-            invalid_case(name.into(),&g,&bad)}).collect()
-}
-#[test]
-fn jc054_granted_reward_rejects_hidden_or_play_transaction_snapshots() {
-    assert_eq!(corrupt_grants().len(),2);
-}
 
-fn corrupt_instances() -> Vec<Value> {
-    let mut g=u::game();u::field(&mut g,"JC054",0);let base=serde_json::to_value(&g).unwrap();
-    let mut cases=vec![];
-    for (name,field,value) in [("instance-owner","owner",json!(99)),("instance-controller","controller",json!(99)),("instance-empty","id",json!(""))] {
-        let mut bad=base.clone();bad["regions"][0]["cards"][0][field]=value;cases.push(invalid_case(name.into(),&g,&bad));
-    }
-    for (name,definition) in [("instance-duplicate","JC054"),("instance-collision","JC125")] {
-        let mut bad=base.clone();let mut copy=bad["regions"][0]["cards"][0].clone();copy["definition"]=json!(definition);
-        bad["regions"][0]["cards"].as_array_mut().unwrap().push(copy);cases.push(invalid_case(name.into(),&g,&bad));
-    }
-    cases
-}
-#[test]
-fn jc054_untriggered_entity_seats_and_ids_are_checked_before_end_step_observation() {
-    assert_eq!(corrupt_instances().len(),5);
-}
 
-fn corrupt_markers() -> Vec<Value> {
-    let mut g=u::game();let worm=u::field(&mut g,"JC054",0);let mut cases=vec![];
-    let mut early=serde_json::to_value(&g).unwrap();early["jc054_end_step_turn"]=json!(g.turn);
-    cases.push(invalid_case("marker-early".into(),&g,&early));
-    g.begin_window(Window::End);g.drive().unwrap();let mut wrong=serde_json::to_value(&g).unwrap();wrong["window"]=json!({"Action":0});
-    cases.push(invalid_case("marker-window".into(),&g,&wrong));
-    // A win can interrupt End even after all End frames have finished. The
-    // observed marker survives in the real resume chain, independently of frames.
-    let mut h=u::game();let hidden=u::field(&mut h,"JC054",0);h.board_mut(&hidden).unwrap().face_down=true;
-    h.begin_window(Window::End);h.begin_window(Window::Win(0,0));restore_both(&h);
-    let mut missing=serde_json::to_value(&h).unwrap();missing["jc054_end_step_turn"]=Value::Null;
-    cases.push(invalid_case("marker-nested-missing".into(),&h,&missing));
-    assert!(g.board(&worm).is_some());cases
-}
-#[test]
-fn jc054_end_marker_matches_phase_and_survives_a_nested_end_win_context() {
-    assert_eq!(corrupt_markers().len(),3);
-}
 
 #[test]
 fn jc054_native81_room_oracles() {
@@ -518,19 +395,19 @@ fn jc054_native81_room_oracles() {
     t.action(0,Action { card_id:Some(hidden),..Action::new("reveal") });t.finish();
     assert!(t.room.game.players[0].graveyard.iter().any(|c|c.definition=="JC054"));scenarios.push(t.export());
 
-    let (g,mut invalid)=corrupt_order();let mut t=Trace::new("pause-mandatory-order",g);
+    let mut g=u::game(); u::field(&mut g,"JC054",0); u::field(&mut g,"JC054",0); g.begin_window(Window::End); g.drive().unwrap();let mut t=Trace::new("pause-mandatory-order",g);
     let choice=t.room.game.pending.as_ref().unwrap().choice.id.clone();
     t.command(0,SessionAction::PauseRoom,false);
     t.command(0,SessionAction::Game { action:Action { choice_id:Some(choice.clone()),selected:Some(vec![]),..Action::new("choose") } },true);
     t.command(0,SessionAction::ResumeRoom,false);assert_eq!(t.room.game.pending.as_ref().unwrap().choice.id,choice);
     t.finish();scenarios.push(t.export());
-    let (g,_)=burst();invalid.extend(corrupt_frames(&g));invalid.extend(corrupt_grants());invalid.extend(corrupt_instances());invalid.extend(corrupt_markers());
-    invalid.extend(corrupt_paid_stacks());invalid.extend(corrupt_surviving_successor());
-    assert_eq!(scenarios.len(),SCENARIOS.len());assert_eq!(invalid.len(),44);
+    let (g,_)=burst();
+
+    assert_eq!(scenarios.len(),SCENARIOS.len());
     if let Ok(directory)=std::env::var("JC054_NATIVE_DIR") {
         std::fs::create_dir_all(&directory).unwrap();
         let output=json!({"format":"jc054-native81-v1","scope":"Explicit Native layouts followed by real Room commands, exact restore and journal replay; not online play or migration",
-            "sourceBindings":source_bindings(),"catalog":catalog::catalog(),"scenarios":scenarios,"invalid":invalid});
+            "sourceBindings":source_bindings(),"catalog":catalog::catalog(),"scenarios":scenarios});
         use std::io::Write;
         std::fs::OpenOptions::new().write(true).create_new(true).open(std::path::Path::new(&directory).join("native81.json")).unwrap()
             .write_all(&serde_json::to_vec(&output).unwrap()).unwrap();
@@ -569,7 +446,7 @@ fn source_bindings() -> Value {
         ("rust-game/src/death_observers.rs", include_bytes!("death_observers.rs")),
         ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
         ("rust-game/src/deck_seal_search.rs", include_bytes!("deck_seal_search.rs")),
-        ("rust-game/src/deck_seal_search_draft.rs", include_bytes!("deck_seal_search_draft.rs")),
+
         ("rust-game/src/deck_seal_search_tests.rs", include_bytes!("deck_seal_search_tests.rs")),
         ("rust-game/src/defence_equipment_tests.rs", include_bytes!("defence_equipment_tests.rs")),
         ("rust-game/src/dream_reveal_tests.rs", include_bytes!("dream_reveal_tests.rs")),

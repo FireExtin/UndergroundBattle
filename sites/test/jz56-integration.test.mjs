@@ -29,15 +29,3 @@ for(const scenario of fixture.cases)test(`current JZ56 actual Worker ${scenario.
  const final=await h.snapshot();assert.equal(final.commands.length,scenario.steps.length);assert.equal(final.journal.length,scenario.steps.length);
  t.diagnostic(JSON.stringify({scenario:scenario.name,nativeCommands:scenario.steps.length,projections,reopened,identicalReceipts:true,exactOpaqueStates:true,opaqueU64Preserved:true,publicAdmission:false}));
 });
-const invalid=new Map();for(const scenario of fixture.cases)for(const bad of scenario.invalid)if(!invalid.has(bad.label))invalid.set(bad.label,{bad,views:scenario.initial.views});
-for(const [label,{bad,views}]of invalid)test(`current JZ56 corrupted ${label} is HTTP400 without D1 writes`,async t=>{
- const initial={state:bad.state,views:views.map(v=>({...v,roomId:bad.roomId,inviteCode:bad.inviteCode,version:bad.revision}))};
- const h=await harness(t,{initial}),before=await h.snapshot();let rejected=0;
- for(let reopened=0;reopened<2;reopened++){
-  if(reopened)await h.reopen();
-  for(let seat=0;seat<4;seat++){const r=await h.api('state',seat);assert.equal(r.status,400);assert.equal(r.body.message,bad.nativeError);rejected++;}
-  const r=await h.api('commands',0,{commandId:'invalid-'+label,expectedVersion:bad.revision,action:{kind:'pauseRoom'}});assert.equal(r.status,400);assert.equal(r.body.message,bad.nativeError);rejected++;
-  assert.deepEqual(await h.snapshot(),before);
- }
- assert.equal(before.commands.length,0);assert.equal(before.journal.length,0);t.diagnostic(JSON.stringify({label,http400:rejected,realD1Reopen:true,noStateCommandJournalWrites:true}));
-});

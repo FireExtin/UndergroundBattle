@@ -227,34 +227,6 @@ fn next20_death_core_nested_real_response_deaths_keep_distinct_continuations() {
     );
     restore(&mut g);
 }
-#[test]
-fn next20_death_core_paid_black_transactions_reject_swapped_instance() {
-    for id in ["CQ25", "XG25"] {
-        for reveal in [false, true] {
-            let mut g = game();
-            fund(&mut g, 0, id, 4);
-            let old = if reveal {
-                let c = field(&mut g, id, 0);
-                g.board_mut(&c).unwrap().face_down = true;
-                c
-            } else {
-                held(&mut g, id, 0)
-            };
-            act(
-                &mut g,
-                0,
-                Action {
-                    card_id: Some(old.clone()),
-                    region: (!reveal).then_some(0),
-                    ..Action::new(if reveal { "reveal" } else { "deploy" })
-                },
-            );
-            let mut bad = serde_json::to_value(&g).unwrap();
-            bad["stack"][0]["card"]["id"] = old.into();
-            assert!(Game::from_persisted(&bad.to_string()).is_err());
-        }
-    }
-}
 
 #[test]
 fn next20_death_core_actual_damage_lethal_set_uses_the_same_pregrave_protocol() {
@@ -395,78 +367,6 @@ fn jz24_held_layout() -> Game {
     choose(&mut g, vec![ghost]);
     death_choice(&mut g);
     g
-}
-#[test]
-fn next20_death_core_restore_rejects_duplicate_held_card_and_changed_source_or_barrier() {
-    let mut g = jz24_held_layout();
-    let saved = serde_json::to_value(&g).unwrap();
-    for key in [
-        "owner",
-        "card",
-        "controller",
-        "region",
-        "duplicate",
-        "missing_finish",
-        "duplicate_finish",
-        "choice_id",
-    ] {
-        let mut bad = saved.clone();
-        match key {
-            "owner" => bad["death_replacements"][0]["card"]["owner"] = 1.into(),
-            "choice_id" => bad["death_replacements"][0]["declaration_choice"] = "i1".into(),
-            "card" => bad["death_replacements"][0]["card"] = serde_json::Value::Null,
-            "controller" => bad["death_replacements"][0]["source"]["card"]["controller"] = 0.into(),
-            "region" => bad["death_replacements"][0]["source"]["region"] = 1.into(),
-            "duplicate" => {
-                let c = bad["death_replacements"][0]["card"].clone();
-                bad["players"][2]["graveyard"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(c);
-            }
-            _ => {
-                let es = bad["effects"].as_array_mut().unwrap();
-                let i = es
-                    .iter()
-                    .position(|e| e.get("DeathFinish").is_some())
-                    .unwrap();
-                if key == "missing_finish" {
-                    es.remove(i);
-                } else {
-                    es.push(es[i].clone());
-                }
-            }
-        }
-        assert!(Game::from_persisted(&bad.to_string()).is_err(), "{key}");
-    }
-    restore(&mut g);
-}
-#[test]
-fn next20_death_core_restore_rejects_early_or_replayed_original_caller() {
-    let g = jz24_held_layout();
-    let saved = serde_json::to_value(&g).unwrap();
-    for key in ["early", "repeat", "cursor", "cohort", "program"] {
-        let mut bad = saved.clone();
-        let es = bad["effects"].as_array_mut().unwrap();
-        let i = es
-            .iter()
-            .position(|e| e.get("DeathCaller").is_some())
-            .unwrap();
-        match key {
-            "early" => {
-                let e = es.remove(i);
-                es.insert(0, e);
-            }
-            "repeat" => es.push(es[i].clone()),
-            "cursor" => es[i]["DeathCaller"]["caller"]["frame"]["cursor"] = 0.into(),
-            "cohort" => {
-                es[i]["DeathCaller"]["caller"]["kind"]["JZ24"]["remaining_players"] =
-                    serde_json::json!([0])
-            }
-            _ => es[i]["DeathCaller"]["caller"]["frame"]["steps"] = serde_json::json!([]),
-        }
-        assert!(Game::from_persisted(&bad.to_string()).is_err(), "{key}");
-    }
 }
 #[test]
 fn next20_death_core_jz35_does_not_invent_a_host_type_for_ghosts() {

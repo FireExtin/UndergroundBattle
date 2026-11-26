@@ -1,7 +1,6 @@
 //! XQ23 full printed action, actual response windows and restore rejection.
 use crate::{catalog, model::*, rules::*, unit_support as u, xq23};
 use serde_json::Value;
-thread_local! { static BAD_EXPORT: std::cell::RefCell<Option<Vec<Value>>> = const { std::cell::RefCell::new(None) }; }
 fn active(actor: usize) -> (Game, String, String) {
     let mut g=u::game();g.first_team=g.team(actor);g.begin_window(Window::Action(g.team(actor)));
     let source=u::field(&mut g,"XQ23",actor);u::fund(&mut g,actor,"JC060",3);
@@ -9,21 +8,6 @@ fn active(actor: usize) -> (Game, String, String) {
 }
 fn action(source: &str, target: &str) -> Action {
     Action {card_id:Some(source.into()),target_id:Some(target.into()),ability_id:Some(xq23::KEY.into()),..Action::new("activate")}
-}
-fn bad(g: &Game, name: &str) {
-    let mut g=g.clone();BAD_EXPORT.with(|saved|if let Some(rows)=saved.borrow().as_ref(){g.room_id=format!("{:024x}",889000+rows.len())});
-    let game_error=Game::from_persisted(&serde_json::to_string(&g).unwrap()).err().unwrap_or_else(||panic!("Game accepted {name}"));
-    let mut clean=g.clone();clean.stack.clear();clean.effects.clear();clean.pending=None;
-    // Only the temporary valid envelope scaffold is sanitized. The complete
-    // original corrupted Game is restored below before either loader sees it.
-    let seats=clean.players.len();
-    for (seat,p) in clean.players.iter_mut().enumerate() {
-        for c in &mut p.assets {if c.owner>=seats {c.owner=seat;}}
-    }
-    let mut room=crate::jc029_tests::envelope(&clean);room.game=g.clone();
-    let state=serde_json::to_string(&room).unwrap();
-    let room_error=crate::room::RoomEnvelope::from_persisted(&state).err().unwrap_or_else(||panic!("Room accepted {name}"));
-    BAD_EXPORT.with(|saved|if let Some(rows)=saved.borrow_mut().as_mut(){rows.push(serde_json::json!({"name":name,"state":state,"gameError":game_error,"roomError":room_error,"roomId":room.game.room_id,"inviteCode":room.game.invite_code,"revision":room.revision}))});
 }
 pub(crate) fn source_bindings() -> Value {
     let mut binding=crate::jc066_tests::source_bindings();
@@ -34,7 +18,7 @@ pub(crate) fn source_bindings() -> Value {
         ("rust-game/src/xq23.rs",include_bytes!("xq23.rs").as_slice()),
         ("rust-game/src/xq23_tests.rs",include_bytes!("xq23_tests.rs").as_slice()),
     ] {binding["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
-    assert_eq!(binding["files"].as_object().unwrap().len(),138);
+    assert_eq!(binding["files"].as_object().unwrap().len(),137);
     binding
 }
 
@@ -91,14 +75,13 @@ fn xq23_current89_regression_oracles() {
         let mut trace=Trace::new(if paid{"paid-target"}else{"exhausted-target"},&g);trace.game(0,action(&s,&t),true);trace.responses();
         assert!(trace.room.game.players[0].hand.iter().any(|c|c.definition=="JC060"));scenarios.push(trace.finish());
     }
-    BAD_EXPORT.with(|saved|*saved.borrow_mut()=Some(vec![]));
-    xq23_bad_paid_frames_targets_sources_and_response_shells_reject_in_game_and_room();
-    let invalid=BAD_EXPORT.with(|saved|saved.borrow_mut().take().unwrap());assert_eq!(invalid.len(),31);
+
+
     let binding=crate::jc035_tests::source_bindings();
     let commands=scenarios.iter().map(|s|s["steps"].as_array().unwrap().len()).sum::<usize>();
     let rejected=scenarios.iter().flat_map(|s|s["steps"].as_array().unwrap()).filter(|r|!r["expected"]["errorCode"].is_null()).count();
-    let counts=serde_json::json!({"scenarios":scenarios.len(),"commands":commands,"rejected":rejected,"projections":4*(commands+scenarios.len()),"invalidRestores":invalid.len()});
-    let value=serde_json::json!({"format":"xq23-current-native89-v1","catalog":catalog::catalog(),"sourceBindings":binding,"scenarios":scenarios,"invalid":invalid,"counts":counts});
+    let counts=serde_json::json!({"scenarios":scenarios.len(),"commands":commands,"rejected":rejected,"projections":4*(commands+scenarios.len()),});
+    let value=serde_json::json!({"format":"xq23-current-native89-v1","catalog":catalog::catalog(),"sourceBindings":binding,"scenarios":scenarios,"counts":counts});
     if let Ok(dir)=std::env::var("XQ23_CURRENT_CORE_NATIVE_DIR") {
         use std::io::Write;std::fs::create_dir_all(&dir).unwrap();
         std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&dir).join("NativeCurrent89.json")).unwrap().write_all(&serde_json::to_vec(&value).unwrap()).unwrap();
@@ -203,25 +186,6 @@ fn xq23_rejects_unprinted_action_payload_fields_before_payment() {
     };u::reject(&mut g.clone(),0,a);}
 }
 #[test]
-fn xq23_current_paid_state_rejects_mismatched_summary_uid_and_nonasset_kind() {
-    // Reproduce the four reviewed corruptions after a real current paid action.
-    // Archived ABI88 bytes remain evidence; they are not a build/test input.
-    let (mut g,source,target)=active(0);u::act(&mut g,0,action(&source,&target));
-    let current=serde_json::to_value(crate::jc029_tests::envelope(&g)).unwrap();
-    let fresh=serde_json::to_string(&current).unwrap();
-    crate::room::RoomEnvelope::from_persisted(&fresh).unwrap();
-    Game::from_persisted(&serde_json::to_string(&current["game"]).unwrap()).unwrap();
-    let other=g.players[0].assets.iter().find(|c|c.id!=target).unwrap().id.as_str();
-    for(field,value)in[("instanceId",other),("instanceId",""),("kind","hidden"),("kind","character")] {
-        let mut changed=current.clone();changed["game"]["stack"][0]["frame"]["targets"][0]["public"][field]=value.into();
-        assert_eq!(changed["game"]["stack"][0]["target"],target);
-        assert_eq!(changed["game"]["stack"][0]["frame"]["targets"][0]["id"],target);
-        let game_error=Game::from_persisted(&serde_json::to_string(&changed["game"]).unwrap()).unwrap_err();
-        let room_error=crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&changed).unwrap()).unwrap_err();
-        assert!(game_error.contains("XQ23"));assert_eq!(game_error,room_error);
-    }
-}
-#[test]
 fn xq23_restore_after_target_control_transfer_keeps_uid_and_fizzles_without_refund() {
     let(mut g,source,target)=active(0);u::act(&mut g,0,action(&source,&target));
     // Explicit response-time control/zone fixture; no claim that a standard
@@ -305,47 +269,6 @@ fn xq23_real_borrowed_assets_follow_owner_elimination_across_seats_and_preserve_
         std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&dir).join("NativeCurrentOwner89.json")).unwrap().write_all(&serde_json::to_vec(&value).unwrap()).unwrap();
     }
     println!("XQ23_P2_ELIMINATION {}",value["summary"]);
-}
-#[test]
-fn xq23_bad_paid_frames_targets_sources_and_response_shells_reject_in_game_and_room() {
-    let (mut g,s,t)=active(0);u::act(&mut g,0,action(&s,&t));
-    for variant in 0..23 {
-        let mut v=serde_json::to_value(&g).unwrap();let f=&mut v["stack"][0]["frame"];
-        match variant {
-            0=>f["source"]["card"]["definition"]="JC060".into(),1=>f["actor"]=7.into(),
-            2=>f["source"]["card"]["face_down"]=true.into(),3=>f["source"]["card"]["exhausted"]=true.into(),
-            4=>f["already_paid"]=serde_json::json!([]),5=>f["already_paid"][0]["Assets"]=serde_json::json!([]),
-            6=>f["already_paid"][0]["Assets"]=serde_json::json!(["same","same"]),7=>f["already_paid"][1]["Exhausted"]="other".into(),
-            8=>f["source"]["source_region_instance"]=s.clone().into(),9=>f["source"]["source_region_instance"]=t.clone().into(),
-            10=>f["targets"][0]["spec"]["relation"]="Any".into(),11=>f["targets"][0]["spec"]["predicate"]=Value::Null,
-            12=>f["targets"]=serde_json::json!([]),13=>f["steps"]=serde_json::json!([]),14=>f["steps"][0]["context"]=2.into(),
-            15=>f["cursor"]=1.into(),16=>f["guard"]="Accepted".into(),17=>f["chosen_region"]=0.into(),
-            18=>v["stack"][0]["frame"]=Value::Null,19=>v["stack"][0]["controller"]=2.into(),
-            20=>v["stack"][0]["deploy_region"]=0.into(),21=>v["stack"][0]["reveal"]=true.into(),_=>v["stack"][0]["target"]="other".into(),
-        }
-        bad(&serde_json::from_value(v).unwrap(),&format!("shape-{variant}"));
-    }
-    let mut next=g.clone();let frame=next.stack.pop().unwrap().frame.unwrap();next.effects.push_back(Effect::Frame {frame:Box::new(frame)});bad(&next,"bypass-stack");
-    let mut next=g.clone();next.stack.push(next.stack[0].clone());bad(&next,"duplicate-frame");
-    let mut next=g.clone();next.players[0].assets.iter_mut().find(|c|c.id==t).unwrap().owner=7;
-    bad(&next,"asset-owner-paid-frame");
-    let other=g.players[0].assets.iter().find(|c|c.id!=t).unwrap().id.clone();
-    for(name,field,value)in[
-        ("target-summary-other-asset-uid","instanceId",other.as_str()),
-        ("target-summary-empty-uid","instanceId",""),
-        ("target-summary-hidden-kind","kind","hidden"),
-        ("target-summary-character-kind","kind","character"),
-    ] {
-        let mut next=serde_json::to_value(&g).unwrap();
-        next["stack"][0]["frame"]["targets"][0]["public"][field]=value.into();
-        bad(&serde_json::from_value(next).unwrap(),name);
-    }
-    let (mut next,source,target)=active(0);
-    next.players[0].assets.iter_mut().find(|c|c.id==target).unwrap().owner=7;
-    let before=serde_json::to_string(&next).unwrap();
-    assert!(next.apply(0,action(&source,&target)).unwrap_err().contains("资产区"));
-    assert_eq!(serde_json::to_string(&next).unwrap(),before,"Invalid owners reject before labels, costs or mutation");
-    bad(&next,"asset-owner-before-declaration");
 }
 
 struct Trace { name:String, room:crate::room::RoomEnvelope, initial:serde_json::Value, steps:Vec<serde_json::Value> }

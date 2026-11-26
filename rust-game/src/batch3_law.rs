@@ -18,13 +18,6 @@ impl Game{
         if self.resources(f.actor)==0{self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);}
         else{self.choice(f.actor,"jc064-upkeep",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::JC064Upkeep});}Ok(())
     }
-    pub(crate) fn validate_jc064_pending(&self,p:&Pending,f:&ResolutionFrame)->RuleResult<()>{
-        self.validate_jc035_frame(f)?;
-        if f.source.card.definition!="JC064" || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || self.resources(f.actor)==0
-            || p.seat!=f.actor || p.choice.player_id!=player_id(f.actor) || p.choice.id.is_empty() || p.choice.kind!="jc064-upkeep" || p.choice.title!=TITLE
-            || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&options()){
-            return Err("戒严维护须保留强制准备观察、原付款者和支付或牺牲选项".into());}Ok(())
-    }
     pub(crate) fn jc064_upkeep_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
         self.validate_jc035_frame(f)?;
         if chooser!=f.actor || f.source.card.definition!="JC064" || f.cursor!=1 || selected.len()!=1

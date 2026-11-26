@@ -30,18 +30,4 @@ impl Game {
         if !is_generated(c){return false;}
         self.note("生成角色离场消失，不进入实体牌区".into());true
     }
-    pub(crate) fn validate_generated_state(&self)->RuleResult<()>{
-        let mut births=std::collections::BTreeSet::new();
-        for c in self.batch3_physical_cards(){
-            self.validate_generated_identity(c)?;
-            if !is_generated(c){continue;}
-            if !births.insert(&c.generated.as_ref().unwrap().birth_instance){return Err("同一出生身份不能存在两个生成角色实体".into());}
-            let reveal=self.stack.iter().any(|i|i.card.as_ref().is_some_and(|v|std::ptr::eq(v,c))&&i.reveal&&((c.definition=="TK009"&&self.msjz03_token_play(i).is_ok())||(c.definition=="TK008"&&self.validate_cq11_play(i).is_ok())||(c.definition=="TK001"&&self.validate_bq088_token_play(i).is_ok())||(c.definition=="TK003"&&self.validate_xg19_token_play(i).is_ok())));
-            let retained=reveal||self.regions.iter().any(|r|!r.vacant&&r.cards.iter().any(|v|std::ptr::eq(v,c)))
-                ||self.sealed_cards.iter().any(|s|std::ptr::eq(&s.card,c))
-                ||self.effects.iter().any(|e|matches!(e,Effect::Bury{card} if std::ptr::eq(card,c)));
-            if !retained{return Err("生成角色不能存在于手牌、牌库、墓地或其他实体牌区".into());}
-        }
-        Ok(())
-    }
 }

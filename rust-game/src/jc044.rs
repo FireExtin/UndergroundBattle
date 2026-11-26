@@ -105,16 +105,6 @@ impl Game {
             _ => Err("JC044未知触发程序".into()),
         }
     }
-    fn jc044_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if d.source.card.definition != "JC044" && !own(&d.ability) { return Ok(()); }
-        self.jc044_source(d.actor, &d.source)?;
-        if d.source.card.face_down || d.source.play_source.is_some()
-            || !same(&d.ability, &self.jc044_trigger(&d.ability.key, &d.source)?) {
-            return Err("JC044触发声明与完整印刷程序不符".into());
-        }
-        Ok(())
-    }
     fn jc044_player(&self, f: &ResolutionFrame) -> RuleResult<usize> {
         let t = f.targets.first().ok_or("JC044缺少目标玩家")?;
         let seat = t.id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok())
@@ -179,80 +169,6 @@ impl Game {
         }
         if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| c.definition == "JC044" && !c.face_down) {
             let placement_before = c.time_markers; let placement_id = c.id.clone(); c.time_markers = c.time_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Time, placement_before);
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_jc044_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                self.validate_jc044_frame(f)?;
-                if related(f) {
-                    if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor
-                        || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) { return Err("JC044堆栈容器无效".into()); }
-                    let entry = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-                    if entry {
-                        if item.target.is_some() || item.deploy_region != f.source.region || item.reveal != (f.ability_key == "reveal")
-                            || item.card.as_ref().is_none_or(|c| { let mut expected = f.source.card.clone(); expected.id = c.id.clone();
-                                expected.face_down = false; expected.time_markers = 0; expected.charge_markers = 0; expected.lock_markers = 0;
-                                c.id.is_empty() || c.id == f.source.card.id || !same(c, &expected) }) {
-                            return Err("JC044派遣容器与冻结来源不符".into());
-                        }
-                    } else if item.card.is_some() || item.deploy_region.is_some() || item.reveal
-                        || item.target != f.targets.first().map(|t| t.id.clone()) { return Err("JC044能力容器不能夹带牌或改写目标".into()); }
-                } else if item.card.as_ref().is_some_and(|c| c.definition == "JC044") {
-                    return Err("JC044不能挂接其他牌的堆栈程序".into());
-                }
-            } else if item.card.as_ref().is_some_and(|c| c.definition == "JC044") { return Err("JC044堆栈缺少冻结帧".into()); }
-        }
-        for e in &self.effects {
-            match e {
-                Effect::Declare { declaration } => self.jc044_declaration(declaration)?,
-                Effect::Frame { frame } => { self.validate_jc044_frame(frame)?;
-                    if related(frame) && (!frames.insert(frame.frame_id.clone())
-                        || matches!(frame.ability_key.as_str(), ENTRY | ACTIVATE)
-                            && (frame.cursor != 1 || !matches!(frame.guard, GuardState::Accepted))) {
-                        return Err("JC044续体不能重复或绕过响应堆栈".into());
-                    } },
-                _ => {},
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration: d, stage } => {
-                    self.jc044_declaration(d)?;
-                    if d.source.card.definition == "JC044" && !self.validated_cross_card_declaration(d)? {
-                        let expected = Choice { id: p.choice.id.clone(), kind: "trigger".into(),
-                            title: format!("{}：{}", catalog::card("JC044").name, d.ability.label),
-                            description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(d.actor),
-                            options: vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }],
-                            preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                        if self.status != "playing" || p.seat != d.actor || p.choice.id.is_empty() || !matches!(stage, DeclareChoice::Accept)
-                            || self.players[d.actor].eliminated || !same(&p.choice, &expected) { return Err("JC044触发待选必须绑定原行动者与完整Accept程序".into()); }
-                    }
-                },
-                ChoiceResolution::Frame { frame, choice } => {
-                    self.validate_jc044_frame(frame)?;
-                    if related(frame) {
-                        if !frames.insert(frame.frame_id.clone()) || frame.ability_key != ACTIVATE || frame.cursor != 1
-                            || !matches!(frame.guard, GuardState::Accepted) { return Err("JC044遏制续体或响应守卫无效".into()); }
-                        let FrameChoice::RepressOne { seat, regions } = choice else { return Err("JC044只能等待目标玩家移除势力".into()); };
-                        let target = self.jc044_player(frame)?; let team = self.team(target);
-                        let expected_regions: Vec<_> = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant && r.influence[team] > 0)
-                            .map(|(r, region)| (r, region.card.id.clone())).collect();
-                        let options = expected_regions.iter().map(|(r, _)| ChoiceOption { id: format!("region:{r}"),
-                            label: format!("地区{}：{}（本方势力{}）", r + 1, catalog::card(&self.regions[*r].card.definition).name, self.regions[*r].influence[team]), card: None }).collect();
-                        let expected = Choice { id: p.choice.id.clone(), kind: "target".into(), title: "遏制1：选择移除本方势力的地区".into(),
-                            description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(target), options,
-                            preview_cards: vec![], min: Some(1), max: Some(1), amount: None, allow_decline: Some(false) };
-                        if self.status != "playing" || p.seat != target || *seat != target
-                            || self.players[frame.actor].eliminated || self.players[target].eliminated
-                            || p.choice.id.is_empty() || expected_regions.is_empty()
-                            || !same(regions, &expected_regions) || !same(&p.choice, &expected) { return Err("JC044遏制待选的玩家、地区或完整元数据不符".into()); }
-                    }
-                },
-                _ => {},
-            }
         }
         Ok(())
     }

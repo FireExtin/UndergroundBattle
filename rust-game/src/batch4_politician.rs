@@ -160,31 +160,4 @@ impl Game {
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || self.politician_auras.iter().any(|a| a.frame_id == f.frame_id) { return Err("政要死亡效果只能消费一次原完整帧".into()); }
         self.politician_auras.push(PoliticianAura { source: f.source.clone(), actor: f.actor, frame_id: f.frame_id.clone(), expires_turn: self.turn }); Ok(())
     }
-    pub(crate) fn validate_wm029_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new(); let mut deaths = BTreeSet::new();
-        let key = |s: &SourceSnapshot| (s.card.id.clone(), s.death_echo.as_ref().map(|p| (p.ritual.card.id.clone(), p.event_id.clone())));
-        for a in &self.politician_auras { self.wm029_aura_valid(a)?;
-            if !frames.insert(a.frame_id.clone()) || !deaths.insert(key(&a.source)) { return Err("政要已结算死亡效果重复".into()); }
-        }
-        let mut remember = |s: &SourceSnapshot, ability: &str| -> RuleResult<()> { if ability == KEY && !deaths.insert(key(s)) { return Err("同一政要死亡触发不能重复消费".into()); } Ok(()) };
-        for item in &self.stack { if let Some(f) = &item.frame { if f.source.card.definition == "WM029" && !self.validated_cross_card_frame(f)? {
-            self.validate_wm029_frame(f)?; remember(&f.source, &f.ability_key)?; let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-            if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)
-                || item.card.is_some() != play || item.reveal != (f.ability_key == "reveal") || item.deploy_region != if play { f.source.region } else { None } || item.target.is_some()
-                || item.card.as_ref().is_some_and(|c| c.definition != "WM029" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) { return Err("政要堆叠外壳或已消费死亡重复".into()); }
-        } } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } if d.source.card.definition == "WM029" && !self.validated_cross_card_declaration(d)? => { self.validate_wm029_declaration(d)?; remember(&d.source, &d.ability.key)?; },
-            Effect::Frame { frame: f } if f.source.card.definition == "WM029" && !self.validated_cross_card_frame(f)? => return Err("政要死亡效果不能绕过响应".into()), _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, stage } if d.source.card.definition == "WM029" && !self.validated_cross_card_declaration(d)? => {
-                self.validate_wm029_declaration(d)?; remember(&d.source, &d.ability.key)?;
-                let expected = Choice { id: p.choice.id.clone(), kind: "trigger".into(), title: format!("{}：{}", catalog::card("WM029").name, d.ability.label),
-                    description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(d.actor), options: vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }], preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                if !matches!(stage, DeclareChoice::Accept) || p.seat != d.actor || p.choice.id.is_empty() || !same(&p.choice, &expected) { return Err("政要死亡只能由原操控者接受或放弃".into()); }
-            },
-            ChoiceResolution::Frame { frame: f, .. } if f.source.card.definition == "WM029" && !self.validated_cross_card_frame(f)? => return Err("政要死亡效果没有额外结算续体".into()), _ => {},
-        } } Ok(())
-    }
 }

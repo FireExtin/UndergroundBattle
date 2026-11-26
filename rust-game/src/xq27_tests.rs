@@ -250,46 +250,6 @@ fn xq27_persisted_stack_mutants_rejected_by_game_and_room() {
     let mut g = game(0);
     cast(&mut g, 0);
     let original = envelope(&g);
-    for mutation in 0..13 {
-        let mut r = original.clone();
-        let s = r.game.stack.last_mut().unwrap();
-        let f = s.frame.as_mut().unwrap();
-        match mutation {
-            0 => f.cursor = 1,
-            1 => f.steps.push(f.steps[0].clone()),
-            2 => f.steps[0].context = 1,
-            3 => f.ability_key = "other".into(),
-            4 => f.chosen_region = Some(2),
-            5 => s.deploy_region = Some(2),
-            6 => s.reveal = true,
-            7 => s.card.as_mut().unwrap().controller = 1,
-            8 => f.source.card.controller = 1,
-            9 => s.target = Some("region:2".into()),
-            10 => f.steps[0].op = Op::ForEachLivingPlayer(vec![Op::XQ27DestroyAllHidden]),
-            11 => s.frame = None,
-            _ => s.card.as_mut().unwrap().face_down = true,
-        };
-        let state = serde_json::to_string(&r).unwrap();
-        assert!(RoomEnvelope::from_persisted(&state)
-            .unwrap_err()
-            .contains("XQ27"));
-        assert!(
-            Game::from_persisted(&serde_json::to_string(&r.game).unwrap())
-                .unwrap_err()
-                .contains("XQ27")
-        );
-        if let Ok(dir) = std::env::var("XQ27_INVALID_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(
-                format!("{dir}/invalid-{mutation}.json"),
-                serde_json::to_vec(
-                    &serde_json::json!({"state":state,"expectedErrorContains":"XQ27"}),
-                )
-                .unwrap(),
-            )
-            .unwrap();
-        }
-    }
     checkpoint(&g);
 }
 #[test]

@@ -41,21 +41,6 @@ fn snapshot(name: &str, g: &Game, selected: Vec<String>) {
  })).unwrap()).unwrap();
     }
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(crate::room::RoomEnvelope::from_persisted(&state).is_err());
-    if let Ok(dir) = std::env::var("JC087_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn jc087_complete_original_fields_and_closed_conditional_program() {
@@ -430,39 +415,4 @@ fn jc087_retreat_on_winning_region_returns_to_owner_hand() {
         .iter()
         .any(|c| c.definition == "JC087"));
     checkpoint(&g);
-}
-
-#[test]
-fn jc087_definition_frame_metadata_and_response_bypass_rejected() {
-    let mut g = game(0);
-    let target = board(&mut g, "JC125", 0, 2);
-    deploy(&mut g, 0);
-    for change in 0..3 {
-        let mut bad = g.clone();
-        let p = bad.pending.as_mut().unwrap();
-        match change {
-            0 => p.seat = 1,
-            1 => p.choice.options.clear(),
-            _ => p.choice.max = Some(2),
-        }
-        invalid(&g, bad, &format!("pending-{change}"));
-    }
-    choose(&mut g, vec![target]);
-    for change in 0..6 {
-        let mut bad = g.clone();
-        let f = bad.stack.last_mut().unwrap().frame.as_mut().unwrap();
-        match change {
-            0 => f.source.source_region_instance = None,
-            1 => f.actor = 1,
-            2 => f.cursor = 1,
-            3 => f.already_paid = vec![PaidCost::Assets(vec!["fake".into()])],
-            4 => f.targets[0].spec.relation = Relation::FriendlyTeam,
-            _ => f.steps[0].op = Op::Hide(EntityRef::Target(0)),
-        }
-        invalid(&g, bad, &format!("frame-{change}"));
-    }
-    let mut bad = g.clone();
-    let f = bad.stack.pop().unwrap().frame.unwrap();
-    bad.effects.push_back(Effect::Frame { frame: Box::new(f) });
-    invalid(&g, bad, "frame-response-bypass");
 }

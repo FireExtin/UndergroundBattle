@@ -20,9 +20,6 @@ fn selected() -> Vec<AbilitySpec> {
     for m in &a.modes { let mut b = a.clone(); b.ops = m.ops.clone(); b.modes.clear(); out.push(b); }
     out
 }
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("bq063-") || a.ops.iter().chain(a.modes.iter().flat_map(|m| &m.ops)).any(op_related)
-}
 fn op_related(o: &Op) -> bool { matches!(o, Op::BQ063Sweep { .. } | Op::BQ063InvokeCore | Op::BQ063Repress) }
 fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key.starts_with("bq063-") || f.steps.iter().any(|s| op_related(&s.op)) }
 impl Game {
@@ -111,42 +108,5 @@ impl Game {
             let f=i.frame.as_ref().ok_or("神话威严实际事务缺帧")?;self.validate_bq063_frame(f)?;
             if f.source.card.definition!=ID||f.cursor!=0||i.id!=f.frame_id||i.controller!=f.actor||i.reveal||i.deploy_region.is_some()||i.target.is_some()||i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("神话威严实际事务与原帧不符".into());}
         } Ok(())
-    }
-    pub(crate) fn validate_bq063_state(&self)->RuleResult<()> {
-        if self.pending.as_ref().is_some_and(|p|matches!(p.resolution,ChoiceResolution::Forecast{..}))
-            && self.effects.iter().any(|e|matches!(e,Effect::Frame{frame:f} if f.source.card.definition==ID&&matches!(f.cursor,1|2)&&matches!(f.steps.get(f.cursor-1).map(|s|&s.op),Some(Op::BQ063InvokeCore)))) {
-            return Err("神话威严预测不能拆为通用待选和独立命令游标".into());
-        }
-        let mut ids=BTreeSet::new();
-        let mut check=|f:&ResolutionFrame|->RuleResult<()> {self.validate_bq063_frame(f)?;if frame_related(f)&&!ids.insert(f.frame_id.clone()){return Err("神话威严同一帧不可并存重复续体".into());}Ok(())};
-        for i in &self.stack {
-            if i.card.as_ref().is_some_and(|c|c.definition==ID)||i.frame.as_ref().is_some_and(frame_related) {
-                let f=i.frame.as_ref().ok_or("神话威严实际事务缺帧")?;check(f)?;
-                if f.source.card.definition!=ID||f.cursor!=0||i.id!=f.frame_id||i.controller!=f.actor||i.reveal||i.deploy_region.is_some()||i.target.is_some()||i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)) {return Err("神话威严实际事务与原帧不符".into());}
-            }
-        }
-        for e in &self.effects {match e {Effect::Frame{frame}=>check(frame)?,Effect::Declare{declaration:d} if d.source.card.definition==ID||related(&d.ability)=>return Err("神话威严没有触发声明".into()),_=>{}}}
-        if let Some(p)=&self.pending {match &p.resolution {
-            ChoiceResolution::Frame{frame:f,choice} if frame_related(f)||matches!(choice,FrameChoice::BQ063Forecast{..}|FrameChoice::BQ063Opponent|FrameChoice::BQ063Repress{..})=>{
-                check(f)?;
-                if matches!(choice,FrameChoice::BQ045Core(_)|FrameChoice::BQ044Core(_)){return Ok(());}
-                if let FrameChoice::BQ063Forecast{seat,invocation,core}=choice {
-                    let (actual,count)=self.selected_bq046_core_program(*seat)?;
-                    let options=self.players[*seat].deck.iter().take(count).map(|c|self.option(c,*seat,None,None)).collect::<Vec<_>>();let n=options.len();
-                    if f.source.card.definition!=ID||f.ability_key!=KEY||*seat!=f.actor||!matches!(*invocation,1|2)||f.cursor!=*invocation||!matches!(f.steps[f.cursor-1].op,Op::BQ063InvokeCore)||!same(core.as_ref(),&actual)
-                        ||n==0||p.seat!=*seat||p.choice.player_id!=player_id(*seat)||!self.mystic_instance_valid(&p.choice.id)||p.choice.kind!="investigation"||p.choice.title!=format!("预测 {n}")||p.choice.amount!=Some(n as u32)||p.choice.min!=Some(n)||p.choice.max!=Some(n)||p.choice.allow_decline!=Some(false)||!p.choice.preview_cards.is_empty()||!same(&p.choice.options,&options){return Err("神话威严预测须绑定原命令、发动序号、核心和当前预测牌".into());}
-                    return Ok(());
-                }
-                let(seat,kind,title,amount,options)=match choice {
-                    FrameChoice::BQ063Opponent=>(f.actor,"bq063-opponent","神话威严：选择遏制的敌方玩家",None,self.bq063_opponents(f.actor)),
-                    FrameChoice::BQ063Repress{seat,regions}=>{
-                        if *seat>=self.players.len()||self.team(*seat)==self.team(f.actor)||regions.is_empty()||!same(regions,&self.batch20_repress_regions(*seat)){return Err("神话威严原遏制地区不符".into());}
-                        (*seat,"bq063-repress","神话威严：移除1个本方势力",Some(1),self.batch20_repress_options(regions,1))
-                    },_=>return Err("神话威严不可移植其他待选种类".into())};
-                if f.ability_key!=KEY||f.source.card.definition!=ID||f.cursor!=f.steps.len()||p.seat!=seat||p.choice.player_id!=player_id(seat)||!self.mystic_instance_valid(&p.choice.id)||p.choice.kind!=kind||p.choice.title!=title||p.choice.amount!=amount||p.choice.min!=Some(1)||p.choice.max!=Some(1)||p.choice.allow_decline!=Some(false)||!p.choice.preview_cards.is_empty()||!same(&p.choice.options,&options){return Err("神话威严待选合同损坏".into());}
-            },
-            ChoiceResolution::Declare{declaration:d,..} if d.source.card.definition==ID||related(&d.ability)=>return Err("神话威严没有触发待选".into()),_=>{}
-        }}
-        Ok(())
     }
 }

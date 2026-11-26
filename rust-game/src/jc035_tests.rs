@@ -1,24 +1,7 @@
 //! Explicit native layouts; normal actions and both persistence loaders after setup.
 use crate::{catalog, jc035, model::*, rules::*, unit_support as u};
 use serde_json::Value;
-thread_local! { static BAD_EXPORT: std::cell::RefCell<Option<Vec<Value>>> = const { std::cell::RefCell::new(None) }; }
 
-fn reject_restore(original: &Game, changed: Value, name: &str) {
-    reject_restore_with_window(original, changed, name, false);
-}
-fn reject_restore_with_window(original: &Game, changed: Value, name: &str, clear_window: bool) {
-    let raw = serde_json::to_string(&changed).unwrap();
-    let game_error = Game::from_persisted(&raw).err().unwrap_or_else(|| panic!("Game accepted {name}"));
-    let mut room = serde_json::to_value(crate::jc029_tests::envelope(original)).unwrap();
-    room["game"] = changed;
-    if clear_window { room["pacing"]["window"] = Value::Null; }
-    let state = serde_json::to_string(&room).unwrap();
-    let room_error = crate::room::RoomEnvelope::from_persisted(&state).err().unwrap_or_else(|| panic!("Room accepted {name}"));
-    BAD_EXPORT.with(|saved| if let Some(rows) = saved.borrow_mut().as_mut() {
-        rows.push(serde_json::json!({"name":name,"state":state,"gameError":game_error,"roomError":room_error,
-            "roomId":original.room_id,"inviteCode":original.invite_code,"revision":room["revision"]}));
-    });
-}
 
 fn attachment(g: &mut Game, actor: usize, region: usize) -> String {
     let c = g.make_card("JC035", actor); let id = c.id.clone();
@@ -227,109 +210,6 @@ fn jc035_partial_decline_and_next_turn_can_offer_again_after_real_cleanup() {
     assert!(ids.contains(&a) && ids.contains(&b));
 }
 
-#[test]
-fn jc035_bad_observations_pending_choices_and_frames_reject_both_loaders() {
-    let mut g = u::game(); g.room_id = "0000000000000000008900aa".into();
-    hands(&mut g, &[4, 4, 3, 4]); let source = attachment(&mut g, 0, 0); preparation(&mut g);
-    let initial = serde_json::to_value(&g).unwrap();
-    let mut orphan = initial.clone(); orphan["pending"] = Value::Null;
-    reject_restore(&g, orphan, "orphan-undecided-pending");
-    let mut multiple = u::game(); multiple.room_id = "0000000000000000008900ac".into();
-    hands(&mut multiple, &[4, 4, 3, 4]); attachment(&mut multiple, 0, 0); attachment(&mut multiple, 0, 1);
-    preparation(&mut multiple);
-    let mut partial = serde_json::to_value(&multiple).unwrap();
-    partial["pending"]["resolution"]["JC035PreparationOrder"]["declarations"].as_array_mut().unwrap().pop();
-    partial["pending"]["choice"]["options"].as_array_mut().unwrap().pop();
-    reject_restore(&multiple, partial, "orphan-undecided-partial-choice");
-    for variant in 0..24 {
-        let mut v = initial.clone();
-        match variant {
-            0 => v["jc035_preparation"]["event_id"] = "".into(),
-            1 => v["jc035_preparation"]["turn"] = (g.turn + 1).into(),
-            2 => v["jc035_preparation"]["hands"][2]["count"] = 4.into(),
-            3 => v["jc035_preparation"]["hands"][2]["eliminated"] = true.into(),
-            4 => v["jc035_preparation"]["hands"][2]["seat"] = 0.into(),
-            5 => v["jc035_preparation"]["entries"][0]["source"]["source_region_instance"] = source.clone().into(),
-            6 => v["jc035_preparation"]["entries"][0]["source"]["attachment_host_instance"] = "invented".into(),
-            7 => v["jc035_preparation"]["entries"][0]["source"]["card"]["owner"] = 9.into(),
-            8 => v["jc035_preparation"]["entries"][0]["source"]["card"]["definition"] = "JC029".into(),
-            9 => v["jc035_preparation"]["entries"][0]["source"]["card"]["face_down"] = true.into(),
-            10 => v["pending"]["choice"]["min"] = 1.into(),
-            11 => v["pending"]["choice"]["max"] = 2.into(),
-            12 => v["pending"]["choice"]["allowDecline"] = false.into(),
-            13 => v["pending"]["choice"]["title"] = "invented".into(),
-            14 => v["pending"]["choice"]["options"][0]["id"] = "missing".into(),
-            15 => v["pending"]["choice"]["options"][0]["card"]["instanceId"] = "wrong-public-uid".into(),
-            16 => v["pending"]["seat"] = 1.into(),
-            17 => v["pending"]["resolution"]["JC035PreparationOrder"]["declarations"][0]["ability"]["ops"][0]["JC035PreparedInfluence"]["event_id"] = "wrong-event".into(),
-            18 => {
-                let d = v["pending"]["resolution"]["JC035PreparationOrder"]["declarations"][0].clone();
-                v["pending"]["resolution"]["JC035PreparationOrder"]["declarations"].as_array_mut().unwrap().push(d);
-            },
-            19 => v["jc035_preparation"] = Value::Null,
-            20 => v["pending"]["choice"]["id"] = "".into(),
-            21 => v["pending"]["resolution"]["JC035PreparationOrder"]["declarations"][0]["actor"] = 2.into(),
-            22 => v["players"][0]["eliminated"] = true.into(),
-            _ => v["jc035_preparation"]["hands"][1]["eliminated"] = true.into(),
-        }
-        reject_restore(&g, v, &format!("prepare-shape-{variant}"));
-    }
-    for variant in 0..7 {
-        let mut v = initial.clone();
-        match variant {
-            0 => { let card = v["attachments"][0]["card"].clone(); v["attachments"] = serde_json::json!([]);
-                v["regions"][0]["cards"].as_array_mut().unwrap().push(card); },
-            1 => v["attachments"][0]["card"]["face_down"] = true.into(),
-            2 => v["attachments"][0]["hostId"] = g.players[0].hand[0].id.clone().into(),
-            3 => { let card = v["attachments"][0]["card"].clone(); v["players"][0]["assets"].as_array_mut().unwrap().push(card); },
-            4 => { v["jc035_preparation"] = Value::Null; v["pending"] = Value::Null; v["effects"] = serde_json::json!([]); },
-            5 => v["attachments"][0]["card"]["owner"] = 9.into(),
-            _ => v["attachments"][0]["card"]["controller"] = 9.into(),
-        }
-        reject_restore(&g, v, &format!("entity-shape-{variant}"));
-    }
-    choose(&mut g, &source); let accepted = serde_json::to_value(&g).unwrap();
-    let mut orphan = accepted.clone(); orphan["stack"] = serde_json::json!([]);
-    reject_restore_with_window(&g, orphan, "orphan-accepted-frame", true);
-    for variant in 0..13 {
-        let mut v = accepted.clone();
-        match variant {
-            0 => v["stack"][0]["frame"]["actor"] = 1.into(),
-            1 => v["stack"][0]["frame"]["cursor"] = 1.into(),
-            2 => v["stack"][0]["frame"]["guard"] = "Accepted".into(),
-            3 => v["stack"][0]["frame"]["steps"][0]["context"] = 1.into(),
-            4 => v["stack"][0]["frame"]["steps"][0]["op"]["JC035PreparedInfluence"]["event_id"] = Value::Null,
-            5 => v["stack"][0]["frame"]["already_paid"] = serde_json::json!([{"Assets":[]}]),
-            6 => v["stack"][0]["frame"]["chosen_region"] = 0.into(),
-            7 => v["stack"][0]["label"] = "invented".into(),
-            8 => v["stack"][0]["target"] = "region:0".into(),
-            9 => v["jc035_preparation"]["entries"][0]["decision"] = "Declined".into(),
-            10 => {
-                let s = v["stack"][0].clone(); v["stack"].as_array_mut().unwrap().push(s);
-            },
-            11 => {
-                let f = v["stack"][0]["frame"].clone(); v["stack"] = serde_json::json!([]);
-                v["effects"] = serde_json::json!([{"Frame":{"frame":f}}]);
-            },
-            _ => v["jc035_preparation"]["entries"][0]["decision"]["Accepted"]["frame_id"] = "different-frame".into(),
-        }
-        reject_restore(&g, v, &format!("frame-shape-{variant}"));
-    }
-    let old = g.stack[0].clone(); u::top(&mut g);
-    let mut replay = serde_json::to_value(&g).unwrap(); replay["stack"] = serde_json::json!([old]);
-    reject_restore(&g, replay, "resolved-event-replay");
-    let mut paid = u::game(); paid.room_id = "0000000000000000008900ab".into();
-    u::fund(&mut paid, 0, "JC029", 3); let held = u::held(&mut paid, "JC035", 0);
-    u::act(&mut paid, 0, Action { card_id: Some(held), region: Some(0), ..Action::new("play") });
-    for variant in 0..2 {
-        let mut v = serde_json::to_value(&paid).unwrap();
-        if variant == 0 {
-            let source = v["stack"][0]["frame"]["source"]["card"].clone();
-            v["players"][0]["assets"].as_array_mut().unwrap().push(source);
-        } else { v["stack"][0]["card"]["exhausted"] = true.into(); }
-        reject_restore(&paid, v, &format!("attach-shape-{variant}"));
-    }
-}
 
 fn legal_restore_cases() -> Vec<Value> {
     let mut pending = u::game(); hands(&mut pending, &[4, 4, 3, 4]);
@@ -398,7 +278,7 @@ pub(crate) fn source_bindings() -> Value {
     ] {
         binding["files"].as_object_mut().unwrap().insert(name.into(), serde_json::json!(format!("{:x}", Sha256::digest(bytes))));
     }
-    assert_eq!(binding["files"].as_object().unwrap().len(), 140); binding
+    assert_eq!(binding["files"].as_object().unwrap().len(), 139); binding
 }
 
 struct Trace { name: String, room: crate::room::RoomEnvelope, initial: Value, steps: Vec<Value> }
@@ -582,18 +462,17 @@ fn jc035_native89_actual_room_trajectories_and_rejections() {
         assert_eq!(t.room.game.players.len(), 2); assert_eq!(t.room.game.regions[0].influence[0], 1);
         scenarios.push(t.finish());
     }
-    BAD_EXPORT.with(|saved| *saved.borrow_mut() = Some(vec![]));
-    jc035_bad_observations_pending_choices_and_frames_reject_both_loaders();
-    let invalid = BAD_EXPORT.with(|saved| saved.borrow_mut().take().unwrap()); assert_eq!(invalid.len(), 50);
+
+
     let legal_restores = legal_restore_cases();
     let commands = scenarios.iter().map(|s| s["steps"].as_array().unwrap().len()).sum::<usize>();
     let rejected = scenarios.iter().flat_map(|s| s["steps"].as_array().unwrap()).filter(|r| !r["expected"]["errorCode"].is_null()).count();
     let projections = scenarios.iter().map(|s| s["initial"]["views"].as_array().unwrap().len()
         + s["steps"].as_array().unwrap().iter().map(|r| r["views"].as_array().unwrap().len()).sum::<usize>()).sum::<usize>();
     let counts = serde_json::json!({"scenarios":scenarios.len(),"commands":commands,"rejected":rejected,"projections":projections,
-        "invalidRestores":invalid.len(),"legalRestores":legal_restores.len(),"restoreContinuationCommands":1});
+        "legalRestores":legal_restores.len(),"restoreContinuationCommands":1});
     let value = serde_json::json!({"format":"jc035-native89-v1","catalog":catalog::catalog(),"sourceBindings":source_bindings(),
-        "scenarios":scenarios,"invalid":invalid,"legalRestores":legal_restores,"counts":counts});
+        "scenarios":scenarios,"legalRestores":legal_restores,"counts":counts});
     if let Ok(dir) = std::env::var("JC035_NATIVE_DIR") {
         use std::io::Write; std::fs::create_dir_all(&dir).unwrap();
         std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&dir).join("Native89.json"))

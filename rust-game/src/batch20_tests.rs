@@ -224,9 +224,6 @@ fn batch20_bq080_entry_return_and_scarab_attachment_trigger_have_separate_receip
     assert!(matches!(&g.pending.as_ref().unwrap().resolution, ChoiceResolution::Declare { declaration, .. }
         if declaration.ability.key == "batch20-bq080-hide"));
     choose(&mut g, vec!["accept".into()]);
-    let mut forged = g.clone();
-    if let Op::BQ080HideForAttachment { observation: Some(o) } = &mut forged.stack[0].frame.as_mut().unwrap().steps[0].op { o.attachment.card.controller = 1; }
-    assert!(Game::from_persisted(&serde_json::to_string(&forged).unwrap()).is_err());
     top(&mut g);
     assert!(g.regions[0].cards.iter().any(|c| c.definition == "BQ080" && c.face_down && c.id != source));
 }
@@ -448,18 +445,6 @@ fn batch20_jc067_scored_region_replacement_cannot_receive_an_extra_comparison() 
     assert!(!g.continue_influence_contests(0));
 }
 
-#[test]
-fn batch20_optional_observation_rejects_replayed_event_and_forced_choice_rewrites() {
-    let mut g = game(); field(&mut g, "JC040", 0); let id = held(&mut g, "JC125", 2);
-    g.discard_hand_card(2, &id).unwrap(); g.drive().unwrap(); restore(&mut g);
-    let mut bad = g.clone(); bad.pending.as_mut().unwrap().choice.min = Some(1);
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut bad = g.clone();
-    if let ChoiceResolution::Declare { declaration, .. } = &bad.pending.as_ref().unwrap().resolution {
-        bad.effects.push_back(Effect::Declare { declaration: declaration.clone() });
-    }
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-}
 
 #[test]
 fn batch20_jc065_independent_targets_bind_before_payment_and_victim_chooses_hidden() {

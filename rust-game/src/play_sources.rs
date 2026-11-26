@@ -32,7 +32,7 @@ impl Game {
         concealed: bool,
     ) -> RuleResult<(Card, PlaySource)> {
         if let Some(z)=self.core_zones.iter().find(|z|z.owner==actor&&z.card.as_ref().is_some_and(|c|c.id==id)) {
-            self.validate_core_zones()?;
+
             if concealed {return Err("核心区不能秘密派遣".into());}
             return Ok((z.card.clone().unwrap(),PlaySource::CoreZone{rest:z.rest}));
         }

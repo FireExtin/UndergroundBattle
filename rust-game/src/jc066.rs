@@ -82,16 +82,6 @@ impl Game {
             _ => Err("JC066未知触发程序".into()),
         }
     }
-    fn jc066_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if d.source.card.definition != "JC066" && !own(&d.ability) { return Ok(()); }
-        self.jc066_source(d.actor, &d.source)?;
-        if d.source.card.face_down || d.source.play_source.is_some()
-            || !same(&d.ability, &self.jc066_trigger(&d.ability.key, &d.source)?) {
-            return Err("JC066触发声明与完整印刷程序不符".into());
-        }
-        Ok(())
-    }
     fn jc066_target(&self, f: &ResolutionFrame) -> RuleResult<()> {
         let [t] = f.targets.as_slice() else { return Err("JC066须恰好冻结一个目标".into()); };
         let seat = |id: &Option<String>| id.as_ref().and_then(|id| id.strip_prefix('p')
@@ -160,79 +150,6 @@ impl Game {
             self.return_sealed_cards(&f.source.card.id);
         } else {
             self.seal_card_on_valid_host(c, sealing_actor, &f.source.card.id);
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_jc066_state(&self) -> RuleResult<()> {
-        let mut ids = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                self.validate_jc066_frame(f)?;
-                if related(f) {
-                    if !ids.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor
-                        || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) {
-                        return Err("JC066堆栈容器无效".into());
-                    }
-                    if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-                        if item.target.is_some() || item.deploy_region != f.source.region || item.reveal != (f.ability_key == "reveal")
-                            || item.card.as_ref().is_none_or(|c| { let mut expected=f.source.card.clone(); expected.id=c.id.clone();
-                                expected.face_down=false; expected.time_markers=0; expected.charge_markers = 0; expected.lock_markers=0;
-                                c.id.is_empty() || c.id==f.source.card.id || !same(c,&expected) }) {
-                            return Err("JC066派遣容器与冻结来源不符".into());
-                        }
-                    } else if item.card.is_some() || item.deploy_region.is_some() || item.reveal
-                        || item.target != f.targets.first().map(|t| t.id.clone()) {
-                        return Err("JC066能力容器不能夹带牌或改写目标".into());
-                    }
-                } else if item.card.as_ref().is_some_and(|c| c.definition == "JC066") {
-                    return Err("JC066不能挂接其他牌的堆栈程序".into());
-                }
-            } else if item.card.as_ref().is_some_and(|c| c.definition == "JC066") {
-                return Err("JC066堆栈缺少冻结帧".into());
-            }
-        }
-        for effect in &self.effects {
-            match effect {
-                Effect::Declare { declaration } => self.jc066_declaration(declaration)?,
-                Effect::Frame { frame } => {
-                    self.validate_jc066_frame(frame)?;
-                    if related(frame) && (!ids.insert(frame.frame_id.clone())
-                        || matches!(frame.ability_key.as_str(), "deploy" | "reveal")
-                        || frame.ability_key == KEY) {
-                        return Err("JC066程序不能重复或绕过响应堆栈".into());
-                    }
-                },
-                _ => {},
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration:d, stage } => {
-                    self.jc066_declaration(d)?;
-                    if d.source.card.definition == "JC066" && !self.validated_cross_card_declaration(d)? {
-                        let options = match (d.ability.targets.as_slice(), stage) {
-                            ([slot], DeclareChoice::Target) => self.binding_options(d.actor, &d.source, slot),
-                            ([], DeclareChoice::Accept) => vec![ChoiceOption { id:"accept".into(),label:"发动触发能力".into(),card:None }],
-                            _ => return Err("JC066触发待选阶段与冻结程序不符".into()),
-                        };
-                        let expected=Choice { id:p.choice.id.clone(),kind:"trigger".into(),
-                            title:format!("{}：{}",catalog::card("JC066").name,d.ability.label),
-                            description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(d.actor),
-                            options,preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true) };
-                        if self.status != "playing" || p.seat != d.actor || self.players[d.actor].eliminated
-                            || p.choice.id.is_empty() || expected.options.is_empty() || !same(&p.choice,&expected) {
-                            return Err("JC066触发待选必须绑定原行动者与完整合法选项".into());
-                        }
-                    }
-                },
-                ChoiceResolution::Frame { frame, .. } => {
-                    self.validate_jc066_frame(frame)?;
-                    if related(frame) && !self.validated_cross_card_frame(frame)? {
-                        return Err("JC066封印或奖励不能挂接额外帧待选".into());
-                    }
-                },
-                _ => {},
-            }
         }
         Ok(())
     }

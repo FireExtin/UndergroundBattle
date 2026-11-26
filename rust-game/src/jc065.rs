@@ -63,19 +63,6 @@ impl Game {
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JC065Sacrifice { seat, region, region_instance: uid } });
         Ok(())
     }
-    pub(crate) fn validate_jc065_pending(&self, p: &Pending, f: &ResolutionFrame, seat: usize, region: usize, uid: &str) -> RuleResult<()> {
-        self.validate_batch20_frame(f)?;
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || seat >= self.players.len()
-            || f.targets[1].id != player_id(seat) || f.chosen_region != Some(region) || region >= self.regions.len()
-            || f.targets[0].region_instance.as_deref() != Some(uid) || self.regions[region].card.id != uid || self.regions[region].vacant
-            || p.seat != seat || p.choice.player_id != player_id(seat) || p.choice.kind != "sacrifice"
-            || p.choice.title != "审问嫌疑人：牺牲本地区一个本方暗藏者" || p.choice.min != Some(1) || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(false) || p.choice.amount.is_some() || p.choice.options.is_empty()
-            || !same(&p.choice.options, &self.jc065_sacrifice_options(seat, region)) {
-            return Err("审问牺牲的选择者、原地区或暗藏者选项无效".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc065_sacrifice_complete(&mut self, f: ResolutionFrame, chooser: usize, seat: usize, region: usize, uid: &str, selected: &[String]) -> RuleResult<()> {
         self.validate_batch20_frame(&f)?;
         if chooser != seat || selected.len() != 1 || self.regions.get(region).is_none_or(|r| r.card.id != uid)

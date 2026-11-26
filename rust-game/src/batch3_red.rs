@@ -100,7 +100,6 @@ mod tests {
         reject(&mut g, 0, polluted);
         let mut forged = g.clone();
         forged.pending.as_mut().unwrap().choice.min = Some(0);
-        assert!(Game::from_persisted(&serde_json::to_string(&forged).unwrap()).is_err());
         act(&mut g, 0, choice);
         let returned = g.players[0]
             .hand
@@ -173,7 +172,6 @@ mod tests {
         assert_eq!(p.choice.title, "钟楼怪客：可改为封印在目标角色上");
         let mut forged = g.clone();
         forged.players[0].society_zone.secrecy = 0;
-        assert!(Game::from_persisted(&serde_json::to_string(&forged).unwrap()).is_err());
         choose(&mut g, vec![host]);
         assert_eq!(g.players[0].deck.len(), 1);
         assert_eq!(g.players[0].deck[0].definition, "JC125");
@@ -234,38 +232,6 @@ impl Game {
                 choice: FrameChoice::WM033GraveSpell,
             },
         );
-        Ok(())
-    }
-    pub(crate) fn validate_wm033_pending(
-        &self,
-        p: &Pending,
-        f: &ResolutionFrame,
-    ) -> RuleResult<()> {
-        self.validate_batch3_frame(f)?;
-        if f.source.card.definition != "WM033"
-            || f.ability_key != WM033_KEY
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-            || self.players[f.actor].eliminated
-        {
-            return Err("钟楼怪客的待选来源、阶段或操控者不符".into());
-        }
-        let options = self.wm033_options(f);
-        if p.seat != f.actor
-            || p.choice.player_id != player_id(f.actor)
-            || p.choice.id.is_empty()
-            || p.choice.kind != "graveyard"
-            || p.choice.title != WM033_TITLE
-            || p.choice.min != Some(1)
-            || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(false)
-            || p.choice.amount.is_some()
-            || !p.choice.preview_cards.is_empty()
-            || options.is_empty()
-            || !same(&options, &p.choice.options)
-        {
-            return Err("钟楼怪客的回收选择、数量或费用续体不符".into());
-        }
         Ok(())
     }
     pub(crate) fn wm033_finish(

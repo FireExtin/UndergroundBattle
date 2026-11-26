@@ -714,32 +714,4 @@ impl Game {
         *post_frame = Some(Box::new(f.clone()));
         self.vampire_feed_start(f)
     }
-    pub(crate) fn validate_b_contest_post_state(&self) -> RuleResult<()> {
-        for outcome in &self.mystic_history {
-            let mut sources = BTreeSet::new();
-            for bonus in &outcome.bonuses {
-                if !sources.insert(&bonus.frame.source.card.id) {
-                    return Err("同一掠食时刻不能重复为同次对抗加值".into());
-                }
-            }
-        }
-        let Some(state) = &self.mystic_contest else {
-            return Ok(());
-        };
-        let MysticPhase::After {
-            post_frame: Some(f),
-            ..
-        } = &state.phase
-        else {
-            return Ok(());
-        };
-        if f.ability_key != SHOWN {
-            return Ok(());
-        }
-        self.validate_b_contest_frame(f)?;
-        if self.pending.as_ref().is_none_or(|p| !matches!(&p.resolution, ChoiceResolution::Frame { frame, choice: FrameChoice::BQ027ShownTarget | FrameChoice::VampireBlood } if same(frame.as_ref(), f.as_ref()))) {
-            return Err("血畜后置帧须由唯一原目标或饮血待选持有".into());
-        }
-        Ok(())
-    }
 }

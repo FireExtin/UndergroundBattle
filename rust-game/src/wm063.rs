@@ -16,7 +16,6 @@ pub(crate) fn definition()->Definition{
  }
  let mut d=with_abilities(abilities);d.attachment=Some(AttachmentSpec{controls_host:false,host_subtype_change:SubtypeChange::None,host,host_icons:Icons::default(),host_temporary_icons:None,host_barrier:false,host_defense_bonus:0,host_leaves:HostLeaveDestination::OwnerGraveyard});d
 }
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("wm063-")||a.costs.iter().any(|c|matches!(c,Cost::WM063Discard))||a.ops.iter().any(|o|matches!(o,Op::WM063Resolve))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|v|same(v,a)){return Err("黑市必须保留原费用和三项行动".into());}Ok(())}
 pub(crate) fn cost_card(key:&str,c:&Card)->bool{!c.face_down&&match key{DRAW=>catalog::card(&c.definition).kind=="spell",REPRESS=>catalog::has_kind(catalog::card(&c.definition),"character"),MARK=>catalog::has_kind(catalog::card(&c.definition),"attachment"),_=>false}}
 impl Game{
@@ -62,17 +61,5 @@ impl Game{
  }
  pub(crate) fn wm063_finish(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()>{
   self.wm063_choice(f,chooser,a,seat)?;if seat>=self.players.len()||!same(&regions.to_vec(),&self.batch20_repress_regions(seat)){return Err("黑市原遏制地区变化".into());}let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());let options=self.batch20_repress_options(regions,n);if n==0||selected.len()!=n||selected.iter().collect::<BTreeSet<_>>().len()!=n||selected.iter().any(|id|!options.iter().any(|o|o.id==*id)){return Err("黑市须移除指定数量不同势力".into());}self.wm040_repress_complete(seat,regions,selected)
- }
- pub(crate) fn validate_wm063_state(&self)->RuleResult<()>{
-  let mut frames=BTreeSet::new();let mut remember=|f:&ResolutionFrame|->RuleResult<()>{self.wm063_frame(f)?;if f.ability_key.starts_with("wm063-")&&!frames.insert(f.frame_id.clone()){return Err("同一黑市行动不能重复续体".into());}Ok(())};
-  for item in &self.stack{self.wm063_play(item)?;if let Some(f)=&item.frame{remember(f)?;if f.ability_key.starts_with("wm063-")&&(item.card.is_some()||item.id!=f.frame_id||item.controller!=f.actor||item.reveal||item.deploy_region.is_some()||item.target.as_deref()!=f.targets.first().map(|t|t.id.as_str())||f.cursor!=0){return Err("黑市行动堆叠外壳损坏".into());}}}
-  for e in &self.effects{match e{Effect::Frame{frame:f}=>remember(f)?,Effect::Declare{declaration:d}if d.source.card.definition==ID||related(&d.ability)=>return Err("黑市没有触发声明".into()),_=>{}}}
-  if let Some(p)=&self.pending{match &p.resolution{ChoiceResolution::Frame{frame:f,choice}=>{remember(f)?;if f.ability_key.starts_with("wm063-")||matches!(choice,FrameChoice::WM063Player|FrameChoice::WM063Repress{..}){
-   if f.ability_key!=REPRESS||f.cursor!=1{return Err("黑市只有原遏制待选".into());}
-   let (seat,kind,title,n,amount,options)=match choice{FrameChoice::WM063Player=>(f.actor,"wm063-player","黑市：选择遏制玩家".into(),1,None,self.wm063_players()),FrameChoice::WM063Repress{seat,regions}=>{if *seat>=self.players.len()||self.players[*seat].eliminated||regions.is_empty()||!same(regions,&self.batch20_repress_regions(*seat)){return Err("黑市遏制原区域损坏".into());}let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());(*seat,"wm063-repress",format!("黑市：移除{n}个本方势力"),n,Some(n as u32),self.batch20_repress_options(regions,n))},_=>return Err("黑市待选程序损坏".into())};
-   let expected=Choice{id:p.choice.id.clone(),kind:kind.into(),title,description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(seat),options,preview_cards:vec![],min:Some(n),max:Some(n),amount,allow_decline:Some(false)};
-   if p.seat!=seat||!self.mystic_instance_valid(&p.choice.id)||!same(&p.choice,&expected){return Err("黑市公开待选数量或选项损坏".into());}
-  }},ChoiceResolution::Declare{declaration:d,..}if d.source.card.definition==ID||related(&d.ability)=>return Err("黑市不能恢复触发声明".into()),_=>{}}}
-  Ok(())
  }
 }

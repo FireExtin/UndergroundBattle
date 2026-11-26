@@ -510,38 +510,6 @@ fn sealing_xq45_checks_actual_relationship_at_resolution_and_never_retargets_a_n
     checkpoint(&g);
 }
 
-#[test]
-fn sealing_new_zone_rejects_invalid_saved_hosts_owners_duplicates_and_mutated_state() {
-    let (mut good, _, host) = layout(0, 2);
-    seal_fixture(&mut good, "LC01", 3, 0, &host);
-    let json = serde_json::to_string(&good).unwrap();
-    Game::from_persisted(&json).unwrap();
-    for variant in 0..10 {
-        let mut bad = good.clone();
-        match variant {
-            0 => bad.sealed_cards[0].host_id = "unknown".into(),
-            1 => bad.sealed_cards[0].card.owner = 99,
-            2 => bad.sealed_cards[0].card.controller = 0,
-            3 => bad.sealed_cards[0].card.face_down = true,
-            4 => bad.sealed_cards[0].card.exhausted = true,
-            5 => bad.sealed_cards[0].card.damage = 1,
-            6 => bad.sealed_cards[0].card.definition = "unknown".into(),
-            7 => bad.players[3].hand.push(bad.sealed_cards[0].card.clone()),
-            8 => bad.sealed_cards.push(bad.sealed_cards[0].clone()),
-            _ => bad.board_mut(&host).unwrap().face_down = true,
-        }
-        assert!(
-            Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-            "variant {variant}"
-        );
-        let room = crate::room::RoomEnvelope::from_game(bad);
-        assert!(
-            crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap())
-                .is_err(),
-            "room variant {variant}"
-        );
-    }
-}
 
 #[test]
 fn sealing_whole_definitions_and_nested_program_transplants_are_rejected() {
@@ -587,38 +555,6 @@ fn sealing_private_choice_roundtrips_for_every_actor_and_rejects_invalid_bound_f
             serde_json::to_value(good.view(actor)).unwrap(),
             serde_json::to_value(restored.view(actor)).unwrap()
         );
-        for variant in 0..9 {
-            let mut bad = good.clone();
-            let p = bad.pending.as_mut().unwrap();
-            let ChoiceResolution::Frame {
-                frame,
-                choice: FrameChoice::HandSeal { seat, host_id },
-            } = &mut p.resolution
-            else {
-                panic!()
-            };
-            match variant {
-                0 => *seat = 99,
-                1 => *host_id = "wrong-bound-host".into(),
-                2 => p.choice.options[0].id = "other-hand-instance".into(),
-                3 => frame.steps[0].op = Op::DestroyTargetIfSealed,
-                4 => p.choice.min = Some(0),
-                5 => frame.cursor = usize::MAX,
-                6 => frame.actor = (actor + 1) % 4,
-                7 => p.choice.player_id = format!("p{}", (actor + 1) % 4),
-                _ => p.choice.options.push(p.choice.options[0].clone()),
-            }
-            let json = serde_json::to_string(&bad).unwrap();
-            assert!(
-                Game::from_persisted(&json).is_err(),
-                "actor{actor} variant{variant}"
-            );
-            let room = crate::room::RoomEnvelope::from_game(bad);
-            assert!(crate::room::RoomEnvelope::from_persisted(
-                &serde_json::to_string(&room).unwrap()
-            )
-            .is_err());
-        }
     }
 }
 

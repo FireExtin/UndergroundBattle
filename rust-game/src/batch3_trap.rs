@@ -84,14 +84,6 @@ impl Game {
             || (f.cursor==0 && !matches!(f.guard,GuardState::Unchecked)) || (f.cursor==1 && !matches!(f.guard,GuardState::Accepted))
             || !f.targets.is_empty() || f.chosen_region.is_some() || !f.already_paid.is_empty(){return Err("袖中毒物必须保留无目标的完整响应帧".into());}Ok(())
     }
-    pub(crate) fn validate_jz26_pending(&self,p:&Pending,d:&Declaration,stage:&DeclareChoice)->RuleResult<()> {
-        self.validate_jz26_declaration(d)?;
-        let options=vec![ChoiceOption{id:"accept".into(),label:"发动触发能力".into(),card:None}];
-        if !matches!(stage,DeclareChoice::Accept) || p.seat!=d.actor || p.choice.player_id!=player_id(d.actor) || p.choice.id.is_empty()
-            || p.choice.title!=format!("暗藏者：{LABEL}") || p.choice.kind!="trigger" || p.choice.min!=Some(0) || p.choice.max!=Some(1)
-            || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || !same(&p.choice.options,&options)
-        {return Err("袖中毒物须保留不泄露正面的个人可选触发".into());}Ok(())
-    }
     pub(crate) fn jz26_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()> {
         self.validate_jz26_frame(f)?;if self.blue_assets(f.actor).len()!=2{return Ok(());}
         let Some(r)=self.original_region(&f.source)else{return Ok(());};
@@ -126,17 +118,5 @@ impl Game {
     }
     pub(crate) fn prune_inspection_receipts(&mut self){
         let retained=self.inspection_receipts.iter().filter(|p|self.board(&p.source).zip(self.board(&p.hidden)).is_some_and(|((r,s),(to,c))|r==to && !s.face_down && s.definition=="JC057" && s.controller==p.inspector && c.face_down && self.regions[r].card.id==p.region_instance)).cloned().collect();self.inspection_receipts=retained;
-    }
-    pub(crate) fn validate_inspection_receipts(&self)->RuleResult<()> {
-        let mut seen=BTreeSet::new();let number=|id:&str|id.strip_prefix('i').and_then(|s|s.parse::<u64>().ok()).is_some_and(|n|n>0 && n<=self.sequence);
-        for p in &self.inspection_receipts {if p.inspector>=self.players.len() || !number(&p.event_id) || !number(&p.source) || !number(&p.hidden) || !number(&p.region_instance) || p.source==p.hidden || !seen.insert((p.source.as_str(),p.hidden.as_str(),p.inspector)) {return Err("私密检视收据的席位、原实例或重复记录无效".into());}}
-        for p in &self.inspection_receipts {
-            let ordinal=|id:&str|id.strip_prefix('i').and_then(|s|s.parse::<u64>().ok());
-            if [p.source.as_str(),p.hidden.as_str(),p.region_instance.as_str()].iter().any(|id|ordinal(id)>=ordinal(&p.event_id))
-                || self.batch3_physical_cards().any(|c|c.id==p.source && (c.definition!="JC057" || c.face_down))
-                || self.batch3_physical_cards().any(|c|c.id==p.hidden && (!c.face_down || self.board(&c.id).is_none()))
-            {return Err("私密检视收据须保留原监控员、暗藏者与后发事件".into());}
-        }
-        Ok(())
     }
 }

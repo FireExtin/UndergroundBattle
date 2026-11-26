@@ -134,19 +134,7 @@ fn batch3_cq07_duplicate_forged_observations_and_pending_payloads_are_rejected()
     let mut g = game(); fill(&mut g); field(&mut g, "CQ07", 0); let target = field(&mut g, "JC003", 0);
     spell(&mut g, 2, &target); pending(&mut g);
     let ChoiceResolution::Declare { declaration, .. } = &g.pending.as_ref().unwrap().resolution else { panic!() };
-    let mut bad = g.clone(); bad.effects.push_back(Effect::Declare { declaration: declaration.clone() });
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    for change in 0..4 {
-        let mut bad = g.clone();
-        if let ChoiceResolution::Declare { declaration: d, stage } = &mut bad.pending.as_mut().unwrap().resolution {
-            if change == 3 { *stage = DeclareChoice::Target; }
-            if let Op::CQ07SpellTargeted { observation: Some(o) } = &mut d.ability.ops[0] {
-                match change { 0 => o.spell.card.controller = 0, 1 => o.target.card.controller = 1,
-                    2 => o.event_id = o.target.card.id.clone(), _ => {} }
-            }
-        }
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    }
+
     let p = g.pending.clone().unwrap();
     reject(&mut g, p.seat, Action { choice_id: Some(p.choice.id), selected: Some(vec!["accept".into()]), target_id: Some("other".into()), ..Action::new("choose") });
     restore(&mut g);

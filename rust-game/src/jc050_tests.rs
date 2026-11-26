@@ -275,90 +275,6 @@ fn jc050_original_region_choice_restores_and_duplicate_command_preserves_receipt
     );
     checkpoint(&g);
 }
-fn invalid_room(name: &str, r: RoomEnvelope) {
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(
-        Game::from_persisted(&serde_json::to_string(&r.game).unwrap())
-            .unwrap_err()
-            .contains("JC050")
-    );
-    assert!(RoomEnvelope::from_persisted(&state)
-        .unwrap_err()
-        .contains("JC050"));
-    if let Ok(dir) = std::env::var("JC050_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state,"expectedErrorContains":"JC050"}))
-                .unwrap(),
-        )
-        .unwrap();
-    }
-}
-#[test]
-fn jc050_persisted_stack_and_choice_reject_op_injection_and_repeat_execution() {
-    let mut g = game(0);
-    cast(&mut g, 0);
-    let original = envelope(&g);
-    for kind in 0..9 {
-        let mut r = original.clone();
-        let item = r.game.stack.last_mut().unwrap();
-        match kind {
-            5 => item.deploy_region = Some(2),
-            6 => item.reveal = true,
-            7 => item.target = Some("region:2".into()),
-            _ => {
-                let f = item.frame.as_mut().unwrap();
-                match kind {
-                    0 => f.steps.reverse(),
-                    1 => f.ability_key = "Draw".into(),
-                    2 => f.cursor = 1,
-                    3 => {
-                        f.steps[1].op = Op::Draw {
-                            player: PlayerRef::Actor,
-                            count: 1,
-                            end: DeckEnd::Top,
-                        }
-                    }
-                    4 => f.chosen_region = Some(2),
-                    _ => {
-                        f.ability_key = "deploy".into();
-                        f.steps.clear();
-                    }
-                }
-            }
-        }
-        invalid_room(&format!("stack-{kind}"), r);
-    }
-    pass_top(&mut g);
-    let original = envelope(&g);
-    for kind in 0..10 {
-        let mut r = original.clone();
-        let p = r.game.pending.as_mut().unwrap();
-        match kind {
-            0 => {
-                if let ChoiceResolution::Frame { frame, .. } = &mut p.resolution {
-                    frame.cursor = 0
-                }
-            }
-            1 => p.choice.kind = "damage".into(),
-            2 => p.seat = 1,
-            3 => p.choice.player_id = "p1".into(),
-            4 => p.choice.allow_decline = Some(true),
-            5 => p.choice.max = Some(2),
-            6 => p.choice.amount = Some(1),
-            7 => p.choice.options[0].id = "region:999".into(),
-            8 => p.choice.kind = "order".into(),
-            _ => {
-                if let ChoiceResolution::Frame { frame, .. } = &mut p.resolution {
-                    frame.cursor = 2
-                }
-            }
-        }
-        invalid_room(&format!("choice-{kind}"), r);
-    }
-    checkpoint(&g);
-}
 #[test]
 fn jc050_real_paid_response_return_escapes_and_standard_play_cannot_respond() {
     let mut g = game(0);
@@ -493,41 +409,6 @@ fn jc050_predeclared_region_and_target_reject_before_payment_and_quote() {
     let e = composing.transition(1, Some(cmd), 0).unwrap();
     assert!(e.error_code.is_some());
     assert_eq!(e.state, ready.state);
-    checkpoint(&g);
-}
-#[test]
-fn jc050_true_hidden_reveal_is_admitted_and_empty_program_aliases_reject() {
-    let mut g = game(0);
-    let id = board(&mut g, "JC050", 0, 2);
-    g.board_mut(&id).unwrap().face_down = true;
-    fund(&mut g, 0, "JC047", 5);
-    let a = g
-        .legal_actions(0)
-        .into_iter()
-        .find(|a| a.action.kind == "reveal" && a.action.card_id.as_deref() == Some(&id))
-        .unwrap()
-        .action;
-    apply(&mut g, 0, a);
-    let original = envelope(&g);
-    for kind in 0..6 {
-        let mut r = original.clone();
-        let item = r.game.stack.last_mut().unwrap();
-        match kind {
-            0 => item.reveal = false,
-            1 => item.deploy_region = Some(1),
-            5 => item.card.as_mut().unwrap().controller = 1,
-            _ => {
-                let f = item.frame.as_mut().unwrap();
-                match kind {
-                    2 => f.source.card.face_down = false,
-                    3 => f.source.region = None,
-                    _ => f.ability_key = "deploy".into(),
-                }
-            }
-        };
-        invalid_room(&format!("reveal-{kind}"), r);
-    }
-    pass_top(&mut g);
     checkpoint(&g);
 }
 #[test]

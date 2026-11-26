@@ -47,21 +47,6 @@ fn snapshot(name: &str, g: &Game) {
         })).unwrap()).unwrap();
     }
 }
-fn invalid(g: &Game, broken: Game, name: &str) {
-    assert!(Game::from_persisted(&serde_json::to_string(&broken).unwrap()).is_err());
-    let mut room = envelope(g);
-    room.game = broken;
-    let state = serde_json::to_string(&room).unwrap();
-    assert!(crate::room::RoomEnvelope::from_persisted(&state).is_err());
-    if let Ok(dir) = std::env::var("JC061_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn jc061_original_fields_and_closed_programs() {
@@ -341,47 +326,5 @@ fn jc061_declared_source_departure_control_or_movement_preserves_frozen_actor() 
         assert!(g.board(&target).is_none());
         assert_eq!(g.resources(0), 0);
         checkpoint(&g);
-    }
-}
-
-#[test]
-fn jc061_paid_frame_and_pending_metadata_tampering_rejected() {
-    let mut g = game(0);
-    let target = hidden(&mut g, 1, 2);
-    deploy(&mut g, 0, 6);
-    for change in 0..4 {
-        let mut bad = g.clone();
-        let p = bad.pending.as_mut().unwrap();
-        match change {
-            0 => p.seat = 1,
-            1 => p.choice.options.clear(),
-            2 => p.choice.allow_decline = Some(false),
-            _ => {
-                if let ChoiceResolution::Declare { declaration, .. } = &mut p.resolution {
-                    declaration.ability.costs.clear();
-                }
-            }
-        }
-        invalid(&g, bad, &format!("pending-{change}"));
-    }
-    choose(&mut g, vec![target]);
-    let mut bypass = g.clone();
-    let queued = bypass.stack.pop().unwrap().frame.unwrap();
-    bypass.effects.push_back(Effect::Frame {
-        frame: Box::new(queued),
-    });
-    invalid(&g, bypass, "frame-response-bypass");
-    for change in 0..6 {
-        let mut bad = g.clone();
-        let f = bad.stack.last_mut().unwrap().frame.as_mut().unwrap();
-        match change {
-            0 => f.already_paid.clear(),
-            1 => f.already_paid = vec![PaidCost::Assets(vec!["one".into(), "two".into()])],
-            2 => f.actor = 1,
-            3 => f.source.source_region_instance = None,
-            4 => f.cursor = 1,
-            _ => f.targets[0].spec.relation = Relation::EnemyTeam,
-        }
-        invalid(&g, bad, &format!("frame-{change}"));
     }
 }

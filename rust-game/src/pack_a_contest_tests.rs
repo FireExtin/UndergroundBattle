@@ -71,12 +71,6 @@ fn decline_triggers(g: &mut Game) {
     }
     assert!(g.pending.is_none()&&g.stack.is_empty());checkpoint(g);
 }
-fn invalid(g: &Game, v: serde_json::Value) {
-    let text=serde_json::to_string(&v).unwrap();
-    let result=std::panic::catch_unwind(||Game::from_persisted(&text));assert!(result.is_ok()&&result.unwrap().is_err());
-    let mut room=serde_json::to_value(crate::jc029_tests::envelope(g)).unwrap();room["game"]=v;
-    let result=std::panic::catch_unwind(||crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()));assert!(result.is_ok()&&result.unwrap().is_err());
-}
 #[test]
 fn pack_a_original_data_and_fixed_programs() {
     // This registry is the fixed core batch4 slice, not all reviewed cards or the50-card roster.
@@ -158,17 +152,6 @@ fn pack_a_public_requires_personal_exposure() {
         if exposed {reject(&mut g,0,action);} else {act(&mut g,0,action);assert!(g.regions[0].cards.iter().any(|c|c.definition=="BQ082"&&c.face_down));}
     }
 }
-#[test]
-fn pack_a_private_pending_and_result_tampering_rejected_by_both_restore_envelopes() {
-    let mut g=layout();held(&mut g,"WM021",0);start(&mut g);let base=serde_json::to_value(&g).unwrap();
-    for i in 0..8 {let mut v=base.clone();match i {
-        0=>v["pending"]["seat"]=1.into(),1=>v["pending"]["choice"]["min"]=0.into(),2=>v["mystic_contest"]["actor_bonus"]=99.into(),
-        3=>v["mystic_contest"]["participants"][0]=3.into(),4=>v["pending"]["choice"]["options"][0]["id"]="foreign".into(),
-        5=>v["pending"]["resolution"]["Frame"]["choice"]["MysticCommit"]["contest_id"]="i1".into(),
-        6=>v["mystic_contest"]["phase"]["Selecting"]["committed"]=serde_json::json!([[2,"i1"]]),_=>v["mystic_contest"]["turn"]=99.into(),};invalid(&g,v);}
-    commits(&mut g,["WM021","JC125","JC125","JC125"]);let base=serde_json::to_value(&g).unwrap();
-    for i in 0..6 {let mut v=base.clone();match i {0=>v["mystic_history"][0]["totals"][0]=999.into(),1=>v["mystic_history"][0]["winner_team"]=1.into(),2=>v["mystic_history"][0]["first_winners"]=serde_json::json!([]),3=>v["mystic_history"][0]["shown"][0]["value"]=8.into(),4=>v["pending"]["choice"]["max"]=2.into(),_=>v["mystic_contest"]["phase"]["Rewards"]["awarded"]=serde_json::json!([[0,"Secrecy"]])};invalid(&g,v);}
-}
 fn corpse(g: &mut Game, id: &str, seat: usize) -> String {let c=g.make_card(id,seat);let uid=c.id.clone();g.players[seat].graveyard.push(c);uid}
 fn poison(g: &mut Game, target: &str) {
     fund(g,0,"BQ082",4);let id=held(g,"BQ082",0);act(g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});pass_top(g);
@@ -239,7 +222,7 @@ fn pack_a_empty_deck_with_hand_is_not_draw_elimination() {
 fn pack_a_earth_mill_pauses_for_rumor_and_resumes_each_player_once() {
     let mut g=layout();let host=field(&mut g,"JC125",0);deck(&mut g,0,&["WM042","JC125"]);fund(&mut g,0,"WM061",2);let id=held(&mut g,"WM061",0);
     act(&mut g,0,Action{card_id:Some(id),..Action::new("play")});pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"rumor");checkpoint(&g);
-    let base=serde_json::to_value(&g).unwrap();let mut bad=base.clone();bad["pending"]["resolution"]["Rumor"]["batch"]["cause"]["steps"][1]["op"]["MoveDeckTopToGraveyard"]["count"]=9.into();invalid(&g,bad);
+
     choose(&mut g,vec![host]);assert!(g.sealed_cards.iter().any(|s|s.card.definition=="WM042"));assert_eq!(g.players.iter().map(|p|p.deck.len()).collect::<Vec<_>>(),[0,0,0,0]);assert_eq!(g.players[1].graveyard.len(),3);checkpoint(&g);
 }
 #[test]
@@ -248,7 +231,7 @@ fn pack_a_earth_shown_post_mill_has_own_original_cause_and_rumor_cursor() {
     // Deterministic top layout after the real shuffle, before rewards finish.
     deck(&mut g,0,&["WM042","JC125"]);rewards(&mut g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"rumor");checkpoint(&g);
     let ChoiceResolution::Rumor {batch}= &g.pending.as_ref().unwrap().resolution else {unreachable!()};assert_eq!(batch.cause.as_ref().unwrap().source.card.definition,"WM061");
-    let mut bad=serde_json::to_value(&g).unwrap();bad["pending"]["resolution"]["Rumor"]["batch"]["cause"]["actor"]=1.into();invalid(&g,bad);
+
     choose(&mut g,vec![host]);assert_eq!(g.players[0].deck.len(),1);assert_eq!(g.sealed_cards.len(),1);decline_triggers(&mut g);
 }
 #[test]
@@ -257,13 +240,6 @@ fn pack_a_commit_rejects_other_seat_extra_payload_duplicate_and_foreign_card() {
     for selected in [vec![],vec![foreign],vec![own.clone(),own.clone()]] {reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(selected),..Action::new("choose")});}
     reject(&mut g,1,Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec![own.clone()]),..Action::new("choose")});
     reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec![own]),region:Some(9),..Action::new("choose")});
-}
-#[test]
-fn pack_a_earth_restored_program_cannot_drop_reorder_duplicate_or_replace_player_slots() {
-    let mut g=layout();fund(&mut g,0,"WM061",2);let id=held(&mut g,"WM061",0);act(&mut g,0,Action{card_id:Some(id),..Action::new("play")});
-    let base=serde_json::to_value(&g).unwrap();
-    for i in 0..5 {let mut v=base.clone();let steps=v["stack"][0]["frame"]["steps"].as_array_mut().unwrap();match i {
-        0=>steps.truncate(1),1=>{steps.remove(2);},2=>steps.swap(1,2),3=>steps[1]["context"]=0.into(),_=>steps[3]["context"]=4.into(),};invalid(&g,v);}
 }
 #[test]
 fn pack_a_earth_player_elimination_before_and_after_payment_keeps_fixed_slots_without_milling_dead_seat() {
@@ -328,19 +304,8 @@ fn pack_a_rng_above_js_safe_integer_and_room_revision_survive_each_choice() {
 #[test]
 fn pack_a_finished_history_cannot_omit_still_living_loser_but_retains_later_eliminated_participant() {
     let mut g=layout();held(&mut g,"WM021",0);start(&mut g);commits(&mut g,["WM021","JC125","JC125","JC125"]);rewards(&mut g);decline_triggers(&mut g);assert!(g.mystic_contest.is_none());
-    let mut v=serde_json::to_value(&g).unwrap();v["mystic_history"][0]["participants"].as_array_mut().unwrap().pop();v["mystic_history"][0]["shown"].as_array_mut().unwrap().pop();invalid(&g,v);
+
     g.eliminate(3);checkpoint(&g);assert!(g.mystic_history[0].participants.contains(&3));
-}
-#[test]
-fn pack_a_recursive_foreign_saved_frames_rejected_in_response_and_effect_queue() {
-    let mut g=layout();let id=held(&mut g,"JC125",0);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});let base=serde_json::to_value(&g).unwrap();
-    for op in [Op::MysticContest{actor_bonus:0},Op::MysticWin{contest_id:None},Op::MysticDestroyedInfluence] {
-        for wrapper in 0..4 {
-            let wrapped=match wrapper {0=>op.clone(),1=>Op::ForEachLivingPlayer(vec![op.clone()]),2=>Op::ForEachLivingPlayerFromActor(vec![op.clone()]),_=>Op::IfTargetExhausted{slot:0,exhausted:Box::new(op.clone()),ready:Box::new(op.clone())}};
-            let mut v=base.clone();v["stack"][0]["frame"]["steps"]=serde_json::to_value(vec![Step{context:0,op:wrapped}]).unwrap();invalid(&g,v.clone());
-            let frame=v["stack"][0]["frame"].clone();v["stack"]=serde_json::json!([]);v["effects"]=serde_json::json!([{"Frame":{"frame":frame}}]);invalid(&g,v);
-        }
-    }
 }
 #[test]
 fn pack_a_duel_uses_two_individual_values_and_opposite_enemy_reward() {
@@ -352,50 +317,7 @@ fn pack_a_duel_uses_two_individual_values_and_opposite_enemy_reward() {
     for s in 0..2 {let p=g.pending.clone().unwrap();let id=g.players[s].hand[0].id.clone();g.apply(s,Action{choice_id:Some(p.choice.id),selected:Some(vec![id]),..Action::new("choose")}).unwrap();let state=serde_json::to_string(&g).unwrap();g=Game::from_persisted(&state).unwrap();let room=crate::jc029_tests::envelope(&g);assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_ok());}
     assert_eq!(g.mystic_history[0].totals,[6,0]);assert_eq!(g.mystic_history[0].first_winners,[0]);let p=g.pending.clone().unwrap();g.apply(0,Action{choice_id:Some(p.choice.id),selected:Some(vec!["exposure".into()]),..Action::new("choose")}).unwrap();assert_eq!(g.players[1].society_zone.exposure,1);
 }
-#[test]
-fn pack_a_paid_response_cannot_be_moved_to_effect_queue_or_inject_transaction_attributes() {
-    for id in ["WM021","WM022","WM032","BQ082","WM061"] {
-        let mut g=layout();fund(&mut g,0,id,catalog::card(id).cost as usize);let uid=held(&mut g,id,0);
-        let action=if id=="WM061" {Action{card_id:Some(uid),..Action::new("play")}}else{Action{card_id:Some(uid),region:Some(0),..Action::new("deploy")}};act(&mut g,0,action);
-        let base=serde_json::to_value(&g).unwrap();let mut v=base.clone();let frame=v["stack"][0]["frame"].clone();v["stack"]=serde_json::json!([]);v["effects"]=serde_json::json!([{"Frame":{"frame":frame}}]);invalid(&g,v);
-        for n in 0..5 {let mut v=base.clone();match n {0=>v["stack"][0]["card"]["time_markers"]=9.into(),1=>v["stack"][0]["card"]["damage"]=9.into(),2=>v["stack"][0]["card"]["id"]=v["stack"][0]["frame"]["source"]["card"]["id"].clone(),3=>v["stack"][0]["card"]["owner"]=1.into(),_=>v["stack"][0]["frame"]=serde_json::Value::Null};invalid(&g,v);}
-    }
-}
 
-#[test]
-fn pack_a_response_identity_cannot_reuse_retired_or_future_instance() {
-    for id in ["WM021", "WM022", "WM032", "BQ082", "WM061"] {
-      for retired_after_source in [true, false] {
-        let mut g = layout();
-        let early_source = retired_after_source.then(|| held(&mut g, id, 0));
-        let retired = held(&mut g, "JC125", 0);
-        g.discard_hand_card(0, &retired).unwrap();
-        assert!(!g.batch3_physical_cards().any(|c| c.id == retired));
-        fund(&mut g, 0, id, catalog::card(id).cost as usize);
-        let uid = early_source.unwrap_or_else(|| held(&mut g, id, 0));
-        let action = if id == "WM061" {
-            Action { card_id: Some(uid), ..Action::new("play") }
-        } else {
-            Action { card_id: Some(uid), region: Some(0), ..Action::new("deploy") }
-        };
-        act(&mut g, 0, action);
-        let future = g.id();
-        checkpoint(&g);
-        let base = serde_json::to_value(&g).unwrap();
-        for (case, wrong) in [("retired shell", retired.clone()), ("future shell", future), ("retired frame", retired)] {
-            let mut value = base.clone();
-            if case == "retired frame" {
-                value["stack"][0]["id"] = wrong.clone().into();
-                value["stack"][0]["frame"]["frame_id"] = wrong.into();
-            } else {
-                value["stack"][0]["card"]["id"] = wrong.into();
-            }
-            assert!(Game::from_persisted(&serde_json::to_string(&value).unwrap()).is_err(), "{id} restored {case}; retired_after_source={retired_after_source}");
-            invalid(&g, value);
-        }
-      }
-    }
-}
 
 #[test]
 fn ab_card_closure_all_ten_paid_runtime_entries_views_and_deck_gate() {

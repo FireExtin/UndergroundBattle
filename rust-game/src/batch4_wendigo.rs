@@ -20,7 +20,6 @@ pub struct GraveDraft { pub source: SourceSnapshot, pub turn: u32 }
 pub struct CorpsePayment { pub turn: u32, pub host_id: String, pub corpses: Vec<Card> }
 use crate::rules::same;
 fn corpse(c: &Card) -> bool { let d = catalog::card(&c.definition); d.kind == "character" && d.name == "无名尸体" }
-fn related(f:&ResolutionFrame)->bool {f.source.card.definition=="JZ51" || f.already_paid.iter().any(|c|matches!(c,PaidCost::JZ51Corpses(_))) || f.steps.iter().any(|s|matches!(s.op,Op::JZ51TopEightCorpses|Op::JZ51GraveEntry))}
 pub(crate) fn definition() -> Definition {
     let mut grave = ability(GRAVE, "墓地行动：封印本人墓地三张无名尸体，温迪戈放置进场", Timing::Standard,
         vec![Cost::JZ51SealThreeCorpses], vec![], vec![Op::JZ51GraveEntry], None);
@@ -176,43 +175,5 @@ impl Game {
         if let ChoiceResolution::Frame{frame,choice:FrameChoice::JZ51TopEight{inspected_ids}}=&p.resolution {
             if viewer==frame.actor {out.preview_cards=inspected_ids.iter().filter_map(|id|self.players[viewer].deck.iter().find(|c|c.id==*id)).map(|c|self.card_view(c,viewer,None,None)).collect();}
         } out
-    }
-    pub(crate) fn validate_jz51_state(&self)->RuleResult<()> {
-        let mut ids=BTreeSet::new();
-        for item in &self.stack {if let Some(f)=&item.frame {
-            if !related(f) || self.validated_cross_card_frame(f)? {continue;}
-            self.validate_jz51_frame(f)?;
-            let play=matches!(f.ability_key.as_str(),"deploy"|"reveal");
-            if !ids.insert(&f.frame_id) || item.id!=f.frame_id || item.controller!=f.actor || f.cursor!=0 || item.target.is_some() || item.card.is_some()!=play
-                || item.reveal!=(f.ability_key=="reveal") || item.deploy_region!=if play {f.source.region}else{None}
-                || item.card.as_ref().is_some_and(|c|c.definition!="JZ51" || c.face_down || c.controller!=f.actor || c.owner!=f.source.card.owner) {return Err("温迪戈堆叠外壳必须绑定同一执行帧".into());}
-        }}
-        for e in &self.effects {match e {
-            Effect::Declare{declaration:d} if d.source.card.definition=="JZ51" && !self.validated_cross_card_declaration(d)? => self.validate_jz51_declaration(d)?,
-            Effect::Frame{frame:f} if related(f) && !self.validated_cross_card_frame(f)? => {self.validate_jz51_frame(f)?;if !ids.insert(&f.frame_id){return Err("温迪戈不能重复恢复同一执行帧".into());}},
-            _=>(),
-        }}
-        let Some(p)=&self.pending else{return Ok(());};
-        let related=matches!(p.resolution,ChoiceResolution::JZ51Payment{..} | ChoiceResolution::Frame{choice:FrameChoice::JZ51TopEight{..}|FrameChoice::JZ51EntryRegion{..},..});
-        if related && (p.choice.id.is_empty() || p.choice.player_id!=player_id(p.seat) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty() || p.choice.description!="选择符合数量限制的选项，然后确认。") {return Err("温迪戈待选必须保留原玩家、编号与无额外载荷".into());}
-        match &p.resolution {
-            ChoiceResolution::JZ51Payment{draft}=>{
-                self.validate_jz51_draft(draft)?;let actor=draft.source.card.controller;
-                if p.seat!=actor || p.choice.kind!=PAYMENT || p.choice.title!=PAYMENT_TITLE || p.choice.min!=Some(3) || p.choice.max!=Some(3) || p.choice.allow_decline!=Some(false) || !same(&p.choice.options,&self.jz51_payment_options(actor,&draft.source.card)) {return Err("温迪戈未支付待选费用被改写".into());}
-            },
-            ChoiceResolution::Frame{frame:f,choice:FrameChoice::JZ51TopEight{inspected_ids}}=>{
-                self.validate_jz51_frame(f)?;
-                let options=self.players[f.actor].deck.iter().take(8).filter(|c|corpse(c)).map(|c|self.option(c,f.actor,None,None)).collect::<Vec<_>>();
-                let current=self.players[f.actor].deck.iter().take(8).map(|c|c.id.clone()).collect::<Vec<_>>();
-                if f.ability_key!=ENTRY || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || p.seat!=f.actor || p.choice.kind!=SEARCH || p.choice.title!=SEARCH_TITLE || p.choice.min!=Some(0) || p.choice.max!=Some(options.len()) || p.choice.allow_decline!=Some(true) || inspected_ids!=&current || !same(&p.choice.options,&options) {return Err("温迪戈顶八张私有待选快照被改写".into());}
-            },
-            ChoiceResolution::Frame{frame:f,choice:FrameChoice::JZ51EntryRegion{regions}}=>{
-                self.validate_jz51_frame(f)?;
-                if f.ability_key!=GRAVE || f.cursor!=1 || p.seat!=f.actor || p.choice.kind!=REGION || p.choice.title!=REGION_TITLE || p.choice.min!=Some(1) || p.choice.max!=Some(1) || p.choice.allow_decline!=Some(false) || regions!=&self.jz51_regions(f) || regions.is_empty() || !same(&p.choice.options,&self.jz51_region_options(regions)) {return Err("温迪戈结算进场地区必须保留原实体快照".into());}
-            },
-            ChoiceResolution::Frame{frame:f,..} if f.source.card.definition=="JZ51" && !self.validated_cross_card_frame(f)? =>return Err("温迪戈不能移植其他待选程序".into()),
-            _ if matches!(p.choice.kind.as_str(),PAYMENT|SEARCH|REGION)=>return Err("温迪戈待选程序不匹配".into()),
-            _=>(),
-        } Ok(())
     }
 }

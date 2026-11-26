@@ -123,30 +123,4 @@ impl Game {
    let r=f.chosen_region.unwrap();if self.region_live(r)&&f.targets[0].region_instance.as_ref()==Some(&self.regions[r].card.id){self.place_influence(f.actor,r,1);}
   }Ok(())
  }
- pub(crate) fn validate_cq10_state(&self)->RuleResult<()>{
-  let mut ids=BTreeSet::new();let mut carriers=BTreeSet::new();
-  for r in &self.cq10_continuations{if !ids.insert(&r.frame.frame_id){return Err("CQ10重复续体记录".into());}self.validate_cq10_frame(&r.frame)?;}
-  let mut stack_ids=BTreeSet::new();
-  for item in &self.stack{self.validate_cq10_play(item)?;if let Some(f)=&item.frame{if entry(f){self.validate_cq10_frame(f)?;if !stack_ids.insert(&f.frame_id)||item.id!=f.frame_id||item.controller!=f.actor||item.card.is_some()||item.reveal||item.deploy_region.is_some()||item.target.as_deref()!=Some(f.targets[0].id.as_str())||f.cursor!=0{return Err("CQ10原响应外壳无效".into());}}}}
-  for e in &self.effects{match e{
-   Effect::Declare{declaration}=>self.validate_cq10_declaration(declaration)?,
-   Effect::Frame{frame} if entry(frame)=>{self.validate_cq10_frame(frame)?;let r=self.cq10_continuations.iter().find(|r|r.frame.frame_id==frame.frame_id).ok_or("CQ10队列续体缺少记录")?;if r.waiting||!carriers.insert(&frame.frame_id){return Err("CQ10队列续体重复或仍在待选".into());}},
-   _=>()
-  }}
-  if let Some(p)=&self.pending{match &p.resolution{
-   ChoiceResolution::Frame{frame,choice} if entry(frame)||matches!(choice,FrameChoice::CQ10Discard)=>{
-    self.validate_cq10_frame(frame)?;let seat=self.cq10_player(frame)?;
-    let r=self.cq10_continuations.iter().find(|r|r.frame.frame_id==frame.frame_id).ok_or("CQ10待选缺少记录")?;
-    let options=self.players[seat].hand.iter().map(|c|self.option(c,seat,None,None)).collect::<Vec<_>>();
-    let expected=Choice{id:p.choice.id.clone(),kind:DISCARD.into(),title:TITLE.into(),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(seat),options,preview_cards:vec![],min:Some(1),max:Some(1),amount:None,allow_decline:Some(false)};
-    if !r.waiting||!carriers.insert(&frame.frame_id)||!matches!(choice,FrameChoice::CQ10Discard)||p.seat!=seat||!self.mystic_instance_valid(&p.choice.id)||expected.options.is_empty()||!same(&p.choice,&expected){return Err("CQ10弃牌待选或唯一续体被改写".into());}
-   },
-   ChoiceResolution::Declare{declaration:d,stage} if d.ability.key==ENTRY=>{
-    self.validate_cq10_declaration(d)?;
-    let expected=Choice{id:p.choice.id.clone(),kind:"trigger".into(),title:format!("{}：{}",crate::batch3_trap::source_label(&d.source),d.ability.label),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(d.actor),options:self.binding_options(d.actor,&d.source,&d.ability.targets[0]),preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true)};
-    if !matches!(stage,DeclareChoice::Target)||!self.mystic_instance_valid(&p.choice.id)||p.seat!=d.actor||expected.options.is_empty()||!same(&p.choice,&expected){return Err("CQ10原玩家目标待选被改写".into());}
-   },_=>()
-  }}
-  if ids!=carriers{return Err("CQ10每条进度必须有且只有一个实际续体".into());}Ok(())
- }
 }

@@ -90,24 +90,4 @@ impl Game {
         }
         result
     }
-    pub(crate) fn validate_bq026_state(&self) -> RuleResult<()> {
-        for a in &self.attachments {
-            let d=catalog::known_card(&a.card.definition).ok_or("附属不是登记卡牌")?;
-            if d.kind == "character"
-                && (a.card.definition != "BQ026" || a.card.face_down || self.attachment_region(a).is_none() || !self.attachment_host_valid(a))
-            { return Err("双类型角色的结附状态或宿主图无效".into()); }
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_bq026_pending(&self, p: &Pending, d: &Declaration, stage: &DeclareChoice) -> RuleResult<()> {
-        self.validate_batch3_declaration(d)?;
-        let options=self.binding_options(d.actor,&d.source,&d.ability.targets[0]);
-        if !matches!(stage,DeclareChoice::Target) || options.is_empty() || p.seat!=d.actor
-            || p.choice.player_id!=player_id(d.actor) || p.choice.id.is_empty()
-            || p.choice.title!=format!("{}：{}",catalog::card("BQ026").name,d.ability.label)
-            || p.choice.kind!="trigger" || p.choice.min!=Some(0) || p.choice.max!=Some(1)
-            || p.choice.allow_decline!=Some(true) || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-            || serde_json::to_value(options).unwrap()!=serde_json::to_value(&p.choice.options).unwrap()
-        {return Err("蝙蝠群进入地区须保留原操控者的可选目标声明".into());} Ok(())
-    }
 }

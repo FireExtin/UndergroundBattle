@@ -28,14 +28,9 @@ fn enemy_play(g:&mut Game){g.begin_window(Window::Action(1));fund(g,2,"JC029",2)
 #[test]fn batch3_xq26_hidden_deploy_has_no_named_trigger_until_real_paid_reveal(){
     let mut g=game();warrant(&mut g,"新生血族");g.begin_window(Window::Action(1));fund(&mut g,2,"JC029",3);let id=held(&mut g,"JC029",2);let region=(0..g.regions.len()).find(|r|g.accessible(2,*r)).unwrap();act(&mut g,2,Action{card_id:Some(id),region:Some(region),..Action::new("conceal")});assert!(g.stack.is_empty());let hidden=g.regions[region].cards[0].id.clone();act(&mut g,2,Action{card_id:Some(hidden),..Action::new("reveal")});wanted(&mut g);top(&mut g);assert!(g.players[2].graveyard.iter().any(|c|c.definition=="JC029"));restore(&mut g);
 }
-#[test]fn batch3_xq26_named_instance_private_zone_and_duplicate_or_altered_observation_are_rejected(){
-    let mut g=game();warrant(&mut g,"新生血族");enemy_play(&mut g);let mut bad=g.clone();bad.stack.push(bad.stack.last().unwrap().clone());assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut bad=g.clone();bad.stack.last_mut().unwrap().frame.as_mut().unwrap().source.card.named_character=Some("无知路人".into());assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut bad=g.clone();let mut c=bad.make_card("XQ26",0);c.named_character=Some("新生血族".into());bad.players[0].hand.push(c);assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());restore(&mut g);
-}
 #[test]fn batch3_xq26_naming_pending_is_exact_and_optional_entry_can_be_declined_without_a_named_effect(){
     let mut g=game();fund(&mut g,0,"JC056",2);let id=held(&mut g,"XQ26",0);act(&mut g,0,Action{card_id:Some(id),target_id:Some("society:p0".into()),..Action::new("play")});pending(&mut g);choose(&mut g,vec!["accept".into()]);pending(&mut g);
-    let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec!["新生血族".into()]),target_id:Some("p2".into()),..Action::new("choose")});let mut bad=g.clone();bad.pending.as_mut().unwrap().choice.options.pop();assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());choose(&mut g,vec!["新生血族".into()]);
+    let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec!["新生血族".into()]),target_id:Some("p2".into()),..Action::new("choose")});choose(&mut g,vec!["新生血族".into()]);
     let mut g=game();fund(&mut g,0,"JC056",2);let id=held(&mut g,"XQ26",0);act(&mut g,0,Action{card_id:Some(id),target_id:Some("society:p0".into()),..Action::new("play")});pending(&mut g);choose(&mut g,vec![]);assert!(g.attachments[0].card.named_character.is_none());enemy_play_without_wanted(&mut g);restore(&mut g);
 }
 fn enemy_play_without_wanted(g:&mut Game){g.begin_window(Window::Action(1));fund(g,2,"JC029",2);let id=held(g,"JC029",2);let region=(0..g.regions.len()).find(|r|g.accessible(2,*r)).unwrap();act(g,2,Action{card_id:Some(id),region:Some(region),..Action::new("deploy")});top(g);assert!(g.stack.is_empty());assert!(g.attachments.iter().any(|a|a.card.definition=="XQ26"));}

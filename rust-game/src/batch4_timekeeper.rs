@@ -132,43 +132,4 @@ impl Game {
             let placement_before = c.time_markers; let placement_id = c.id.clone(); c.time_markers = c.time_markers.saturating_add(n); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Time, placement_before);
         }
     }
-    pub(crate) fn validate_xg16_state(&self) -> RuleResult<()> {
-        let related = |s: &SourceSnapshot| s.card.definition == "XG16";
-        let mut frames = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame { if related(&f.source) && !self.validated_cross_card_frame(f)? && !crate::jc035::preparation_frame(f) {
-                self.validate_xg16_frame(f)?;
-                let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-                if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor
-                    || item.card.is_some() != play || item.reveal != (f.ability_key == "reveal")
-                    || item.deploy_region != if play { f.source.region } else { None }
-                    || item.target != f.targets.first().map(|t| t.id.clone())
-                    || item.card.as_ref().is_some_and(|c| c.definition != "XG16" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) {
-                    return Err("计时人戴森堆叠外壳与原帧不符".into());
-                }
-            } }
-        }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } if related(&d.source) && !self.validated_cross_card_declaration(d)? => self.validate_xg16_declaration(d)?,
-            Effect::Frame { frame: f } if related(&f.source) && !self.validated_cross_card_frame(f)? => return Err("计时人戴森不能绕过响应保存直接帧".into()),
-            _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, stage } if related(&d.source) && !self.validated_cross_card_declaration(d)? => {
-                self.validate_xg16_declaration(d)?;
-                let (options, expected_stage) = if let Some(slot) = d.ability.targets.first() {
-                    (self.binding_options(d.actor, &d.source, slot), DeclareChoice::Target)
-                } else { (vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }], DeclareChoice::Accept) };
-                let expected = Choice { id: p.choice.id.clone(), kind: "trigger".into(),
-                    title: format!("{}：{}", catalog::card("XG16").name, d.ability.label),
-                    description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(d.actor), options,
-                    preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                if !same(stage, &expected_stage) || p.seat != d.actor || p.choice.id.is_empty()
-                    || expected.options.is_empty() || !same(&p.choice, &expected) { return Err("计时人戴森待选内容无效".into()); }
-            },
-            ChoiceResolution::Frame { frame: f, .. } if related(&f.source) && !self.validated_cross_card_frame(f)? => return Err("计时人戴森没有帧内续体".into()),
-            _ => {},
-        } }
-        Ok(())
-    }
 }

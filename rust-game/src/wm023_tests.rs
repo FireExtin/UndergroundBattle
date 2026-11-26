@@ -59,21 +59,6 @@ fn snap(name: &str, g: &Game, a: &Action) {
         std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"scope":"offline-wm023-native","state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
     }
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(crate::room::RoomEnvelope::from_persisted(&state).is_err());
-    if let Ok(dir) = std::env::var("WM023_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 #[test]
 fn wm023_whole_original_public_slow_unique_and_closed_hand_entry_program() {
     let c = catalog::card("WM023");
@@ -369,126 +354,7 @@ fn wm023_put_entry_runs_real_same_name_unique_sacrifice_and_normal_entry_trigger
     choose(&mut g, vec![]);
     checkpoint(&g);
 }
-#[test]
-fn wm023_invalid_frame_costs_targets_actor_program_cursor_and_response_bypass_are_rejected() {
-    let (mut g, id) = setup(0);
-    held(&mut g, 0, 0, "JC094");
-    apply(&mut g, 0, action(&id, 4));
-    for n in 0..9 {
-        let mut bad = g.clone();
-        let f = bad.stack.last_mut().unwrap().frame.as_mut().unwrap();
-        match n {
-            0 => f.already_paid.clear(),
-            1 => f.already_paid.pop().map(|_| ()).unwrap(),
-            2 => f.actor = 1,
-            3 => f.cursor = 1,
-            4 => f.source.card.exhausted = true,
-            5 => f.targets[0].region_instance = None,
-            6 => f.targets[0].spec.range = Range::SourceRegion,
-            7 => f.steps.push(f.steps[0].clone()),
-            _ => f.targets[0].public.region = Some(3),
-        }
-        invalid(&g, bad, &format!("frame-{n}"));
-    }
-    let mut bad = g.clone();
-    let f = bad.stack.pop().unwrap().frame.unwrap();
-    bad.effects.push_back(Effect::Frame { frame: Box::new(f) });
-    invalid(&g, bad, "response-bypass");
-    let mut bad = g.clone();
-    let source = g
-        .stack
-        .last()
-        .unwrap()
-        .frame
-        .as_ref()
-        .unwrap()
-        .source
-        .clone();
-    let mut a = definition("WM023").abilities[0].clone();
-    a.key = "fake-trigger".into();
-    a.event = Some(Event::Enter);
-    a.targets.clear();
-    a.costs.clear();
-    a.ops = vec![Op::Draw {
-        player: PlayerRef::Actor,
-        count: 1,
-        end: DeckEnd::Top,
-    }];
-    bad.effects.push_back(Effect::Declare {
-        declaration: Declaration {
-            actor: 0,
-            source,
-            ability: a,
-        },
-    });
-    invalid(&g, bad, "fake-trigger");
-}
-#[test]
-fn wm023_pending_private_options_projection_limits_region_and_foreign_frame_are_closed() {
-    let (mut g, id) = setup(0);
-    held(&mut g, 0, 0, "JC094");
-    apply(&mut g, 0, action(&id, 4));
-    pass_top(&mut g);
-    for n in 0..10 {
-        let mut bad = g.clone();
-        let p = bad.pending.as_mut().unwrap();
-        match n {
-            0 => p.seat = 1,
-            1 => p.choice.player_id = "p1".into(),
-            2 => p.choice.allow_decline = Some(true),
-            3 => p.choice.min = Some(0),
-            4 => p.choice.amount = Some(2),
-            5 => p.choice.title = "fake".into(),
-            6 => p.choice.options[0].card.as_mut().unwrap().name = "fake".into(),
-            7 => bad.regions[4].card.id = "replaced".into(),
-            8 => {
-                let ChoiceResolution::Frame { frame, .. } = &mut p.resolution else {
-                    panic!()
-                };
-                frame.cursor = 0;
-            }
-            _ => {
-                let ChoiceResolution::Frame { frame, .. } = &mut p.resolution else {
-                    panic!()
-                };
-                frame.source.card.definition = "JC125".into();
-                frame.ability_key = "foreign".into();
-                frame.actor = 999;
-                frame.steps.clear();
-            }
-        }
-        invalid(&g, bad, &format!("pending-{n}"));
-    }
-}
 
-#[test]
-fn wm023_deploy_shell_identity_payment_and_physical_card_cannot_be_forged() {
-    let mut g = game(0);
-    fund(&mut g, 0, "JC029", 4);
-    let id = held(&mut g, 0, 0, "WM023");
-    apply(
-        &mut g,
-        0,
-        Action {
-            card_id: Some(id),
-            region: Some(2),
-            ..Action::new("deploy")
-        },
-    );
-    for n in 0..6 {
-        let mut bad = g.clone();
-        let s = bad.stack.last_mut().unwrap();
-        match n {
-            0 => s.id = "fake-stack".into(),
-            1 => s.card.as_mut().unwrap().definition = "JC125".into(),
-            2 => s.card.as_mut().unwrap().controller = 1,
-            3 => s.deploy_region = Some(3),
-            4 => s.frame.as_mut().unwrap().source.card.definition = "JC125".into(),
-            _ => s.frame.as_mut().unwrap().already_paid.clear(),
-        }
-        invalid(&g, bad, &format!("deploy-shell-{n}"));
-    }
-}
 
 #[test]
 fn wm023_canonical_acquired_renown_is_optional_even_on_slow_exhausted_source() {

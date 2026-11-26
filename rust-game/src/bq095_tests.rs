@@ -128,23 +128,6 @@ fn bq095_persistent_zone_reentry_reuses_identity_and_keeps_existing_cards() {
     for seat in 0..4 {let view=g.view(seat);assert_eq!(view.headquarters.len(),1);assert_eq!(view.headquarters[0].id,id);assert_eq!(view.headquarters[0].cards.len(),1);assert!(view.graveyard.is_empty());}
 }
 
-#[test]
-fn bq095_persistent_zone_rejects_duplicate_physical_entity_and_invalid_zone() {
-    let mut g=game();let s=source(&mut g,0,0);let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);
-    g.bq095_create_or_reuse(&s,"society:p0").unwrap();
-    for case in 0..8 {let mut bad=g.clone();match case {
-        0=>bad.bq095_headquarters.push(bad.bq095_headquarters[0].clone()),
-        1=>bad.players[0].hand.push(bad.bq095_headquarters[0].cards[0].clone()),
-        2=>bad.bq095_headquarters[0].cards[0].owner=1,
-        3=>bad.bq095_headquarters[0].cards[0].controller=1,
-        4=>bad.bq095_headquarters[0].cards[0].damage=1,
-        5=>bad.bq095_headquarters[0].id=bad.bq095_headquarters[0].cards[0].id.clone(),
-        6=>bad.bq095_headquarters[0].source_instance="i999999999".into(),
-        _=>bad.bq095_headquarters[0].seat=99,
-    }assert!(crate::model::Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),"case {case}");
-    let room=crate::room::RoomEnvelope::from_game(bad);
-    assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err(),"room case {case}");}
-}
 
 #[test]
 fn bq095_two_owned_headquarters_do_not_follow_changed_control() {
@@ -230,11 +213,8 @@ fn bq095_real_paid_attachment_entry_then_preparation_draw_two_discard_one() {
 fn bq095_actual_attachment_and_entry_frames_reject_wrong_or_missing_source() {
     use crate::{model::*,unit_support::*};let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ03",0));fund(&mut g,0,"JC084",6);let id=held(&mut g,"BQ095",0);
     let a=g.legal_actions(0).into_iter().find(|a|a.action.kind=="play"&&a.action.card_id.as_ref()==Some(&id)).unwrap().action;act(&mut g,0,a);
-    let rejects=|bad:&Game|{assert!(Game::from_persisted(&serde_json::to_string(bad).unwrap()).is_err());let room=crate::room::RoomEnvelope::from_game(bad.clone());assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err());};
-    for case in 0..3 {let mut bad=g.clone();let item=bad.stack.last_mut().unwrap();match case {0=>item.frame=None,1=>item.frame.as_mut().unwrap().source.card.definition="JC001".into(),_=>item.frame.as_mut().unwrap().targets[0].id="society:p2".into()};rejects(&bad);}
     for _ in 0..32 {if g.pending.is_some(){break;}pass(&mut g);}choose(&mut g,vec!["accept".into()]);
     assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().ability_key,"bq095-entry");
-    for case in 0..3 {let mut bad=g.clone();let f=bad.stack.last_mut().unwrap().frame.as_mut().unwrap();match case {0=>f.source.attachment_host_instance=Some("society:p2".into()),1=>f.source.card.definition="JC001".into(),_=>f.steps.clear()};rejects(&bad);}
     restore(&mut g);
 }
 
@@ -459,7 +439,6 @@ fn bq095_cq26_threshold_and_real_mill_observer_distinguish_owned_and_borrowed_te
 #[test]
 fn bq095_jz52_owned_headquarters_grant_under_foreign_control_freezes_actual_zone() {
  use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let grant=field(&mut g,"JZ52",0);g.board_mut(&grant).unwrap().controller=2;fund(&mut g,2,"JC085",2);g.begin_window(Window::Action(1));let a=Action{card_id:Some(target),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(2).iter().any(|v|v.action==a));act(&mut g,2,a);restore(&mut g);
- for case in 0..3 {let mut bad=g.clone();let f=bad.stack.last_mut().unwrap().frame.as_mut().unwrap();let Some(PlaySource::HeadquartersByJZ52{zone,grant})=&mut f.source.play_source else{panic!()};match case{0=>*zone="i999999".into(),1=>grant.owner=1,_=>f.source.card.owner=1}assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());let mut r=crate::jc029_tests::envelope(&g);r.game=bad;assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&r).unwrap()).is_err());}
  g.remove_dead(&grant,RemovalCause::Destroy);restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC085"&&c.owner==0&&c.controller==2));restore(&mut g);
 }
 

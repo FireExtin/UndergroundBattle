@@ -232,36 +232,4 @@ impl Game{
                 &&f.money_units(0)==2&&ids.iter().all(|n|self.mystic_instance_valid(n)&&n!=id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()){return Err("信息掮客须保留实际付款2和原实例横置收据".into());}
         }else if !f.already_paid.is_empty(){return Err("本触发没有额外支付".into());}Ok(())
     }
-    pub(crate) fn validate_import20_broker_state(&self)->RuleResult<()>{
-        for item in &self.stack{if let Some(f)=&item.frame{if frame_related(f){self.validate_import20_broker_frame(f)?;}}}
-        for effect in &self.effects{match effect{
-            Effect::Declare{declaration:d}if CARDS.contains(&d.source.card.definition.as_str())||related(&d.ability)=>self.validate_import20_broker_declaration(d)?,
-            Effect::Frame{frame:f}if frame_related(f)=>self.validate_import20_broker_frame(f)?,_=>{},
-        }}
-        if let Some(p)=&self.pending{match &p.resolution{
-            ChoiceResolution::Declare{declaration:d,..}if CARDS.contains(&d.source.card.definition.as_str())||related(&d.ability)=>self.validate_import20_broker_declaration(d)?,
-            ChoiceResolution::Frame{frame:f,choice}if frame_related(f)=>{
-                self.validate_import20_broker_frame(f)?;
-                let (kind,title,options,min,max)=match choice{
-                    FrameChoice::BQ081GraveCharacter if f.ability_key==ENTRY&&f.cursor==1=>(GRAVE,GRAVE_TITLE,self.bq081_grave_options(f.actor,&f.source.card),1,1),
-                    FrameChoice::WM057Opponent if f.ability_key==WIN&&f.cursor==2=>(OPPONENT,OPPONENT_TITLE,self.wm057_opponents(f.actor),1,1),
-                    FrameChoice::WM057InspectMay if f.ability_key==WIN&&f.cursor==3=>(INSPECT,INSPECT_TITLE,self.wm057_peek_options(f),0,1),
-                    FrameChoice::WM057Inspection{inspected:c}if f.ability_key==WIN&&f.cursor==3=>{
-                        if f.targets.first().is_none_or(|t|t.id!=c.id)||!c.face_down||self.in_play(&c.id).is_none_or(|(_,live)|live!=c)||!self.valid_binding(f.actor,&f.source,&inspection_target(),&c.id){return Err("信息掮客确认须保留原暗牌".into());}
-                        (CONFIRM,CONFIRM_TITLE,vec![],0,0)
-                    },
-                    FrameChoice::RepressOne{seat,regions} if f.ability_key==WIN&&f.cursor==2=>{
-                        if !self.wm057_opponents(f.actor).iter().any(|o|o.id==player_id(*seat))||p.seat!=*seat||regions.is_empty()
-                            ||!same(regions,&self.wm057_repress_regions(*seat))||!same(&p.choice.options,&self.wm057_repress_options(*seat,regions))
-                            ||p.choice.min!=Some(1)||p.choice.max!=Some(1)||p.choice.allow_decline!=Some(false){return Err("信息掮客遏制须由原敌方玩家移除势力".into());}return Ok(());
-                    },
-                    FrameChoice::MysticCommit{..}|FrameChoice::MysticReward{..}if f.ability_key==ACT=>return Ok(()),
-                    _=>return Err("黑色新卡续体不属于当前执行阶段".into()),
-                };
-                if p.seat!=f.actor||p.choice.player_id!=player_id(f.actor)||p.choice.kind!=kind||p.choice.title!=title
-                    ||p.choice.min!=Some(min)||p.choice.max!=Some(max)||p.choice.allow_decline!=Some(min==0&&max>0)
-                    ||p.choice.amount.is_some()||!p.choice.preview_cards.is_empty()||!same(&p.choice.options,&options){return Err("黑色新卡待选须保留本人、次数和原选项".into());}
-            },_=>{},
-        }}Ok(())
-    }
 }

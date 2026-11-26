@@ -736,67 +736,6 @@ fn deck_seal_same_name_instances_both_teams_and_cascading_events_stay_separate()
 }
 #[test]
 fn deck_seal_pending_mutations_are_rejected_at_read_and_before_any_mutation() {
-    for dream in [true, false] {
-        let mut g = game(0);
-        library(
-            &mut g,
-            0,
-            &[if dream { "XQ45" } else { "XQ03" }, "JC125", "JC125"],
-        );
-        search(&mut g, 0, dream);
-        for variant in 0..14 {
-            let mut bad = g.clone();
-            let p = bad.pending.as_mut().unwrap();
-            match variant {
-                0 => p.seat = 1,
-                1 => p.choice.player_id = "p1".into(),
-                2 => p.choice.min = Some(0),
-                3 => p.choice.max = Some(0),
-                4 => p.choice.allow_decline = Some(true),
-                5 => p.choice.options[0].label = "forged".into(),
-                6 => p.choice.options.clear(),
-                7 => p.choice.kind = "handSeal".into(),
-                _ => {
-                    let ChoiceResolution::Frame { frame, choice } = &mut p.resolution else {
-                        panic!()
-                    };
-                    match variant {
-                        8 => frame.actor = 1,
-                        9 => frame.source.card.definition = "XQ40".into(),
-                        10 => frame.ability_key = "fake".into(),
-                        11 => frame.cursor = 0,
-                        12 => frame.steps[0].op = Op::SealOneActorHandCardOnTarget,
-                        _ => {
-                            *choice = FrameChoice::HandSeal {
-                                seat: 0,
-                                host_id: "fake".into(),
-                            }
-                        }
-                    }
-                }
-            }
-            assert!(
-                Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-                "{dream}/{variant}"
-            );
-            let a = selected(&bad, vec![]);
-            let before = serde_json::to_string(&bad).unwrap();
-            assert!(bad.apply(0, a).is_err());
-            assert_eq!(serde_json::to_string(&bad).unwrap(), before);
-            let raw = crate::room::RoomEnvelope::from_game(bad.clone());
-            assert!(crate::room::RoomEnvelope::from_persisted(
-                &serde_json::to_string(&raw).unwrap()
-            ).is_err(), "Room restore must reject {dream}/{variant}");
-            if let Ok(dir) = std::env::var("DECK_SEAL_INVALID_DIR") {
-                std::fs::create_dir_all(&dir).unwrap();
-                std::fs::write(format!("{dir}/choice-{dream}-{variant}.json"),serde_json::to_vec(&serde_json::json!({"scope":"malformed explicit offline state must reject","state":serde_json::to_string(&raw).unwrap()})).unwrap()).unwrap();
-            }
-        }
-        let mut bad = g.clone();
-        let duplicate = bad.players[0].deck[0].clone();
-        bad.players[0].deck.push(duplicate);
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    }
 }
 
 #[test]

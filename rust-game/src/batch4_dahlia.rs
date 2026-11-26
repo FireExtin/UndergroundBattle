@@ -114,36 +114,4 @@ impl Game {
         self.validate_wm060_frame(f)?;
         if chooser!=f.actor||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("达莉娅待选只能由原玩家提交原选择".into());}Ok(())
     }
-    pub(crate) fn validate_wm060_state(&self)->RuleResult<()> {
-        let mut frames=BTreeSet::new();let mut entries=BTreeSet::new();
-        let mut remember=|s:&SourceSnapshot,ops:&[Op]|->RuleResult<()>{if let Some(Op::WM060CriminalObservation{observation:Some(o)})=ops.first(){if !entries.insert((s.card.id.clone(),o.event_id.clone())){return Err("同次罪犯进场不能重复触发同一达莉娅".into());}}Ok(())};
-        for item in &self.stack {if let Some(f)=&item.frame {if f.source.card.definition=="WM060"&&!self.validated_cross_card_frame(f)? {
-            self.validate_wm060_frame(f)?;remember(&f.source,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;
-            let play=matches!(f.ability_key.as_str(),"deploy"|"reveal");
-            if !frames.insert(f.frame_id.clone())||item.id!=f.frame_id||item.controller!=f.actor||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||item.card.is_some()!=play||item.reveal!=(f.ability_key=="reveal")||item.deploy_region!=(if play{f.source.region}else{None})||item.target.is_some()
-                ||item.card.as_ref().is_some_and(|c|c.definition!="WM060"||c.face_down||c.owner!=f.source.card.owner||c.controller!=f.actor){return Err("达莉娅响应外壳或实例重复".into());}
-        }}}
-        for e in &self.effects {match e {
-            Effect::Declare{declaration:d}if d.source.card.definition=="WM060"&&!self.validated_cross_card_declaration(d)?=>{self.validate_wm060_declaration(d)?;remember(&d.source,&d.ability.ops)?;},
-            Effect::Frame{frame:f}if f.source.card.definition=="WM060"&&!self.validated_cross_card_frame(f)?=>return Err("达莉娅不能直接保存跳过响应的续体".into()),_=>{},
-        }}
-        if let Some(p)=&self.pending {match &p.resolution {
-            ChoiceResolution::Declare{declaration:d,stage}if d.source.card.definition=="WM060"&&!self.validated_cross_card_declaration(d)?=>{
-                self.validate_wm060_declaration(d)?;remember(&d.source,&d.ability.ops)?;
-                let expected=Choice{id:p.choice.id.clone(),kind:"trigger".into(),title:format!("{}：{}",catalog::card("WM060").name,d.ability.label),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(d.actor),options:vec![ChoiceOption{id:"accept".into(),label:"发动触发能力".into(),card:None}],preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true)};
-                if !matches!(stage,DeclareChoice::Accept)||p.seat!=d.actor||p.choice.id.is_empty()||!same(&p.choice,&expected){return Err("达莉娅声明待选被改写".into());}
-            },
-            ChoiceResolution::Frame{frame:f,choice}if f.source.card.definition=="WM060"&&!self.validated_cross_card_frame(f)?=>{
-                self.validate_wm060_frame(f)?;remember(&f.source,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;
-                let (kind,title,options,n,amount)=match choice {
-                    FrameChoice::Discard{seat,redraw}if *seat==f.actor&&!*redraw&&f.cursor==3=> ("discard","弃 1 张手牌".into(),self.players[f.actor].hand.iter().map(|c|self.option(c,f.actor,None,None)).collect(),1,None),
-                    FrameChoice::WM060Repress{regions}if f.cursor==4&&same(&regions.to_vec(),&self.batch20_repress_regions(f.actor))=>{let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());("influence",format!("遏制{n}：选择并移除本方势力标志"),self.batch20_repress_options(regions,n),n,Some(n as u32))},
-                    _=>return Err("达莉娅只准入原弃牌或遏制阶段".into()),
-                };
-                let expected=Choice{id:p.choice.id.clone(),kind:kind.into(),title,description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(f.actor),options,preview_cards:vec![],min:Some(n),max:Some(n),amount,allow_decline:Some(false)};
-                if f.ability_key!=ENTRY||!matches!(f.guard,GuardState::Accepted)||p.seat!=f.actor||p.choice.id.is_empty()||n==0||expected.options.is_empty()||!same(&p.choice,&expected){return Err("达莉娅弃牌/遏制的玩家、阶段或原选项被改写".into());}
-            },
-            ChoiceResolution::Frame{choice:FrameChoice::WM060Repress{..},..}=>return Err("达莉娅遏制不能移植来源".into()),_=>{},
-        }}Ok(())
-    }
 }

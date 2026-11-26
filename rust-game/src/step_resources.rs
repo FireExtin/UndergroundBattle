@@ -201,33 +201,4 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_step_resource_state(&self) -> RuleResult<()> {
-        let mut ids = BTreeSet::new();
-        for c in &self.step_resources {
-            self.validate_step_credit(c)?;
-            if !ids.insert(&c.id) {
-                return Err("步骤费用重复".into());
-            }
-        }
-        // Standard paid frames and their private continuations authenticate
-        // their own resource witnesses in the shared frame dispatch/validators.
-        for s in &self.stack {
-            if let Some(f) = &s.frame {
-                self.validate_resource_frame(f)?;
-            }
-        }
-        for e in &self.effects {
-            if let Effect::Frame { frame } = e {
-                self.validate_resource_frame(frame)?;
-            }
-        }
-        if let Some(Pending {
-            resolution: ChoiceResolution::Frame { frame, .. },
-            ..
-        }) = &self.pending
-        {
-            self.validate_resource_frame(frame)?;
-        }
-        Ok(())
-    }
 }

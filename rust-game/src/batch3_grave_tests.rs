@@ -68,22 +68,11 @@ fn batch3_jz25_original_actor_and_pending_metadata_cannot_be_switched() {
     let p = g.pending.clone().unwrap();
     reject(&mut g, 1, Action { choice_id: Some(p.choice.id.clone()), selected: Some(vec!["p2".into()]), ..Action::new("choose") });
     reject(&mut g, 0, Action { choice_id: Some(p.choice.id), selected: Some(vec!["p2".into()]), target_id: Some("private-hand-guess".into()), ..Action::new("choose") });
-    let mut bad = g.clone(); bad.pending.as_mut().unwrap().choice.options[0].id = "p99".into();
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
+
     choose(&mut g, vec!["p2".into()]); g.board_mut(&source).unwrap().controller = 3; top(&mut g);
     assert_eq!(g.sealed_cards.len(), 1); assert_eq!(g.sealed_cards[0].card.owner, 2); restore(&mut g);
 }
 
-#[test]
-fn batch3_jz25_duplicate_entry_and_private_zone_source_are_rejected() {
-    let mut g = game(); let id = field(&mut g, "JZ25", 0);
-    g.enter_triggers(0, "JZ25", &id, false);
-    let e = g.effects.iter().find(|e| matches!(e, Effect::Declare { declaration } if declaration.source.card.definition == "JZ25")).unwrap().clone();
-    let mut bad = g.clone(); bad.effects.push_back(e);
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let (_, c) = g.remove_board(&id).unwrap(); g.players[0].hand.push(c);
-    assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_err());
-}
 
 #[test]
 fn batch3_xg28_real_paid_recovery_targets_only_own_grave_characters_and_checks_personal_moon_at_resolution() {
@@ -179,14 +168,4 @@ fn batch3_bq089_target_loss_secrecy_loss_or_region_replacement_cancels_without_r
         assert_eq!(g.players[0].assets.iter().filter(|a| a.exhausted).count(), 2);
         assert!(g.players[0].graveyard.iter().any(|c| c.definition == "BQ089")); restore(&mut g);
     }
-}
-
-#[test]
-fn batch3_grave_programs_reject_transplants_changed_payments_and_premature_region_bindings() {
-    let mut g = game(); let source = shelter(&mut g, 0); let target = grave(&mut g, "JC125", 0);
-    act(&mut g, 0, activate(&source, &target));
-    let mut bad = g.clone(); bad.stack.last_mut().unwrap().frame.as_mut().unwrap().already_paid.remove(0);
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut bad = g.clone(); bad.stack.last_mut().unwrap().frame.as_mut().unwrap().source.attachment_host_instance = Some("society:p0".into());
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
 }

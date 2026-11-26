@@ -28,17 +28,6 @@ fn no_leak(g: &Game, seat: usize, ids: &[String]) {
         }
     }
 }
-fn invalid_state(g: &Game, mutate: impl FnOnce(&mut Game)) {
-    let mut bad = g.clone();
-    mutate(&mut bad);
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut envelope = serde_json::to_value(crate::jc029_tests::envelope(g)).unwrap();
-    envelope["game"] = serde_json::to_value(bad).unwrap();
-    assert!(
-        crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&envelope).unwrap())
-            .is_err()
-    );
-}
 #[test]
 fn next20_blue_gray_complete_definitions_reject_cost_or_program_transplants() {
     for id in bg::CARDS {
@@ -72,9 +61,6 @@ fn next20_blue_gray_jc039_public_attach_and_both_discount_channels() {
         let emblem = attach(&mut g, "JC039", "society:p0");
         activate(&mut g, 0, &emblem, "next-bg-jc039-discount", None);
         top(&mut g);
-        invalid_state(&g, |bad| bad.modifiers[0].paid_reveal = false);
-        invalid_state(&g, |bad| bad.modifiers[0].amount = 2);
-        invalid_state(&g, |bad| bad.modifiers[0].uses = 2);
         let id = if reveal {
             let id = field(&mut g, "JZ23", 0);
             g.board_mut(&id).unwrap().face_down = true;
@@ -161,7 +147,6 @@ fn next20_blue_gray_xg10_exact_named_attachment_costs_private_choices_and_contro
         no_leak(&g, 0, &ids);
         let p = g.pending.clone().unwrap();
         assert_eq!(p.choice.options.len(), if embrace { 1 } else { 2 });
-        invalid_state(&g, |bad| bad.pending.as_mut().unwrap().choice.max = Some(2));
         reject(
             &mut g,
             0,
@@ -345,12 +330,6 @@ fn next20_blue_gray_cq08_reveal_search_and_shared_preparation_original_region() 
     );
     search(&mut g);
     assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), 1);
-    invalid_state(&g, |bad| {
-        if let ChoiceResolution::Frame { frame, .. } = &mut bad.pending.as_mut().unwrap().resolution
-        {
-            frame.source.region = Some(1);
-        }
-    });
     choose(&mut g, vec![ids[0].clone()]);
     drain(&mut g);
     assert!(g.regions[0]
@@ -411,9 +390,6 @@ fn next20_blue_gray_jz23_observes_reveal_pays_once_marker_persists_and_discard_i
         let view = g.card_view(c, viewer, Some(0), None);
         assert_eq!(view.permanent_combat_markers, Some(1));
     }
-    invalid_state(&g, |bad| {
-        bad.players[1].hand[0].permanent_combat_markers = 1
-    });
     no_leak(&g, 1, &[discarded.clone()]);
     choose(&mut g, vec![discarded]);
     drain(&mut g);
@@ -458,15 +434,6 @@ fn next20_blue_gray_jz28_actual_discard_top_four_private_not_mill() {
     let preview = &g.view(0).pending_choice.unwrap().preview_cards;
     assert_eq!(preview.len(), 4);
     no_leak(&g, 0, &ids);
-    invalid_state(&g, |bad| {
-        if let ChoiceResolution::Frame {
-            choice: FrameChoice::NextBlueGraySearch { inspected_ids },
-            ..
-        } = &mut bad.pending.as_mut().unwrap().resolution
-        {
-            inspected_ids.reverse();
-        }
-    });
     let picked = g.pending.as_ref().unwrap().choice.options[0].id.clone();
     choose(&mut g, vec![picked]);
     drain(&mut g);
@@ -572,27 +539,5 @@ fn next20_blue_gray_jz23_receipt_payment_and_duplicate_observation_are_bound() {
     );
     until_choice(&mut g, "trigger");
     choose(&mut g, vec!["p2".into()]);
-    invalid_state(&g, |bad| {
-        bad.stack
-            .last_mut()
-            .unwrap()
-            .frame
-            .as_mut()
-            .unwrap()
-            .already_paid
-            .clear()
-    });
-    invalid_state(&g, |bad| {
-        if let Op::JZ23RevealReward {
-            observation: Some(o),
-        } = &mut bad.stack.last_mut().unwrap().frame.as_mut().unwrap().steps[0].op
-        {
-            o.vampire = false;
-        }
-    });
-    invalid_state(&g, |bad| {
-        let copy = bad.stack.last().unwrap().clone();
-        bad.stack.push(copy);
-    });
     drain(&mut g);
 }

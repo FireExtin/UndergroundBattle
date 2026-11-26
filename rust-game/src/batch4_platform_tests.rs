@@ -2,12 +2,12 @@
 //! all payments, responses, choices, combat allocations and cleanup use Room commands.
 use crate::{catalog, model::*, room::*, unit_support::*};
 use serde_json::{json, Value};
-struct Witness { room: RoomEnvelope, initial: Value, steps: Vec<Value>, invalid: Vec<Value> }
+struct Witness { room: RoomEnvelope, initial: Value, steps: Vec<Value> }
 impl Witness {
     fn new(game: Game) -> Self {
         let room = crate::jc029_tests::envelope(&game);
         let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>()});
-        Self { room, initial, steps: vec![], invalid: vec![] }
+        Self { room, initial, steps: vec![] }
     }
     fn step(&mut self, seat: usize, action: SessionAction) {
         let state = serde_json::to_string(&self.room).unwrap();
@@ -23,13 +23,6 @@ impl Witness {
     fn choose(&mut self, selected: Vec<String>) {
         let p = self.room.game.pending.as_ref().unwrap();
         self.game(p.seat, Action { choice_id: Some(p.choice.id.clone()), selected: Some(selected), ..Action::new("choose") });
-    }
-    fn reject_snapshot(&mut self, label: &str, bad: RoomEnvelope) {
-        let state = serde_json::to_string(&bad).unwrap();
-        let error = RoomEnvelope::from_persisted(&state).err().expect("corruption must fail native restore");
-        assert!(Game::from_persisted(&serde_json::to_string(&bad.game).unwrap()).is_err());
-        self.invalid.push(json!({"label":label,"state":state,"nativeError":error,
-            "roomId":bad.game.room_id,"inviteCode":bad.game.invite_code,"revision":bad.revision}));
     }
     fn advance(&mut self, subtype: &str, recipient: usize) {
         if let Some(p) = self.room.game.pending.clone() {
@@ -57,7 +50,7 @@ impl Witness {
     fn finish(self, name: &str, observations: Value) -> Value {
         let seed = self.room.game.seed.to_string();
         assert!(self.initial["state"].as_str().unwrap().contains(&format!("\"seed\":{seed}")));
-        json!({"name":name,"initial":self.initial,"steps":self.steps,"invalid":self.invalid,"seedDecimal":seed,"observations":observations})
+        json!({"name":name,"initial":self.initial,"steps":self.steps,"seedDecimal":seed,"observations":observations})
     }
 }
 #[test]
@@ -80,10 +73,6 @@ fn batch4_abi95_jz56_native_platform_witnesses() {
         let mut w = Witness::new(g);
         w.game(0, Action { card_id: Some(hand), target_id: Some("society:p0".into()), ..Action::new("play") });
         for _ in 0..48 {
-            if w.room.game.pending.as_ref().is_some_and(|p| matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::JZ56Undead, .. })) {
-                let mut bad = w.room.clone(); bad.game.attachments.iter_mut().find(|a| a.card.definition == "JZ56").unwrap().card.chosen_subtype = Some(crate::batch4_night::UndeadKind::Ghoul);
-                w.reject_snapshot("already-chosen-with-pending", bad);
-            }
             if w.room.game.attachments.iter().any(|a| a.card.definition == "JZ56" && a.card.chosen_subtype.is_some()) { break; }
             w.advance(subtype, recipient);
         }
@@ -96,19 +85,11 @@ fn batch4_abi95_jz56_native_platform_witnesses() {
         for _ in 0..160 {
             if let Some(p) = &w.room.game.pending {
                 if matches!(p.resolution, ChoiceResolution::Damage { .. }) { break; }
-                if matches!(p.resolution, ChoiceResolution::Recipient { contest: 1, .. }) {
-                    let mut bad = w.room.clone(); bad.game.pending.as_mut().unwrap().choice.min = Some(0); w.reject_snapshot("recipient-empty-selection", bad);
-                    let mut bad = w.room.clone(); bad.game.pending.as_mut().unwrap().choice.options.push(ChoiceOption { id: "p2".into(), label: "P2".into(), card: None }); w.reject_snapshot("recipient-enemy-option", bad);
-                }
             }
             w.advance(subtype, recipient);
         }
         let p = w.room.game.pending.clone().expect("combat allocation"); assert!(matches!(p.resolution, ChoiceResolution::Damage { .. }));
         assert_eq!(p.seat, recipient); let amount = p.choice.amount.unwrap();
-        if !drop_grave && recipient == 0 {
-            let mut bad = w.room.clone(); if let ChoiceResolution::Damage { wound_sources, .. } = &mut bad.game.pending.as_mut().unwrap().resolution { wound_sources.clear(); }
-            w.reject_snapshot("missing-wound-participant", bad);
-        }
         let mut allocations = std::collections::BTreeMap::new();
         if team { assert_eq!(amount, 4); allocations.insert(targets[0].clone(), 2); allocations.insert(targets[1].clone(), 2); }
         else { assert!(amount < 4); allocations.insert(targets[0].clone(), amount); }

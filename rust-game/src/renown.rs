@@ -102,50 +102,6 @@ impl Game {
         Ok(true)
     }
 
-    pub(crate) fn validate_reward_state(&self) -> RuleResult<()> {
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                if self.validated_reward_frame(f)?
-                    && (item.id != f.frame_id || item.controller != f.actor
-                        || item.card.is_some() || item.target.is_some() || item.reveal
-                        || item.deploy_region.is_some() || f.cursor != 0)
-                {
-                    return Err(format!("{}：声望/威名响应对象与冻结帧不符", f.source.card.definition));
-                }
-            }
-        }
-        for effect in &self.effects {
-            match effect {
-                Effect::Declare { declaration } => { self.validated_reward_declaration(declaration)?; }
-                Effect::Frame { frame } if self.validated_reward_frame(frame)? && frame.cursor != 0 =>
-                    return Err(format!("{}：声望/威名原子奖励不能保留已执行续体", frame.source.card.definition)),
-                _ => {},
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration, stage }
-                    if self.validated_reward_declaration(declaration)? => {
-                    let options = vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }];
-                    let title = format!("{}：{}", crate::batch3_trap::source_label(&declaration.source), declaration.ability.label);
-                    if !matches!(stage, DeclareChoice::Accept) || p.seat != declaration.actor
-                        || self.players[declaration.actor].eliminated || p.choice.id.is_empty()
-                        || p.choice.player_id != player_id(declaration.actor) || p.choice.kind != "trigger"
-                        || p.choice.title != title || p.choice.description != "选择符合数量限制的选项，然后确认。"
-                        || p.choice.amount.is_some() || !p.choice.preview_cards.is_empty()
-                        || p.choice.min != Some(0) || p.choice.max != Some(1) || p.choice.allow_decline != Some(true)
-                        || serde_json::to_value(&p.choice.options).unwrap() != serde_json::to_value(options).unwrap()
-                    {
-                        return Err(format!("{}：声望/威名只允许原行动者选择发动或放弃", declaration.source.card.definition));
-                    }
-                }
-                ChoiceResolution::Frame { frame, .. } if self.validated_reward_frame(frame)? =>
-                    return Err(format!("{}：声望/威名原子奖励没有帧内选择", frame.source.card.definition)),
-                _ => {},
-            }
-        }
-        Ok(())
-    }
 
     pub(crate) fn jc089_combat_glory(&self, team: usize, region: usize) -> Option<Declaration> {
         // Only the fully admitted JC018 print and real JC089 host grant qualify.

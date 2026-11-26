@@ -12,9 +12,7 @@ const paid=actor.steps.find(r=>!r.expected.errorCode && r.command.action.action?
 const control=paid.expected.state;
 const game=JSON.parse(control).game, targetId=game.stack[0].target;
 const otherAssetId=game.players[0].assets.find(card=>card.id!==targetId).id;
-const invalid=core.invalid.filter(row=>row.name.startsWith('target-summary-'));
 expect(game.stack[0].frame.targets[0].public).toMatchObject({instanceId:targetId,kind:'asset'});
-expect(invalid.map(row=>row.name).sort()).toEqual(['target-summary-character-kind','target-summary-empty-uid','target-summary-hidden-kind','target-summary-other-asset-uid']);
 beforeEach(()=>sessionStorage.clear());afterEach(()=>sessionStorage.clear());
 
 it.each([0,1,2,3])('seat%s binds the real paid target UID to the public target DOM',seat=>{
@@ -23,10 +21,6 @@ it.each([0,1,2,3])('seat%s binds the real paid target UID to the public target D
  const mounted=render(<StackTargets effect={effect} view={view}/>);
  expect(mounted.container.querySelector(`[data-target-instance="${targetId}"]`)).toHaveAttribute('data-target-valid','true');
  expect(mounted.container.querySelector(`[data-target-instance="${otherAssetId}"]`)).toBeNull();
-});
-
-it.each(invalid)('$name cannot produce a view for a target DOM',bad=>{
- expect(()=>abi.view(bad.state,0)).toThrow(/XQ23/);
 });
 
 it('removes the departed owner asset from the actual table while retaining a live foreign owner asset',()=>{

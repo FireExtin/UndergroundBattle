@@ -20,7 +20,6 @@ pub(crate) fn society()->SocietyDefinition {
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();
  SocietyDefinition{card,subtitle:"不死阴魂".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlueYellowNeutralOrPrintedVampireSpecter],unresolved_abilities:Default::default()}
 }
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("mswm01-")||a.costs.iter().any(|c|matches!(c,Cost::MSWM01ExhaustSpecter))||a.ops.iter().any(|o|matches!(o,Op::MSWM01{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("曼纽须保留原费用、时点和程序".into());}Ok(())}
 impl Game {
  pub(crate) fn mswm01_action(&self,actor:usize,a:&Action)->RuleResult<()> {
@@ -64,11 +63,5 @@ impl Game {
   let d=catalog::card(&s.card.definition);let printed=d.subtypes.iter().any(|s|s=="阴魂");
   if let Some(f)=&w.grant {self.mswm01_grant_receipt(f)?;if printed||f.actor!=s.card.owner||d.kind!="character"||!(d.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"法师"))||s.manor.is_some()&&d.subtypes.iter().any(|s|s=="人类")){return Err("展示阴魂授予须符合原拥有者及吸血鬼或法师类别".into());}}
   else if !printed{return Err("非印刷阴魂展示缺整局授予凭据".into());}Ok(1)
- }
- pub(crate) fn validate_mswm01_state(&self)->RuleResult<()> {
-  let mut owners=BTreeSet::new();for f in &self.mswm01_grants{self.mswm01_grant_receipt(f)?;if !owners.insert(f.actor){return Err("曼纽整局授予不能重复堆叠".into());}}
-  for e in &self.effects{match e{Effect::Frame{frame}=>self.mswm01_frame(frame)?,Effect::Declare{declaration:d}if d.source.card.definition==ID||related(&d.ability)=>return Err("曼纽不能伪造触发声明".into()),_=>{}}}
-  for item in &self.stack{if let Some(f)=&item.frame{self.mswm01_frame(f)?;if f.source.card.definition==ID&&(item.card.is_some()||item.id!=f.frame_id||item.controller!=f.actor||item.reveal||item.deploy_region.is_some()||item.target.is_some()||f.cursor!=0){return Err("曼纽堆叠外壳损坏".into());}}}
-  if let Some(p)=&self.pending{match &p.resolution{ChoiceResolution::Frame{frame,..}=>{self.mswm01_frame(frame)?;if frame.source.card.definition==ID{return Err("曼纽无待选续体".into());}},ChoiceResolution::Declare{declaration:d,..}if d.source.card.definition==ID||related(&d.ability)=>return Err("曼纽无触发待选".into()),_=>{}}}Ok(())
  }
 }

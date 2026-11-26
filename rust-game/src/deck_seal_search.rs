@@ -84,59 +84,6 @@ impl Game {
         }
         Ok(candidates)
     }
-    pub(crate) fn validate_deck_seal_choice(&self) -> RuleResult<()> {
-        let Some(p) = &self.pending else {
-            return Ok(());
-        };
-        let framed = matches!(
-            &p.resolution,
-            ChoiceResolution::Frame {
-                choice: FrameChoice::XQ44DreamSealSearch | FrameChoice::JZ02SpaceSealSearch,
-                ..
-            }
-        );
-        if !framed
-            && p.choice.kind != "xq44_dream_seal_search"
-            && p.choice.kind != "jz02_space_seal_search"
-        {
-            return Ok(());
-        }
-        let ChoiceResolution::Frame { frame, choice } = &p.resolution else {
-            return Err("牌库封印待选程序无效".into());
-        };
-        let dream = match choice {
-            FrameChoice::XQ44DreamSealSearch => true,
-            FrameChoice::JZ02SpaceSealSearch => false,
-            _ => return Err("牌库封印待选程序无效".into()),
-        };
-        let actor = self.deck_seal_actor(frame, dream)?;
-        let candidates = self.deck_seal_candidates(actor, dream)?;
-        let expected = candidates
-            .iter()
-            .map(|c| self.option(c, actor, None, None))
-            .collect::<Vec<_>>();
-        let count = usize::from(!candidates.is_empty());
-        // A private choice is atomic; no ordinary command can invalidate its host.
-        if self.players[actor].eliminated
-            || !self.deck_seal_host_valid(frame, dream)
-            || p.seat != actor
-            || p.choice.player_id != format!("p{actor}")
-            || p.choice.kind
-                != if dream {
-                    "xq44_dream_seal_search"
-                } else {
-                    "jz02_space_seal_search"
-                }
-            || p.choice.min != Some(count)
-            || p.choice.max != Some(count)
-            || p.choice.allow_decline != Some(false)
-            || serde_json::to_value(&p.choice.options).unwrap()
-                != serde_json::to_value(expected).unwrap()
-        {
-            return Err("牌库封印待选快照与行动者牌库或原载体不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn deck_seal_search_start(
         &mut self,
         frame: ResolutionFrame,

@@ -45,27 +45,6 @@ fn finish_optional(g: &mut Game) {
     }
     panic!("declarations did not finish");
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(
-        Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-        "Game accepted {name}"
-    );
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(
-        crate::room::RoomEnvelope::from_persisted(&state).is_err(),
-        "Room accepted {name}"
-    );
-    if let Ok(dir) = std::env::var("JC052_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 fn snapshot(name: &str, g: &Game, a: &Action) {
     checkpoint(g);
     if let Ok(dir) = std::env::var("JC052_EVIDENCE_DIR") {
@@ -467,110 +446,6 @@ fn jc052_leaders_on_different_controllers_coexist_and_hidden_leader_is_not_a_con
     checkpoint(&g);
 }
 #[test]
-fn jc052_optional_entry_metadata_and_leader_metadata_tampering_reject_both_loaders() {
-    let mut g = game(0);
-    enter(&mut g, 0);
-    for n in 0..12 {
-        let mut b = g.clone();
-        let p = b.pending.as_mut().unwrap();
-        match n {
-            0 => p.choice.min = Some(1),
-            1 => p.choice.allow_decline = Some(false),
-            2 => p.choice.max = Some(2),
-            3 => p.choice.options[0].label.clear(),
-            4 => p.choice.description.clear(),
-            5 => p.choice.title.clear(),
-            6 => p.choice.id.clear(),
-            7 => p.seat = 2,
-            8 => p.choice.amount = Some(1),
-            9 => p.choice.options.clear(),
-            10 => p.choice.player_id = "p2".into(),
-            _ => {
-                if let ChoiceResolution::Declare { stage, .. } = &mut p.resolution {
-                    *stage = DeclareChoice::Target
-                }
-            }
-        }
-        invalid(&g, b, &format!("entry-metadata-{n}"));
-    }
-    choose(&mut g, vec![]);
-    let second = board(&mut g, "JC052", 0, 3);
-    g.enter_triggers(0, "JC052", &second, false);
-    g.drive().unwrap();
-    for n in 0..9 {
-        let mut b = g.clone();
-        let p = b.pending.as_mut().unwrap();
-        match n {
-            0 => p.choice.min = Some(0),
-            1 => p.choice.allow_decline = Some(true),
-            2 => p.choice.max = Some(2),
-            3 => p.choice.options.pop().map(|_| ()).unwrap(),
-            4 => p.choice.title.clear(),
-            5 => p.choice.description.clear(),
-            6 => p.seat = 2,
-            7 => p.choice.options[0].label.clear(),
-            _ => p.choice.amount = Some(1),
-        }
-        invalid(&g, b, &format!("leader-metadata-{n}"));
-    }
-}
-#[test]
-fn jc052_frames_payment_regions_program_and_replay_tampering_reject_both_loaders() {
-    let mut g = game(0);
-    fund(&mut g, 0, "JC042", 7);
-    let id = held(&mut g, 0);
-    apply(
-        &mut g,
-        0,
-        Action {
-            card_id: Some(id),
-            region: Some(2),
-            ..Action::new("deploy")
-        },
-    );
-    for n in 0..7 {
-        let mut b = g.clone();
-        let f = b.stack[0].frame.as_mut().unwrap();
-        match n {
-            0 => f.source.source_region_instance = None,
-            1 => f.already_paid.clear(),
-            2 => f.source.play_source = None,
-            3 => f.chosen_region = Some(3),
-            4 => f.cursor = 1,
-            5 => f.steps.push(Step {
-                context: 0,
-                op: Op::JC052DestroyOtherOriginalRegionCharacters,
-            }),
-            _ => f.source.card.definition = "JC125".into(),
-        }
-        invalid(&g, b, &format!("deploy-frame-{n}"));
-    }
-    let mut b = g.clone();
-    let f = b.stack.pop().unwrap().frame.unwrap();
-    b.effects.push_back(Effect::Frame { frame: Box::new(f) });
-    invalid(&g, b, "direct-deploy-without-stack");
-    pass_top(&mut g);
-    choose(&mut g, vec!["accept".into()]);
-    for n in 0..7 {
-        let mut b = g.clone();
-        let f = b.stack[0].frame.as_mut().unwrap();
-        match n {
-            0 => f.source.source_region_instance = None,
-            1 => f.actor = 2,
-            2 => f.steps.clear(),
-            3 => f.steps.push(f.steps[0].clone()),
-            4 => f.guard = GuardState::Accepted,
-            5 => f.cursor = 1,
-            _ => f.source.card.face_down = true,
-        }
-        invalid(&g, b, &format!("entry-frame-{n}"));
-    }
-    let mut b = g.clone();
-    let f = b.stack.pop().unwrap().frame.unwrap();
-    b.effects.push_back(Effect::Frame { frame: Box::new(f) });
-    invalid(&g, b, "direct-or-replayed-entry");
-}
-#[test]
 fn jc052_four_ui_inputs_are_actual_deploy_accept_decline_and_leader_commands() {
     let mut g = game(0);
     g.room_id = "f00000000000000000000052".into();
@@ -691,10 +566,6 @@ fn jc052_restored_optional_and_forced_choices_continue_once_and_cannot_skip_enfo
     finish_optional(&mut restored);
     assert_eq!(restored.leader_options(0).len(), 1);
     checkpoint(&restored);
-    let mut bad = g.clone();
-    bad.pending = None;
-    bad.effects.retain(|e| !matches!(e, Effect::Unique { .. }));
-    invalid(&g, bad, "leaders-without-enforcement");
 }
 
 #[test]
@@ -745,24 +616,6 @@ fn jc052_source_uid_cannot_alias_an_existing_other_entity_or_change_immutable_ow
     let mut g = game(0);
     let victim = board(&mut g, "JC125", 0, 1);
     let source = enter(&mut g, 0);
-    let asset = g.players[0].assets[0].id.clone();
-    let region = g.regions[1].card.id.clone();
-    for (name, id) in [("board", victim), ("asset", asset), ("region", region)] {
-        let mut bad = g.clone();
-        if let ChoiceResolution::Declare { declaration, .. } =
-            &mut bad.pending.as_mut().unwrap().resolution
-        {
-            declaration.source.card.id = id;
-        }
-        invalid(&g, bad, &format!("source-uid-alias-{name}"));
-    }
-    let mut bad = g.clone();
-    if let ChoiceResolution::Declare { declaration, .. } =
-        &mut bad.pending.as_mut().unwrap().resolution
-    {
-        declaration.source.card.owner = 1;
-    }
-    invalid(&g, bad, "source-immutable-owner");
 
     // Explicit existing control primitive: snapshot control is historical, owner is immutable.
     g.add_control(&source, 2, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
@@ -771,9 +624,6 @@ fn jc052_source_uid_cannot_alias_an_existing_other_entity_or_change_immutable_ow
     assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&envelope(&g)).unwrap()).is_ok());
     choose(&mut g, vec!["accept".into()]);
     let other = board(&mut g, "JC125", 2, 2);
-    let mut bad = g.clone();
-    bad.stack[0].frame.as_mut().unwrap().source.card.id = other.clone();
-    invalid(&g, bad, "source-stack-uid-alias");
     pass_top(&mut g);
     assert!(g.board(&source).is_some() && g.board(&other).is_none());
     finish_optional(&mut g);

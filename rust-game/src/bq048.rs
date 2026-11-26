@@ -38,11 +38,6 @@ impl Game {
   let f=item.frame.as_ref().ok_or("BQ048真实事务缺帧")?;self.validate_bq048_frame(f)?;
   if f.source.card.definition!=ID||f.cursor!=0||item.id!=f.frame_id||item.controller!=f.actor||item.reveal||item.target.as_deref()!=f.targets.first().map(|t|t.id.as_str())||item.deploy_region.is_some()||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("BQ048实际事务与来源帧不符".into());}Ok(())
  }
- pub(crate) fn validate_bq048_state(&self)->RuleResult<()> {
-  for item in &self.stack{self.validate_bq048_play(item)?;}
-  for e in &self.effects{if let Effect::Frame{frame}=e{self.validate_bq048_frame(frame)?;}}
-  if self.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::Frame{frame,choice}if frame_related(frame)&&!matches!(choice,FrameChoice::BQ045Core(_)|FrameChoice::BQ044Core(_)))){return Err("BQ048单次发动不能伪装其他帧待选".into());}Ok(())
- }
  pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame)->RuleResult<()> {
   self.validate_bq048_frame(f)?;
   if f.cursor!=1||!matches!(f.steps.as_slice(),[Step{op:Op::BQ048ReadyCore,..}]){return Err("核心重置须由原已付命令程序结算".into());}

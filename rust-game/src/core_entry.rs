@@ -18,15 +18,6 @@ impl Game {
   let frame_id=item.id.clone();let seat=item.controller;self.stack.push(item);
   self.choice(seat,"core-entry-region","混乱已失效：选择核心进场地区".into(),self.core_entry_options(&regions),1,1,None,ChoiceResolution::CoreEntryRegion{frame_id,regions});Ok(())
  }
- pub(crate) fn validate_core_entry_region(&self)->RuleResult<()> {
-  let Some(p)=&self.pending else{return Ok(())};let ChoiceResolution::CoreEntryRegion{frame_id,regions}=&p.resolution else{if p.choice.kind=="core-entry-region"{return Err("核心补选种类不能脱离原事务续体".into());}return Ok(())};
-  let item=self.stack.last().filter(|i|i.id==*frame_id).ok_or("核心补选须绑定原栈顶事务")?;
-  self.validate_core_play(item)?;
-  if !self.core_entry_needs_region(item)||p.seat!=item.controller||p.choice.player_id!=player_id(item.controller)||regions.is_empty()||*regions!=self.core_entry_regions(item)
-   ||p.choice.kind!="core-entry-region"||p.choice.title!="混乱已失效：选择核心进场地区"||p.choice.min!=Some(1)||p.choice.max!=Some(1)||p.choice.amount.is_some()||p.choice.allow_decline!=Some(false)||!p.choice.preview_cards.is_empty()||!self.mystic_instance_valid(&p.choice.id)||!same(&p.choice.options,&self.core_entry_options(regions))
-   ||self.stack.iter().filter(|i|i.id==*frame_id).count()!=1||self.effects.iter().any(|e|matches!(e,Effect::Frame{frame}if frame.frame_id==*frame_id)) {return Err("核心补选的操控者、地区实例、数量或唯一续体损坏".into());}
-  Ok(())
- }
  pub(crate) fn finish_core_entry_region(&mut self,frame_id:&str,regions:&[(usize,String)],a:&Action,selected:&[String])->RuleResult<()> {
   if *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1{return Err("核心补选必须且只能选择一个地区".into());}
   let item=self.stack.last().filter(|i|i.id==frame_id).ok_or("核心补选原事务已取消")?;

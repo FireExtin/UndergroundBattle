@@ -164,37 +164,4 @@ impl Game {
         }
         choice
     }
-    pub(crate) fn validate_wm044_state(&self) -> RuleResult<()> {
-        let mut seen = BTreeSet::new();
-        let mut remember = |s: &SourceSnapshot, ops: &[Op]| -> RuleResult<()> {
-            if let [Op::WM044Inspect { contest_id: Some(id) }] = ops {
-                if !seen.insert((s.card.id.clone(), id.clone())) { return Err("同一情报中心不能重复处理同次获胜".into()); }
-            }
-            Ok(())
-        };
-        for item in &self.stack { if let Some(f) = &item.frame {
-            if frame_related(f) { self.validate_wm044_frame(f)?; remember(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?; }
-        } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } if related(&d.ability) => { self.validate_wm044_declaration(d)?; remember(&d.source, &d.ability.ops)?; },
-            Effect::Frame { frame: f } if frame_related(f) => { self.validate_wm044_frame(f)?; remember(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?; },
-            _ => (),
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, .. } if related(&d.ability) => { self.validate_wm044_declaration(d)?; remember(&d.source, &d.ability.ops)?; },
-            ChoiceResolution::Frame { frame: f, choice: FrameChoice::WM044Inspection { inspected: c } } => {
-                self.validate_wm044_frame(f)?;
-                remember(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?;
-                if f.ability_key != INSPECT || f.cursor != 1 || f.targets[0].id != c.id || !c.face_down
-                    || self.in_play(&c.id).is_none_or(|(_, live)| live != c)
-                    || p.seat != f.actor || p.choice.player_id != player_id(f.actor) || p.choice.kind != KIND || p.choice.title != TITLE
-                    || p.choice.min != Some(0) || p.choice.max != Some(0) || p.choice.allow_decline != Some(false)
-                    || !p.choice.options.is_empty() || !p.choice.preview_cards.is_empty() {
-                    return Err("情报分析中心私密确认须保留原目标及原玩家".into());
-                }
-            },
-            _ => (),
-        } }
-        Ok(())
-    }
 }

@@ -92,28 +92,4 @@ impl Game {
         let [Step { op: Op::XG11RevealRaid { observation: Some(o) }, .. }] = f.steps.as_slice() else { return Err("阴魂术士袭击结算缺少原观察".into()); };
         self.damage([(f.targets[0].id.clone(), amount(o))].into_iter().collect())
     }
-    pub(crate) fn validate_xg11_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new(); let mut events = BTreeSet::new();
-        let mut remember = |s: &SourceSnapshot, ops: &[Op]| -> RuleResult<()> { if let [Op::XG11RevealRaid { observation: Some(o) }] = ops { if !events.insert((s.card.id.clone(), o.event_id.clone())) { return Err("同次现身不能重复阴魂术士袭击".into()); } } Ok(()) };
-        for item in &self.stack { if let Some(f) = &item.frame { if f.source.card.definition == "XG11" && !self.validated_cross_card_frame(f)? {
-            self.validate_xg11_frame(f)?; remember(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?; let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-            if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) || item.card.is_some() != play || item.reveal != (f.ability_key == "reveal") || item.deploy_region != (if play { f.source.region } else { None }) || item.target != f.targets.first().map(|t| t.id.clone())
-                || item.card.as_ref().is_some_and(|c| c.definition != "XG11" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) { return Err("阴魂术士堆叠外壳、实例或支付被改写".into()); }
-        } } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } if d.source.card.definition == "XG11" && !self.validated_cross_card_declaration(d)? => { self.validate_xg11_declaration(d)?; remember(&d.source, &d.ability.ops)?; },
-            Effect::Frame { frame: f } if f.source.card.definition == "XG11" && !self.validated_cross_card_frame(f)? => return Err("阴魂术士不能保存绕过响应的直接帧".into()),
-            _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, stage } if d.source.card.definition == "XG11" && !self.validated_cross_card_declaration(d)? => {
-                self.validate_xg11_declaration(d)?; remember(&d.source, &d.ability.ops)?;
-                let (options, expected_stage) = if let Some(slot) = d.ability.targets.first() { (self.binding_options(d.actor, &d.source, slot), DeclareChoice::Target) } else { (vec![ChoiceOption { id: "accept".into(), label: "发动触发能力".into(), card: None }], DeclareChoice::Accept) };
-                let expected = Choice { id: p.choice.id.clone(), kind: "trigger".into(), title: format!("{}：{}", catalog::card("XG11").name, d.ability.label), description: "选择符合数量限制的选项，然后确认。".into(), player_id: player_id(d.actor), options, preview_cards: vec![], min: Some(0), max: Some(1), amount: None, allow_decline: Some(true) };
-                if !same(stage, &expected_stage) || p.seat != d.actor || p.choice.id.is_empty() || expected.options.is_empty() || !same(&p.choice, &expected) { return Err("阴魂术士待选只接受原地区角色目标或放弃".into()); }
-            },
-            ChoiceResolution::Frame { frame: f, .. } if f.source.card.definition == "XG11" && !self.validated_cross_card_frame(f)? => return Err("阴魂术士袭击为原子操作，不允许额外续体".into()),
-            _ => {},
-        } } Ok(())
-    }
 }

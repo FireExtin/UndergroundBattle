@@ -57,16 +57,4 @@ impl Game {
         }
         self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_bq046_state(&self)->RuleResult<()> {
-        let mut ids=std::collections::BTreeSet::new();
-        for item in &self.stack {if let Some(f)=&item.frame {if related_frame(f) {
-            self.validate_bq046_frame(f)?;
-            if !ids.insert(&f.frame_id)||item.id!=f.frame_id||item.controller!=f.actor||item.card.is_some()||item.reveal||item.deploy_region.is_some()||item.target.is_some()||f.cursor!=0 {return Err("BQ046响应外壳或唯一帧不符".into());}
-        }}}
-        for e in &self.effects {if let Effect::Frame{frame}=e {if related_frame(frame) {return Err("BQ046不应存在独立取底续体".into());}}}
-        if self.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::Frame{frame,..}if related_frame(frame))) {return Err("BQ046普通取底行动没有选择续体".into());}
-        let mut uses=std::collections::BTreeSet::new();
-        for u in &self.turn_ability_usage {if u.ability_key.starts_with("bq046-")&&(u.ability_key!=ACTION||u.uses!=1||u.turn!=self.turn||!self.mystic_instance_valid(&u.source_instance)||!uses.insert(&u.source_instance)) {return Err("BQ046每回合次数记录不符".into());}}
-        Ok(())
-    }
 }

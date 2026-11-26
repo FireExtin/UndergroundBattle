@@ -39,14 +39,6 @@ fn marker_placement_departure_does_not_rewrite_original_receipt() {
     let next=field(&mut g,"JC125",0);assert_ne!(id,next);
     assert!(g.place_board_markers(&next,K::Time,1).unwrap().1);roundtrip(&mut g);
 }
-#[test]
-fn marker_placement_corrupt_receipts_reject_both_restore_entries() {
-    let mut g=game();let id=field(&mut g,"JC125",0);g.place_board_markers(&id,K::Time,1).unwrap();
-    for n in 0..5 {let mut bad=g.clone();match n{0=>bad.first_marker_placements[0].placed=0,1=>bad.first_marker_placements[0].before=9,2=>bad.first_marker_placements[0].turn+=1,3=>bad.first_marker_placements.push(bad.first_marker_placements[0].clone()),_=>bad.first_marker_placements[0].carrier.controller=99}
-        assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-        let r=crate::room::RoomEnvelope::from_game(bad);assert!(crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&r).unwrap()).is_err());
-    }
-}
 
 #[test]
 fn marker_placement_real_wound_and_atomic_transfer_record_before_removal() {

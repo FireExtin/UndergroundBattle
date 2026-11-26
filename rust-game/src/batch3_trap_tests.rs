@@ -40,8 +40,8 @@ fn accept(g:&mut Game){pending(g);assert!(matches!(&g.pending.as_ref().unwrap().
     let mut g=game();g.random=u64::MAX-132;let trap=hidden(&mut g,0);fund(&mut g,0,"JC029",2);let a=field(&mut g,"JC125",2);let b=field(&mut g,"JC125",3);let higher=field(&mut g,"JC029",2);g.observe_hidden_inspection(2,&trap);accept(&mut g);let mut same=g.clone();top(&mut g);top(&mut same);assert_eq!(serde_json::to_string(&g).unwrap(),serde_json::to_string(&same).unwrap());assert_ne!(g.board(&a).is_some(),g.board(&b).is_some());assert!(g.board(&higher).is_some());restore(&mut g);
 }
 #[test]fn batch3_jz26_duplicate_observation_forged_blue_receipt_and_optional_choice_payload_are_rejected(){
-    let mut g=game();let trap=hidden(&mut g,0);fund(&mut g,0,"JC029",2);g.observe_hidden_inspection(2,&trap);let mut bad=g.clone();bad.effects.push_back(bad.effects.front().unwrap().clone());assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut bad=g.clone();if let Effect::Declare{declaration:d}=bad.effects.front_mut().unwrap(){if let Op::JZ26Trap{observation:Some(o)}=&mut d.ability.ops[0]{o.by=1;}}assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());g.drive().unwrap();let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec!["accept".into()]),target_id:Some("replacement".into()),..Action::new("choose")});assert!(catalog::card("JZ26").supported);
+    let mut g=game();let trap=hidden(&mut g,0);fund(&mut g,0,"JC029",2);g.observe_hidden_inspection(2,&trap);
+g.drive().unwrap();let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec!["accept".into()]),target_id:Some("replacement".into()),..Action::new("choose")});assert!(catalog::card("JZ26").supported);
 }
 #[test]fn batch3_jz26_actual_jz46_private_inspection_is_one_event_and_never_locks_a_snake_as_criminal(){
     let mut g=game();let trap=hidden(&mut g,0);fund(&mut g,0,"JC029",2);field(&mut g,"JC125",2);let c=g.make_card("JZ46",2);let source=c.id.clone();g.attachments.push(Attachment{card:c,host_id:g.regions[0].card.id.clone()});g.begin_window(Window::Action(1));

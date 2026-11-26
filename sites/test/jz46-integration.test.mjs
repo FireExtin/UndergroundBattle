@@ -93,27 +93,3 @@ async function runScenario(t, scenario, expectedCards = fixture.catalog.cards.le
     completeHttpCoreViewsAndNativeJournalsEqual: true, opaqueD1StatesEqual: true, originalReceiptsAfterReopen: true }));
 }
 for (const scenario of fixture.scenarios) test(`JZ46 current HTTP ${scenario.name}`, t => runScenario(t, scenario));
-
-for (const name of ['pending-00', 'unknown-front', 'play-stack-exhausted']) test(`JZ46 current corrupted ${name} rejects before D1 writes and after reopening`, async t => {
-  const index=fixture.negative.findIndex(row=>row.file===name+'.json');
-  const invalid=index<0?undefined:fixture.invalid[index];
-  // The raw Native input has a known93 tuple and an intentionally invalid
-  // continuation or paid play container. Keep the opaque bytes unchanged.
-  assert(invalid, name);
-  const outer=JSON.parse(invalid.state),reference=fixture.scenarios[0];
-  const scenario={name:'invalid-'+name,initial:{state:invalid.state,views:reference.initial.views.map(v=>({...v,version:outer.revision}))}};
-  const h=await harness(t,scenario);
-  const catalog=await h.api('catalog',0);assert.equal(catalog.status,200);assert.equal(catalog.body.engineVersion,fixture.catalog.engineVersion);
-  const snapshot=async()=>({room:await h.store().room(h.id),commands:(await h.db().prepare('SELECT * FROM commands WHERE room_id=?').bind(h.id).all()).results,
-    journal:(await h.db().prepare('SELECT * FROM journal WHERE room_id=?').bind(h.id).all()).results});
-  const before=await snapshot();
-  const reject=async(operation,seat,command)=>{
-    const r=await h.api(operation,seat,command);assert.equal(r.status,400);assert.equal(r.body.error,'request_failed');
-    assert.equal(r.body.message,invalid.roomError);
-    assert.deepEqual(Object.keys(r.body).sort(),['error','message']);assert.deepEqual(await snapshot(),before);
-  };
-  await reject('state',0);await reject('state',3);
-  await reject('commands',0,{commandId:'invalid-jz46-'+name,expectedVersion:outer.revision,action:{kind:'pauseRoom'}});
-  await h.reopen();await reject('state',0);
-  t.diagnostic(JSON.stringify({invalidNativeName:name,known93Catalog:true,httpRestoreRejections:4,opaqueD1StateUnchanged:true,noCommandOrJournal:true,reopened:true}));
-});

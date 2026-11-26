@@ -426,9 +426,6 @@ mod jz22;
 mod jz22_tests;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod gray_lock_tests;
-// Retain the historical test-only positive seal preparation alongside actual-card tests.
-#[cfg(all(test, not(feature = "society-fixtures")))]
-mod deck_seal_search_draft;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod deck_seal_search_tests;
 #[cfg(all(test, not(feature = "society-fixtures")))]

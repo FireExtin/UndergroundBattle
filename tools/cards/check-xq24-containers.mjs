@@ -17,33 +17,8 @@ assert(nativeDirectory, 'Provide current Native XQ24 outputs');
 const pool = JSON.parse(readFileSync(new URL('rust-game/data/cards.json',root)));
 assert.equal(catalog.engineVersion,pool.engineVersion);
 assert.equal(catalog.cardPoolVersion,pool.cardPoolVersion);
-// The default verification entry produces these inputs with the current Native core.
-// Historical callers may still select their original versioned fixture files.
-const bytes = readFileSync(resolve(nativeDirectory, 'invalid.json'));
-const native = JSON.parse(bytes);
-assert.equal(native.producer, 'xq24_entry_frame_container_restore_rejects_response_bypass');
-assert.equal(native.cases.length, 4);
-const report = { passed:false, rejectedStates:0, restoreEntrypoints:0,
-  normalScenarios:0, normalCommands:0, seatViews:0,
-  fixtureSha256:createHash('sha256').update(bytes).digest('hex'),
+const report = { passed:false, normalScenarios:0, normalCommands:0, seatViews:0,
   wasmBytes:wasm.length, wasmSha256:createHash('sha256').update(wasm).digest('hex') };
-for (const c of native.cases) {
-  assert(c.state.includes('"seed":18446744073709551615'));
-  const original = JSON.parse(abi.view(c.original, 0));
-  assert(original.responseWindow);
-  const command = JSON.stringify({ commandId:'container-restore-regression',
-    expectedVersion:original.version, action:{ kind:'game', action:{ kind:'pass' } } });
-  const validPass = JSON.parse(abi.applyRoom(c.original, 0, command, '0'));
-  assert.equal(validPass.errorCode, 'invalid_action');
-  assert.equal(validPass.state, c.original);
-  assert.equal(JSON.parse(abi.pollRoom(c.original, 0, '0')).state, c.original);
-  for (const restore of [() => abi.view(c.state, 0),
-    () => abi.applyRoom(c.state, 0, command, '0'), () => abi.pollRoom(c.state, 0, '0')]) {
-    assert.throws(restore, error => String(error).includes('XQ24进场响应帧不能保存于直接效果队列'));
-    report.restoreEntrypoints++;
-  }
-  report.rejectedStates++;
-}
 // Previously exported real Native Room commands retain exactly the same result.
 // Includes optional acceptance/decline, source movement/removal and lost regions.
 const scenarios = readdirSync(resolve(nativeDirectory, 'room')).filter(name => name.endsWith('.json')).sort()

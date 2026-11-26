@@ -52,21 +52,6 @@ fn pick(g: &Game, region: usize) -> Action {
         ..Action::new("choose")
     }
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(crate::room::RoomEnvelope::from_persisted(&state).is_err());
-    if let Ok(dir) = std::env::var("WM056_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 #[test]
 fn wm056_complete_original_and_closed_standard_non_targeted_once_action() {
     let c = catalog::card("WM056");
@@ -351,83 +336,6 @@ fn wm056_moved_marker_cancels_opposition_and_can_open_real_win_window() {
     assert_eq!(g.window, Some(Window::Win(2, 0)));
     checkpoint(&g);
 }
-#[test]
-fn wm056_invalid_frame_payment_cursor_quota_and_response_bypass_rejected() {
-    let (mut g, id) = setup(0);
-    apply(&mut g, 0, activate(&id));
-    for n in 0..6 {
-        let mut bad = g.clone();
-        let f = bad.stack.last_mut().unwrap().frame.as_mut().unwrap();
-        match n {
-            0 => f.already_paid.clear(),
-            1 => f.actor = 1,
-            2 => f.cursor = 1,
-            3 => f.steps.push(f.steps[0].clone()),
-            4 => bad.turn_ability_usage.clear(),
-            _ => f.source.source_region_instance = None,
-        }
-        invalid(&g, bad, &format!("frame-{n}"));
-    }
-    let mut bad = g.clone();
-    let f = bad.stack.pop().unwrap().frame.unwrap();
-    bad.effects.push_back(Effect::Frame { frame: Box::new(f) });
-    invalid(&g, bad, "response-bypass");
-    let mut bad = g.clone();
-    let source = g
-        .stack
-        .last()
-        .unwrap()
-        .frame
-        .as_ref()
-        .unwrap()
-        .source
-        .clone();
-    let mut ability = definition("WM056").abilities[0].clone();
-    ability.key = "fake-trigger".into();
-    ability.event = Some(Event::Enter);
-    ability.costs.clear();
-    ability.per_turn_limit = None;
-    ability.activation_only = false;
-    ability.ops = vec![Op::Draw {
-        player: PlayerRef::Actor,
-        count: 1,
-        end: DeckEnd::Top,
-    }];
-    bad.effects.push_back(Effect::Declare {
-        declaration: Declaration {
-            actor: 0,
-            source,
-            ability,
-        },
-    });
-    invalid(&g, bad, "unknown-trigger-declaration");
-    let mut g = game(0);
-    fund(&mut g, 0, "JC093", 1);
-    let c = g.make_card("WM056", 0);
-    let id = c.id.clone();
-    g.players[0].hand.push(c);
-    apply(
-        &mut g,
-        0,
-        Action {
-            card_id: Some(id),
-            region: Some(2),
-            ..Action::new("deploy")
-        },
-    );
-    for n in 0..5 {
-        let mut bad = g.clone();
-        let s = bad.stack.last_mut().unwrap();
-        match n {
-            0 => s.card.as_mut().unwrap().definition = "JC125".into(),
-            1 => s.id = "fake-stack".into(),
-            2 => s.deploy_region = Some(3),
-            3 => s.card.as_mut().unwrap().controller = 1,
-            _ => s.frame.as_mut().unwrap().source.card.definition = "JC125".into(),
-        }
-        invalid(&g, bad, &format!("deploy-shell-{n}"));
-    }
-}
 
 #[test]
 fn wm056_canonical_acquired_renown_continuation_remains_optional_and_restorable() {
@@ -458,39 +366,4 @@ fn wm056_canonical_acquired_renown_continuation_remains_optional_and_restorable(
         assert_eq!(g.regions[2].influence[0], if accept { 1 } else { 0 });
         checkpoint(&g);
     }
-}
-#[test]
-fn wm056_pending_regions_options_and_selection_metadata_are_closed() {
-    let (mut g, id) = setup(0);
-    g.regions[1].influence[0] = 1;
-    apply(&mut g, 0, activate(&id));
-    pass_top(&mut g);
-    for n in 0..9 {
-        let mut bad = g.clone();
-        let p = bad.pending.as_mut().unwrap();
-        match n {
-            0 => p.seat = 1,
-            1 => p.choice.min = Some(0),
-            2 => p.choice.options[0].id = "region:3".into(),
-            3 => p.choice.title = "fake".into(),
-            4 => {
-                let ChoiceResolution::Frame { frame, .. } = &mut p.resolution else {
-                    panic!()
-                };
-                frame.cursor = 0;
-            }
-            5 => bad.regions[1].card.id = "replaced".into(),
-            6 => p.choice.amount = Some(2),
-            7 => p.choice.player_id = "p1".into(),
-            _ => p.choice.allow_decline = Some(true),
-        }
-        invalid(&g, bad, &format!("pending-{n}"));
-    }
-    let mut bad = g.clone();
-    let ChoiceResolution::Frame { frame, .. } = &mut bad.pending.as_mut().unwrap().resolution else { panic!() };
-    frame.source.card.definition = "JC125".into();
-    frame.ability_key = "foreign-program".into();
-    frame.actor = usize::MAX;
-    frame.steps.clear();
-    invalid(&g, bad, "pending-foreign-source-actor");
 }

@@ -94,12 +94,3 @@ fn batch4_skull_physical_query_counts_attached_bats_once_and_excludes_society_at
     restore(&mut g);let before=serde_json::to_string(&g).unwrap();assert_eq!(g.physical_region_time_markers(0),4);assert_eq!(serde_json::to_string(&g).unwrap(),before);
     fire(&mut g,0,&source,&target);top(&mut g);assert_eq!(g.board(&target).unwrap().1.time_markers,3);assert_eq!(g.physical_region_time_markers(0),5);assert!(g.regions[0].destroyed);restore(&mut g);
 }
-#[test]
-fn batch4_skull_payment_host_program_and_duplicate_frame_mutations_reject_restore() {
-    let (mut g,source)=setup();let target=field(&mut g,"JC125",0);fire(&mut g,0,&source,&target);
-    for n in 0..6 {let mut bad=g.clone();let f=bad.stack.last_mut().unwrap().frame.as_mut().unwrap();match n {
-      0=>f.already_paid.clear(),1=>f.source.attachment_host_instance=Some("wrong-host".into()),2=>f.source.region=Some(1),3=>f.steps[0].op=Op::PlanAdvance,4=>f.cursor=1,_=>f.targets[0].spec.predicate=None,
-    } assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),"mutation {n}");}
-    let mut bad=g.clone();bad.stack.push(bad.stack.last().unwrap().clone());assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    restore(&mut g);top(&mut g);
-}

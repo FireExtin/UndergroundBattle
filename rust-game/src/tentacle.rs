@@ -47,15 +47,4 @@ impl Game {
         if let Some(f) = &item.frame { self.validate_tentacle_frame(f)?; }
         Ok(())
     }
-    pub(crate) fn validate_tentacle_state(&self) -> RuleResult<()> {
-        for item in &self.stack { self.validate_tentacle_play(item)?; }
-        for e in &self.effects { match e {
-            Effect::Frame{frame} | Effect::JZ57AfterMill{frame} => self.validate_tentacle_frame(frame)?,
-            Effect::DeathCaller{caller} => self.validate_tentacle_frame(&caller.frame)?,
-            _ => ()
-        }}
-        if let Some(p) = &self.pending { if let ChoiceResolution::Frame{frame,..} = &p.resolution { self.validate_tentacle_frame(frame)?; } }
-
-        Ok(())
-    }
 }

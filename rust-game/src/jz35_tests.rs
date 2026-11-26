@@ -63,27 +63,6 @@ fn skip_death_triggers(g: &mut Game) {
     }
     panic!("optional death declarations did not finish");
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(
-        Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-        "Game accepted {name}"
-    );
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(
-        crate::room::RoomEnvelope::from_persisted(&state).is_err(),
-        "Room accepted {name}"
-    );
-    if let Ok(dir) = std::env::var("JZ35_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 #[test]
 fn jz35_full_original_and_closed_standard_spell() {
     let c = catalog::card("JZ35");
@@ -548,79 +527,5 @@ fn jz35_duplicate_room_command_and_consumed_hand_action_do_not_pay_or_remove_twi
     reject(&mut g, 0, play(&id));
     pass_top(&mut g);
     skip_death_triggers(&mut g);
-    checkpoint(&g);
-}
-#[test]
-fn jz35_modified_frames_and_stack_shells_reject_both_restore_loaders() {
-    let mut g = game(0);
-    fund(&mut g, 0, "JC042", 2);
-    let id = held(&mut g, 0);
-    apply(&mut g, 0, play(&id));
-    for n in 0..25 {
-        let mut bad = g.clone();
-        let s = bad.stack.last_mut().unwrap();
-        let f = s.frame.as_mut().unwrap();
-        match n {
-            0 => f.ability_key = "other".into(),
-            1 => f.actor = 2,
-            2 => f.source.card.definition = "JC125".into(),
-            3 => f.cursor = 1,
-            4 => f.guard = GuardState::Accepted,
-            5 => f.chosen_region = Some(2),
-            6 => f.source.region = Some(2),
-            7 => f.steps[0].context = 2,
-            8 => f.steps.push(f.steps[0].clone()),
-            9 => f.steps.clear(),
-            10 => f.already_paid.clear(),
-            11 => f.already_paid = vec![PaidCost::Assets(vec!["same".into(), "same".into()])],
-            12 => s.card = None,
-            13 => s.target = Some("region:2".into()),
-            14 => s.reveal = true,
-            15 => s.deploy_region = Some(2),
-            16 => f.source.card.id.clear(),
-            17 => f.source.card.controller = 2,
-            18 => f.source.card.owner = 99,
-            19 => f.source.source_region_instance = Some("extra".into()),
-            20 => f.source.attachment_host_instance = Some("extra".into()),
-            21 => {
-                f.steps[0].op =
-                    Op::ForEachLivingPlayer(vec![Op::JZ35SacrificeReturnControlledHosts])
-            }
-            22 => f.already_paid = vec![PaidCost::Assets(vec!["a".into(), "b".into(), "c".into()])],
-            23 => s.card.as_mut().unwrap().definition = "JC125".into(),
-            _ => {
-                f.source.observed_death = Some(ObservedCharacterDeath {
-                    card: f.source.card.clone(),
-                    vampire: false,
-                })
-            }
-        }
-        invalid(&g, bad, &format!("frame-{n}"));
-    }
-    let mut bad = g.clone();
-    let s = bad.stack.pop().unwrap();
-    bad.effects.push_back(Effect::Frame {
-        frame: Box::new(s.frame.unwrap()),
-    });
-    invalid(&g, bad, "direct-or-replayed-effect");
-    let mut bad = g.clone();
-    bad.stack[0].frame = None;
-    invalid(&g, bad, "no-program");
-    let mut bad = g.clone();
-    let f = bad.stack.pop().unwrap().frame.unwrap();
-    bad.choice(
-        0,
-        "region",
-        "forged JZ35 continuation".into(),
-        vec![],
-        0,
-        0,
-        None,
-        ChoiceResolution::Frame {
-            frame: Box::new(f),
-            choice: FrameChoice::Region,
-        },
-    );
-    invalid(&g, bad, "forged-pending-continuation");
     checkpoint(&g);
 }

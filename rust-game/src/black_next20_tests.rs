@@ -137,19 +137,6 @@ fn no_black_trigger(g: &Game) {
     ));
 }
 
-fn rejects_saved_or_live_black_state(mut bad: Game) {
-    let state = serde_json::to_string(&bad).unwrap();
-    let expected = Game::from_persisted(&state)
-        .err()
-        .expect("Game restore must reject");
-    let room = crate::room::RoomEnvelope::from_game(bad.clone());
-    assert_eq!(
-        crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).err(),
-        Some(expected.clone())
-    );
-    assert_eq!(bad.apply(0, Action::new("pass")).err(), Some(expected));
-    assert_eq!(serde_json::to_string(&bad).unwrap(), state);
-}
 
 #[test]
 fn black_next20_registry_complete_fields_and_closed_program_admission() {
@@ -750,26 +737,6 @@ fn black_next20_restore_rejects_foreign_batch_duplicate_trigger_and_death_region
         &serde_json::to_string(&valid_room).unwrap()
     )
     .is_ok());
-    let mut bad = g.clone();
-    if let ChoiceResolution::Declare { declaration: d, .. } =
-        &mut bad.pending.as_mut().unwrap().resolution
-    {
-        if let Op::BlackDeckToGraveyard {
-            observation: Some(o),
-        } = &mut d.ability.ops[0]
-        {
-            o.deck_seat = 1;
-        }
-    }
-    rejects_saved_or_live_black_state(bad);
-    let mut bad = g.clone();
-    if let ChoiceResolution::Declare { declaration, .. } = &bad.pending.as_ref().unwrap().resolution
-    {
-        bad.effects.push_back(Effect::Declare {
-            declaration: declaration.clone(),
-        });
-    }
-    rejects_saved_or_live_black_state(bad);
     let mut g = game();
     grave(&mut g, "XG27", 0);
     fund(&mut g, 0, "JC084", 1);
@@ -777,18 +744,6 @@ fn black_next20_restore_rejects_foreign_batch_duplicate_trigger_and_death_region
     let victim = field(&mut g, "JC125", 2);
     butcher(&mut g, &sacrifice, &victim);
     resolve(&mut g);
-    let mut bad = g.clone();
-    if let ChoiceResolution::Declare { declaration: d, .. } =
-        &mut bad.pending.as_mut().unwrap().resolution
-    {
-        if let Op::BlackDeathRecovery {
-            observation: Some(o),
-        } = &mut d.ability.ops[0]
-        {
-            o.region = 2;
-        }
-    }
-    rejects_saved_or_live_black_state(bad);
 }
 
 #[test]

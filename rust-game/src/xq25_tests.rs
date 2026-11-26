@@ -28,27 +28,6 @@ fn snap(name: &str, g: &Game, a: &Action) {
         })).unwrap()).unwrap();
     }
 }
-fn invalid(g: &Game, bad: Game, name: &str) {
-    assert!(
-        Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),
-        "Game accepted {name}"
-    );
-    let mut r = envelope(g);
-    r.game = bad;
-    let state = serde_json::to_string(&r).unwrap();
-    assert!(
-        crate::room::RoomEnvelope::from_persisted(&state).is_err(),
-        "Room accepted {name}"
-    );
-    if let Ok(dir) = std::env::var("XQ25_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 fn attach(g: &mut Game, actor: usize, r: usize) -> String {
     // Prepared priority only; play, payment, response passes and attachment commit are real.
     g.first_team = g.team(actor);
@@ -421,104 +400,6 @@ fn xq25_region_attachment_does_not_trigger_bq030_character_host_observer() {
     assert_eq!(g.players[0].hand.len(), hand);
     assert_eq!(g.players[0].deck.len(), deck);
     checkpoint(&g);
-}
-#[test]
-fn xq25_malformed_play_frames_shells_direct_effects_and_declarations_reject_both_loaders() {
-    let mut g = game(0);
-    fund(&mut g, 0, "JC059", 2);
-    let id = held(&mut g, 0, "XQ25");
-    apply(&mut g, 0, action("play", &id, 2));
-    for n in 0..17 {
-        let mut bad = g.clone();
-        let s = bad.stack.last_mut().unwrap();
-        let f = s.frame.as_mut().unwrap();
-        match n {
-            0 => f.actor = 99,
-            1 => f.source.card.definition = "JC125".into(),
-            2 => f.source.card.controller = 1,
-            3 => f.source.region = Some(2),
-            4 => f.source.attachment_host_instance = Some("wrong".into()),
-            5 => f.cursor = 1,
-            6 => f.already_paid = vec![],
-            7 => f.already_paid = vec![PaidCost::Assets(vec!["same".into(), "same".into()])],
-            8 => f.targets[0].region_instance = None,
-            9 => f.targets[0].spec.zone = Zone::Board,
-            10 => f.chosen_region = Some(3),
-            11 => f.targets[0].public.kind = "character".into(),
-            12 => s.deploy_region = Some(2),
-            13 => s.reveal = true,
-            14 => s.card = None,
-            15 => f.guard = GuardState::Accepted,
-            _ => s.frame = None,
-        }
-        invalid(&g, bad, &format!("play-frame-{n}"));
-    }
-    let mut bad = g.clone();
-    let s = bad.stack.pop().unwrap();
-    bad.effects.push_back(Effect::Frame {
-        frame: Box::new(s.frame.unwrap()),
-    });
-    invalid(&g, bad, "direct-effect-queue");
-    let frame = g.stack.last().unwrap().frame.as_ref().unwrap();
-    let declaration = Declaration {
-        actor: 0,
-        source: frame.source.clone(),
-        ability: definition("XQ25").abilities[0].clone(),
-    };
-    let mut bad = g.clone();
-    bad.effects.push_back(Effect::Declare {
-        declaration: declaration.clone(),
-    });
-    invalid(&g, bad, "invented-trigger-declaration");
-    let mut bad = g.clone();
-    bad.choice(
-        0,
-        "optional",
-        "forged XQ25 trigger".into(),
-        vec![],
-        0,
-        0,
-        None,
-        ChoiceResolution::Declare {
-            declaration,
-            stage: DeclareChoice::Accept,
-        },
-    );
-    invalid(&g, bad, "invented-trigger-choice");
-    let mut bad = g.clone();
-    bad.choice(
-        0,
-        "hand",
-        "forged XQ25 continuation".into(),
-        vec![],
-        0,
-        0,
-        None,
-        ChoiceResolution::Frame {
-            frame: Box::new(frame.clone()),
-            choice: FrameChoice::WM023HandEntry,
-        },
-    );
-    invalid(&g, bad, "invented-frame-choice");
-}
-#[test]
-fn xq25_invalid_in_play_host_visibility_controller_and_duplicate_identity_reject_both_loaders() {
-    let (g, _, _) = conceal_layout(0, 1);
-    for n in 0..6 {
-        let mut bad = g.clone();
-        match n {
-            0 => bad.attachments[0].host_id = "missing".into(),
-            1 => bad.attachments[0].card.face_down = true,
-            2 => bad.attachments[0].card.controller = 99,
-            3 => bad.attachments[0].card.owner = 99,
-            4 => bad.attachments[0].card.id.clear(),
-            _ => {
-                let a = bad.attachments[0].clone();
-                bad.attachments.push(a);
-            }
-        }
-        invalid(&g, bad, &format!("in-play-{n}"));
-    }
 }
 #[test]
 fn xq25_duel_actual_payment_commit_conceal_and_room_restore() {

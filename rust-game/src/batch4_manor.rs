@@ -58,35 +58,4 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_xq15_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                if f.source.card.definition != "XQ15" { continue; }
-                self.validate_xq15_frame(f)?;
-                if !frames.insert(&f.frame_id) || item.id != f.frame_id || item.controller != f.actor || !matches!(f.guard, GuardState::Unchecked)
-                    || item.deploy_region.is_some() || item.reveal || item.target.as_ref() != f.targets.first().map(|t| &t.id)
-                    || item.card.as_ref().is_none_or(|c| {
-                        let sequence = |id: &str| id.strip_prefix('i').and_then(|n| n.parse::<u64>().ok());
-                        // Ordinary play retires the hand UID before constructing
-                        // the response frame. The stack holds that fresh card.
-                        c.definition != "XQ15" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor
-                            || sequence(&c.id).is_none_or(|n| sequence(&f.source.card.id).is_none_or(|old| n <= old)
-                                || sequence(&f.frame_id).is_none_or(|frame| n >= frame))
-                    }) {
-                    return Err("庄园堆叠外壳与实际结附帧不符".into());
-                }
-            }
-        }
-        if self.effects.iter().any(|e| match e {
-            Effect::Declare { declaration: d } => d.source.card.definition == "XQ15",
-            Effect::Frame { frame: f } => f.source.card.definition == "XQ15",
-            _ => false,
-        }) || self.pending.as_ref().is_some_and(|p| match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, .. } => d.source.card.definition == "XQ15",
-            ChoiceResolution::Frame { frame: f, .. } => f.source.card.definition == "XQ15",
-            _ => false,
-        }) { return Err("庄园没有额外声明、直接执行或待选续体".into()); }
-        Ok(())
-    }
 }

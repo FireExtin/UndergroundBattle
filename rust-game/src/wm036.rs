@@ -37,21 +37,4 @@ impl Game{
   if f.cursor==0||!matches!(choice,FrameChoice::Sacrifice{seat:s}if *s==seat&&*s==f.steps[f.cursor-1].context)||!matches!(f.guard,GuardState::Accepted)
    ||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!self.wm036_options(seat).iter().any(|o|o.id==selected[0]){return Err("烬归烬须由当前玩家选择其实际操控的一个明置角色".into())}Ok(())
  }
- pub(crate) fn validate_wm036_state(&self)->RuleResult<()>{
-  let mut seen=BTreeSet::new();
-  for item in &self.stack{
-   if let Some(f)=&item.frame{if related(f)||item.card.as_ref().is_some_and(|c|c.definition==ID){
-    self.validate_wm036_frame(f)?;
-    if f.ability_key!=PLAY||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||item.id!=f.frame_id||item.controller!=f.actor||item.target.is_some()||item.deploy_region.is_some()||item.reveal||item.card.as_ref().is_none_or(|c|c.definition!=ID||c.owner!=f.source.card.owner||c.controller!=f.actor||c.face_down){return Err("烬归烬真实事务堆栈与原帧不符".into())}
-    if !seen.insert(&f.frame_id){return Err("烬归烬帧重复".into())}
-   }}else if item.card.as_ref().is_some_and(|c|c.definition==ID){return Err("烬归烬事务缺少原帧".into())}
-  }
-  for e in &self.effects{match e{Effect::Frame{frame:f}if related(f)=>{self.validate_wm036_frame(f)?;if !seen.insert(&f.frame_id){return Err("烬归烬续体重复".into())}},Effect::Declare{declaration:d}if d.source.card.definition==ID=>return Err("烬归烬没有场内声明触发".into()),_=>()}}
-  if let Some(p)=&self.pending{match &p.resolution{
-   ChoiceResolution::Frame{frame:f,choice}if related(f)=>{self.validate_wm036_frame(f)?;if f.ability_key==SHOWN{return Ok(())}if !seen.insert(&f.frame_id){return Err("烬归烬待选帧重复".into())}
-    if f.cursor==0||!matches!(choice,FrameChoice::Sacrifice{seat}if *seat==p.seat&&*seat==f.steps[f.cursor-1].context){return Err("烬归烬待选玩家或阶段不符".into())}
-    let options=self.wm036_options(p.seat);if options.is_empty()||p.choice.player_id!=player_id(p.seat)||p.choice.kind!="target"||p.choice.title!="选择一个自己操控的角色牺牲"||p.choice.min!=Some(1)||p.choice.max!=Some(1)||p.choice.allow_decline!=Some(false)||p.choice.amount.is_some()||!p.choice.preview_cards.is_empty()||!same(&p.choice.options,&options){return Err("烬归烬待选须保留当前全部合法本方角色".into())}
-   },ChoiceResolution::Declare{declaration:d,..}if d.source.card.definition==ID=>return Err("烬归烬不能伪造可选场内触发".into()),_=>()
-  }}Ok(())
- }
 }

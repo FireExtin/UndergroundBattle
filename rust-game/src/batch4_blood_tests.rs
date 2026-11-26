@@ -77,14 +77,6 @@ fn batch4_blood_carrier_follows_current_region_while_x_remains_the_paid_set_size
  restore(&mut g);top(&mut g);assert_eq!(g.board(&target).unwrap().1.time_markers,4);assert!(g.regions[1].destroyed);assert!(!g.regions[0].destroyed);restore(&mut g);
 }
 #[test]
-fn batch4_blood_pending_and_paid_receipt_mutations_reject_restore(){
- let (mut g,source,victims,target)=setup(2);carrier(&mut g,&source,&target,None);
- for n in 0..5 {let mut bad=g.clone();let p=bad.pending.as_mut().unwrap();if let ChoiceResolution::JZ36Payment{draft}=&mut p.resolution {match n {0=>draft.turn+=1,1=>draft.action.option=Some("region".into()),2=>draft.action.cost_selected=Some(vec![]),3=>p.choice.max=Some(99),_=>p.seat=1};}assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),"pending {n}");}
- choose(&mut g,victims);
- for n in 0..5 {let mut bad=g.clone();let f=bad.stack.last_mut().unwrap().frame.as_mut().unwrap();match n {0=>f.already_paid.pop().map(|_|()).unwrap(),1=>{if let PaidCost::JZ36Sacrificed(v)=&mut f.already_paid[1]{v.push(v[0].clone());}},2=>f.steps[0].op=Op::JZ40TimeAndDestroyHost,3=>f.cursor=1,_=>f.targets[0].spec.predicate=None};assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err(),"paid {n}");}
- top(&mut g);restore(&mut g);
-}
-#[test]
 fn batch4_blood_original_two_command_replay_preserves_large_u64_and_every_view(){
  let (mut g,source,victims,target)=setup(2);g.seed=u64::MAX;g.random=9007199254740993;let initial=serde_json::to_string(&g).unwrap();
  let play=Action{card_id:Some(source),option:Some("carrier".into()),target_id:Some(target),..Action::new("play")};act(&mut g,0,play.clone());

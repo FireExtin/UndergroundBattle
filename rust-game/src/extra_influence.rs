@@ -48,17 +48,4 @@ impl Game {
         }
         true
     }
-    pub(crate) fn validate_influence_contests(&self) -> RuleResult<()> {
-        let mut seen = BTreeSet::new();
-        for p in &self.influence_contests {
-            if p.turn != self.turn || p.region >= self.regions.len() || p.region_instance.is_empty()
-                || p.completed == 0 || p.completed > 1 + self.players.len() as u32 || !seen.insert(&p.region_instance) {
-                return Err("势力对抗进度的回合、地区或计数无效".into());
-            }
-            if self.regions[p.region].card.id != p.region_instance && !p.ended {
-                return Err("替换地区不得保留未结束的对抗进度".into());
-            }
-        }
-        Ok(())
-    }
 }

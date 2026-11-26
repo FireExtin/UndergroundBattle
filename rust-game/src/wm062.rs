@@ -24,9 +24,6 @@ fn related(f: &ResolutionFrame) -> bool {
         || f.ability_key == KEY
         || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
 }
-fn related_ability(a: &AbilitySpec) -> bool {
-    a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
 pub(crate) fn definition() -> Definition {
     let mut victim = target(
         Zone::Board,
@@ -324,113 +321,5 @@ impl Game {
         expected.time_markers = 0; expected.charge_markers = 0;
         expected.lock_markers = 0;
         !c.id.is_empty() && c.id != source.id && same(&expected, c)
-    }
-    pub(crate) fn validate_wm062_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                self.validate_wm062_frame(f)?;
-                if related(f)
-                    && (!frames.insert(&f.frame_id)
-                        || item.id != f.frame_id
-                        || item.controller != f.actor
-                        || item.reveal
-                        || item.deploy_region.is_some()
-                        || item.target != f.targets.first().map(|t| t.id.clone())
-                        || f.cursor != 0
-                        || !matches!(f.guard, GuardState::Unchecked)
-                        || item
-                            .card
-                            .as_ref()
-                            .is_none_or(|c| !self.wm062_container(&f.source.card, c)))
-                {
-                    return Err("WM062已支付响应堆栈或事务容器无效".into());
-                }
-            } else if item.card.as_ref().is_some_and(|c| c.definition == "WM062") {
-                return Err("WM062事务缺少已支付冻结帧".into());
-            }
-        }
-        let declaration = |d: &Declaration| -> RuleResult<()> {
-            if d.source.card.definition == "WM062" || related_ability(&d.ability) {
-                return Err("WM062事务不能伪装成触发声明".into());
-            }
-            Ok(())
-        };
-        for effect in &self.effects {
-            match effect {
-                Effect::Frame { frame } if related(frame) => {
-                    return Err("WM062不能绕过已支付响应堆栈或重放潜伏".into())
-                }
-                Effect::Declare { declaration: d } => declaration(d)?,
-                _ => {}
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration: d, .. } => declaration(d)?,
-                ChoiceResolution::Frame { frame: f, choice }
-                    if related(f) || matches!(choice, FrameChoice::WM062AdjacentMove { .. }) =>
-                {
-                    if !frames.insert(&f.frame_id) {
-                        return Err("WM062不能重复冻结续结算".into());
-                    }
-                    let FrameChoice::WM062AdjacentMove {
-                        before,
-                        hidden,
-                        baseline,
-                        region,
-                        region_instance,
-                        destinations,
-                    } = choice
-                    else {
-                        return Err("WM062不能使用其他待选程序".into());
-                    };
-                    self.wm062_receipt(
-                        f,
-                        before,
-                        hidden,
-                        baseline.as_ref(),
-                        *region,
-                        region_instance,
-                        destinations,
-                    )?;
-                    let burial = self
-                        .effects
-                        .iter()
-                        .filter_map(|e| match e {
-                            Effect::Bury { card } if self.wm062_container(&f.source.card, card) => {
-                                Some(card)
-                            }
-                            _ => None,
-                        })
-                        .count();
-                    if burial != 1
-                        || p.seat != f.actor
-                        || p.choice.id.is_empty()
-                        || p.choice.player_id != player_id(f.actor)
-                        || p.choice.kind != CHOICE
-                        || p.choice.title != TITLE
-                        || p.choice.description != DESCRIPTION
-                        || p.choice.min != Some(0)
-                        || p.choice.max != Some(1)
-                        || p.choice.amount.is_some()
-                        || p.choice.allow_decline != Some(true)
-                        || !p.choice.preview_cards.is_empty()
-                        || !same(&p.choice.options, &self.wm062_options(destinations))
-                    {
-                        return Err("WM062可选移动的事务容器、选择者或选项无效".into());
-                    }
-                }
-                _ => {}
-            }
-        }
-        if self
-            .in_play_cards()
-            .iter()
-            .any(|(_, c)| c.definition == "WM062")
-        {
-            return Err("WM062事务不能作为在场角色、暗藏者或附属".into());
-        }
-        Ok(())
     }
 }

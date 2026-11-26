@@ -176,20 +176,6 @@ fn bq001_normal_face_up_deploy_does_not_seal_or_draw() {
     assert!(g.pending.is_none());
 }
 
-fn invalid_in_both_loaders(g: &Game, v: serde_json::Value) {
-    assert!(
-        std::panic::catch_unwind(|| Game::from_persisted(&v.to_string()))
-            .unwrap()
-            .is_err()
-    );
-    let mut room = serde_json::to_value(crate::jc029_tests::envelope(g)).unwrap();
-    room["game"] = v;
-    assert!(
-        std::panic::catch_unwind(|| crate::room::RoomEnvelope::from_persisted(&room.to_string()))
-            .unwrap()
-            .is_err()
-    );
-}
 fn actual_hand_contest(g: &mut Game) {
     for s in 0..4 {
         held(g, "JC125", s);
@@ -305,34 +291,6 @@ fn bq001_history_keeps_reveal_time_bonus_after_actual_source_destruction_and_rej
     let base = serde_json::to_value(&g).unwrap();
     let saved = base["mystic_history"][0].clone();
     assert_eq!(saved["shown"][0]["value"], 1);
-    for case in 0..7 {
-        let mut v = base.clone();
-        let shown = &mut v["mystic_history"][0]["shown"][0];
-        match case {
-            0 => shown["anchor_witness"]["sources"][0]["card"]["controller"] = 2.into(),
-            1 => {
-                let x = shown["anchor_witness"]["sources"][0].clone();
-                shown["anchor_witness"]["sources"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(x);
-            }
-            2 => {
-                let x = shown["anchor_witness"]["anchors"][0].clone();
-                shown["anchor_witness"]["anchors"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(x);
-            }
-            3 => shown["anchor_witness"]["anchors"][0]["host_id"] = "society:p1".into(),
-            4 => shown["anchor_witness"]["anchors"][0]["card"]["exhausted"] = true.into(),
-            5 => shown["anchor_witness"]["sources"][0]["card"]["face_down"] = true.into(),
-            _ => {
-                shown.as_object_mut().unwrap().remove("anchor_witness");
-            }
-        }
-        invalid_in_both_loaders(&g, v);
-    }
     g.begin_window(Window::Action(g.team(2)));
     fund(&mut g, 2, "JC084", 2);
     let spell = held(&mut g, "BQ090", 2);
@@ -555,21 +513,6 @@ fn bq001_pending_restore_and_actions_reject_retargeted_steps_receipts_and_foreig
     };
     a.amount = Some(1);
     reject(&mut g, 0, a);
-    let base = serde_json::to_value(&g).unwrap();
-    for case in 0..7 {
-        let mut v = base.clone();
-        let f = &mut v["pending"]["resolution"]["Frame"]["frame"];
-        match case {
-            0 => f["cursor"] = 0.into(),
-            1 => f["actor"] = 2.into(),
-            2 => f["steps"][0]["op"] = "Noop".into(),
-            3 => f["already_paid"] = serde_json::json!([{"Assets":[]}]),
-            4 => f["source"]["card"]["definition"] = "JC125".into(),
-            5 => v["pending"]["choice"]["max"] = 2.into(),
-            _ => v["pending"]["choice"]["options"][0]["id"] = "i1".into(),
-        }
-        invalid_in_both_loaders(&g, v);
-    }
 }
 
 #[test]

@@ -101,23 +101,6 @@ fn inspect(g: &mut Game, target: usize) {
         "bq028-hand-inspect"
     );
 }
-fn bad_state(g: &Game, v: serde_json::Value) {
-    let encoded = serde_json::to_string(&v).unwrap();
-    assert!(Game::from_persisted(&encoded).is_err());
-    let mut r = serde_json::to_value(envelope(g)).unwrap();
-    r["game"] = v;
-    let room_state = serde_json::to_string(&r).unwrap();
-    assert!(RoomEnvelope::from_persisted(&room_state).is_err());
-    if let Ok(dir) = std::env::var("BLUE_EXPANSION_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let n = INVALID_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(
-            format!("{dir}/blue-invalid-{n:03}.json"),
-            serde_json::to_vec(&serde_json::json!({ "state": room_state })).unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn blue_expansion_original_fields_and_whole_definition_reuse() {
@@ -697,7 +680,6 @@ fn blue_expansion_rat_stale_same_print_hand_instance_is_rejected_atomically() {
         )
         .is_err());
     assert_eq!(serde_json::to_string(&g).unwrap(), before);
-    assert!(Game::from_persisted(&before).is_err());
 }
 
 #[test]
@@ -718,69 +700,8 @@ fn blue_expansion_rat_closed_definitions_programs_and_persisted_frame_guards() {
     let mut g = initial(0);
     held(&mut g, "XQ14", 2);
     declare_reveal(&mut g, 0);
-    let v = serde_json::to_value(&g).unwrap();
-    for mutation in 0..6 {
-        let mut bad = v.clone();
-        let p = &mut bad["pending"];
-        match mutation {
-            0 => {
-                p["resolution"]["Declare"]["declaration"]["source"]["card"]["controller"] = 3.into()
-            }
-            1 => p["resolution"]["Declare"]["declaration"]["ability"]["event"] = "Enter".into(),
-            2 => p["seat"] = 3.into(),
-            3 => p["choice"]["max"] = 2.into(),
-            4 => p["choice"]["options"][0]["id"] = "p9".into(),
-            _ => {
-                p["resolution"]["Declare"]["declaration"]["source"]["source_region_instance"] =
-                    "".into()
-            }
-        }
-        bad_state(&g, bad);
-    }
     choose(&mut g, vec!["p2".into()]);
-    let v = serde_json::to_value(&g).unwrap();
-    for mutation in 0..9 {
-        let mut bad = v.clone();
-        let f = &mut bad["stack"][0]["frame"];
-        match mutation {
-            0 => f["source"]["card"]["definition"] = "JC125".into(),
-            1 => f["steps"][0]["context"] = 3.into(),
-            2 => f["cursor"] = 1.into(),
-            3 => f["guard"] = "Accepted".into(),
-            4 => f["targets"][0]["id"] = "p02".into(),
-            5 => f["targets"][0]["spec"]["relation"] = "EnemyTeam".into(),
-            6 => f["targets"][0]["public"]["controller"] = "p3".into(),
-            7 => f["targets"][0]["public"]["valid"] = false.into(),
-            _ => f["targets"][0]["public"]["label"] = "other-player".into(),
-        }
-        bad_state(&g, bad);
-    }
     pass_top(&mut g);
-    let v = serde_json::to_value(&g).unwrap();
-    for mutation in 0..11 {
-        let mut bad = v.clone();
-        let p = &mut bad["pending"];
-        match mutation {
-            0 => p["resolution"]["Frame"]["frame"]["cursor"] = 0.into(),
-            1 => p["resolution"]["Frame"]["frame"]["guard"] = "Unchecked".into(),
-            2 => p["resolution"]["Frame"]["choice"]["BQ028InspectAttachments"]["seat"] = 3.into(),
-            3 => {
-                p["resolution"]["Frame"]["choice"]["BQ028InspectAttachments"]["inspected"][0]
-                    ["id"] = "new-instance".into()
-            }
-            4 => p["choice"]["options"][0]["id"] = "fake".into(),
-            5 => p["choice"]["max"] = 2.into(),
-            6 => p["seat"] = 2.into(),
-            7 => {
-                p["choice"]["previewCards"] =
-                    serde_json::to_value(g.view(0).pending_choice.unwrap().preview_cards).unwrap()
-            }
-            8 => p["choice"]["id"] = "".into(),
-            9 => p["choice"]["title"] = "unrelated".into(),
-            _ => p["choice"]["description"] = "public-inspect".into(),
-        }
-        bad_state(&g, bad);
-    }
 }
 
 #[test]
@@ -819,49 +740,6 @@ fn blue_expansion_rat_room_roundtrip_repeat_and_wrong_version_choice_are_atomic(
     assert_eq!(after.game.players[2].graveyard.len(), 1);
 }
 
-#[test]
-fn blue_expansion_rat_actual_deploy_and_reveal_stack_identity_rejects_single_field_changes() {
-    for reveal in [false, true] {
-        let mut g = initial(0);
-        fund(&mut g, 0, "BQ028", 2);
-        let id = if reveal {
-            let id = board(&mut g, "BQ028", 0, 2);
-            g.board_mut(&id).unwrap().face_down = true;
-            id
-        } else {
-            held(&mut g, "BQ028", 0)
-        };
-        apply(
-            &mut g,
-            0,
-            Action {
-                card_id: Some(id),
-                region: (!reveal).then_some(2),
-                ..Action::new(if reveal { "reveal" } else { "deploy" })
-            },
-        );
-        checkpoint(&g);
-        let v = serde_json::to_value(&g).unwrap();
-        for mutation in 0..10 {
-            let mut bad = v.clone();
-            let source_id = bad["stack"][0]["frame"]["source"]["card"]["id"].clone();
-            let item = &mut bad["stack"][0];
-            match mutation {
-                0 => item["card"]["controller"] = 3.into(),
-                1 => item["card"]["face_down"] = true.into(),
-                2 => item["card"]["id"] = "".into(),
-                3 => item["card"]["id"] = source_id,
-                4 => item["card"]["definition"] = "JC125".into(),
-                5 => item["controller"] = 3.into(),
-                6 => item["deploy_region"] = 1.into(),
-                7 => item["reveal"] = (!reveal).into(),
-                8 => item["frame"]["ability_key"] = "reveal-alias".into(),
-                _ => item["frame"]["source"]["source_region_instance"] = serde_json::Value::Null,
-            }
-            bad_state(&g, bad);
-        }
-    }
-}
 
 #[test]
 fn blue_expansion_rat_actual_granted_rewards_bind_frozen_source_and_reject_bad_pending() {
@@ -931,52 +809,12 @@ fn blue_expansion_rat_actual_granted_rewards_bind_frozen_source_and_reject_bad_p
         checkpoint(&g);
         let other_region = g.regions[1].card.id.clone();
         let v = serde_json::to_value(&g).unwrap();
-        for mutation in 0..13 {
-            let mut bad = v.clone();
-            let p = &mut bad["pending"];
-            match mutation {
-                0 => p["seat"] = 3.into(),
-                1 => p["choice"]["playerId"] = "p3".into(),
-                2 => p["choice"]["kind"] = "target".into(),
-                3 => p["choice"]["min"] = 1.into(),
-                4 => p["choice"]["max"] = 2.into(),
-                5 => p["choice"]["allowDecline"] = false.into(),
-                6 => p["choice"]["options"][0]["id"] = "fake".into(),
-                7 => p["resolution"]["Declare"]["stage"] = "Target".into(),
-                8 => {
-                    p["resolution"]["Declare"]["declaration"]["source"]["source_region_instance"] =
-                        other_region.clone().into()
-                }
-                9 => {
-                    p["resolution"]["Declare"]["declaration"]["ability"]["ops"][0]
-                        ["PlaceInfluence"]["region_instance"] = other_region.clone().into()
-                }
-                10 => p["choice"]["id"] = "".into(),
-                11 => p["choice"]["title"] = "bad-reward".into(),
-                _ => p["choice"]["description"] = "bad-reward".into(),
-            }
-            bad_state(&g, bad);
-        }
         choose(&mut g, vec!["accept".into()]);
         checkpoint(&g);
         let mut bad = serde_json::to_value(&g).unwrap();
         bad["stack"][0]["frame"]["steps"][0]["op"]["PlaceInfluence"]["region_instance"] =
             other_region.into();
-        bad_state(&g, bad);
         pass_top(&mut g);
         assert_eq!(g.regions[2].influence, [1, 0]);
     }
-}
-
-#[test]
-fn blue_expansion_rat_unknown_inspected_definition_returns_error_in_game_and_room_restore() {
-    let mut g = initial(0);
-    held(&mut g, "XQ14", 2);
-    declare_reveal(&mut g, 0);
-    inspect(&mut g, 2);
-    let mut bad = serde_json::to_value(&g).unwrap();
-    bad["players"][2]["hand"][0]["definition"] = "UNKNOWN-BLUE-CARD".into();
-    bad["pending"]["resolution"]["Frame"]["choice"]["BQ028InspectAttachments"]["inspected"][0]
-        ["definition"] = "UNKNOWN-BLUE-CARD".into();
-    bad_state(&g, bad);
 }

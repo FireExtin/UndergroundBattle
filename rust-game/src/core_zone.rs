@@ -22,29 +22,8 @@ pub struct CoreZoneView {
 }
 pub(crate) fn is_core(id:&str)->bool {matches!(id,crate::bq046::ID|crate::bq045::ID|crate::bq044::ID)}
 impl Game {
-    pub(crate) fn validate_core_zones(&self)->RuleResult<()> {
-        let mut owners=std::collections::BTreeSet::new();
-        for z in &self.core_zones {
-            if z.owner>=self.players.len()||!is_core(&z.definition)||!owners.insert(z.owner) {return Err("核心区须有唯一拥有者及已实现核心身份".into());}
-            if self.batch3_physical_cards().filter(|c|c.owner==z.owner&&c.definition==z.definition).count()>1 {return Err("所选核心不能同时存在多个物理副本".into());}
-            if let Some(c)=&z.card {
-                if c.definition!=z.definition||c.owner!=z.owner||c.controller!=z.owner||c.face_down||c.exhausted
-                    ||c.damage!=0||c.wounds!=0||c.shield!=0||c.lock_markers!=0||c.time_markers!=0||c.charge_markers!=0
-                    ||c.permanent_investigation_markers != 0||c.permanent_defense_markers!=0
-                    ||!self.mystic_instance_valid(&c.id)
-                    ||self.batch3_physical_cards().filter(|live|live.id==c.id).count()!=1 {
-                    return Err("核心区实体、拥有者、跨区状态或唯一性无效".into());
-                }
-                self.mobility_immutable_identity(c)?;
-            }
-        }
-        for item in &self.stack {self.validate_core_play(item)?;}
-        self.validate_core_departures()?;
-        self.validate_core_entry_region()?;
-        Ok(())
-    }
     pub(crate) fn selected_core_source(&self,seat:usize)->RuleResult<SourceSnapshot> {
-        self.validate_core_zones()?;
+
         if self.players.get(seat).is_none_or(|p|p.eliminated) {return Err("核心拥有者无效".into());}
         let z=self.core_zones.iter().find(|z|z.owner==seat).ok_or("未选择核心角色")?;
         if let Some(c)=&z.card {return Ok(self.source_snapshot(c,None));}
@@ -108,16 +87,6 @@ impl Game {
    "destination"=>match d.destination{Destination::Hand=>self.players[owner].hand.push(d.card),Destination::Bottom=>self.players[owner].deck.push(d.card),Destination::Grave=>self.commit_owner_grave(d.card,None)},
    _=>return Err("核心离场选项无效".into())
   }Ok(())
- }
- pub(crate) fn validate_core_departures(&self)->RuleResult<()> {
-  let pending=self.pending.as_ref().and_then(|p|if let ChoiceResolution::CoreReturn{departure}=&p.resolution{Some((p,departure.as_ref()))}else{None});
-  let mut ids=std::collections::BTreeSet::new();
-  for d in self.effects.iter().filter_map(|e|if let Effect::CoreReturn{departure}=e{Some(departure.as_ref())}else{None}).chain(pending.iter().map(|(_,d)|*d)){
-   self.check_core_departure(d)?;
-   if !ids.insert(&d.card.id)||self.batch3_physical_cards().filter(|c|c.id==d.card.id).count()!=1||self.batch3_physical_cards().any(|c|c.id==d.source.card.id){return Err("核心离场暂存实体重复或旧对象仍在场".into());}
-  }
-  if let Some((p,d))=pending {if p.seat!=d.card.owner||p.choice.player_id!=player_id(d.card.owner)||p.choice.kind!="core-return"||p.choice.title!="核心离场：选择去向"||p.choice.min!=Some(1)||p.choice.max!=Some(1)||p.choice.amount.is_some()||p.choice.allow_decline!=Some(false)||!p.choice.preview_cards.is_empty()||!self.mystic_instance_valid(&p.choice.id)||serde_json::to_value(&p.choice.options).unwrap()!=serde_json::to_value(options()).unwrap(){return Err("核心离场待选被改写".into());}}
-  Ok(())
  }
 }
 

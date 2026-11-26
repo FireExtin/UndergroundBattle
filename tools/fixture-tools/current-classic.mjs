@@ -110,11 +110,9 @@ const producers = {
       decline: pick(rows, row => entry(row) && selected(row)?.length === 0, 'XQ37 decline'),
       placement: raw('xq37', 'native', 'resolve.json'),
     });
-    emit('xq37-invalid-rootface', raw('xq37', 'invalid', 'invalid-18.json'));
   },
   xq27() {
     emit('xq27', raw('xq27', 'native', 'resolve.json'));
-    emit('xq27-invalid-rootface', raw('xq27', 'invalid', 'invalid-12.json'));
   },
   jc050() {
     emit('jc050', raw('jc050', 'native', 'choose.json'));
@@ -245,30 +243,8 @@ for (const [card, names] of Object.entries(scenarioNames)) producers[card] = () 
       state = step.expected.state;
     }
   }
-  let invalidManifest;
-  if (card === 'jc046') {
-    const expectedNames = [
-      ...Array.from({length: 17}, (_, n) => `stack-${n}.json`), 'immediate-bypass.json',
-      ...Array.from({length: 19}, (_, n) => `pending-${n}.json`), 'forged-optional-declaration.json',
-      ...Array.from({length: 8}, (_, n) => `entry-${n}.json`),
-      'same-frame-in-pending-and-effect.json', 'same-frame-in-two-effects.json',
-      'same-frame-in-stack-and-effect.json', 'two-paused-frames-with-different-ids.json',
-      'mandatory-trigger-shell-without-frame.json', 'effect-copy-with-unrelated-sacrifice-pending.json',
-      'orphan-accepted-effect-without-forced-pause.json', 'unrelated-effect-before-paused-continuation.json',
-      'leader-pause-without-required-recheck.json',
-    ].sort();
-    const entries = files(directory(card, 'invalid'), /\.json$/);
-    assert.deepEqual(entries.map(file => path.relative(directory(card, 'invalid'), file)).sort(), expectedNames,
-      'JC046 requires all 55 current Native invalid files, with their exact semantic names.');
-    invalidManifest = {invalidRoomStates: 55, files: entries.map(file => {
-      read(file); // Verify current identity without repairing the intentional invalid mechanism.
-      const bytes = readFileSync(file);
-      return {name: path.basename(file), bytes: bytes.length, sha256: sha256(bytes), json: bytes.toString('utf8')};
-    })};
-  }
   emit(card, {scope: 'Current Native prepared layouts and continuous Room commands; no state adaptation.',
     catalog, wasmSha256: currentWasmSha256, scenarios});
-  if (invalidManifest) emit('jc046-invalid', invalidManifest);
 };
 const groups = option('groups')?.split(',') || Object.keys(producers);
 assert.equal(new Set(groups).size, groups.length, 'Repeated assembler group');

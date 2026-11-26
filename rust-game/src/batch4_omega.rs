@@ -194,48 +194,4 @@ impl Game {
         for seat in 0..self.players.len() { if !self.players[seat].eliminated { self.add_society_markers(seat, 1, 0); } }
         Ok(())
     }
-    fn omega_check_declaration_origin(&self, d: &Declaration) -> RuleResult<()> {
-        self.validate_omega_play_source(d.actor, &d.source)?;
-        match d.ability.ops.as_slice() {
-            [Op::WM041PublicPlay { observation: Some(o) }] => self.validate_omega_play_source(d.actor, &o.played)?,
-            [Op::XG14DisasterInfluence { observation: Some(o) }] => self.validate_omega_play_source(d.actor, &o.played)?,
-            _ => {},
-        }
-        if d.source.card.definition == "XG18" && !self.validated_cross_card_declaration(d)? { self.validate_omega_declaration(d)?; }
-        Ok(())
-    }
-    pub(crate) fn validate_omega_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        let mut plays = BTreeSet::new();
-        for item in &self.stack { if let Some(f) = &item.frame {
-            remember_play(&f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>(), &mut plays)?;
-            self.validate_omega_play_source(f.actor, &f.source)?;
-            if let Some(PlaySource::AssetByXG18(g)) = &f.source.play_source {
-                if g.original_asset.exhausted && f.already_paid.iter().any(|p| matches!(p, PaidCost::Assets(ids) if ids.contains(&g.original_asset.id))) {
-                    return Err("原已横置资产不能又用于支付自身出牌费用".into());
-                }
-            }
-            if f.source.card.definition == "XG18" && !self.validated_cross_card_frame(f)? {
-                self.validate_omega_frame(f)?; let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-                if !frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor
-                    || item.card.is_some() != play || item.reveal != (f.ability_key == "reveal")
-                    || item.target.is_some()
-                    || item.deploy_region != if play { f.source.region } else { None }
-                    || item.card.as_ref().is_some_and(|c| c.definition != "XG18" || c.face_down || c.owner != f.source.card.owner || c.controller != f.actor) {
-                    return Err("欧米伽堆叠外壳与原帧不符".into());
-                }
-            }
-        } }
-        for e in &self.effects { match e {
-            Effect::Declare { declaration: d } => { self.omega_check_declaration_origin(d)?; remember_play(&d.source, &d.ability.ops, &mut plays)?; },
-            Effect::Frame { frame: f } => { self.validate_omega_play_source(f.actor, &f.source)?; if f.source.card.definition == "XG18" && !self.validated_cross_card_frame(f)? { return Err("欧米伽不能绕过响应保存直接帧".into()); } },
-            _ => {},
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Declare { declaration: d, .. } => { self.omega_check_declaration_origin(d)?; self.omega_reject_optional(d)?; },
-            ChoiceResolution::Frame { frame: f, .. } => self.validate_omega_play_source(f.actor, &f.source)?,
-            _ => {},
-        } }
-        Ok(())
-    }
 }

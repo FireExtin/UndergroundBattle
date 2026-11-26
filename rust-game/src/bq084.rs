@@ -68,22 +68,4 @@ impl Game{
   }
   self.resolve_frame(f)
  }
- pub(crate) fn validate_bq084_state(&self)->RuleResult<()>{
-  let mut ids=BTreeSet::new();
-  for item in &self.stack{if let Some(f)=&item.frame{if frame_related(f){self.validate_bq084_frame(f)?;
-   if !ids.insert(&f.frame_id)||item.id!=f.frame_id||item.controller!=f.actor||item.card.is_some()||item.deploy_region.is_some()||item.reveal||item.target.as_deref()!=Some(f.targets[0].id.as_str())||f.cursor!=0{return Err("战栗凶灵响应外壳或实例被改写".into());}
-  }}}
-  for e in &self.effects{match e{Effect::Declare{declaration}=>self.validate_bq084_declaration(declaration)?,Effect::Frame{frame} if frame_related(frame)=>return Err("战栗凶灵不能脱离原锚点待选重复续接".into()),Effect::DeathCaller{caller}=>self.validate_bq084_frame(&caller.frame)?,_=>()}}
-  if let Some(p)=&self.pending{match &p.resolution{
-   ChoiceResolution::Declare{declaration:d,stage} if related(&d.ability)=>{
-    self.validate_bq084_declaration(d)?;
-    let expected=Choice{id:p.choice.id.clone(),kind:"trigger".into(),title:format!("{}：{}",crate::batch3_trap::source_label(&d.source),d.ability.label),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(d.actor),options:self.binding_options(d.actor,&d.source,&d.ability.targets[0]),preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true)};
-    if !matches!(stage,DeclareChoice::Target)||!self.mystic_instance_valid(&p.choice.id)||p.seat!=d.actor||expected.options.is_empty()||!same(&p.choice,&expected){return Err("战栗凶灵原墓地目标待选被改写".into());}
-   },
-   ChoiceResolution::Frame{frame:f,choice} if frame_related(f)||matches!(choice,FrameChoice::BQ084Anchor)=>{
-    self.validate_bq084_frame(f)?;let expected=Choice{id:p.choice.id.clone(),kind:CHOICE.into(),title:TITLE.into(),description:"选择符合数量限制的选项，然后确认。".into(),player_id:player_id(f.actor),options:self.bq084_options(f.actor),preview_cards:vec![],min:Some(0),max:Some(1),amount:None,allow_decline:Some(true)};
-    if !matches!(choice,FrameChoice::BQ084Anchor)||!self.mystic_instance_valid(&p.choice.id)||p.seat!=f.actor||f.cursor!=1||!matches!(f.guard,GuardState::Accepted)||!ids.insert(&f.frame_id)||expected.options.is_empty()||!same(&p.choice,&expected){return Err("战栗凶灵锚点待选、载体或续体被改写".into());}
-   },_=>()
-  }}Ok(())
- }
 }

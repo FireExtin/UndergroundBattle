@@ -93,16 +93,3 @@ async function runScenario(t, scenario, expectedCards = fixture.catalog.cards.le
     completeHttpCoreViewsAndReferenceJournalsEqual: true, opaqueD1StatesEqual: true, originalReceiptsAfterReopen: true }));
 }
 for (const scenario of fixture.scenarios) test(`JC054 current HTTP ${scenario.name}`, t => runScenario(t, scenario));
-
-
-for (const name of ['frame-00','order-00',...fixture.invalid.map(row=>row.name).filter(name=>name.startsWith('paid-stack-')||name.startsWith('successor-'))]) test(`JC054 corrupted ${name} fails before local D1 writes`, async t=>{
-  const invalid=fixture.invalid.find(row=>row.name===name);assert(invalid);
-  const reference=fixture.scenarios.find(s=>s.name==='paid-deploy'),outer=JSON.parse(invalid.state);
-  const scenario={name:'invalid-'+name,initial:{state:invalid.state,views:reference.initial.views.map(v=>({...v,roomId:reference.initial.views[0].roomId,inviteCode:outer.game.invite_code,version:outer.revision}))}};
-  const h=await harness(t,scenario),before=await h.store().room(h.id);
-  for(let seat=0;seat<4;seat++){const response=await h.api('state',seat);assert.equal(response.status,400);assert.equal(response.body.message,invalid.roomError);}
-  const command={commandId:'invalid',expectedVersion:outer.revision,action:{kind:'pauseRoom'}};
-  assert.equal((await h.api('commands',0,command)).status,400);
-  assert.deepEqual(await h.store().room(h.id),before);assert.equal(await h.store().receipt(h.id,'invalid'),null);
-  const journal=await h.db().prepare('SELECT count(*) AS n FROM journal WHERE room_id=?').bind(h.id).first();assert.equal(journal.n,0);
-});

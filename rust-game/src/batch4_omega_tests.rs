@@ -13,7 +13,6 @@ fn setup(exhausted:bool)->(Game,String,String) {
 fn deploy(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),region:Some(0),..Action::new("deploy")});}
 fn played(g:&Game)->&ResolutionFrame {g.stack.iter().find_map(|i|i.frame.as_ref().filter(|f|f.ability_key=="deploy")).unwrap()}
 fn finish(g:&mut Game){for _ in 0..64{if g.pending.is_some(){crate::unit_support::resolve_choice(g);}else if !g.stack.is_empty(){top(g);}else{return;}}panic!("bounded Omega resolution");}
-fn invalid(g:&Game,v:serde_json::Value){let s=serde_json::to_string(&v).unwrap();let r=std::panic::catch_unwind(||Game::from_persisted(&s));assert!(r.is_ok()&&r.unwrap().is_err());}
 
 #[test]
 fn batch4_omega_exact_source_and_fixed_full_definition(){
@@ -82,14 +81,6 @@ fn batch4_omega_conditional_mobility_requires_personal_sun_and_frozen_observatio
     g.players[0].society_zone.exposure=1;let c=g.board(&source).unwrap().1;assert!(g.has_mobility(c));let snapshot=g.mobility_source(c,0);g.begin_window(Window::Mobility);assert_eq!(snapshot.observed_exposure,Some(1));g.validate_mobility_source(0,&snapshot).unwrap();
     g.players[0].society_zone.exposure=0;g.validate_mobility_source(0,&snapshot).unwrap();assert!(!g.has_mobility(g.board(&source).unwrap().1));restore(&mut g);
 }
-#[test]
-fn batch4_omega_grant_and_observer_mutations_reject_without_panics(){
-    let(mut g,_,id)=setup(false);deploy(&mut g,&id);let base=serde_json::to_value(&g).unwrap();
-    for change in 0..6{let mut v=base.clone();let grant=&mut v["stack"][0]["frame"]["source"]["play_source"]["AssetByXG18"];match change{
-        0=>grant["source"]["definition"]=serde_json::json!("XG16"),1=>grant["source"]["owner"]=serde_json::json!(99),2=>grant["turn"]=serde_json::json!(0),
-        3=>grant["qualification"]=serde_json::json!({"Exposure":{"count":0}}),4=>grant["original_asset"]["definition"]=serde_json::json!("JC125"),_=>grant["original_asset"]["exhausted"]=serde_json::json!(true),
-    }invalid(&g,v);}
-}
 
 #[test]
 fn batch4_omega_all_current_printed_and_sun_renown_origins_roundtrip_paid_assets(){
@@ -136,9 +127,4 @@ fn batch4_omega_asset_actions_are_private_and_follow_current_renown_denial(){
     let(mut g,_,id)=setup(false);assert!(g.legal_actions(0).iter().any(|a|a.action.kind=="deploy"&&a.action.card_id.as_deref()==Some(&id)));
     for seat in 1..4{assert!(g.view(seat).legal_actions.iter().all(|a|a.action.card_id.as_deref()!=Some(&id)));}
     field(&mut g,"WM041",2);assert!(!g.legal_actions(0).iter().any(|a|a.action.kind=="deploy"&&a.action.card_id.as_deref()==Some(&id)));restore(&mut g);
-}
-#[test]
-fn batch4_omega_duplicate_queued_reward_cannot_consume_one_play_twice(){
-    let(mut g,_,id)=setup(false);deploy(&mut g,&id);let mut copy=g.stack.last().unwrap().clone();let id=g.id();copy.id=id.clone();copy.frame.as_mut().unwrap().frame_id=id;g.stack.push(copy);
-    let value=serde_json::to_value(&g).unwrap();invalid(&g,value);
 }

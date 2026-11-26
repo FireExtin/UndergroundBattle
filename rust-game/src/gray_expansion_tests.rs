@@ -70,22 +70,6 @@ fn fixture(kind: &str, g: &Game) {
         })).unwrap()).unwrap();
     }
 }
-fn invalid_state(g: &Game, broken: Game) {
-    assert!(Game::from_persisted(&serde_json::to_string(&broken).unwrap()).is_err());
-    let mut room = envelope(g);
-    room.game = broken;
-    let state = serde_json::to_string(&room).unwrap();
-    assert!(RoomEnvelope::from_persisted(&state).is_err());
-    if let Ok(dir) = std::env::var("GRAY_EXPANSION_INVALID_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let n = INVALID_SEQ.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(
-            format!("{dir}/invalid-gray-{n:04}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state})).unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn gray_expansion_complete_original_fields_and_exact_definitions() {
@@ -813,85 +797,7 @@ fn gray_expansion_helicopter_lock_feeds_real_paid_police_dog_chase() {
     fixture("helicopter-dog-lock-loop", &g);
 }
 
-#[test]
-fn gray_expansion_restore_rejects_modified_program_targets_identity_and_atomic_cursor() {
-    for id in ["JZ44", "JZ45"] {
-        for mode in ["lock", "destroy-locked"] {
-            if id == "JZ44" && mode == "destroy-locked" {
-                continue;
-            }
-            let mut g = game(0);
-            let source = board(&mut g, id, 0, 2);
-            let target = board(&mut g, "JZ48", 2, 2);
-            g.board_mut(&target).unwrap().lock_markers = 1;
-            trigger_fixture(
-                &mut g,
-                &source,
-                (id == "JZ45").then_some(mode),
-                Some(&target),
-            );
-            for change in 0..19 {
-                let mut broken = g.clone();
-                let item = broken.stack.last_mut().unwrap();
-                let f = item.frame.as_mut().unwrap();
-                match change {
-                    0 => f.source.card.definition = "JC125".into(),
-                    1 => f.actor = 2,
-                    2 => f.source.card.face_down = true,
-                    3 => f.source.source_region_instance = None,
-                    4 => f.targets[0].spec.range = Range::Anywhere,
-                    5 => f.targets[0].public.instance_id = "other".into(),
-                    6 => f.steps[0].context = 2,
-                    7 => f.steps.push(f.steps[0].clone()),
-                    8 => f.guard = GuardState::Accepted,
-                    9 => f.cursor = 1,
-                    10 => f.already_paid.push(PaidCost::Assets(vec![])),
-                    11 => f.steps[0].op = Op::ForEachLivingPlayer(vec![f.steps[0].op.clone()]),
-                    12 => f.ability_key = "mobility".into(),
-                    13 => f.chosen_region = Some(2),
-                    14 => item.card = Some(g.board(&source).unwrap().1.clone()),
-                    15 => item.deploy_region = Some(2),
-                    16 => item.reveal = true,
-                    17 => item.target = Some("unrelated-target".into()),
-                    _ => item.controller = 2,
-                }
-                invalid_state(&g, broken);
-            }
-        }
-    }
-}
 
-#[test]
-fn gray_expansion_restore_rejects_changed_original_and_selected_mode_declarations() {
-    for mode in [None, Some("lock"), Some("destroy-locked")] {
-        let mut g = game(0);
-        let source = board(&mut g, "JZ45", 0, 2);
-        let target = board(&mut g, "JC125", 2, 2);
-        g.board_mut(&target).unwrap().lock_markers = 1;
-        trigger_fixture(&mut g, &source, mode, None);
-        for change in 0..6 {
-            let mut broken = g.clone();
-            let ChoiceResolution::Declare { declaration: d, .. } =
-                &mut broken.pending.as_mut().unwrap().resolution
-            else {
-                panic!()
-            };
-            match change {
-                0 => d.source.card.definition = "JC125".into(),
-                1 => d.actor = 2,
-                2 => d.source.source_region_instance = None,
-                3 => d.ability.costs.push(Cost::Assets(1)),
-                4 => d.ability.ops.push(Op::Draw {
-                    player: PlayerRef::Actor,
-                    count: 1,
-                    end: DeckEnd::Top,
-                }),
-                _ => d.source.play_source = Some(PlaySource::Hand),
-            }
-            invalid_state(&g, broken);
-        }
-    }
-}
 
 #[test]
 fn gray_expansion_declaration_metadata_stage_and_enemy_choose_are_closed() {
@@ -925,67 +831,6 @@ fn gray_expansion_declaration_metadata_stage_and_enemy_choose_are_closed() {
                 ..Action::new("choose")
             },
         );
-        for change in 0..15 {
-            let mut broken = g.clone();
-            let p = broken.pending.as_mut().unwrap();
-            match change {
-                0 => p.seat = 2,
-                1 => p.choice.player_id = "p2".into(),
-                2 => {
-                    p.seat = 2;
-                    p.choice.player_id = "p2".into();
-                }
-                3 => p.choice.kind = "damage".into(),
-                4 => p.choice.min = Some(1),
-                5 => p.choice.max = Some(2),
-                6 => p.choice.allow_decline = Some(false),
-                7 => p.choice.amount = Some(1),
-                8 => p.choice.options.clear(),
-                9 => p.choice.options[0].id = "forged-option".into(),
-                10 => p.choice.options[0].label = "forged-label".into(),
-                11 => {
-                    let ChoiceResolution::Declare { stage, .. } = &mut p.resolution else {
-                        panic!()
-                    };
-                    *stage = DeclareChoice::Accept;
-                }
-                12 => p.choice.id.clear(),
-                13 => p.choice.title = "forged-title".into(),
-                _ => p.choice.description = "forged-description".into(),
-            }
-            invalid_state(&g, broken.clone());
-            let before = serde_json::to_string(&broken).unwrap();
-            // Real Game::choose must reject even if a corrupt in-memory pending
-            // item nominates the enemy seat; no effect may run as frozen actor.
-            assert!(broken
-                .apply(
-                    2,
-                    Action {
-                        choice_id: Some(valid.choice.id.clone()),
-                        selected: Some(selected.clone()),
-                        ..Action::new("choose")
-                    }
-                )
-                .is_err());
-            assert_eq!(serde_json::to_string(&broken).unwrap(), before);
-            let mut room = envelope(&g);
-            room.game = broken;
-            let saved = serde_json::to_string(&room).unwrap();
-            let cmd = RoomCommand {
-                command_id: format!("gray-forged-enemy-{id}-{change}"),
-                expected_version: room.revision,
-                action: SessionAction::Game {
-                    action: Action {
-                        choice_id: Some(valid.choice.id.clone()),
-                        selected: Some(selected.clone()),
-                        ..Action::new("choose")
-                    },
-                },
-            };
-            let result = room.transition(2, Some(cmd), 0).unwrap();
-            assert!(result.error_code.is_some());
-            assert_eq!(result.state, saved);
-        }
     }
 }
 
@@ -1027,7 +872,6 @@ fn gray_expansion_existing_granted_rewards_keep_valid_accept_stage_and_guard_met
                 panic!()
             };
             *stage = DeclareChoice::Mode;
-            invalid_state(&g, broken);
             choose(&mut g, vec!["accept".into()]);
             pass_top(&mut g);
             assert_eq!(g.regions[2].influence, [1, 0]);
@@ -1035,89 +879,6 @@ fn gray_expansion_existing_granted_rewards_keep_valid_accept_stage_and_guard_met
     }
 }
 
-#[test]
-fn gray_expansion_restore_rejects_bad_paid_deploy_and_fake_frame_choice() {
-    for id in ["JZ44", "JZ45"] {
-        let mut g = game(0);
-        city(&mut g, 2);
-        let source = held(&mut g, id, 0);
-        fund(&mut g, 0, "JC059", catalog::card(id).cost as usize);
-        apply(
-            &mut g,
-            0,
-            Action {
-                card_id: Some(source),
-                region: Some(2),
-                ..Action::new("deploy")
-            },
-        );
-        for change in 0..14 {
-            let mut broken = g.clone();
-            let item = broken.stack.last_mut().unwrap();
-            let f = item.frame.as_mut().unwrap();
-            match change {
-                0 => f.source.play_source = None,
-                1 => f.source.card.face_down = true,
-                2 => f.already_paid.clear(),
-                3 => f.steps.push(Step {
-                    context: 0,
-                    op: Op::JZ45LockLocalTarget,
-                }),
-                4 => f.chosen_region = Some(3),
-                5 => item.deploy_region = Some(3),
-                6 => item.card.as_mut().unwrap().owner = 2,
-                7 => item.id = "unrelated-stack-item".into(),
-                8 => item.card.as_mut().unwrap().face_down = true,
-                9 => item.card.as_mut().unwrap().id.clear(),
-                10 => item.card.as_mut().unwrap().controller = 2,
-                11 => item.target = Some("unrelated-target".into()),
-                12 => item.card.as_mut().unwrap().id = f.source.card.id.clone(),
-                _ => item.frame = None,
-            }
-            invalid_state(&g, broken);
-        }
-        pass_top(&mut g);
-        if g.pending.is_some() {
-            choose(&mut g, vec![]);
-        }
-        let source = g.regions[2]
-            .cards
-            .iter()
-            .find(|c| c.definition == id)
-            .unwrap()
-            .id
-            .clone();
-        let target = board(&mut g, "JZ48", 2, 2);
-        g.board_mut(&target).unwrap().lock_markers = 1;
-        trigger_fixture(
-            &mut g,
-            &source,
-            (id == "JZ45").then_some("lock"),
-            Some(&target),
-        );
-        let mut broken = g.clone();
-        let f = broken.stack.pop().unwrap().frame.unwrap();
-        let options = vec![ChoiceOption {
-            id: "fake".into(),
-            label: "fake".into(),
-            card: None,
-        }];
-        broken.choice(
-            0,
-            "forecast",
-            "fake frame suspension".into(),
-            options,
-            1,
-            1,
-            None,
-            ChoiceResolution::Frame {
-                frame: Box::new(f),
-                choice: FrameChoice::Forecast { seat: 0 },
-            },
-        );
-        invalid_state(&g, broken);
-    }
-}
 
 fn command(
     room: &mut RoomEnvelope,

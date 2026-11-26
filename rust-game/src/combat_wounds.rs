@@ -60,58 +60,6 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_combat_wound_state(&self) -> RuleResult<()> {
-        for e in &self.effects { match e {
-            Effect::Damage { seat, region, amount, wound_sources } => {
-                if *seat >= self.players.len() { return Err("战斗创伤玩家无效".into()); }
-                self.validate_combat_wound_reward(*region, self.team(*seat), *amount, wound_sources, Some(*seat))?;
-            }
-            Effect::Recipient { team, region, contest, amount, wound_sources, seats } => {
-                // A retired region cancels its queued reward at execution.
-                if *contest == 1 && self.region_live(*region) {
-                    if *seats != self.combat_recipient_seats(*team, *region, *amount, wound_sources)? {
-                        return Err("战斗奖励队列不能改写实际领取者名单".into());
-                    }
-                }
-                else if *contest == 1 && !wound_sources.is_empty() { return Err("失效地区不能保留创伤奖励".into()); }
-                else if !wound_sources.is_empty() { return Err("非战斗奖励不能携带创伤".into()); }
-            }
-            _ => (),
-        } }
-        if let Some(p) = &self.pending { match &p.resolution {
-            ChoiceResolution::Damage { region, wound_sources } => {
-                if p.seat >= self.players.len() { return Err("战斗创伤玩家无效".into()); }
-                self.validate_combat_wound_reward(*region, self.team(p.seat), p.choice.amount.unwrap_or(0), wound_sources, Some(p.seat))?;
-                if !wound_sources.is_empty() {
-                    let options: Vec<_> = self.region_characters(*region).filter(|c| !c.face_down && self.is_enemy(p.seat, c))
-                        .map(|c| self.option(c, p.seat, Some(*region), None)).collect();
-                    if serde_json::to_value(&options).unwrap() != serde_json::to_value(&p.choice.options).unwrap()
-                        || p.choice.player_id != player_id(p.seat) || p.choice.kind != "damage"
-                        || p.choice.min != Some(0) || p.choice.max != Some(options.len()) {
-                        return Err("战斗创伤只能分配给原地区的敌方角色".into());
-                    }
-                }
-            }
-            ChoiceResolution::Recipient { region, contest, amount, wound_sources } => {
-                if p.seat >= self.players.len() { return Err("战斗创伤玩家无效".into()); }
-                if *contest == 1 {
-                    let seats = self.combat_recipient_seats(self.team(p.seat), *region, *amount, wound_sources)?;
-                    let expected = Choice { id: p.choice.id.clone(), kind: "recipient".into(),
-                        title: "选择本次实际参战的奖励执行者".into(), description: "选择符合数量限制的选项，然后确认。".into(),
-                        player_id: player_id(seats[0]), options: seats.iter().map(|s| ChoiceOption {
-                            id: player_id(*s), label: self.players[*s].name.clone(), card: None,
-                        }).collect(), preview_cards: vec![], min: Some(1), max: Some(1), amount: Some(*amount), allow_decline: Some(false) };
-                    if p.seat != seats[0] || p.choice.id.is_empty()
-                        || serde_json::to_value(&p.choice).unwrap() != serde_json::to_value(&expected).unwrap() {
-                        return Err("战斗奖励必须由原选择者恰好选择一名实际参战玩家".into());
-                    }
-                }
-                else if !wound_sources.is_empty() { return Err("非战斗奖励不能携带创伤".into()); }
-            }
-            _ => (),
-        } }
-        Ok(())
-    }
     /// Apply every marker before checking lethal defense, preserving real
     /// ReceiveWound events (including lethal recipients) and avoiding Damage
     /// prevention/received-damage triggers for replacement markers.

@@ -190,28 +190,4 @@ impl Game {
         self.enter_triggers(f.actor, "XQ19", &id, false);
         Ok(())
     }
-    pub(crate) fn validate_xq19_state(&self) -> RuleResult<()> {
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                self.validate_xq19_frame(f)?;
-                if f.ability_key == HAND
-                    && (item.id != f.frame_id
-                        || item.controller != f.actor
-                        || item.card.is_some()
-                        || item.reveal
-                        || item.deploy_region.is_some()
-                        || item.target.is_some()
-                        || f.cursor != 0)
-                {
-                    return Err("熵力化身手牌行动响应外壳无效".into());
-                }
-            }
-        }
-        for e in &self.effects {
-            if let Effect::Frame { frame } = e {
-                self.validate_xq19_frame(frame)?;
-            }
-        }
-        Ok(())
-    }
 }

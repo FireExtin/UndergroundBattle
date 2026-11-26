@@ -16,9 +16,6 @@ fn uses(ops: &[Op]) -> bool {
         _ => false,
     })
 }
-fn own(a: &AbilitySpec) -> bool {
-    a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "JC057" || f.ability_key == KEY
         || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
@@ -83,45 +80,6 @@ impl Game {
             },
             _ => Err("JC057未知触发程序".into()),
         }
-    }
-    fn jc057_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if d.source.card.definition != "JC057" && !own(&d.ability) { return Ok(()); }
-        self.jc057_source(d.actor, &d.source)?;
-        if d.source.card.face_down || d.source.play_source.is_some()
-            || !same(&d.ability, &self.jc057_trigger(&d.ability.key, &d.source)?) {
-            return Err("JC057现身或获授触发声明无效".into());
-        }
-        Ok(())
-    }
-    fn jc057_pending_declaration(&self, p: &Pending, d: &Declaration, stage: &DeclareChoice) -> RuleResult<()> {
-        self.jc057_declaration(d)?;
-        if d.source.card.definition != "JC057" && !own(&d.ability) { return Ok(()); }
-        if p.seat != d.actor || p.choice.player_id != player_id(d.actor) {
-            return Err("JC057触发待选必须属于冻结行动者".into());
-        }
-        // Mobility has its own canonical pending-container validation. Its
-        // source snapshot intentionally differs from a Reveal/reward snapshot.
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        let options = match (d.ability.targets.as_slice(), stage) {
-            ([slot], DeclareChoice::Target) => self.binding_options(d.actor, &d.source, slot),
-            ([], DeclareChoice::Accept) => vec![ChoiceOption {
-                id: "accept".into(), label: "发动触发能力".into(), card: None,
-            }],
-            _ => return Err("JC057触发待选阶段与冻结程序不符".into()),
-        };
-        let expected = Choice {
-            id: p.choice.id.clone(), kind: "trigger".into(),
-            title: format!("{}：{}", catalog::card(&d.source.card.definition).name, d.ability.label),
-            description: "选择符合数量限制的选项，然后确认。".into(),
-            player_id: player_id(d.actor), options, preview_cards: vec![],
-            min: Some(0), max: Some(1), amount: None, allow_decline: Some(true),
-        };
-        if self.status != "playing" || self.players[d.actor].eliminated || p.choice.id.is_empty()
-            || expected.options.is_empty() || !same(&p.choice, &expected) {
-            return Err("JC057触发待选元数据或真实候选不符".into());
-        }
-        Ok(())
     }
     fn jc057_player(&self, f: &ResolutionFrame) -> RuleResult<usize> {
         let t = f.targets.first().ok_or("JC057缺少目标玩家")?;
@@ -206,76 +164,5 @@ impl Game {
             if viewer == frame.actor { choice.preview_cards = inspected.iter().map(|c| self.card_view(c, viewer, None, None)).collect(); }
         }
         choice
-    }
-    pub(crate) fn validate_jc057_state(&self) -> RuleResult<()> {
-        let mut frames = BTreeSet::new();
-        for item in &self.stack {
-            if let Some(f) = &item.frame {
-                self.validate_jc057_frame(f)?;
-                if related(f) && (!frames.insert(f.frame_id.clone()) || item.id != f.frame_id || item.controller != f.actor
-                    || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)) {
-                    return Err("JC057堆栈容器或响应检查点无效".into());
-                }
-                if related(f) {
-                    let entry = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-                    if entry {
-                        if item.target.is_some() || item.deploy_region != f.source.region
-                            || item.reveal != (f.ability_key == "reveal")
-                            || item.card.as_ref().is_none_or(|c| {
-                                let mut expected = f.source.card.clone();
-                                expected.id = c.id.clone(); expected.face_down = false;
-                                expected.time_markers = 0; expected.charge_markers = 0; expected.lock_markers = 0;
-                                c.id.is_empty() || c.id == f.source.card.id || !same(c, &expected)
-                            }) {
-                            return Err("JC057派遣/现身容器与冻结来源不一致".into());
-                        }
-                    } else if item.card.is_some() || item.deploy_region.is_some() || item.reveal
-                        || item.target != f.targets.first().map(|t| t.id.clone()) {
-                        return Err("JC057触发容器不能夹带牌或改写目标".into());
-                    }
-                } else if item.card.as_ref().is_some_and(|c| c.definition == "JC057") {
-                    return Err("JC057不能挂接其他牌的堆栈程序".into());
-                }
-            } else if item.card.as_ref().is_some_and(|c| c.definition == "JC057") {
-                return Err("JC057派遣/现身缺少冻结帧".into());
-            }
-        }
-        for e in &self.effects {
-            match e {
-                Effect::Frame { frame } => {
-                    self.validate_jc057_frame(frame)?;
-                    if related(frame) && (!frames.insert(frame.frame_id.clone())
-                        || (frame.ability_key == KEY && (frame.cursor != 1 || !matches!(frame.guard, GuardState::Accepted)))) {
-                        return Err("JC057检视不能复制或绕过响应堆栈".into());
-                    }
-                },
-                Effect::Declare { declaration } => self.jc057_declaration(declaration)?,
-                _ => {},
-            }
-        }
-        if let Some(p) = &self.pending {
-            if p.choice.kind == CHOICE && !matches!(&p.resolution, ChoiceResolution::Frame { choice: FrameChoice::JC057InspectHand { .. }, .. }) {
-                return Err("JC057待选类型与续体不一致".into());
-            }
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration, stage } => self.jc057_pending_declaration(p, declaration, stage)?,
-                ChoiceResolution::Frame { frame, choice } => {
-                    self.validate_jc057_frame(frame)?;
-                    if related(frame) || matches!(choice, FrameChoice::JC057InspectHand { .. }) {
-                        if !frames.insert(frame.frame_id.clone()) { return Err("JC057私密检视不能重复同一帧".into()); }
-                        let FrameChoice::JC057InspectHand { seat, inspected } = choice else { return Err("JC057不能挂接其他待选程序".into()); };
-                        let a = Action { choice_id: Some(p.choice.id.clone()), selected: Some(vec![]), ..Action::new("choose") };
-                        self.jc057_inspect_complete(frame, *seat, inspected, p.seat, &a, &[])?;
-                        if p.choice.id.is_empty() || p.choice.kind != CHOICE || p.choice.title != TITLE || p.choice.description != DESCRIPTION
-                            || p.choice.player_id != player_id(p.seat) || !p.choice.options.is_empty() || !p.choice.preview_cards.is_empty()
-                            || p.choice.min != Some(0) || p.choice.max != Some(0) || p.choice.amount.is_some() || p.choice.allow_decline != Some(false) {
-                            return Err("JC057私密检视待选元数据无效".into());
-                        }
-                    }
-                },
-                _ => {},
-            }
-        }
-        Ok(())
     }
 }

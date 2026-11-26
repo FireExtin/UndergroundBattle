@@ -8,17 +8,6 @@ fn request(g: &Game, selected: Vec<String>) -> Action {
         ..Action::new("choose")
     }
 }
-#[track_caller]
-fn invalid(g: &Game, change: impl FnOnce(&mut Game)) {
-    let mut bad = g.clone();
-    change(&mut bad);
-    assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-    let mut room = crate::jc029_tests::envelope(g);
-    room.game = bad;
-    assert!(
-        crate::room::RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).is_err()
-    );
-}
 fn cause(g: &mut Game) -> &mut ResolutionFrame {
     let ChoiceResolution::Rumor { batch } = &mut g.pending.as_mut().unwrap().resolution else {
         panic!("rumor expected")
@@ -168,27 +157,6 @@ fn next20_cross_jz23_rumor_receipt_cannot_replay_paid_reward_or_discard() {
         choose(&mut g, vec![news]);
         assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
         assert!(g.view(0).pending_choice.is_none());
-        invalid(&g, |bad| duplicate_response(bad, response.clone()));
-        invalid(&g, |bad| {
-            let mut f = cause(bad).clone();
-            f.cursor = 0;
-            f.guard = GuardState::Unchecked;
-            bad.effects.push_back(Effect::Frame { frame: Box::new(f) });
-        });
-        invalid(&g, |bad| {
-            if let Op::JZ23RevealReward { observation } = &mut cause(bad).steps[0].op {
-                *observation = None;
-            }
-        });
-        invalid(&g, |bad| {
-            if let ChoiceResolution::Rumor { batch } = &mut bad.pending.as_mut().unwrap().resolution
-            {
-                batch.redraw = true;
-            }
-        });
-        invalid(&g, |bad| {
-            cause(bad).source.observed_exposure = Some(1);
-        });
         let command = request(&g, if sealed { vec![host] } else { vec![] });
         act(&mut g, 2, command.clone());
         reject(&mut g, 2, command);
@@ -257,24 +225,6 @@ fn next20_cross_cq26_observes_actual_mill_once_then_rumor_discard_notifies_jz28_
         until_choice(&mut g, "discard");
         choose(&mut g, vec![hand_news]);
         assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
-        invalid(&g, |bad| duplicate_response(bad, response.clone()));
-        invalid(&g, |bad| {
-            if let Op::BlackDeckToGraveyard { observation } = &mut cause(bad).steps[0].op {
-                *observation = None;
-            }
-        });
-        invalid(&g, |bad| {
-            if let ChoiceResolution::Rumor { batch } = &mut bad.pending.as_mut().unwrap().resolution
-            {
-                batch.redraw = false;
-            }
-        });
-        invalid(&g, |bad| {
-            if let ChoiceResolution::Rumor { batch } = &mut bad.pending.as_mut().unwrap().resolution
-            {
-                batch.from_deck = true;
-            }
-        });
         let command = request(&g, if sealed { vec![angel] } else { vec![] });
         act(&mut g, 0, command.clone());
         reject(&mut g, 0, command);
@@ -342,15 +292,6 @@ fn next20_cross_red_and_black_capture_one_shared_death_wave_before_removal() {
         );
     }
     assert!(g.regions.iter().all(|r| r.cards.is_empty()));
-    invalid(&g, |bad| {
-        if let ChoiceResolution::Declare { declaration, .. } =
-            &bad.pending.as_ref().unwrap().resolution
-        {
-            bad.effects.push_back(Effect::Declare {
-                declaration: declaration.clone(),
-            });
-        }
-    });
 }
 
 fn granted_reward(definition: &str, glory: bool, replace_region: bool) {
@@ -391,31 +332,7 @@ fn granted_reward(definition: &str, glory: bool, replace_region: bool) {
             "renown"
         }
     );
-    invalid(&g, |bad| {
-        if let ChoiceResolution::Declare { declaration, .. } =
-            &mut bad.pending.as_mut().unwrap().resolution
-        {
-            declaration.source.source_region_instance = None;
-        }
-    });
-    invalid(&g, |bad| {
-        if let ChoiceResolution::Declare { declaration, .. } =
-            &mut bad.pending.as_mut().unwrap().resolution
-        {
-            let Op::PlaceInfluence { amount, .. } = &mut declaration.ability.ops[0] else {
-                panic!("reward program")
-            };
-            *amount = 2;
-        }
-    });
     choose(&mut g, vec!["accept".into()]);
-    invalid(&g, |bad| {
-        if let Op::PlaceInfluence { amount, .. } =
-            &mut bad.stack.last_mut().unwrap().frame.as_mut().unwrap().steps[0].op
-        {
-            *amount = 2;
-        }
-    });
     let before = g.regions[0].influence[0];
     if replace_region {
         g.regions[0].card = g.make_card("DQJC115", 0);

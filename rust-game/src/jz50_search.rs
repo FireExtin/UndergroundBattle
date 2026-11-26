@@ -49,49 +49,6 @@ impl Game {
         }
         Ok(frame.actor)
     }
-    pub(crate) fn validate_jz50_search_choice(&self) -> RuleResult<()> {
-        let Some(p) = &self.pending else {
-            return Ok(());
-        };
-        let is_search = matches!(
-            &p.resolution,
-            ChoiceResolution::Frame {
-                choice: FrameChoice::JZ50DeathSearch,
-                ..
-            }
-        );
-        if !is_search && p.choice.kind != "jz50_death_search" {
-            return Ok(());
-        }
-        let ChoiceResolution::Frame {
-            frame,
-            choice: FrameChoice::JZ50DeathSearch,
-        } = &p.resolution
-        else {
-            return Err("墓穴食尸鬼待选程序无效".into());
-        };
-        let actor = self.jz50_search_actor(frame, "JZ50", "jz50-reveal-death-search")?;
-        let actual = self.jz50_candidate_ids(actor)?;
-        let options = p
-            .choice
-            .options
-            .iter()
-            .map(|o| o.id.as_str())
-            .collect::<BTreeSet<_>>();
-        if self.players[actor].eliminated
-            || p.seat != actor
-            || p.choice.player_id != format!("p{actor}")
-            || p.choice.kind != "jz50_death_search"
-            || p.choice.min != Some(0)
-            || p.choice.max != Some(1)
-            || p.choice.allow_decline != Some(false)
-            || options.len() != p.choice.options.len()
-            || options != actual
-        {
-            return Err("墓穴食尸鬼待选快照与行动者牌库不符".into());
-        }
-        Ok(())
-    }
     fn jz50_search_selected(
         &self,
         actor: usize,
