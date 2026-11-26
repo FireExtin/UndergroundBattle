@@ -10,7 +10,6 @@ fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_js
 pub(crate) fn definition()->Definition {let mut d=with_abilities(vec![ability(KEY,"本方核心进场：放置锁定，遏制1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere)],vec![Op::BQ056Lock{entry:None},Op::BQ056Repress],Some(Event::OwnCoreEnter))]);d.modifiers.push(StaticModifier::BQ056LockedEnemyInvestigation);d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq056-")||a.ops.iter().any(|o|matches!(o,Op::BQ056Lock{..}|Op::BQ056Repress))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.remove(0);if let Some(Op::BQ056Lock{entry})=a.ops.first(){expected.ops[0]=Op::BQ056Lock{entry:entry.clone()};}if id!=ID||!same(a,&expected){return Err("BQ056须保留原目标、核心进场观察、锁定及遏制程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related)||d.modifiers.iter().any(|m|matches!(m,StaticModifier::BQ056LockedEnemyInvestigation)))&&(id!=ID||!same(d,&definition())){return Err("BQ056完整定义不能增删或移植".into());}Ok(())}
 impl Game {
  pub(crate) fn bq056_investigation(&self,c:&Card,region:usize)->u32 {
   u32::from(c.definition==ID&&!c.face_down&&self.board(&c.id).is_some_and(|(r,live)|r==region&&live==c)&&self.region_live(region)&&self.region_characters(region).any(|other|self.is_enemy(c.controller,other)&&other.lock_markers>0))

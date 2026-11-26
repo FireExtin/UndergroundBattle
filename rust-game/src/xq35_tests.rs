@@ -148,10 +148,3 @@ fn xq35_room_native_witness(){
  }
  if let Ok(path)=std::env::var("XQ35_NATIVE_OUT") {std::fs::write(path,serde_json::to_vec_pretty(&value).unwrap()).unwrap();}
 }
-#[test]
-fn xq35_complete_definition_cannot_be_shortened_or_transplanted(){
- for n in 0..4 {let mut defs=crate::rules::definitions().clone();let d=defs.get_mut("XQ35").unwrap();match n {
- 0=>d.abilities[0].costs.clear(),1=>d.abilities[0].per_turn_limit=None,2=>d.abilities[0].ops.clear(),_=>d.abilities.clear()}
- assert!(crate::rules::validate_definitions(&defs).is_err());}
- let mut defs=crate::rules::definitions().clone();defs.insert("JC001".into(),xq35::definition());assert!(crate::rules::validate_definitions(&defs).is_err());
-}

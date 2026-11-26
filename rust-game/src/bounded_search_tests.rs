@@ -595,35 +595,6 @@ fn entry_search_definitions_reject_direct_nested_modes_and_partial_transplants()
         for foreign in ["JC125", "JZ50", "XQ36"] {
             assert!(validate_ability(foreign, &a).is_err());
         }
-        for wrap in [
-            Op::ForEachLivingPlayer(a.ops.clone()),
-            Op::ForEachLivingPlayerFromActor(a.ops.clone()),
-            Op::IfTargetExhausted {
-                slot: 0,
-                exhausted: Box::new(a.ops[0].clone()),
-                ready: Box::new(Op::JZ50SearchDeathToGraveyard),
-            },
-        ] {
-            let mut bad = definition("JC125").clone();
-            bad.abilities = vec![a.clone()];
-            bad.abilities[0].ops = vec![wrap];
-            let mut defs = definitions().clone();
-            defs.insert("JC125".into(), bad);
-            assert!(validate_definitions(&defs).is_err());
-        }
-        for variant in 0..5 {
-            let mut bad = d.clone();
-            match variant {
-                0 => bad.traits.public = false,
-                1 => bad.abilities.clear(),
-                2 => bad.abilities[0].event = Some(Event::Reveal),
-                3 => bad.abilities[0].ops.push(a.ops[0].clone()),
-                _ => bad.traits.renown = !bad.traits.renown,
-            }
-            let mut defs = definitions().clone();
-            defs.insert(id.into(), bad);
-            assert!(validate_definitions(&defs).is_err());
-        }
     }
 }
 #[cfg(feature = "native")]

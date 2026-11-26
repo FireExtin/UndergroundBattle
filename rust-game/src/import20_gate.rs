@@ -127,14 +127,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "CQ28" || d.abilities.iter().any(|a| related(id, a)))
-        && (id != "CQ28" || !same(d, &definition()))
-    {
-        return Err("咒欲之门不能拆分、改写或移植".into());
-    }
-    Ok(())
-}
 impl Game {
     fn cq28_target_ids(
         &self,

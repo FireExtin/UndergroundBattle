@@ -35,14 +35,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    let relevant = id == "JC066" || d.abilities.iter().any(own)
-        || d.modifiers.iter().any(|m| matches!(m, StaticModifier::JC066SealedPrintedIcons));
-    if relevant && (id != "JC066" || !same(d, &definition())) {
-        return Err("JC066封印与印刷图标持续能力不能拆分、改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC066" && (a.target_id.is_some() || a.ability_id.is_some() || a.option.is_some()
         || a.choice_id.is_some() || a.selected.is_some() || a.top.is_some() || a.bottom.is_some()

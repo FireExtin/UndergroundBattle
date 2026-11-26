@@ -47,24 +47,6 @@ fn jc035_whole_print_and_closed_definition() {
     assert_eq!(c.subtypes, vec!["结界", "媒体"]); assert!(!c.unique);
     assert_eq!(c.temporary_icons.investigation, 1);
     let whole = jc035::definition();
-    for variant in 0..12 {
-        let mut d = whole.clone();
-        match variant {
-            0 => d.attachment = None,
-            1 => d.abilities.pop().map(|_| ()).unwrap(),
-            2 => d.abilities[1].timing = Timing::Standard,
-            3 => d.abilities[1].event = Some(Event::Enter),
-            4 => d.abilities[1].response_policy = ResponsePolicy::Immediate,
-            5 => d.abilities[1].targets.push(target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere)),
-            6 => d.abilities[1].costs.push(Cost::ExhaustSource),
-            7 => d.abilities[1].ops.push(Op::PlaceOneInfluenceInSourceRegion),
-            8 => d.abilities[1].ops = vec![Op::ForEachLivingPlayer(d.abilities[1].ops.clone())],
-            9 => d.abilities[0].play_only = false,
-            10 => d.attachment.as_mut().unwrap().host.zone = Zone::Board,
-            _ => d.attachment.as_mut().unwrap().host_leaves = HostLeaveDestination::OwnerHand,
-        }
-        assert!(crate::rules::validate_definitions(&std::collections::BTreeMap::from([("JC035".into(), d)])).is_err(), "variant {variant}");
-    }
     assert!(crate::rules::validate_ability("JC035", &whole.abilities[1]).is_ok());
     assert!(crate::rules::validate_ability("JC029", &whole.abilities[1]).is_err());
 }

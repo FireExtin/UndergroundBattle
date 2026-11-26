@@ -17,7 +17,6 @@ fn ability_for(event:Option<Box<Observation>>)->AbilitySpec{ability(KEY,"首次�
 pub(crate) fn definition()->Definition{let mut d=with_abilities(vec![ability_for(None)]);d.traits.wound=1;d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key==KEY||a.event==Some(Event::MarkerPlaced)||a.ops.iter().any(|o|matches!(o,Op::WM031Wound{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let [Op::WM031Wound{event}]=a.ops.as_slice()else{return Err("凌虐恶魔固定程序缺失".into())};if id!=ID||!same(a,&ability_for(event.clone())){return Err("凌虐恶魔触发不能改写或移植".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("凌虐恶魔须保留创伤及原首次触发".into());}Ok(())}
 fn related_frame(f:&ResolutionFrame)->bool{f.ability_key==KEY||f.steps.iter().any(|s|matches!(s.op,Op::WM031Wound{..}))}
 impl Game{
  pub(crate) fn wm031_observe(&mut self,event:&MarkerPlacement,_physical_first:bool){

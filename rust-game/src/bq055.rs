@@ -7,9 +7,6 @@ fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_js
 #[serde(deny_unknown_fields)]
 pub struct ShownWitness { pub core:SourceSnapshot,pub observers:Vec<SourceSnapshot> }
 pub(crate) fn definition()->Definition {let mut d=with_abilities(vec![]);d.traits.public=true;d.modifiers.push(StaticModifier::BQ055CoreSupport);d}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()> {
- if (id==ID||d.modifiers.iter().any(|m|matches!(m,StaticModifier::BQ055CoreSupport)))&&(id!=ID||!same(d,&definition())) {return Err("BQ055公开、核心费用和隐秘加值定义不能改写或移植".into());}Ok(())
-}
 impl Game {
  fn bq055_observers(&self,seat:usize)->Vec<SourceSnapshot>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.definition==ID&&c.controller==seat&&!c.face_down).map(|(r,c)|self.source_snapshot(c,Some(r))).collect()}
  pub(crate) fn bq055_reduction(&self,seat:usize,c:&Card)->u32 {

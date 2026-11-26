@@ -16,7 +16,6 @@ fn batch4_skull_exact_source_and_closed_definition_reject_transplants() {
     let c=catalog::card("JZ40");assert_eq!((c.cost,c.kind.as_str(),c.magic.as_str(),c.supported),(4,"attachment","死亡",false));
     assert_eq!(c.subtypes,["法器"]);assert_eq!(c.permanent_icons,Icons{investigation:1,combat:0,influence:1});
     let d=skull::definition();assert_eq!(d.abilities.len(),2);
-    for n in 0..4 {let mut wrong=d.clone();match n {0=>wrong.abilities[1].timing=Timing::Fast,1=>wrong.abilities[1].costs.clear(),2=>wrong.abilities[1].targets[0].predicate=None,_=>wrong.attachment.as_mut().unwrap().host.zone=Zone::Board};assert!(crate::batch4::validate_definition("JZ40",&wrong).is_err());}
     let mut wrong=d.abilities[1].clone();wrong.key="foreign".into();wrong.ops=vec![Op::ForEachLivingPlayer(vec![Op::JZ40TimeAndDestroyHost])];assert!(crate::rules::validate_ability("JC125",&wrong).is_err());
 }
 #[test]

@@ -46,14 +46,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "JC052" && !same(d, &definition()))
-        || (id != "JC052" && d.abilities.iter().any(own_ability))
-    {
-        return Err("JC052完整定义不能改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC052"
         && (a.target_id.is_some()

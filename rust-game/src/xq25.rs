@@ -66,18 +66,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "XQ25" && !same(d, &definition()))
-        || (id != "XQ25"
-            && (d.abilities.iter().any(|a| a.key == KEY)
-                || d.modifiers
-                    .iter()
-                    .any(|m| matches!(m, StaticModifier::XQ25UntappedRegionConcealSurcharge))))
-    {
-        return Err("XQ25地区结附或秘密派遣加费定义不能改写或移植".into());
-    }
-    Ok(())
-}
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "XQ25" || f.ability_key == KEY
 }

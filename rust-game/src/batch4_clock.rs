@@ -58,12 +58,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id=="WM037" && !same(d,&crate::batch4_clock_spell::definition()) { return Err("戴森完整定义被改写".into()); }
-    if id == "MSJC13" && !same(d,&society_definition()) { return Err("计时者完整定义被改写".into()); }
-    for a in &d.abilities { validate_ability(id,a)?; }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != "MSJC13" { return Ok(()); }
     let expected = Action { card_id:a.card_id.clone(), ability_id:a.ability_id.clone(), target_id:a.target_id.clone(), ..Action::new("activate") };

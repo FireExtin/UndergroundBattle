@@ -56,7 +56,6 @@ fn import20_black_original_prints_single_latest_kernel_and_closed_public_gate(){
     assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.subtypes,["不死生物","食尸鬼","植物"]);assert_eq!(c.permanent_icons,Icons{combat:1,influence:1,..Icons::default()});assert_eq!(c.temporary_icons.combat,1);
     assert!(c.text.contains("牌库顶的一张牌"));assert!(!c.text.contains("三张"));
     let c=catalog::card("WM057");assert_eq!((c.cost,c.defense,c.color.as_str()),(2,Some(1),"黑"));assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.subtypes,["人类","罪犯","工程师"]);assert_eq!(c.temporary_icons.investigation,1);
-    validate_definitions(definitions()).unwrap();
 }
 
 #[test]

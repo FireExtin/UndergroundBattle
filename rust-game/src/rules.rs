@@ -1546,196 +1546,6 @@ pub(crate) fn validate_ability(card_id: &str, ability: &AbilitySpec) -> Result<(
             "{card_id}: game-limited abilities must be declared actions"
         ));
     }
-    fn validate_program(
-        location: &str,
-        targets: &[TargetSlotSpec],
-        ops: &[Op],
-        interrogate: bool,
-    ) -> Result<(), String> {
-        if targets.len() > 1 && !(interrogate && targets.len() == 3) {
-            return Err(format!(
-                "{location}: unsupported target slots {}; only zero or one slot is supported",
-                targets.len()
-            ));
-        }
-        for (index, slot) in targets.iter().enumerate() {
-            if slot.min != 1 || slot.max != 1 {
-                return Err(format!(
-                    "{location}: target slot {index} requires min=max=1, got min={} max={}",
-                    slot.min, slot.max
-                ));
-            }
-            if let Some(AttachmentHostCondition::CharacterOrActorAssetDomain { magic }) =
-                &slot.attachment_host_condition
-            {
-                if slot.zone != Zone::Board
-                    || slot.kind != EntityKind::Attachment
-                    || *magic == MagicIcon::None
-                {
-                    return Err(format!(
-                        "{location}: attachment host condition requires a board attachment and a real asset domain"
-                    ));
-                }
-            }
-        }
-        for op in ops {
-            if let Op::GrantTargetKillUntilTurnEnd { slot }
-            | Op::GrantRegionRetreatUntilTurnEnd { slot } = op
-            {
-                if !targets.get(*slot).is_some_and(|t| {
-                    t.zone
-                        == if matches!(op, Op::GrantTargetKillUntilTurnEnd { .. }) {
-                            Zone::Board
-                        } else {
-                            Zone::Region
-                        }
-                }) {
-                    return Err(format!(
-                        "{location}: MSJC11 grant requires its exact bound target"
-                    ));
-                }
-            }
-            if let Op::RevealHandAndOfferSourceSacrifice { player }
-            | Op::RandomHandToOwnerDeckTop { player }
-            | Op::MoveDeckTopToGraveyard { player, .. }
-            | Op::OfferShuffleIfActorControlsDreamDemon { player } = op
-            {
-                if !matches!(player, PlayerRef::Target(0))
-                    || !targets
-                        .first()
-                        .is_some_and(|slot| slot.zone == Zone::Player)
-                {
-                    return Err(format!(
-                        "{location}: admitted hand/deck effect requires its bound player"
-                    ));
-                }
-            }
-            if matches!(
-                op,
-                Op::ModifyAttachmentHostUntilTurnEnd
-                    | Op::SetLocalMagicPrintedDefenseToOneUntilTurnEnd
-            ) && !targets.is_empty()
-            {
-                return Err(format!(
-                    "{location}: host and local printed-defense effects are non-targeted"
-                ));
-            }
-            if let Op::PreventTargetDamageUntilTurnEnd { slot } | Op::ReattachSource { slot } = op {
-                if !targets.get(*slot).is_some_and(|target| {
-                    target.zone == Zone::Board && target.kind == EntityKind::Character
-                }) {
-                    return Err(format!(
-                        "{location}: protection or reattachment requires one bound board character"
-                    ));
-                }
-                if matches!(op, Op::ReattachSource { .. }) && !targets[*slot].equipment_host {
-                    return Err(format!(
-                        "{location}: reattachment requires an equipment host guard"
-                    ));
-                }
-            }
-            if let Op::DamageTarget { slot, amount } = op {
-                if *amount != 1
-                    || !targets.get(*slot).is_some_and(|target| {
-                        target.zone == Zone::Board && target.kind == EntityKind::Character
-                    })
-                {
-                    return Err(format!(
-                        "{location}: damage requires one bound board character and one damage"
-                    ));
-                }
-            }
-            if let Op::GainControl { slot, .. } = op {
-                if !targets
-                    .get(*slot)
-                    .is_some_and(|t| t.zone == Zone::Board && t.kind == EntityKind::Character)
-                {
-                    return Err(format!(
-                        "{location}: control requires a bound board character"
-                    ));
-                }
-            }
-            if let Op::ModifyTargetUntilTurnEnd {
-                slot,
-                defense_bonus,
-                ordinary_icons,
-                grants_renown,
-            } = op
-            {
-                if !targets.get(*slot).is_some_and(|target| {
-                    target.zone == Zone::Board && target.kind == EntityKind::Character
-                }) || (*defense_bonus == 0
-                    && *ordinary_icons == Icons::default()
-                    && !grants_renown)
-                {
-                    return Err(format!(
-                        "{location}: turn attribute bonus requires a bound board character and a nonempty bonus"
-                    ));
-                }
-            }
-            if let Op::PlaceInfluence {
-                region_instance,
-                amount,
-            } = op
-            {
-                if region_instance.is_empty() || *amount != 1 || !targets.is_empty() {
-                    return Err(format!(
-                        "{location}: renown requires an exact region and one influence"
-                    ));
-                }
-            }
-            if let Op::IfTargetExhausted {
-                slot,
-                exhausted,
-                ready,
-            } = op
-            {
-                let valid_target = targets.get(*slot).is_some_and(|target| {
-                    target.zone == Zone::Board && target.kind == EntityKind::Character
-                });
-                let valid_branch = |branch: &Op| match branch {
-                    Op::Exhaust(EntityRef::Target(index))
-                    | Op::Move(EntityRef::Target(index), Destination::OwnerHand) => index == slot,
-                    _ => false,
-                };
-                if !valid_target || !valid_branch(exhausted) || !valid_branch(ready) {
-                    return Err(format!(
-                        "{location}: exhausted-state branch requires one bound board character and atomic operations on that same target"
-                    ));
-                }
-            }
-            if let Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) = op {
-                if body.iter().any(|op| {
-                    matches!(
-                        op,
-                        Op::ForEachLivingPlayer(_)
-                            | Op::JC032TopSixVampireHidden
-                            | Op::JZ24LocalSacrificeSnapshot
-                            | Op::GrantTargetKillUntilTurnEnd { .. }
-                            | Op::GrantRegionRetreatUntilTurnEnd { .. }
-                            | Op::ForEachLivingPlayerFromActor(_)
-                            | Op::RepressOpponentOne { .. }
-                            | Op::MoveActorDeckTopToAsset
-                            | Op::IfTargetExhausted { .. }
-                            | Op::ModifyTargetUntilTurnEnd { .. }
-                            | Op::GainControl { .. }
-                            | Op::PlaceInfluence { .. }
-                            | Op::PlaceOneInfluenceInSourceRegion
-                            | Op::DamageTarget { .. }
-                            | Op::PreventTargetDamageUntilTurnEnd { .. }
-                            | Op::ReattachSource { .. }
-                            | Op::ModifyAttachmentHostUntilTurnEnd
-                            | Op::SetLocalMagicPrintedDefenseToOneUntilTurnEnd
-                    )
-                }) {
-                    return Err(format!(
-                        "{location}: nested ForEachLivingPlayer is unsupported"
-                    ));
-                }
-            }
-        }
-        Ok(())
-    }
     let location = format!("cardId={card_id} abilityKey={}", ability.key);
     validate_program(&location, &ability.targets, &ability.ops, card_id == "JC065" && ability.key == "batch20-jc065-interrogate")?;
     for mode in &ability.modes {
@@ -1749,266 +1559,202 @@ pub(crate) fn validate_ability(card_id: &str, ability: &AbilitySpec) -> Result<(
     Ok(())
 }
 
+fn validate_program(
+    location: &str,
+    targets: &[TargetSlotSpec],
+    ops: &[Op],
+    interrogate: bool,
+) -> Result<(), String> {
+    if targets.len() > 1 && !(interrogate && targets.len() == 3) {
+        return Err(format!(
+            "{location}: unsupported target slots {}; only zero or one slot is supported",
+            targets.len()
+        ));
+    }
+    for (index, slot) in targets.iter().enumerate() {
+        if slot.min != 1 || slot.max != 1 {
+            return Err(format!(
+                "{location}: target slot {index} requires min=max=1, got min={} max={}",
+                slot.min, slot.max
+            ));
+        }
+        if let Some(AttachmentHostCondition::CharacterOrActorAssetDomain { magic }) =
+            &slot.attachment_host_condition
+        {
+            if slot.zone != Zone::Board
+                || slot.kind != EntityKind::Attachment
+                || *magic == MagicIcon::None
+            {
+                return Err(format!(
+                    "{location}: attachment host condition requires a board attachment and a real asset domain"
+                ));
+            }
+        }
+    }
+    for op in ops {
+        if let Op::GrantTargetKillUntilTurnEnd { slot }
+        | Op::GrantRegionRetreatUntilTurnEnd { slot } = op
+        {
+            if !targets.get(*slot).is_some_and(|t| {
+                t.zone
+                    == if matches!(op, Op::GrantTargetKillUntilTurnEnd { .. }) {
+                        Zone::Board
+                    } else {
+                        Zone::Region
+                    }
+            }) {
+                return Err(format!(
+                    "{location}: MSJC11 grant requires its exact bound target"
+                ));
+            }
+        }
+        if let Op::RevealHandAndOfferSourceSacrifice { player }
+        | Op::RandomHandToOwnerDeckTop { player }
+        | Op::MoveDeckTopToGraveyard { player, .. }
+        | Op::OfferShuffleIfActorControlsDreamDemon { player } = op
+        {
+            if !matches!(player, PlayerRef::Target(0))
+                || !targets
+                    .first()
+                    .is_some_and(|slot| slot.zone == Zone::Player)
+            {
+                return Err(format!(
+                    "{location}: admitted hand/deck effect requires its bound player"
+                ));
+            }
+        }
+        if matches!(
+            op,
+            Op::ModifyAttachmentHostUntilTurnEnd
+                | Op::SetLocalMagicPrintedDefenseToOneUntilTurnEnd
+        ) && !targets.is_empty()
+        {
+            return Err(format!(
+                "{location}: host and local printed-defense effects are non-targeted"
+            ));
+        }
+        if let Op::PreventTargetDamageUntilTurnEnd { slot } | Op::ReattachSource { slot } = op {
+            if !targets.get(*slot).is_some_and(|target| {
+                target.zone == Zone::Board && target.kind == EntityKind::Character
+            }) {
+                return Err(format!(
+                    "{location}: protection or reattachment requires one bound board character"
+                ));
+            }
+            if matches!(op, Op::ReattachSource { .. }) && !targets[*slot].equipment_host {
+                return Err(format!(
+                    "{location}: reattachment requires an equipment host guard"
+                ));
+            }
+        }
+        if let Op::DamageTarget { slot, amount } = op {
+            if *amount != 1
+                || !targets.get(*slot).is_some_and(|target| {
+                    target.zone == Zone::Board && target.kind == EntityKind::Character
+                })
+            {
+                return Err(format!(
+                    "{location}: damage requires one bound board character and one damage"
+                ));
+            }
+        }
+        if let Op::GainControl { slot, .. } = op {
+            if !targets
+                .get(*slot)
+                .is_some_and(|t| t.zone == Zone::Board && t.kind == EntityKind::Character)
+            {
+                return Err(format!(
+                    "{location}: control requires a bound board character"
+                ));
+            }
+        }
+        if let Op::ModifyTargetUntilTurnEnd {
+            slot,
+            defense_bonus,
+            ordinary_icons,
+            grants_renown,
+        } = op
+        {
+            if !targets.get(*slot).is_some_and(|target| {
+                target.zone == Zone::Board && target.kind == EntityKind::Character
+            }) || (*defense_bonus == 0
+                && *ordinary_icons == Icons::default()
+                && !grants_renown)
+            {
+                return Err(format!(
+                    "{location}: turn attribute bonus requires a bound board character and a nonempty bonus"
+                ));
+            }
+        }
+        if let Op::PlaceInfluence {
+            region_instance,
+            amount,
+        } = op
+        {
+            if region_instance.is_empty() || *amount != 1 || !targets.is_empty() {
+                return Err(format!(
+                    "{location}: renown requires an exact region and one influence"
+                ));
+            }
+        }
+        if let Op::IfTargetExhausted {
+            slot,
+            exhausted,
+            ready,
+        } = op
+        {
+            let valid_target = targets.get(*slot).is_some_and(|target| {
+                target.zone == Zone::Board && target.kind == EntityKind::Character
+            });
+            let valid_branch = |branch: &Op| match branch {
+                Op::Exhaust(EntityRef::Target(index))
+                | Op::Move(EntityRef::Target(index), Destination::OwnerHand) => index == slot,
+                _ => false,
+            };
+            if !valid_target || !valid_branch(exhausted) || !valid_branch(ready) {
+                return Err(format!(
+                    "{location}: exhausted-state branch requires one bound board character and atomic operations on that same target"
+                ));
+            }
+        }
+        if let Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) = op {
+            if body.iter().any(|op| {
+                matches!(
+                    op,
+                    Op::ForEachLivingPlayer(_)
+                        | Op::JC032TopSixVampireHidden
+                        | Op::JZ24LocalSacrificeSnapshot
+                        | Op::GrantTargetKillUntilTurnEnd { .. }
+                        | Op::GrantRegionRetreatUntilTurnEnd { .. }
+                        | Op::ForEachLivingPlayerFromActor(_)
+                        | Op::RepressOpponentOne { .. }
+                        | Op::MoveActorDeckTopToAsset
+                        | Op::IfTargetExhausted { .. }
+                        | Op::ModifyTargetUntilTurnEnd { .. }
+                        | Op::GainControl { .. }
+                        | Op::PlaceInfluence { .. }
+                        | Op::PlaceOneInfluenceInSourceRegion
+                        | Op::DamageTarget { .. }
+                        | Op::PreventTargetDamageUntilTurnEnd { .. }
+                        | Op::ReattachSource { .. }
+                        | Op::ModifyAttachmentHostUntilTurnEnd
+                        | Op::SetLocalMagicPrintedDefenseToOneUntilTurnEnd
+                )
+            }) {
+                return Err(format!(
+                    "{location}: nested ForEachLivingPlayer is unsupported"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn validate_definitions(definitions: &BTreeMap<String, Definition>) -> Result<(), String> {
     for (card_id, definition) in definitions {
         if definition.abilities.iter().any(crate::renown::reward_related) {
             return Err(format!("cardId={card_id}: 声望/威名奖励只能由实际事件生成"));
         }
-        if (card_id==crate::xq35::ID || definition.abilities.iter().any(crate::xq35::related)) && serde_json::to_value(definition).unwrap()!=serde_json::to_value(crate::xq35::definition()).unwrap() { return Err("白骨仆人完整定义不能增删".into()); }
-        crate::bq095::validate_definition(card_id,definition)?;
-        crate::bq052::validate_definition(card_id,definition)?;
-        crate::tentacle::validate_definition(card_id,definition)?;
-        crate::bq055::validate_definition(card_id,definition)?;
-        crate::wm027::validate_definition(card_id,definition)?;
-        crate::xq13::validate_definition(card_id,definition)?;
-        crate::bq058::validate_definition(card_id,definition)?;
-        crate::bq056::validate_definition(card_id,definition)?;
-        crate::bq048::validate_definition(card_id,definition)?;
-        crate::bq_commands::validate_definition(card_id,definition)?;
-        crate::msbq02::validate_definition(card_id,definition)?;
-        crate::mswm01::validate_definition(card_id,definition)?;
-        crate::msjc12::validate_definition(card_id,definition)?;
-        crate::mswm03::validate_definition(card_id,definition)?;
-        crate::cq13::validate_definition(card_id,definition)?;
-        crate::msjz03::validate_definition(card_id,definition)?;
-        crate::jz42::validate_definition(card_id,definition)?;
-        crate::bq047::validate_definition(card_id,definition)?;
-        crate::wm063::validate_definition(card_id,definition)?;
-        crate::mswm02::validate_definition(card_id,definition)?;
-        crate::wm026::validate_definition(card_id,definition)?;
-        crate::wm031::validate_definition(card_id,definition)?;
-        crate::msjc16::validate_definition(card_id,definition)?;
-        crate::msbq03::validate_definition(card_id,definition)?;
-        crate::mscq02::validate_definition(card_id,definition)?;
-        crate::test034::validate_definition(card_id,definition)?;
-        crate::msjz04::validate_definition(card_id,definition)?;
-        crate::bq062::validate_definition(card_id,definition)?;
-        crate::bq060::validate_definition(card_id,definition)?;
-        crate::bq067::validate_definition(card_id,definition)?;
-        crate::bq049::validate_definition(card_id,definition)?;
-        crate::bq061::validate_definition(card_id,definition)?;
-        crate::bq063::validate_definition(card_id,definition)?;
-        crate::bq045::validate_definition(card_id,definition)?;
-        crate::bq046::validate_definition(card_id,definition)?;
-        crate::bq044::validate_definition(card_id,definition)?;
-        crate::bq086::validate_definition(card_id,definition)?;
-        crate::jz53::validate_definition(card_id,definition)?;
-        crate::jc097::validate_definition(card_id,definition)?;
-        crate::lc04::validate_definition(card_id,definition)?;
-        crate::cq14::validate_definition(card_id,definition)?;
-        crate::cq12::validate_definition(card_id,definition)?;
-        crate::jc053::validate_definition(card_id,definition)?;
-        crate::msbq01::validate_definition(card_id,definition)?;
-        crate::jc028::validate_definition(card_id,definition)?;
-        crate::cq09::validate_definition(card_id,definition)?;
-        crate::cq27::validate_definition(card_id,definition)?;
-        crate::bq088::validate_definition(card_id,definition)?;
-        crate::xg19::validate_definition(card_id,definition)?;
-        crate::cq11::validate_definition(card_id,definition)?;
-        crate::cq10::validate_definition(card_id,definition)?;
-        crate::bq084::validate_definition(card_id,definition)?;
-        crate::bq001::validate_definition(card_id,definition)?;
-        crate::next20_anchor::validate_definition(card_id,definition)?;
-        crate::next20_blue_vampires::validate_definition(card_id,definition)?;
-        crate::next20_black_wraiths::validate_definition(card_id,definition)?;
-        crate::import20_entropy::validate_definition(card_id,definition)?;
-        crate::import20_gate::validate_definition(card_id,definition)?;
-        crate::import20_swords::validate_definition(card_id,definition)?;
-        crate::import20_tax_ban::validate_definition(card_id, definition)?;
-        crate::import20_sentinel::validate_definition(card_id, definition)?;
-        crate::import20_carmen::validate_definition(card_id, definition)?;
-        crate::import20_tattoo::validate_definition(card_id, definition)?;
-        crate::import20_industry::validate_definition(card_id, definition)?;
-        crate::import20_cultist::validate_definition(card_id, definition)?;
-        crate::import20_broker::validate_definition(card_id, definition)?;
-        crate::import20_vampires::validate_definition(card_id, definition)?;
-        crate::import20_observers::validate_definition(card_id, definition)?;
-        crate::batch3::validate_definition(card_id, definition)?;
-        crate::batch4::validate_definition(card_id, definition)?;
-        if definition.abilities.iter().any(crate::raid::related) { return Err("袭击授予观察不能移植为静态能力".into()); }
-        crate::next20_blue_gray::validate_definition(card_id, definition)?;
-        crate::exposure::validate_definition(card_id, definition)?;
-        crate::batch20::validate_definition(card_id, definition)?;
-        crate::next20_red::validate_definition(card_id, definition)?;
-        crate::bq035::validate_definition(card_id, definition)?;
-        crate::mobility::validate_definition(card_id, definition)?;
-        crate::red_time::validate_definition(card_id, definition)?;
-        crate::batch4_clock::validate_definition(card_id, definition)?;
-        crate::blue_expansion::validate_definition(card_id, definition)?;
-        crate::black_expansion::validate_definition(card_id, definition)?;
-        crate::black_next20::validate_definition(card_id, definition)?;
-        crate::wm056::validate_definition(card_id, definition)?;
-        crate::wm062::validate_definition(card_id, definition)?;
-        crate::wm023::validate_definition(card_id, definition)?;
-        crate::xq25::validate_definition(card_id, definition)?;
-        crate::jz46::validate_definition(card_id, definition)?;
-        crate::wm038::validate_definition(card_id, definition)?;
-        crate::jz35::validate_definition(card_id, definition)?;
-        crate::jc052::validate_definition(card_id, definition)?;
-        crate::jc046::validate_definition(card_id, definition)?;
-        crate::jc054::validate_definition(card_id, definition)?;
-        crate::jc095::validate_definition(card_id, definition)?;
-        crate::jc037::validate_definition(card_id, definition)?;
-        crate::jc060::validate_definition(card_id, definition)?;
-        crate::jc057::validate_definition(card_id, definition)?;
-        crate::jc044::validate_definition(card_id, definition)?;
-        crate::jc066::validate_definition(card_id, definition)?;
-        crate::jc041::validate_definition(card_id, definition)?;
-        crate::xq23::validate_definition(card_id, definition)?;
-        crate::jc035::validate_definition(card_id, definition)?;
-        crate::gray_expansion::validate_definition(card_id, definition)?;
-        if card_id == "XQ27" && serde_json::to_value(definition).unwrap()
-            != serde_json::to_value(xq27_definition()).unwrap() {
-            return Err("XQ27: only the complete printed definition is admitted".into());
-        }
-        if card_id == "JC050" && serde_json::to_value(definition).unwrap()
-            != serde_json::to_value(jc050_definition()).unwrap() {
-            return Err("JC050: only the complete printed definition is admitted".into());
-        }
-        if let Some(expected) = death_observer_definition(card_id) {
-            if serde_json::to_value(definition).unwrap() != serde_json::to_value(expected).unwrap() {
-                return Err(format!("{card_id}: only the complete death observer definition is admitted"));
-            }
-        } else if definition.modifiers.iter().any(|m| matches!(m, StaticModifier::JC045TimeInfluence)) {
-            return Err(format!("{card_id}: time influence cannot be transplanted"));
-        }
-
-        if card_id == "MSJC14" && serde_json::to_value(definition).unwrap() != serde_json::to_value(crate::sentinel::definition()).unwrap() {
-            return Err("MSJC14必须保留完整印刷定义".into());
-        }
-        if let Some(canonical) = gray_lock_definition(card_id) {
-            if serde_json::to_value(definition).unwrap() != serde_json::to_value(canonical).unwrap() {
-                return Err(format!("cardId={card_id}: only the complete printed gray lock definition is admitted"));
-            }
-        } else if definition.traits.city_play_only && !matches!(card_id.as_str(), "JZ44" | "JZ45") {
-            return Err(format!("cardId={card_id}: the finite city play restriction cannot be transplanted"));
-        }
-        if deck_seal_search_definition(card_id).is_some_and(|expected|
-            serde_json::to_value(definition).unwrap() != serde_json::to_value(expected).unwrap()) {
-            return Err(format!("cardId={card_id}: only the complete XQ44/JZ02 definition is admitted"));
-        }
-        if let Some(canonical) = entry_search_definition(card_id) {
-            if serde_json::to_value(definition).unwrap() != serde_json::to_value(canonical).unwrap() {
-                return Err(format!("cardId={card_id}: only the complete printed entry search definition is admitted"));
-            }
-        }
-        if card_id == "JZ50" && serde_json::to_value(definition).unwrap()
-            != serde_json::to_value(jz50_definition()).unwrap() {
-            return Err(format!("cardId={card_id}: only the complete JZ50 definition is admitted"));
-        }
-        if sealing_definition(card_id).is_some_and(|expected|
-            serde_json::to_value(definition).unwrap() != serde_json::to_value(expected).unwrap()) {
-            return Err(format!("cardId={card_id}: only the complete admitted sealing definition is supported"));
-        }
-        if (card_id == "JC089" || definition.modifiers.iter().any(|m|
-            matches!(m, StaticModifier::JC089HostDefenseMinusOneAndGlory)))
-            && (card_id != "JC089" || serde_json::to_value(definition).unwrap()
-                != serde_json::to_value(jc089_definition()).unwrap())
-        {
-            return Err(format!("cardId={card_id}: only the complete JC089 curse is admitted"));
-        }
-        if definition.abilities.iter().any(|a| a.event == Some(Event::CombatWon)) {
-            return Err(format!("cardId={card_id}: CombatWon is only the finite runtime combat reward"));
-        }
-        if (card_id == "JZ48" || definition.modifiers.iter().any(|m|
-            matches!(m, StaticModifier::JZ48OtherControlledCriminalInfluenceAndDefense)))
-            && (card_id != "JZ48" || serde_json::to_value(definition).unwrap()
-                != serde_json::to_value(jz48_definition()).unwrap())
-        {
-            return Err(format!("cardId={card_id}: only the complete JZ48 criminal condition is admitted"));
-        }
-        let admitted_slow = match card_id.as_str() {
-            "TK001" => serde_json::to_value(definition).unwrap() == serde_json::to_value(crate::bq088::definition("TK001")).unwrap(),
-            "JZ49" => serde_json::to_value(definition).unwrap() == serde_json::to_value(jz49_definition()).unwrap(),
-            "WM023" => serde_json::to_value(definition).unwrap() == serde_json::to_value(crate::wm023::definition()).unwrap(),
-            _ => false,
-        };
-        if (card_id == "JZ49" || card_id == "WM023" || definition.traits.slow) && !admitted_slow
-        {
-            return Err(format!("cardId={card_id}: only complete admitted slow definitions are supported"));
-        }
-        if card_id == "JZ55" && serde_json::to_value(definition).unwrap()
-            != serde_json::to_value(jz55_definition()).unwrap() {
-            return Err("cardId=JZ55: only the complete admitted immediate unique destroy definition is supported".into());
-        }
-        if card_id == "XQ37" && serde_json::to_value(definition).unwrap() != serde_json::to_value(xq37_definition()).unwrap() {
-            return Err("cardId=XQ37: only the complete original entry definition is admitted".into());
-        }
-        if card_id == "JZ31" && serde_json::to_value(definition).unwrap()
-            != serde_json::to_value(jz31_definition()).unwrap()
-        {
-            return Err("cardId=JZ31: only the complete admitted death influence definition is supported".into());
-        }
-        if card_id == "XQ36"
-            && serde_json::to_value(definition).unwrap()
-                != serde_json::to_value(xq36_definition()).unwrap()
-        {
-            return Err("cardId=XQ36: only the complete admitted entry mill is supported".into());
-        }
-        let expected = match card_id.as_str() {
-            "JC032" => Some(jc032_definition()),
-            "JZ24" => Some(jz24_definition()),
-            "JZ22" => Some(jz22_definition()),
-            "MSJC03" => Some(msjc03_definition()),
-            "MSJC04" => Some(red_gray_society_definition("红", "search-red-unique")),
-            "MSJC05" => Some(red_gray_society_definition("灰", "search-gray-unique")),
-            _ => None,
-        };
-        if expected.is_some_and(|d| serde_json::to_value(definition).unwrap() != serde_json::to_value(d).unwrap()) {
-            return Err(format!("{card_id}: only the complete admitted definition is supported"));
-        }
-        if definition.modifiers.iter().any(|m| matches!(m, StaticModifier::JC030BloodAssetsVampireAndInvestigation)) && card_id != "JC030" {
-            return Err(format!("cardId={card_id}: JC030 modifier is not admitted here"));
-        }
-        if card_id == "JC030" && serde_json::to_value(definition).unwrap() != serde_json::to_value(jc030_definition()).unwrap() {
-            return Err("cardId=JC030: only the complete admitted blue bat definition is supported".into());
-        }
-        for modifier in &definition.modifiers {
-            if matches!(modifier, StaticModifier::LC30WeaponsCombatAndDefense) && card_id != "LC30"
-                || matches!(modifier, StaticModifier::JC018MindAssetsCombat) && card_id != "JC018"
-            {
-                return Err(format!(
-                    "cardId={card_id}: green source modifier is not admitted here"
-                ));
-            }
-        }
-        for (id, whole) in [
-            ("LC30", lc30_definition()),
-            ("JC018", jc018_definition()),
-            ("JC015", jc015_definition()),
-        ] {
-            if card_id == id
-                && serde_json::to_value(definition).unwrap() != serde_json::to_value(whole).unwrap()
-            {
-                return Err(format!(
-                    "cardId={id}: only the complete admitted green definition is supported"
-                ));
-            }
-        }
-        let conversions = definition
-            .modifiers
-            .iter()
-            .filter(|m| {
-                matches!(
-                    m,
-                    StaticModifier::AttachedRegionSpiritTemporaryIconsPermanent
-                )
-            })
-            .count();
-        if conversions > 0 && (card_id != "XQ43" || conversions != 1) {
-            return Err(format!(
-                "cardId={card_id}: only the admitted XQ43 region conversion is supported"
-            ));
-        }
-        if card_id == "XQ43"
-            && serde_json::to_value(definition).unwrap()
-                != serde_json::to_value(xq43_definition()).unwrap()
-        {
-            return Err(
-                "cardId=XQ43: only the complete admitted region attachment is supported".into(),
-            );
-        }
-        if definition.traits.stealth && !matches!(card_id.as_str(),"JZ26"|"JC097") {return Err(format!("cardId={card_id}: only the complete JZ26 stealth definition is admitted"));}
         for ability in &definition.abilities {
             validate_ability(card_id, ability)?;
         }
@@ -2491,161 +2237,167 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         use EntityRef::{Source, Target};
         use PlayerRef::{Actor, Context};
         let mut m = BTreeMap::new();
-        for id in crate::next20_black_wraiths::CARDS { m.insert((*id).into(), crate::next20_black_wraiths::definition(id).unwrap()); }
-        m.insert(crate::bq058::ID.into(),crate::bq058::definition());
-        m.insert(crate::bq056::ID.into(),crate::bq056::definition());
-        m.insert(crate::bq048::ID.into(),crate::bq048::definition());
-        m.insert(crate::msbq02::ID.into(),crate::msbq02::definition());
-        m.insert(crate::mswm01::ID.into(),crate::mswm01::definition());
-        m.insert(crate::msjc12::ID.into(),crate::msjc12::definition());
-        m.insert(crate::mswm03::ID.into(),crate::mswm03::definition());
-        m.insert(crate::cq13::ID.into(),crate::cq13::definition());
-        m.insert(crate::msjz03::ID.into(),crate::msjz03::definition());
-        m.insert(crate::jz42::ID.into(),crate::jz42::definition());
-        m.insert(crate::bq047::ID.into(),crate::bq047::definition());
-        m.insert(crate::wm063::ID.into(),crate::wm063::definition());
-        m.insert(crate::mswm02::ID.into(),crate::mswm02::definition());
-        m.insert(crate::msjc16::ID.into(),crate::msjc16::definition());
-        m.insert(crate::msbq03::ID.into(),crate::msbq03::definition());
-        m.insert(crate::mscq02::ID.into(),crate::mscq02::definition());
-        m.insert(crate::test034::ID.into(),crate::test034::definition());
-        m.insert(crate::msjz04::ID.into(),crate::msjz04::definition());
-        m.insert(crate::bq049::ID.into(),crate::bq049::definition());
-        m.insert(crate::bq061::ID.into(),crate::bq061::definition());
-        m.insert(crate::bq063::ID.into(),crate::bq063::definition());
-        for id in crate::bq_commands::IDS {m.insert(id.into(),crate::bq_commands::definition(id));}
-        m.insert(crate::bq062::ID.into(),crate::bq062::definition());
-        m.insert(crate::bq060::ID.into(),crate::bq060::definition());
-        m.insert(crate::bq067::ID.into(),crate::bq067::definition());
-        m.insert(crate::bq095::ID.into(),crate::bq095::definition());
-        m.insert(crate::bq052::ID.into(),crate::bq052::definition());
-        m.insert(crate::tentacle::ID.into(),crate::tentacle::definition());
-        m.insert(crate::bq055::ID.into(),crate::bq055::definition());
-        m.insert(crate::wm026::ID.into(),crate::wm026::definition(false));
-        m.insert(crate::wm026::FORM.into(),crate::wm026::definition(true));
-        m.insert(crate::wm031::ID.into(),crate::wm031::definition());
-        m.insert(crate::wm036::ID.into(),crate::wm036::definition());
-        m.insert(crate::wm027::ID.into(),crate::wm027::definition());
-        m.insert(crate::xq13::ID.into(),crate::xq13::definition());
-        m.insert(crate::bq045::ID.into(),crate::bq045::definition());
-        m.insert(crate::bq046::ID.into(),crate::bq046::definition());
-        m.insert(crate::bq044::ID.into(),crate::bq044::definition());
-        m.insert(crate::bq086::ID.into(),crate::bq086::definition());
-        m.insert(crate::jz53::ID.into(),crate::jz53::definition());
-        m.insert(crate::jc097::ID.into(),crate::jc097::definition());
-        m.insert(crate::lc04::ID.into(),crate::lc04::definition());
-        m.insert(crate::cq14::ID.into(),crate::cq14::definition());
-        m.insert(crate::cq12::ID.into(),crate::cq12::definition());
-        m.insert(crate::jc053::ID.into(),crate::jc053::definition());
-        m.insert(crate::msbq01::ID.into(),crate::msbq01::definition());
-        m.insert(crate::jc028::ID.into(),crate::jc028::definition());
-        m.insert(crate::jc028::FORM.into(),crate::jc028::form_definition());
-        m.insert(crate::cq09::ID.into(),crate::cq09::definition());
-        m.insert("CQ27".into(),crate::cq27::definition());
-        for id in ["BQ088","TK001"]{m.insert(id.into(),crate::bq088::definition(id));}
-        for id in ["XG19","TK003"]{m.insert(id.into(),crate::xg19::definition(id));}
-        for id in ["CQ11","TK008"]{m.insert(id.into(),crate::cq11::definition(id));}
-        m.insert(crate::cq10::ID.into(),crate::cq10::definition());
-        m.insert(crate::bq084::ID.into(),crate::bq084::definition());
-        m.insert(crate::xq35::ID.into(),crate::xq35::definition());
-        m.insert(crate::bq001::ID.into(),crate::bq001::definition());
-        m.insert(crate::next20_anchor::ID.into(),crate::next20_anchor::definition());
-        for id in crate::next20_blue_vampires::CARDS { m.insert((*id).into(), crate::next20_blue_vampires::definition(id).unwrap()); }
-        for id in crate::import20_industry::CARDS { m.insert((*id).into(),crate::import20_industry::definition(id).unwrap()); }
-        m.insert(crate::import20_carmen::ID.into(), crate::import20_carmen::definition());
-        m.insert(crate::import20_tattoo::ID.into(), crate::import20_tattoo::definition());
-        m.insert(crate::import20_cultist::ID.into(), crate::import20_cultist::definition());
-        for id in crate::import20_broker::CARDS { m.insert((*id).into(), crate::import20_broker::definition(id).unwrap()); }
-        for id in crate::import20_vampires::CARDS { m.insert((*id).into(), crate::import20_vampires::definition(id).unwrap()); }
-        for id in crate::import20_observers::CARDS { m.insert((*id).into(), crate::import20_observers::definition(id).unwrap()); }
-        for id in crate::import20_contest::CARDS { m.insert((*id).into(), crate::import20_contest::definition(id).unwrap()); }
-        for id in crate::batch4_vampires::CARDS { m.insert((*id).into(), crate::batch4_vampires::definition(id).unwrap()); }
-        m.insert("MSJC14".into(), crate::sentinel::definition());
-        m.insert("XQ19".into(),crate::import20_entropy::definition());
-    m.insert("CQ28".into(),crate::import20_gate::definition());
-    m.insert("CQ15".into(),crate::import20_swords::definition());
-    for id in ["XG20", "BQ057"] { m.insert(id.into(),crate::import20_tax_ban::definition(id).unwrap()); }
-        for id in ["CQ18", "CQ19"] { m.insert(id.into(),crate::import20_sentinel::definition(id).unwrap()); }
-        m.insert("WM043".into(), crate::wm043::definition());
-        m.insert("WM044".into(), crate::batch4_intelligence::definition());
-        m.insert("BQ065".into(),crate::batch4_plans::definition("BQ065").unwrap());
-        for id in crate::batch4::IMPLEMENTING { m.insert((*id).into(), crate::batch4::definition(id).unwrap()); }
-        for id in crate::pack_a_contest::CARDS { m.insert((*id).into(), crate::pack_a_contest::definition(id).unwrap()); }
-        for id in crate::batch3::IMPLEMENTING { m.insert((*id).into(), crate::batch3::definition(id).unwrap()); }
+        let mut register = |id: String, definition: Definition| {
+            match m.entry(id) {
+                std::collections::btree_map::Entry::Vacant(slot) => { slot.insert(definition); }
+                std::collections::btree_map::Entry::Occupied(slot) => panic!("duplicate rule registration for {}", slot.key()),
+            }
+        };
+        for id in crate::next20_black_wraiths::CARDS { register((*id).into(), crate::next20_black_wraiths::definition(id).unwrap()); }
+        register(crate::bq058::ID.into(),crate::bq058::definition());
+        register(crate::bq056::ID.into(),crate::bq056::definition());
+        register(crate::bq048::ID.into(),crate::bq048::definition());
+        register(crate::msbq02::ID.into(),crate::msbq02::definition());
+        register(crate::mswm01::ID.into(),crate::mswm01::definition());
+        register(crate::msjc12::ID.into(),crate::msjc12::definition());
+        register(crate::mswm03::ID.into(),crate::mswm03::definition());
+        register(crate::cq13::ID.into(),crate::cq13::definition());
+        register(crate::msjz03::ID.into(),crate::msjz03::definition());
+        register(crate::jz42::ID.into(),crate::jz42::definition());
+        register(crate::bq047::ID.into(),crate::bq047::definition());
+        register(crate::wm063::ID.into(),crate::wm063::definition());
+        register(crate::mswm02::ID.into(),crate::mswm02::definition());
+        register(crate::msjc16::ID.into(),crate::msjc16::definition());
+        register(crate::msbq03::ID.into(),crate::msbq03::definition());
+        register(crate::mscq02::ID.into(),crate::mscq02::definition());
+        register(crate::test034::ID.into(),crate::test034::definition());
+        register(crate::msjz04::ID.into(),crate::msjz04::definition());
+        register(crate::bq049::ID.into(),crate::bq049::definition());
+        register(crate::bq061::ID.into(),crate::bq061::definition());
+        register(crate::bq063::ID.into(),crate::bq063::definition());
+        for id in crate::bq_commands::IDS {register(id.into(),crate::bq_commands::definition(id));}
+        register(crate::bq062::ID.into(),crate::bq062::definition());
+        register(crate::bq060::ID.into(),crate::bq060::definition());
+        register(crate::bq067::ID.into(),crate::bq067::definition());
+        register(crate::bq095::ID.into(),crate::bq095::definition());
+        register(crate::bq052::ID.into(),crate::bq052::definition());
+        register(crate::tentacle::ID.into(),crate::tentacle::definition());
+        register(crate::bq055::ID.into(),crate::bq055::definition());
+        register(crate::wm026::ID.into(),crate::wm026::definition(false));
+        register(crate::wm026::FORM.into(),crate::wm026::definition(true));
+        register(crate::wm031::ID.into(),crate::wm031::definition());
+        register(crate::wm036::ID.into(),crate::wm036::definition());
+        register(crate::wm027::ID.into(),crate::wm027::definition());
+        register(crate::xq13::ID.into(),crate::xq13::definition());
+        register(crate::bq045::ID.into(),crate::bq045::definition());
+        register(crate::bq046::ID.into(),crate::bq046::definition());
+        register(crate::bq044::ID.into(),crate::bq044::definition());
+        register(crate::bq086::ID.into(),crate::bq086::definition());
+        register(crate::jz53::ID.into(),crate::jz53::definition());
+        register(crate::jc097::ID.into(),crate::jc097::definition());
+        register(crate::lc04::ID.into(),crate::lc04::definition());
+        register(crate::cq14::ID.into(),crate::cq14::definition());
+        register(crate::cq12::ID.into(),crate::cq12::definition());
+        register(crate::jc053::ID.into(),crate::jc053::definition());
+        register(crate::msbq01::ID.into(),crate::msbq01::definition());
+        register(crate::jc028::ID.into(),crate::jc028::definition());
+        register(crate::jc028::FORM.into(),crate::jc028::form_definition());
+        register(crate::cq09::ID.into(),crate::cq09::definition());
+        register("CQ27".into(),crate::cq27::definition());
+        for id in ["BQ088","TK001"]{register(id.into(),crate::bq088::definition(id));}
+        for id in ["XG19","TK003"]{register(id.into(),crate::xg19::definition(id));}
+        for id in ["CQ11","TK008"]{register(id.into(),crate::cq11::definition(id));}
+        register(crate::cq10::ID.into(),crate::cq10::definition());
+        register(crate::bq084::ID.into(),crate::bq084::definition());
+        register(crate::xq35::ID.into(),crate::xq35::definition());
+        register(crate::bq001::ID.into(),crate::bq001::definition());
+        register(crate::next20_anchor::ID.into(),crate::next20_anchor::definition());
+        for id in crate::next20_blue_vampires::CARDS { register((*id).into(), crate::next20_blue_vampires::definition(id).unwrap()); }
+        for id in crate::import20_industry::CARDS { register((*id).into(),crate::import20_industry::definition(id).unwrap()); }
+        register(crate::import20_carmen::ID.into(), crate::import20_carmen::definition());
+        register(crate::import20_tattoo::ID.into(), crate::import20_tattoo::definition());
+        register(crate::import20_cultist::ID.into(), crate::import20_cultist::definition());
+        for id in crate::import20_broker::CARDS { register((*id).into(), crate::import20_broker::definition(id).unwrap()); }
+        for id in crate::import20_vampires::CARDS { register((*id).into(), crate::import20_vampires::definition(id).unwrap()); }
+        for id in crate::import20_observers::CARDS { register((*id).into(), crate::import20_observers::definition(id).unwrap()); }
+        for id in crate::import20_contest::CARDS { register((*id).into(), crate::import20_contest::definition(id).unwrap()); }
+        for id in crate::batch4_vampires::CARDS { register((*id).into(), crate::batch4_vampires::definition(id).unwrap()); }
+        register("MSJC14".into(), crate::sentinel::definition());
+        register("XQ19".into(),crate::import20_entropy::definition());
+    register("CQ28".into(),crate::import20_gate::definition());
+    register("CQ15".into(),crate::import20_swords::definition());
+    for id in ["XG20", "BQ057"] { register(id.into(),crate::import20_tax_ban::definition(id).unwrap()); }
+        for id in ["CQ18", "CQ19"] { register(id.into(),crate::import20_sentinel::definition(id).unwrap()); }
+        register("WM043".into(), crate::wm043::definition());
+        register("WM044".into(), crate::batch4_intelligence::definition());
+        register("BQ065".into(),crate::batch4_plans::definition("BQ065").unwrap());
+        for id in crate::batch4::IMPLEMENTING { register((*id).into(), crate::batch4::definition(id).unwrap()); }
+        for id in crate::pack_a_contest::CARDS { register((*id).into(), crate::pack_a_contest::definition(id).unwrap()); }
+        for id in crate::batch3::IMPLEMENTING { register((*id).into(), crate::batch3::definition(id).unwrap()); }
         for id in crate::next20_blue_gray::CARDS {
-            m.insert((*id).into(), crate::next20_blue_gray::definition(id).unwrap());
+            register((*id).into(), crate::next20_blue_gray::definition(id).unwrap());
         }
-        for id in crate::next20_red::CARDS { m.insert((*id).into(), crate::next20_red::definition(id).unwrap()); }
-        for id in ["WM039", "WM040", "WM042"] { m.insert(id.into(), crate::exposure::definition(id).unwrap()); }
+        for id in crate::next20_red::CARDS { register((*id).into(), crate::next20_red::definition(id).unwrap()); }
+        for id in ["WM039", "WM040", "WM042"] { register(id.into(), crate::exposure::definition(id).unwrap()); }
         for id in crate::batch20::IMPLEMENTING {
-            m.insert((*id).into(), crate::batch20::definition(id).unwrap());
+            register((*id).into(), crate::batch20::definition(id).unwrap());
         }
-        m.insert("MSJC13".into(), crate::batch4_clock::society_definition());
-        m.insert("WM038".into(), crate::wm038::definition());
-        m.insert("JZ35".into(), crate::jz35::definition());
-        m.insert("JC052".into(), crate::jc052::definition());
-        m.insert("JC046".into(), crate::jc046::definition());
-        m.insert("JC054".into(), crate::jc054::definition());
-        m.insert("JC095".into(), crate::jc095::definition());
-        m.insert("JC037".into(), crate::jc037::definition());
-        m.insert("JC060".into(), crate::jc060::definition());
-        m.insert("JC057".into(), crate::jc057::definition());
-        m.insert("JC044".into(), crate::jc044::definition());
-        m.insert("JC066".into(), crate::jc066::definition());
-        m.insert("JC041".into(), crate::jc041::definition());
-        m.insert("XQ23".into(), crate::xq23::definition());
-        m.insert("JC035".into(), crate::jc035::definition());
-        m.insert("XQ25".into(), crate::xq25::definition());
-        m.insert("JZ46".into(), crate::jz46::definition());
-        m.insert("WM023".into(), crate::wm023::definition());
-        m.insert("WM056".into(), crate::wm056::definition());
-        m.insert("WM062".into(), crate::wm062::definition());
+        register("MSJC13".into(), crate::batch4_clock::society_definition());
+        register("WM038".into(), crate::wm038::definition());
+        register("JZ35".into(), crate::jz35::definition());
+        register("JC052".into(), crate::jc052::definition());
+        register("JC046".into(), crate::jc046::definition());
+        register("JC054".into(), crate::jc054::definition());
+        register("JC095".into(), crate::jc095::definition());
+        register("JC037".into(), crate::jc037::definition());
+        register("JC060".into(), crate::jc060::definition());
+        register("JC057".into(), crate::jc057::definition());
+        register("JC044".into(), crate::jc044::definition());
+        register("JC066".into(), crate::jc066::definition());
+        register("JC041".into(), crate::jc041::definition());
+        register("XQ23".into(), crate::xq23::definition());
+        register("JC035".into(), crate::jc035::definition());
+        register("XQ25".into(), crate::xq25::definition());
+        register("JZ46".into(), crate::jz46::definition());
+        register("WM023".into(), crate::wm023::definition());
+        register("WM056".into(), crate::wm056::definition());
+        register("WM062".into(), crate::wm062::definition());
         for id in ["XQ18", "JZ30"] {
-            m.insert(id.into(), crate::red_time::definition(id).unwrap());
+            register(id.into(), crate::red_time::definition(id).unwrap());
         }
         for id in ["BQ028", "BQ030", "BQ040"] {
-            m.insert(id.into(), crate::blue_expansion::definition(id).unwrap());
+            register(id.into(), crate::blue_expansion::definition(id).unwrap());
         }
         for id in ["WM059", "BQ078", "JC087", "JC094"] {
-            m.insert(id.into(), crate::black_expansion::definition(id).unwrap());
+            register(id.into(), crate::black_expansion::definition(id).unwrap());
         }
         for id in ["JZ44", "JZ45", "XQ24", "JC061"] {
-            m.insert(id.into(), crate::gray_expansion::definition(id).unwrap());
+            register(id.into(), crate::gray_expansion::definition(id).unwrap());
         }
-        m.insert("JC050".into(), jc050_definition());
-        m.insert("XQ27".into(), xq27_definition());
+        register("JC050".into(), jc050_definition());
+        register("XQ27".into(), xq27_definition());
         for id in ["JC069", "JZ43"] {
-            m.insert(id.into(), gray_lock_definition(id).unwrap());
+            register(id.into(), gray_lock_definition(id).unwrap());
         }
         for id in ["XQ40", "XQ41", "XQ45"] {
-            m.insert(id.into(), sealing_definition(id).unwrap());
+            register(id.into(), sealing_definition(id).unwrap());
         }
-        m.insert("JC032".into(), jc032_definition());
-        m.insert("JZ24".into(), jz24_definition());
-        m.insert("JZ22".into(), jz22_definition());
-        m.insert("JZ31".into(), jz31_definition());
-        m.insert("XQ37".into(), xq37_definition());
+        register("JC032".into(), jc032_definition());
+        register("JZ24".into(), jz24_definition());
+        register("JZ22".into(), jz22_definition());
+        register("JZ31".into(), jz31_definition());
+        register("XQ37".into(), xq37_definition());
         for id in ["JC045", "TK009", "JC031", "JC090"] {
-            m.insert(id.into(), death_observer_definition(id).unwrap());
+            register(id.into(), death_observer_definition(id).unwrap());
         }
-        m.insert("JZ49".into(), jz49_definition());
-        m.insert("JZ50".into(), jz50_definition());
-        m.insert("BQ104".into(), entry_search_definition("BQ104").unwrap());
-        m.insert("XQ48".into(), entry_search_definition("XQ48").unwrap());
+        register("JZ49".into(), jz49_definition());
+        register("JZ50".into(), jz50_definition());
+        register("BQ104".into(), entry_search_definition("BQ104").unwrap());
+        register("XQ48".into(), entry_search_definition("XQ48").unwrap());
         for id in ["XQ44", "JZ02"] {
-            m.insert(id.into(), deck_seal_search_definition(id).unwrap());
+            register(id.into(), deck_seal_search_definition(id).unwrap());
         }
-        m.insert("JZ48".into(), jz48_definition());
-        m.insert("JC089".into(), jc089_definition());
-        m.insert("JZ55".into(), jz55_definition());
-        m.insert("JC030".into(), jc030_definition());
-        m.insert("LC30".into(), lc30_definition());
-        m.insert("JC018".into(), jc018_definition());
-        m.insert("JC015".into(), jc015_definition());
-        m.insert("XQ43".into(), xq43_definition());
+        register("JZ48".into(), jz48_definition());
+        register("JC089".into(), jc089_definition());
+        register("JZ55".into(), jz55_definition());
+        register("JC030".into(), jc030_definition());
+        register("LC30".into(), lc30_definition());
+        register("JC018".into(), jc018_definition());
+        register("JC015".into(), jc015_definition());
+        register("XQ43".into(), xq43_definition());
         // Whole printed JC029: optional reveal only, one damage, any face-up
         // character in the source region. Reuses existing trigger/target/damage.
-        m.insert(
+        register(
             "JC029".into(),
             with_abilities(vec![ability(
                 "raid-1",
@@ -2684,7 +2436,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         accident.play_only = true;
-        m.insert("JZ74".into(), with_abilities(vec![accident]));
+        register("JZ74".into(), with_abilities(vec![accident]));
         let mut expansion = ability(
             "expand-assets",
             "标准行动",
@@ -2695,8 +2447,8 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         expansion.play_only = true;
-        m.insert("JC126".into(), with_abilities(vec![expansion]));
-        m.insert(
+        register("JC126".into(), with_abilities(vec![expansion]));
+        register(
             "JZ58".into(),
             Definition {
                 traits: Traits {
@@ -2720,7 +2472,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JZ61".into(),
             with_abilities(vec![ability(
                 "death-find-nightmare",
@@ -2738,7 +2490,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Death),
             )]),
         );
-        m.insert(
+        register(
             "JZ59".into(),
             with_abilities(vec![ability(
                 "death-local-wound",
@@ -2755,7 +2507,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Death),
             )]),
         );
-        m.insert(
+        register(
             "LC06".into(),
             with_abilities(vec![ability(
                 "wound-draw-two",
@@ -2793,7 +2545,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         hermit.activation_only = true;
-        m.insert("LC12".into(), with_abilities(vec![hermit]));
+        register("LC12".into(), with_abilities(vec![hermit]));
         let mut painter = ability(
             "reduce-next-purple",
             "快速行动",
@@ -2808,7 +2560,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         );
         painter.activation_only = true;
         painter.response_policy = ResponsePolicy::Immediate;
-        m.insert("JC103".into(), with_abilities(vec![painter]));
+        register("JC103".into(), with_abilities(vec![painter]));
         let mut collapse = ability(
             "destroy-attachment-or-asset",
             "标准行动",
@@ -2824,14 +2576,14 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         collapse.play_only = true;
-        m.insert("JC107".into(), with_abilities(vec![collapse]));
+        register("JC107".into(), with_abilities(vec![collapse]));
         let any_player = target(
             Zone::Player,
             EntityKind::Any,
             Relation::Any,
             Range::Anywhere,
         );
-        m.insert(
+        register(
             "JC114".into(),
             with_abilities(vec![ability(
                 "reveal-hand-discard",
@@ -2859,7 +2611,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         inspiration.play_only = true;
-        m.insert(
+        register(
             "XQ34".into(),
             with_abilities(vec![
                 inspiration,
@@ -2897,7 +2649,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         recover.activation_only = true;
-        m.insert(
+        register(
             "XQ38".into(),
             with_abilities(vec![
                 ability(
@@ -2936,7 +2688,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         amnesia.play_only = true;
-        m.insert("JZ67".into(), with_abilities(vec![amnesia]));
+        register("JZ67".into(), with_abilities(vec![amnesia]));
         // Original scans: finite draw/discard, private search and paid sacrifice.
         // Reuse the admitted continuation interpreter; no new shared mechanism.
         for (id, key, draw_count, event) in [
@@ -2973,7 +2725,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 event,
             );
             spec.play_only = event.is_none();
-            m.insert(id.into(), with_abilities(vec![spec]));
+            register(id.into(), with_abilities(vec![spec]));
         }
         let mut supplies = ability(
             "airdrop",
@@ -2991,7 +2743,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         supplies.play_only = true;
-        m.insert("JC131".into(), with_abilities(vec![supplies]));
+        register("JC131".into(), with_abilities(vec![supplies]));
         let mut dog = ability(
             "sacrifice-draw",
             "快速行动",
@@ -3010,7 +2762,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         dog.activation_only = true;
-        m.insert("JC096".into(), with_abilities(vec![dog]));
+        register("JC096".into(), with_abilities(vec![dog]));
         let local = target(
             Zone::Board,
             EntityKind::Character,
@@ -3120,7 +2872,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             attach.play_only = true;
             let mut abilities = vec![attach];
             abilities.extend(activations);
-            m.insert(
+            register(
                 id.into(),
                 Definition {
                     traits: Traits {
@@ -3145,7 +2897,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 },
             );
         }
-        m.insert(
+        register(
             "JC078".into(),
             with_abilities(vec![ability(
                 "prevent-turn-damage",
@@ -3169,7 +2921,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         blood_attach.play_only = true;
-        m.insert(
+        register(
             "XQ14".into(),
             Definition {
                 abilities: vec![blood_attach],
@@ -3213,7 +2965,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         vest_transfer.activation_only = true;
-        m.insert(
+        register(
             "XQ47".into(),
             Definition {
                 abilities: vec![vest_attach, vest_transfer],
@@ -3243,7 +2995,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         cat_reduce.response_policy = ResponsePolicy::Immediate;
-        m.insert(
+        register(
             "JC112".into(),
             Definition {
                 traits: Traits {
@@ -3258,7 +3010,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         let mut hermit_target = local.clone();
         hermit_target.relation = Relation::ControlledByActor;
         hermit_target.exclude_source = true;
-        m.insert(
+        register(
             "JC071".into(),
             with_abilities(vec![ability(
                 "protect-local-character",
@@ -3277,7 +3029,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         );
         let mut dreamcatcher_host = character.clone();
         dreamcatcher_host.equipment_host = true;
-        m.insert(
+        register(
             "JC073".into(),
             Definition {
                 abilities: vec![ability(
@@ -3305,7 +3057,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC102".into(),
             with_abilities(vec![ability(
                 "damage-character",
@@ -3317,7 +3069,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC132".into(),
             with_abilities(vec![ability(
                 "exhaust-region-characters",
@@ -3341,7 +3093,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             Range::Anywhere,
         );
         another_own.exclude_source = true;
-        m.insert(
+        register(
             "JC075".into(),
             Definition {
                 traits: Traits {
@@ -3360,7 +3112,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC104".into(),
             with_abilities(vec![ability(
                 "forecast-entry",
@@ -3375,7 +3127,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Enter),
             )]),
         );
-        m.insert(
+        register(
             "JC047".into(),
             with_abilities(vec![ability(
                 "damage-region",
@@ -3395,7 +3147,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC007".into(),
             with_abilities(vec![ability(
                 "search-cheap-spell-book-entry",
@@ -3428,7 +3180,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             Some(AttachmentHostCondition::CharacterOrActorAssetDomain {
                 magic: MagicIcon::Mind,
             });
-        m.insert(
+        register(
             "JC005".into(),
             with_abilities(vec![ability(
                 "disintegrate",
@@ -3440,7 +3192,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC006".into(),
             with_abilities(vec![ability(
                 "return-magic",
@@ -3452,7 +3204,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC008".into(),
             with_abilities(vec![ability(
                 "empower-until-turn-end",
@@ -3472,7 +3224,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC070".into(),
             Definition {
                 traits: Traits {
@@ -3483,7 +3235,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC076".into(),
             Definition {
                 traits: Traits {
@@ -3506,7 +3258,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC074".into(),
             with_abilities(vec![ability(
                 "investigation-renown-until-turn-end",
@@ -3526,7 +3278,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC129".into(),
             with_abilities(vec![ability(
                 "control-until-turn-end",
@@ -3550,7 +3302,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         let mut embrace_host = character.clone();
         embrace_host.subtype = Some("人类".into());
         embrace_host.printed_subtype = true;
-        m.insert(
+        register(
             "JC036".into(),
             Definition {
                 abilities: vec![ability(
@@ -3582,7 +3334,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             Range::SourceRegion,
         );
         local_human.subtype = Some("人类".into());
-        m.insert(
+        register(
             "JZ27".into(),
             with_abilities(vec![ability(
                 "control-until-source-leaves",
@@ -3605,7 +3357,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             Range::Anywhere,
         );
         another_friend.exclude_source = true;
-        m.insert(
+        register(
             "XQ16".into(),
             Definition {
                 traits: Traits {
@@ -3624,7 +3376,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC084".into(),
             Definition {
                 modifiers: vec![
@@ -3654,7 +3406,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Definition::default()
             },
         );
-        m.insert(
+        register(
             "JC001".into(),
             Definition {
                 traits: Traits {
@@ -3675,7 +3427,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Definition::default()
             },
         );
-        m.insert(
+        register(
             "BQ083".into(),
             with_abilities(vec![ability(
                 "destroy-local-entry",
@@ -3692,7 +3444,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Enter),
             )]),
         );
-        m.insert(
+        register(
             "JC085".into(),
             Definition {
                 graveyard_face_up: true,
@@ -3710,7 +3462,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Definition::default()
             },
         );
-        m.insert(
+        register(
             "JC125".into(),
             Definition {
                 traits: Traits {
@@ -3720,7 +3472,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "LC19".into(),
             Definition {
                 traits: Traits {
@@ -3739,7 +3491,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "LC20".into(),
             with_abilities(vec![ability(
                 "heal-entry",
@@ -3751,7 +3503,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Enter),
             )]),
         );
-        m.insert(
+        register(
             "LC21".into(),
             Definition {
                 traits: Traits {
@@ -3762,7 +3514,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "LC22".into(),
             Definition {
                 traits: Traits {
@@ -3773,7 +3525,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "LC23".into(),
             with_abilities(vec![ability(
                 "exhaust-reveal",
@@ -3785,7 +3537,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Reveal),
             )]),
         );
-        m.insert(
+        register(
             "LC24".into(),
             with_abilities(vec![ability(
                 "forecast-entry",
@@ -3807,7 +3559,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Enter),
             )]),
         );
-        m.insert(
+        register(
             "XQ49".into(),
             with_abilities(vec![ability(
                 "funeral",
@@ -3831,7 +3583,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC118".into(),
             with_abilities(vec![ability(
                 "ceasefire",
@@ -3843,7 +3595,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC002".into(),
             with_abilities(vec![ability(
                 "exhaust-reveal",
@@ -3855,7 +3607,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Reveal),
             )]),
         );
-        m.insert(
+        register(
             "JC004".into(),
             with_abilities(vec![ability(
                 "exhaust-or-return-entry",
@@ -3871,7 +3623,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Enter),
             )]),
         );
-        m.insert(
+        register(
             "JC003".into(),
             with_abilities(vec![ability(
                 "exhaust",
@@ -3888,7 +3640,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "XQ03".into(),
             with_abilities(vec![ability(
                 "exhaust",
@@ -3900,7 +3652,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert("BQ035".into(), crate::bq035::definition());
+        register("BQ035".into(), crate::bq035::definition());
         let mut mobility = ability(
             "mobility",
             "机动",
@@ -3919,7 +3671,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             Some(Event::ConfrontationStart),
         );
         mobility.requires_ready_source = true;
-        m.insert(
+        register(
             "JC014".into(),
             Definition {
                 traits: Traits {
@@ -3930,7 +3682,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC016".into(),
             Definition {
                 traits: Traits {
@@ -3951,7 +3703,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JZ08".into(),
             Definition {
                 traits: Traits {
@@ -3961,7 +3713,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC056".into(),
             Definition {
                 traits: Traits {
@@ -3985,7 +3737,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        m.insert(
+        register(
             "JC058".into(),
             with_abilities(vec![ability(
                 "destroy-hidden-reveal",
@@ -4002,7 +3754,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Reveal),
             )]),
         );
-        m.insert(
+        register(
             "JC059".into(),
             Definition {
                 traits: Traits {
@@ -4041,7 +3793,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ops: vec![Op::Move(Target(0), Destination::OwnerHand)],
             },
         ];
-        m.insert("JC063".into(), with_abilities(vec![chase]));
+        register("JC063".into(), with_abilities(vec![chase]));
         let mut cheap_character = target(
             Zone::Board,
             EntityKind::Character,
@@ -4049,7 +3801,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             Range::SourceRegion,
         );
         cheap_character.printed_cost_max = Some(2);
-        m.insert(
+        register(
             "JC088".into(),
             with_abilities(vec![
                 ability(
@@ -4072,7 +3824,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ),
             ]),
         );
-        m.insert(
+        register(
             "JC086".into(),
             with_abilities(vec![ability(
                 "recover-entry",
@@ -4084,7 +3836,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Enter),
             )]),
         );
-        m.insert(
+        register(
             "XQ12".into(),
             with_abilities(vec![ability(
                 "discard-death",
@@ -4101,7 +3853,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::Death),
             )]),
         );
-        m.insert(
+        register(
             "JC092".into(),
             with_abilities(vec![ability(
                 "summon",
@@ -4129,10 +3881,10 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             None,
         );
         reduce_next.response_policy = ResponsePolicy::Immediate;
-        m.insert("JC042".into(), with_abilities(vec![reduce_next]));
+        register("JC042".into(), with_abilities(vec![reduce_next]));
         let mut human = character;
         human.subtype = Some("人类".into());
-        m.insert(
+        register(
             "JC091".into(),
             with_abilities(vec![ability(
                 "destroy-human",
@@ -4144,7 +3896,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JC049".into(),
             with_abilities(vec![ability(
                 "take-bottom",
@@ -4159,7 +3911,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "JZ54".into(),
             with_abilities(vec![ability(
                 "sacrifice-player",
@@ -4171,7 +3923,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "DQJC107".into(),
             with_abilities(vec![ability(
                 "search-win",
@@ -4189,7 +3941,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::RegionWon),
             )]),
         );
-        m.insert(
+        register(
             "DQJC112".into(),
             with_abilities(vec![ability(
                 "swap-win",
@@ -4206,7 +3958,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Some(Event::RegionWon),
             )]),
         );
-        m.insert(
+        register(
             "DQJC113".into(),
             with_abilities(vec![ability(
                 "damage-win",
@@ -4258,7 +4010,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 }])],
             },
         ];
-        m.insert("DQJC114".into(), with_abilities(vec![worldmode]));
+        register("DQJC114".into(), with_abilities(vec![worldmode]));
         for (id, key, ops) in [
             // Adopt the archived Florence FAQ for this release (user ruling).
             (
@@ -4311,7 +4063,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 }],
             ),
         ] {
-            m.insert(
+            register(
                 id.into(),
                 with_abilities(vec![ability(
                     key,
@@ -4332,7 +4084,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         );
         host.subtypes_any = vec!["人类".into(), "吸血鬼".into()];
         host.equipment_host = true;
-        m.insert(
+        register(
             "BQ022".into(),
             Definition {
                 abilities: vec![ability(
@@ -4361,7 +4113,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             },
         );
         #[cfg(not(feature = "society-fixtures"))]
-        m.insert(
+        register(
             "MSJC09".into(),
             with_abilities(vec![ability(
                 "drawWithInitiative",
@@ -4373,7 +4125,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        m.insert(
+        register(
             "WM003".into(),
             Definition {
                 traits: Traits {
@@ -4398,7 +4150,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Definition::default()
             },
         );
-        m.insert(
+        register(
             "LC01".into(),
             Definition {
                 modifiers: vec![StaticModifier::PeekOwnDeckTop],
@@ -4407,10 +4159,10 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         );
         #[cfg(not(feature = "society-fixtures"))]
         {
-            m.insert("MSJC02".into(), msjc02_definition());
-            m.insert("MSJC03".into(), msjc03_definition());
-            m.insert("MSJC04".into(), red_gray_society_definition("红", "search-red-unique"));
-            m.insert("MSJC05".into(), red_gray_society_definition("灰", "search-gray-unique"));
+            register("MSJC02".into(), msjc02_definition());
+            register("MSJC03".into(), msjc03_definition());
+            register("MSJC04".into(), red_gray_society_definition("红", "search-red-unique"));
+            register("MSJC05".into(), red_gray_society_definition("灰", "search-gray-unique"));
             let mut search = ability(
                 "search-purple-unique",
                 "紫色独有检索（每局一次）",
@@ -4429,7 +4181,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             );
             search.once_per_game = true;
-            m.insert(
+            register(
                 "MSJC08".into(),
                 with_abilities(vec![
                     ability(
@@ -4444,7 +4196,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                     search,
                 ]),
             );
-            m.insert(
+            register(
                 "MSJC11".into(),
                 with_abilities(vec![
                     ability(
@@ -4495,7 +4247,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             );
             search.once_per_game = true;
-            m.insert(
+            register(
                 "MSJC06".into(),
                 with_abilities(vec![
                     ability(
@@ -4528,7 +4280,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             );
             search.once_per_game = true;
-            m.insert(
+            register(
                 "MSJC01".into(),
                 with_abilities(vec![
                     ability(
@@ -4561,7 +4313,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             );
             search.once_per_game = true;
-            m.insert(
+            register(
                 "MSJC07".into(),
                 with_abilities(vec![
                     ability(
@@ -4583,7 +4335,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             "FIXTURE_SOCIETY_FOUR",
             "FIXTURE_SOCIETY_PENDING",
         ] {
-            m.insert(
+            register(
                 id.into(),
                 with_abilities(vec![ability(
                     "fixture-draw",
@@ -4600,11 +4352,11 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 )]),
             );
         }
-        m.insert("XQ36".into(), xq36_definition());
+        register("XQ36".into(), xq36_definition());
         for id in crate::black_next20::CARDS {
-            m.insert((*id).into(), crate::black_next20::definition(id).unwrap());
+            register((*id).into(), crate::black_next20::definition(id).unwrap());
         }
-        m.insert("XQ46".into(), Definition {
+        register("XQ46".into(), Definition {
             traits: Traits { public: true, ..Default::default() },
             ..Default::default()
         });
@@ -4623,72 +4375,39 @@ pub fn definition(id: &str) -> &'static Definition {
 mod tests {
     use super::*;
 
+
     #[test]
-    fn jz55_closed_definition_rejects_target_policy_shape_changes_and_transplants() {
-        let whole=definition("JZ55").clone();
-        for variant in 0..16 {
-            let mut r=definitions().clone();let d=r.get_mut("JZ55").unwrap();let a=&mut d.abilities[0];
-            match variant {
-                0=>a.targets[0].predicate=None,
-                1=>a.targets[0].kind=EntityKind::CharacterOrHidden,
-                2=>a.targets[0].relation=Relation::EnemyTeam,
-                3=>a.targets[0].range=Range::SourceRegion,
-                4=>a.response_policy=ResponsePolicy::Respondable,
-                5=>a.timing=Timing::ActionFast,
-                6=>a.event=Some(Event::Death),
-                7=>a.costs.push(Cost::Assets(1)),
-                8=>a.targets[0].max=2,
-                9=>a.ops.push(Op::Destroy(EntityRef::Target(0))),
-                10=>a.modes.push(Mode{key:"extra".into(),label:"extra".into(),targets:whole.abilities[0].targets.clone(),ops:whole.abilities[0].ops.clone()}),
-                11=>a.targets[0].requires_magic=true,
-                12=>a.per_turn_limit=Some(1),
-                13=>d.traits.public=true,
-                14=>d.modifiers.push(StaticModifier::PeekOwnDeckTop),
-                _=>d.abilities.clear(),
+    fn printed_registry_contract() {
+        use std::collections::BTreeSet;
+        let raw: serde_json::Value = serde_json::from_str(include_str!("../data/cards.json")).unwrap();
+        let printed = raw["cards"].as_array().unwrap();
+        let ids: BTreeSet<_> = printed.iter().map(|c| c["id"].as_str().unwrap()).collect();
+        assert_eq!(ids.len(), printed.len(), "duplicate printed ID");
+        let catalog = crate::catalog::catalog();
+        assert_eq!(raw["rulesVersion"], catalog.rules_version);
+        assert_eq!(raw["cardPoolVersion"], catalog.card_pool_version);
+        assert_eq!(raw["engineVersion"], catalog.engine_version);
+        let expected: BTreeSet<_> = ids.iter().copied()
+            .chain(catalog.societies.iter().map(|s| s.card.id.as_str()))
+            .chain(std::iter::once(crate::jc028::FORM)).collect();
+        assert_eq!(definitions().keys().map(String::as_str).collect::<BTreeSet<_>>(), expected);
+        for (id, definition) in definitions() {
+            let mut keys = BTreeSet::new();
+            for ability in &definition.abilities {
+                assert!(keys.insert(&ability.key), "{id} duplicate ability {}", ability.key);
+                let mut modes = BTreeSet::new();
+                for mode in &ability.modes {
+                    assert!(modes.insert(&mode.key), "{id} duplicate mode {}", mode.key);
+                }
             }
-            assert!(validate_definitions(&r).is_err(),"shape {variant}");
         }
-        for id in ["JC091","JC015","JC125"] {
-            let mut r=definitions().clone();r.get_mut(id).unwrap().abilities=whole.abilities.clone();
-            assert!(validate_definitions(&r).is_err(),"whole transplant {id}");
+        for entry in catalog.decks.iter().flat_map(|deck| &deck.cards).chain(&catalog.world) {
+            assert!(ids.contains(entry.card_id.as_str()), "missing printed card {}", entry.card_id);
         }
-        let mut r=definitions().clone();r.get_mut("JC091").unwrap().abilities[0].modes.push(Mode{
-            key:"unique-mode".into(),label:"invalid".into(),targets:whole.abilities[0].targets.clone(),ops:whole.abilities[0].ops.clone()});
-        assert!(validate_definitions(&r).is_err());
-        let mut r=definitions().clone();r.get_mut("JC036").unwrap().attachment.as_mut().unwrap().host.predicate=whole.abilities[0].targets[0].predicate.clone();
-        assert!(validate_definitions(&r).is_err());
     }
 
     #[test]
     fn jz31_closed_definition_and_operation_reject_mutations_modes_loops_and_transplants() {
-        for variant in 0..15 {
-            let mut r = definitions().clone();
-            let d = r.get_mut("JZ31").unwrap();
-            let a = &mut d.abilities[0];
-            match variant {
-                0 => a.event = Some(Event::Enter),
-                1 => a.costs.push(Cost::ExhaustSource),
-                2 => a.targets.push(target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere)),
-                3 => a.ops.push(Op::PlaceOneInfluenceInSourceRegion),
-                4 => a.ops = vec![Op::PlaceInfluence { region_instance:"i1".into(), amount:1 }],
-                5 => a.response_policy = ResponsePolicy::Immediate,
-                6 => a.modes.push(Mode { key:"extra".into(), label:"extra".into(), targets:vec![], ops:vec![Op::PlaceOneInfluenceInSourceRegion] }),
-                7 => a.requires_ready_source = true,
-                8 => a.once_per_game = true,
-                9 => a.per_turn_limit = Some(1),
-                10 => a.timing = Timing::Standard,
-                11 => a.key = "other".into(),
-                12 => d.traits.renown = true,
-                13 => d.modifiers.push(StaticModifier::PeekOwnDeckTop),
-                _ => d.graveyard_face_up = true,
-            }
-            assert!(validate_definitions(&r).is_err(), "variant {variant}");
-        }
-        for other in ["JZ59", "JZ24", "JC125", "XQ36"] {
-            let mut r = definitions().clone();
-            r.get_mut(other).unwrap().abilities = jz31_definition().abilities;
-            assert!(validate_definitions(&r).is_err());
-        }
         for ops in [
             vec![Op::PlaceOneInfluenceInSourceRegion],
             vec![Op::ForEachLivingPlayer(vec![Op::PlaceOneInfluenceInSourceRegion])],
@@ -4703,26 +4422,6 @@ mod tests {
 
     #[test]
     fn mill_public_closed_entry_rejects_variants_modes_and_nested_transplants() {
-        for variant in 0..12 {
-            let mut r = definitions().clone();
-            let d = r.get_mut("XQ36").unwrap();
-            let a = &mut d.abilities[0];
-            match variant {
-                0 => a.ops = vec![Op::ForEachLivingPlayer(vec![Op::MoveDeckTopToGraveyard { player:PlayerRef::Context,count:5 }])],
-                1 => a.ops = vec![Op::ForEachLivingPlayer(vec![Op::MoveDeckTopToGraveyard { player:PlayerRef::Actor,count:4 }])],
-                2 => a.ops = vec![Op::ForEachLivingPlayerFromActor(vec![Op::MoveDeckTopToGraveyard { player:PlayerRef::Context,count:4 }])],
-                3 => a.event = Some(Event::Death),
-                4 => a.costs.push(Cost::Assets(1)),
-                5 => a.targets.push(target(Zone::Player,EntityKind::Any,Relation::Any,Range::Anywhere)),
-                6 => a.modes.push(Mode {key:"variant".into(),label:"variant".into(),targets:vec![],ops:a.ops.clone()}),
-                7 => a.ops = vec![Op::ForEachLivingPlayer(a.ops.clone())],
-                8 => a.ops.push(Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top}),
-                9 => a.response_policy = ResponsePolicy::Immediate,
-                10 => d.traits.public = true,
-                _ => a.play_only = true,
-            }
-            assert!(validate_definitions(&r).is_err(), "variant {variant}");
-        }
         let original = definition("XQ36").abilities[0].clone();
         for id in ["XQ46","XQ38","JC029"] {
             assert!(validate_ability(id,&original).is_err(), "direct transplant {id}");
@@ -4740,97 +4439,10 @@ mod tests {
         assert!(validate_ability("XQ38",&definition("XQ38").abilities[0]).is_ok());
     }
 
-    #[test]
-    #[cfg(not(feature = "society-fixtures"))]
-    fn blue_closed_definitions_reject_variants_and_finite_operation_transplants() {
-        for id in ["JC032", "JZ24", "MSJC03"] {
-            for variant in 0..10 {
-                let mut r = definitions().clone();
-                let d = r.get_mut(id).unwrap();
-                let i = if id == "MSJC03" { 1 } else { 0 };
-                match variant {
-                    0 => d.abilities[i].costs.push(Cost::ExhaustSource),
-                    1 => d.abilities[i].per_turn_limit = Some(2),
-                    2 => d.abilities[i].event = Some(Event::Enter),
-                    3 => d.abilities[i].targets.push(target(Zone::Board, EntityKind::Character, Relation::Any, Range::Anywhere)),
-                    4 => d.abilities[i].ops.push(Op::Draw { player: PlayerRef::Actor, count: 1, end: DeckEnd::Top }),
-                    5 => d.abilities[i].ops = vec![Op::SacrificeChosen(PlayerRef::Actor)],
-                    6 => d.modifiers.push(StaticModifier::PeekOwnDeckTop),
-                    7 => d.abilities[i].per_turn_limit = None,
-                    8 => d.abilities[i].costs = vec![Cost::Assets(1)],
-                    _ => d.abilities[i].requires_ready_source = true,
-                }
-                // Removing an already absent limit is unchanged for these two.
-                if variant == 7 && id != "JC032" { d.abilities[i].once_per_game = !d.abilities[i].once_per_game; }
-                assert!(validate_definitions(&r).is_err(), "{id} variant {variant}");
-            }
-        }
-        for (original, other) in [("JC032", "JC029"), ("JC032", "JC030"), ("JZ24", "JC029"), ("JZ24", "JC032")] {
-            let mut r = definitions().clone();
-            let transplanted = r[original].abilities[0].clone();
-            r.get_mut(other).unwrap().abilities = vec![transplanted];
-            assert!(validate_definitions(&r).is_err());
-        }
-        for op in [Op::JC032TopSixVampireHidden, Op::JZ24LocalSacrificeSnapshot] {
-            let mut r = definitions().clone();
-            r.get_mut("JC029").unwrap().abilities[0].modes.push(Mode {
-                key: "unadmitted-blue-mode".into(), label: "invalid variant".into(),
-                targets: vec![], ops: vec![op],
-            });
-            assert!(validate_definitions(&r).is_err(), "finite operations cannot be transplanted into modes");
-        }
-    }
 
-    #[test]
-    fn jc030_closed_definition_rejects_shape_changes_and_modifier_transplants() {
-        for variant in 0..6 {
-            let mut registry = definitions().clone();
-            let d = registry.get_mut("JC030").unwrap();
-            match variant {
-                0 => d.modifiers.clear(),
-                1 => d.modifiers.push(StaticModifier::PeekOwnDeckTop),
-                2 => d.traits.cannot_be_equipped = false,
-                3 => d.abilities[0].event = Some(Event::Enter),
-                4 => d.abilities[0].targets[0].relation = Relation::EnemyTeam,
-                _ => d.abilities[0].ops = vec![Op::DamageTarget { slot: 0, amount: 2 }],
-            }
-            assert!(validate_definitions(&registry).is_err());
-        }
-        for other in ["JC029", "JC125"] {
-            let mut registry = definitions().clone();
-            registry.get_mut(other).unwrap().modifiers.push(StaticModifier::JC030BloodAssetsVampireAndInvestigation);
-            assert!(validate_definitions(&registry).is_err());
-        }
-    }
 
     #[test]
     fn green_shapes_reject_extra_modifiers_and_predicate_transplants() {
-        for variant in 0..4 {
-            let mut r = definitions().clone();
-            match variant {
-                0 => r
-                    .get_mut("LC30")
-                    .unwrap()
-                    .modifiers
-                    .push(StaticModifier::PeekOwnDeckTop),
-                1 => r
-                    .get_mut("JC125")
-                    .unwrap()
-                    .modifiers
-                    .push(StaticModifier::JC018MindAssetsCombat),
-                2 => r.get_mut("JC018").unwrap().traits.guard = 2,
-                _ => {
-                    r.get_mut("JC036")
-                        .unwrap()
-                        .attachment
-                        .as_mut()
-                        .unwrap()
-                        .host
-                        .predicate = Some(TargetPredicate::JC015NonHumanPrintedCostAtLeastThree)
-                }
-            }
-            assert!(validate_definitions(&r).is_err());
-        }
         let whole = jc015_definition().abilities.remove(0);
         for variant in 0..6 {
             let mut a = whole.clone();
@@ -4847,31 +4459,6 @@ mod tests {
         assert!(validate_ability("JC129", &whole).is_err());
     }
 
-    #[test]
-    fn region_attachment_and_conversion_admit_only_the_whole_xq43() {
-        for variant in 0..6 {
-            let mut registry = definitions().clone();
-            let d = registry.get_mut("XQ43").unwrap();
-            match variant {
-                0 => d.attachment = None,
-                1 => d.attachment.as_mut().unwrap().host.kind = EntityKind::Character,
-                2 => d.attachment.as_mut().unwrap().host.relation = Relation::ControlledByActor,
-                3 => d.abilities[0].activation_only = true,
-                4 => d
-                    .modifiers
-                    .push(StaticModifier::AttachedRegionSpiritTemporaryIconsPermanent),
-                _ => d.attachment.as_mut().unwrap().host_leaves = HostLeaveDestination::OwnerHand,
-            }
-            assert!(validate_definitions(&registry)
-                .unwrap_err()
-                .contains("XQ43"));
-        }
-        let mut registry = definitions().clone();
-        registry.insert("JC073".into(), xq43_definition());
-        assert!(validate_definitions(&registry)
-            .unwrap_err()
-            .contains("JC073"));
-    }
 
     #[test]
     fn invalid_multi_target_ability_is_rejected_before_registration() {

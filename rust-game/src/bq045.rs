@@ -14,7 +14,6 @@ pub(crate) fn definition()->Definition{
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq045-")||a.costs.iter().any(|c|matches!(c,Cost::BQ045ExhaustTentacle))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::BQ045Locked))||a.ops.iter().any(|o|matches!(o,Op::BQ045Shield|Op::BQ045Honor))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("赫卡忒须保留护盾1及原横置触手费用、锁定目标和名誉程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("赫卡忒完整定义不可改写或移植".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  let expected=if matches!(a.kind.as_str(),"deploy"|"conceal"|"reveal"|"asset"){Action{card_id:a.card_id.clone(),region:if matches!(a.kind.as_str(),"deploy"|"conceal"){a.region}else{None},option:if a.kind=="deploy"&&a.option.as_deref()==Some("honor-rest"){a.option.clone()}else{None},..Action::new(&a.kind)}}else{Action{card_id:a.card_id.clone(),ability_id:Some(HUNT.into()),target_id:a.target_id.clone(),cost_selected:a.cost_selected.clone(),..Action::new("activate")}};
  if *a!=expected{return Err("赫卡忒只允许普通区域动作或原付费行动，核心不能作为免费行动".into());}Ok(())}

@@ -18,19 +18,6 @@ fn jc057_complete_print_and_closed_definition() {
     assert_eq!((d.temporary_icons.investigation,d.temporary_icons.combat,d.temporary_icons.influence),(1,0,1));
     let original=crate::jc057::definition();
     assert_eq!(original.abilities[0].event,Some(Event::Reveal));
-    assert!(crate::jc057::validate_definition("JC057",&original).is_ok());
-    assert!(crate::jc057::validate_definition("LC19",&original).is_err());
-    for mutation in 0..6 {
-        let mut altered=original.clone();
-        match mutation {
-            0=>altered.modifiers.clear(), 1=>altered.abilities.clear(),
-            2=>altered.abilities[0].event=Some(Event::Enter),
-            3=>altered.abilities[0].targets[0].relation=Relation::EnemyTeam,
-            4=>altered.abilities[0].costs.push(Cost::Assets(1)),
-            _=>altered.abilities[0].ops.push(Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top}),
-        }
-        assert!(crate::jc057::validate_definition("JC057",&altered).is_err());
-    }
 }
 #[test]
 fn jc057_continuous_inspection_is_controller_private_and_keeps_public_hidden_identity() {

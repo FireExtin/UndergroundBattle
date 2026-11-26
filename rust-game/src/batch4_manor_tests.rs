@@ -12,8 +12,8 @@ fn bad(g:&Game){assert!(Game::from_persisted(&serde_json::to_string(g).unwrap())
 fn batch4_manor_original_unique_subtitle_and_personal_society_registry_are_closed(){
  let c=catalog::card("XQ15");assert_eq!((c.cost,c.unique,c.supported),(2,true,false));assert_eq!(c.subtitle.as_deref(),Some("阴谋会聚之所"));assert_eq!(c.loyalty,["蓝色"]);
  let d=definition("XQ15");assert_eq!(d.abilities.len(),1);assert_eq!(d.attachment.as_ref().unwrap().host.zone,Zone::Society);
- let mut wrong=d.clone();wrong.modifiers.clear();assert!(crate::batch4::validate_definition("XQ15",&wrong).is_err());
- let mut copy=crate::rules::definitions().clone();copy.get_mut("JC125").unwrap().modifiers.push(StaticModifier::XQ15OwnerVampireSlave);assert!(crate::rules::validate_definitions(&copy).is_err());
+
+
 }
 
 #[test]

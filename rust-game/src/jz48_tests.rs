@@ -355,33 +355,6 @@ fn jz48_paid_deployment_no_optional_trigger_atomic_loyalty_and_cost_rejections()
     }
 }
 
-#[test]
-fn jz48_complete_definition_rejects_mutations_and_transplants() {
-    for variant in 0..9 {
-        let mut registry = definitions().clone();
-        let d = registry.get_mut("JZ48").unwrap();
-        match variant {
-            0 => d.modifiers.clear(),
-            1 => d.modifiers.push(d.modifiers[0].clone()),
-            2 => d.modifiers.push(StaticModifier::OtherFriendlyCharactersDefense(1)),
-            3 => d.abilities = definition("JC003").abilities.clone(),
-            4 => d.traits.public = true,
-            5 => d.traits.slow = true,
-            6 => d.graveyard_face_up = true,
-            7 => d.attachment = definition("XQ47").attachment.clone(),
-            _ => d.traits.guard = 1,
-        }
-        assert!(validate_definitions(&registry).is_err(), "mutation {variant}");
-    }
-    for id in ["JC125", "JC084", "JZ49"] {
-        let mut registry = definitions().clone();
-        registry.insert(id.into(), definition("JZ48").clone());
-        assert!(validate_definitions(&registry).is_err());
-        let mut registry = definitions().clone();
-        registry.get_mut(id).unwrap().modifiers.push(StaticModifier::JZ48OtherControlledCriminalInfluenceAndDefense);
-        assert!(validate_definitions(&registry).is_err());
-    }
-}
 
 fn command(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>, seat: usize, action: SessionAction) {
     let state = serde_json::to_string(room).unwrap();

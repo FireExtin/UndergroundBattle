@@ -42,12 +42,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == "JC044" && !same(d, &definition()) || id != "JC044" && d.abilities.iter().any(own) {
-        return Err("JC044的时间标志与移除时间费用不能拆分、改写或移植".into());
-    }
-    Ok(())
-}
 impl Game {
     /// Actual marked carriers, never an effective host-plus-attachments total.
     pub(crate) fn jc044_time_payments(&self, actor: usize) -> Vec<TimeMarkerPayment> {

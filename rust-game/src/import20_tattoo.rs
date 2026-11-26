@@ -29,12 +29,6 @@ pub(crate) fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definit
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id != ID || !definition().abilities.iter().any(|b| same(a, b)) { return Err("巨蟒纹身只准入完整本方人类结附或罪犯现身程序".into()); } Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == ID && !same(d, &definition()) || id != ID && (d.abilities.iter().any(|a| related(id, a))
-        || d.modifiers.iter().any(|m| matches!(m, StaticModifier::WM064HostLeaderRenownCriminal))) {
-        return Err("巨蟒纹身完整定义和宿主授予不能改写或移植".into());
-    } Ok(())
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "play" if a.ability_id.as_deref().is_none_or(|k| k == "attach") => Action { card_id: a.card_id.clone(), target_id: a.target_id.clone(), ability_id: a.ability_id.clone(), ..Action::new("play") },

@@ -17,7 +17,6 @@ pub(crate) fn society()->SocietyDefinition{
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("mswm02-")||a.costs.iter().any(|c|matches!(c,Cost::MSWM02MediaDiscard))||a.ops.iter().any(|o|matches!(o,Op::MSWM02Clear{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let d=definition();let mut programs=d.abilities.clone();for base in d.abilities{for mode in &base.modes{let mut selected=base.clone();selected.targets=mode.targets.clone();selected.ops=mode.ops.clone();selected.modes.clear();programs.push(selected);}}if id!=ID||!programs.iter().any(|b|same(a,b)){return Err("公众安全委员会须保留原费用、限次、模式与对抗程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("公众安全委员会定义不能删改或移植".into());}Ok(())}
 impl Game {
  pub(crate) fn mswm02_media(&self,c:&Card)->bool{!c.face_down&&self.current_subtypes(c).iter().any(|s|matches!(s.as_str(),"媒体"|"互联网"))}
  pub(crate) fn mswm02_pay(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{validate_ability(&s.card.definition,a)?;if a.key!=CONTEST{return Err("弃牌仅供原隐秘行动".into());}let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("请选择一张媒体或互联网手牌支付")?;let c=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&self.mswm02_media(c)).ok_or("须弃本人媒体或互联网手牌")?.clone();let subtypes=self.current_subtypes(&c);self.discard_hand_card(actor,&c.id)?;Ok(PaidCost::MSWM02Discard{card:c,subtypes})}

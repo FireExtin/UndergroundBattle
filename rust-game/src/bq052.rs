@@ -21,9 +21,6 @@ pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
     if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}
     if !definition().abilities.iter().any(|v|same(a,v)){return Err("BQ052须保留原费用、宿主和完整程序".into());}Ok(())
 }
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()> {
-    if (id==ID||d.abilities.iter().any(related)||d.modifiers.iter().any(|m|matches!(m,StaticModifier::BQ052TentacleInfluence)))&&(id!=ID||!same(d,&definition())){return Err("BQ052完整定义不能删改或移植".into());}Ok(())
-}
 impl Game {
     pub(crate) fn bq052_influence(&self,c:&Card)->u32 {
         if !crate::tentacle::character(c)||!self.board(&c.id).is_some_and(|(_,live)|live==c){return 0;}

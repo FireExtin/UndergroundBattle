@@ -101,13 +101,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == "JC035" && !same(d, &definition())
-        || !preparation_card(id) && d.abilities.iter().any(own) {
-        return Err("JC035必须保留整张地区附属与可选准备能力".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC035" && (*a != (Action {
         card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), region: a.region,

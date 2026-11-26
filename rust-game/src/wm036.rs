@@ -12,7 +12,6 @@ pub(crate) fn definition()->Definition{
  a.play_only=true;with_abilities(vec![a])
 }
 pub(crate) fn validate_ability(a:&AbilitySpec)->RuleResult<()>{if !same(a,&definition().abilities[0]){return Err("烬归烬只准入完整每位玩家牺牲程序".into())}Ok(())}
-pub(crate) fn validate_definition(d:&Definition)->RuleResult<()>{if !same(d,&definition()){return Err("烬归烬不能改写或移植其他能力".into())}Ok(())}
 pub(crate) fn validate_action(a:&Action)->RuleResult<()>{if *a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),..Action::new("play")})||a.ability_id.as_deref().is_some_and(|k|k!=PLAY){return Err("烬归烬打出不预选目标或牺牲牌".into())}Ok(())}
 pub(crate) fn related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||matches!(f.ability_key.as_str(),PLAY|SHOWN)}
 impl Game{

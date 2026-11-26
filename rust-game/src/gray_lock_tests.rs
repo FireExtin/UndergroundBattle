@@ -79,7 +79,6 @@ fn gray_lock_whole_original_fields_and_closed_definitions() {
     assert_eq!(citizen.abilities[0].event,Some(Event::Enter));
     assert_eq!(citizen.abilities[0].targets[0].range,Range::SourceRegion);
     assert_eq!(citizen.abilities[0].targets[0].kind,EntityKind::Character);
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 
 #[test]
@@ -456,18 +455,8 @@ fn gray_lock_canonical_gates_reject_transplants_nested_ops_modes_and_field_edits
             }
             assert!(crate::rules::validate_ability("JC002",&canonical.abilities[i]).is_err());
         }
-        for change in 0..5 {
-            let mut registry=definitions().clone();let d=registry.get_mut(id).unwrap();
-            match change {
-                0=>d.abilities.clear(),1=>d.abilities.push(d.abilities[0].clone()),
-                2=>d.traits.public=!d.traits.public,3=>d.graveyard_face_up=true,
-                _=>d.traits.cannot_be_equipped=!d.traits.cannot_be_equipped,
-            }
-            assert!(crate::rules::validate_definitions(&registry).is_err());
-        }
     }
-    let mut registry=definitions().clone();registry.get_mut("JC002").unwrap().traits.city_play_only=true;
-    assert!(crate::rules::validate_definitions(&registry).is_err());
+
     let mut a=definition("JC002").abilities[0].clone();
     a.targets[0].predicate=Some(TargetPredicate::JC069LockedAnchor);
     assert!(crate::rules::validate_ability("JC002",&a).is_err());

@@ -13,7 +13,6 @@ pub(crate) fn society()->SocietyDefinition{let mut card:catalog::CardDefinition=
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("msjz04-")||a.event==Some(Event::MSJZ04HostDeath)||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(|o|matches!(o,Op::MSJZ04Release{..}))}
 fn related_frame(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("msjz04-")||f.steps.iter().any(|s|matches!(s.op,Op::MSJZ04Release{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.remove(0);if let [Op::MSJZ04Release{observation}]=a.ops.as_slice(){expected.ops=vec![Op::MSJZ04Release{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("破茧者须保留宿主死亡、费用1及原释放程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if(id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("破茧者定义不可改写或移植".into());}Ok(())}
 impl Game{
  fn msjz04_live(&self,seat:usize)->bool{self.players.get(seat).is_some_and(|p|!p.eliminated&&p.society_zone.card.as_ref().is_some_and(|c|c.definition==ID&&!c.face_down&&c.owner==seat&&c.controller==seat))}
  pub(crate) fn msjz04_defer_hand(&mut self,seat:usize)->bool{if !self.msjz04_live(seat){return false;}self.players[seat].society_zone.used_once_per_game.insert(OPEN.into());self.effects.push_back(Effect::MSJZ04Opening{seat});true}

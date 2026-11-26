@@ -113,16 +113,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(id) {
-        if !same(&expected, d) {
-            return Err("禁令/皮特须保留完整印刷定义".into());
-        }
-    } else if d.abilities.iter().any(|a| related(id, a)) {
-        return Err("禁令/皮特程序不能移植到其他印刷卡".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

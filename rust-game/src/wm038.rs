@@ -119,21 +119,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "WM038" && !same(d, &definition()))
-        || (id != "WM038"
-            && (d
-                .modifiers
-                .iter()
-                .any(|m| matches!(m, StaticModifier::WM038HostCultistSubtype))
-                || d.abilities.iter().any(|a| {
-                    key(&a.key) || has_op(&a.ops) || a.modes.iter().any(|m| has_op(&m.ops))
-                })))
-    {
-        return Err("WM038完整定义不能改写或移植".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn wm038_grants_cultist(&self, c: &Card) -> bool {
         // Do not call attachment_host_valid here: that queries current_subtypes itself.

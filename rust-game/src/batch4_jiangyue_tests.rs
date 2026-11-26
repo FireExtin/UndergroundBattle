@@ -18,7 +18,7 @@ fn batch4_jiangyue_exact_black_printed_fields_unique_and_domain_loyalty() {
     let c=catalog::card("LC16");assert_eq!((&*c.name,c.cost,&*c.color,c.defense),("江月",6,"黑",Some(2)));assert_eq!(c.subtitle.as_deref(),Some("狐之影"));
     assert_eq!(c.loyalty,["鲜血","神圣","死亡"]);assert_eq!(c.subtypes,["妖","阴"]);assert!(c.unique&&!c.supported);assert_eq!(c.permanent_icons.combat,3);
     let d=definition("LC16");assert_eq!(d.traits.wound,2);assert_eq!(d.traits.kill,0);assert_eq!(d.abilities[0].event,Some(Event::Prepare));
-    let mut defs=crate::rules::definitions().clone();defs.get_mut("JC125").unwrap().traits.wound=2;assert!(crate::rules::validate_definitions(&defs).is_err());
+
 }
 #[test]
 fn batch4_jiangyue_paid_deploy_requires_all_three_domains_and_six_assets() {

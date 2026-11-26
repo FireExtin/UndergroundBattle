@@ -14,7 +14,7 @@ fn drain(g:&mut Game,plan:&str)->u32{let mut maximum=0;for _ in 0..384{
 fn batch4_conference_exact_print_and_closed_registry() {
     let c = catalog::card("XG17"); assert_eq!((c.cost,c.defense,c.supported,c.unique),(4,Some(2),false,false));
     assert_eq!(c.loyalty,["灰色","灰色"]);assert!(definition("XG17").traits.public);assert!(!definition("XG17").traits.renown);
-    let mut changed=crate::rules::definitions().clone();changed.get_mut("XG17").unwrap().abilities[0].targets[0].relation=Relation::FriendlyTeam;assert!(crate::rules::validate_definitions(&changed).is_err());
+
 }
 
 #[test]

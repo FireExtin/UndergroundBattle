@@ -22,7 +22,6 @@ pub(crate) fn society()->SocietyDefinition {
 }
 pub(crate) fn related(a:&AbilitySpec)->bool {a.key.starts_with("msjc12-")||a.costs.iter().any(|c|matches!(c,Cost::MSJC12ExhaustTrio))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("爱弗罗德原费用、时点、目标和程序不可改写".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()> {if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())) {return Err("爱弗罗德完整定义不可增删或移植".into());}Ok(())}
 impl Game {
  pub(crate) fn msjc12_grants_slave(&self,c:&Card)->bool {
   !c.face_down&&catalog::card(&c.definition).kind=="character"&&catalog::card(&c.definition).cost<=2

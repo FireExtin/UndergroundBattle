@@ -349,36 +349,6 @@ fn jc046_complete_original_fields_and_closed_definition() {
     assert_eq!(a.event, Some(Event::Reveal));
     assert!(a.costs.is_empty() && a.targets.is_empty());
     assert!(matches!(a.response_policy, ResponsePolicy::Respondable));
-    for n in 0..12 {
-        let mut defs = definitions().clone();
-        let d = defs.get_mut("JC046").unwrap();
-        match n {
-            0 => d.traits.kill = 0,
-            1 => d.abilities[0].event = Some(Event::Enter),
-            2 => d.abilities[0].response_policy = ResponsePolicy::Immediate,
-            3 => d.abilities[0].ops = vec![Op::SacrificeChosen(PlayerRef::Actor)],
-            4 => {
-                d.abilities[0].ops =
-                    vec![Op::ForEachLivingPlayerFromActor(vec![Op::SacrificeChosen(
-                        PlayerRef::Context,
-                    )])]
-            }
-            5 => d.abilities[0].costs.push(Cost::Assets(1)),
-            6 => d.abilities[0].requires_ready_source = true,
-            7 => d.abilities[0].once_per_game = true,
-            8 => d.abilities[0].key = "fake-optional-sacrifice".into(),
-            9 => d.abilities[0].ops.clear(),
-            10 => d.abilities[0].label = "可以牺牲".into(),
-            _ => d.abilities.clear(),
-        }
-        assert!(
-            validate_definitions(&defs).is_err(),
-            "definition variant {n}"
-        );
-    }
-    let mut defs = definitions().clone();
-    defs.insert("JC125".into(), crate::jc046::definition());
-    assert!(validate_definitions(&defs).is_err());
     let mut forged = a.clone();
     forged.key = "copied-sacrifice".into();
     assert!(validate_ability("JC125", &forged).is_err());

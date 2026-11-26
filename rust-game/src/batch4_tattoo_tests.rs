@@ -24,16 +24,6 @@ fn batch4_tattoo_exact_print_whole_definition_and_nested_cost_program_cannot_be_
     let c = catalog::card("JZ39"); assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported), ("attachment",2,"鲜血",false));
     assert_eq!(c.subtypes,["纹身"]); assert_eq!(c.loyalty,["红色"]);
     let d = tattoo::definition(); assert_eq!(d.abilities.len(),2); assert_eq!(d.attachment.as_ref().unwrap().host.subtype.as_deref(),Some("人类"));
-    for n in 0..5 {
-        let mut bad = d.clone(); match n {
-            0 => bad.abilities[1].costs = vec![Cost::Assets(1)],
-            1 => bad.abilities[1].timing = Timing::Fast,
-            2 => bad.abilities[1].targets[0].relation = Relation::Any,
-            3 => bad.attachment.as_mut().unwrap().host.subtype = None,
-            _ => bad.modifiers.clear(),
-        }
-        assert!(crate::batch4::validate_definition("JZ39", &bad).is_err());
-    }
     let mut a = d.abilities[1].clone(); a.key = "foreign".into(); a.ops = vec![Op::ForEachLivingPlayer(vec![Op::JZ39EnemySacrifice])];
     assert!(crate::rules::validate_ability("JC125",&a).is_err());
     let mut a = d.abilities[1].clone(); a.ops.clear(); a.key = "foreign".into(); assert!(crate::batch4::validate_ability("JC125",&a).is_err());

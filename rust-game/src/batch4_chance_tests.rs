@@ -10,7 +10,7 @@ fn bad(g:&Game){assert!(Game::from_persisted(&serde_json::to_string(g).unwrap())
 #[test]
 fn batch4_chance_exact_original_fields_unique_and_closed_registry(){
  let c=catalog::card("WM058");assert_eq!((c.cost,c.defense,c.unique,c.supported),(3,Some(1),true,false));assert_eq!(c.loyalty,["黑色","黑色","黑色"]);assert_eq!(c.subtypes,["人类","罪犯"]);assert_eq!(c.subtitle.as_deref(),Some("“清洁工”"));assert_eq!(c.permanent_icons,Icons{combat:1,influence:1,..Icons::default()});assert_eq!(c.temporary_icons,Icons{combat:1,..Icons::default()});
- let mut defs=crate::rules::definitions().clone();defs.get_mut("WM058").unwrap().abilities[0].ops.clear();assert!(crate::rules::validate_definitions(&defs).is_err());
+
  // JZ55 is the existing nonrespondable card-body exception. The actual
  // command regression below checks its existing immediate ordering.
  let mut immediate=vec![];for d in &catalog::catalog().cards{if !matches!(d.kind.as_str(),"spell"|"attachment")||!catalog::runtime_implemented(d){continue;}for a in &definition(&d.id).abilities{if a.event.is_none()&&!a.activation_only&&a.targets.iter().any(|t|t.zone==Zone::Board)&&a.response_policy==ResponsePolicy::Immediate{immediate.push(format!("{}:{}",d.id,a.key));}}}assert_eq!(immediate,["JZ55:destroy-unique"]);

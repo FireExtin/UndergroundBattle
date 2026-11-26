@@ -18,7 +18,6 @@ pub(crate) fn definition()->Definition{
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("wm063-")||a.costs.iter().any(|c|matches!(c,Cost::WM063Discard))||a.ops.iter().any(|o|matches!(o,Op::WM063Resolve))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|v|same(v,a)){return Err("黑市必须保留原费用和三项行动".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("黑市定义不能移植或改写".into());}Ok(())}
 pub(crate) fn cost_card(key:&str,c:&Card)->bool{!c.face_down&&match key{DRAW=>catalog::card(&c.definition).kind=="spell",REPRESS=>catalog::has_kind(catalog::card(&c.definition),"character"),MARK=>catalog::has_kind(catalog::card(&c.definition),"attachment"),_=>false}}
 impl Game{
  pub(crate) fn wm063_borrow(&self,actor:usize,c:&Card)->bool{

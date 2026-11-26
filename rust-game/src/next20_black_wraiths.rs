@@ -125,12 +125,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         _ => return None,
     })
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if CARDS.contains(&id) && !same(d, &definition(id).unwrap()) {
-        return Err("黑色新卡定义不得删改完整程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     let mut normalized = a.clone();
     for o in &mut normalized.ops {

@@ -275,27 +275,6 @@ fn jc050_original_region_choice_restores_and_duplicate_command_preserves_receipt
     );
     checkpoint(&g);
 }
-#[test]
-fn jc050_rejects_definition_transplants_nested_rekeys_and_changed_selection_order() {
-    for dest in ["JC050", "JC002", "JC047"] {
-        for kind in 0..5 {
-            let mut defs = definitions().clone();
-            let mut d = definition("JC050").clone();
-            match kind {
-                0 => {}
-                1 => d.abilities[0].key = "other".into(),
-                2 => d.abilities[0].ops.reverse(),
-                3 => d.abilities[0].ops = vec![Op::ForEachLivingPlayer(d.abilities[0].ops.clone())],
-                _ => d.abilities[0].timing = Timing::Fast,
-            }
-            defs.insert(dest.into(), d);
-            assert_eq!(
-                validate_definitions(&defs).is_ok(),
-                dest == "JC050" && kind == 0
-            );
-        }
-    }
-}
 fn invalid_room(name: &str, r: RoomEnvelope) {
     let state = serde_json::to_string(&r).unwrap();
     assert!(

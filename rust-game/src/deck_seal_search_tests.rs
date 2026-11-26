@@ -798,44 +798,6 @@ fn deck_seal_pending_mutations_are_rejected_at_read_and_before_any_mutation() {
         assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
     }
 }
-#[test]
-fn deck_seal_full_definition_and_ops_cannot_be_transplanted_nested_or_rewritten() {
-    for id in ["XQ44", "JZ02"] {
-        let d = definition(id).clone();
-        validate_definitions(&BTreeMap::from([(id.into(), d.clone())])).unwrap();
-        let mut alias = BTreeMap::from([("JC125".into(), d.clone())]);
-        assert!(validate_definitions(&alias).is_err());
-        for variant in 0..7 {
-            let mut bad = d.clone();
-            match variant {
-                0 => bad.abilities[0].key = "fake".into(),
-                1 => bad.abilities[0].costs.push(Cost::Assets(1)),
-                2 => bad.abilities[0].timing = Timing::Standard,
-                3 => {
-                    bad.abilities[0].ops =
-                        vec![Op::ForEachLivingPlayer(bad.abilities[0].ops.clone())]
-                }
-                4 => bad.modifiers.push(StaticModifier::PeekOwnDeckTop),
-                5 => bad.abilities.push(d.abilities[0].clone()),
-                _ => bad.abilities[0].targets = vec![target_for_test()],
-            }
-            // XQ44 is already Standard; use Fast so this case always mutates.
-            if variant == 2 && id == "XQ44" {
-                bad.abilities[0].timing = Timing::Fast;
-            }
-            assert!(
-                validate_definitions(&BTreeMap::from([(id.into(), bad)])).is_err(),
-                "{id}/{variant}"
-            );
-        }
-        alias.get_mut("JC125").unwrap().abilities[0].ops = vec![Op::IfTargetExhausted {
-            slot: 0,
-            exhausted: Box::new(d.abilities[0].ops[0].clone()),
-            ready: Box::new(d.abilities[0].ops[0].clone()),
-        }];
-        assert!(validate_definitions(&alias).is_err());
-    }
-}
 fn target_for_test() -> TargetSlotSpec {
     let mut t = definition("XQ44").abilities[0].targets[0].clone();
     t.relation = Relation::ControlledByActor;

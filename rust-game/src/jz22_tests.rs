@@ -359,9 +359,6 @@ fn jz22_definition_transplant_and_nested_program_rejected() {
         assert!(crate::rules::validate_ability("JZ22", &a).is_err());
         assert!(crate::rules::validate_ability("JC059", &a).is_err());
     }
-    let mut definitions = crate::rules::definitions().clone();
-    definitions.get_mut("JZ22").unwrap().abilities.clear();
-    assert!(validate_definitions(&definitions).is_err());
 }
 #[test]
 fn jz22_persisted_declaration_and_frame_tampering_rejected() {

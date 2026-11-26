@@ -19,9 +19,6 @@ pub(crate) fn related(a:&AbilitySpec)->bool {a.key.starts_with("bq046-")}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
     if id!=ID || !same(a,&definition().abilities[0]) {return Err("BQ046普通行动须保留名誉1、标准时序、每回合一次及取底程序；核心不可冒充普通行动".into());} Ok(())
 }
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()> {
-    if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())) {return Err("BQ046印刷普通行动不能增删或移植".into());} Ok(())
-}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()> {
     if id!=ID {return Ok(());}
     if matches!(a.kind.as_str(),"deploy"|"conceal"|"reveal"|"asset") {

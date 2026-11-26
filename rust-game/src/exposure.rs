@@ -146,12 +146,6 @@ fn granted_reward(source: &SourceSnapshot, key: &str) -> Option<AbilitySpec> {
         _ => None,
     }
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if definition(id).is_some_and(|p| !same(d, &p)) {
-        return Err("暴露牌定义必须与完整原图规则一致".into());
-    }
-    Ok(())
-}
 
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if definition(id).is_none() {

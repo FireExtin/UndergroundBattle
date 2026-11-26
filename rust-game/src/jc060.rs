@@ -14,19 +14,6 @@ pub(crate) fn definition() -> Definition {
     }
 }
 
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    let uses = d
-        .modifiers
-        .iter()
-        .any(|m| matches!(m, StaticModifier::JC060FriendlyUnprintedMindAndCombat));
-    if (id == "JC060" || uses)
-        && (id != "JC060"
-            || serde_json::to_value(d).unwrap() != serde_json::to_value(definition()).unwrap())
-    {
-        return Err("JC060只准入完整持续定义，不能改写或移植".into());
-    }
-    Ok(())
-}
 
 impl Game {
     /// Each live face-up adviser contributes one Mind and one permanent Combat

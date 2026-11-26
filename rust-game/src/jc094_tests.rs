@@ -101,24 +101,6 @@ fn jc094_complete_original_and_closed_local_other_sacrifice_cost() {
     ));
     assert_eq!(a.targets[0].kind, EntityKind::CharacterOrHidden);
     assert_eq!(a.targets[0].range, Range::Anywhere);
-    for change in 0..6 {
-        let mut bad = d.clone();
-        match change {
-            0 => bad.abilities[0].timing = Timing::Fast,
-            1 => bad.abilities[0].costs = vec![Cost::SacrificeSelectedControlledCharacter],
-            2 => bad.abilities[0].costs.clear(),
-            3 => bad.abilities[0].targets[0].kind = EntityKind::Character,
-            4 => bad.abilities[0].activation_only = false,
-            _ => bad.abilities[0].event = Some(Event::Enter),
-        }
-        let mut defs = definitions().clone();
-        defs.insert("JC094".into(), bad);
-        assert!(crate::rules::validate_definitions(&defs).is_err());
-    }
-    let mut transplanted = definitions().clone();
-    transplanted.insert("JC125".into(), d.clone());
-    assert!(crate::rules::validate_definitions(&transplanted).is_err());
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 
 #[test]

@@ -224,23 +224,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if definition(id).is_some_and(|expected| !same(d, &expected))
-        || !CARDS.contains(&id)
-            && (d.abilities.iter().any(related_ability)
-                || d.modifiers.iter().any(|m| {
-                    matches!(
-                        m,
-                        StaticModifier::BQ077WaterCombat
-                            | StaticModifier::CQ26GraveIcons
-                            | StaticModifier::XG27CurseReduction
-                    )
-                }))
-    {
-        return Err("黑色五张完整定义不可改写或移植".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn black_next20_icon_bonus(&self, c: &Card, region: usize) -> (Icons, Icons) {
         if c.face_down

@@ -15,7 +15,6 @@ pub(crate) fn definition()->Definition{
  d.traits.spirit=true;d
 }
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!same(a,&definition().abilities[0]){return Err("战栗凶灵只允许原可选锚点复归程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("战栗凶灵完整能力和灵体不能增删或移植".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
  if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("战栗凶灵只有原角色派遣和现身操作".into())};
  if *a!=expected{return Err("战栗凶灵角色操作不能夹带锚点费用或额外载荷".into());}Ok(())

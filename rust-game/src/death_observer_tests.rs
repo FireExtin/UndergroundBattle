@@ -296,21 +296,6 @@ fn death_observer_contract_threshold_runs_existing_win_window_and_team_victory()
     assert_eq!(g.status,"finished");assert_eq!(g.winner_team,Some(own));checkpoint(&g);
 }
 
-#[test]
-fn death_observer_definition_transplants_nested_modes_and_program_mutations_rejected() {
-    validate_definitions(definitions()).unwrap();
-    for id in ["JC045","JC031","JC090"] {let trigger=definition(id).abilities.iter().find(|a|a.event==Some(Event::CharacterDeathObserved)).unwrap().clone();
-        for dest in ["JC125","JC045","JC031","JC090"] {if dest==id{continue;}
-            let mut r=definitions().clone();r.entry(dest.into()).or_default().abilities.push(trigger.clone());assert!(validate_definitions(&r).is_err());
-            let mut r=definitions().clone();let mut a=trigger.clone();a.event=Some(Event::Death);a.ops=vec![Op::ForEachLivingPlayer(a.ops)];r.entry(dest.into()).or_default().abilities.push(a);assert!(validate_definitions(&r).is_err());
-        }
-        for mode in 0..8 {let mut r=definitions().clone();let d=r.get_mut(id).unwrap();let a=d.abilities.iter_mut().find(|a|a.event==Some(Event::CharacterDeathObserved)).unwrap();
-            match mode {0=>a.event=Some(Event::Death),1=>a.per_turn_limit=None,2=>a.requires_ready_source=true,3=>a.costs.push(Cost::Assets(1)),4=>a.targets.push(a.targets.first().cloned().unwrap_or(definition("JC031").abilities[0].targets[0].clone())),5=>a.ops.push(Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top}),6=>a.modes.push(Mode{key:"alias".into(),label:"alias".into(),targets:vec![],ops:a.ops.clone()}),_=>d.modifiers.push(StaticModifier::PeekOwnDeckTop)}
-            // Removing an absent limit changes nothing on JC045/JC090.
-            if mode==1&&id!="JC031"{continue;}assert!(validate_definitions(&r).is_err(),"{id} mutation {mode}");
-        }
-    }
-}
 
 #[test]
 fn death_observer_persisted_declarations_atomic_guards_and_discard_cursor_are_closed() {

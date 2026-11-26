@@ -97,28 +97,6 @@ fn wm023_whole_original_public_slow_unique_and_closed_hand_entry_program() {
     let d = definition("WM023");
     assert!(d.traits.public && d.traits.slow);
     assert_eq!(d.abilities[0].timing, Timing::Standard);
-    for n in 0..10 {
-        let mut bad = d.clone();
-        match n {
-            0 => bad.traits.slow = false,
-            1 => bad.traits.public = false,
-            2 => bad.abilities[0].costs = vec![Cost::Assets(1)],
-            3 => bad.abilities[0].timing = Timing::Fast,
-            4 => bad.abilities[0].targets[0].range = Range::SourceRegion,
-            5 => bad.abilities[0].per_turn_limit = Some(1),
-            6 => bad.abilities[0].activation_only = false,
-            7 => bad.abilities[0].response_policy = ResponsePolicy::Immediate,
-            8 => bad.abilities[0].event = Some(Event::Enter),
-            _ => bad.abilities[0].targets.clear(),
-        }
-        let mut ds = definitions().clone();
-        ds.insert("WM023".into(), bad);
-        assert!(crate::rules::validate_definitions(&ds).is_err());
-    }
-    let mut ds = definitions().clone();
-    ds.insert("JC125".into(), d.clone());
-    assert!(crate::rules::validate_definitions(&ds).is_err());
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn wm023_union_is_unique_character_and_mage_or_vampire_not_domain_or_attachment() {

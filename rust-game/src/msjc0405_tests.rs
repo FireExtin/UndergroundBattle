@@ -35,29 +35,6 @@ const GRAY: Spec = Spec {
 #[test] fn msjc04_ready_turn_new_instance_restore_and_restart_quota() { quota_lifecycle(&RED); }
 #[test] fn msjc05_ready_turn_new_instance_restore_and_restart_quota() { quota_lifecycle(&GRAY); }
 
-#[test]
-fn msjc0405_reject_partial_or_relaxed_registry_programs() {
-    for spec in [&RED, &GRAY] {
-        let complete = crate::rules::definition(spec.id).clone();
-        let valid = std::collections::BTreeMap::from([(spec.id.into(), complete.clone())]);
-        crate::rules::validate_definitions(&valid).unwrap();
-        for case in ["missing-draw", "free-search", "unlimited-search", "wrong-color"] {
-            let mut partial = complete.clone();
-            match case {
-                "missing-draw" => { partial.abilities.remove(0); }
-                "free-search" => partial.abilities[1].costs.clear(),
-                "unlimited-search" => partial.abilities[1].once_per_game = false,
-                _ => partial.abilities[1].ops[0] = crate::rules::Op::Search {
-                    player: crate::rules::PlayerRef::Actor, filter: crate::rules::CardFilter::Any,
-                    to_top: false, optional: false, visibility: crate::rules::SearchVisibility::Reveal,
-                },
-            }
-            assert!(crate::rules::validate_definitions(&std::collections::BTreeMap::from([
-                (spec.id.into(), partial),
-            ])).is_err(), "{} {case}", spec.id);
-        }
-    }
-}
 
 struct Trace { name: String, room: RoomEnvelope, initial: Value, steps: Vec<Value> }
 impl Trace {

@@ -22,7 +22,6 @@ pub(crate) fn society()->SocietyDefinition {
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("mswm01-")||a.costs.iter().any(|c|matches!(c,Cost::MSWM01ExhaustSpecter))||a.ops.iter().any(|o|matches!(o,Op::MSWM01{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("曼纽须保留原费用、时点和程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("曼纽完整定义不可改写或移植".into());}Ok(())}
 impl Game {
  pub(crate) fn mswm01_action(&self,actor:usize,a:&Action)->RuleResult<()> {
   if a.kind!="activate"||!self.players[actor].society_zone.card.as_ref().is_some_and(|c|c.definition==ID&&a.card_id.as_deref()==Some(&c.id)){return Ok(());}

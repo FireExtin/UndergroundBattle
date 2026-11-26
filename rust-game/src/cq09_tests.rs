@@ -57,4 +57,4 @@ fn cq09_end_observation_and_pending_tampering_reject_game_and_room(){let mut g=w
  let mut bad=g.clone();let ChoiceResolution::Declare{declaration,..}=&g.pending.as_ref().unwrap().resolution else{panic!()};bad.effects.push_back(Effect::Declare{declaration:declaration.clone()});assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
 }
 #[test]
-fn cq09_closed_whole_definition_and_original_familiar_rule_are_preserved(){let c=catalog::card(cq09::ID);assert!(!c.supported&&c.unique);assert_eq!((c.cost,c.defense),(6,Some(3)));assert_eq!(c.subtitle.as_deref(),Some("午夜魅影"));assert_eq!(c.text.matches("或魔宠").count(),2);for n in 0..3{let mut ds=definitions().clone();let d=ds.get_mut(cq09::ID).unwrap();match n{0=>d.abilities.clear(),1=>d.abilities[1].targets.clear(),_=>d.abilities[0].ops=vec![Op::MysticContest{actor_bonus:3}]};assert!(validate_definitions(&ds).is_err());}}
+fn cq09_closed_whole_definition_and_original_familiar_rule_are_preserved(){let c=catalog::card(cq09::ID);assert!(!c.supported&&c.unique);assert_eq!((c.cost,c.defense),(6,Some(3)));assert_eq!(c.subtitle.as_deref(),Some("午夜魅影"));assert_eq!(c.text.matches("或魔宠").count(),2);}

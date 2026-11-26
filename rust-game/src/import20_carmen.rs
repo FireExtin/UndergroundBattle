@@ -69,9 +69,6 @@ fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id != ID || canonical(a).is_none_or(|b| !same(a, &b)) { return Err("卡门只能保留完整原费用上限、进场收据及结附目标程序".into()); } Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == ID && !same(d, &definition()) || id != ID && d.abilities.iter().any(|a| related(id, a)) { return Err("卡门完整定义不能改写或移植".into()); } Ok(())
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" if a.option.as_deref().is_none_or(|s| s == "pay-extra-3") => Action { card_id: a.card_id.clone(), region: a.region, option: a.option.clone(), ..Action::new("deploy") },

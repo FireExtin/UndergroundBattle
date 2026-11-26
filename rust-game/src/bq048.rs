@@ -12,7 +12,6 @@ pub(crate) fn definition()->Definition {
 fn selected(index:usize)->AbilitySpec{let mut a=definition().abilities.remove(0);a.ops=a.modes[index].ops.clone();a.targets=a.modes[index].targets.clone();a.modes.clear();a}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq048-")||a.targets.iter().chain(a.modes.iter().flat_map(|m|&m.targets)).any(|t|t.predicate==Some(TargetPredicate::BQ048CoreOrTentacleRegion))||a.ops.iter().any(|o|matches!(o,Op::BQ048InvokeCore|Op::BQ048ReadyCore))||a.modes.iter().flat_map(|m|&m.ops).any(|o|matches!(o,Op::BQ048InvokeCore|Op::BQ048ReadyCore))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||(!same(a,&definition().abilities[0])&&!same(a,&selected(0))&&!same(a,&selected(1))&&!same(a,&selected(2))){return Err("BQ048须保留原快速命令已实现的模式程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("BQ048命令模式不得改写或移植".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  if a.kind=="asset"&&*a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}
  let mode=a.option.as_deref().ok_or("BQ048须明确选择模式")?;

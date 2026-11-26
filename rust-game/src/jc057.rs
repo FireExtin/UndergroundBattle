@@ -40,14 +40,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    let related = id == "JC057" || d.abilities.iter().any(own)
-        || d.modifiers.iter().any(|m| matches!(m, StaticModifier::JC057PrivateLocalHiddenInspection));
-    if related && (id != "JC057" || !same(d, &definition())) {
-        return Err("JC057现身检视与持续权限不能拆分、改写或移植".into());
-    }
-    Ok(())
-}
 
 impl Game {
     /// This projection grants information, never a target, action, new identity or stored permission.

@@ -130,7 +130,6 @@ fn import20_industry_original_fields_exact_both_exhaustions_and_closed_gate() {
         [Cost::ExhaustSource, Cost::IndustryExhaustOther]
     ));
     assert_eq!(a.timing, Timing::Fast);
-    validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn import20_industry_real_paid_region_attachment_and_actual_two_exhausted_costs() {

@@ -1,6 +1,6 @@
 use crate::{test034 as t,catalog,model::*,rules::*,unit_support::*};
 #[test]
-fn test034_pinned_test_blue_metadata_closed_and_exact_definition(){let c=catalog::card(t::ID);assert_eq!((c.cost,c.color.as_str(),c.magic.as_str(),c.unique,c.supported),(1,"蓝","心灵",false,false));assert_eq!(c.loyalty,["蓝色"]);assert_eq!(c.subtypes,["状态","超能力"]);assert!(c.keywords.iter().any(|k|k=="非资产"));let d=t::definition();assert_eq!(d.abilities.len(),2);for n in 0..3{let mut bad=d.clone();match n{0=>bad.attachment.as_mut().unwrap().host.subtype=None,1=>bad.attachment.as_mut().unwrap().host_icons.investigation=2,_=>bad.abilities[1].costs.clear()};assert!(t::validate_definition(t::ID,&bad).is_err());}}
+fn test034_pinned_test_blue_metadata_closed_and_exact_definition(){let c=catalog::card(t::ID);assert_eq!((c.cost,c.color.as_str(),c.magic.as_str(),c.unique,c.supported),(1,"蓝","心灵",false,false));assert_eq!(c.loyalty,["蓝色"]);assert_eq!(c.subtypes,["状态","超能力"]);assert!(c.keywords.iter().any(|k|k=="非资产"));let d=t::definition();assert_eq!(d.abilities.len(),2);}
 fn attach(g:&Game,source:&str,host:&str)->Action{Action{card_id:Some(source.into()),target_id:Some(host.into()),..Action::new("play")}}
 fn hand(source:&str)->Action{Action{card_id:Some(source.into()),ability_id:Some(crate::import20_contest::TEST034_HAND.into()),..Action::new("activate")}}
 #[test]

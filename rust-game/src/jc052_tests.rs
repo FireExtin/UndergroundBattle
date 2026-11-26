@@ -117,23 +117,6 @@ fn jc052_full_print_and_definition_are_closed_without_mandatory_entry_or_extra_t
         a.ops.as_slice(),
         [Op::JC052DestroyOtherOriginalRegionCharacters]
     ));
-    for n in 0..4 {
-        let mut bad = d.clone();
-        match n {
-            0 => bad.abilities[0].event = Some(Event::Reveal),
-            1 => bad.abilities[0].ops.clear(),
-            2 => bad.abilities[0].costs.push(Cost::Assets(1)),
-            _ => bad.abilities[0]
-                .ops
-                .push(Op::JC052DestroyOtherOriginalRegionCharacters),
-        }
-        let mut defs = definitions().clone();
-        defs.insert("JC052".into(), bad);
-        assert!(crate::rules::validate_definitions(&defs).is_err());
-    }
-    let mut defs = definitions().clone();
-    defs.insert("JC125".into(), d);
-    assert!(crate::rules::validate_definitions(&defs).is_err());
 }
 #[test]
 fn jc052_actual_entry_all_seats_decline_or_accept_destroys_every_relation_but_original_self() {

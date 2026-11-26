@@ -143,28 +143,6 @@ fn jc095_original_fields_complete_definition_and_nested_transplants_are_closed()
         a.ops.as_slice(),
         [Op::JC095ConvertEnemyInfluenceInOriginalRegion]
     ));
-    for variant in 0..9 {
-        let mut bad = d.clone();
-        match variant {
-            0 => bad.traits.renown = false,
-            1 => bad.abilities[0].event = Some(Event::EnterRegion),
-            2 => bad.abilities[0].event = Some(Event::Reveal),
-            3 => bad.abilities[0].response_policy = ResponsePolicy::Immediate,
-            4 => bad.abilities[0].ops.clear(),
-            5 => bad.abilities[0].costs.push(Cost::Assets(1)),
-            6 => bad.abilities[0]
-                .ops
-                .push(Op::JC095ConvertEnemyInfluenceInOriginalRegion),
-            7 => bad.abilities[0].requires_ready_source = true,
-            _ => bad.abilities[0].targets = definition("JC006").abilities[0].targets.clone(),
-        }
-        let mut registry = definitions().clone();
-        registry.insert("JC095".into(), bad);
-        assert!(
-            validate_definitions(&registry).is_err(),
-            "definition {variant}"
-        );
-    }
     for variant in 0..5 {
         let mut a = definition("JC006").abilities[0].clone();
         let op = Op::JC095ConvertEnemyInfluenceInOriginalRegion;

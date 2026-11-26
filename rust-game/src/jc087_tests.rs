@@ -91,21 +91,6 @@ fn jc087_complete_original_fields_and_closed_conditional_program() {
     assert!(a.costs.is_empty());
     assert_eq!(a.targets[0].relation, Relation::ControlledByActor);
     assert!(!a.targets[0].exclude_source);
-    for mutation in 0..6 {
-        let mut changed = d.clone();
-        match mutation {
-            0 => changed.abilities[0].event = Some(Event::Enter),
-            1 => changed.abilities[0].targets[0].relation = Relation::FriendlyTeam,
-            2 => changed.abilities[0].targets[0].exclude_source = true,
-            3 => changed.abilities[0].ops = vec![Op::Hide(EntityRef::Target(0))],
-            4 => changed.traits.retreat = false,
-            _ => changed.abilities[0].response_policy = ResponsePolicy::Immediate,
-        }
-        let mut defs = definitions().clone();
-        defs.insert("JC087".into(), changed);
-        assert!(crate::rules::validate_definitions(&defs).is_err());
-    }
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 
 #[test]

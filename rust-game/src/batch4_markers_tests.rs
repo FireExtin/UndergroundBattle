@@ -29,7 +29,7 @@ fn batch4_markers_fixed_fast_ritual_and_no_public_admission() {
     let c = catalog::card("XQ21"); assert_eq!(c.cost, 1); assert_eq!(c.color, "红"); assert_eq!(c.subtypes, vec!["仪式"]); assert!(c.magic.is_empty()); assert!(!c.supported);
     let d = definition("XQ21"); let a = &d.abilities[0]; assert_eq!(a.timing, Timing::Fast); assert!(a.play_only);
     assert!(matches!(a.costs.as_slice(), [Cost::SacrificeSelectedControlledCharacter]));
-    let mut all = crate::rules::definitions().clone(); all.get_mut("JC062").unwrap().abilities[0] = a.clone(); assert!(crate::rules::validate_definitions(&all).is_err());
+
 }
 #[test]
 fn batch4_markers_real_fee_and_sacrifice_commit_once_then_copy_one() {

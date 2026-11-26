@@ -134,16 +134,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(id) {
-        if !same(&expected, d) {
-            return Err("哨兵双卡完整定义不能删改".into());
-        }
-    } else if d.abilities.iter().any(|a| related(id, a)) {
-        return Err("哨兵双卡程序不能静态移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(a: &AbilitySpec, x: &Action) -> RuleResult<()> {
     if x.kind != "activate" && x.kind != "play" {
         return Err("天基武器只按原结附或行动命令发动".into());

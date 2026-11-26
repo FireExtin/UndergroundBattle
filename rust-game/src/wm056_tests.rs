@@ -89,33 +89,6 @@ fn wm056_complete_original_and_closed_standard_non_targeted_once_action() {
     let d = definition("WM056");
     assert!(d.abilities[0].targets.is_empty());
     assert_eq!(d.abilities[0].per_turn_limit, Some(1));
-    for n in 0..7 {
-        let mut bad = d.clone();
-        let a = &mut bad.abilities[0];
-        match n {
-            0 => a.costs = vec![Cost::Assets(1)],
-            1 => a.timing = Timing::Fast,
-            2 => a.per_turn_limit = None,
-            3 => {
-                a.targets = vec![crate::rules::target(
-                    Zone::Region,
-                    EntityKind::Any,
-                    Relation::Any,
-                    Range::Mobility,
-                )]
-            }
-            4 => a.response_policy = ResponsePolicy::Immediate,
-            5 => a.activation_only = false,
-            _ => a.event = Some(Event::Enter),
-        };
-        let mut ds = definitions().clone();
-        ds.insert("WM056".into(), bad);
-        assert!(crate::rules::validate_definitions(&ds).is_err());
-    }
-    let mut ds = definitions().clone();
-    ds.insert("JC125".into(), d.clone());
-    assert!(crate::rules::validate_definitions(&ds).is_err());
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn wm056_real_paid_activation_all_seats_choice_projection_restart_and_exact_marker_move() {

@@ -11,7 +11,6 @@ pub(crate) fn definition(id:&str)->Definition{
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq050-")||a.key.starts_with("bq051-")||a.ops.iter().any(|o|matches!(o,Op::BQ051Sweep))||a.targets.iter().chain(a.modes.iter().flat_map(|m|&m.targets)).any(|t|t.predicate==Some(TargetPredicate::BQ050EnemySocietyAttachment))}
 fn selected(id:&str)->Vec<AbilitySpec>{let a=definition(id).abilities.remove(0);let mut out=vec![a.clone()];for m in &a.modes{let mut b=a.clone();b.targets=m.targets.clone();b.ops=m.ops.clone();b.modes.clear();out.push(b);}out}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if !IDS.contains(&id)||!selected(id).iter().any(|b|same(a,b)){return Err("修格斯命令须保留完整模式、目标和程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (IDS.contains(&id)||d.abilities.iter().any(related))&&(!IDS.contains(&id)||!same(d,&definition(id))){return Err("修格斯命令定义不可改写或移植".into());}Ok(())}
 impl Game{
  pub(crate) fn has_shoggoth(&self,actor:usize)->bool{self.players.get(actor).and_then(|p|p.society_zone.card.as_ref()).is_some_and(|c|c.definition=="MSBQ02"&&!c.face_down&&c.controller==actor)}
  pub(crate) fn bq050_attachment(&self,actor:usize,source:&SourceSnapshot,id:&str)->bool{source.card.definition=="BQ050"&&self.attachments.iter().any(|a|a.card.id==id&&self.attachment_host_valid(a)&&self.society_host_seat(&a.host_id).is_some_and(|s|self.team(s)!=self.team(actor)))}

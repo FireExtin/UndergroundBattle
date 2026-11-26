@@ -241,13 +241,6 @@ fn cq15_grant_program_cannot_be_transplanted_or_shortened() {
     assert!(crate::rules::validate_ability("JC125", &a).is_ok());
     a.costs.pop();
     assert!(crate::rules::validate_ability("JC125", &a).is_err());
-    let mut defs = crate::rules::definitions().clone();
-    defs.get_mut("JC125")
-        .unwrap()
-        .abilities
-        .push(s::granted(&grant));
-    assert!(crate::rules::validate_definitions(&defs).is_err());
-    g.attachments.clear();
 }
 
 #[test]

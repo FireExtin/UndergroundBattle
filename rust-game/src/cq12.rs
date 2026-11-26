@@ -13,7 +13,6 @@ pub(crate) fn definition()->Definition{let mut a=ability(OMEN,"准备步骤先�
 fn owns(o:&Op)->bool{match o{Op::CQ12Omen{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq12-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.remove(0);if let [Op::CQ12Omen{witness}]=a.ops.as_slice(){expected.ops=vec![Op::CQ12Omen{witness:witness.clone()}];}if id!=ID||!same(a,&expected){return Err("盖罗涅先兆须保留原费用、时点和限次程序".into())}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if(id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("盖罗涅先兆定义不可移植或改写".into())}Ok(())}
 impl Game{
  pub(crate) fn cq12_regions(&self,actor:usize)->Vec<usize>{self.regions.iter().enumerate().filter(|(r,z)|self.region_live(*r)&&z.cards.iter().any(|c|c.controller==actor&&!c.face_down&&catalog::card(&c.definition).kind=="character")).map(|(r,_)|r).collect()}
  pub(crate) fn cq12_begin(&mut self,actor:usize,a:&Action)->RuleResult<()>{

@@ -47,14 +47,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "WM056" && !same(d, &definition()))
-        || (id != "WM056" && d.abilities.iter().any(relevant))
-    {
-        return Err("WM056完整定义或移动程序不能改写或移植".into());
-    }
-    Ok(())
-}
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "WM056"
         || f.ability_key == KEY

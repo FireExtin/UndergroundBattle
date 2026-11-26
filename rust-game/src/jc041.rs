@@ -40,13 +40,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "JC041" && !same(d, &definition()))
-        || (id != "JC041" && d.abilities.iter().any(own)) {
-        return Err("JC041完整定义不能改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC041" && *a != (Action {
         card_id: a.card_id.clone(), region: if a.kind == "reveal" { None } else { a.region },

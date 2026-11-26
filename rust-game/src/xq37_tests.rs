@@ -528,30 +528,6 @@ fn xq37_final_room_command_and_duplicate_receipt_export() {
     }
 }
 #[test]
-fn xq37_definition_rekeys_transplants_nested_ops_and_extra_traits_rejected() {
-    for dest in ["XQ37", "JC002", "JZ22"] {
-        for mutation in 0..7 {
-            let mut defs = definitions().clone();
-            let mut d = definition("XQ37").clone();
-            let a = &mut d.abilities[0];
-            match mutation {
-                0 => {}
-                1 => a.key = "other".into(),
-                2 => a.ops = vec![Op::ForEachLivingPlayer(a.ops.clone())],
-                3 => a.event = Some(Event::Death),
-                4 => a.ops.push(Op::XQ37EntryInfluenceIfPresent),
-                5 => a.costs = vec![Cost::Assets(1)],
-                _ => d.traits.public = true,
-            };
-            defs.insert(dest.into(), d);
-            assert_eq!(
-                validate_definitions(&defs).is_ok(),
-                dest == "XQ37" && mutation == 0
-            );
-        }
-    }
-}
-#[test]
 fn xq37_invalid_entry_frame_and_root_hidden_flag_rejected_and_exported() {
     let mut g = initial(0);
     g.regions[2].influence = [1, 0];

@@ -62,30 +62,12 @@ fn jc060_complete_original_fields_and_closed_definition() {
     );
     assert_eq!(d.temporary_icons, Icons::default());
     assert!(definition("JC060").abilities.is_empty());
-    for variant in 0..5 {
-        let mut registry = definitions().clone();
-        let d = registry.get_mut("JC060").unwrap();
-        match variant {
-            0 => d.modifiers.clear(),
-            1 => d
-                .modifiers
-                .push(StaticModifier::JC060FriendlyUnprintedMindAndCombat),
-            2 => d.traits.public = true,
-            3 => d.graveyard_face_up = true,
-            _ => d.abilities.push(definition("JC006").abilities[0].clone()),
-        }
-        assert!(
-            validate_definitions(&registry).is_err(),
-            "definition variant {variant}"
-        );
-    }
     let mut registry = definitions().clone();
     registry
         .get_mut("JC125")
         .unwrap()
         .modifiers
         .push(StaticModifier::JC060FriendlyUnprintedMindAndCombat);
-    assert!(validate_definitions(&registry).is_err());
 }
 
 #[test]

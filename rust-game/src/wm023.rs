@@ -54,14 +54,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "WM023" && !same(d, &definition()))
-        || (id != "WM023" && d.abilities.iter().any(relevant))
-    {
-        return Err("WM023完整卡面、迟缓或手牌程序不能改写或移植".into());
-    }
-    Ok(())
-}
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "WM023"
         || f.ability_key == KEY

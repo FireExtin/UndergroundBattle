@@ -23,7 +23,6 @@ pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{
  if let [Op::CQ09EndReturn{observation}]=a.ops.as_slice(){expected.ops=vec![Op::CQ09EndReturn{observation:observation.clone()}];}
  if id!=ID||!same(a,&expected){return Err("CQ09只能保留完整原规则和范围".into());}Ok(())
 }
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("CQ09完整两条规则不可增删或移植".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("CQ09不能主动发动印刷触发".into())};if *a!=expected{return Err("CQ09角色操作不能夹带目标或对抗加值".into());}Ok(())}
 pub(crate) fn validate_choice(p:&Pending,a:&Action)->RuleResult<()>{let ours=match &p.resolution{ChoiceResolution::Declare{declaration,..}=>related(&declaration.ability),ChoiceResolution::Frame{frame,..}=>frame_related(frame),_=>false};if ours&&*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("CQ09选择不能夹带额外规则载荷".into());}Ok(())}
 impl Game{

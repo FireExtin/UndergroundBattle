@@ -30,8 +30,7 @@ fn batch4_soul_channel_printed_fields_timing_and_closed_public_admission() {
     assert_eq!(d.subtypes, vec!["法术", "生命"]); assert!(!d.supported);
     let d = definition("XQ20"); let a = &d.abilities[0];
     assert_eq!(a.timing, Timing::Standard); assert!(a.play_only); assert_eq!(a.targets.len(), 2);
-    let mut changed = crate::rules::definitions().clone(); changed.get_mut("JC062").unwrap().abilities[0] = a.clone();
-    assert!(crate::rules::validate_definitions(&changed).is_err());
+
 }
 #[test]
 fn batch4_soul_channel_paid_move_preserves_seven_categories_and_both_physical_uids() {

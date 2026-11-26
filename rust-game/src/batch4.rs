@@ -112,14 +112,6 @@ pub(crate) fn reward(source: &SourceSnapshot, key: &str) -> Option<AbilitySpec> 
         _ => None,
     }
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(id) {
-        if !same(d, &expected) { return Err("第四批必须保留完整固定定义".into()); }
-    } else if (d.traits.wound > 0 && !(matches!(id,crate::bq086::ID|crate::wm031::ID) && d.traits.wound == 1)) || (d.traits.chaos && !(id=="CQ27" && same(d,&crate::cq27::definition())) && !(id=="LC04" && same(d,&crate::lc04::definition()))) || d.abilities.iter().any(related) || d.modifiers.iter().any(|m| matches!(m, StaticModifier::JZ56ChosenUndeadAura | StaticModifier::XG18RenownAssetPlay | StaticModifier::XG16TimeDefense | StaticModifier::XQ15OwnerVampireSlave | StaticModifier::XG17RenownDefense | StaticModifier::XG15WaterDoubleIcons | StaticModifier::JZ39HostKillAndDemon | StaticModifier::XG12BatAndConditionalMobility | StaticModifier::WM060ConditionalPublic)) {
-        return Err("第四批混乱或灾难程序不能移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if related(a) && canonical(id, a).is_none_or(|expected| !same(a, &expected)) {
         return Err("第四批能力程序、来源或目标被改写".into());

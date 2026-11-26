@@ -14,7 +14,6 @@ pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("jz53-")||a.event=
 fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("jz53-")||f.steps.iter().any(|s|owns(&s.op))}
 pub(crate) fn definition()->Definition{let mut t=target(Zone::Graveyard,EntityKind::Character,Relation::OwnedByActor,Range::Anywhere);t.predicate=Some(TargetPredicate::JZ53OwnDeathCharacter);with_abilities(vec![ability(ENTER,"进场：本人墓地死亡领域角色回手",Timing::Fast,vec![],vec![t],vec![Op::Move(EntityRef::Target(0),Destination::ActorHand)],Some(Event::Enter)),ability(LEAVE,"角色离开本人墓地：在目标地区生成行尸",Timing::Fast,vec![],vec![target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)],vec![Op::JZ53Generate{departure:None}],Some(Event::JZ53GraveDeparture))])}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.into_iter().find(|v|v.key==a.key).ok_or("尸舞没有该印刷能力")?;if let [Op::JZ53Generate{departure}]=a.ops.as_slice(){expected.ops=vec![Op::JZ53Generate{departure:departure.clone()}];}if id!=ID||!same(a,&expected){return Err("尸舞必须保留完整原定义".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if(id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("尸舞规则不可移植或增删".into());}Ok(())}
 impl Game{
  pub(crate) fn take_grave_observed(&mut self,seat:usize,index:usize)->Card {
     let c=self.players[seat].graveyard.remove(index);self.jz53_observe_departure(&c,seat,None);c

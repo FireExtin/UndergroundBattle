@@ -16,7 +16,6 @@ pub(crate) fn society()->SocietyDefinition{
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("mscq02-")||matches!(a.event,Some(Event::MSCQ02Start|Event::MSCQ02Won))||a.ops.iter().any(|o|matches!(o,Op::MSCQ02{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.into_iter().find(|b|b.key==a.key).ok_or("未知诺尔维触发")?;if let [Op::MSCQ02{observation}]=a.ops.as_slice(){expected.ops=vec![Op::MSCQ02{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("诺尔维须保留原触发时点与完整程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("诺尔维原规则不可删改或移植".into());}Ok(())}
 impl Game {
  fn mscq02_active(&self,seat:usize)->bool{self.players.get(seat).is_some_and(|p|!p.eliminated&&p.society_zone.card.as_ref().is_some_and(|c|c.definition==ID&&!c.face_down&&c.controller==seat))}
  pub(crate) fn mscq02_continuous(&mut self){if !(0..self.players.len()).any(|s|self.mscq02_active(s)){return;}let regions=(0..self.regions.len()).filter(|r|self.physical_region_time_markers(*r)>=4).collect::<Vec<_>>();for r in regions{self.regions[r].destroyed=true;}}

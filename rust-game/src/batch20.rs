@@ -264,15 +264,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == crate::import20_tattoo::ID { return crate::import20_tattoo::validate_definition(id, d); }
-    if id == crate::import20_cultist::ID { return crate::import20_cultist::validate_definition(id, d); }
-    if definition(id).is_some_and(|expected| !same(d, &expected))
-        || (!IMPLEMENTING.contains(&id) && d.abilities.iter().any(owned_ability)) {
-        return Err("本批完整定义不可改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC065" { return crate::jc065::validate_action(a); }
     if matches!(id, "JZ33" | "JZ37" | "JC043" | "BQ054" | "WM034") && a.kind != "activate" && (a.target_id.is_some() || a.option.is_some()

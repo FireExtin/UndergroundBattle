@@ -281,9 +281,6 @@ pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
     if a.key=="bq095-prepare" {return crate::jc035::validate_ability(id,a);}
     if !definition().abilities.iter().any(|v|same(v,a)){return Err("总部固定能力损坏".into());}Ok(())
 }
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()> {
-    if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("总部完整卡文定义损坏".into());}Ok(())
-}
 impl Game {
     pub(crate) fn bq095_entry(&mut self,f:&crate::model::ResolutionFrame)->RuleResult<()> {
         self.validate_bq095_entry_frame(f)?;

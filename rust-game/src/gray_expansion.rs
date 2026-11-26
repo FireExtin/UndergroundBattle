@@ -200,16 +200,6 @@ fn relevant_ability(id: &str, a: &AbilitySpec) -> bool {
         || has_predicate(&a.targets)
         || a.modes.iter().any(|m| has_predicate(&m.targets))
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(printed) = definition(id) {
-        if serde_json::to_value(d).unwrap() != serde_json::to_value(printed).unwrap() {
-            return Err(format!(
-                "{id}: only the complete printed gray expansion definition is admitted"
-            ));
-        }
-    }
-    Ok(())
-}
 fn relevant_frame(f: &ResolutionFrame) -> bool {
     definition(&f.source.card.definition).is_some()
         || own_key(&f.ability_key)

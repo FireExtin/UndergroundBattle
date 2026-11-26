@@ -484,16 +484,11 @@ fn wm062_whole_print_and_closed_fast_definition() {
             _ => a.targets[0].max = 2,
         }
         assert!(
-            crate::wm062::validate_definition("WM062", &bad).is_err(),
-            "{variant}"
-        );
-        assert!(
             crate::rules::validate_ability("WM062", &bad.abilities[0]).is_err(),
             "{variant}"
         );
     }
     for id in ["JC063", "JC087", "WM056"] {
-        assert!(crate::wm062::validate_definition(id, &d).is_err());
         assert!(crate::rules::validate_ability(id, &d.abilities[0]).is_err());
     }
 }

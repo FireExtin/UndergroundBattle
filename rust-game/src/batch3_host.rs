@@ -219,9 +219,6 @@ mod tests {
         assert!(Game::from_persisted(&serde_json::to_string(&g).unwrap()).is_err());
         let a = crate::batch3::definition("WM035").unwrap().abilities[0].clone();
         assert!(rules::validate_ability("JC125", &a).is_err());
-        let mut definitions = rules::definitions().clone();
-        definitions.get_mut("WM035").unwrap().modifiers.clear();
-        assert!(rules::validate_definitions(&definitions).is_err());
     }
 }
 

@@ -154,9 +154,6 @@ fn batch4_phantom_pending_corruption_rejected_by_game_and_room() {
 
 #[test]
 fn batch4_phantom_program_cannot_be_transplanted_or_given_a_completion_threshold() {
-    let mut defs = definitions().clone();
-    defs.get_mut("JC125").unwrap().abilities.push(definition("XG21").abilities[2].clone());
-    assert!(validate_definitions(&defs).is_err());
     let (mut g, id) = plan(false, 2); library(&mut g, &["JC070"]); activate(&mut g, &id);
     for mutation in 0..5 {
         let mut bad = g.clone(); let f = bad.stack.last_mut().unwrap().frame.as_mut().unwrap();

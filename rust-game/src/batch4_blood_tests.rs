@@ -9,7 +9,7 @@ fn region(g:&mut Game,source:&str,r:usize,cost:Option<Vec<String>>){act(g,0,Acti
 fn batch4_blood_exact_print_and_closed_modes_and_cost_program(){
  let c=catalog::card("JZ36");assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported),("spell",1,"鲜血",false));assert_eq!(c.subtypes,["仪式"]);
  let d=blood::definition();assert_eq!(d.abilities[0].modes.len(),2);assert_eq!(d.abilities[0].timing,Timing::Standard);
- let mut wrong=d.clone();wrong.abilities[0].costs.clear();assert!(crate::batch4::validate_definition("JZ36",&wrong).is_err());
+
  let mut a=d.abilities[0].clone();a.key="foreign".into();a.ops=vec![Op::ForEachLivingPlayer(vec![Op::JZ36TimeAndDestroyTargetRegion])];assert!(crate::rules::validate_ability("JC125",&a).is_err());
 }
 #[test]

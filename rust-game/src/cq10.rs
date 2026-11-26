@@ -22,7 +22,6 @@ pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{
  if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}
  if !same(a,&definition().abilities[0]){return Err("CQ10进场只能保留完整原目标和程序".into());}Ok(())
 }
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("CQ10完整定义不能增删或移植".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
  if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("CQ10角色操作无此额外载荷".into())};
  if *a!=expected{return Err("CQ10角色操作不能夹带重复次数或目标".into());}Ok(())

@@ -75,7 +75,6 @@ fn import20_xg13_original_fields_unique_two_loyalty_and_closed_public_pool() {
     assert_eq!(catalog::card("XQ19").cost_appearance,Some(catalog::CostAppearance::Dash));
     assert_eq!(definition(c::ID).abilities[1].timing, Timing::Fast);
     assert_eq!(definition(c::ID).abilities[1].response_policy, ResponsePolicy::Respondable);
-    validate_definitions(definitions()).unwrap();
 }
 
 #[test]
@@ -327,14 +326,3 @@ fn import20_xg13_cost_paid_before_response_and_source_departure_preserves_discou
     assert_eq!(g.modifiers.len(), 1); assert_eq!(g.modifiers[0].uses, 1); restore(&mut g);
 }
 
-#[test]
-fn import20_xg13_complete_definition_rejects_transplanted_or_truncated_programs() {
-    let mut all = definitions().clone(); all.get_mut(c::ID).unwrap().abilities.pop();
-    assert!(validate_definitions(&all).is_err());
-    let mut all = definitions().clone(); all.get_mut("JC125").unwrap().abilities.push(c::definition().abilities[0].clone());
-    assert!(validate_definitions(&all).is_err());
-    let mut all = definitions().clone(); all.get_mut(c::ID).unwrap().abilities[1].costs.clear();
-    assert!(validate_definitions(&all).is_err());
-    let mut all = definitions().clone(); all.get_mut(c::ID).unwrap().abilities[1].response_policy = ResponsePolicy::Immediate;
-    assert!(validate_definitions(&all).is_err());
-}

@@ -47,14 +47,6 @@ fn jc041_complete_print_is_closed_and_existing_cards_are_unchanged() {
     assert_eq!((c.temporary_icons.combat,c.temporary_icons.influence),(1,1));assert!(!c.unique);
     let d=jc041::definition();assert_eq!(d.abilities.len(),2);
     for a in &d.abilities {assert!(crate::rules::validate_ability("JC041",a).is_ok());assert!(crate::rules::validate_ability("JC029",a).is_err());}
-    for n in 0..8 {
-        let mut d=jc041::definition();match n {
-            0=>d.abilities[0].costs=vec![Cost::Assets(1)],1=>d.abilities[0].timing=Timing::Standard,
-            2=>d.abilities[0].per_turn_limit=Some(1),3=>d.abilities[0].activation_only=false,
-            4=>d.abilities[1].event=Some(Event::Enter),5=>d.abilities[1].ops=vec![Op::Discard{player:PlayerRef::Actor,count:Some(1),redraw:false,optional:false}],
-            6=>d.traits.public=true,_=>{d.abilities.remove(0);},
-        };assert!(crate::rules::validate_definitions(&std::collections::BTreeMap::from([("JC041".into(),d)])).is_err());
-    }
 }
 #[test]
 fn jc041_hidden_action_pays_two_stays_in_play_then_mandatorily_discards_for_all_seats() {

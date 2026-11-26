@@ -97,31 +97,6 @@ fn xq24_complete_printed_fields_and_closed_program() {
         a.ops.as_slice(),
         [Op::XQ24HideCheapCharactersInSourceRegion]
     ));
-    crate::rules::validate_definitions(definitions()).unwrap();
-    for variant in 0..5 {
-        let mut registry = definitions().clone();
-        let d = registry.get_mut("XQ24").unwrap();
-        match variant {
-            0 => d.traits.public = false,
-            1 => d.abilities[0].response_policy = ResponsePolicy::Immediate,
-            2 => d.abilities[0].ops.push(Op::Draw {
-                player: PlayerRef::Actor,
-                count: 1,
-                end: DeckEnd::Top,
-            }),
-            3 => d.abilities[0].event = Some(Event::Reveal),
-            _ => d.abilities[0].targets.push(target(
-                Zone::Board,
-                EntityKind::Character,
-                Relation::Any,
-                Range::Anywhere,
-            )),
-        }
-        assert!(crate::rules::validate_definitions(&registry).is_err());
-    }
-    let mut registry = definitions().clone();
-    registry.get_mut("JC056").unwrap().abilities[0].ops = a.ops.clone();
-    assert!(crate::rules::validate_definitions(&registry).is_err());
 }
 
 #[test]

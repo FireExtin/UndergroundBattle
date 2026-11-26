@@ -96,15 +96,6 @@ pub(crate) fn validate_ability(a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if d.abilities.iter().any(related) {
-        return Err("双剑宿主授予不能移植为静态能力".into());
-    }
-    if id == "CQ15" && !same(d, &definition()) {
-        return Err("CQ15须保留印刷结附与永久战斗2".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn cq15_wound(&self, c: &Card) -> u32 {
         if !c.face_down

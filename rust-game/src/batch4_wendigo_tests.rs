@@ -18,7 +18,6 @@ fn batch4_wendigo_source_and_complete_definition_are_closed(){
     let c=catalog::card("JZ51");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("温迪戈",5,Some(3),false,false));
     assert_eq!(c.subtypes,["不死生物","食尸鬼"]);assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.magic,"死亡");
     let d=definition("JZ51");assert_eq!(d.abilities.len(),2);assert!(!d.graveyard_face_up);
-    for n in 0..4 {let mut defs=definitions().clone();let d=defs.get_mut("JZ51").unwrap();match n {0=>d.abilities[1].costs.clear(),1=>d.abilities[1].timing=Timing::Fast,2=>d.abilities[0].event=Some(Event::Reveal),_=>d.graveyard_face_up=true};assert!(validate_definitions(&defs).is_err());}
     let a=d.abilities[0].clone();assert!(validate_ability("JC125",&a).is_err());
 }
 #[test]

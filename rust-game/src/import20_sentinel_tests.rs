@@ -77,7 +77,6 @@ fn import20_sentinel_cq19_original_unique_gray_and_exact_standard_costs() {
         a.abilities[3].costs.as_slice(),
         [Cost::ExhaustSource, Cost::RemoveChargeX]
     ));
-    validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn import20_sentinel_cq19_real_paid_entry_sentinel_charge_and_non_sentinel_no_trigger() {

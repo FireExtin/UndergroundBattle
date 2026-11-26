@@ -118,12 +118,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if !same(a, &canonical_ability(id, a)?) { return Err("红牌须保留完整固定程序、费用与目标".into()); }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(id) {
-        if !same(d, &expected) { return Err("红牌整张定义被修改".into()); }
-    } else if d.abilities.iter().any(related_ability) { return Err("红牌有限程序不能移植".into()); }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) { return Ok(()); }
     let expected = match a.kind.as_str() {

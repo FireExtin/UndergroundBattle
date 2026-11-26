@@ -74,17 +74,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "JZ35" && !same(d, &definition()))
-        || (id != "JZ35"
-            && d.abilities
-                .iter()
-                .any(|a| a.key == KEY || has_op(&a.ops) || a.modes.iter().any(|m| has_op(&m.ops))))
-    {
-        return Err("JZ35完整定义不能改写或移植".into());
-    }
-    Ok(())
-}
 
 /// Frozen departure/region links; persisted only when a replacement suspends the caller.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

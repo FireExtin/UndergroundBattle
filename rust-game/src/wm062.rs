@@ -57,14 +57,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "WM062" && !same(d, &definition()))
-        || (id != "WM062" && d.abilities.iter().any(related_ability))
-    {
-        return Err("WM062整卡定义不能拆分、改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "WM062"
         && (a.kind != "play"

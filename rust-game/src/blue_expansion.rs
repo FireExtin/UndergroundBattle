@@ -109,16 +109,6 @@ pub(crate) fn validate_ability(card_id: &str, a: &AbilitySpec) -> RuleResult<()>
     Ok(())
 }
 
-pub(crate) fn validate_definition(card_id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(card_id) {
-        if !same(d, &expected) {
-            return Err(format!(
-                "{card_id}仅准入完整印刷定义，不能修改特征、结附或程序"
-            ));
-        }
-    }
-    Ok(())
-}
 
 fn relevant_frame(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "BQ028"

@@ -276,14 +276,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if definition(id).is_some_and(|expected| !same(d, &expected))
-        || !CARDS.contains(&id) && d.abilities.iter().any(|a| related_ability(id, a))
-    {
-        return Err("蓝灰新增卡完整定义不可修改或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

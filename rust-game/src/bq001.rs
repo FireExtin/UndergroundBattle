@@ -55,18 +55,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    let marker = d
-        .modifiers
-        .iter()
-        .any(|m| matches!(m, StaticModifier::BQ001MysticAnchorShown));
-    if (id == ID || marker || d.abilities.iter().any(related))
-        && (id != ID || !same(d, &definition()))
-    {
-        return Err("BQ001持续加值和现身完整定义不能增删或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != ID {
         return Ok(());

@@ -89,19 +89,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "JZ46" && !same(d, &definition()))
-        || (id != "JZ46"
-            && d.abilities.iter().any(|a| {
-                matches!(a.key.as_str(), PLAY | INSPECT)
-                    || uses(&a.ops)
-                    || a.modes.iter().any(|m| uses(&m.ops))
-            }))
-    {
-        return Err("JZ46整卡定义不能拆分、改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != "JZ46" {
         return Ok(());

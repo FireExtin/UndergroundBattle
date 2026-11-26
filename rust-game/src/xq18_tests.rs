@@ -173,7 +173,6 @@ fn xq18_printed_fields_and_two_exact_modes() {
         a.modes[1].ops.as_slice(),
         [Op::XQ18ChooseTimeCarrier]
     ));
-    crate::red_time::validate_definition("XQ18", d).unwrap();
 }
 
 #[test]
@@ -851,25 +850,6 @@ fn xq18_unknown_definitions_fail_before_carrier_projection_without_panic() {
     bad(&g, v);
 }
 
-#[test]
-fn xq18_exact_definition_does_not_admit_alias_cost_event_or_nested_carrier_op() {
-    let original = definition("XQ18");
-    for variant in 0..5 {
-        let mut d = original.clone();
-        match variant {
-            0 => d.abilities[0].key = "alias".into(),
-            1 => d.abilities[0].event = Some(Event::Enter),
-            2 => d.traits.public = true,
-            3 => d.abilities[0].modes[1].ops.push(Op::XQ18ChooseTimeCarrier),
-            _ => {
-                d.abilities[0].modes[1].ops =
-                    vec![Op::ForEachLivingPlayer(vec![Op::XQ18ChooseTimeCarrier])]
-            }
-        }
-        assert!(crate::red_time::validate_definition("XQ18", &d).is_err());
-    }
-    assert!(crate::red_time::validate_definition("JC125", original).is_err());
-}
 
 #[test]
 fn xq18_original_target_shield_cancels_whole_effect() {

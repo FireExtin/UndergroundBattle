@@ -28,9 +28,6 @@ fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID |
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id != ID || !selected().iter().any(|b| same(a,b)) { return Err("神话威严须保留完整三个模式与末尾遏制".into()); } Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == ID || d.abilities.iter().any(related)) && (id != ID || !same(d,&definition())) { return Err("神话威严定义不可删改或移植".into()); } Ok(())
-}
 impl Game {
     pub(crate) fn bq063_action(&self, actor: usize, c: &Card, a: &Action) -> RuleResult<()> {
         if c.definition != ID { return Ok(()); }

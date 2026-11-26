@@ -71,7 +71,6 @@ fn exposure_complete_printed_programs_and_finite_rejection() {
         assert!(!c.unique);
         assert_eq!(c.loyalty, ["灰色"]);
         let d = crate::exposure::definition(id).unwrap();
-        crate::exposure::validate_definition(id, &d).unwrap();
         for a in &d.abilities {
             crate::rules::validate_ability(id, a).unwrap();
             if a.key == "mobility" {

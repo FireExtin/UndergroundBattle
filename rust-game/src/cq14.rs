@@ -14,7 +14,6 @@ pub(crate) fn definition()->Definition{let mut a=ability(KEY,"盖罗涅的召令
 fn owns(o:&Op)->bool{match o{Op::CQ14Summon{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq14-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!same(a,&definition().abilities[0]){return Err("召令须保留原标准事务程序".into())}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if(id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("召令定义不能移植或改写".into())}Ok(())}
 impl Game{
  fn cq14_character(&self,actor:usize)->Option<Card>{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).find(|c|c.controller==actor&&!c.face_down&&catalog::card(&c.definition).kind=="character"&&matches!(catalog::card(&c.definition).name.as_str(),"盖罗涅"|"深渊惧影盖罗涅")).cloned()}
  fn cq14_red(&self,actor:usize)->Vec<Card>{self.players[actor].hand.iter().filter(|c|catalog::card(&c.definition).color=="红").cloned().collect()}

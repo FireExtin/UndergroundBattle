@@ -18,7 +18,6 @@ pub(crate) fn society()->SocietyDefinition{
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("msbq03-")||a.ops.iter().any(|o|matches!(o,Op::MSBQ03{..}))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::MSBQ03Industry))}
 fn ours(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("msbq03-")||f.steps.iter().any(|s|matches!(s.op,Op::MSBQ03{..}))||f.targets.iter().any(|t|t.spec.predicate==Some(TargetPredicate::MSBQ03Industry))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("圣甲虫药业须保留原费用、目标、效果选择及限次".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("圣甲虫药业完整定义不能删改或移植".into());}Ok(())}
 impl Game{
  pub(crate) fn msbq03_industry(&self,actor:usize,s:&SourceSnapshot,c:&Card)->bool{s.card.definition==ID&&!c.face_down&&c.controller==actor&&catalog::card(&c.definition).subtitle.as_deref()==Some(INDUSTRY)&&self.attachments.iter().any(|a|a.card==*c&&self.attachment_host_valid(a))}
  pub(crate) fn msbq03_influence(&self,c:&Card)->u32{

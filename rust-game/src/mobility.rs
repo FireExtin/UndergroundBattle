@@ -62,14 +62,6 @@ pub(crate) fn related_frame(f: &ResolutionFrame) -> bool {
         || f.source.observed_exposure.is_some()
         || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    for a in d.abilities.iter().filter(|a| related_ability(a)) {
-        if !(printed(id) || matches!(id, "WM040" | "XG18")) || !same(a, &ability()) {
-            return Err("机动只能静态印在完整准入的原牌上，授予不能移植定义".into());
-        }
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn has_mobility(&self, c: &Card) -> bool {
         self.board(&c.id).is_some_and(|(_, live)| {

@@ -183,11 +183,6 @@ fn batch3_bq089_target_loss_secrecy_loss_or_region_replacement_cancels_without_r
 
 #[test]
 fn batch3_grave_programs_reject_transplants_changed_payments_and_premature_region_bindings() {
-    for id in ["JZ25", "XG28", "BQ089"] {
-        let d = crate::batch3::definition(id).unwrap();
-        assert!(crate::batch3::validate_definition("JC125", &d).is_err());
-        assert!(crate::batch3::validate_definition(id, &rules::Definition::default()).is_err());
-    }
     let mut g = game(); let source = shelter(&mut g, 0); let target = grave(&mut g, "JC125", 0);
     act(&mut g, 0, activate(&source, &target));
     let mut bad = g.clone(); bad.stack.last_mut().unwrap().frame.as_mut().unwrap().already_paid.remove(0);

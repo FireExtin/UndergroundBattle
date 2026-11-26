@@ -78,17 +78,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == ID && !same(d, &definition())
-        || id != ID
-            && d.abilities
-                .iter()
-                .any(|a| a.key.starts_with("next20-anchor-"))
-    {
-        return Err("精神锚点完整定义不可删改或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != ID {
         return Ok(());

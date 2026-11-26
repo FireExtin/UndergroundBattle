@@ -14,7 +14,6 @@ fn owns(o:&Op)->bool{match o{Op::JC053Draw|Op::CostReductionOnFaceUpOrPaidReveal
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("jc053-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("jc053-")||f.steps.iter().any(|s|owns(&s.op))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|v|same(v,a)){return Err("鸣钟徽记必须保留原费用、横置及独立能力程序".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if(id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("鸣钟徽记定义不能移植或改写".into());}Ok(())}
 impl Game{
  pub(crate) fn remove_influence_recorded(&mut self,region:usize,team:usize,amount:u32){let n=amount.min(self.regions[region].influence[team]);if n==0{return;}self.record_influence_removal(region,team,n);self.regions[region].influence[team]-=n;}
  pub(crate) fn record_influence_removal(&mut self,region:usize,team:usize,amount:u32){if amount==0{return;}let r=InfluenceRemoval{event_id:self.id(),turn:self.turn,region,region_instance:self.regions[region].card.id.clone(),team,amount};self.influence_removals.push(r);}

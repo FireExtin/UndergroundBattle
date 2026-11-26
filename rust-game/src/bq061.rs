@@ -15,9 +15,6 @@ fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID |
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id != ID || !same(a, &definition().abilities[0]) { return Err("钻研故纸堆须保留原单张墓地回收程序".into()); } Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == ID || d.abilities.iter().any(related)) && (id != ID || !same(d, &definition())) { return Err("钻研故纸堆完整定义不可改写或移植".into()); } Ok(())
-}
 pub(crate) fn validate_action(c: &Card, a: &Action) -> RuleResult<()> {
     if c.definition != ID { return Ok(()); }
     let expected = if a.kind == "asset" { Action { card_id:a.card_id.clone(), ..Action::new("asset") } }

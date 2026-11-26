@@ -153,19 +153,6 @@ fn jc037_hidden_source_has_no_printed_bonus_and_departed_snapshot_cannot_count()
     restore(&g);
 }
 #[test]
-fn jc037_full_definition_cannot_be_changed_or_transplanted() {
-    let mut registry = definitions().clone();
-    registry.get_mut("JC037").unwrap().modifiers.clear();
-    assert!(validate_definitions(&registry).is_err());
-    let mut registry = definitions().clone();
-    registry
-        .get_mut("JC125")
-        .unwrap()
-        .modifiers
-        .push(StaticModifier::JC037ControlledHiddenInvestigation);
-    assert!(validate_definitions(&registry).is_err());
-}
-#[test]
 fn jc037_legal_custom_deck_preserves_existing_copy_and_initial_state_rules() {
     let mut draft = crate::deck::preset("watchers").unwrap();
     draft

@@ -136,24 +136,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
 }
 
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(id) {
-        if !same(d, &expected) {
-            return Err("第三批须保留完整固定定义".into());
-        }
-    } else if d.modifiers.iter().any(|m| {
-        matches!(
-            m,
-            StaticModifier::WM041RenownControl | StaticModifier::JC064MartialLaw | StaticModifier::XQ22UnexhaustedSpellBan | StaticModifier::WM030CultistIcons
-                | StaticModifier::XG26InfluenceAndConditionalGuard
-                | StaticModifier::WM035HumansGainHost
-        )
-    }) || d.abilities.iter().any(related_ability)
-    {
-        return Err("第三批有限程序不能移植".into());
-    }
-    Ok(())
-}
 
 pub(crate) fn related_ability(a: &AbilitySpec) -> bool {
     matches!(a.event, Some(Event::CQ07SpellTargeted | Event::WM035HostDeath | Event::BQ079CorpseGrave | Event::WM041PublicCharacterPlayed | Event::XQ26NamedCharacterEntered | Event::BQ037OtherVampireEntered | Event::BQ029QualifiedEntry))
@@ -804,16 +786,6 @@ mod tests {
         assert_eq!(g.wm030_cultist_icons(&moved, 0), Icons::default());
     }
 
-    #[test]
-    fn batch3_wm030_program_cannot_be_modified_or_transplanted() {
-        let d = definition("WM030").unwrap();
-        validate_definition("WM030", &d).unwrap();
-        assert!(validate_definition("JC125", &d).is_err());
-        assert!(validate_definition("WM030", &Definition::default()).is_err());
-        let mut definitions = rules::definitions().clone();
-        definitions.insert("WM030".into(), Definition::default());
-        assert!(rules::validate_definitions(&definitions).is_err());
-    }
 
     #[test]
     fn batch3_bq042_four_seat_view_tracks_conditional_spirit_without_revealing_hidden_print() {
@@ -938,9 +910,6 @@ mod tests {
             );
         }
         assert_eq!(g.board(&source).unwrap().1.time_markers, 1);
-        let mut defs = rules::definitions().clone();
-        defs.get_mut("BQ042").unwrap().abilities[0].per_turn_limit = None;
-        assert!(rules::validate_definitions(&defs).is_err());
         assert!(
             rules::validate_ability("JC125", &definition("BQ042").unwrap().abilities[0]).is_err()
         );

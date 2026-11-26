@@ -24,4 +24,3 @@ impl Game{
 
 pub(crate) fn printed_id(id:&str)->&str{if id==FORM{ID}else{id}}
 
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if matches!(id,ID|FORM)&&!same(d,&definition(id==FORM)){return Err("古妮薇尔形态完整规则损坏".into());}Ok(())}

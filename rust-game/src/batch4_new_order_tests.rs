@@ -7,7 +7,7 @@ fn drain(g:&mut Game){for _ in 0..192{if g.pending.is_some(){resolve_choice(g);}
 
 #[test]
 fn batch4_new_order_exact_original_plan_and_closed_native_registry(){
- let c=catalog::card("WM045");assert_eq!((c.cost,c.kind.as_str(),c.defense,c.supported,c.unique),(1,"attachment",None,false,false));assert_eq!(c.loyalty,["灰色"]);assert_eq!(c.subtypes,["策略","计划"]);assert_eq!(crate::batch4_plans::threshold("WM045"),Some(3));assert!(crate::batch4_plans::CARDS.contains(&"WM045"));let mut wrong=crate::rules::definitions().clone();wrong.get_mut("WM045").unwrap().abilities[2].ops.clear();assert!(crate::rules::validate_definitions(&wrong).is_err());
+ let c=catalog::card("WM045");assert_eq!((c.cost,c.kind.as_str(),c.defense,c.supported,c.unique),(1,"attachment",None,false,false));assert_eq!(c.loyalty,["灰色"]);assert_eq!(c.subtypes,["策略","计划"]);assert_eq!(crate::batch4_plans::threshold("WM045"),Some(3));assert!(crate::batch4_plans::CARDS.contains(&"WM045"));
 }
 
 #[test]

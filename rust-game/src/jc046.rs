@@ -54,15 +54,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id==crate::wm036::ID { return crate::wm036::validate_definition(d); }
-    if (id == "JC046" && !same(d, &definition()))
-        || (id != "JC046" && d.abilities.iter().any(own_ability))
-    {
-        return Err("JC046杀伤2与完整现身程序不能改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC046"
         && (a.target_id.is_some()

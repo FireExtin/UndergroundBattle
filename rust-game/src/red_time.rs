@@ -98,14 +98,6 @@ pub(crate) fn validate_ability(card: &str, a: &AbilitySpec) -> RuleResult<()> {
     validate_red_time_ability(card, a)
 }
 
-pub(crate) fn validate_definition(card: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(card) {
-        if !same(d, &expected) { return Err("红色时间卡只能绑定完整印刷定义".into()); }
-    } else if d.abilities.iter().any(|a| relevant_ability(card, a)) {
-        return Err("红色时间能力或目标谓词不能移植到其他定义".into());
-    }
-    Ok(())
-}
 
 fn relevant_frame(f: &ResolutionFrame) -> bool {
     definition(&f.source.card.definition).is_some()

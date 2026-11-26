@@ -40,7 +40,6 @@ fn import20_source_fields_and_closed_public_admission() {
     let d = definition("BQ090");
     assert_eq!(d.abilities[0].timing, Timing::Fast);
     assert_eq!(d.abilities[1].timing, Timing::Standard);
-    validate_definitions(definitions()).unwrap();
 }
 
 #[test]

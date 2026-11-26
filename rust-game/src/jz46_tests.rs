@@ -518,40 +518,7 @@ fn jz46_print_and_definition_are_complete_and_cannot_be_transplanted() {
     assert_eq!(c.loyalty, ["灰色"]);
     let expected = crate::jz46::definition();
     assert_eq!(expected.abilities[1].timing, Timing::Standard);
-    for variant in 0..16 {
-        let mut d = expected.clone();
-        let a = &mut d.abilities[1];
-        match variant {
-            0 => {
-                d.abilities.pop();
-            }
-            1 => a.costs.clear(),
-            2 => a.timing = Timing::Fast,
-            3 => a.targets[0].relation = Relation::EnemyTeam,
-            4 => a.targets[0].subtype = Some("罪犯".into()),
-            5 => a.targets[0].range = Range::Anywhere,
-            6 => a.targets[0].kind = EntityKind::CharacterOrHidden,
-            7 => a.ops.push(Op::Draw {
-                player: PlayerRef::Actor,
-                count: 1,
-                end: DeckEnd::Top,
-            }),
-            8 => d.attachment.as_mut().unwrap().host.zone = Zone::Board,
-            9 => a.per_turn_limit = Some(1),
-            10 => a.response_policy = ResponsePolicy::Immediate,
-            11 => a.event = Some(Event::Reveal),
-            12 => a.play_only = true,
-            13 => d.attachment.as_mut().unwrap().host_icons.influence = 1,
-            14 => a.targets[0].max = 2,
-            _ => d.modifiers.push(StaticModifier::PeekOwnDeckTop),
-        }
-        assert!(
-            crate::jz46::validate_definition("JZ46", &d).is_err(),
-            "variant {variant}"
-        );
-    }
     for id in ["JC125", "JC069", "XQ25"] {
-        assert!(crate::jz46::validate_definition(id, &expected).is_err());
         assert!(crate::rules::validate_ability(id, &expected.abilities[1]).is_err());
     }
 }

@@ -12,7 +12,6 @@ fn selected()->Vec<AbilitySpec>{let a=definition(ID).abilities.remove(0);let mut
 fn owns(o:&Op)->bool{match o{Op::XG19Resolve{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("xg19-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!selected().iter().any(|b|same(a,b)){return Err("枪火谈判须保留原模式和目标定义".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if(matches!(id,ID|TOKEN)||d.abilities.iter().any(related))&&(!matches!(id,ID|TOKEN)||!same(d,&definition(id))){return Err("枪火谈判/警察定义不可移植或删改".into());}Ok(())}
 fn related_frame(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("xg19-")||f.steps.iter().any(|s|owns(&s.op))}
 impl Game {
  fn xg19_both(&self,actor:usize,exposure:&[u32])->bool{exposure.iter().enumerate().any(|(s,n)|self.team(s)!=self.team(actor)&&*n>=2)}

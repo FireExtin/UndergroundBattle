@@ -62,7 +62,6 @@ fn bq084_pending_restore_rejects_wrong_seat_options_program_and_payload(){
 fn bq084_original_traits_and_definition_remain_closed(){
  let(mut g,source,_,_)=setup(None);let c=catalog::card(bq084::ID);assert!(!c.supported);assert_eq!((c.cost,c.defense),(5,Some(1)));assert_eq!(c.temporary_icons.combat,1);assert_eq!(c.magic,"星辰");assert!(definition(bq084::ID).traits.spirit);
  reject(&mut g,0,Action{card_id:Some(source.clone()),..Action::new("asset")});reject(&mut g,0,Action{card_id:Some(source),region:Some(0),cost_selected:Some(vec!["fake".into()]),..Action::new("deploy")});
- for n in 0..3{let mut defs=definitions().clone();let d=defs.get_mut(bq084::ID).unwrap();match n{0=>d.abilities.clear(),1=>d.traits.spirit=false,_=>d.abilities[0].costs.push(Cost::Assets(1))};assert!(validate_definitions(&defs).is_err());}
 }
 #[test]
 fn bq084_room_native_witness(){

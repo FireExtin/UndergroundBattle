@@ -66,12 +66,6 @@ pub(crate) fn validate_ability(id: &str, ability: &AbilitySpec) -> RuleResult<()
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == "JC054" && !same(d, &definition()) || id != "JC054" && d.abilities.iter().any(own_ability) {
-        return Err("JC054必须同时保留潜伏伤害与结束潜伏两条能力".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC054" && (a.target_id.is_some() || a.ability_id.is_some() || a.option.is_some()
         || a.choice_id.is_some() || a.selected.is_some() || a.top.is_some() || a.bottom.is_some()

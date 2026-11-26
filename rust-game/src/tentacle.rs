@@ -9,13 +9,6 @@ pub(crate) fn definition() -> crate::rules::Definition {
     d
 }
 
-pub(crate) fn validate_definition(id: &str, d: &crate::rules::Definition) -> RuleResult<()> {
-    if (id == ID || d.modifiers.iter().any(|m| matches!(m, crate::rules::StaticModifier::TentacleCoreSupport)))
-        && (id != ID || serde_json::to_value(d).unwrap() != serde_json::to_value(definition()).unwrap()) {
-        return Err("触手须保留原持续能力，不能移植到其他牌".into());
-    }
-    Ok(())
-}
 
 pub(crate) fn generated(c: &Card) -> bool { c.generated.as_ref().is_some_and(|o|o.kind==crate::generated::GeneratedKind::Tentacle) }
 

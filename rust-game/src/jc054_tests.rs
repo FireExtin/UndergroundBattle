@@ -99,8 +99,7 @@ fn jc054_complete_print_and_closed_definitions() {
         let mut bad = a.clone(); bad.response_policy = ResponsePolicy::Immediate;
         assert!(jc054::validate_ability("JC054", &bad).is_err());
     }
-    let mut missing = d.clone(); missing.abilities.pop();
-    assert!(jc054::validate_definition("JC054", &missing).is_err());
+
 }
 
 #[test]

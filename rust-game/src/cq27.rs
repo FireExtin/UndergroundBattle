@@ -14,7 +14,6 @@ pub(crate) fn definition()->Definition{
 fn owns(o:&Op)->bool{match o{Op::CQ27Prepare{..}|Op::CQ27GraveReturn=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq27-")||a.costs.iter().any(|c|matches!(c,Cost::CQ27SacrificeThree))||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID{return Err("骨根灵主程序不可移植".into());}if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}if !same(a,&definition().abilities[1]){return Err("骨根灵主墓地行动须保留完整定义".into());}Ok(())}
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{if (id==ID||d.abilities.iter().any(related))&&(id!=ID||!same(d,&definition())){return Err("骨根灵主完整定义不可改写或移植".into());}Ok(())}
 fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("cq27-")||f.steps.iter().any(|s|owns(&s.op))||f.already_paid.iter().any(|p|matches!(p,PaidCost::CQ27Sacrificed(_)))}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"asset"|"reveal"|"deploy"=>Action{card_id:a.card_id.clone(),..Action::new(&a.kind)},"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new("conceal")},_=>return Err("骨根灵主额外行动载荷无效".into())};if *a!=expected{return Err("骨根灵主混乱进场不得预指定地区或夹带载荷".into());}Ok(())}
 impl Game{

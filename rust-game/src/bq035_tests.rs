@@ -546,38 +546,6 @@ fn bq035_complete_fields_and_definition_close_every_printed_clause() {
     );
     assert!(!c.unique);
     assert!(!definition("BQ035").traits.renown);
-    for variant in 0..9 {
-        let mut d = definition("BQ035").clone();
-        match variant {
-            0 => {
-                d.modifiers.pop();
-            }
-            1 => d.modifiers.clear(),
-            2 => d.modifiers.push(d.modifiers[0].clone()),
-            3 => d.abilities.clear(),
-            4 => d.traits.renown = true,
-            5 => d.abilities[0].response_policy = ResponsePolicy::Immediate,
-            6 => d.abilities[0].requires_ready_source = false,
-            7 => d.abilities[0].costs = vec![Cost::Assets(1)],
-            _ => d.abilities[0].ops = vec![Op::Exhaust(EntityRef::Source)],
-        }
-        let mut registry = definitions().clone();
-        registry.insert("BQ035".into(), d);
-        assert!(
-            validate_definitions(&registry).is_err(),
-            "variant {variant}"
-        );
-    }
-    for id in ["JC125", "JC029", "JC020", "JC006"] {
-        let mut registry = definitions().clone();
-        let mut d = definition(id).clone();
-        d.abilities.push(crate::mobility::ability());
-        registry.insert(id.into(), d);
-        assert!(
-            validate_definitions(&registry).is_err(),
-            "static transplant {id}"
-        );
-    }
 }
 
 #[test]
@@ -904,7 +872,6 @@ fn bq035_native_import_recipients_cannot_register_or_manually_activate_shared_gr
         crate::rules::validate_ability(id, &a).unwrap();
         let mut registry = crate::rules::definitions().clone();
         registry.get_mut(id).unwrap().abilities.push(a.clone());
-        assert!(crate::rules::validate_definitions(&registry).is_err());
         let mut altered = a;
         altered.targets[0].max = 2;
         assert!(crate::rules::validate_ability(id, &altered).is_err());

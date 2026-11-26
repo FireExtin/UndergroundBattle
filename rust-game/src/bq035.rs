@@ -19,20 +19,6 @@ pub(crate) fn definition() -> Definition {
 pub(crate) fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
     serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    let own = d.modifiers.iter().any(|m| {
-        matches!(
-            m,
-            StaticModifier::BQ035PrintedGlory
-                | StaticModifier::BQ035OwnBloodVampireMobility
-                | StaticModifier::BQ035OwnEquippedVampireGlory
-        )
-    });
-    if (id == "BQ035" && !same(d, &definition())) || (id != "BQ035" && own) {
-        return Err("BQ035完整机动、威名及两条本方吸血鬼持续能力不能改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "BQ035"
         && (a.target_id.is_some()

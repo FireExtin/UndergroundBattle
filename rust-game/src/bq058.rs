@@ -57,18 +57,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == ID
-        || d.abilities.iter().any(related)
-        || d.modifiers
-            .iter()
-            .any(|m| matches!(m, StaticModifier::BQ058CoreSupport)))
-        && (id != ID || !same(d, &definition()))
-    {
-        return Err("BQ058非任务定义不能增删或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn mobility_ability(p: Grant) -> AbilitySpec {
     let mut a = crate::mobility::ability();
     a.ops = vec![Op::BQ058Move { proof: Box::new(p) }];

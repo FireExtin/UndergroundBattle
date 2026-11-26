@@ -42,12 +42,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if id == "XQ23" && !same(d, &definition()) || id != "XQ23" && d.abilities.iter().any(own) {
-        return Err("XQ23必须同时保留公开、撤回及完整快速行动，不能移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "XQ23" && *a != (Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) }) {
         return Err("XQ23派遣或现身不接受额外目标、选项或费用声明".into());

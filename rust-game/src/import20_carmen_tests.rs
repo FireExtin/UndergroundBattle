@@ -139,10 +139,3 @@ fn import20_cq24_room_host_choice_is_before_response_and_stale_repeat_cannot_tak
     let out=r.transition(0,Some(command.clone()),2000).unwrap();assert!(out.error_code.is_none(),"{:?}",out.error_message);let next=RoomEnvelope::from_persisted(&out.state).unwrap();assert!(next.game.pending.is_none());assert_eq!(next.game.stack.last().unwrap().frame.as_ref().unwrap().targets.len(),2);
     assert_eq!(serde_json::to_value(r.replay_events(&out.journal).unwrap()).unwrap(),serde_json::to_value(&next).unwrap());let repeat=next.transition(0,Some(command),2001).unwrap();assert_eq!(repeat.error_code.as_deref(),Some("version_conflict"));assert_eq!(repeat.state,out.state);assert_eq!(next.game.attachments.iter().find(|a|a.card.id==id).unwrap().card.controller,2);
 }
-#[test]
-fn import20_cq24_closed_programs_reject_transplants_cost5_limit_and_unpaid_extra_ops(){
-    let mut all=definitions().clone();all.get_mut(c::ID).unwrap().abilities[0].targets[0].printed_cost_max=Some(5);assert!(validate_definitions(&all).is_err());
-    let mut all=definitions().clone();all.get_mut("JC125").unwrap().abilities.push(c::definition().abilities[0].clone());assert!(validate_definitions(&all).is_err());
-    let mut all=definitions().clone();all.get_mut(c::ID).unwrap().abilities[0].ops.clear();assert!(validate_definitions(&all).is_err());
-    validate_definitions(definitions()).unwrap();
-}

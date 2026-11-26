@@ -831,34 +831,6 @@ fn black_expansion_room_recovery_command_replay_and_duplicate_receipt() {
     }
 }
 
-#[test]
-fn black_expansion_exact_definitions_reject_rekeys_transplants_nested_ops_and_traits() {
-    for def in ["WM059", "BQ078"] {
-        for target in [def, "JC002"] {
-            for mutation in 0..7 {
-                let mut all = definitions().clone();
-                let mut d = definition(def).clone();
-                match mutation {
-                    0 => {}
-                    1 => d.abilities[0].key = "other".into(),
-                    2 => d.abilities[0].event = Some(Event::Death),
-                    3 => {
-                        d.abilities[0].ops =
-                            vec![Op::ForEachLivingPlayer(d.abilities[0].ops.clone())]
-                    }
-                    4 => d.abilities[0].costs = vec![Cost::Assets(1)],
-                    5 => d.traits.spirit = true,
-                    _ => d.abilities.push(d.abilities[0].clone()),
-                }
-                all.insert(target.into(), d);
-                assert_eq!(
-                    validate_definitions(&all).is_ok(),
-                    target == def && mutation == 0
-                );
-            }
-        }
-    }
-}
 
 #[test]
 fn black_expansion_persisted_frame_and_corpse_choice_tampering_rejected() {

@@ -12,19 +12,6 @@ pub(crate) fn definition() -> Definition {
         ..Default::default()
     }
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    let uses = d
-        .modifiers
-        .iter()
-        .any(|m| matches!(m, StaticModifier::JC037ControlledHiddenInvestigation));
-    if (id == "JC037" || uses)
-        && (id != "JC037"
-            || serde_json::to_value(d).unwrap() != serde_json::to_value(definition()).unwrap())
-    {
-        return Err("JC037只准入完整持续定义，不能改写或移植".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn jc037_controlled_hidden(&self, c: &Card) -> u32 {
         if c.face_down

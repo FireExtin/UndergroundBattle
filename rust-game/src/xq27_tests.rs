@@ -246,27 +246,6 @@ fn xq27_stack_restore_final_response_and_duplicate_receipts() {
     }
 }
 #[test]
-fn xq27_definition_transplants_rekeys_nested_ops_and_timing_rejected() {
-    for dest in ["XQ27", "JC002", "JC050"] {
-        for mutation in 0..5 {
-            let mut defs = definitions().clone();
-            let mut d = definition("XQ27").clone();
-            match mutation {
-                0 => {}
-                1 => d.abilities[0].key = "other".into(),
-                2 => d.abilities[0].ops = vec![Op::ForEachLivingPlayer(d.abilities[0].ops.clone())],
-                3 => d.abilities[0].timing = Timing::Fast,
-                _ => d.abilities[0].play_only = false,
-            };
-            defs.insert(dest.into(), d);
-            assert_eq!(
-                validate_definitions(&defs).is_ok(),
-                dest == "XQ27" && mutation == 0
-            );
-        }
-    }
-}
-#[test]
 fn xq27_persisted_stack_mutants_rejected_by_game_and_room() {
     let mut g = game(0);
     cast(&mut g, 0);

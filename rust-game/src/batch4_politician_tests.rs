@@ -11,7 +11,7 @@ fn bad(g:&Game){assert!(Game::from_persisted(&serde_json::to_string(g).unwrap())
 #[test]
 fn batch4_politician_exact_original_fields_and_closed_registry(){
  let c=catalog::card("WM029");assert_eq!((c.cost,c.defense,c.supported,c.unique),(1,Some(1),false,false));assert_eq!(c.loyalty,["红色"]);assert_eq!(c.subtypes,["人类","宿主","政治家","邪教徒"]);assert_eq!(c.permanent_icons.influence,1);assert!(definition("WM029").traits.public);
- let mut wrong=crate::rules::definitions().clone();wrong.get_mut("WM029").unwrap().abilities[0].ops.clear();assert!(crate::rules::validate_definitions(&wrong).is_err());
+
 }
 
 #[test]

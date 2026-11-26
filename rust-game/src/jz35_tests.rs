@@ -107,27 +107,6 @@ fn jz35_full_original_and_closed_standard_spell() {
         a.ops.as_slice(),
         [Op::JZ35SacrificeReturnControlledHosts]
     ));
-    for n in 0..5 {
-        let mut bad = d.clone();
-        match n {
-            0 => bad.abilities[0].timing = Timing::Fast,
-            1 => bad.abilities[0]
-                .ops
-                .push(Op::JZ35SacrificeReturnControlledHosts),
-            2 => bad.abilities[0].play_only = false,
-            3 => bad.abilities[0]
-                .costs
-                .push(Cost::SacrificeSelectedControlledCharacter),
-            _ => bad.abilities[0].event = Some(Event::Enter),
-        }
-        let mut defs = definitions().clone();
-        defs.insert("JZ35".into(), bad);
-        assert!(crate::rules::validate_definitions(&defs).is_err());
-    }
-    let mut defs = definitions().clone();
-    defs.insert("JC125".into(), d);
-    assert!(crate::rules::validate_definitions(&defs).is_err());
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn jz35_paid_same_name_hosts_all_seats_and_owners_return_as_new_owner_controlled_instances() {

@@ -94,22 +94,6 @@ fn jc061_original_fields_and_closed_programs() {
     assert_eq!(a.targets[0].range, Range::SourceRegion);
     assert!(d.abilities[1].requires_ready_source);
     assert_eq!(d.abilities[1].event, Some(Event::ConfrontationStart));
-    for change in 0..7 {
-        let mut changed = d.clone();
-        match change {
-            0 => changed.abilities[0].costs.clear(),
-            1 => changed.abilities[0].costs = vec![Cost::Assets(2)],
-            2 => changed.abilities[0].event = Some(Event::Enter),
-            3 => changed.abilities[0].targets[0].relation = Relation::EnemyTeam,
-            4 => changed.abilities[0].targets[0].kind = EntityKind::Character,
-            5 => changed.traits.public = true,
-            _ => changed.abilities[0].response_policy = ResponsePolicy::Immediate,
-        }
-        let mut registry = definitions().clone();
-        registry.insert("JC061".into(), changed);
-        assert!(crate::rules::validate_definitions(&registry).is_err());
-    }
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 
 #[test]

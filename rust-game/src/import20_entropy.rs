@@ -58,14 +58,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if (id == "XQ19" || d.abilities.iter().any(|a| related(id, a)))
-        && (id != "XQ19" || !same(d, &definition()))
-    {
-        return Err("熵力化身手牌条件、灵体与杀伤3不能拆改或移植".into());
-    }
-    Ok(())
-}
 impl Game {
     fn xq19_time_witnesses(&self) -> Vec<TimeWitness> {
         // Count physical in-play cards exactly once. Inherited host counters are not

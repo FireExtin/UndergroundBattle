@@ -98,6 +98,5 @@ impl Game{
         let mut bad=g.clone();let s=bad.stack.last_mut().unwrap();s.controller=3;let f=s.frame.as_mut().unwrap();f.actor=3;f.steps[0].context=3;assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
         pending(&mut g);let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec!["exhaust".into()]),option:Some("ready".into()),..Action::new("choose")});
         let mut bad=g.clone();bad.pending.as_mut().unwrap().seat=2;assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
-        assert!(crate::batch3::validate_definition("JC125",&definition()).is_err());
     }
 }

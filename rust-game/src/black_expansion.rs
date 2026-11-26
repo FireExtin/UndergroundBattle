@@ -144,17 +144,6 @@ pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_definition(id: &str, d: &Definition) -> RuleResult<()> {
-    if let Some(expected) = definition(id) {
-        if !same(d, &expected) {
-            return Err(format!("{id}: 黑色扩展仅准入完整印刷定义"));
-        }
-    }
-    for a in &d.abilities {
-        validate_ability(id, a)?;
-    }
-    Ok(())
-}
 fn relevant_frame(f: &ResolutionFrame) -> bool {
     relevant_definition(&f.source.card.definition)
         || relevant_key(&f.ability_key)

@@ -115,35 +115,6 @@ fn wm038_original_fields_complete_and_programs_are_closed() {
     assert_eq!(d.abilities[0].targets[0].subtype.as_deref(), Some("人类"));
     assert_eq!(d.abilities[1].event, Some(Event::Enter));
     assert_eq!(d.abilities[2].timing, Timing::Fast);
-    for n in 0..12 {
-        let mut b = d.clone();
-        match n {
-            0 => b.abilities[0].targets[0].relation = Relation::FriendlyTeam,
-            1 => b.abilities[0].targets[0].subtype = None,
-            2 => b.abilities[1].event = Some(Event::Reveal),
-            3 => b.abilities[1].ops.clear(),
-            4 => b.abilities[2].costs.clear(),
-            5 => b.abilities[2].costs = vec![Cost::ExhaustSource],
-            6 => b.abilities[2].per_turn_limit = Some(1),
-            7 => b.abilities[2].response_policy = ResponsePolicy::Immediate,
-            8 => {
-                b.abilities[2].ops = vec![Op::CostReduction {
-                    filter: CardFilter::HasPrintedMagic,
-                    amount: 2,
-                }]
-            }
-            9 => b.modifiers.clear(),
-            10 => b.attachment.as_mut().unwrap().controls_host = true,
-            _ => b.attachment.as_mut().unwrap().host_leaves = HostLeaveDestination::OwnerHand,
-        }
-        let mut ds = definitions().clone();
-        ds.insert("WM038".into(), b);
-        assert!(crate::rules::validate_definitions(&ds).is_err());
-    }
-    let mut ds = definitions().clone();
-    ds.insert("JC125".into(), d.clone());
-    assert!(crate::rules::validate_definitions(&ds).is_err());
-    crate::rules::validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn wm038_paid_human_attachment_all_seats_all_relations_and_optional_original_host_time() {

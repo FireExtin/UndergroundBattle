@@ -57,11 +57,6 @@ fn batch4_timekeeper_exact_source_and_closed_definition() {
     assert_eq!(d.abilities[0].event,Some(Event::Enter)); assert_eq!(d.abilities[1].event,Some(Event::Prepare));
     assert!(!crate::jc035::preparation_forced("XG16"));
     assert!(matches!(d.modifiers.as_slice(),[StaticModifier::XG16TimeDefense]));
-    for change in 0..4 {
-        let mut defs=crate::rules::definitions().clone(); let d=defs.get_mut("XG16").unwrap();
-        match change { 0=>d.traits.public=false,1=>d.abilities[1].event=Some(Event::Death),2=>d.abilities[1].targets[0].relation=Relation::FriendlyTeam,_=>d.modifiers.clear() }
-        assert!(crate::rules::validate_definitions(&defs).is_err());
-    }
 }
 #[test]
 fn batch4_timekeeper_real_paid_entry_optional_time_and_four_seat_projection() {

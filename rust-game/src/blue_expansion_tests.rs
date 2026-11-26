@@ -160,7 +160,6 @@ fn blue_expansion_original_fields_and_whole_definition_reuse() {
         [Op::BQ028InspectTargetHandAttachments]
     ));
     for id in ["BQ028", "BQ040"] {
-        blue_expansion::validate_definition(id, definition(id)).unwrap();
         for a in &definition(id).abilities {
             validate_ability(id, a).unwrap();
         }
@@ -703,11 +702,6 @@ fn blue_expansion_rat_stale_same_print_hand_instance_is_rejected_atomically() {
 
 #[test]
 fn blue_expansion_rat_closed_definitions_programs_and_persisted_frame_guards() {
-    for id in ["BQ028", "BQ040"] {
-        let mut d = definition(id).clone();
-        d.traits.barrier = true;
-        assert!(blue_expansion::validate_definition(id, &d).is_err());
-    }
     for mutation in 0..6 {
         let mut a = definition("BQ028").abilities[0].clone();
         match mutation {

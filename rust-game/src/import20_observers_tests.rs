@@ -60,7 +60,6 @@ fn import20_observer_data_programs_and_public_gate() {
     let eye = catalog::card("BQ039"); assert_eq!((eye.cost, eye.kind.as_str()), (1,"attachment"));
     assert_eq!(eye.loyalty, ["蓝色","蓝色"]); assert_eq!(eye.magic,"心灵"); assert!(!eye.unique);
     let hall = catalog::card("WM028"); assert_eq!(hall.cost,2); assert_eq!(hall.loyalty,["蓝色"]); assert!(hall.unique);
-    validate_definitions(definitions()).unwrap();
 }
 
 #[test]
@@ -276,8 +275,7 @@ fn import20_observer_registry_rejects_transplanted_or_retimed_programs() {
     let mut a=definition("BQ039").abilities[1].clone();assert!(validate_ability("JC125",&a).is_err());
     a.event=None;assert!(validate_ability("BQ039",&a).is_err());
     let mut a=definition("WM028").abilities[1].clone();a.timing=Timing::Standard;assert!(validate_ability("WM028",&a).is_err());
-    let mut wrong=o::definition("WM028").unwrap();wrong.attachment.as_mut().unwrap().host.relation=Relation::EnemyTeam;
-    assert!(o::validate_definition("WM028",&wrong).is_err());
+
 }
 
 #[test]

@@ -59,9 +59,6 @@ fn canonical(id:&str,a:&AbilitySpec)->Option<AbilitySpec>{
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{
     if canonical(id,a).is_none_or(|b|!same(a,&b)){return Err("黑色新卡须保留完整原能力、费用及目标程序".into());}Ok(())
 }
-pub(crate) fn validate_definition(id:&str,d:&Definition)->RuleResult<()>{
-    if CARDS.contains(&id)&&!same(d,&definition(id).unwrap()){return Err("黑色新卡完整定义不可增删、改时序或目标".into());}Ok(())
-}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
     let expected=match a.kind.as_str(){
         "deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},

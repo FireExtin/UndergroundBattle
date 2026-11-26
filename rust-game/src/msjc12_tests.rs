@@ -32,8 +32,6 @@ fn msjc12_vampires_discard_target_chooses_and_restore_rejects_corruption(){
  pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().seat,2);restore(&mut g);
  let mut bad=g.clone();if let ChoiceResolution::Frame{choice:FrameChoice::Discard{redraw,..},..}=&mut bad.pending.as_mut().unwrap().resolution{*redraw=true;}assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());choose(&mut g,vec![chosen]);assert_eq!(g.players[2].hand.len(),1);assert_eq!(g.players[2].graveyard.len(),1);assert_eq!(g.resources(0),2);restore(&mut g);
 }
-#[test]
-fn msjc12_closed_definition_cannot_change_or_transplant(){let original=m::definition();for case in 0..5{let mut d=original.clone();match case{0=>d.abilities[0].costs.clear(),1=>d.abilities[0].timing=Timing::Fast,2=>d.abilities[1].targets[0].relation=Relation::Any,3=>{d.abilities.pop();},_=>d.abilities[0].activation_only=false};assert!(m::validate_definition(m::ID,&d).is_err());}assert!(m::validate_definition("MSJC09",&original).is_err());}
 fn finish_trace(t:crate::abi112_review_play_tests::Trace)->serde_json::Value {
  let mut v=t.value();for step in v["steps"].as_array_mut().unwrap(){let room=crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd=serde_json::from_value(step["command"].clone()).unwrap();let dup=room.transition(step["seat"].as_u64().unwrap()as usize,Some(cmd),0).unwrap();assert_eq!(dup.outcome,"rejected");assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(dup).unwrap();}v
 }

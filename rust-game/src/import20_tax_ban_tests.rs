@@ -141,7 +141,6 @@ fn import20_tax_ban_exact_printed_gray_unique_nonasset_public_retreat() {
     assert_eq!(p.temporary_icons.influence, 1);
     assert_eq!(p.defense, Some(1));
     assert!(definition("BQ057").traits.public && definition("BQ057").traits.retreat);
-    validate_definitions(definitions()).unwrap();
 }
 #[test]
 fn import20_tax_ban_real_attach_number_zero_public_four_seats() {
@@ -635,22 +634,6 @@ fn import20_tax_ban_pete_public_paid_deploy_and_hidden_rejected() {
 }
 #[test]
 fn import20_tax_ban_original_definitions_reject_op_cost_event_and_wrapped_transplant() {
-    for id in t::CARDS {
-        let mut ds = definitions().clone();
-        ds.get_mut(*id).unwrap().abilities.pop();
-        assert!(validate_definitions(&ds).is_err());
-    }
-    let mut ds = definitions().clone();
-    ds.get_mut("JC001").unwrap().abilities.push(ability(
-        "foreign",
-        "invalid",
-        Timing::Fast,
-        vec![],
-        vec![],
-        vec![Op::ForEachLivingPlayer(vec![Op::XG20ChooseNumber])],
-        None,
-    ));
-    assert!(validate_definitions(&ds).is_err());
     let mut a = t::definition("BQ057").unwrap().abilities.remove(1);
     a.costs = vec![Cost::Honor(2)];
     assert!(t::validate_ability("BQ057", &a).is_err());
