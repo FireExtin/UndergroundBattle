@@ -314,7 +314,6 @@ mod jc041;
 mod jc035;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod jc035_tests;
-mod xq23;
 #[cfg(test)]
 mod xq23_tests;
 #[cfg(test)]
@@ -364,9 +363,6 @@ mod jc094_tests;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod xq24_tests;
 mod attributes;
-mod jc050;
-mod xq27;
-mod xq37;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod xq37_tests;
 #[cfg(all(test, not(feature = "society-fixtures")))]
@@ -421,7 +417,6 @@ mod gray_lock;
 mod sentinel;
 #[cfg(test)]
 mod sentinel_tests;
-mod jz22;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod jz22_tests;
 #[cfg(all(test, not(feature = "society-fixtures")))]
@@ -439,6 +434,8 @@ pub mod room;
 mod response_preview_tests;
 pub mod rules;
 pub mod effect_plan;
+mod plan_exec;
+mod plan_wire;
 #[cfg(feature = "native")]
 pub mod service;
 pub mod society;

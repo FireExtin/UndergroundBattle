@@ -38,7 +38,7 @@ fn xq27_complete_original_and_standard_untargeted_definition() {
     let a = &definition("XQ27").abilities[0];
     assert!(a.play_only && a.event.is_none() && a.targets.is_empty() && a.costs.is_empty());
     assert_eq!(a.timing, Timing::Standard);
-    assert!(matches!(a.ops.as_slice(), [Op::XQ27DestroyAllHidden]));
+    assert!(matches!(a.ops.as_slice(), [Op::Plan(_)]));
 }
 #[test]
 fn xq27_all_regions_four_actors_hidden_types_same_names_owner_graves() {

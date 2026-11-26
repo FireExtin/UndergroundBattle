@@ -175,7 +175,7 @@ fn source_bindings() -> &'static Value {
                 "rust-game/src/jc046_tests.rs",
                 include_bytes!("jc046_tests.rs"),
             ),
-            ("rust-game/src/jc050.rs", include_bytes!("jc050.rs")),
+            ("rust-game/src/effect_plan.rs", include_bytes!("effect_plan.rs")),
             (
                 "rust-game/src/jc050_tests.rs",
                 include_bytes!("jc050_tests.rs"),
@@ -211,7 +211,7 @@ fn source_bindings() -> &'static Value {
                 "rust-game/src/jc095_tests.rs",
                 include_bytes!("jc095_tests.rs"),
             ),
-            ("rust-game/src/jz22.rs", include_bytes!("jz22.rs")),
+            ("rust-game/data/effects/pilot.json", include_bytes!("../data/effects/pilot.json")),
             (
                 "rust-game/src/jz22_tests.rs",
                 include_bytes!("jz22_tests.rs"),
@@ -365,12 +365,12 @@ fn source_bindings() -> &'static Value {
                 "rust-game/src/xq25_tests.rs",
                 include_bytes!("xq25_tests.rs"),
             ),
-            ("rust-game/src/xq27.rs", include_bytes!("xq27.rs")),
+            ("rust-game/src/plan_exec.rs", include_bytes!("plan_exec.rs")),
             (
                 "rust-game/src/xq27_tests.rs",
                 include_bytes!("xq27_tests.rs"),
             ),
-            ("rust-game/src/xq37.rs", include_bytes!("xq37.rs")),
+            ("rust-game/src/plan_wire.rs", include_bytes!("plan_wire.rs")),
             (
                 "rust-game/src/xq37_tests.rs",
                 include_bytes!("xq37_tests.rs"),

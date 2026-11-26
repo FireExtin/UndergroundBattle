@@ -120,6 +120,9 @@ impl Game {
         if self.resources(actor) < amount {
             return Err("可用费用不足".into());
         }
+        Ok(self.capture_available_money(actor, amount))
+    }
+    pub(crate) fn capture_available_money(&mut self, actor: usize, amount: u32) -> PaidCost {
         let step = self.resource_step();
         let mut remaining = amount;
         let mut credits = vec![];
@@ -147,14 +150,14 @@ impl Game {
             })
             .collect();
         let paid = PaidCost::Assets(ids);
-        Ok(if credits.is_empty() {
+        if credits.is_empty() {
             paid
         } else {
             PaidCost::CapturedResources {
                 receipt: Box::new(paid),
                 credits,
             }
-        })
+        }
     }
     pub(crate) fn prune_step_resources(&mut self) {
         let step = self.resource_step();

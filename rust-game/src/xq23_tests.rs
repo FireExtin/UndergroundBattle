@@ -1,5 +1,5 @@
 //! XQ23 full printed action, actual response windows and restore rejection.
-use crate::{catalog, model::*, rules::*, unit_support as u, xq23};
+use crate::{catalog, model::*, rules::*, unit_support as u};
 use serde_json::Value;
 fn active(actor: usize) -> (Game, String, String) {
     let mut g=u::game();g.first_team=g.team(actor);g.begin_window(Window::Action(g.team(actor)));
@@ -7,7 +7,7 @@ fn active(actor: usize) -> (Game, String, String) {
     let target=g.players[actor].assets.last().unwrap().id.clone();(g,source,target)
 }
 fn action(source: &str, target: &str) -> Action {
-    Action {card_id:Some(source.into()),target_id:Some(target.into()),ability_id:Some(xq23::KEY.into()),..Action::new("activate")}
+    Action {card_id:Some(source.into()),target_id:Some(target.into()),ability_id:Some("xq23-return-asset-become-asset".into()),..Action::new("activate")}
 }
 pub(crate) fn source_bindings() -> Value {
     let mut binding=crate::jc066_tests::source_bindings();
@@ -15,7 +15,7 @@ pub(crate) fn source_bindings() -> Value {
     for(name,bytes)in[
         ("rust-game/src/jc041.rs",include_bytes!("jc041.rs").as_slice()),
         ("rust-game/src/jc041_tests.rs",include_bytes!("jc041_tests.rs").as_slice()),
-        ("rust-game/src/xq23.rs",include_bytes!("xq23.rs").as_slice()),
+        ("rust-game/src/effect_plan_tests.rs",include_bytes!("effect_plan_tests.rs").as_slice()),
         ("rust-game/src/xq23_tests.rs",include_bytes!("xq23_tests.rs").as_slice()),
     ] {binding["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
     assert_eq!(binding["files"].as_object().unwrap().len(),137);
@@ -27,7 +27,7 @@ fn xq23_whole_print_and_definition_cannot_be_weakened_or_transplanted() {
     let c=catalog::card("XQ23");assert_eq!(c.cost,1);assert_eq!(c.loyalty,vec!["灰色"]);assert_eq!(c.color,"灰");
     assert_eq!(c.subtypes,vec!["人类","文员"]);assert_eq!(c.defense,Some(1));assert_eq!(c.permanent_icons.influence,1);
     assert_eq!(c.magic_icon,MagicIcon::None);assert!(!c.unique);
-    let d=xq23::definition();assert!(d.traits.public&&d.traits.retreat);assert_eq!(d.abilities.len(),1);
+    let d=definition("XQ23");assert!(d.traits.public&&d.traits.retreat);assert_eq!(d.abilities.len(),1);
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn xq23_all_four_seats_pay_and_exhaust_before_response_then_return_asset_and_res
         {let c=g.board_mut(&source).unwrap();c.time_markers=2;c.lock_markers=1;c.wounds=0;c.shield=2;}
         u::act(&mut g,actor,action(&source,&target));assert!(g.board(&source).unwrap().1.exhausted);
         assert_eq!(u::resources(&g,actor),1);assert!(g.players[actor].assets.iter().any(|c|c.id==target));
-        let f=g.stack.last().unwrap().frame.as_ref().unwrap();assert_eq!(f.ability_key,xq23::KEY);assert_eq!(f.already_paid.len(),2);
+        let f=g.stack.last().unwrap().frame.as_ref().unwrap();assert_eq!(f.ability_key,"xq23-return-asset-become-asset");assert_eq!(f.already_paid.len(),2);
         assert!(!f.source.card.exhausted);assert_eq!(f.source.card.id,source);assert!(g.pending.is_none());
         u::top(&mut g);assert!(g.board(&source).is_none());assert!(g.players[actor].assets.iter().all(|c|c.id!=target));
         let clerk=g.players[actor].assets.iter().find(|c|c.definition=="XQ23").unwrap();

@@ -61,7 +61,7 @@ fn xq37_complete_original_and_closed_entry_definition() {
     );
     assert!(matches!(
         a.ops.as_slice(),
-        [Op::XQ37EntryInfluenceIfPresent]
+        [Op::Plan(_)]
     ));
 }
 #[test]

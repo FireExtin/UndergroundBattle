@@ -114,11 +114,13 @@ impl Game {
             })
             .collect::<Vec<_>>();
         if options.is_empty() { return; }
+        let meta = crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
+            .and_then(|a| a.ops.get(frame.cursor - 1)).and_then(|op| match op {
+                crate::effect_plan::PlanOp::ChooseRegion {choice_meta} => Some(choice_meta), _ => None,
+            });
         self.choice(
-            frame.actor,
-            "target",
-            if frame.source.card.definition == "JC050" { "选择要消灭其中角色与暗藏者的地区".into() }
-            else { "选择墓地角色进入的地区".into() },
+            frame.actor, meta.map_or("target", |m| &m.kind),
+            meta.map_or("选择墓地角色进入的地区", |m| &m.title).into(),
             options,
             1,
             1,

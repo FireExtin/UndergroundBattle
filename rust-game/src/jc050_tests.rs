@@ -38,7 +38,7 @@ fn jc050_whole_original_and_non_targeted_standard_program() {
     assert_eq!(a.timing, Timing::Standard);
     assert!(matches!(
         a.ops.as_slice(),
-        [Op::ChooseRegion, Op::JC050DestroyChosenRegionCharacters]
+        [Op::ChooseRegion, Op::Plan(_)]
     ));
 }
 #[test]

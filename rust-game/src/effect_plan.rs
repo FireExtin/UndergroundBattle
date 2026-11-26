@@ -104,6 +104,8 @@ pub enum Domain {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCondition {
+    ResourcesAtLeast { count: u32 },
+    SourceReady {},
     RegionHasInfluence { region: Region, minimum: u32 },
     EnemyHandAtMost { count: usize },
     SourceAlive {},
@@ -301,8 +303,35 @@ fn load(
 
 // catalog() itself asks for rule summaries. Read the shared printed JSON before
 // projecting those summaries so registry initialization cannot recurse.
-pub(crate) fn plans(handwritten: &BTreeSet<&str>) -> &'static BTreeMap<String, CardPlan> {
-    static PLANS: OnceLock<BTreeMap<String, CardPlan>> = OnceLock::new();
+static PLANS: OnceLock<BTreeMap<String, CardPlan>> = OnceLock::new();
+
+pub(crate) fn plans() -> &'static BTreeMap<String, CardPlan> {
+    // from_persisted may deserialize a program before the first catalog() call.
+    crate::rules::definitions();
+    PLANS.get().unwrap()
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlanRef {
+    pub card: String,
+    pub ability: usize,
+    pub slot: usize,
+}
+
+impl PlanRef {
+    pub(crate) fn ability(&self) -> &'static AbilityPlan {
+        &plans()[&self.card].abilities[self.ability]
+    }
+    pub(crate) fn op(&self) -> &'static PlanOp {
+        &self.ability().ops[self.slot]
+    }
+    pub(crate) fn filter(&self) -> &'static PlanFilter {
+        self.ability().targets[self.slot].filter.as_ref().unwrap()
+    }
+}
+
+pub(crate) fn register_plans(handwritten: &BTreeSet<&str>) -> &'static BTreeMap<String, CardPlan> {
     PLANS.get_or_init(|| {
         let printed = crate::catalog::printed_json()["cards"]
             .as_array()

@@ -819,7 +819,7 @@ impl Game {
                 crate::jc046::validate_character_action(&c.definition, &a)?;
                 crate::jc066::validate_character_action(&c.definition, &a)?;
                 crate::jc041::validate_character_action(&c.definition, &a)?;
-                crate::xq23::validate_character_action(&c.definition, &a)?;
+                crate::plan_exec::character_input(&c.definition, &a)?;
                 crate::jc054::validate_character_action(&c.definition, &a)?;
                 crate::jc095::validate_character_action(&c.definition, &a)?;
                 crate::bq035::validate_character_action(&c.definition, &a)?;
@@ -918,7 +918,7 @@ impl Game {
                 crate::jc046::validate_character_action(&c.definition, &a)?;
                 crate::jc066::validate_character_action(&c.definition, &a)?;
                 crate::jc041::validate_character_action(&c.definition, &a)?;
-                crate::xq23::validate_character_action(&c.definition, &a)?;
+                crate::plan_exec::character_input(&c.definition, &a)?;
                 crate::jc054::validate_character_action(&c.definition, &a)?;
                 crate::jc095::validate_character_action(&c.definition, &a)?;
                 crate::bq035::validate_character_action(&c.definition, &a)?;
@@ -985,12 +985,7 @@ impl Game {
                 crate::wm038::validate_play_action(&c.definition, &a)?;
                 crate::jz35::validate_play_action(&c.definition, &a)?;
                 crate::jc035::validate_play_action(&c.definition, &a)?;
-                if c.definition == "JC050" && (a.region.is_some() || a.target_id.is_some()) {
-                    return Err("JC050须在结算时选择地区，不能预声明地区或目标".into());
-                }
-                if c.definition == "XQ27" && (a.region.is_some() || a.target_id.is_some()) {
-                    return Err("XQ27消灭所有暗藏者，不能预声明地区或目标".into());
-                }
+                crate::plan_exec::ability_input(&c.definition, &a)?;
                 self.msbq02_allow_play(seat,&c)?;
                 self.bq_command_action(seat,&c,&a)?;
                 let spec = self.ability_for_action(&c.definition, &a)?;

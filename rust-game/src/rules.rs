@@ -203,8 +203,9 @@ pub enum TargetPredicate {
     SentinelLockedAnchor,
     XQ18CharacterOrAttachment,
     ClockCharacterOrAttachment,
-    XQ23ActorAsset,
     JZ45LockedLocalTarget,
+    #[serde(untagged)]
+    Plan(#[serde(with = "crate::plan_wire::target")] crate::effect_plan::PlanRef),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TargetSlotSpec {
@@ -567,7 +568,6 @@ pub enum Op {
     JC057InspectTargetHand,
     JC066SealLocalTargetOnSource,
     JC041RevealOriginalHidden,
-    XQ23ReturnAssetThenBecomeAsset,
     JC035PreparedInfluence { event_id: Option<String> },
     BQ030AttachmentDraw {
         observation: Option<Box<crate::model::AttachmentEvent>>,
@@ -575,10 +575,6 @@ pub enum Op {
     BQ078ReturnNamelessCorpse,
     JC087HideTargetThenInfluence,
     JZ45LockLocalTarget,
-    // JC050 only: destroy the board cards in the region chosen at resolution.
-    JC050DestroyChosenRegionCharacters,
-    // XQ27 only: a single simultaneous wave across all current regions.
-    XQ27DestroyAllHidden,
     JC045AddOneTimeToOriginalSource,
     JC031DiscardForObservedDeath,
     JC090PlaceOneInfluenceInOriginalAttachedRegion,
@@ -596,10 +592,6 @@ pub enum Op {
     // Two closed blue programs, with no configurable search/loop interpreter.
     JC032TopSixVampireHidden,
     JZ24LocalSacrificeSnapshot,
-    // JZ22 only: test living enemy hand counts at resolution, then place one.
-    JZ22LowHandInfluenceInSourceRegion,
-    // XQ37 only: qualified entry, then current influence in the same source's region.
-    XQ37EntryInfluenceIfPresent,
     // Finite MSJC11 programs; no generic keyword or quantity interpreter.
     GrantTargetKillUntilTurnEnd {
         slot: usize,
@@ -755,6 +747,8 @@ pub enum Op {
     },
     ForEachLivingPlayer(Vec<Op>),
     ForEachLivingPlayerFromActor(Vec<Op>),
+    #[serde(untagged)]
+    Plan(#[serde(with = "crate::plan_wire::op")] crate::effect_plan::PlanRef),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Mode {
@@ -1109,15 +1103,6 @@ fn jz24_definition() -> Definition {
     with_abilities(vec![ability("local-enemy-sacrifice", "敌方本地牺牲", Timing::Fast,
         vec![], vec![], vec![Op::JZ24LocalSacrificeSnapshot], Some(Event::Reveal))])
 }
-fn xq37_definition() -> Definition {
-    with_abilities(vec![ability("entry-existing-influence", "进场触发：已有本方势力时再放置一个", Timing::Fast,
-        vec![], vec![], vec![Op::XQ37EntryInfluenceIfPresent], Some(Event::Enter))])
-}
-fn jz22_definition() -> Definition {
-    with_abilities(vec![ability("entry-low-hand-influence",
-        "进场触发：若有敌方玩家手牌不超过三张，本地区放置一个本方势力标志", Timing::Fast,
-        vec![], vec![], vec![Op::JZ22LowHandInfluenceInSourceRegion], Some(Event::Enter))])
-}
 fn jz31_definition() -> Definition {
     with_abilities(vec![ability("death-source-influence", "死亡触发：本地区放置一个本方势力标志", Timing::Fast,
         vec![], vec![], vec![Op::PlaceOneInfluenceInSourceRegion], Some(Event::Death))])
@@ -1318,21 +1303,6 @@ fn msjc02_definition() -> Definition {
     ])
 }
 
-pub(crate) fn xq27_definition() -> Definition {
-    let mut destroy = ability("hidden-sweep", "消灭所有暗藏者", Timing::Standard,
-        vec![], vec![], vec![Op::XQ27DestroyAllHidden], None);
-    destroy.play_only = true;
-    with_abilities(vec![destroy])
-}
-
-pub(crate) fn jc050_definition() -> Definition {
-    let mut destroy = ability("region-destruction", "选择地区，消灭其中所有角色和暗藏者",
-        Timing::Standard, vec![], vec![],
-        vec![Op::ChooseRegion, Op::JC050DestroyChosenRegionCharacters], None);
-    destroy.play_only = true;
-    with_abilities(vec![destroy])
-}
-
 pub fn definitions() -> &'static BTreeMap<String, Definition> {
     static DEFINITIONS: OnceLock<BTreeMap<String, Definition>> = OnceLock::new();
     DEFINITIONS.get_or_init(|| {
@@ -1447,7 +1417,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         register("JC044".into(), crate::jc044::definition());
         register("JC066".into(), crate::jc066::definition());
         register("JC041".into(), crate::jc041::definition());
-        register("XQ23".into(), crate::xq23::definition());
         register("JC035".into(), crate::jc035::definition());
         register("XQ25".into(), crate::xq25::definition());
         register("JZ46".into(), crate::jz46::definition());
@@ -1466,8 +1435,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         for id in ["JZ44", "JZ45", "XQ24", "JC061"] {
             register(id.into(), crate::gray_expansion::definition(id).unwrap());
         }
-        register("JC050".into(), jc050_definition());
-        register("XQ27".into(), xq27_definition());
         for id in ["JC069", "JZ43"] {
             register(id.into(), gray_lock_definition(id).unwrap());
         }
@@ -1476,9 +1443,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         }
         register("JC032".into(), jc032_definition());
         register("JZ24".into(), jz24_definition());
-        register("JZ22".into(), jz22_definition());
         register("JZ31".into(), jz31_definition());
-        register("XQ37".into(), xq37_definition());
         for id in ["JC045", "TK009", "JC031", "JC090"] {
             register(id.into(), death_observer_definition(id).unwrap());
         }
@@ -3462,7 +3427,9 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             traits: Traits { public: true, ..Default::default() },
             ..Default::default()
         });
-        crate::effect_plan::plans(&m.keys().map(String::as_str).collect());
+        for (id, plan) in crate::effect_plan::register_plans(&m.keys().map(String::as_str).collect()) {
+            m.insert(id.clone(), plan.definition());
+        }
         m
     })
 }

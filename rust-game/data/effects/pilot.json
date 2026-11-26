@@ -1,1 +1,71 @@
-[]
+[
+  {
+    "id": "JC050",
+    "abilities": [{
+      "key": "region-destruction", "label": "选择地区，消灭其中所有角色和暗藏者",
+      "activation": "play", "timing": "Standard",
+      "input": {"op": "noDeclaredTarget", "error": "JC050须在结算时选择地区，不能预声明地区或目标"},
+      "ops": [
+        {"op": "chooseRegion", "choiceMeta": {"kind": "target", "title": "选择要消灭其中角色与暗藏者的地区"}},
+        {"op": "apply", "wire": "JC050DestroyChosenRegionCharacters", "effects": [
+          {"op": "destroyMatching", "region": "chosen", "filter": {"op": "any", "items": [
+            {"op": "hidden"}, {"op": "kind", "value": "character"}
+          ]}}
+        ]}
+      ]
+    }]
+  },
+  {
+    "id": "XQ27",
+    "abilities": [{
+      "key": "hidden-sweep", "label": "消灭所有暗藏者", "activation": "play", "timing": "Standard",
+      "input": {"op": "noDeclaredTarget", "error": "XQ27消灭所有暗藏者，不能预声明地区或目标"},
+      "ops": [{"op": "apply", "wire": "XQ27DestroyAllHidden", "effects": [
+        {"op": "destroyMatching", "filter": {"op": "hidden"}}
+      ]}]
+    }]
+  },
+  {
+    "id": "XQ37", "captureRegion": true,
+    "abilities": [{
+      "key": "entry-existing-influence", "label": "进场触发：已有本方势力时再放置一个",
+      "activation": "enter", "timing": "Fast",
+      "condition": {"op": "regionHasInfluence", "region": "original", "minimum": 1},
+      "ops": [{"op": "apply", "wire": "XQ37EntryInfluenceIfPresent", "effects": [
+        {"op": "if", "condition": {"op": "regionHasInfluence", "region": "currentSource", "minimum": 1},
+         "then": [{"op": "placeInfluence", "region": "currentSource", "amount": {"op": "const", "value": 1}}]}
+      ]}]
+    }]
+  },
+  {
+    "id": "JZ22", "captureRegion": true,
+    "abilities": [{
+      "key": "entry-low-hand-influence", "label": "进场触发：若有敌方玩家手牌不超过三张，本地区放置一个本方势力标志",
+      "activation": "enter", "timing": "Fast",
+      "ops": [{"op": "apply", "wire": "JZ22LowHandInfluenceInSourceRegion", "effects": [
+        {"op": "if", "condition": {"op": "enemyHandAtMost", "count": 3},
+         "then": [{"op": "placeInfluence", "region": "original", "amount": {"op": "const", "value": 1}}]}
+      ]}]
+    }]
+  },
+  {
+    "id": "XQ23", "traits": ["public", "retreat"], "captureRegion": true,
+    "characterInputError": "XQ23派遣或现身不接受额外目标、选项或费用声明",
+    "abilities": [{
+      "key": "xq23-return-asset-become-asset", "label": "快速行动2，横置：退回本方资产，然后自身横置成为资产",
+      "activation": "activate", "timing": "Fast",
+      "input": {"op": "singleTarget", "error": "XQ23行动只声明原来源和一个本方资产目标"},
+      "costs": [{"op": "assets", "count": 2}, {"op": "exhaustSource"}],
+      "targets": [{"zone": "AttachmentOrAsset", "kind": "Any", "relation": "ControlledByActor",
+                   "wire": "XQ23ActorAsset", "filter": {"op": "actorAsset"}}],
+      "ops": [{"op": "apply", "wire": "XQ23ReturnAssetThenBecomeAsset", "effects": [
+        {"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "ownerHand"},
+         "journal": "谨慎的办事员：原资产移回其拥有者手中"},
+        {"op": "if", "condition": {"op": "sourceAlive"}, "then": [
+          {"op": "move", "entity": {"op": "source"}, "to": {"op": "actorAsset", "exhausted": true},
+           "journal": "谨慎的办事员横置成为行动者的资产"}
+        ]}
+      ]}]
+    }]
+  }
+]

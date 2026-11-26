@@ -315,7 +315,7 @@ fn jc041_p2_source_region_uid_probe() {
     for (name,bytes) in [
         ("rust-game/src/jc041.rs",include_bytes!("jc041.rs").as_slice()),
         ("rust-game/src/jc041_tests.rs",include_bytes!("jc041_tests.rs").as_slice()),
-        ("rust-game/src/xq23.rs",include_bytes!("xq23.rs").as_slice()),
+        ("rust-game/src/effect_plan_tests.rs",include_bytes!("effect_plan_tests.rs").as_slice()),
         ("rust-game/src/xq23_tests.rs",include_bytes!("xq23_tests.rs").as_slice()),
     ] {
         bindings["files"].as_object_mut().unwrap().insert(name.into(),json!(format!("{:x}",Sha256::digest(bytes))));

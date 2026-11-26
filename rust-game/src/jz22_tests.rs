@@ -69,7 +69,7 @@ fn jz22_original_fields_and_closed_program() {
     );
     assert!(matches!(
         a.ops.as_slice(),
-        [Op::JZ22LowHandInfluenceInSourceRegion]
+        [Op::Plan(_)]
     ));
 }
 #[test]
