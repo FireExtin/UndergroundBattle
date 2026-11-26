@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ045";
 pub(crate) const HUNT:&str="bq045-locked-hunt";
 pub(crate) const SHIELD:&str="bq045-entry-shield";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn target_slot(locked:bool)->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere);if locked{t.predicate=Some(TargetPredicate::BQ045Locked);}t}
 pub(crate) fn definition()->Definition{
  let shield=ability(SHIELD,"护盾1：进场强制触发放置一个护盾",Timing::Fast,vec![],vec![],vec![Op::BQ045Shield],Some(Event::Enter));

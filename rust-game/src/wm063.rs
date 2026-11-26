@@ -6,7 +6,7 @@ pub(crate) const ID:&str="WM063";
 pub(crate) const DRAW:&str="wm063-draw";
 pub(crate) const REPRESS:&str="wm063-repress";
 pub(crate) const MARK:&str="wm063-combat";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{
  let host=target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere);
  let mut attach=ability("attach","结附于本方秘社（项目裁定）",Timing::Standard,vec![],vec![host.clone()],vec![],None);attach.play_only=true;

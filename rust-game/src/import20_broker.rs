@@ -15,7 +15,7 @@ const OPPONENT: &str = "wm057-repress-opponent";
 const OPPONENT_TITLE: &str = "信息掮客：指定遏制的敌方玩家";
 const CONFIRM: &str = "wm057-inspection-confirm";
 const CONFIRM_TITLE: &str = "信息掮客：确认私密检视";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     Some(with_abilities(match id {
         "BQ081" => vec![ability(ENTRY,"进场：本人墓地角色置库底；如此做则消灭目标附属",Timing::Fast,

@@ -7,7 +7,7 @@ pub(crate) const KEY:&str="raid-jc097";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Observation{pub event_id:String,pub turn:u32,pub corpses:Vec<Card>}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn owns(o:&Op)->bool{match o{Op::JC097Raid{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key==KEY||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 fn frame_related(f:&ResolutionFrame)->bool{f.ability_key==KEY||f.steps.iter().any(|s|owns(&s.op))}

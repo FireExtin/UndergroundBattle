@@ -43,7 +43,7 @@ fn key(d:&Declaration)->String{
     }.or_else(||d.source.observed_death.as_ref().map(|o|o.card.id.as_str()));
     if let Some(event)=event{format!("{}:{event}:{}",d.source.card.id,d.ability.key)}else{format!("{}:{}",d.source.card.id,d.ability.key)}
 }
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 impl Game{
     pub(crate) fn batch3_register_entry_order(&mut self,entry:&str,previous:usize){
         let mut tail=self.effects.split_off(previous).into_iter().collect::<Vec<_>>();

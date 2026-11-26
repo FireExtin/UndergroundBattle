@@ -28,9 +28,7 @@ pub struct BlackDeathObservation {
     pub region: usize,
     pub region_instance: String,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn owned(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::BlackDeckToGraveyard { .. }

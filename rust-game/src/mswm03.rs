@@ -7,7 +7,7 @@ pub(crate) const KEY:&str="mswm03-criminal-draw";
 const OPEN:&str="mswm03-opening";
 const DONE:&str="mswm03-opening-done";
 const TITLE:&str="冷山帮：寻找并展示一张黑市入手，然后洗牌并抓5张";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Payment{pub discarded:Card,pub discarded_subtypes:Vec<String>,pub criminal:crate::msjc12::ExhaustedCharacter}

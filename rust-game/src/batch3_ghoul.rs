@@ -8,7 +8,7 @@ const UPKEEP:&str="亡嚎食尸鬼：将一张本方墓地牌置于牌库底";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CorpseGraveObservation { pub event_id:String,pub turn:u32,pub arrived:Card }
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition {
     with_abilities(vec![
         ability("batch3-bq079-prepare",UPKEEP,Timing::Fast,vec![],vec![],vec![Op::Batch3Prepare{event_id:None}],Some(Event::Prepare)),

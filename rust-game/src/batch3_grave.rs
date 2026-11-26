@@ -3,9 +3,7 @@
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use std::collections::BTreeSet;
 
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     let expected = match (id, a.kind.as_str()) {
         ("BQ089", "play") => Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(),

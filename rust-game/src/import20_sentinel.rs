@@ -25,9 +25,7 @@ pub struct LockedDeparture {
     pub departed: SourceSnapshot,
     pub attachments: Vec<Attachment>,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "CQ18" {
         return Some(with_abilities(vec![

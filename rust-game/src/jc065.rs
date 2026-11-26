@@ -1,7 +1,7 @@
 //! Interrogate binds three independent targets before payment. The existing
 //! selected field carries the one repression player; it is not a paid cost.
 use crate::{batch20, engine::RuleResult, model::*, rules::*};
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if a.kind != "play" || a.region.is_none() || a.target_id.is_none()
         || a.selected.as_ref().is_none_or(|s| s.len() != 1)

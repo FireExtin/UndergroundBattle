@@ -4,7 +4,7 @@ use crate::{engine::RuleResult,model::*,rules::*};
 use std::collections::BTreeSet;
 const KEY:&str="batch3-xq22-orient";
 const TITLE:&str="州议员：选择横置或重置原角色";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{
     let mut a=ability(KEY,"快速行动2：横置或重置本牌，任何玩家可发动",Timing::Fast,vec![Cost::Assets(2)],vec![],vec![Op::XQ22Orientation],None);a.activation_only=true;
     let mut d=crate::rules::with_abilities(vec![a]);d.traits.public=true;d.modifiers.push(StaticModifier::XQ22UnexhaustedSpellBan);d

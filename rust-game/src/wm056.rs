@@ -8,9 +8,7 @@ use crate::{
 use std::collections::BTreeSet;
 const KEY: &str = "wm056-adjacent-influence";
 const TITLE: &str = "选择赃物贩子移走势力标志的相邻地区";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = rules::ability(
         KEY,
@@ -37,15 +35,6 @@ fn uses(ops: &[Op]) -> bool {
 }
 fn relevant(a: &AbilitySpec) -> bool {
     a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if !relevant(a) {
-        return Ok(());
-    }
-    if id != "WM056" || !same(a, &definition().abilities[0]) {
-        return Err("仅准入WM056完整相邻势力移动标准行动".into());
-    }
-    Ok(())
 }
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "WM056"

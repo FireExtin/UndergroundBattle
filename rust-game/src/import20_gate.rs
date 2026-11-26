@@ -20,9 +20,7 @@ pub struct GateDraft {
     pub modes: Vec<u8>,
     pub targets: Vec<String>,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn pair_keys() -> impl Iterator<Item = [u8; 2]> {
     (0..4).flat_map(|a| (a..4).map(move |b| [a, b]))
 }
@@ -114,9 +112,6 @@ fn uses(ops: &[Op]) -> bool {
         } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
         _ => false,
     })
-}
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool {
-    id == "CQ28" || a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
 }
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id != "CQ28"

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID:&str="MSWM01";
 pub(crate) const GRANT:&str="mswm01-specter-grant";
 pub(crate) const DRAW:&str="mswm01-specter-draw";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShownWitness { pub society:Card, pub grant:Option<Box<ResolutionFrame>> }

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ061";
 pub(crate) const KEY: &str = "bq061-recover-one";
 const TITLE: &str = "钻研故纸堆：选择一张计划、任务或命令牌回手";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = ability(KEY, TITLE, Timing::Standard, vec![], vec![], vec![Op::BQ061Recover], None);
     a.play_only = true;
@@ -12,9 +12,6 @@ pub(crate) fn definition() -> Definition {
 }
 pub(crate) fn related(a: &AbilitySpec) -> bool { a.key.starts_with("bq061-") || a.ops.iter().chain(a.modes.iter().flat_map(|m| &m.ops)).any(|o| matches!(o, Op::BQ061Recover)) }
 fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key.starts_with("bq061-") || f.steps.iter().any(|s| matches!(s.op, Op::BQ061Recover)) }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id != ID || !same(a, &definition().abilities[0]) { return Err("钻研故纸堆须保留原单张墓地回收程序".into()); } Ok(())
-}
 pub(crate) fn validate_action(c: &Card, a: &Action) -> RuleResult<()> {
     if c.definition != ID { return Ok(()); }
     let expected = if a.kind == "asset" { Action { card_id:a.card_id.clone(), ..Action::new("asset") } }

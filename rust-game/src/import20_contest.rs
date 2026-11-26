@@ -20,9 +20,7 @@ pub(crate) fn hand_ability(id: &str) -> Option<AbilitySpec> {
     Some(hand)
 }
 
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let abilities = match id {
         "BQ090" => {
@@ -51,15 +49,6 @@ pub(crate) fn owns(ops: &[Op]) -> bool {
             owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
         _ => false,
     })
-}
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool {
-    CARDS.contains(&id) || a.key.starts_with("import20-") || owns(&a.ops)
-        || a.modes.iter().any(|m| owns(&m.ops))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if definition(id).and_then(|d| d.abilities.into_iter().find(|b| b.key == a.key))
-        .is_some_and(|expected| same(&expected, a)) { Ok(()) }
-    else { Err("首批隐秘卡能力须保留原卡完整费用、目标与程序".into()) }
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "TEST034" {return crate::test034::validate_action(id,a);}

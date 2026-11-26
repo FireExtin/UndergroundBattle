@@ -16,9 +16,7 @@ pub(crate) fn definition() -> Definition {
     ];
     d
 }
-pub(crate) fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+pub(crate) use crate::rules::same;
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "BQ035"
         && (a.target_id.is_some()

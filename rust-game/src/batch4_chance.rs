@@ -15,7 +15,7 @@ pub enum TaxOutcome { Declined, Paid { frame_id: String }, Countered { frame_id:
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TaxReceipt { pub source: SourceSnapshot, pub observation: TargetedCard, pub outcome: TaxOutcome }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 fn receipt_key(s: &SourceSnapshot, o: &TargetedCard) -> (String, String, String) { (s.card.id.clone(), o.event_id.clone(), o.target.card.id.clone()) }
 pub(crate) fn definition() -> Definition { with_abilities(vec![
     ability(TAX, "本方罪犯成为敌方卡牌目标：其操控者支付1或终止该卡牌", Timing::Fast, vec![], vec![], vec![Op::WM058Tax { observation: None }], Some(Event::WM058CardTargeted)),

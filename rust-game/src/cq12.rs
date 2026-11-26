@@ -8,7 +8,7 @@ pub(crate) const OMEN:&str="cq12-omen";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OmenWitness {pub region:usize,pub region_instance:String,pub occupant:Card,pub red_assets:Vec<Card>,pub turn:u32}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut a=ability(OMEN,"准备步骤先兆②：在本人明置角色所在地区生成邪教徒",Timing::Fast,vec![Cost::Assets(2)],vec![],vec![Op::CQ12Omen{witness:None}],None);a.activation_only=true;a.per_turn_limit=Some(1);with_abilities(vec![a])}
 fn owns(o:&Op)->bool{match o{Op::CQ12Omen{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq12-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}

@@ -6,9 +6,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ058";
 pub(crate) const KEY: &str = "bq058-core-evacuate";
 const TITLE: &str = "控制小组：将本方核心移至相邻地区";
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Grant {

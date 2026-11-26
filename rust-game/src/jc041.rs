@@ -6,9 +6,7 @@ use std::collections::BTreeSet;
 pub(crate) const HIDDEN: &str = "jc041-water-hidden-reveal";
 pub(crate) const REVEAL: &str = "jc041-reveal-each-discard";
 pub(crate) const DISCARD_TITLE: &str = "禁婆：弃 1 张手牌";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC041RevealOriginalHidden => true,
@@ -33,12 +31,6 @@ pub(crate) fn definition() -> Definition {
         Timing::Fast, vec![], vec![], vec![Op::ForEachLivingPlayer(vec![Op::Discard {
             player: PlayerRef::Context, count: Some(1), redraw: false, optional: false,
         }])], Some(Event::Reveal))])
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if own(a) && (id != "JC041" || !definition().abilities.iter().any(|v| same(v, a))) {
-        return Err("JC041只准入完整水域暗藏者行动和强制全玩家弃牌".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC041" && *a != (Action {

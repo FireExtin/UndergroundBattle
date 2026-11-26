@@ -1,14 +1,13 @@
 //! Closed BQ050/BQ051 command programs, pinned to the tracked original images.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 pub(crate) const IDS:[&str;2]=["BQ050","BQ051"];
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn damage()->TargetSlotSpec{target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere)}
 fn attachment()->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::Attachment,Relation::Any,Range::Anywhere);t.predicate=Some(TargetPredicate::BQ050EnemySocietyAttachment);t}
 pub(crate) fn definition(id:&str)->Definition{
  let mut a=ability(if id=="BQ050"{"bq050-command"}else{"bq051-command"},if id=="BQ050"{"破坏欲：选择一项或两项"}else{"大暴走：核心及触手所在地清场"},Timing::Standard,vec![],vec![],vec![],None);a.play_only=true;
  if id=="BQ050"{a.modes=vec![Mode{key:"damage".into(),label:"对目标角色造成1伤害".into(),targets:vec![damage()],ops:vec![Op::DamageTarget{slot:0,amount:1}]},Mode{key:"attachment".into(),label:"消灭敌方秘社上的目标附属".into(),targets:vec![attachment()],ops:vec![Op::Destroy(EntityRef::Target(0))]},Mode{key:"both".into(),label:"伤害角色并消灭秘社附属".into(),targets:vec![damage(),attachment()],ops:vec![Op::DamageTarget{slot:0,amount:1},Op::Destroy(EntityRef::Target(1))]}];}else{a.ops=vec![Op::BQ051Sweep];}with_abilities(vec![a])
 }
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq050-")||a.key.starts_with("bq051-")||a.ops.iter().any(|o|matches!(o,Op::BQ051Sweep))||a.targets.iter().chain(a.modes.iter().flat_map(|m|&m.targets)).any(|t|t.predicate==Some(TargetPredicate::BQ050EnemySocietyAttachment))}
 fn selected(id:&str)->Vec<AbilitySpec>{let a=definition(id).abilities.remove(0);let mut out=vec![a.clone()];for m in &a.modes{let mut b=a.clone();b.targets=m.targets.clone();b.ops=m.ops.clone();b.modes.clear();out.push(b);}out}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if !IDS.contains(&id)||!selected(id).iter().any(|b|same(a,b)){return Err("修格斯命令须保留完整模式、目标和程序".into());}Ok(())}
 impl Game{

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID:&str="XG19";
 pub(crate) const TOKEN:&str="TK003";
 pub(crate) const KEY:&str="xg19-negotiation";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn region()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 fn hidden()->TargetSlotSpec{target(Zone::Board,EntityKind::Hidden,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition(id:&str)->Definition{if id==TOKEN{let mut d=with_abilities(vec![]);d.traits.public=true;return d;}let mut a=ability(KEY,"枪火谈判：声明地区、模式及暗藏者目标",Timing::Standard,vec![],vec![],vec![],None);a.play_only=true;a.modes=[("destroy","消灭至多两个目标暗藏者",0),("generate","生成两个警察",1),("both","消灭暗藏者并生成两个警察",2)].into_iter().map(|(key,label,mode)|Mode{key:key.into(),label:label.into(),targets:vec![region()],ops:vec![Op::XG19Resolve{mode,exposure:None}]}).collect();with_abilities(vec![a])}

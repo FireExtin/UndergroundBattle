@@ -1,6 +1,6 @@
 //! MSJC14: printed gray construction and two paid, exhausted society actions.
 use crate::{engine::RuleResult, model::*, rules::*};
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut anchor = target(Zone::Board, EntityKind::CharacterOrHidden, Relation::Any, Range::Anywhere);
     anchor.predicate = Some(TargetPredicate::SentinelLockedAnchor);
@@ -26,18 +26,6 @@ pub(crate) fn society() -> crate::society::SocietyDefinition {
     }).collect();
     crate::society::SocietyDefinition { card, subtitle:"国际超自然监控中心".into(), printed_cost:None,
         starting_hand:6, deck_constraints:vec![crate::society::SocietyDeckConstraint::GrayNeutralOrNoMagic], unresolved_abilities:Default::default() }
-}
-fn owns(op: &Op) -> bool {
-    match op {
-        Op::SentinelLock | Op::SentinelMove => true,
-        Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => b.iter().any(owns),
-        Op::IfTargetExhausted { exhausted, ready, .. } => owns(exhausted) || owns(ready),
-        _ => false,
-    }
-}
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("sentinel-") || a.ops.iter().any(owns) || a.modes.iter().any(|m| m.ops.iter().any(owns))
-        || a.targets.iter().chain(a.modes.iter().flat_map(|m| &m.targets)).any(|t| t.predicate == Some(TargetPredicate::SentinelLockedAnchor))
 }
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id == "MSJC14" && definition().abilities.iter().any(|p| same(p,a)) { Ok(()) }

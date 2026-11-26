@@ -22,9 +22,7 @@ fn relevant_frame(frame: &ResolutionFrame) -> bool {
     relevant_source(&frame.source) || frame.ability_key.starts_with("death-observer-")
         || frame.steps.iter().any(|s| rules::death_observer_ops(std::slice::from_ref(&s.op)))
 }
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 impl Game {
     pub(crate) fn remove_death_batch(&mut self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>) {
         self.remove_death_batch_with_receipts(deaths);

@@ -798,11 +798,6 @@ fn deck_seal_pending_mutations_are_rejected_at_read_and_before_any_mutation() {
         assert!(Game::from_persisted(&serde_json::to_string(&bad).unwrap()).is_err());
     }
 }
-fn target_for_test() -> TargetSlotSpec {
-    let mut t = definition("XQ44").abilities[0].targets[0].clone();
-    t.relation = Relation::ControlledByActor;
-    t
-}
 
 #[test]
 fn deck_seal_real_response_hiding_or_lethal_cancels_xq44_but_jz02_only_shuffles() {

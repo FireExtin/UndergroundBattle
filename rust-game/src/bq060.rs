@@ -4,14 +4,13 @@ use serde::Serialize;
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ060";
 pub(crate) const KEY:&str="bq060-fission";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn region_slot()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{let mut a=ability(KEY,"裂变：选择一项",Timing::Fast,vec![],vec![],vec![],None);a.play_only=true;a.modes=vec![Mode{key:"shield".into(),label:"本方场上核心放置一个护盾".into(),targets:vec![],ops:vec![Op::BQ060Shield]},Mode{key:"contest".into(),label:"进行一次隐秘对抗".into(),targets:vec![],ops:vec![Op::MysticContest{actor_bonus:0}]},Mode{key:"generate".into(),label:"目标地区生成一个触手".into(),targets:vec![region_slot()],ops:vec![Op::BQ060Generate]}];with_abilities(vec![a])}
 fn selected()->Vec<AbilitySpec>{let a=definition().abilities.remove(0);let mut all=vec![a.clone()];for m in &a.modes{let mut s=a.clone();s.targets=m.targets.clone();s.ops=m.ops.clone();s.modes.clear();all.push(s);}all}
 fn op_related(o:&Op)->bool{matches!(o,Op::BQ060Shield|Op::BQ060Generate)}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq060-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(op_related)}
 pub(crate) fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("bq060-")||f.steps.iter().any(|s|op_related(&s.op))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!selected().iter().any(|s|same(s,a)){return Err("裂变须保留原三个快速模式".into());}Ok(())}
 pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition!=ID{return Ok(());}if *a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}let generate=a.option.as_deref()==Some("generate");if !matches!(a.option.as_deref(),Some("shield"|"contest"|"generate"))||a.ability_id.as_deref().is_some_and(|k|k!=KEY)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),region:if generate{a.region}else{None},..Action::new("play")}){return Err("裂变只接受原模式及其地区目标".into());}Ok(())}
 impl Game{
  pub(crate) fn validate_bq060_frame(&self,f:&ResolutionFrame)->RuleResult<()>{if !frame_related(f){return Ok(());}self.validate_resource_frame(f)?;let s=&f.source;let c=&s.card;let Some(a)=selected().into_iter().find(|a|a.modes.is_empty()&&same(&a.ops,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>()))else{return Err("裂变原模式程序损坏".into());};

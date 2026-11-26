@@ -7,11 +7,9 @@ pub(crate) const ID:&str="JZ42";pub(crate) const KEY:&str="jz42-clock-arrival";
 pub struct Draft{pub actor:usize,pub turn:u32,pub card:Card,pub society:Card}
 #[derive(Clone,Debug,Serialize,Deserialize)]#[serde(deny_unknown_fields)]
 pub struct Payment{pub before:u32,pub destroyed:Vec<String>,pub society:Card,pub removed:Vec<(Card,u32)>}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut a=ability(KEY,"末日钟降临：支付减免后费用并替换本方秘社（不可响应）",Timing::Standard,vec![],vec![],vec![Op::JZ42Convert],None);a.play_only=true;a.response_policy=ResponsePolicy::Immediate;with_abilities(vec![a])}
 fn owns(o:&Op)->bool{match o{Op::JZ42Convert=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("jz42-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!same(a,&definition().abilities[0]){return Err("末日钟降临原不可响应程序损坏".into())}Ok(())}
 pub(crate) fn action(a:&Action)->RuleResult<()>{if *a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),cost_selected:a.cost_selected.clone(),..Action::new("play")})||a.ability_id.as_deref().is_some_and(|k|k!=KEY){return Err("末日钟降临只接受原牌和时间支付选择".into())}Ok(())}
 impl Game{
  fn jz42_carriers(&self,actor:usize)->Vec<Card>{let mut cs=self.in_play_cards().into_iter().filter(|(_,c)|c.controller==actor&&c.time_markers>0).map(|(_,c)|c.clone()).collect::<Vec<_>>();if let Some(c)=self.players[actor].society_zone.card.as_ref().filter(|c|c.controller==actor&&c.time_markers>0){cs.push(c.clone());}cs}

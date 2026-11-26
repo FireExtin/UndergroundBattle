@@ -31,7 +31,7 @@ impl MarkerKind {
         Self::Time => "时间标志", Self::Wound => "伤口标志", Self::Shield => "护盾标志", Self::Lock => "锁定标志", Self::Charge => "充能标志",
     } }
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 fn options(kinds: &[MarkerKind]) -> Vec<ChoiceOption> {
     kinds.iter().map(|k| ChoiceOption { id: k.id().into(), label: k.label().into(), card: None }).collect()
 }

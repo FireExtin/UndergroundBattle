@@ -110,9 +110,7 @@ fn relevant_key(key: &str) -> bool {
         "wm059-enter-region-destroy" | "bq078-entry-mill-four" | "bq078-death-corpse-return" | "jc087-enter-region-hide-influence" | "jc094-local-sacrifice-destroy"
     )
 }
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn wm059_selector(targets: &[TargetSlotSpec]) -> bool {
     targets.iter().any(|t| {
         t.zone == Zone::Board

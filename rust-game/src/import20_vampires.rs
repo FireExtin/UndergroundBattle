@@ -17,9 +17,7 @@ pub struct AssassinRaid {
     // the enemy exposure count when this damage effect resolves.
     pub grants: Vec<Card>,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     Some(with_abilities(vec![match id {
         "WM025" => ability(WIN, "赢得隐秘对抗：各有本方吸血鬼的地区放置势力1", Timing::Fast,

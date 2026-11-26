@@ -4,7 +4,7 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use std::collections::BTreeSet;
 pub(crate) const ID: &str = "WM064";
 pub(crate) const FAST: &str = "import20-wm064-reveal-criminal";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut host = target(Zone::Board, EntityKind::Character, Relation::ControlledByActor, Range::Anywhere);
     host.subtype = Some("人类".into());
@@ -26,9 +26,6 @@ fn owns(ops: &[Op]) -> bool { ops.iter().any(|op| match op {
 }) }
 pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool { id == ID || a.key == FAST || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops)) }
 pub(crate) fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key == FAST || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op))) }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id != ID || !definition().abilities.iter().any(|b| same(a, b)) { return Err("巨蟒纹身只准入完整本方人类结附或罪犯现身程序".into()); } Ok(())
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "play" if a.ability_id.as_deref().is_none_or(|k| k == "attach") => Action { card_id: a.card_id.clone(), target_id: a.target_id.clone(), ability_id: a.ability_id.clone(), ..Action::new("play") },

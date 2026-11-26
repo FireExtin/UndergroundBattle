@@ -11,9 +11,7 @@ const TITLE: &str = "选择从手牌进场的独有法师或吸血鬼";
 pub(crate) fn eligible(d: &catalog::CardDefinition) -> bool {
     d.kind == "character" && d.unique && d.subtypes.iter().any(|s| s == "法师" || s == "吸血鬼")
 }
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = rules::ability(
         KEY,
@@ -47,12 +45,6 @@ fn uses(ops: &[Op]) -> bool {
 }
 fn relevant(a: &AbilitySpec) -> bool {
     a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if relevant(a) && (id != "WM023" || !same(a, &definition().abilities[0])) {
-        return Err("只准入WM023完整手牌进场标准行动".into());
-    }
-    Ok(())
 }
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "WM023"

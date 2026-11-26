@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ062";
 pub(crate) const KEY:&str="bq062-infusion";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 const TITLE:&str="信息灌注：选择一个本方场上核心或触手角色";
 fn lock_slot()->TargetSlotSpec{target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{let mut a=ability(KEY,"信息灌注：选择一项",Timing::Standard,vec![],vec![],vec![],None);a.play_only=true;a.modes=vec![Mode{key:"investigate".into(),label:"本方核心或触手永久调查标志，预测2".into(),targets:vec![],ops:vec![Op::BQ062Investigation,Op::Forecast{player:PlayerRef::Actor,count:2}]},Mode{key:"lock".into(),label:"锁定目标角色或暗藏者，抓一张牌".into(),targets:vec![lock_slot()],ops:vec![Op::BQ062Lock,Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top}]},Mode{key:"contest".into(),label:"隐秘对抗：本人展示的命令牌+4".into(),targets:vec![],ops:vec![Op::MysticContest{actor_bonus:0}]}];with_abilities(vec![a])}
@@ -12,7 +12,6 @@ fn selected()->Vec<AbilitySpec>{let a=definition().abilities.remove(0);let mut a
 fn op_related(o:&Op)->bool{matches!(o,Op::BQ062Investigation|Op::BQ062Lock)}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq062-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(op_related)}
 pub(crate) fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("bq062-")||f.steps.iter().any(|s|op_related(&s.op))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!selected().iter().any(|s|same(s,a)){return Err("信息灌注须保留原三个标准行动模式".into());}Ok(())}
 pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition!=ID{return Ok(());}if *a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}if !matches!(a.option.as_deref(),Some("investigate"|"lock"|"contest"))||a.ability_id.as_deref().is_some_and(|k|k!=KEY)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),target_id:if a.option.as_deref()==Some("lock"){a.target_id.clone()}else{None},..Action::new("play")}){return Err("信息灌注模式及目标载荷无效".into());}Ok(())}
 impl Game{
  pub(crate) fn validate_bq062_frame(&self,f:&ResolutionFrame)->RuleResult<()>{if !frame_related(f){return Ok(());}self.validate_resource_frame(f)?;let s=&f.source;let c=&s.card;let Some(a)=selected().into_iter().find(|a|a.modes.is_empty()&&same(&a.ops,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>()))else{return Err("信息灌注原模式程序损坏".into());};

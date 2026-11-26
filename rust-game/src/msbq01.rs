@@ -8,7 +8,7 @@ pub(crate) const KEY:&str="msbq01-blood-departure";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BloodDeparture { pub host:SourceSnapshot, pub society:SourceSnapshot }
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn blood(c:&Card)->bool{let d=catalog::card(&c.definition);!c.face_down&&d.kind=="attachment"&&d.name=="鲜血"}
 pub(crate) fn departed_definition(c:&Card)->&str{if c.definition==crate::jc028::FORM{crate::jc028::ID}else{&c.definition}}
 pub(crate) fn definition()->Definition{with_abilities(vec![ability(KEY,"本方角色离场：将其鲜血附属封印于原龙之欢宴，替代入墓",Timing::Fast,vec![],vec![],vec![Op::MSBQ01Seal{attachment:None}],Some(Event::MSBQ01BloodLeft))])}

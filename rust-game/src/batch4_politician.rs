@@ -10,7 +10,7 @@ pub struct PoliticianAura { pub source: SourceSnapshot, pub actor: usize, pub fr
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkerRenown { pub attachments: Vec<Attachment>, pub aura: Option<Box<PoliticianAura>> }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn marker_count(c: &Card) -> u32 {
     // Damage is a turn-local amount, not a marker. Wounds and shields are
     // explicitly markers in the Hegemony glossary (printed pages17/18).

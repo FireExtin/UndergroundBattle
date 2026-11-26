@@ -3,7 +3,7 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ063";
 pub(crate) const KEY: &str = "bq063-command";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = ability(KEY, "神话威严：选择模式", Timing::Standard, vec![], vec![], vec![], None);
     a.play_only = true;
@@ -25,9 +25,6 @@ pub(crate) fn related(a: &AbilitySpec) -> bool {
 }
 fn op_related(o: &Op) -> bool { matches!(o, Op::BQ063Sweep { .. } | Op::BQ063InvokeCore | Op::BQ063Repress) }
 fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key.starts_with("bq063-") || f.steps.iter().any(|s| op_related(&s.op)) }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id != ID || !selected().iter().any(|b| same(a,b)) { return Err("神话威严须保留完整三个模式与末尾遏制".into()); } Ok(())
-}
 impl Game {
     pub(crate) fn bq063_action(&self, actor: usize, c: &Card, a: &Action) -> RuleResult<()> {
         if c.definition != ID { return Ok(()); }

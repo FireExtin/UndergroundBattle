@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "batch4-bq041-blood-demand";
 const PAY_TITLE: &str = "欢宴：支付2，否则弃一张手牌";
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BloodAttachment { pub event_id: String, pub turn: u32, pub attachment: Attachment, pub host: SourceSnapshot }

@@ -54,9 +54,7 @@ pub enum BlueChoice {
     Blood { recipient: String },
     SacrificeAttachment,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn op(p: BlueProgram) -> Op {
     Op::Next20Blue(p)
 }

@@ -10,9 +10,7 @@ use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "jc046-reveal-each-sacrifice";
 const TITLE: &str = "选择一个自己操控的角色牺牲";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::SacrificeChosen(PlayerRef::Context) => true,
@@ -46,13 +44,6 @@ pub(crate) fn definition() -> Definition {
     )]);
     d.traits.kill = 2;
     d
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id==crate::wm036::ID { return crate::wm036::validate_ability(a); }
-    if own_ability(a) && (id != "JC046" || !same(a, &definition().abilities[0])) {
-        return Err("只准入JC046完整强制现身、全玩家牺牲程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC046"

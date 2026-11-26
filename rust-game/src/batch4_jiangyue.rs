@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 pub(crate) const KEY: &str = "batch4-lc16-prepare-search";
 pub(crate) const KIND: &str = "lc16-prepare-search";
 const TITLE: &str = "江月：检索零或一张法术牌或阴牌置墓，然后洗牌";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let a = ability(KEY, "准备：检索法术或阴牌置墓并洗牌，原目标地区放本方势力1", Timing::Fast,
         vec![], vec![target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere)],

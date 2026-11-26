@@ -6,7 +6,7 @@ pub(crate) const ID:&str="WM027";
 pub(crate) const WIN:&str="wm027-win-seal";
 const PLAYER:&str="wm027_enemy_deck";
 const CARD:&str="wm027_top_ten";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));d.abilities.push(ability(WIN,"赢得隐秘对抗：从一名敌方玩家牌库顶十张中封印一张牌",Timing::Fast,vec![],vec![],vec![Op::WM027Search{contest_id:None}],Some(Event::MysticContestWon)));d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("wm027-")||a.ops.iter().any(owns)||a.modes.iter().any(|m|m.ops.iter().any(owns))}
 fn owns(o:&Op)->bool{match o{Op::WM027Search{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}

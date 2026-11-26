@@ -3,7 +3,7 @@
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::Serialize;
 use std::collections::BTreeSet;
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut d = crate::rules::attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
     d.modifiers.push(StaticModifier::XQ15OwnerVampireSlave);

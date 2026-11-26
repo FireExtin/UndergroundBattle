@@ -898,681 +898,101 @@ pub struct Definition {
     pub graveyard_face_up: bool,
 }
 
-// These are interpreter limits, not rules for resolving partially invalid targets.
-// Reject unsupported declarations before publishing actions or offering trigger choices.
-pub(crate) fn validate_ability(card_id: &str, ability: &AbilitySpec) -> Result<(), String> {
-    if crate::wm026::related(ability) { return crate::wm026::validate_ability(card_id,ability); }
-    if crate::wm031::related(ability) { return crate::wm031::validate_ability(card_id,ability); }
-    // Shared granted programs are checked before recipient-specific native
-    // text. Domain validators still require their exact event-time grant;
-    // validate_definitions separately rejects static transplantation.
-    if crate::renown::reward_related(ability) {
-        return if crate::jz22::runtime_ability_is_admitted(ability)
-            && crate::catalog::catalog().cards.iter().any(|d|
-                d.id == card_id && crate::catalog::has_kind(d, "character")) { Ok(()) }
-            else { Err("只允许完整的声望/威名原地区奖励程序".into()) };
-    }
-    if crate::bq058::related(ability) {return crate::bq058::validate_ability(card_id,ability);}
-    if crate::bq056::related(ability) {return crate::bq056::validate_ability(card_id,ability);}
-    if card_id==crate::test034::ID||ability.key==crate::import20_contest::TEST034_HAND{return crate::test034::validate_ability(card_id,ability);}
-    if card_id==crate::mscq02::ID||crate::mscq02::related(ability){return crate::mscq02::validate_ability(card_id,ability);}
-    if card_id==crate::bq095::ID||crate::bq095::related(ability){return crate::bq095::validate_ability(card_id,ability);}
-    if card_id==crate::bq052::ID||crate::bq052::related(ability){return crate::bq052::validate_ability(card_id,ability);}
-    if card_id==crate::msjc16::ID||crate::msjc16::related(ability){return crate::msjc16::validate_ability(card_id,ability);}
-    if card_id==crate::msbq03::ID||crate::msbq03::related(ability){return crate::msbq03::validate_ability(card_id,ability);}
-    if card_id==crate::mswm03::ID||crate::mswm03::related(ability){return crate::mswm03::validate_ability(card_id,ability);}
-    if (card_id==crate::cq13::ID&&!crate::mobility::related_ability(ability))||crate::cq13::related(ability){return crate::cq13::validate_ability(card_id,ability);}
-    if card_id==crate::msjz03::ID||crate::msjz03::related(ability){return crate::msjz03::validate_ability(card_id,ability);}
-    if card_id==crate::jz42::ID||crate::jz42::related(ability){return crate::jz42::validate_ability(card_id,ability);}
-    if card_id==crate::bq047::ID||crate::bq047::related(ability){return crate::bq047::validate_ability(card_id,ability);}
-    if card_id==crate::wm063::ID||crate::wm063::related(ability){return crate::wm063::validate_ability(card_id,ability);}
-    if card_id==crate::mswm02::ID||crate::mswm02::related(ability){return crate::mswm02::validate_ability(card_id,ability);}
-    if card_id==crate::mswm01::ID||crate::mswm01::related(ability) {return crate::mswm01::validate_ability(card_id,ability);}
-    if card_id==crate::msjc12::ID||crate::msjc12::related(ability) {return crate::msjc12::validate_ability(card_id,ability);}
-    if card_id==crate::msbq02::ID||crate::msbq02::related(ability) {return crate::msbq02::validate_ability(card_id,ability);}
-    if crate::bq_commands::related(ability) {return crate::bq_commands::validate_ability(card_id,ability);}
-    if card_id==crate::msjz04::ID||crate::msjz04::related(ability){return crate::msjz04::validate_ability(card_id,ability);}
-    if card_id==crate::bq062::ID||crate::bq062::related(ability){return crate::bq062::validate_ability(card_id,ability);}
-    if card_id==crate::bq060::ID||crate::bq060::related(ability){return crate::bq060::validate_ability(card_id,ability);}
-    if card_id==crate::bq067::ID||crate::bq067::related(ability){return crate::bq067::validate_ability(card_id,ability);}
-    if card_id==crate::bq049::ID||crate::bq049::related(ability){return crate::bq049::validate_ability(card_id,ability);}
-    if card_id==crate::bq061::ID||crate::bq061::related(ability){return crate::bq061::validate_ability(card_id,ability);}
-    if card_id==crate::bq063::ID||crate::bq063::related(ability){return crate::bq063::validate_ability(card_id,ability);}
-    if crate::bq048::related(ability) {return crate::bq048::validate_ability(card_id,ability);}
-    if card_id==crate::bq045::ID||crate::bq045::related(ability){return crate::bq045::validate_ability(card_id,ability);}
-    if crate::bq046::related(ability) { return crate::bq046::validate_ability(card_id,ability); }
-    if crate::bq044::related(ability) { return crate::bq044::validate_ability(card_id,ability); }
-    if crate::bq086::related(ability) { return crate::bq086::validate_ability(card_id,ability); }
-    if crate::jc028::related(ability) { return crate::jc028::validate_ability(card_id,ability); }
-    if crate::msbq01::related(ability) { return crate::msbq01::validate_ability(card_id,ability); }
-    if crate::lc04::related(ability) {return crate::lc04::validate_ability(card_id,ability);}
-    if crate::cq14::related(ability) {return crate::cq14::validate_ability(card_id,ability);}
-    if crate::cq12::related(ability) { return crate::cq12::validate_ability(card_id,ability); }
-    if crate::jc053::related(ability) { return crate::jc053::validate_ability(card_id,ability); }
-    if crate::jc097::related(ability) { return crate::jc097::validate_ability(card_id,ability); }
-    if crate::jz53::related(ability) { return crate::jz53::validate_ability(card_id,ability); }
-    if crate::cq09::related(ability) { return crate::cq09::validate_ability(card_id,ability); }
-    if card_id=="CQ27"||crate::cq27::related(ability){return crate::cq27::validate_ability(card_id,ability);}
-    if card_id=="BQ088"||crate::bq088::related(ability){return crate::bq088::validate_ability(card_id,ability);}
-    if card_id=="XG19"||crate::xg19::related(ability){return crate::xg19::validate_ability(card_id,ability);}
-    if (matches!(card_id,"CQ11"|"TK008")&&!crate::mobility::related_ability(ability)&&!crate::raid::related(ability)&&!crate::import20_swords::related(ability))||crate::cq11::related(ability){return crate::cq11::validate_ability(card_id,ability);}
-    if crate::cq10::related(ability) { return crate::cq10::validate_ability(card_id,ability); }
-    if crate::bq084::related(ability) { return crate::bq084::validate_ability(card_id,ability); }
-    if crate::xq35::related(ability) { return crate::xq35::validate_ability(card_id,ability); }
-    if crate::bq001::related(ability) { return crate::bq001::validate_ability(card_id,ability); }
-    if crate::next20_anchor::related(card_id,ability) { return crate::next20_anchor::validate_ability(card_id,ability); }
-    if crate::next20_blue_vampires::related(ability) { return crate::next20_blue_vampires::validate_ability(card_id,ability); }
-    if crate::next20_black_wraiths::related(ability) { return crate::next20_black_wraiths::validate_ability(card_id,ability); }
-    if crate::import20_entropy::related(card_id,ability) { return crate::import20_entropy::validate_ability(card_id,ability); }
-    if crate::import20_gate::related(card_id,ability) { return crate::import20_gate::validate_ability(card_id,ability); }
-    if crate::import20_swords::related(ability) { return crate::import20_swords::validate_ability(ability); }
-    if crate::raid::related(ability) { return crate::raid::validate_ability(card_id, ability); }
-    if crate::mobility::related_ability(ability) {
-        return if crate::mobility::canonical(ability) { Ok(()) }
-            else { Err("只准入完整的机动事件与自身移动程序".into()) };
-    }
-    if crate::import20_tax_ban::related(card_id,ability) { return crate::import20_tax_ban::validate_ability(card_id,ability); }
-    if crate::import20_sentinel::related(card_id,ability) { return crate::import20_sentinel::validate_ability(card_id,ability); }
-    if crate::import20_industry::related(card_id,ability) { return crate::import20_industry::validate_ability(card_id,ability); }
-    if crate::import20_carmen::related(card_id, ability) { return crate::import20_carmen::validate_ability(card_id, ability); }
-    if crate::import20_tattoo::related(card_id, ability) { return crate::import20_tattoo::validate_ability(card_id, ability); }
-    if crate::import20_cultist::related(card_id, ability) { return crate::import20_cultist::validate_ability(card_id, ability); }
-    if crate::import20_broker::related(ability) { return crate::import20_broker::validate_ability(card_id, ability); }
-    if crate::import20_vampires::related(ability) { return crate::import20_vampires::validate_ability(card_id, ability); }
-    if crate::import20_observers::related(card_id, ability) { return crate::import20_observers::validate_ability(card_id, ability); }
-    if crate::import20_contest::related(card_id, ability) { return crate::import20_contest::validate_ability(card_id, ability); }
-    if card_id == "WM043" || crate::wm043::related(ability) { return crate::wm043::validate_ability(card_id, ability); }
-    if card_id == "MSJC14" || crate::sentinel::related(ability) { return crate::sentinel::validate_ability(card_id, ability); }
-    if crate::wm027::related(ability) { return crate::wm027::validate_ability(card_id, ability); }
-    if crate::batch4_intelligence::related(ability) { return crate::batch4_intelligence::validate_ability(card_id, ability); }
-    if crate::batch4_vampire_contest::key(&ability.key) || crate::batch4_vampire_contest::owns(&ability.ops)
-        || ability.modes.iter().any(|m| crate::batch4_vampire_contest::owns(&m.ops))
-        || ability.costs.iter().any(|c| matches!(c, Cost::BQ036SacrificeAttachment))
-        || ability.event == Some(Event::BQ038MysticStart) {
-        return crate::batch4_vampire_contest::validate_ability(card_id, ability);
-    }
-    if crate::pack_a_contest::related(ability) { return crate::pack_a_contest::validate_ability(card_id, ability); }
-    if crate::batch4::related(ability) { return crate::batch4::validate_ability(card_id, ability); }
-    if card_id=="BQ029" && ability.key=="raid-1" || crate::batch3::related_ability(ability) { return crate::batch3::validate_ability(card_id, ability); }
-    if crate::next20_red::related_ability(ability) || (card_id == "JZ41" && ability.key == "attach") { return crate::next20_red::validate_ability(card_id, ability); }
-    crate::exposure::validate_ability(card_id, ability)?;
-    crate::black_next20::validate_ability(card_id, ability)?;
-    if crate::next20_blue_gray::related_ability(card_id, ability) {
-        return crate::next20_blue_gray::validate_ability(card_id, ability);
-    }
-    crate::batch20::validate_ability(card_id, ability)?;
-    crate::red_time::validate_ability(card_id, ability)?;
-    crate::batch4_clock::validate_ability(card_id, ability)?;
-    crate::blue_expansion::validate_ability(card_id, ability)?;
-    crate::black_expansion::validate_ability(card_id, ability)?;
-    crate::wm056::validate_ability(card_id, ability)?;
-    crate::wm062::validate_ability(card_id, ability)?;
-    crate::wm023::validate_ability(card_id, ability)?;
-    crate::xq25::validate_ability(card_id, ability)?;
-    crate::jz46::validate_ability(card_id, ability)?;
-    crate::jc057::validate_ability(card_id, ability)?;
-    crate::jc044::validate_ability(card_id, ability)?;
-    crate::jc066::validate_ability(card_id, ability)?;
-    crate::jc041::validate_ability(card_id, ability)?;
-    crate::xq23::validate_ability(card_id, ability)?;
-    crate::jc035::validate_ability(card_id, ability)?;
-    crate::wm038::validate_ability(card_id, ability)?;
-    crate::jz35::validate_ability(card_id, ability)?;
-    crate::jc052::validate_ability(card_id, ability)?;
-    crate::jc046::validate_ability(card_id, ability)?;
-    crate::jc054::validate_ability(card_id, ability)?;
-    crate::jc095::validate_ability(card_id, ability)?;
-    crate::gray_expansion::validate_ability(card_id, ability)?;
-    if card_id == "XQ27" || ability.key == "hidden-sweep"
-        || crate::xq27::contains_xq27_op(&ability.ops)
-        || ability.modes.iter().any(|m| crate::xq27::contains_xq27_op(&m.ops)) {
-        if card_id != "XQ27" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&xq27_definition().abilities[0]).unwrap() {
-            return Err(format!("{card_id}: only the complete printed XQ27 transaction is admitted"));
-        }
-    }
-    if card_id == "JC050" || ability.key == "region-destruction"
-        || crate::jc050::contains_jc050_op(&ability.ops)
-        || ability.modes.iter().any(|m| crate::jc050::contains_jc050_op(&m.ops)) {
-        if card_id != "JC050" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&jc050_definition().abilities[0]).unwrap() {
-            return Err(format!("{card_id}: only the complete printed JC050 transaction is admitted"));
-        }
-    }
-    if card_id == "XQ37" || ability.key == "entry-existing-influence"
-        || crate::xq37::contains_xq37_op(&ability.ops)
-        || ability.modes.iter().any(|m| crate::xq37::contains_xq37_op(&m.ops)) {
-        if card_id != "XQ37" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&xq37_definition().abilities[0]).unwrap()
-            && !crate::jz22::runtime_ability_is_admitted(ability) {
-            return Err(format!("{card_id}: only the complete printed XQ37 entry ability is admitted"));
-        }
-    }
-    if card_id == "JZ22" || ability.key == "entry-low-hand-influence"
-        || crate::jz22::contains_jz22_op(&ability.ops)
-        || ability.modes.iter().any(|m| crate::jz22::contains_jz22_op(&m.ops)) {
-        if card_id != "JZ22" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&jz22_definition().abilities[0]).unwrap()
-            && !crate::jz22::runtime_ability_is_admitted(ability) {
-            return Err(format!("{card_id}: only the complete printed JZ22 entry ability is admitted"));
-        }
-    }
-    if ability.event == Some(Event::CharacterDeathObserved)
-        || ability.key.starts_with("death-observer-")
-        || death_observer_ops(&ability.ops)
-        || ability.modes.iter().any(|m| death_observer_ops(&m.ops))
-    {
-        let expected = death_observer_definition(card_id)
-            .and_then(|d| d.abilities.into_iter().find(|a| a.event == Some(Event::CharacterDeathObserved)))
-            .ok_or_else(|| format!("{card_id}: death observer cannot be transplanted"))?;
-        if serde_json::to_value(ability).unwrap() != serde_json::to_value(expected).unwrap() {
-            return Err(format!("{card_id}: only the complete printed death observer is admitted"));
-        }
-    }
-
-    let runtime_reward = crate::jz22::runtime_ability_is_admitted(ability);
-    fn uses_gray_lock(ops: &[Op]) -> bool {
-        ops.iter().any(|op| match op {
-            Op::JC069LockTarget | Op::JC069ChaseLockedTarget | Op::JZ43LockOrDamageLocalTarget => true,
-            Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses_gray_lock(body),
-            Op::IfTargetExhausted { exhausted, ready, .. } => uses_gray_lock(std::slice::from_ref(exhausted)) || uses_gray_lock(std::slice::from_ref(ready)),
-            _ => false,
-        })
-    }
-    let gray_predicate = ability.targets.iter().chain(ability.modes.iter().flat_map(|m| &m.targets))
-        .any(|slot| slot.predicate == Some(TargetPredicate::JC069LockedAnchor));
-    if (gray_lock_definition(card_id).is_some() && !runtime_reward)
-        || gray_predicate || uses_gray_lock(&ability.ops) || ability.modes.iter().any(|m| uses_gray_lock(&m.ops))
-    {
-        if gray_lock_definition(card_id).is_none_or(|d| !d.abilities.iter().any(|canonical|
-            serde_json::to_value(ability).unwrap() == serde_json::to_value(canonical).unwrap())) {
-            return Err(format!("{card_id}: only the complete printed gray lock ability is admitted"));
-        }
-    }
-    fn uses_deck_seal(ops: &[Op]) -> bool {
-        ops.iter().any(|op| match op {
-            Op::XQ44SearchDreamSealOnTarget | Op::JZ02SearchSpaceSpellSealOnSource => true,
-            Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses_deck_seal(body),
-            Op::IfTargetExhausted { exhausted, ready, .. } => uses_deck_seal(std::slice::from_ref(exhausted)) || uses_deck_seal(std::slice::from_ref(ready)),
-            _ => false,
-        })
-    }
-    if (deck_seal_search_definition(card_id).is_some() && !(card_id == "JZ02" && runtime_reward)) || uses_deck_seal(&ability.ops)
-        || ability.modes.iter().any(|m| uses_deck_seal(&m.ops)) {
-        if deck_seal_search_definition(card_id).is_none_or(|d|
-            serde_json::to_value(ability).unwrap() != serde_json::to_value(&d.abilities[0]).unwrap()) {
-            return Err(format!("{card_id}: only the complete XQ44/JZ02 deck sealing search is admitted"));
-        }
-    }
-    fn uses_entry_search(ops: &[Op]) -> bool {
-        ops.iter().any(|op| match op {
-            Op::BQ104SearchEmployeeHiddenInSourceRegion | Op::XQ48SearchPassersIntoSourceRegion => true,
-            Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses_entry_search(body),
-            Op::IfTargetExhausted { exhausted, ready, .. } => uses_entry_search(std::slice::from_ref(exhausted)) || uses_entry_search(std::slice::from_ref(ready)),
-            _ => false,
-        })
-    }
-    if (matches!(card_id, "BQ104" | "XQ48") && !runtime_reward) || uses_entry_search(&ability.ops)
-        || ability.modes.iter().any(|m| uses_entry_search(&m.ops)) {
-        let canonical = entry_search_definition(card_id).ok_or_else(|| format!("{card_id}: entry search cannot be transplanted"))?;
-        if serde_json::to_value(ability).unwrap() != serde_json::to_value(&canonical.abilities[0]).unwrap() {
-            return Err(format!("{card_id}: only the complete printed entry search is admitted"));
-        }
-    }
-    fn uses_jz50_search(ops: &[Op]) -> bool {
-        ops.iter().any(|op| match op {
-            Op::JZ50SearchDeathToGraveyard => true,
-            Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses_jz50_search(body),
-            Op::IfTargetExhausted { exhausted, ready, .. } =>
-                uses_jz50_search(std::slice::from_ref(exhausted)) || uses_jz50_search(std::slice::from_ref(ready)),
-            _ => false,
-        })
-    }
-    if ((card_id == "JZ50" && !runtime_reward) || uses_jz50_search(&ability.ops)
-        || ability.modes.iter().any(|m| uses_jz50_search(&m.ops)))
-        && (card_id != "JZ50" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&jz50_definition().abilities[0]).unwrap()) {
-        return Err(format!("{card_id}: only the complete JZ50 reveal search is admitted"));
-    }
-    fn uses_sealing(ops: &[Op]) -> bool {
-        ops.iter().any(|op| match op {
-            Op::SealOneActorHandCardOnTarget | Op::DestroyTargetIfSealed => true,
-            Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses_sealing(body),
-            Op::IfTargetExhausted { exhausted, ready, .. } =>
-                uses_sealing(std::slice::from_ref(exhausted)) || uses_sealing(std::slice::from_ref(ready)),
-            _ => false,
-        })
-    }
-    if (sealing_definition(card_id).is_some() && !runtime_reward) || ability.event == Some(Event::Sealed)
-        || uses_sealing(&ability.ops) || ability.modes.iter().any(|m| uses_sealing(&m.ops)) {
-        if sealing_definition(card_id).is_none_or(|d|
-            serde_json::to_value(ability).unwrap() != serde_json::to_value(&d.abilities[0]).unwrap()) {
-            return Err(format!("{card_id}: only the complete admitted sealing ability is supported"));
-        }
-    }
-    if ability.event == Some(Event::CombatWon) || ability.key == "jc089-combat-glory" {
-        let region = match ability.ops.as_slice() {
-            [Op::PlaceInfluence { region_instance, amount: 1 }] if !region_instance.is_empty() => region_instance,
-            _ => return Err(format!("{card_id}: malformed finite JC089 combat reward")),
-        };
-        if serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(jc089_combat_glory_ability(region)).unwrap()
-        {
-            return Err(format!("{card_id}: only the complete runtime JC089 combat reward is admitted"));
-        }
-    }
-    let two_card_mill = ability.ops.iter().chain(ability.modes.iter().flat_map(|m| &m.ops))
-        .any(|op| matches!(op, Op::MoveDeckTopToGraveyard { count: 2, .. }));
-    if ((card_id == "JZ49" && !runtime_reward) || ability.key == "mill-two-entry" || two_card_mill)
-        && (card_id != "JZ49" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&jz49_definition().abilities[0]).unwrap())
-    {
-        return Err(format!("{card_id}: only the complete JZ49 entry mill is admitted"));
-    }
-    let death_influence = ability.ops.iter().chain(ability.modes.iter().flat_map(|m| &m.ops))
-        .any(|op| matches!(op, Op::PlaceOneInfluenceInSourceRegion));
-    if ((card_id == "JZ31" && !runtime_reward) || death_influence)
-        && (card_id != "JZ31" || serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&jz31_definition().abilities[0]).unwrap())
-    {
-        return Err(format!("{card_id}: only the complete JZ31 death influence ability is admitted"));
-    }
-    // Only XQ36 may reuse a player-loop mill, with its complete fixed program.
-    // Do not relax the existing top-level target-player requirement.
-    fn has_loop_mill(ops: &[Op], in_loop: bool) -> bool {
-        ops.iter().any(|op| match op {
-            Op::MoveDeckTopToGraveyard { .. } => in_loop,
-            Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => {
-                has_loop_mill(body, true)
-            }
-            _ => false,
-        })
-    }
-    if ((card_id == "XQ36" && !runtime_reward)
-        || has_loop_mill(&ability.ops, false)
-        || ability.modes.iter().any(|m| has_loop_mill(&m.ops, false)))
-        && serde_json::to_value(ability).unwrap()
-            != serde_json::to_value(&xq36_definition().abilities[0]).unwrap()
-    {
-        return Err(format!("{card_id}: only the complete XQ36 entry mill is admitted"));
-    }
-    if card_id != "XQ36"
-        && (has_loop_mill(&ability.ops, false)
-            || ability.modes.iter().any(|m| has_loop_mill(&m.ops, false)))
-    {
-        return Err(format!("{card_id}: XQ36 player-loop mill cannot be transplanted"));
-    }
-    if ability.modes.iter().any(|mode| mode.ops.iter().any(|op| {
-        matches!(op, Op::JC032TopSixVampireHidden | Op::JZ24LocalSacrificeSnapshot)
-    })) {
-        return Err(format!("{card_id}: blue finite operations cannot be mode operations"));
-    }
-    let finite_predicate = ability
-        .targets
-        .iter()
-        .chain(ability.modes.iter().flat_map(|m| &m.targets))
-        .any(|t| t.predicate.is_some());
-    if (finite_predicate && !matches!(card_id, "BQ077" | "XQ18" | "JZ45")) || (card_id == "JC015" && !runtime_reward) || card_id == "JZ55" {
-        let admitted = match card_id {
-            "MSJC13" => Some(crate::batch4_clock::society_definition()),
-            "JC015" => Some(jc015_definition()),
-            "JZ55" => Some(jz55_definition()),
-            "JC069" => gray_lock_definition("JC069"),
-            "XQ23" => Some(crate::xq23::definition()),
-            _ => None,
-        };
-        if admitted.is_none_or(|d| !d.abilities.iter().any(|canonical|
-            serde_json::to_value(ability).unwrap() == serde_json::to_value(canonical).unwrap())) {
-            if card_id != "JC043" || serde_json::to_value(ability).unwrap()
-                != serde_json::to_value(&crate::batch20::definition("JC043").unwrap().abilities[0]).unwrap() {
-                return Err(format!("{card_id}: only a complete admitted target predicate ability is supported"));
-            }
-        }
-    }
-    let execution_op = |op: &Op| {
-        matches!(
-            op,
-            Op::GrantTargetKillUntilTurnEnd { .. } | Op::GrantRegionRetreatUntilTurnEnd { .. }
-        )
-    };
-    if ability.modes.iter().any(|m| m.ops.iter().any(execution_op)) {
-        return Err(format!(
-            "{card_id}: MSJC11 grants cannot be mode operations"
-        ));
-    }
-    if ability.ops.iter().any(execution_op) {
-        let kill = matches!(
-            ability.ops.as_slice(),
-            [Op::GrantTargetKillUntilTurnEnd { slot: 0 }]
-        );
-        let retreat = matches!(
-            ability.ops.as_slice(),
-            [Op::GrantRegionRetreatUntilTurnEnd { slot: 0 }]
-        );
-        if card_id != "MSJC11"
-            || (!kill && !retreat)
-            || ability.key
-                != if kill {
-                    "grant-kill"
-                } else {
-                    "grant-region-retreat"
-                }
-            || ability.timing != Timing::Standard
-            || ability.event.is_some()
-            || ability.play_only
-            || ability.activation_only
-            || ability.requires_ready_source
-            || ability.once_per_game
-            || ability.per_turn_limit.is_some()
-            || ability.response_policy != ResponsePolicy::Respondable
-            || !ability.modes.is_empty()
-            || !matches!(
-                ability.costs.as_slice(),
-                [Cost::Assets(3), Cost::ExhaustSource]
-            )
-            || ability.targets.len() != 1
-            || !ability.targets.first().is_some_and(|t| {
-                t.zone == if kill { Zone::Board } else { Zone::Region }
-                    && t.kind
-                        == if kill {
-                            EntityKind::Character
-                        } else {
-                            EntityKind::Any
-                        }
-                    && t.relation == Relation::Any
-                    && t.range == Range::Anywhere
-                    && t.min == 1
-                    && t.max == 1
-                    && t.subtype.is_none()
-                    && t.subtypes_any.is_empty()
-                    && !t.printed_subtype
-                    && t.printed_cost_max.is_none()
-                    && t.predicate.is_none()
-                    && !t.equipment_host
-                    && !t.requires_magic
-                    && !t.exclude_source
-                    && !t.exclude_attachment_host
-                    && t.attachment_host_condition.is_none()
-            })
-        {
-            return Err(format!(
-                "{card_id}: only the two admitted MSJC11 paid standard grants are supported"
-            ));
-        }
-    }
-    if ability.event == Some(Event::ReceiveWound)
-        && (card_id != "LC06"
-            || ability.timing != Timing::Fast
-            || ability.response_policy != ResponsePolicy::Respondable
-            || ability.play_only
-            || ability.activation_only
-            || ability.requires_ready_source
-            || ability.once_per_game
-            || ability.per_turn_limit.is_some()
-            || !ability.costs.is_empty()
-            || !ability.targets.is_empty()
-            || !ability.modes.is_empty()
-            || !matches!(
-                ability.ops.as_slice(),
-                [Op::Draw {
-                    player: PlayerRef::Actor,
-                    count: 2,
-                    end: DeckEnd::Top
-                }]
-            ))
-    {
-        return Err(format!(
-            "{card_id}: only the admitted self-wound draw trigger is supported"
-        ));
-    }
-    if ability.modes.iter().any(|m| {
-        m.ops.iter().any(|op| {
-            matches!(
-                op,
-                Op::RepressOpponentOne { .. } | Op::MoveActorDeckTopToAsset
-            )
-        })
-    }) {
-        return Err(format!(
-            "{card_id}: admitted repression and expansion cannot be mode operations"
-        ));
-    }
-    if ability
-        .targets
-        .iter()
-        .any(|t| t.zone == Zone::AttachmentOrAsset)
-        && !(card_id == "XQ23" && serde_json::to_value(ability).unwrap()
-            == serde_json::to_value(&crate::xq23::definition().abilities[0]).unwrap())
-        && (card_id != "JC107"
-            || ability.targets.len() != 1
-            || ability.targets[0].kind != EntityKind::Any
-            || ability.targets[0].relation != Relation::Any
-            || ability.targets[0].range != Range::Anywhere
-            || !matches!(
-                ability.ops.as_slice(),
-                [Op::DestroyPublicAttachmentOrAsset { slot: 0 }]
-            ))
-    {
-        return Err(format!(
-            "{card_id}: only the admitted JC107 destruction or complete XQ23 asset return is supported"
-        ));
-    }
-    for op in &ability.ops {
-        if matches!(op, Op::JC032TopSixVampireHidden | Op::JZ24LocalSacrificeSnapshot) {
-            let expected = match (card_id, op) {
-                ("JC032", Op::JC032TopSixVampireHidden) => jc032_definition(),
-                ("JZ24", Op::JZ24LocalSacrificeSnapshot) => jz24_definition(),
-                _ => return Err(format!("{card_id}: blue finite operation is not admitted here")),
-            };
-            if serde_json::to_value(ability).unwrap() != serde_json::to_value(&expected.abilities[0]).unwrap() {
-                return Err(format!("{card_id}: only the complete admitted finite ability is supported"));
-            }
-        }
-        if let Op::Search {
-            filter: CardFilter::NamedCharacter(name),
-            player,
-            to_top,
-            visibility,
-            ..
-        } = op
-        {
-            if card_id != "JZ61"
-                || name != "噩梦残像"
-                || !matches!(player, PlayerRef::Actor)
-                || *to_top
-                || *visibility != SearchVisibility::Reveal
-                || ability.event != Some(Event::Death)
-                || !ability.targets.is_empty()
-                || !ability.costs.is_empty()
-                || ability.ops.len() != 1
-            {
-                return Err(format!(
-                    "{card_id}: only the admitted named-character death search is supported"
-                ));
-            }
-        }
-        match op {
-            Op::RepressOpponentOne { slot }
-                if card_id != "JC044" && (*slot != 0
-                    || !(card_id == "JZ58"
-                        && ability.ops.len() == 1
-                        && ability.event == Some(Event::Reveal)
-                        || card_id == "JZ74"
-                            && ability.play_only
-                            && ability.modes.is_empty()
-                            && ability.timing == Timing::Fast
-                            && ability.event.is_none()
-                            && matches!(ability.ops.as_slice(), [Op::RepressOpponentOne { slot: 0 }, Op::Draw { player: PlayerRef::Actor, count: 1, end: DeckEnd::Top }]))
-                    || !ability.costs.is_empty()
-                    || ability.targets.len() != 1
-                    || ability.targets[0].zone != Zone::Player
-                    || ability.targets[0].relation != Relation::EnemyTeam
-                    || ability.targets[0].range != Range::Anywhere) =>
-            {
-                return Err(format!(
-                    "{card_id}: only the admitted reveal repression or repression-then-draw is supported"
-                ))
-            }
-            Op::MoveActorDeckTopToAsset
-                if card_id != "JC126"
-                    || !ability.play_only
-                    || !ability.modes.is_empty()
-                    || ability.timing != Timing::Standard
-                    || ability.event.is_some()
-                    || !ability.costs.is_empty()
-                    || !ability.targets.is_empty()
-                    || ability.ops.len() != 1 =>
-            {
-                return Err(format!(
-                    "{card_id}: only the admitted actor deck-top asset expansion is supported"
-                ))
-            }
-
-            Op::WoundTarget { slot, amount }
-                if card_id != "JZ59"
-                    || *slot != 0
-                    || *amount != 1
-                    || ability.event != Some(Event::Death)
-                    || !ability.costs.is_empty()
-                    || ability.targets.len() != 1
-                    || ability.targets[0].zone != Zone::Board
-                    || ability.targets[0].kind != EntityKind::Character
-                    || ability.targets[0].relation != Relation::Any
-                    || ability.targets[0].range != Range::SourceRegion =>
-            {
-                return Err(format!(
-                    "{card_id}: only the admitted one local death wound is supported"
-                ))
-            }
-            Op::DestroyPublicAttachmentOrAsset { slot }
-                if card_id != "JC107"
-                    || *slot != 0
-                    || !ability
-                        .targets
-                        .first()
-                        .is_some_and(|t| t.zone == Zone::AttachmentOrAsset) =>
-            {
-                return Err(format!(
-                    "{card_id}: invalid admitted public destruction target"
-                ))
-            }
-            Op::CostReductionOnFaceUpOrPaidReveal { filter, amount }
-                if !matches!((card_id, filter), ("JC103", CardFilter::PrintedColor(c)) if c == "紫")
-                    && !matches!((card_id, filter), ("XQ39", CardFilter::PrintedColor(c)) if c == "黑")
-                    || *amount != 1
-                    || !ability.targets.is_empty()
-                    || !matches!(ability.costs.as_slice(), [Cost::ExhaustSource]) =>
-            {
-                return Err(format!(
-                    "{card_id}: invalid admitted purple/black paid-reveal discount"
-                ))
-            }
-            _ => {}
-        }
-    }
-    if ability.event == Some(Event::HandDiscard) && card_id != "BQ054"
-        && (card_id != "XQ34"
-            || !matches!(ability.costs.as_slice(), [Cost::Assets(1)])
-            || !matches!(
-                ability.ops.as_slice(),
-                [Op::Draw {
-                    player: PlayerRef::Actor,
-                    count: 1,
-                    end: DeckEnd::Top
-                }]
-            )
-            || !ability.targets.is_empty())
-    {
-        return Err(format!(
-            "{card_id}: only the admitted paid self-discard draw trigger is supported"
-        ));
-    }
-    if ability
-        .costs
-        .iter()
-        .any(|c| matches!(c, Cost::DiscardSelectedHandCard))
-        && (card_id != "XQ38"
-            || !ability.activation_only
-            || ability.event.is_some()
-            || !matches!(
-                ability.costs.as_slice(),
-                [
-                    Cost::Assets(2),
-                    Cost::ExhaustSource,
-                    Cost::DiscardSelectedHandCard
-                ]
-            ))
-    {
-        return Err(format!(
-            "{card_id}: only the admitted grave recovery hand-discard cost is supported"
-        ));
-    }
-    if let Some(limit) = ability.per_turn_limit {
-        let is_admitted_jc031_trigger = card_id == "JC031" && limit == 1
-            && serde_json::to_value(ability).unwrap() == serde_json::to_value(
-                &death_observer_definition("JC031").unwrap().abilities[0]).unwrap();
-        let is_admitted_jc032_action = card_id == "JC032"
-            && serde_json::to_value(ability).unwrap()
-                == serde_json::to_value(&jc032_definition().abilities[0]).unwrap();
-        let is_admitted_jc069_action = card_id == "JC069"
-            && serde_json::to_value(ability).unwrap()
-                == serde_json::to_value(&gray_lock_definition("JC069").unwrap().abilities[1]).unwrap();
-        let is_admitted_host_grant = limit == 2
-            && ability.activation_only
-            && ability.event.is_none()
-            && matches!(
-                ability.costs.as_slice(),
-                [Cost::SacrificeSelectedControlledCharacter]
-            )
-            && matches!(
-                ability.ops.as_slice(),
-                [Op::ModifyAttachmentHostUntilTurnEnd]
-            )
-            && ability.modes.is_empty();
-        let is_admitted_wm056_action = card_id == "WM056"
-            && serde_json::to_value(ability).unwrap()
-                == serde_json::to_value(&crate::wm056::definition().abilities[0]).unwrap();
-        if !(card_id == "WM039" && crate::exposure::definition("WM039").is_some_and(|d| crate::exposure::same(ability, &d.abilities[0]))) && !is_admitted_jc032_action && !is_admitted_jc069_action && !is_admitted_host_grant && !is_admitted_jc031_trigger && !is_admitted_wm056_action {
-            return Err(format!(
-                "{card_id}: only the admitted host grant, JC032/JC069 action or JC031 trigger limit is supported"
-            ));
-        }
-    }
-    if ability.play_only && ability.activation_only {
-        return Err(format!("{card_id}: conflicting action roles"));
-    }
-    if ability.once_per_game && ability.event.is_some() {
-        return Err(format!(
-            "{card_id}: game-limited abilities must be declared actions"
-        ));
-    }
-    let location = format!("cardId={card_id} abilityKey={}", ability.key);
-    validate_program(&location, &ability.targets, &ability.ops, card_id == "JC065" && ability.key == "batch20-jc065-interrogate")?;
-    for mode in &ability.modes {
-        validate_program(
-            &format!("{location} modeKey={}", mode.key),
-            &mode.targets,
-            &mode.ops,
-            false,
-        )?;
-    }
-    Ok(())
+pub(crate) fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
+    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
 }
 
-fn validate_program(
+fn printed_program(base: &AbilitySpec, ability: &AbilitySpec) -> bool {
+    if same(base, ability) { return true; }
+    base.modes.iter().any(|mode| {
+        let mut selected = base.clone();
+        if base.event.is_some() {
+            selected.label = format!("{}：{}", base.label, mode.label);
+        }
+        selected.targets = mode.targets.clone();
+        selected.ops = mode.ops.clone();
+        selected.modes.clear();
+        same(&selected, ability)
+    })
+}
+
+pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> Result<(), String> {
+    if crate::renown::reward_related(a) {
+        return if crate::jz22::runtime_ability_is_admitted(a)
+            && crate::catalog::catalog().cards.iter().any(|c| c.id == id && crate::catalog::has_kind(c, "character")) {
+            Ok(())
+        } else { Err("只允许完整的声望/威名原地区奖励程序".into()) };
+    }
+    if crate::import20_swords::related(a) { return crate::import20_swords::validate_ability(a); }
+    if crate::raid::related(a) { return crate::raid::validate_ability(id, a); }
+    if crate::mobility::related_ability(a) && crate::mobility::canonical(a) { return Ok(()); }
+    let unregistered = || format!("cardId={id} abilityKey={}: 未登记的能力程序", a.key);
+    let base = definitions().get(id).and_then(|d| d.abilities.iter().find(|base| base.key == a.key))
+        .ok_or_else(unregistered)?;
+    if printed_program(base, a) { return Ok(()); }
+    // Event handlers specialize the printed plan with observations made at the event.
+    if base.event == Some(Event::Prepare) && a.event == base.event && crate::jc035::preparation_card(id) {
+        return crate::jc035::validate_ability(id, a);
+    }
+    if crate::batch4_vampire_contest::key(&a.key) {
+        return crate::batch4_vampire_contest::validate_ability(id, a);
+    }
+    if (crate::batch4_vampires::CARDS.contains(&id) || crate::batch4_plans::CARDS.contains(&id)) && crate::batch4::related(a) {
+        return crate::batch4::validate_ability(id, a);
+    }
+    match id {
+        "WM044" => crate::batch4_intelligence::validate_ability(id, a),
+        "XG20" | "BQ057" => crate::import20_tax_ban::validate_ability(id, a),
+        id if crate::import20_observers::CARDS.contains(&id) => crate::import20_observers::validate_ability(id, a),
+        "WM031" => crate::wm031::validate_ability(id, a),
+        "WM027" => crate::wm027::validate_ability(id, a),
+        "BQ058" => crate::bq058::validate_ability(id, a),
+        "BQ056" => crate::bq056::validate_ability(id, a),
+        "BQ030" => crate::bq030::validate_ability(id, a),
+        "MSCQ02" => crate::mscq02::validate_ability(id, a),
+        "JZ53" => crate::jz53::validate_ability(id, a),
+        "CQ09" => crate::cq09::validate_ability(id, a),
+        "MSBQ02" => crate::msbq02::validate_ability(id, a),
+        "BQ044" => crate::bq044::validate_ability(id, a),
+        "MSJZ04" => crate::msjz04::validate_ability(id, a),
+        "BQ086" => crate::bq086::validate_ability(id, a),
+        "CQ12" => crate::cq12::validate_ability(id, a),
+        "JC097" => crate::jc097::validate_ability(id, a),
+        "MSBQ01" => crate::msbq01::validate_ability(id, a),
+        id if crate::next20_blue_vampires::CARDS.contains(&id) => crate::next20_blue_vampires::validate_ability(id, a),
+        id if crate::next20_black_wraiths::CARDS.contains(&id) => crate::next20_black_wraiths::validate_ability(id, a),
+        id if crate::next20_blue_gray::CARDS.contains(&id) => crate::next20_blue_gray::validate_ability(id, a),
+        id if crate::black_next20::CARDS.contains(&id) => crate::black_next20::validate_ability(id, a),
+        id if crate::next20_red::CARDS.contains(&id) => crate::next20_red::validate_ability(id, a),
+        id if crate::batch3::IMPLEMENTING.contains(&id) && crate::batch3::related_ability(a) => crate::batch3::validate_ability(id, a),
+        id if crate::batch4::IMPLEMENTING.contains(&id) && crate::batch4::related(a) => crate::batch4::validate_ability(id, a),
+        id if crate::batch20::IMPLEMENTING.contains(&id) && crate::batch20::owned_ability(a) => crate::batch20::validate_ability(id, a),
+        id if crate::import20_broker::CARDS.contains(&id) => crate::import20_broker::validate_ability(id, a),
+        id if crate::import20_vampires::CARDS.contains(&id) => crate::import20_vampires::validate_ability(id, a),
+        "CQ24" => crate::import20_carmen::validate_ability(id, a),
+        id if id == crate::import20_cultist::ID => crate::import20_cultist::validate_ability(id, a),
+        "CQ18" | "CQ19" => crate::import20_sentinel::validate_ability(id, a),
+        id if crate::import20_industry::CARDS.contains(&id) => crate::import20_industry::validate_ability(id, a),
+        id if crate::pack_a_contest::CARDS.contains(&id) && crate::pack_a_contest::related(a) => crate::pack_a_contest::validate_ability(id, a),
+        _ => Err(unregistered()),
+    }
+}
+
+pub(crate) fn validate_program(
     location: &str,
     targets: &[TargetSlotSpec],
     ops: &[Op],
-    interrogate: bool,
+    slots: usize,
+    investigation: bool,
 ) -> Result<(), String> {
-    if targets.len() > 1 && !(interrogate && targets.len() == 3) {
+    if targets.len() > slots {
         return Err(format!(
             "{location}: unsupported target slots {}; only zero or one slot is supported",
             targets.len()
         ));
     }
     for (index, slot) in targets.iter().enumerate() {
-        if slot.min != 1 || slot.max != 1 {
+        if !investigation && (slot.min != 1 || slot.max != 1) {
             return Err(format!(
                 "{location}: target slot {index} requires min=max=1, got min={} max={}",
                 slot.min, slot.max
@@ -1648,7 +1068,7 @@ fn validate_program(
             }
         }
         if let Op::DamageTarget { slot, amount } = op {
-            if *amount != 1
+            if *amount == 0
                 || !targets.get(*slot).is_some_and(|target| {
                     target.zone == Zone::Board && target.kind == EntityKind::Character
                 })
@@ -1756,7 +1176,26 @@ pub(crate) fn validate_definitions(definitions: &BTreeMap<String, Definition>) -
             return Err(format!("cardId={card_id}: 声望/威名奖励只能由实际事件生成"));
         }
         for ability in &definition.abilities {
-            validate_ability(card_id, ability)?;
+            if ability.play_only && ability.activation_only || ability.once_per_game && ability.event.is_some() {
+                return Err(format!("{card_id}: conflicting ability roles"));
+            }
+            for (mode, targets, ops) in std::iter::once((None, &ability.targets, &ability.ops))
+                .chain(ability.modes.iter().map(|m| (Some(m.key.as_str()), &m.targets, &m.ops))) {
+                let location = format!("cardId={card_id} abilityKey={}{}", ability.key,
+                    mode.map(|k| format!(" modeKey={k}")).unwrap_or_default());
+                // Multi-target programs bind through dedicated handlers in resolution.rs.
+                let slots = match (card_id.as_str(), mode.unwrap_or(&ability.key)) {
+                    ("BQ050", "both") | ("BQ086", "bq086-entry-seal-corpse") | ("BQ088", "seal")
+                    | ("BQ089", "batch3-bq089-reanimate") | ("MSJC14", "sentinel-move")
+                    | ("MSJC16", "msjc16-revive") | ("XQ20", "batch4-xq20-move-markers") => 2,
+                    ("JC065", "batch20-jc065-interrogate") => 3,
+                    ("CQ28", "pair-0-1" | "pair-1-3" | "pair-2-2") => 2,
+                    ("CQ28", "pair-1-2") => 3,
+                    ("CQ28", "pair-1-1") => 4,
+                    _ => 1,
+                };
+                validate_program(&location, targets, ops, slots, card_id == "JC062")?;
+            }
         }
         if let Some(attachment) = &definition.attachment {
             let host = &attachment.host;

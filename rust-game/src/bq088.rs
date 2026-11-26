@@ -10,7 +10,7 @@ pub enum Program {Start{limit:Option<u32>,round:u32},Mill,Generate,Seal,Repeat}
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Continuation {pub turn:u32,pub frame:ResolutionFrame}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn region()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 fn host()->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::Attachment,Relation::FriendlyTeam,Range::Anywhere);t.predicate=Some(TargetPredicate::BQ088Industry);t}
 fn program(limit:Option<u32>,round:u32)->Vec<Op>{vec![Op::BQ088(Program::Start{limit,round}),Op::BQ088(Program::Mill),Op::BQ088(Program::Generate),Op::BQ088(Program::Seal),Op::BQ088(Program::Repeat)]}
@@ -18,7 +18,6 @@ pub(crate) fn definition(id:&str)->Definition{if id==TOKEN{let mut d=with_abilit
 fn owns(o:&Op)->bool{match o{Op::BQ088(_)=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq088-")||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
 fn related_frame(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("bq088-")||f.steps.iter().any(|s|owns(&s.op))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let d=definition(ID);let base=&d.abilities[0];let valid=same(base,a)||base.modes.iter().any(|m|{let mut b=base.clone();b.targets=m.targets.clone();b.ops=m.ops.clone();b.modes.clear();same(&b,a)});if id!=ID||!valid{return Err("生化泄露须保留原目标和完整程序".into());}Ok(())}
 impl Game {
  pub(crate) fn bq088_host(&self,actor:usize,c:&Card)->bool{!c.face_down&&self.team(actor)==self.team(c.controller)&&catalog::card(&c.definition).subtitle.as_deref()==Some("圣甲虫产业")&&self.attachments.iter().any(|a|a.card.id==c.id&&self.attachment_host_valid(a))&&self.seal_host_valid(&c.id)}
  pub(crate) fn bq088_candidates(&self,actor:usize,c:&Card)->Vec<(Action,String)>{let s=self.source_snapshot(c,None);let hosts=self.attachments.iter().filter(|a|self.valid_binding(actor,&s,&host(),&a.card.id)).map(|a|a.card.id.clone()).collect::<Vec<_>>();let mut out=vec![];for r in 0..self.regions.len(){if !self.valid_binding(actor,&s,&region(),&format!("region:{r}")){continue;}for h in std::iter::once(None).chain(hosts.iter().map(|h|Some(h.clone()))){let a=Action{card_id:Some(c.id.clone()),ability_id:Some(KEY.into()),region:Some(r),option:Some(if h.is_some(){"seal"}else{"generate"}.into()),target_id:h.clone(),..Action::new("play")};out.push((a,format!("生化泄露 · 地区{} · {}",r+1,h.unwrap_or("不封印".into()))));}}out}

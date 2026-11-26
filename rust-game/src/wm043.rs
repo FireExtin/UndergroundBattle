@@ -8,9 +8,7 @@ const TITLE: &str = "精准打击：可以在目标角色或暗藏者上放置�
 fn post_config(id:&str)->Option<(&'static str,&'static str,&'static str)>{match id{
     "WM043"=>Some((SHOWN,CHOICE,TITLE)),
     "CQ18"=>Some((crate::import20_sentinel::SHOWN,"import20-cq18-shown-target","任秋雨：可以在目标角色或暗藏者上放置一个锁定标志")),_=>None}}
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn lock_target() -> TargetSlotSpec {
     target(Zone::Board, EntityKind::CharacterOrHidden, Relation::Any, Range::Anywhere)
 }
@@ -25,20 +23,6 @@ pub(crate) fn definition() -> Definition {
         Mode { key: "destroy".into(), label: "消灭已锁定目标".into(), targets: vec![locked], ops: vec![Op::Destroy(EntityRef::Target(0))] },
     ];
     with_abilities(vec![a])
-}
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("wm043-") || a.ops.iter().chain(a.modes.iter().flat_map(|m| &m.ops))
-        .any(|op| matches!(op, Op::WM043Lock | Op::WM043ShownLock { .. }))
-        || a.targets.iter().chain(a.modes.iter().flat_map(|m| &m.targets))
-            .any(|t| t.predicate == Some(TargetPredicate::WM043LockedTarget))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let expected = definition().abilities.remove(0);
-    if id == "WM043" && (same(a, &expected) || expected.modes.iter().any(|m| {
-        let mut selected = expected.clone();
-        selected.targets = m.targets.clone(); selected.ops = m.ops.clone(); selected.modes.clear();
-        same(a, &selected)
-    })) { Ok(()) } else { Err("精准打击须保留原卡的一项完整快速行动".into()) }
 }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if a.kind != "play" || *a != (Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(),

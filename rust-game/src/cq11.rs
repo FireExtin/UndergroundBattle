@@ -9,7 +9,7 @@ pub(crate) const DESTROY:&str="tk008-sacrifice-three-destroy";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Victim {pub source:SourceSnapshot,pub subtypes:Vec<String>}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn slot()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition(id:&str)->Definition{if id==ID{with_abilities(vec![ability(ENTRY,"进场：本地区生成一个邪教徒",Timing::Fast,vec![],vec![],vec![Op::CQ11Generate],Some(Event::Enter))])}else{let mut a=ability(DESTROY,"牺牲三个本方邪教徒角色：毁灭目标地区",Timing::Standard,vec![Cost::TK008SacrificeThree],vec![slot()],vec![Op::TK008Destroy],None);a.activation_only=true;with_abilities(vec![a])}}
 fn owns(o:&Op)->bool{match o{Op::CQ11Generate|Op::TK008Destroy=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}

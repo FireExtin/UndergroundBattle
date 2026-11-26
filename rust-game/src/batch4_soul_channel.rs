@@ -4,7 +4,7 @@ use crate::{batch4_markers::MarkerKind, engine::RuleResult, model::*, rules::*};
 use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "batch4-xq20-move-markers";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);
     t.predicate = Some(TargetPredicate::XQ20MarkerCarrier);

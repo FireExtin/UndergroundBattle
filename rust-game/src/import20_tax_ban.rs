@@ -18,9 +18,7 @@ pub struct AttachmentPlayed {
     pub turn: u32,
     pub play: Box<ResolutionFrame>,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "XG20" {
         let mut d = attachment_definition(target(

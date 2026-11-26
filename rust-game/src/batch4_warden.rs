@@ -5,7 +5,7 @@ use serde::Serialize;
 use std::collections::BTreeSet;
 pub(crate) const ENTER: &str = "batch4-bq053-enter";
 pub(crate) const LEAVE: &str = "batch4-bq053-leave";
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut d = with_abilities(vec![
         ability(ENTER, "进场：移除本方秘社失控1", Timing::Fast, vec![], vec![], vec![Op::BQ053RemoveLossControl], Some(Event::Enter)),

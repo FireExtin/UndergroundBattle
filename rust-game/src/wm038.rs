@@ -9,9 +9,7 @@ use std::collections::BTreeSet;
 const PLAY: &str = "wm038-attach-human";
 const ENTRY: &str = "wm038-entry-host-time";
 const FAST: &str = "wm038-sacrifice-cultist-blood-discount";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn has_op(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::WM038AddOneTimeToOriginalHost

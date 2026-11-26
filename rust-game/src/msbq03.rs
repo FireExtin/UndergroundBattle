@@ -5,7 +5,7 @@ pub(crate) const ID:&str="MSBQ03";
 pub(crate) const SEAL:&str="msbq03-seal";
 pub(crate) const SEARCH:&str="msbq03-search";
 const INDUSTRY:&str="圣甲虫产业";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn host()->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::Attachment,Relation::ControlledByActor,Range::Anywhere);t.predicate=Some(TargetPredicate::MSBQ03Industry);t}
 pub(crate) fn definition()->Definition{
  let mut seal=ability(SEAL,"将墓地一张无名尸体封印在目标本方产业上",Timing::Standard,vec![Cost::Assets(1),Cost::ExhaustSource],vec![host()],vec![Op::MSBQ03{search:false}],None);seal.activation_only=true;
@@ -17,7 +17,6 @@ pub(crate) fn society()->SocietyDefinition{
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("msbq03-")||a.ops.iter().any(|o|matches!(o,Op::MSBQ03{..}))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::MSBQ03Industry))}
 fn ours(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("msbq03-")||f.steps.iter().any(|s|matches!(s.op,Op::MSBQ03{..}))||f.targets.iter().any(|t|t.spec.predicate==Some(TargetPredicate::MSBQ03Industry))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("圣甲虫药业须保留原费用、目标、效果选择及限次".into());}Ok(())}
 impl Game{
  pub(crate) fn msbq03_industry(&self,actor:usize,s:&SourceSnapshot,c:&Card)->bool{s.card.definition==ID&&!c.face_down&&c.controller==actor&&catalog::card(&c.definition).subtitle.as_deref()==Some(INDUSTRY)&&self.attachments.iter().any(|a|a.card==*c&&self.attachment_host_valid(a))}
  pub(crate) fn msbq03_influence(&self,c:&Card)->u32{

@@ -8,7 +8,7 @@ pub(crate) const KEY: &str = "batch4-xg11-reveal-raid";
 #[serde(deny_unknown_fields)]
 pub struct RevealRaid { pub event_id: String, pub turn: u32, pub secrecy: u32, pub grants: Vec<Card> }
 fn amount(o: &RevealRaid) -> u32 { o.secrecy.min(3).saturating_add(o.grants.len() as u32) }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![ability(KEY, "现身：按本方隐秘门槛及实际授予合并袭击", Timing::Fast, vec![], vec![target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)], vec![Op::XG11RevealRaid { observation: None }], Some(Event::Reveal))])
 }

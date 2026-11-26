@@ -19,7 +19,7 @@ pub struct CarmenDraft { pub declaration: Declaration, pub target: BoundTarget, 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CarmenAttachment { pub card: Card, pub host_id: Option<String> }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut t = target(Zone::Board, EntityKind::Attachment, Relation::EnemyTeam, Range::Anywhere); t.printed_cost_max = Some(3);
     with_abilities(vec![ability(ENTRY, "进场：已额外支付3或本人隐秘高于敌方时，获得费用不大于3的原敌方附属", Timing::Fast,

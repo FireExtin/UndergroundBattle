@@ -5,7 +5,7 @@ pub(crate) const ID:&str="CQ27";
 pub(crate) const PREPARE:&str="cq27-prepare-bottom-walker";
 pub(crate) const GRAVE:&str="cq27-grave-return";
 const TITLE:&str="骨根灵主：将自己墓地一张角色牌置于牌库底";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn immobile(c:&Card)->bool{c.definition==ID&&!c.face_down}
 pub(crate) fn definition()->Definition{
  let mut grave=ability(GRAVE,"墓地行动：牺牲三个自己操控的角色，混乱回场",Timing::Standard,vec![Cost::CQ27SacrificeThree],vec![],vec![Op::CQ27GraveReturn],None);grave.activation_only=true;
@@ -13,7 +13,6 @@ pub(crate) fn definition()->Definition{
 }
 fn owns(o:&Op)->bool{match o{Op::CQ27Prepare{..}|Op::CQ27GraveReturn=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq27-")||a.costs.iter().any(|c|matches!(c,Cost::CQ27SacrificeThree))||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID{return Err("骨根灵主程序不可移植".into());}if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}if !same(a,&definition().abilities[1]){return Err("骨根灵主墓地行动须保留完整定义".into());}Ok(())}
 fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("cq27-")||f.steps.iter().any(|s|owns(&s.op))||f.already_paid.iter().any(|p|matches!(p,PaidCost::CQ27Sacrificed(_)))}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"asset"|"reveal"|"deploy"=>Action{card_id:a.card_id.clone(),..Action::new(&a.kind)},"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new("conceal")},_=>return Err("骨根灵主额外行动载荷无效".into())};if *a!=expected{return Err("骨根灵主混乱进场不得预指定地区或夹带载荷".into());}Ok(())}
 impl Game{

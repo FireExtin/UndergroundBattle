@@ -37,9 +37,7 @@ pub struct AttachmentEvent {
 #[serde(deny_unknown_fields)]
 pub struct DeclinedObserver { pub turn: u32, pub event: AttachmentEvent }
 
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 
 /// Construct directly: registry initialization must not re-enter its OnceLock.
 pub(crate) fn definition() -> Definition {

@@ -14,7 +14,7 @@ pub struct HiddenObservation {pub event_id:String,pub turn:u32,pub by:usize,pub 
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InspectionReceipt {pub event_id:String,pub source:String,pub hidden:String,pub inspector:usize,pub region_instance:String}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn source_label(s:&SourceSnapshot)->&str {
     if s.card.definition=="JZ26" && s.card.face_down {"暗藏者"}else{crate::batch4_plans::label(&s.card)}
 }

@@ -4,9 +4,7 @@ use crate::{black_next20::BlackDeathObservation, catalog, engine::RuleResult, mo
 use std::collections::BTreeSet;
 
 const KEY: &str = "batch3-wm035-host-death";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 
 #[cfg(test)]
 mod tests {

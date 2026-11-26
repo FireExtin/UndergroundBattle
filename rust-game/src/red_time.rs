@@ -9,9 +9,7 @@ const XQ18_CARRIER_TITLE: &str = "选择移除时间标志的载体";
 const JZ30_ENTRY: &str = "entry-one-time";
 const JZ30_DEATH: &str = "death-frozen-time-forecast";
 
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 
 fn admitted_card(c: &Card) -> RuleResult<()> {
     static IDS: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
@@ -94,9 +92,6 @@ pub(crate) fn validate_red_time_ability(card: &str, a: &AbilitySpec) -> RuleResu
     Err("只准入完整印刷红色时间能力、已选模式或既有获授奖励".into())
 }
 
-pub(crate) fn validate_ability(card: &str, a: &AbilitySpec) -> RuleResult<()> {
-    validate_red_time_ability(card, a)
-}
 
 
 fn relevant_frame(f: &ResolutionFrame) -> bool {

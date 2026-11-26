@@ -9,9 +9,7 @@ use crate::{
 use serde::Serialize;
 use std::collections::BTreeSet;
 
-pub(crate) fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+pub(crate) use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     match id {
         "WM039" => {

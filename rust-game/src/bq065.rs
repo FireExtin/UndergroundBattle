@@ -2,7 +2,7 @@
 //! the optional extra shield is exactly one. Closed candidate, no new core rules.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="BQ065";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn shield_options()->Vec<ChoiceOption>{vec![ChoiceOption{id:"shield".into(),label:"额外放置一个护盾".into(),card:None}]}
 impl Game {
  pub(crate) fn plan_threshold(&self,c:&Card)->Option<u32>{if c.definition!=ID{return crate::batch4_plans::threshold(&c.definition);}self.core_zones.iter().find(|z|z.owner==c.controller&&catalog::card(&z.definition).subtitle.as_deref()==Some("修格斯")).map(|z|catalog::card(&z.definition).cost)}

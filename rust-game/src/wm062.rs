@@ -8,9 +8,7 @@ const KEY: &str = "wm062-hide-then-adjacent-move";
 const CHOICE: &str = "wm062-adjacent-move";
 const TITLE: &str = "跑路：是否移动刚潜伏的暗藏者";
 const DESCRIPTION: &str = "潜伏已经完成。可选择一个相邻地区移动，或不选择地区并确认，留在原地区。";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::WM062HideCriminalThenOptionalAdjacentMove => true,
@@ -48,14 +46,6 @@ pub(crate) fn definition() -> Definition {
     );
     play.play_only = true;
     with_abilities(vec![play])
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if (id == "WM062" || related_ability(a))
-        && (id != "WM062" || !same(a, &definition().abilities[0]))
-    {
-        return Err("WM062只准入完整快速事务，不能拆分、改写或移植".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "WM062"

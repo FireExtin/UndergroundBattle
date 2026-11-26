@@ -8,9 +8,7 @@ use crate::{
 use std::collections::BTreeSet;
 const KEY: &str = "jc052-destroy-other-original-region-characters";
 const LEADER_TITLE: &str = "领袖：选择本方领袖角色中的一张牺牲";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC052DestroyOtherOriginalRegionCharacters => true,
@@ -39,12 +37,6 @@ pub(crate) fn definition() -> Definition {
         vec![Op::JC052DestroyOtherOriginalRegionCharacters],
         Some(Event::Enter),
     )])
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if own_ability(a) && (id != "JC052" || !same(a, &definition().abilities[0])) {
-        return Err("只准入JC052完整原地区进场消灭程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC052"

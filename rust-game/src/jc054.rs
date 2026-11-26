@@ -25,9 +25,7 @@ pub struct EndStepObservation {
     pub event_id: String,
     pub turn: u32,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn key(key: &str) -> bool { matches!(key, BURST | END) }
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {

@@ -12,9 +12,7 @@ pub struct AttachmentEntryObservation {
 }
 
 pub(crate) const IMPLEMENTING: &[&str] = &["JZ33", "JZ37", "JC043", "BQ054", "JC048", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "BQ080", "JZ57", "JC033", "JC038", "CQ16", "JC034", "JC040", "JC067", "JC065", "JZ29"];
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 
 #[cfg(test)]
 mod tests {
@@ -110,7 +108,7 @@ fn owns(ops: &[Op]) -> bool {
         _ => false,
     })
 }
-fn owned_ability(a: &AbilitySpec) -> bool {
+pub(crate) fn owned_ability(a: &AbilitySpec) -> bool {
     a.key.starts_with("batch20-") || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
         || a.costs.iter().any(|c| matches!(c, Cost::RemoveOneTimeFromSource | Cost::SacrificeControlledSubtype(_)))
 }

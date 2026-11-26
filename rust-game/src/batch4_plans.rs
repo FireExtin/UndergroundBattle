@@ -10,7 +10,7 @@ pub(crate) const COMPLETE: &str = "batch4-plan-complete";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecretPlay { pub turn: u32, pub controller: usize, pub concealment: u32 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn is_plan(c: &Card) -> bool { CARDS.contains(&c.definition.as_str()) }
 pub(crate) fn secret(c: &Card) -> bool { c.face_down && is_plan(c) }
 pub(crate) fn threshold(id: &str) -> Option<u32> { match id { "WM045" => Some(3), "WM046" => Some(2), "WM047" => Some(5), _ => None } }

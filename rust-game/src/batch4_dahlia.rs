@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub(crate) const REVEAL: &str = "batch4-wm060-reveal";
 pub(crate) const ENTRY: &str = "batch4-wm060-criminal";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CriminalEntry { pub event_id:String, pub turn:u32, pub entered:SourceSnapshot }

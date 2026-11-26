@@ -4,7 +4,7 @@ use serde::Serialize;
 pub(crate) const ID:&str="MSWM02";
 pub(crate) const CLEAR:&str="mswm02-clear";
 pub(crate) const CONTEST:&str="mswm02-media-contest";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn society_target()->TargetSlotSpec{target(Zone::Society,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{
  let mut clear=ability(CLEAR,"每局一次：移除目标秘社的一类全部标志",Timing::Standard,vec![Cost::ExhaustSource],vec![],vec![],None);clear.activation_only=true;clear.once_per_game=true;

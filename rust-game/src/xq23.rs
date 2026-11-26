@@ -4,9 +4,7 @@ use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "xq23-return-asset-become-asset";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::XQ23ReturnAssetThenBecomeAsset => true,
@@ -35,12 +33,6 @@ pub(crate) fn definition() -> Definition {
     d.traits.public = true;
     d.traits.retreat = true;
     d
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if own(a) && (id != "XQ23" || !same(a, &definition().abilities[0])) {
-        return Err("XQ23只准入完整付2横置、退回资产与自身成为资产程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "XQ23" && *a != (Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) }) {

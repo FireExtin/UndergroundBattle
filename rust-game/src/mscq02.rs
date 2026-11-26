@@ -7,7 +7,7 @@ pub(crate) const START:&str="mscq02-start";
 pub(crate) const WIN:&str="mscq02-win";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 pub struct Observation { pub instance:String, pub opening:bool }
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn mark(o:&Observation)->String{format!("mscq02-{}:{}",if o.opening{"start"}else{"win"},o.instance)}
 pub(crate) fn definition()->Definition{with_abilities(vec![ability(START,"游戏开始：毁灭原地区三",Timing::Fast,vec![],vec![],vec![Op::MSCQ02{observation:None}],Some(Event::MSCQ02Start)),ability(WIN,"赢得已毁灭地区：抓一张牌",Timing::Fast,vec![],vec![],vec![Op::MSCQ02{observation:None}],Some(Event::MSCQ02Won))])}
 pub(crate) fn society()->SocietyDefinition{

@@ -2,7 +2,7 @@
 use crate::{engine::RuleResult,model::*,rules::*,mystic_contest::MysticShown};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="BQ055";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShownWitness { pub core:SourceSnapshot,pub observers:Vec<SourceSnapshot> }

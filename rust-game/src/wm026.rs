@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID:&str="WM026";
 pub(crate) const FORM:&str="ZHWM026";
 pub(crate) const KEY:&str="wm026-transform";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition(mist:bool)->Definition{let mut d=with_abilities(vec![if mist{ability("wm026-prepare","准备步骤：古妮薇尔转回",Timing::Fast,vec![],vec![],vec![Op::WM026Prepare{event_id:None}],Some(Event::Prepare))}else{ability(KEY,"古妮薇尔死亡转变（保留伤害及标志）",Timing::Fast,vec![],vec![],vec![Op::WM026Transform],Some(Event::Death))}]);d.traits.spirit=mist;d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key==KEY||a.ops.iter().any(|o|matches!(o,Op::WM026Transform))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if !matches!(id,ID|FORM)||!same(a,&definition(id==FORM).abilities[0]){return Err("古妮薇尔转变程序或形态不符".into());}Ok(())}

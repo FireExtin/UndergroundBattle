@@ -6,7 +6,7 @@ pub(crate) const KEY:&str="bq056-core-entry";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {pub core:SourceSnapshot,pub event_id:String,pub turn:u32}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition {let mut d=with_abilities(vec![ability(KEY,"本方核心进场：放置锁定，遏制1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere)],vec![Op::BQ056Lock{entry:None},Op::BQ056Repress],Some(Event::OwnCoreEnter))]);d.modifiers.push(StaticModifier::BQ056LockedEnemyInvestigation);d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq056-")||a.ops.iter().any(|o|matches!(o,Op::BQ056Lock{..}|Op::BQ056Repress))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.remove(0);if let Some(Op::BQ056Lock{entry})=a.ops.first(){expected.ops[0]=Op::BQ056Lock{entry:entry.clone()};}if id!=ID||!same(a,&expected){return Err("BQ056须保留原目标、核心进场观察、锁定及遏制程序".into());}Ok(())}

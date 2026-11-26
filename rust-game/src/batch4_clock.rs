@@ -5,9 +5,7 @@ use std::collections::BTreeSet;
 
 pub(crate) const ADD: &str = "clock-msjc13-add-time";
 pub(crate) const SWEEP: &str = "clock-msjc13-time-sweep";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn time_target() -> TargetSlotSpec {
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);
     t.predicate = Some(TargetPredicate::ClockCharacterOrAttachment);
@@ -45,18 +43,6 @@ fn owns(ops: &[Op]) -> bool {
         Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
         _ => false,
     })
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    crate::batch4_clock_spell::validate_ability(id,a)?;
-    if id=="WM037" { return Ok(()); }
-    let relevant = id == "MSJC13" || a.key.starts_with("clock-msjc13-") || owns(&a.ops)
-        || a.modes.iter().any(|m| owns(&m.ops))
-        || a.targets.iter().chain(a.modes.iter().flat_map(|m| &m.targets))
-            .any(|t| t.predicate == Some(TargetPredicate::ClockCharacterOrAttachment));
-    if relevant && (id != "MSJC13" || !society_definition().abilities.iter().any(|b| same(a,b))) {
-        return Err("计时者只能使用完整的两项印刷行动，时间程序不能移植".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != "MSJC13" { return Ok(()); }

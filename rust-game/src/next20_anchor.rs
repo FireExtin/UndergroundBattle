@@ -5,9 +5,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ009";
 pub(crate) const PLAY: &str = "next20-anchor-no-effect";
 pub(crate) const SEALED: &str = "next20-anchor-sealed";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut play = ability(
         PLAY,

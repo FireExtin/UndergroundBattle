@@ -6,9 +6,7 @@ use crate::{
     rules::{self, *},
 };
 
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     match id {

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ052";
 pub(crate) const PREPARE: &str = "bq052-prepare-tentacle";
 pub(crate) const PLACE: &str = "bq052-sacrifice-three-place-core";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool { serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition()->Definition {
     let host=target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere);
     let mut attach=ability("attach","结附本方秘社",Timing::Standard,vec![],vec![host.clone()],vec![],None);attach.play_only=true;
@@ -15,7 +15,6 @@ pub(crate) fn definition()->Definition {
     d.attachment=Some(AttachmentSpec{controls_host:false,host_subtype_change:SubtypeChange::None,host,host_icons:Icons::default(),host_temporary_icons:None,host_barrier:false,host_defense_bonus:0,host_leaves:HostLeaveDestination::OwnerGraveyard});
     d.modifiers.push(StaticModifier::BQ052TentacleInfluence);d
 }
-pub(crate) fn related(a:&AbilitySpec)->bool {a.key.starts_with("bq052-")||a.costs.iter().any(|c|matches!(c,Cost::BQ052SacrificeThree))||a.ops.iter().any(|o|matches!(o,Op::BQ052Prepare{..}|Op::BQ052PlaceCore))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
     if id!=ID{return Err("BQ052能力不能移植".into());}
     if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}

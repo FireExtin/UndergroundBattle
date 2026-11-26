@@ -3,9 +3,7 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "jc066-entry-local-seal";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC066SealLocalTargetOnSource => true,

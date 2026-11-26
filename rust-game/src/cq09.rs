@@ -8,7 +8,7 @@ pub(crate) const END:&str="cq09-end-grave-return";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EndObservation{pub turn:u32,pub event_id:String,pub winning_contest:String}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn owns(ops:&[Op])->bool{ops.iter().any(|o|match o{Op::CQ09EndReturn{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>owns(v),Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq09-")||a.event==Some(Event::CQ09EndStep)||owns(&a.ops)||a.modes.iter().any(|m|owns(&m.ops))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::CQ09OwnGraveCharacter))}
 pub(crate) fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("cq09-")||f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))}

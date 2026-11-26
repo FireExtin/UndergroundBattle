@@ -8,7 +8,7 @@ pub const COMMIT_KIND: &str = "mystic-commit";
 pub const REWARD_KIND: &str = "mystic-reward";
 const COMMIT_TITLE: &str = "隐秘对抗：秘密选择一张手牌，全部提交后同时展示";
 const REWARD_TITLE: &str = "隐秘对抗胜利：选择本人的秘社标志奖励";
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

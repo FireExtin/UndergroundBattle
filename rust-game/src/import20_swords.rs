@@ -18,9 +18,7 @@ pub struct SwordSearch {
     pub name: String,
     pub offered: Vec<String>,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut host = target(
         Zone::Board,

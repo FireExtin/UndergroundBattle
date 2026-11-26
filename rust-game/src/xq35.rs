@@ -8,7 +8,7 @@ pub(crate) const KEY: &str = "xq35-grave-return";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Payment { pub turn: u32, pub host: String, pub card: Card }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a=ability(KEY,"墓地行动：支付1并封印另一张墓地角色，横置回到地区一",Timing::Standard,
         vec![Cost::Assets(1),Cost::XQ35SealCharacter],vec![],vec![Op::XQ35GraveReturn],None);
@@ -20,13 +20,6 @@ fn owns(ops:&[Op])->bool { ops.iter().any(|o|match o {
  Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),
  _=>false
 }) }
-pub(crate) fn related(a: &AbilitySpec)->bool {
-    a.key.starts_with("xq35-") || a.costs.iter().any(|c|matches!(c,Cost::XQ35SealCharacter))
-        || owns(&a.ops) || a.modes.iter().any(|m|owns(&m.ops))
-}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
-    if id!=ID || !same(a,&definition().abilities[0]) {return Err("白骨仆人只能使用完整原墓地行动".into());} Ok(())
-}
 fn related_frame(f:&ResolutionFrame)->bool {
     f.ability_key.starts_with("xq35-") || f.already_paid.iter().any(|p|matches!(p,PaidCost::XQ35Sealed(_)))
         || f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))

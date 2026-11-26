@@ -21,7 +21,7 @@ const TYPES: [UndeadKind; 3] = [UndeadKind::Ghoul, UndeadKind::Zombie, UndeadKin
 fn options() -> Vec<ChoiceOption> {
     TYPES.into_iter().map(|kind| ChoiceOption { id: kind.id().into(), label: kind.label().into(), card: None }).collect()
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut d = attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
     d.abilities.push(ability(KEY, "进场：选择食尸鬼、行尸或骷髅类别", Timing::Fast,

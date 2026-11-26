@@ -8,7 +8,7 @@ const MAY_KIND:&str="wm037-optional-contest";
 const MAY_TITLE:&str="戴森的计谋：是否进行一次隐秘对抗？";
 const TARGET_KIND:&str="wm037-shown-time-target";
 const TARGET_TITLE:&str="戴森的计谋：计时者在目标角色或附属放置时间1";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool {serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition {
     let mut a=ability(PLAY,"行动：弃1，牌库底两张入手；场上时间至少4可隐秘对抗",Timing::Standard,vec![],vec![],
         vec![Op::Discard{player:PlayerRef::Actor,count:Some(1),redraw:false,optional:false},
@@ -22,13 +22,6 @@ fn owns(ops:&[Op])->bool {
         Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),
         _=>false,
     })
-}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
-    if (id=="WM037"||a.key.starts_with("clock-wm037-")||owns(&a.ops)||a.modes.iter().any(|m|owns(&m.ops)))
-        && (id!="WM037"||!same(a,&definition().abilities[0])) {
-        return Err("戴森的计谋只能使用完整印刷行动，展示后置不能移植为静态能力".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_action(a:&Action)->RuleResult<()> {
     if *a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),..Action::new("play")})

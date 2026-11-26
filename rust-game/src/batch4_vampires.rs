@@ -41,9 +41,7 @@ pub struct Bq038CharacterWitness {
     pub attachment: Attachment,
 }
 
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn raid() -> AbilitySpec {
     ability("raid-1", "袭击1", Timing::Fast, vec![],
         vec![target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)],

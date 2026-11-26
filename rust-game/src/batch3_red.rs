@@ -5,9 +5,7 @@ use crate::{catalog, engine::RuleResult, model::*};
 const WM033_KEY: &str = "batch3-wm033-return";
 const WM033_TITLE: &str = "钟楼怪客：选择一张法术或灾难牌移回手中";
 
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 
 #[cfg(test)]
 mod tests {

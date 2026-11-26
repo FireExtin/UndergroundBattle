@@ -16,7 +16,7 @@ pub enum RenownBasis {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RenownEntry { pub event_id: String, pub turn: u32, pub entered: SourceSnapshot, pub basis: RenownBasis }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut slot = target(Zone::Board, EntityKind::Attachment, Relation::ControlledByActor, Range::Anywhere);
     slot.predicate = Some(TargetPredicate::XG17PersonalPlan);

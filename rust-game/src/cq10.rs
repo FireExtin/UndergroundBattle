@@ -10,7 +10,7 @@ const TITLE:&str="朱苏德拉：弃一张手牌";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Continuation {pub turn:u32,pub frame:ResolutionFrame,pub waiting:bool}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn owns(ops:&[Op])->bool{ops.iter().any(|o|match o{Op::CQ10Entry{..}|Op::CQ10Repeat|Op::CQ10Prepare{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>owns(v),Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq10-")||owns(&a.ops)||a.modes.iter().any(|m|owns(&m.ops))}
 fn entry(f:&ResolutionFrame)->bool{f.ability_key==ENTRY||f.steps.iter().any(|s|matches!(s.op,Op::CQ10Entry{..}|Op::CQ10Repeat))}

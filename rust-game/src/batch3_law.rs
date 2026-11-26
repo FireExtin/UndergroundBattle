@@ -2,7 +2,7 @@
 //! paid reveal and direct placement. Official FAQ physical page 4 confirms it.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 const TITLE:&str="戒严：支付1，否则牺牲本牌";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{
     let mut d=crate::rules::attachment_definition(target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere));
     d.abilities[0].key="batch3-jc064-attach".into();d.modifiers.push(StaticModifier::JC064MartialLaw);

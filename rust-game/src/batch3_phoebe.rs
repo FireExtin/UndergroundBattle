@@ -18,9 +18,7 @@ pub struct SpellTargetObservation {
     pub subtypes: Vec<String>,
 }
 
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![
         ability(ENTER, "进场：本方秘社没有隐秘标志时放置隐秘1", Timing::Fast,

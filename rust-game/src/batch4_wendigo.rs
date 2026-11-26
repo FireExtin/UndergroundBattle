@@ -18,7 +18,7 @@ pub struct GraveDraft { pub source: SourceSnapshot, pub turn: u32 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CorpsePayment { pub turn: u32, pub host_id: String, pub corpses: Vec<Card> }
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 fn corpse(c: &Card) -> bool { let d = catalog::card(&c.definition); d.kind == "character" && d.name == "无名尸体" }
 fn related(f:&ResolutionFrame)->bool {f.source.card.definition=="JZ51" || f.already_paid.iter().any(|c|matches!(c,PaidCost::JZ51Corpses(_))) || f.steps.iter().any(|s|matches!(s.op,Op::JZ51TopEightCorpses|Op::JZ51GraveEntry))}
 pub(crate) fn definition() -> Definition {

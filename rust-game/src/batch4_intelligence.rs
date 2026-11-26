@@ -7,7 +7,7 @@ pub(crate) const INSPECT: &str = "wm044-win-inspect";
 pub(crate) const LOCK: &str = "wm044-sentinel-entry-lock";
 const KIND: &str = "wm044-private-inspection";
 const TITLE: &str = "情报分析中心：检视所选暗藏者或秘密计划";
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 
 pub(crate) fn definition() -> Definition {
     let mut d = attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));

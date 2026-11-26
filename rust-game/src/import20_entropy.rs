@@ -14,9 +14,7 @@ pub struct TimeWitness {
     pub instance: String,
     pub amount: u32,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut hand = ability(
         HAND,
@@ -42,21 +40,6 @@ fn uses(ops: &[Op]) -> bool {
         } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
         _ => false,
     })
-}
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool {
-    id == "XQ19" || a.key == HAND || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut expected = definition().abilities.remove(0);
-    if let [Op::XQ19FromHand { witnesses }] = a.ops.as_slice() {
-        expected.ops = vec![Op::XQ19FromHand {
-            witnesses: witnesses.clone(),
-        }];
-    }
-    if id != "XQ19" || !same(a, &expected) {
-        return Err("熵力化身只准入完整手牌0费条件放置程序".into());
-    }
-    Ok(())
 }
 impl Game {
     fn xq19_time_witnesses(&self) -> Vec<TimeWitness> {

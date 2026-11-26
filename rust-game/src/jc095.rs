@@ -9,9 +9,7 @@ use crate::{
 };
 use std::collections::BTreeSet;
 const KEY: &str = "jc095-convert-enemy-original-region-influence";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC095ConvertEnemyInfluenceInOriginalRegion => true,
@@ -42,12 +40,6 @@ pub(crate) fn definition() -> Definition {
     )]);
     d.traits.renown = true;
     d
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if own_ability(a) && (id != "JC095" || !same(a, &definition().abilities[0])) {
-        return Err("只准入JC095完整原地区进场势力转换程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC095"

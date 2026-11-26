@@ -13,9 +13,7 @@ pub struct BorrowPermission {
     pub turn: u32,
     pub personal_secrecy: u32,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn permission(f: &ResolutionFrame) -> Option<BorrowPermission> {
     f.already_paid.last().and_then(|p| {
         if let PaidCost::WM057Borrowed(p) = p {

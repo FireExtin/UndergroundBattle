@@ -6,12 +6,11 @@ pub(crate) const PLAY:&str="wm036-each-sacrifice";
 pub(crate) const SHOWN:&str="clock-wm036-shown";
 pub(crate) const TIME_KIND:&str="wm036-shown-time-target";
 pub(crate) const TIME_TITLE:&str="烬归烬：计时者可以在目标角色或附属放置时间1";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{
  let mut a=ability(PLAY,"行动：每位玩家牺牲一个角色",Timing::Standard,vec![],vec![],vec![Op::ForEachLivingPlayer(vec![Op::SacrificeChosen(PlayerRef::Context)])],None);
  a.play_only=true;with_abilities(vec![a])
 }
-pub(crate) fn validate_ability(a:&AbilitySpec)->RuleResult<()>{if !same(a,&definition().abilities[0]){return Err("烬归烬只准入完整每位玩家牺牲程序".into())}Ok(())}
 pub(crate) fn validate_action(a:&Action)->RuleResult<()>{if *a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),..Action::new("play")})||a.ability_id.as_deref().is_some_and(|k|k!=PLAY){return Err("烬归烬打出不预选目标或牺牲牌".into())}Ok(())}
 pub(crate) fn related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||matches!(f.ability_key.as_str(),PLAY|SHOWN)}
 impl Game{

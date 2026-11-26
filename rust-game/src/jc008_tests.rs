@@ -142,7 +142,7 @@ fn jc008_printed_admission_and_finite_modifier_program() {
             }
         }
     ));
-    assert!(crate::rules::validate_ability("fixture", &a).is_ok());
+    assert!(crate::rules::validate_program("JC008", &a.targets, &a.ops, 1, false).is_ok());
     for kind in [
         EntityKind::Any,
         EntityKind::Attachment,
@@ -150,7 +150,7 @@ fn jc008_printed_admission_and_finite_modifier_program() {
     ] {
         let mut wrong = a.clone();
         wrong.targets[0].kind = kind;
-        assert!(crate::rules::validate_ability("fixture", &wrong).is_err());
+        assert!(crate::rules::validate_program("JC008", &wrong.targets, &wrong.ops, 1, false).is_err());
     }
     assert_eq!(
         catalog::catalog()

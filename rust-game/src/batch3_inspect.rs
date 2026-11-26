@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 const KEY: &str = "batch3-jc062-investigate";
 const TITLE: &str = "调查档案：检视所选暗藏者";
 const KIND: &str = "jc062-inspection";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut t = target(Zone::Board, EntityKind::Hidden, Relation::Any, Range::Anywhere); t.min=0; t.max=2;
     let mut a = ability(KEY, "快速行动：检视至多两个暗藏者，然后抓一张牌", Timing::Fast, vec![], vec![t],

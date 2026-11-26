@@ -7,9 +7,7 @@ pub(crate) const ID: &str = "BQ001";
 pub(crate) const KEY: &str = "bq001-reveal-star-seal-draw";
 pub(crate) const CHOICE: &str = "bq001-star-hand";
 const TITLE: &str = "选择本人手中一张星辰领域牌封印在本方秘社上";
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnchorShownWitness {
@@ -48,12 +46,6 @@ fn owns(ops: &[Op]) -> bool {
 }
 pub(crate) fn related(a: &AbilitySpec) -> bool {
     a.key.starts_with("bq001-") || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if related(a) && (id != ID || !same(a, &definition().abilities[0])) {
-        return Err("BQ001只允许原现身封印与随后抓牌程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != ID {

@@ -6,7 +6,7 @@ use serde::Serialize;
 use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "batch4-jz40-time-destroy-host";
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut d = attachment_definition(target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere));
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);

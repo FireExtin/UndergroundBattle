@@ -6,7 +6,7 @@ pub(crate) const ID:&str="WM031";
 pub(crate) const KEY:&str="wm031-first-marker";
 const KIND:&str="wm031-character";
 const TITLE:&str="选择一个本方角色承受凌虐恶魔的1点创伤";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Observation{pub placement:MarkerPlacement,pub source:SourceSnapshot,pub chain:Vec<Attachment>}

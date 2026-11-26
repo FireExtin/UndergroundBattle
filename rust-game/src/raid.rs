@@ -1,7 +1,7 @@
 //! JC038's additive, event-time raid grant reuses the reveal/target/response flow.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 use std::collections::BTreeSet;
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool { ops.iter().any(|o| match o {
     Op::JC038GrantedRaid { .. } => true,
     Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => uses(b),

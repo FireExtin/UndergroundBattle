@@ -5,7 +5,7 @@ use serde::{Serialize,Deserialize};
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ067";
 pub(crate) const KEY:&str="bq067-core-barrier";
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=crate::rules::attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));let mut a=ability(KEY,"支付1名誉并牺牲拟态：本方场上核心获得本回合屏障",Timing::Fast,vec![Cost::BQ067Honor,Cost::SacrificeSource],vec![],vec![Op::BQ067Barrier],None);a.activation_only=true;d.abilities.push(a);d.modifiers.push(StaticModifier::BQ067CoreDefense);d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq067-")||a.costs.iter().any(|c|matches!(c,Cost::BQ067Honor))||a.ops.iter().any(|o|matches!(o,Op::BQ067Barrier))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|s|same(s,a)){return Err("拟态须保留本方秘社、名誉1和牺牲费用".into());}Ok(())}

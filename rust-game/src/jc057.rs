@@ -6,9 +6,7 @@ pub(crate) const KEY: &str = "jc057-reveal-inspect-hand";
 const CHOICE: &str = "jc057-hand-inspect";
 const TITLE: &str = "监控员：检视目标玩家手牌";
 const DESCRIPTION: &str = "仅你可见。确认后结束检视，不弃牌、不公开展示。";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC057InspectTargetHand => true,
@@ -33,12 +31,6 @@ pub(crate) fn definition() -> Definition {
         modifiers: vec![StaticModifier::JC057PrivateLocalHiddenInspection],
         ..Default::default()
     }
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if own(a) && (id != "JC057" || !same(a, &definition().abilities[0])) {
-        return Err("JC057只准入完整的可选现身手牌检视程序".into());
-    }
-    Ok(())
 }
 
 impl Game {

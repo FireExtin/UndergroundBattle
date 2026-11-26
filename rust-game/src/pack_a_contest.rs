@@ -10,7 +10,7 @@ pub(crate) const PREACHER_WIN: &str = "pack-a-wm032-win";
 pub(crate) const EARTH_SHOWN: &str = "pack-a-wm061-shown";
 pub(crate) const EARTH: &str = "pack-a-wm061-mill";
 pub(crate) const POISON: &str = "pack-a-bq082-enter";
-fn same<T: Serialize>(a: &T, b: &T) -> bool { serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 
 pub(crate) fn admitted_start(id: &str, key: &str, bonus: u32) -> bool {
     if id=="CQ13"&&key==crate::cq13::CONTEST&&bonus==0{return true;}

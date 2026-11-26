@@ -5,7 +5,7 @@ pub(crate) const ID:&str="BQ084";
 pub(crate) const KEY:&str="bq084-anchor-grave-entry";
 const CHOICE:&str="bq084-return-anchor";
 const TITLE:&str="可以将本方秘社上的一张精神锚点洗回其拥有者牌库";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn owns(ops:&[Op])->bool{ops.iter().any(|op|match op{Op::BQ084AnchorEntry=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>owns(v),Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq084-")||owns(&a.ops)||a.modes.iter().any(|m|owns(&m.ops))||a.targets.iter().any(|t|matches!(t.predicate,Some(TargetPredicate::BQ084OwnGraveCharacter)))}
 fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("bq084-")||f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))}

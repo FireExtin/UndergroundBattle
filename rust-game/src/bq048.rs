@@ -3,15 +3,12 @@
 use crate::{engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="BQ048";
 pub(crate) const KEY:&str="bq048-command";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn damage_target()->TargetSlotSpec {let mut t=target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere);t.predicate=Some(TargetPredicate::BQ048CoreOrTentacleRegion);t}
 pub(crate) fn definition()->Definition {
  let mut a=ability(KEY,"位格压迫：选择模式",Timing::Fast,vec![],vec![],vec![],None);
  a.play_only=true;a.modes=vec![Mode{key:"core".into(),label:"发动一次核心能力".into(),targets:vec![],ops:vec![Op::BQ048InvokeCore]},Mode{key:"damage".into(),label:"对本方核心或触手角色所在地的目标角色造成1点伤害".into(),targets:vec![damage_target()],ops:vec![Op::DamageTarget{slot:0,amount:1}]},Mode{key:"ready".into(),label:"重置本方核心并放置一个战斗能力图标标志".into(),targets:vec![],ops:vec![Op::BQ048ReadyCore]}];with_abilities(vec![a])
 }
-fn selected(index:usize)->AbilitySpec{let mut a=definition().abilities.remove(0);a.ops=a.modes[index].ops.clone();a.targets=a.modes[index].targets.clone();a.modes.clear();a}
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq048-")||a.targets.iter().chain(a.modes.iter().flat_map(|m|&m.targets)).any(|t|t.predicate==Some(TargetPredicate::BQ048CoreOrTentacleRegion))||a.ops.iter().any(|o|matches!(o,Op::BQ048InvokeCore|Op::BQ048ReadyCore))||a.modes.iter().flat_map(|m|&m.ops).any(|o|matches!(o,Op::BQ048InvokeCore|Op::BQ048ReadyCore))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||(!same(a,&definition().abilities[0])&&!same(a,&selected(0))&&!same(a,&selected(1))&&!same(a,&selected(2))){return Err("BQ048须保留原快速命令已实现的模式程序".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  if a.kind=="asset"&&*a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}
  let mode=a.option.as_deref().ok_or("BQ048须明确选择模式")?;

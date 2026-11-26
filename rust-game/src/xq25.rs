@@ -24,9 +24,7 @@ pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let host = rules::target(
         Zone::Region,
@@ -59,12 +57,6 @@ pub(crate) fn definition() -> Definition {
         }),
         ..Definition::default()
     }
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if (id == "XQ25" || a.key == KEY) && (id != "XQ25" || !same(a, &definition().abilities[0])) {
-        return Err("只准入XQ25完整地区结附行动".into());
-    }
-    Ok(())
 }
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "XQ25" || f.ability_key == KEY

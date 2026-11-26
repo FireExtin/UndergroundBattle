@@ -7,9 +7,7 @@ const INSPECT: &str = "jz46-inspect-hidden";
 const CHOICE: &str = "jz46-hidden-inspect";
 const TITLE: &str = "狴犴铜雕：检视所选暗藏者";
 const DESCRIPTION: &str = "仅你可见。确认后完成铜雕的结算。";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JZ46InspectHiddenCriminal => true,
@@ -71,23 +69,6 @@ pub(crate) fn definition() -> Definition {
         }),
         ..Default::default()
     }
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id == "JZ46"
-        || matches!(a.key.as_str(), PLAY | INSPECT)
-        || uses(&a.ops)
-        || a.modes.iter().any(|m| uses(&m.ops))
-    {
-        if id != "JZ46"
-            || !definition()
-                .abilities
-                .iter()
-                .any(|expected| same(a, expected))
-        {
-            return Err("JZ46只准入完整地区结附及私密检视行动，不能移植或改写".into());
-        }
-    }
-    Ok(())
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != "JZ46" {

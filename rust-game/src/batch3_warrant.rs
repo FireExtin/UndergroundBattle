@@ -7,7 +7,7 @@ const NAME:&str="batch3-xq26-name";const WANTED:&str="batch3-xq26-wanted";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedEntryObservation{pub event_id:String,pub turn:u32,pub entered:SourceSnapshot}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 pub(crate) fn definition()->Definition{
     let mut d=attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));d.abilities[0].key="batch3-xq26-attach".into();
     d.abilities.push(ability(NAME,"进场：说出一个角色牌名称",Timing::Fast,vec![],vec![],vec![Op::XQ26Name],Some(Event::Enter)));

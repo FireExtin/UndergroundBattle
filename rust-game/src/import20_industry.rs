@@ -24,9 +24,7 @@ pub struct IndustryBonus {
     pub turn: u32,
     pub source: Box<ResolutionFrame>,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn industry(c: &Card) -> bool {
     !c.face_down
         && catalog::card(&c.definition).subtitle.as_deref() == Some(SUBTITLE)

@@ -4,7 +4,7 @@ use crate::{engine::RuleResult, model::*, rules::*};
 pub(crate) const ID:&str="BQ046";
 pub(crate) const ACTION:&str="bq046-bottom-hand";
 pub(crate) const CORE:&str="bq046-core-forecast";
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool { serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap() }
+use crate::rules::same;
 pub(crate) fn definition()->Definition {
     let mut a=ability(ACTION,"支付1名誉：牌库底一张置于手中（每回合一次）",Timing::Standard,
         vec![Cost::BQ046Honor],vec![],vec![Op::MoveBottomToHand{player:PlayerRef::Actor,count:1}],None);
@@ -15,7 +15,6 @@ pub(crate) fn definition()->Definition {
 // may dispatch this printed program once core-zone/provenance integration lands.
 #[allow(dead_code)]
 pub(crate) fn core_program()->Vec<Op> { vec![Op::Forecast{player:PlayerRef::Actor,count:3}] }
-pub(crate) fn related(a:&AbilitySpec)->bool {a.key.starts_with("bq046-")}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
     if id!=ID || !same(a,&definition().abilities[0]) {return Err("BQ046普通行动须保留名誉1、标准时序、每回合一次及取底程序；核心不可冒充普通行动".into());} Ok(())
 }

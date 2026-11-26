@@ -1,7 +1,7 @@
 //! MSBQ02 dynamic Chaos: retain the paid stack item while selecting a late region.
 //! Project timing choice: selection occurs during resolution, without a new response window.
 use crate::{engine::RuleResult,model::*};
-fn same<T:serde::Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 impl Game {
  pub(crate) fn core_entry_needs_region(&self,item:&StackItem)->bool {
   !item.reveal&&item.deploy_region.is_none()&&item.card.as_ref().is_some_and(|c|crate::core_zone::is_core(&c.definition)&&self.msbq02_core(item.controller,c)&&!self.msbq02_chaos(c))

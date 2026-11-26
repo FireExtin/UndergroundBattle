@@ -47,9 +47,7 @@ mod host_fixture_tests {
         assert_ne!(g.random,random); assert!(g.pending.is_none()); restore(&mut g);
     }
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn owns(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC051Badge | Op::JC055PrepareTime { .. } | Op::JC055Discount

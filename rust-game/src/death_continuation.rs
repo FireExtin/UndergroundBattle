@@ -55,9 +55,7 @@ pub struct DeathCaller {
     pub waits: Vec<DeathWait>,
     pub kind: DeathCallerKind,
 }
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 impl Game {
     pub(crate) fn death_instances(&self) -> BTreeSet<String> {
         self.death_replacements

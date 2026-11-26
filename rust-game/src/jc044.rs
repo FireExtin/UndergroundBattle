@@ -4,9 +4,7 @@ use std::collections::BTreeSet;
 
 pub(crate) const ENTRY: &str = "jc044-entry-one-time";
 pub(crate) const ACTIVATE: &str = "jc044-repress-one";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC044AddOneTimeToOriginalSource => true,

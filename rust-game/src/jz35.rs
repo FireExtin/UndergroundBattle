@@ -8,9 +8,7 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 const KEY: &str = "jz35-sacrifice-return-controlled-hosts";
-fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 fn has_op(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JZ35SacrificeReturnControlledHosts => true,
@@ -63,14 +61,6 @@ pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
             || a.deck_draft.is_some())
     {
         return Err("JZ35不指定目标、地区或额外牺牲费用".into());
-    }
-    Ok(())
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if (id == "JZ35" || a.key == KEY || has_op(&a.ops) || a.modes.iter().any(|m| has_op(&m.ops)))
-        && (id != "JZ35" || !same(a, &definition().abilities[0]))
-    {
-        return Err("只准入完整JZ35本方宿主牺牲返回程序".into());
     }
     Ok(())
 }

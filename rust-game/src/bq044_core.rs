@@ -6,7 +6,7 @@ use serde::{Serialize,Deserialize};
 pub struct State{pub core:Box<SourceSnapshot>,pub phase:Phase}
 #[derive(Clone,Debug,Serialize,Deserialize)]
 pub enum Phase{Sacrifice,After{victim:Box<SourceSnapshot>},Opponent{victim:Box<SourceSnapshot>},Repress{victim:Box<SourceSnapshot>,seat:usize,regions:Vec<(usize,String,u32)>}}
-fn same<T:Serialize>(a:&T,b:&T)->bool{serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 impl Game{
  pub(crate) fn bq044_core_parent(&self,f:&ResolutionFrame)->RuleResult<()>{match f.source.card.definition.as_str(){"BQ048"=>{self.validate_bq048_frame(f)?;if f.cursor!=1||!matches!(f.steps[0].op,Op::BQ048InvokeCore){return Err("BQ044核心须由原命令发动".into())}},"BQ063"=>{self.validate_bq063_frame(f)?;if !matches!(f.cursor,1|2)||!matches!(f.steps[f.cursor-1].op,Op::BQ063InvokeCore){return Err("BQ044核心发动序号损坏".into())}},_=>return Err("BQ044核心没有直接免费发动入口".into())}Ok(())}
  pub(crate) fn bq044_core_state(&self,f:&ResolutionFrame,s:&State)->RuleResult<()>{self.bq044_core_parent(f)?;let c=&s.core.card;if c.definition!="BQ044"||c.owner!=f.actor||c.controller!=f.actor||c.face_down||!self.mystic_instance_valid(&c.id)||!self.core_zones.iter().any(|z|z.owner==f.actor&&z.definition==c.definition)||s.core.region.is_some_and(|r|r>=self.regions.len())||s.core.region.is_some()!=s.core.source_region_instance.is_some()||s.core.source_region_instance.as_deref().is_some_and(|id|!self.mystic_instance_valid(id))||s.core.play_source.is_some()||s.core.attachment_host_instance.is_some()||s.core.death_echo.is_some()||s.core.observed_death.is_some()||s.core.observed_exposure.is_some()||s.core.observed_mobility_grant.is_some(){return Err("BQ044核心原身份损坏".into())}self.mobility_immutable_identity(c)?;

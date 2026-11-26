@@ -6,9 +6,7 @@ use std::collections::BTreeSet;
 
 pub(crate) const ENTRY: &str = "batch4-xg16-entry-time";
 pub(crate) const PREPARE: &str = "batch4-xg16-prepare-time";
-fn same<T: Serialize>(a: &T, b: &T) -> bool {
-    serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
-}
+use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);
     t.predicate = Some(TargetPredicate::XG16CharacterOrAttachment);

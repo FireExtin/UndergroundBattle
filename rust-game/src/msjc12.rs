@@ -8,7 +8,7 @@ pub(crate) const DISCARD:&str="msjc12-vampire-discard";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExhaustedCharacter { pub card:Card, pub subtypes:Vec<String> }
-fn same<T:Serialize>(a:&T,b:&T)->bool {serde_json::to_value(a).unwrap()==serde_json::to_value(b).unwrap()}
+use crate::rules::same;
 fn required(key:&str)->Option<&'static str> {match key {DRAW=>Some("奴仆"),DISCARD=>Some("吸血鬼"),_=>None}}
 pub(crate) fn definition()->Definition {
  let mut draw=ability(DRAW,"横置三个本方奴仆：抓一张牌",Timing::Standard,vec![Cost::Assets(1),Cost::ExhaustSource,Cost::MSJC12ExhaustTrio],vec![],vec![Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top}],None);
