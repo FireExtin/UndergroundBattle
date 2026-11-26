@@ -937,15 +937,21 @@ fn jc046_existing_granted_renown_and_combat_glory_remain_optional() {
 
 
 #[test]
-fn jc046_saved_sacrifice_pending_rejects_optional_metadata_and_wrong_continuations() {
-    let mut g = game(0);
-    let source = board(&mut g, "JC046", 0, 2);
-    board(&mut g, "JC125", 1, 4);
-    prepared_trigger(&mut g, 0, &source);
-    let mut t = Trace::new("pending-guard-reference", g);
-    t.finish();
-    t.drain();
-    t.export();
+fn jc046_prepared_sacrifice_continuations_roundtrip_and_drain() {
+    for (name, include_other_character) in [
+        ("pending-guard-reference", true),
+        ("duplicate-frame-reference", true),
+        ("continuation-container-reference", false),
+    ] {
+        let mut g = game(0);
+        let source = board(&mut g, "JC046", 0, 2);
+        if include_other_character { board(&mut g, "JC125", 1, 4); }
+        prepared_trigger(&mut g, 0, &source);
+        let mut t = Trace::new(name, g);
+        t.finish();
+        t.drain();
+        t.export();
+    }
 }
 
 #[test]
