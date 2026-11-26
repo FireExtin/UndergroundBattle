@@ -1,7 +1,6 @@
 //! One frozen preparation event and controller-ordered queue for the admitted preparation cards.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "jc035-preparation-influence";
 const ORDER_KIND: &str = "jc035-preparation-order";
@@ -39,10 +38,9 @@ pub struct PreparationObservation {
     pub entries: Vec<PreparationEntry>,
 }
 
-use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
-        Op::BQ095Prepare { .. } | Op::WM026Prepare { .. } | Op::CQ27Prepare { .. } | Op::MSJC16Prepare { .. } | Op::BQ052Prepare { .. } | Op::WM028Prepare { .. } | Op::LC16PrepareSearch { .. } | Op::XG16PrepareTime { .. } | Op::Batch3Prepare { .. } | Op::JC035PreparedInfluence { .. } | Op::Batch20Prepare { .. } | Op::BQ085Prepare { .. } | Op::JC055PrepareTime { .. } | Op::CQ08Prepare { .. } | Op::CQ10Prepare { .. } => true,
+        Op::BQ095Prepare { .. } | Op::WM026Prepare { .. } | Op::CQ27Prepare { .. } | Op::MSJC16Prepare { .. } | Op::BQ052Prepare { .. } | Op::WM028Prepare { .. } | Op::LC16PrepareSearch { .. } | Op::XG16PrepareTime { .. } | Op::Batch3Prepare { .. } | Op::JC035PreparedInfluence { .. } | Op::Batch20Prepare { .. } | Op::BQ085Prepare { .. } | Op::JC055PrepareTime { .. } | Op::CQ10Prepare { .. } => true,
         Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
         Op::IfTargetExhausted { exhausted, ready, .. } =>
             uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
@@ -72,20 +70,24 @@ pub(crate) fn definition() -> Definition {
 pub(crate) fn preparation_card(id: &str) -> bool { matches!(id, "BQ095" | "ZHWM026" | "CQ27" | "MSJC16" | "BQ052" | "WM028" | "LC16" | "XG16" | "BQ079" | "BQ087" | "JC064" | "XG28" | "JC035" | "JC048" | "WM034" | "BQ091" | "JC068" | "BQ085" | "JC055" | "CQ08" | "CQ10") }
 pub(crate) fn preparation_forced(id: &str) -> bool { matches!(id, "WM028" | "BQ079" | "BQ087" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
 pub(crate) fn preparation_frame(f: &ResolutionFrame) -> bool { f.ability_key == KEY || f.ability_key.starts_with("batch20-prepare-") || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op))) }
-fn event(ops: &[Op]) -> Option<&str> { match ops {
-    [Op::BQ095Prepare { event_id }] | [Op::WM026Prepare { event_id }] | [Op::CQ27Prepare { event_id }] | [Op::MSJC16Prepare { event_id }] | [Op::BQ052Prepare { event_id }] | [Op::WM028Prepare { event_id }] | [Op::LC16PrepareSearch { event_id }] | [Op::XG16PrepareTime { event_id }] | [Op::Batch3Prepare { event_id }] | [Op::JC035PreparedInfluence { event_id }] | [Op::Batch20Prepare { event_id }] | [Op::BQ085Prepare { event_id }] | [Op::JC055PrepareTime { event_id }] | [Op::CQ08Prepare { event_id }] | [Op::CQ10Prepare { event_id }] => event_id.as_deref(), _ => None,
-}}
 fn program(id: &str, event_id: Option<String>) -> RuleResult<AbilitySpec> {
+    if id == "CQ08" {
+        let mut a = crate::rules::definition(id).abilities[1].clone();
+        let spec = crate::plan_exec::ability_plan(id, &a.key).unwrap();
+        let wire = spec.ops[0].as_search().unwrap().wire.as_ref().unwrap();
+        a.ops = vec![Op::PrintedSearch(crate::effect_plan::SearchTag::new(wire.op,
+            Some(crate::effect_plan::SearchEvent::Prepare { event_id })))];
+        return Ok(a);
+    }
     let mut a = if id == "BQ095" {crate::bq095::definition().abilities[2].clone()} else if id == "ZHWM026" {crate::wm026::definition(true).abilities[0].clone()} else if id == "JC035" { definition().abilities[1].clone() }
         else if id == "JC055" { crate::next20_red::definition(id).unwrap().abilities[0].clone() }
         else if id == "MSJC16" { crate::msjc16::definition().abilities[0].clone() }
         else if id == "BQ052" { crate::bq052::definition().abilities[1].clone() }
         else if id == "CQ27" { crate::cq27::definition().abilities[0].clone() }
         else if id == "CQ10" { crate::cq10::definition().abilities[1].clone() }
-        else if id == "CQ08" { crate::next20_blue_gray::definition(id).unwrap().abilities[1].clone() }
         else { crate::batch20::definition(id).or_else(|| crate::black_next20::definition(id)).or_else(|| crate::batch3::definition(id)).or_else(|| crate::batch4::definition(id)).or_else(|| crate::import20_observers::definition(id)).and_then(|d| d.abilities.into_iter().find(|a| a.event == Some(Event::Prepare)))
             .ok_or("非准入准备来源")? };
-    a.ops = if id == "BQ095" {vec![Op::BQ095Prepare{event_id}]} else if id == "ZHWM026" {vec![Op::WM026Prepare{event_id}]} else if id == "CQ27" {vec![Op::CQ27Prepare{event_id}]} else if id == "MSJC16" {vec![Op::MSJC16Prepare{event_id}]} else if id == "BQ052" { vec![Op::BQ052Prepare { event_id }] } else if id == "WM028" { vec![Op::WM028Prepare { event_id }] } else if id == "LC16" { vec![Op::LC16PrepareSearch { event_id }] } else if id == "XG16" { vec![Op::XG16PrepareTime { event_id }] } else if matches!(id, "XG28" | "JC064" | "BQ087" | "BQ079") { vec![Op::Batch3Prepare { event_id }] } else if id == "JC035" { vec![Op::JC035PreparedInfluence { event_id }] } else if id == "BQ085" { vec![Op::BQ085Prepare { event_id }] } else if id == "JC055" { vec![Op::JC055PrepareTime { event_id }] } else if id == "CQ10" { vec![Op::CQ10Prepare { event_id }] } else if id == "CQ08" { vec![Op::CQ08Prepare { event_id }] } else { vec![Op::Batch20Prepare { event_id }] };
+    a.ops = if id == "BQ095" {vec![Op::BQ095Prepare{event_id}]} else if id == "ZHWM026" {vec![Op::WM026Prepare{event_id}]} else if id == "CQ27" {vec![Op::CQ27Prepare{event_id}]} else if id == "MSJC16" {vec![Op::MSJC16Prepare{event_id}]} else if id == "BQ052" { vec![Op::BQ052Prepare { event_id }] } else if id == "WM028" { vec![Op::WM028Prepare { event_id }] } else if id == "LC16" { vec![Op::LC16PrepareSearch { event_id }] } else if id == "XG16" { vec![Op::XG16PrepareTime { event_id }] } else if matches!(id, "XG28" | "JC064" | "BQ087" | "BQ079") { vec![Op::Batch3Prepare { event_id }] } else if id == "JC035" { vec![Op::JC035PreparedInfluence { event_id }] } else if id == "BQ085" { vec![Op::BQ085Prepare { event_id }] } else if id == "JC055" { vec![Op::JC055PrepareTime { event_id }] } else if id == "CQ10" { vec![Op::CQ10Prepare { event_id }] } else { vec![Op::Batch20Prepare { event_id }] };
     Ok(a)
 }
 pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
@@ -99,91 +101,6 @@ pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
 }
 
 impl Game {
-    fn jc035_physical_cards(&self) -> impl Iterator<Item = &Card> {
-        self.regions.iter().flat_map(|r| std::iter::once(&r.card).chain(&r.cards))
-            .chain(self.players.iter().flat_map(|p| p.hand.iter().chain(&p.deck).chain(&p.assets)
-                .chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards)).chain(&p.score_cards).chain(p.society_zone.card.iter())))
-            .chain(&self.world).chain(self.attachments.iter().map(|a| &a.card))
-            .chain(self.sealed_cards.iter().map(|s| &s.card))
-            .chain(self.stack.iter().filter_map(|s| s.card.as_ref()))
-            .chain(self.effects.iter().filter_map(|e| if let Effect::Bury { card } = e { Some(card) } else { None }))
-    }
-    fn jc035_source(&self, s: &SourceSnapshot, actor: usize, prepared: bool) -> RuleResult<()> {
-        if !preparation_card(&s.card.definition) || s.card.id.is_empty() || s.card.face_down
-            || actor >= self.players.len() || s.card.controller != actor || s.card.owner >= self.players.len()
-            || s.observed_death.is_some() || s.observed_mobility_grant.is_some() || s.observed_exposure.is_some() || s.play_source.is_some()
-            || self.jc035_physical_cards().any(|c| c.id == s.card.id
-                && (crate::wm026::printed_id(&c.definition) != crate::wm026::printed_id(&s.card.definition) || c.owner != s.card.owner || (c.face_down && s.card.definition != "JC055"))) {
-            return Err("JC035冻结来源、拥有者或操控席位不符".into());
-        }
-        if prepared && s.card.definition=="MSJC16" {if s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some(){return Err("颂亡者准备来源只能原秘社".into());}} else if prepared && matches!(s.card.definition.as_str(), "BQ095" | "BQ052" | "JC068" | "WM028") {
-            let host = s.attachment_host_instance.as_deref().ok_or("秘社准备来源缺少宿主")?;
-            if host != format!("society:p{actor}") || s.region.is_some() || s.source_region_instance.is_some() {
-                return Err("秘社准备触发不得伪装地区宿主".into());
-            }
-        } else if prepared {
-            let r = s.region.filter(|r| *r < self.regions.len()).ok_or("JC035准备来源缺少原地区")?;
-            let id = s.source_region_instance.as_deref().filter(|id| !id.is_empty() && *id != s.card.id)
-                .ok_or("JC035准备来源缺少原地区UID")?;
-            if s.attachment_host_instance.as_deref() != (if matches!(s.card.definition.as_str(), "ZHWM026" | "CQ27" | "CQ10" | "LC16" | "WM034" | "JC055" | "BQ085" | "CQ08" | "BQ087" | "BQ079" | "XG16") { None } else { Some(id) })
-                || self.regions.iter().enumerate().any(|(index, region)| region.card.id == id && index != r)
-                || self.jc035_physical_cards().any(|c| c.id == id && catalog::card(&c.definition).kind != "region") {
-                return Err("JC035必须绑定原结附地区实体，不能改成其他区域或替代地区".into());
-            }
-        } else if s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.is_some() {
-            return Err("JC035手牌结附来源不能夹带准备地区快照".into());
-        }
-        Ok(())
-    }
-    fn jc035_context(&self) -> RuleResult<&PreparationObservation> {
-        let o = self.jc035_preparation.as_ref().ok_or("JC035缺少准备步骤观察")?;
-        if o.turn == 0 || o.turn > self.turn || o.first_team > 1 || o.hands.len() != self.players.len()
-            || o.hands.iter().enumerate().any(|(seat, h)| h.seat != seat
-                || h.eliminated && !self.players[seat].eliminated)
-            || (!o.entries.is_empty() && (o.turn != self.turn || o.first_team != self.first_team))
-            || (o.entries.is_empty() != o.event_id.is_none())
-            || o.event_id.as_ref().is_some_and(|id| id.is_empty()) {
-            return Err("JC035准备观察的回合、席位或事件身份无效".into());
-        }
-        let mut sources = BTreeSet::new();
-        let mut frames = BTreeSet::new();
-        let mut sisters_used = BTreeSet::new();
-        for entry in &o.entries {
-            let s = &entry.source; let actor = s.card.controller;
-            self.jc035_source(s, actor, true)?;
-            if !sources.insert(s.card.id.clone()) || o.hands[actor].eliminated
-                || (s.card.definition=="MSJC16" && o.turn!=1)
-                || (s.card.definition == "WM028" && self.team(actor) != o.first_team)
-                || (matches!(s.card.definition.as_str(),"JC035"|"ZHWM026") && !o.hands.iter().any(|h| !h.eliminated && self.team(h.seat) != self.team(actor) && h.count <= 3))
-                || (preparation_forced(&s.card.definition) && !self.players[actor].eliminated && matches!(entry.decision, Some(PreparationDecision::Declined))) {
-                return Err("JC035准备资格只来自当时存活的敌方席位，不能重复来源".into());
-            }
-            if s.card.definition == "CQ08" && o.entries.iter().filter(|e| e.source.card.definition == "CQ08" && e.source.card.controller == actor).count() < 3 {
-                return Err("三姐妹准备触发缺少当时同一操控者的三个公开同名来源".into());
-            }
-            if let Some(PreparationDecision::Accepted { frame_id } | PreparationDecision::Resolved { frame_id } | PreparationDecision::Cancelled { frame_id }) = &entry.decision {
-                if s.card.definition == "CQ08" && !sisters_used.insert(actor) { return Err("三姐妹同名能力每操控者每回合只能发动一次".into()); }
-                if frame_id.is_empty() || frame_id == &s.card.id || o.event_id.as_ref() == Some(frame_id)
-                    || !frames.insert(frame_id.clone()) {
-                    return Err("JC035每项发动必须绑定独立且唯一的响应帧".into());
-                }
-            }
-        }
-        Ok(o)
-    }
-    fn jc035_member(&self, source: &SourceSnapshot, event_id: &str) -> RuleResult<&PreparationEntry> {
-        let o = self.jc035_context()?;
-        if o.event_id.as_deref() != Some(event_id) { return Err("JC035程序不属于本次准备事件".into()); }
-        o.entries.iter().find(|e| same(&e.source, source)).ok_or("JC035程序来源不在原准备观察中".into())
-    }
-    pub(crate) fn jc035_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if d.source.card.definition != "JC035" && !own(&d.ability) { return Ok(()); }
-        let event_id = event(&d.ability.ops).ok_or("运行触发必须携带原准备事件")?;
-        if d.actor != d.source.card.controller || self.jc035_member(&d.source, event_id)?.decision.is_some() {
-            return Err("JC035触发声明已处理或行动者不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc035_begin_preparation(&mut self) {
         if self.jc035_preparation.as_ref().is_some_and(|o| o.turn == self.turn) { return; }
         let hands = self.players.iter().map(|p| PreparationHand {
@@ -226,13 +143,12 @@ impl Game {
         self.pending.as_mut().unwrap().choice.description = ORDER_DESCRIPTION.into();
     }
     pub(crate) fn jc035_declare(&mut self, d: Declaration) -> RuleResult<bool> {
-        self.jc035_declaration(&d)?;
         if !own(&d.ability) { return Ok(false); }
         let mut ds = vec![d];
         while self.effects.front().is_some_and(|e| matches!(e, Effect::Declare { declaration: next }
             if next.actor == ds[0].actor && own(&next.ability))) {
             if let Some(Effect::Declare { declaration: next }) = self.effects.pop_front() {
-                self.jc035_declaration(&next)?; ds.push(next);
+                ds.push(next);
             }
         }
         if self.players[ds[0].actor].eliminated {
@@ -254,7 +170,6 @@ impl Game {
             || selected.len() > 1 || ds.is_empty() {
             return Err("JC035准备选择只可发动一项或放弃剩余项".into());
         }
-        for d in &ds { self.jc035_declaration(d)?; }
         if selected.is_empty() {
             if ds.iter().any(|d| preparation_forced(&d.source.card.definition)) { return Err("剩余强制准备触发不能放弃".into()); }
             self.jc035_decline(&ds); return Ok(());
@@ -286,8 +201,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jc055_preparation_target(&mut self, d: Declaration, ds: Vec<Declaration>, a: &Action, selected: &[String]) -> RuleResult<()> {
-        self.jc035_declaration(&d)?;
-        for next in &ds { self.jc035_declaration(next)?; }
         if !matches!(d.source.card.definition.as_str(), "CQ10" | "LC16" | "JC055" | "BQ087" | "XG16") || selected.len() != 1 || *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") }) {
             return Err("JC055准备目标不能夹带额外声明".into());
         }
@@ -317,17 +230,14 @@ impl Game {
         if !matches!(&entry.decision,Some(PreparationDecision::Accepted{frame_id}) if frame_id==&f.frame_id) { return Err("取消不能改写其他准备收据".into()); }
         entry.decision=Some(PreparationDecision::Cancelled{frame_id:f.frame_id.clone()});Ok(())
     }
-    pub(crate) fn jc035_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !preparation_frame(f) || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("JC035准备效果必须经过已接受的原响应帧".into());
-        }
+    pub(crate) fn mark_preparation_resolved(&mut self, f: &ResolutionFrame) {
         let entry = self.jc035_preparation.as_mut().unwrap().entries.iter_mut()
             .find(|e| e.source.card.id == f.source.card.id).unwrap();
-        if !matches!(&entry.decision, Some(PreparationDecision::Accepted { frame_id }) if frame_id == &f.frame_id) {
-            return Err("JC035准备效果不能重复执行".into());
-        }
         entry.decision = Some(PreparationDecision::Resolved { frame_id: f.frame_id.clone() });
-        if matches!(f.source.card.definition.as_str(), "CQ08" | "WM028") { return Ok(()); }
+    }
+    pub(crate) fn jc035_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
+        self.mark_preparation_resolved(f);
+        if f.source.card.definition == "WM028" { return Ok(()); }
         if f.source.card.definition=="MSJC16" {return self.mill_cards_with_cause(f.actor,3,Some(f));}
         if f.source.card.definition == "ZHWM026" {return self.wm026_prepare_resolve(f);}
         if f.source.card.definition == "CQ27" {return self.cq27_prepare(f);}

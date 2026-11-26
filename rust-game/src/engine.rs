@@ -2324,9 +2324,9 @@ impl Game {
                 (Selected, "隐秘卡待选只能提交当前选择，不能夹带其他行动字段"),
             ChoiceResolution::Frame { frame: f, .. } if crate::pack_a_contest::CARDS.contains(&f.source.card.definition.as_str()) =>
                 (Selected, "隐秘卡待选只能提交当前选择，不能夹带其他行动字段"),
-            ChoiceResolution::Declare { declaration: d, .. } if crate::next20_blue_gray::CARDS.contains(&d.source.card.definition.as_str()) || crate::next20_blue_gray::related_ability(&d.source.card.definition, &d.ability) =>
+            ChoiceResolution::Declare { declaration: d, .. } if crate::next20_blue_gray::CARDS.contains(&d.source.card.definition.as_str()) || d.ability.key.starts_with("next-bg-") =>
                 (Selected, "蓝灰待选只接受原choiceId和selected列表"),
-            ChoiceResolution::Frame { frame: f, .. } if crate::next20_blue_gray::related(f) =>
+            ChoiceResolution::Frame { frame: f, .. } if crate::next20_blue_gray::CARDS.contains(&f.source.card.definition.as_str()) || f.ability_key.starts_with("next-bg-") =>
                 (Selected, "蓝灰待选只接受原choiceId和selected列表"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::next20_anchor::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "精神锚点续体不能夹带其他行动或费用载荷"),
@@ -3023,7 +3023,7 @@ impl Game {
                         self.bq036_private_choice(p, seat)
                     } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::JZ51TopEight { .. }, .. }) {
                         self.jz51_private_choice(p, seat)
-                    } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::NextBlueGraySearch { .. }, .. }) {
+                    } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::PrintedSearch(_), .. }) {
                         self.next_blue_gray_private_choice(p, seat)
                     } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::BQ028InspectAttachments { .. }, .. }) {
                         self.blue_expansion_private_choice(p, seat)

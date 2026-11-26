@@ -508,10 +508,8 @@ pub enum Op {
     XG26AttachmentBarrier,
     WM033ReturnSpellOrDisaster,
     BQ042DestroyAttachment,
-    NextBlueGraySearch,
     JZ23RevealReward { observation: Option<crate::next20_blue_gray::LocalVampireReveal> },
     JZ28DiscardSearch { observation: Option<crate::batch20_observers::DiscardObservation> },
-    CQ08Prepare { event_id: Option<String> },
     BQ059EntryShield,
     BlackDeckToGraveyard { observation: Option<crate::black_next20::DeckGraveObservation> },
     BlackDeathRecovery { observation: Option<crate::black_next20::BlackDeathObservation> },
@@ -534,7 +532,6 @@ pub enum Op {
     JZ29ReturnOnVampireReveal { observation: Option<crate::batch20_observers::VampireRevealObservation> },
     JC040RepressDiscard { observation: Option<crate::batch20_observers::DiscardObservation> },
     JC038GrantedRaid { grants: Vec<crate::model::Card> },
-    Batch20SearchEntry,
     CQ16LockLocalCharacter,
     BQ080HideForAttachment { observation: Option<crate::batch20::AttachmentEntryObservation> },
     JZ57MillAndOptionalDraw,
@@ -741,6 +738,8 @@ pub enum Op {
     ForEachLivingPlayer(Vec<Op>),
     ForEachLivingPlayerFromActor(Vec<Op>),
     Plan(crate::effect_plan::PlanRef),
+    #[serde(untagged)]
+    PrintedSearch(crate::effect_plan::SearchTag<crate::effect_plan::StepTag, crate::effect_plan::SearchEvent>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Mode {
@@ -1359,7 +1358,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         for id in crate::pack_a_contest::CARDS { register((*id).into(), crate::pack_a_contest::definition(id).unwrap()); }
         for id in crate::batch3::IMPLEMENTING { register((*id).into(), crate::batch3::definition(id).unwrap()); }
         for id in crate::next20_blue_gray::CARDS {
-            register((*id).into(), crate::next20_blue_gray::definition(id).unwrap());
+            if let Some(d) = crate::next20_blue_gray::definition(id) { register((*id).into(), d); }
         }
         for id in crate::next20_red::CARDS { register((*id).into(), crate::next20_red::definition(id).unwrap()); }
         for id in ["WM039", "WM040", "WM042"] { register(id.into(), crate::exposure::definition(id).unwrap()); }
@@ -3383,8 +3382,8 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             traits: Traits { public: true, ..Default::default() },
             ..Default::default()
         });
-        for (id, plan) in crate::effect_plan::register_plans(&m.keys().map(String::as_str).collect()) {
-            m.insert(id.clone(), plan.definition());
+        for (id, plan) in crate::effect_plan::register_plans(&m) {
+            plan.add_to(m.entry(id.clone()).or_default());
         }
         m
     })

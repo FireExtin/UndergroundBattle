@@ -1,8 +1,11 @@
 //! Design references: SuezKrish/Underworld and RETORETO/UnderWorldPro.
 //! Printed programs. Entity instances, controllers and original regions belong
 //! to the existing resolution frame. Only reusable rule parameters live here.
-use crate::rules::{EntityKind, Relation, Timing, Zone};
-use serde::Deserialize;
+use crate::{
+    model::ResolutionFrame,
+    rules::{Definition, EntityKind, Relation, Timing, Zone},
+};
+use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::OnceLock,
@@ -14,6 +17,7 @@ pub struct CardPlan {
     pub id: String,
     #[serde(default)]
     pub vanilla: bool,
+    pub insert_at: Option<usize>,
     #[serde(default)]
     pub traits: Vec<Keyword>,
     #[serde(default)]
@@ -52,6 +56,7 @@ pub struct AbilityPlan {
 pub enum Activation {
     Play,
     Activate,
+    Prepare,
     Enter,
     Reveal,
 }
@@ -66,6 +71,7 @@ pub enum InputShape {
 pub enum PlanCost {
     Assets { count: u32 },
     ExhaustSource {},
+    SacrificeSource {},
 }
 
 #[derive(Debug, Deserialize)]
@@ -88,6 +94,8 @@ pub enum PlanFilter {
     Id { value: String },
     Domain { value: Domain },
     CostAtMost { value: u32 },
+    CostEquals { value: u32 },
+    Unique {},
     Color { value: String },
     Hidden {},
     ActorAsset {},
@@ -189,7 +197,53 @@ pub struct SearchSpec {
     pub choice_meta: ChoiceMeta,
     pub selection_error: String,
     pub stale_error: Option<String>,
+    pub description: Option<String>,
+    pub completion_journal: Option<String>,
+    pub wire: Option<SearchWire>,
 }
+// The current Room ABI uses shared tags. The enclosing frame names the ability.
+include!(concat!(env!("OUT_DIR"), "/search_tags.rs"));
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SearchWire {
+    pub op: StepTag,
+    pub choice: ChoiceTag,
+    #[serde(default)]
+    pub inspected: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SearchTag<K: Ord, T> {
+    Name(K),
+    Fields(BTreeMap<K, T>),
+}
+impl<K: Ord, T> SearchTag<K, T> {
+    pub(crate) fn new(name: K, fields: Option<T>) -> Self {
+        match fields {
+            Some(fields) => Self::Fields(BTreeMap::from([(name, fields)])),
+            None => Self::Name(name),
+        }
+    }
+    pub(crate) fn fields(&self) -> Option<&T> {
+        match self {
+            Self::Name(_) => None,
+            Self::Fields(fields) => fields.values().next(),
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum SearchEvent {
+    Prepare { event_id: Option<String> },
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Inspection {
+    pub inspected_ids: Vec<String>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(
     tag = "op",
@@ -200,7 +254,11 @@ pub struct SearchSpec {
 pub enum SearchDestination {
     OwnerGrave {},
     OriginalRegion {
+        #[serde(default)]
+        target: Option<usize>,
         hidden: bool,
+        #[serde(default)]
+        slow: bool,
         reveal: bool,
         missing: MissingRegion,
     },
@@ -213,6 +271,7 @@ pub enum SearchDestination {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MissingRegion {
     KeepInDeck {},
+    KeepUnrevealed {},
     SkipAndShuffle { journal: String },
 }
 #[derive(Debug, Deserialize)]
@@ -220,6 +279,15 @@ pub enum MissingRegion {
 pub enum MissingHost {
     Cancel {},
     SkipAndShuffle { journal: String },
+}
+
+impl PlanOp {
+    pub(crate) fn as_search(&self) -> Option<&SearchSpec> {
+        match self {
+            Self::Search { spec } => Some(spec),
+            _ => None,
+        }
+    }
 }
 
 impl Entity {
@@ -243,7 +311,7 @@ impl Effect {
 fn load(
     shards: &[&str],
     printed: &BTreeSet<&str>,
-    handwritten: &BTreeSet<&str>,
+    handwritten: &BTreeMap<String, Definition>,
 ) -> Result<BTreeMap<String, CardPlan>, String> {
     let mut plans = BTreeMap::new();
     for shard in shards {
@@ -253,7 +321,20 @@ fn load(
             if !printed.contains(id) {
                 return Err(format!("unknown printed card {id}"));
             }
-            if handwritten.contains(id) || plans.contains_key(id) {
+            let base = handwritten.get(id);
+            let positioned = match (base, plan.insert_at) {
+                (None, None) => true,
+                (Some(d), Some(i)) => {
+                    i <= d.abilities.len()
+                        && !plan.abilities.is_empty()
+                        && !plan
+                            .abilities
+                            .iter()
+                            .any(|a| d.abilities.iter().any(|b| b.key == a.key))
+                }
+                _ => false,
+            };
+            if !positioned || plans.contains_key(id) {
                 return Err(format!("duplicate rule provider for {id}"));
             }
             if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty()) {
@@ -276,8 +357,10 @@ fn load(
                             spec.min <= spec.max
                                 && match spec.destination {
                                     SearchDestination::Sealed { host, .. } => host.fits(slots),
-                                    SearchDestination::OwnerGrave {}
-                                    | SearchDestination::OriginalRegion { .. } => true,
+                                    SearchDestination::OriginalRegion { target, .. } => {
+                                        target.is_none_or(|slot| slot < slots)
+                                    }
+                                    SearchDestination::OwnerGrave {} => true,
                                 }
                         }
                         PlanOp::ChooseRegion { .. } => true,
@@ -315,6 +398,19 @@ pub struct PlanRef {
 }
 
 impl PlanRef {
+    pub(crate) fn from_frame(f: &ResolutionFrame) -> Option<Self> {
+        let card = &f.source.card.definition;
+        let ability = plans()
+            .get(card)?
+            .abilities
+            .iter()
+            .position(|a| a.key == f.ability_key)?;
+        Some(Self {
+            card: card.clone(),
+            ability,
+            slot: f.cursor - 1,
+        })
+    }
     pub(crate) fn ability(&self) -> &'static AbilityPlan {
         &plans()[&self.card].abilities[self.ability]
     }
@@ -322,17 +418,16 @@ impl PlanRef {
         &self.ability().ops[self.slot]
     }
     pub(crate) fn search(&self) -> &'static SearchSpec {
-        match self.op() {
-            PlanOp::Search { spec, .. } => spec,
-            _ => unreachable!(),
-        }
+        self.op().as_search().unwrap()
     }
     pub(crate) fn filter(&self) -> &'static PlanFilter {
         self.ability().targets[self.slot].filter.as_ref().unwrap()
     }
 }
 
-pub(crate) fn register_plans(handwritten: &BTreeSet<&str>) -> &'static BTreeMap<String, CardPlan> {
+pub(crate) fn register_plans(
+    handwritten: &BTreeMap<String, Definition>,
+) -> &'static BTreeMap<String, CardPlan> {
     PLANS.get_or_init(|| {
         let printed = crate::catalog::printed_json()["cards"]
             .as_array()

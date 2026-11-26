@@ -2,11 +2,13 @@
 //! prompt and again at commitment, before moving any card or consuming RNG.
 use crate::{
     catalog::card,
-    effect_plan::{Entity, MissingHost, MissingRegion, PlanRef, SearchDestination, SearchSpec},
+    effect_plan::{
+        Entity, Inspection, MissingHost, MissingRegion, PlanRef, SearchDestination, SearchSpec,
+        SearchTag,
+    },
     engine::RuleResult,
     model::*,
 };
-use std::collections::BTreeSet;
 
 impl SearchSpec {
     fn candidates<'a>(&self, deck: &'a [Card]) -> Vec<&'a Card> {
@@ -72,6 +74,15 @@ impl Game {
             .into_iter()
             .map(|c| self.option(c, actor, None, None))
             .collect();
+        let choice = match &spec.wire {
+            Some(wire) => FrameChoice::PrintedSearch(SearchTag::new(
+                wire.choice,
+                wire.inspected.then(|| Inspection {
+                    inspected_ids: vec![],
+                }),
+            )),
+            None => FrameChoice::PlanSearch(reference),
+        };
         self.choice(
             actor,
             &spec.choice_meta.kind,
@@ -82,10 +93,14 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice: FrameChoice::PlanSearch(reference),
+                choice,
             },
         );
-        self.pending.as_mut().unwrap().choice.allow_decline = Some(false);
+        let prompt = &mut self.pending.as_mut().unwrap().choice;
+        prompt.allow_decline = Some(false);
+        if let Some(description) = &spec.description {
+            prompt.description.clone_from(description);
+        }
         Ok(())
     }
 
@@ -98,9 +113,7 @@ impl Game {
         let actor = frame.actor;
         let hits = spec.candidates(&self.players[actor].deck);
         let (min, max) = spec.bounds(hits.len());
-        if !(min..=max).contains(&selected.len())
-            || selected.iter().collect::<BTreeSet<_>>().len() != selected.len()
-        {
+        if !(min..=max).contains(&selected.len()) {
             return Err(spec.selection_error.clone());
         }
         if !selected.iter().all(|id| hits.iter().any(|c| c.id == *id)) {
@@ -129,22 +142,42 @@ impl Game {
                     self.commit_owner_grave(c.clone(), None);
                     self.observe_black_deck_to_graveyard(actor, &[c]);
                 }
-                SearchDestination::OriginalRegion { hidden, reveal, .. } => {
-                    if *reveal {
+                SearchDestination::OriginalRegion {
+                    target,
+                    hidden,
+                    slow,
+                    reveal,
+                    missing,
+                } => {
+                    let region = match target {
+                        Some(slot) => {
+                            let target = &frame.targets[*slot];
+                            target
+                                .public
+                                .region
+                                .filter(|_| self.valid_bound_target(actor, &frame.source, target))
+                        }
+                        None => self.original_region(&frame.source),
+                    };
+                    if *reveal
+                        && (region.is_some()
+                            || !matches!(missing, MissingRegion::KeepUnrevealed {}))
+                    {
                         self.note(format!(
                             "{} 展示检索的 {}",
                             self.players[actor].name,
                             card(&self.players[actor].deck[i].definition).name
                         ));
                     }
-                    if let Some(r) = self.blue_original_region(frame) {
+                    if let Some(r) = region {
                         let c = self.players[actor].deck.remove(i);
                         let mut c = self.reset_zone_card(c);
                         c.controller = actor;
                         c.face_down = *hidden;
-                        if *hidden {
+                        if *slow {
                             self.apply_hidden_entry_slow(&mut c);
-                        } else {
+                        }
+                        if !hidden {
                             entered.push((c.definition.clone(), c.id.clone()));
                         }
                         self.regions[r].cards.push(c);
@@ -168,11 +201,13 @@ impl Game {
             self.enter_triggers(actor, &definition, &id, false);
         }
         self.shuffle_player(actor);
-        self.note(format!(
-            "{} 完成{}检索并洗牌",
-            self.players[actor].name,
-            card(&frame.source.card.definition).name
-        ));
+        if let Some(journal) = &spec.completion_journal {
+            self.note(
+                journal
+                    .replace("{source}", &card(&frame.source.card.definition).name)
+                    .replace("{actor}", &self.players[actor].name),
+            );
+        }
         Ok(())
     }
 }

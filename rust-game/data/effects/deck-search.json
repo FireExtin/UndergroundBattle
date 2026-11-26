@@ -1,0 +1,78 @@
+[
+  {
+    "id": "JC033", "insertAt": 1,
+    "abilities": [{
+      "key": "batch20-jc033-search", "label": "行动1、牺牲：检索吸血鬼角色，展示后暗藏于目标地区并洗牌",
+      "activation": "activate", "timing": "Standard",
+      "costs": [{"op": "assets", "count": 1}, {"op": "sacrificeSource"}],
+      "targets": [{"zone": "Region", "kind": "Any", "relation": "Any"}],
+      "ops": [{"op": "search", "spec": {
+        "wire": {"op": "Batch20SearchEntry", "choice": "Batch20SearchEntry"},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼"}]},
+        "min": 1, "max": 1,
+        "destination": {"op": "originalRegion", "target": 0, "hidden": true, "reveal": true, "missing": {"op": "keepInDeck"}},
+        "choiceMeta": {"kind": "batch20_search", "title": "检索一张吸血鬼角色，展示后暗藏进场并洗牌"},
+        "selectionError": "检索选择不符"
+      }}]
+    }]
+  },
+  {
+    "id": "CQ16", "insertAt": 1, "captureRegion": true,
+    "abilities": [{
+      "key": "batch20-cq16-search", "label": "快速行动1、横置：检索印刷费用1的士兵角色置入原地区并洗牌",
+      "activation": "activate", "timing": "Fast",
+      "costs": [{"op": "assets", "count": 1}, {"op": "exhaustSource"}],
+      "ops": [{"op": "search", "spec": {
+        "wire": {"op": "Batch20SearchEntry", "choice": "Batch20SearchEntry"},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "士兵"}, {"op": "costEquals", "value": 1}]},
+        "min": 1, "max": 1,
+        "destination": {"op": "originalRegion", "hidden": false, "reveal": true, "missing": {"op": "keepInDeck"}},
+        "choiceMeta": {"kind": "batch20_search", "title": "检索一张印刷费用1的士兵角色置入原地区并洗牌"},
+        "selectionError": "检索选择不符"
+      }}]
+    }]
+  },
+  {
+    "id": "CQ08", "captureRegion": true,
+    "abilities": [{
+      "key": "next-bg-cq08-reveal", "label": "现身触发：检索诡异三姐妹，展示后暗藏于原地区并洗牌",
+      "activation": "reveal", "timing": "Fast",
+      "ops": [{"op": "search", "spec": {
+        "wire": {"op": "NextBlueGraySearch", "choice": "NextBlueGraySearch", "inspected": true},
+        "filter": {"op": "name", "value": "诡异三姐妹"}, "min": 1, "max": 1,
+        "destination": {"op": "originalRegion", "hidden": true, "reveal": true, "missing": {"op": "keepUnrevealed"}},
+        "choiceMeta": {"kind": "next-blue-gray-search", "title": "诡异三姐妹：检索并置入原地区或结附原目标，然后洗牌"},
+        "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。",
+        "selectionError": "检索续体的选择者、原牌库或选项不符"
+      }}]
+    }, {
+      "key": "next-bg-cq08-prepare", "label": "准备触发：操控三个三姐妹时检索独有吸血鬼，置入原地区；同名共享每回合一次",
+      "activation": "prepare", "timing": "Fast",
+      "ops": [{"op": "search", "spec": {
+        "wire": {"op": "CQ08Prepare", "choice": "NextBlueGraySearch", "inspected": true},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "unique"}, {"op": "subtype", "value": "吸血鬼"}]},
+        "min": 1, "max": 1,
+        "destination": {"op": "originalRegion", "hidden": false, "reveal": true, "missing": {"op": "keepUnrevealed"}},
+        "choiceMeta": {"kind": "next-blue-gray-search", "title": "诡异三姐妹：检索并置入原地区或结附原目标，然后洗牌"},
+        "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。",
+        "selectionError": "检索续体的选择者、原牌库或选项不符"
+      }}]
+    }]
+  },
+  {
+    "id": "CQ17", "insertAt": 0, "captureRegion": true,
+    "abilities": [{
+      "key": "next-bg-cq17-search", "label": "快速行动2、横置：检索印刷费用2的士兵，置入原地区并洗牌",
+      "activation": "activate", "timing": "Fast", "costs": [{"op": "assets", "count": 2}, {"op": "exhaustSource"}],
+      "ops": [{"op": "search", "spec": {
+        "wire": {"op": "NextBlueGraySearch", "choice": "NextBlueGraySearch", "inspected": true},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "士兵"}, {"op": "costEquals", "value": 2}]},
+        "min": 1, "max": 1,
+        "destination": {"op": "originalRegion", "hidden": false, "reveal": true, "missing": {"op": "keepUnrevealed"}},
+        "choiceMeta": {"kind": "next-blue-gray-search", "title": "绍朗中尉：检索并置入原地区或结附原目标，然后洗牌"},
+        "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。",
+        "selectionError": "检索续体的选择者、原牌库或选项不符"
+      }}]
+    }]
+  }
+]

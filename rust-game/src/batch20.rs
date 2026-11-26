@@ -122,19 +122,12 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
             vec![Op::JC040RepressDiscard { observation: None }], Some(Event::DiscardObserved))]));
     }
     if id == "JC033" {
-        let mut d = rules::attachment_definition(rules::target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
-        let mut a = rules::ability("batch20-jc033-search", "行动1、牺牲：检索吸血鬼角色，展示后暗藏于目标地区并洗牌", Timing::Standard,
-            vec![Cost::Assets(1), Cost::SacrificeSource], vec![rules::target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere)],
-            vec![Op::Batch20SearchEntry], None);
-        a.activation_only = true; d.abilities.push(a); return Some(d);
+        return Some(rules::attachment_definition(rules::target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere)));
     }
     if id == "CQ16" {
-        let mut a = rules::ability("batch20-cq16-search", "快速行动1、横置：检索印刷费用1的士兵角色置入原地区并洗牌", Timing::Fast,
-            vec![Cost::Assets(1), Cost::ExhaustSource], vec![], vec![Op::Batch20SearchEntry], None);
-        a.activation_only = true;
         let mut d = rules::with_abilities(vec![rules::ability("batch20-cq16-lock", "进场触发：在原地区目标角色上放置一个锁定标志", Timing::Fast,
             vec![], vec![rules::target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)],
-            vec![Op::CQ16LockLocalCharacter], Some(Event::Enter)), a]);
+            vec![Op::CQ16LockLocalCharacter], Some(Event::Enter))]);
         d.traits.public = true; return Some(d);
     }
     if id == "JC038" {
@@ -236,55 +229,6 @@ impl Game {
     pub(crate) fn jc033_reveal_reduction(&self, actor: usize) -> u32 {
         self.attachments.iter().filter(|a| a.card.definition == "JC033" && !a.card.face_down
             && a.card.controller == actor && self.attachment_host_valid(a)).count() as u32
-    }
-    fn batch20_search_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
-        self.players[f.actor].deck.iter().filter(|c| {
-            let d = catalog::card(&c.definition);
-            d.kind == "character" && if f.source.card.definition == "JC033" {
-                d.subtypes.iter().any(|s| s == "吸血鬼")
-            } else { d.cost == 1 && d.subtypes.iter().any(|s| s == "士兵") }
-        }).map(|c| self.option(c, f.actor, None, None)).collect()
-    }
-    fn batch20_search_region(&self, f: &ResolutionFrame) -> Option<usize> {
-        if f.source.card.definition == "JC033" {
-            let t = f.targets.first()?;
-            let r = t.id.strip_prefix("region:")?.parse::<usize>().ok()?;
-            self.regions.get(r).filter(|region| !region.vacant && Some(&region.card.id) == t.region_instance.as_ref()).map(|_| r)
-        } else { self.original_region(&f.source) }
-    }
-    fn batch20_search_title(f: &ResolutionFrame) -> &'static str {
-        if f.source.card.definition == "JC033" { "检索一张吸血鬼角色，展示后暗藏进场并洗牌" }
-        else { "检索一张印刷费用1的士兵角色置入原地区并洗牌" }
-    }
-    pub(crate) fn batch20_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if self.players[f.actor].eliminated { return Ok(()); }
-        let options = self.batch20_search_options(&f);
-        let n = usize::from(!options.is_empty());
-        self.choice(f.actor, "batch20_search", Self::batch20_search_title(&f).into(), options, n, n, None,
-            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::Batch20SearchEntry });
-        self.pending.as_mut().unwrap().choice.allow_decline = Some(false);
-        Ok(())
-    }
-    pub(crate) fn batch20_search_complete(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        let options = self.batch20_search_options(f);
-        if chooser != f.actor || selected.len() != usize::from(!options.is_empty())
-            || selected.iter().any(|id| !options.iter().any(|o| &o.id == id)) { return Err("检索选择不符".into()); }
-        if let Some(id) = selected.first() {
-            let i = self.players[f.actor].deck.iter().position(|c| &c.id == id).ok_or("检索牌已不在牌库")?;
-            self.note(format!("{} 展示检索的 {}", self.players[f.actor].name, catalog::card(&self.players[f.actor].deck[i].definition).name));
-            // A vanished original region cannot receive the card. Preserve it in
-            // the deck and still perform the printed shuffle.
-            if let Some(r) = self.batch20_search_region(f) {
-                let c = self.players[f.actor].deck.remove(i);
-                let mut c = self.reset_zone_card(c); c.controller = f.actor;
-                c.face_down = f.source.card.definition == "JC033";
-                let (id, definition, hidden) = (c.id.clone(), c.definition.clone(), c.face_down);
-                self.regions[r].cards.push(c);
-                if !hidden { self.enter_triggers(f.actor, &definition, &id, false); }
-            }
-        }
-        self.shuffle_player(f.actor);
-        Ok(())
     }
     pub(crate) fn observe_bq080_attachment_entry(&mut self, id: &str) {
         let Some(a) = self.attachments.iter().find(|a| a.card.id == id && !a.card.face_down && self.attachment_host_valid(a)

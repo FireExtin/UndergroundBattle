@@ -5,7 +5,10 @@ fn read(value: Value, handwritten: &[&str]) -> Result<BTreeMap<String, CardPlan>
     load(
         &[&value.to_string()],
         &BTreeSet::from(["card"]),
-        &handwritten.iter().copied().collect(),
+        &handwritten
+            .iter()
+            .map(|id| (id.to_string(), Definition::default()))
+            .collect(),
     )
 }
 fn ability(op: Value) -> Value {
@@ -41,7 +44,7 @@ fn nested_references_require_declared_slots() {
 #[test]
 fn duplicate_json_shards_share_the_provider_namespace() {
     let shard = r#"[{"id":"card","vanilla":true}]"#;
-    assert!(load(&[shard, shard], &BTreeSet::from(["card"]), &BTreeSet::new()).is_err());
+    assert!(load(&[shard, shard], &BTreeSet::from(["card"]), &BTreeMap::new()).is_err());
 }
 
 #[test]
@@ -140,4 +143,27 @@ fn cocoon_movement_prohibition_ends_when_hidden_and_public_construction_stays_cl
         deck::validate(draft).unwrap_err(),
         "幻境之茧不能加入当前玩家卡组"
     );
+}
+
+#[test]
+fn mixed_plan_inserts_a_distinct_ability_at_its_printed_position() {
+    let native = BTreeMap::from([("card".to_owned(), crate::rules::definition("CQ16").clone())]);
+    let mut row =
+        ability(json!({"op":"chooseRegion","choiceMeta":{"kind":"target","title":"region"}}));
+    row[0]["insertAt"] = json!(1);
+    let parse = |r: &Value| load(&[&r.to_string()], &BTreeSet::from(["card"]), &native);
+    let mut d = native["card"].clone();
+    parse(&row).unwrap()["card"].add_to(&mut d);
+    assert_eq!(
+        d.abilities
+            .iter()
+            .map(|a| a.key.as_str())
+            .collect::<Vec<_>>(),
+        ["batch20-cq16-lock", "ability", "batch20-cq16-search"]
+    );
+    row[0]["insertAt"] = json!(3);
+    assert!(parse(&row).is_err());
+    row[0]["insertAt"] = json!(0);
+    row[0]["abilities"][0]["key"] = json!("batch20-cq16-lock");
+    assert!(parse(&row).is_err());
 }

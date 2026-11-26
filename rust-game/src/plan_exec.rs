@@ -9,8 +9,7 @@ use crate::{
 };
 
 impl CardPlan {
-    pub(crate) fn definition(&self) -> Definition {
-        let mut d = Definition::default();
+    pub(crate) fn add_to(&self, d: &mut Definition) {
         for k in &self.traits {
             match k {
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
@@ -44,20 +43,36 @@ impl CardPlan {
                 .map(|cost| match cost {
                     PlanCost::Assets { count } => Cost::Assets(*count),
                     PlanCost::ExhaustSource {} => Cost::ExhaustSource,
+                    PlanCost::SacrificeSource {} => Cost::SacrificeSource,
                 })
                 .collect();
-            let ops = (0..a.ops.len()).map(|i| Op::Plan(reference(i))).collect();
+            let ops = a
+                .ops
+                .iter()
+                .enumerate()
+                .map(
+                    |(i, op)| match op.as_search().and_then(|s| s.wire.as_ref()) {
+                        Some(wire) => {
+                            let event = matches!(a.activation, Activation::Prepare)
+                                .then_some(SearchEvent::Prepare { event_id: None });
+                            Op::PrintedSearch(SearchTag::new(wire.op, event))
+                        }
+                        None => Op::Plan(reference(i)),
+                    },
+                )
+                .collect();
             let event = match a.activation {
                 Activation::Enter => Some(Event::Enter),
                 Activation::Reveal => Some(Event::Reveal),
+                Activation::Prepare => Some(Event::Prepare),
                 Activation::Play | Activation::Activate => None,
             };
             let mut spec = rules::ability(&a.key, &a.label, a.timing, costs, targets, ops, event);
             spec.play_only = matches!(a.activation, Activation::Play);
             spec.activation_only = matches!(a.activation, Activation::Activate);
-            d.abilities.push(spec);
+            d.abilities
+                .insert(self.insert_at.unwrap_or(0) + index, spec);
         }
-        d
     }
 }
 
@@ -138,17 +153,10 @@ impl PlanFilter {
             }
             Self::Color { value } => !hidden && d.color == *value,
             Self::CostAtMost { value } => !hidden && d.cost <= *value,
+            Self::CostEquals { value } => !hidden && d.cost == *value,
+            Self::Unique {} => !hidden && d.unique,
             Self::Hidden {} => hidden,
             Self::ActorAsset {} => actor_asset && !hidden,
-        }
-    }
-}
-
-impl PlanCost {
-    pub(crate) fn condition(&self) -> PlanCondition {
-        match self {
-            Self::Assets { count } => PlanCondition::ResourcesAtLeast { count: *count },
-            Self::ExhaustSource {} => PlanCondition::SourceReady {},
         }
     }
 }

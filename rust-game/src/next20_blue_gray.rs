@@ -16,6 +16,7 @@ use crate::{
     rules::{self, *},
 };
 use serde::{Deserialize, Serialize};
+use crate::effect_plan::{ChoiceTag, Inspection, SearchTag, StepTag};
 pub(crate) const CARDS: &[&str] = &["JC039", "JZ23", "JZ28", "XG10", "CQ08", "BQ059", "CQ17"];
 const SEARCH: &str = "next-blue-gray-search";
 const DESCRIPTION: &str = "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。";
@@ -26,34 +27,6 @@ pub struct LocalVampireReveal {
     pub turn: u32,
     pub revealed: SourceSnapshot,
     pub vampire: bool,
-}
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|o| match o {
-        Op::NextBlueGraySearch
-        | Op::JZ23RevealReward { .. }
-        | Op::JZ28DiscardSearch { .. }
-        | Op::CQ08Prepare { .. }
-        | Op::BQ059EntryShield => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => owns(&[*exhausted.clone(), *ready.clone()]),
-        _ => false,
-    })
-}
-pub(crate) fn related_ability(id: &str, a: &AbilitySpec) -> bool {
-    (CARDS.contains(&id) && !matches!(a.key.as_str(), "renown" | "jc089-combat-glory"))
-        || a.key.starts_with("next-bg-")
-        || owns(&a.ops)
-        || a.modes.iter().any(|m| owns(&m.ops))
-        || a.targets
-            .iter()
-            .any(|s| s.predicate == Some(TargetPredicate::JC039BlueCharacter))
-}
-pub(crate) fn related(f: &ResolutionFrame) -> bool {
-    CARDS.contains(&f.source.card.definition.as_str())
-        || f.ability_key.starts_with("next-bg-")
-        || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
 }
 fn activation(
     key: &str,
@@ -68,7 +41,7 @@ fn activation(
         timing,
         vec![Cost::Assets(cost), Cost::ExhaustSource],
         targets,
-        vec![Op::NextBlueGraySearch],
+        vec![Op::PrintedSearch(SearchTag::Name(StepTag::WireNextBlueGraySearch))],
         None,
     );
     a.activation_only = true;
@@ -195,26 +168,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
                 ),
             ])
         }
-        "CQ08" => rules::with_abilities(vec![
-            rules::ability(
-                "next-bg-cq08-reveal",
-                "现身触发：检索诡异三姐妹，展示后暗藏于原地区并洗牌",
-                Timing::Fast,
-                vec![],
-                vec![],
-                vec![Op::NextBlueGraySearch],
-                Some(Event::Reveal),
-            ),
-            rules::ability(
-                "next-bg-cq08-prepare",
-                "准备触发：操控三个三姐妹时检索独有吸血鬼，置入原地区；同名共享每回合一次",
-                Timing::Fast,
-                vec![],
-                vec![],
-                vec![Op::CQ08Prepare { event_id: None }],
-                Some(Event::Prepare),
-            ),
-        ]),
         "BQ059" => {
             let mut abilities = vec![rules::ability(
                 "next-bg-bq059-shield",
@@ -235,13 +188,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
             d
         }
         "CQ17" => {
-            let mut d = rules::with_abilities(vec![activation(
-                "next-bg-cq17-search",
-                "快速行动2、横置：检索印刷费用2的士兵，置入原地区并洗牌",
-                Timing::Fast,
-                2,
-                vec![],
-            )]);
+            let mut d = Definition::default();
             d.traits.public = true;
             d.traits.guard = 1;
             d
@@ -408,17 +355,6 @@ impl Game {
                 let d = catalog::card(&c.definition);
                 match f.source.card.definition.as_str() {
                     "JZ28" => d.kind == "character" && d.subtypes.iter().any(|s| s == "吸血鬼"),
-                    "CQ08" if f.ability_key == "next-bg-cq08-reveal" => d.name == "诡异三姐妹",
-                    "CQ08" => {
-                        d.kind == "character"
-                            && d.unique
-                            && d.subtypes.iter().any(|s| s == "吸血鬼")
-                    }
-                    "CQ17" => {
-                        d.kind == "character"
-                            && d.cost == 2
-                            && d.subtypes.iter().any(|s| s == "士兵")
-                    }
                     "BQ059" => f
                         .ability_key
                         .strip_prefix("next-bg-bq059-search-")
@@ -487,7 +423,7 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(f),
-                choice: FrameChoice::NextBlueGraySearch { inspected_ids },
+                choice: FrameChoice::PrintedSearch(SearchTag::new(ChoiceTag::WireNextBlueGraySearch, Some(Inspection { inspected_ids }))),
             },
         );
         let p = self.pending.as_mut().unwrap();
@@ -561,7 +497,7 @@ impl Game {
                 let mut c = self.reset_zone_card(c);
                 c.controller = f.actor;
                 c.face_down =
-                    f.source.card.definition == "JZ28" || f.ability_key == "next-bg-cq08-reveal";
+                    f.source.card.definition == "JZ28";
                 let hidden = c.face_down;
                 let cid = c.id.clone();
                 let definition = c.definition.clone();
@@ -583,12 +519,11 @@ impl Game {
         let mut c = p.choice.clone();
         if let ChoiceResolution::Frame {
             frame,
-            choice: FrameChoice::NextBlueGraySearch { inspected_ids },
+            choice: FrameChoice::PrintedSearch(tag),
         } = &p.resolution
         {
             if viewer == frame.actor {
-                c.preview_cards = inspected_ids
-                    .iter()
+                c.preview_cards = tag.fields().into_iter().flat_map(|i| &i.inspected_ids)
                     .filter_map(|id| self.players[viewer].deck.iter().find(|c| &c.id == id))
                     .map(|c| self.card_view(c, viewer, None, None))
                     .collect();

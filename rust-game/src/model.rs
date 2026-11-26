@@ -831,7 +831,6 @@ pub enum FrameChoice {
     WM044Inspection { inspected: Card },
     JC062Inspection { inspected: Vec<Card> },
     WM033GraveSpell,
-    NextBlueGraySearch { inspected_ids: Vec<String> },
     BQ085Upkeep,
     JC051Badge,
     JC051Host { badge: Card },
@@ -840,7 +839,6 @@ pub enum FrameChoice {
     WM040Repress { seat: usize, removed: Vec<(usize, u32)>, regions: Vec<(usize, String, u32)> },
     JC065Sacrifice { seat: usize, region: usize, region_instance: String },
     Batch20Repress { seat: usize, regions: Vec<(usize, String, u32)> },
-    Batch20SearchEntry,
     Batch20OptionalDraw,
     JC068Upkeep,
     WM062AdjacentMove {
@@ -908,6 +906,8 @@ pub enum FrameChoice {
         committed: Vec<(usize, Option<String>)>,
     },
     PlanSearch(crate::effect_plan::PlanRef),
+    #[serde(untagged)]
+    PrintedSearch(crate::effect_plan::SearchTag<crate::effect_plan::ChoiceTag, crate::effect_plan::Inspection>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CostModifier {

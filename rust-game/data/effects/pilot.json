@@ -79,6 +79,7 @@
         "max": 1,
         "destination": {"op": "ownerGrave"},
         "choiceMeta": {"kind": "jz50_death_search", "title": "检索零或一张死亡领域角色置墓并洗牌"},
+        "completionJournal": "{actor} 完成{source}检索并洗牌",
         "selectionError": "有限检索选择数量或重复实例不符",
         "fixedMax": true,
         "staleError": "检索的牌库实例或印刷条件已失效"
@@ -94,8 +95,9 @@
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "costAtMost", "value": 3}, {"op": "subtype", "value": "雇员"}]},
         "min": 1,
         "max": 1,
-        "destination": {"op": "originalRegion", "hidden": true, "reveal": true, "missing": {"op": "keepInDeck"}},
+        "destination": {"op": "originalRegion", "hidden": true, "slow": true, "reveal": true, "missing": {"op": "keepInDeck"}},
         "choiceMeta": {"kind": "bq104_employee_search", "title": "检索一张费用不超过3的雇员，展示后暗藏进场并洗牌"},
+        "completionJournal": "{actor} 完成{source}检索并洗牌",
         "selectionError": "进场检索选择数量或牌库实例不符"
       }}]
     }]
@@ -111,6 +113,7 @@
         "max": 3,
         "destination": {"op": "originalRegion", "hidden": false, "reveal": false, "missing": {"op": "skipAndShuffle", "journal": "{actor} 的街头演说家原地区已离场，完成洗牌"}},
         "choiceMeta": {"kind": "xq48_passer_search", "title": "检索零至三张无知路人置入原地区并洗牌"},
+        "completionJournal": "{actor} 完成{source}检索并洗牌",
         "selectionError": "进场检索选择数量或牌库实例不符"
       }}]
     }]
@@ -127,6 +130,7 @@
         "max": 1,
         "destination": {"op": "sealed", "host": {"op": "target", "slot": 0}, "missing": {"op": "cancel"}},
         "choiceMeta": {"kind": "xq44_dream_seal_search", "title": "检索一张梦境牌，封印在原目标角色上，然后洗牌"},
+        "completionJournal": "{actor} 完成{source}检索并洗牌",
         "selectionError": "有符合条件的牌必须选择一张；无牌才能选择零张"
       }}]
     }]
@@ -142,6 +146,7 @@
         "max": 1,
         "destination": {"op": "sealed", "host": {"op": "source"}, "missing": {"op": "skipAndShuffle", "journal": "西姆斯教授原实例已离场或翻暗，跳过检索并完成洗牌"}},
         "choiceMeta": {"kind": "jz02_space_seal_search", "title": "检索一张空间法术牌，封印在原西姆斯教授上，然后洗牌"},
+        "completionJournal": "{actor} 完成{source}检索并洗牌",
         "selectionError": "有符合条件的牌必须选择一张；无牌才能选择零张"
       }}]
     }]
