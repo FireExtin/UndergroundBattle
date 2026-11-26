@@ -1573,13 +1573,17 @@ fn world_fixture(id: &str, generic_search: bool) -> Value {
 }
 
 fn attachment_initial(mode: &str, room_id: &str) -> Game {
+    prepared_game(mode, room_id, 9007199254740993)
+}
+
+fn prepared_game(mode: &str, room_id: &str, seed: u64) -> Game {
     let mut game = Game::new(
         room_id.into(),
         "ATTACH".into(),
         mode.into(),
         "玩家0".into(),
         "hunters".into(),
-        9007199254740993,
+        seed,
     )
     .unwrap();
     for seat in 1..game.capacity() {
@@ -2744,6 +2748,9 @@ fn write_fixture_cases(output: &str, metadata: Value, cases: impl IntoIterator<I
     writer.finish(metadata);
 }
 
+#[path = "support/effect_pilot.rs"]
+mod effect_pilot;
+
 #[path = "support/equivalence.rs"]
 mod equivalence;
 
@@ -2763,6 +2770,7 @@ fn main() {
             writer.push(attachment_fixture(true));
             writer.push(rescue_forecast_fixture());
             writer.push(pacing_fixture(true));
+            effect_pilot::record(&mut writer);
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;
         }
