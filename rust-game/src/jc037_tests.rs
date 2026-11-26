@@ -45,7 +45,6 @@ use crate::{
     jc029_tests::{board, envelope, fund, game},
     model::*,
     room::*,
-    rules::*,
 };
 use serde_json::{json, Value};
 use std::path::Path;

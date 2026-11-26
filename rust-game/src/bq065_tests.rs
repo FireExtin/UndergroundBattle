@@ -1,4 +1,4 @@
-use crate::{catalog,model::*,rules::*,unit_support::*};
+use crate::{catalog,model::*,unit_support::*};
 fn setup(core:&str)->Game{let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));let c=g.make_card(core,0);g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:core.into(),card:Some(c),rest:2});fund(&mut g,0,"BQ064",14);g.add_society_markers(0,0,1);g}
 fn play(g:&mut Game)->String{let id=held(g,"BQ065",0);act(g,0,Action{card_id:Some(id),target_id:Some("society:p0".into()),option:Some("secret-plan".into()),..Action::new("play")});crate::jc029_tests::pass_top(g);g.attachments.iter().find(|a|a.card.definition=="BQ065").unwrap().card.id.clone()}
 fn choose(g:&mut Game,ids:Vec<String>){let p=g.pending.clone().unwrap();act(g,p.seat,Action{choice_id:Some(p.choice.id),selected:Some(ids),..Action::new("choose")});}

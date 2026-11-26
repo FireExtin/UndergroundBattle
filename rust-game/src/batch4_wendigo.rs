@@ -52,13 +52,6 @@ impl Game {
         }
         self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_jz51_declaration(&self, d:&Declaration)->RuleResult<()> {
-        self.jz51_source(d.actor,&d.source)?;
-        if !same(&d.ability,&definition().abilities[0]) || d.source.region.is_none_or(|r|r>=self.regions.len())
-            || d.source.source_region_instance.as_ref().is_none_or(|s|s.is_empty()) {
-            return Err("温迪戈只有原地区绑定的固定进场触发".into());
-        } Ok(())
-    }
     fn jz51_payment_options(&self, actor:usize,source:&Card)->Vec<ChoiceOption> {
         self.bq095_reference_cards(source).iter().filter(|c|corpse(c)).map(|c|self.option(c,actor,None,None)).collect()
     }
@@ -95,41 +88,6 @@ impl Game {
         let f=self.make_frame(actor,draft.source,&a,vec![],vec![PaidCost::JZ51Corpses(CorpsePayment{turn:self.turn,host_id,corpses})],None);
         self.note(format!("{} 发动温迪戈墓地行动，已封印三张无名尸体",self.players[actor].name));
         self.dispatch_frame(f,a.label,None,ResponsePolicy::Respondable); Ok(())
-    }
-    pub(crate) fn validate_jz51_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        let c=&f.source.card;
-        if matches!(f.ability_key.as_str(),"deploy"|"reveal") {
-            if f.actor>=self.players.len() || c.definition!="JZ51" || c.controller!=f.actor || c.owner>=self.players.len()
-                || c.id.is_empty() || f.frame_id.is_empty() || f.frame_id==c.id || f.cursor!=0 || !matches!(f.guard,GuardState::Unchecked)
-                || f.source.region.is_none_or(|r|r>=self.regions.len()) || f.chosen_region!=f.source.region
-                || f.source.source_region_instance.as_ref().is_none_or(|s|s.is_empty()) || f.source.attachment_host_instance.is_some()
-                || f.source.death_echo.is_some() || f.source.observed_death.is_some() || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
-                || !f.targets.is_empty() || !f.steps.is_empty()
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=5 && ids.iter().all(|id|!id.is_empty() && *id!=c.id) && ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-                || f.ability_key=="deploy" && (c.face_down || !f.source.valid_character_play())
-                || f.ability_key=="reveal" && (!c.face_down || f.source.play_source.is_some()) {
-                return Err("温迪戈派遣/现身须保留实际印刷支付与原地区".into());
-            }
-            return self.mobility_immutable_identity(c);
-        }
-        self.jz51_source(f.actor,&f.source)?;
-        if f.frame_id.is_empty() || f.frame_id==c.id || f.cursor>f.steps.len() || f.chosen_region.is_some()
-            || !f.targets.is_empty() || f.cursor==0 && !matches!(f.guard,GuardState::Unchecked)
-            || f.cursor>0 && !matches!(f.guard,GuardState::Accepted) {return Err("温迪戈执行帧游标、守卫或目标被改写".into());}
-        let a=definition().abilities.into_iter().find(|a|a.key==f.ability_key).ok_or("未知温迪戈程序")?;
-        if !same(&f.steps,&a.ops.into_iter().map(|op|Step{context:f.actor,op}).collect::<Vec<_>>()) {return Err("温迪戈只准入完整有限程序".into());}
-        if f.ability_key==ENTRY {
-            if !f.already_paid.is_empty() || f.source.region.is_none_or(|r|r>=self.regions.len()) || f.source.source_region_instance.as_ref().is_none_or(|s|s.is_empty()) {return Err("进场检索须保留原地区且没有额外支付".into());}
-        } else {
-            let [PaidCost::JZ51Corpses(p)]=f.already_paid.as_slice() else {return Err("墓地行动缺少三张封印费用收据".into());};
-            if p.turn!=self.turn || p.host_id!=format!("society:p{}",f.actor) || p.corpses.len()!=3 || f.source.region.is_some() || f.source.source_region_instance.is_some() || c.owner!=f.actor {return Err("温迪戈墓地费用、回合或个人秘社区错误".into());}
-            let mut ids=BTreeSet::new();
-            for paid in &p.corpses {
-                if !corpse(paid) || paid.owner!=f.actor || paid.controller!=f.actor || paid.face_down || paid.id.is_empty() || paid.id==c.id || !ids.insert(&paid.id) {return Err("温迪戈必须支付本人墓地三个不同尸体".into());}
-                self.mobility_immutable_identity(paid)?;
-                if self.batch3_physical_cards().any(|now|now.id==paid.id) {return Err("已封印旧实体不能仍留在其他区域".into());}
-            }
-        } Ok(())
     }
     pub(crate) fn jz51_search_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
         let inspected_ids=self.players[f.actor].deck.iter().take(8).map(|c|c.id.clone()).collect::<Vec<_>>();

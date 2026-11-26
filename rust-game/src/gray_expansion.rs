@@ -2,7 +2,7 @@
 use crate::{
     engine::RuleResult,
     model::*,
-    rules::{self, ability, target, with_abilities, *},
+    rules::{ability, target, with_abilities, *},
 };
 
 pub(crate) fn definition(id: &str) -> Option<Definition> {
@@ -129,93 +129,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
 }
 
-pub(crate) fn contains_gray_expansion_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JZ45LockLocalTarget | Op::XQ24HideCheapCharactersInSourceRegion => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => {
-            contains_gray_expansion_op(body)
-        }
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => {
-            contains_gray_expansion_op(std::slice::from_ref(exhausted))
-                || contains_gray_expansion_op(std::slice::from_ref(ready))
-        }
-        _ => false,
-    })
-}
-fn has_predicate(targets: &[TargetSlotSpec]) -> bool {
-    targets
-        .iter()
-        .any(|t| t.predicate == Some(TargetPredicate::JZ45LockedLocalTarget))
-}
-fn own_key(key: &str) -> bool {
-    matches!(key, "entry-hide-criminal-draw" | "entry-lock-or-destroy" | "entry-hide-cheap-characters" | "enter-region-paid-hidden-destroy")
-}
-fn selected_modes(id: &str) -> Vec<AbilitySpec> {
-    let Some(d) = definition(id) else {
-        return vec![];
-    };
-    d.abilities
-        .iter()
-        .flat_map(|a| {
-            a.modes.iter().map(|m| {
-                let mut selected = a.clone();
-                selected.label = format!("{}：{}", selected.label, m.label);
-                selected.targets = m.targets.clone();
-                selected.ops = m.ops.clone();
-                selected.modes.clear();
-                selected
-            })
-        })
-        .collect()
-}
-fn relevant_ability(id: &str, a: &AbilitySpec) -> bool {
-    definition(id).is_some()
-        || own_key(&a.key)
-        || contains_gray_expansion_op(&a.ops)
-        || a.modes.iter().any(|m| contains_gray_expansion_op(&m.ops))
-        || has_predicate(&a.targets)
-        || a.modes.iter().any(|m| has_predicate(&m.targets))
-}
-fn relevant_frame(f: &ResolutionFrame) -> bool {
-    definition(&f.source.card.definition).is_some()
-        || own_key(&f.ability_key)
-        || f.steps
-            .iter()
-            .any(|s| contains_gray_expansion_op(std::slice::from_ref(&s.op)))
-        || f.targets
-            .iter()
-            .any(|t| has_predicate(std::slice::from_ref(&t.spec)))
-}
-fn validate_source(
-    g: &Game,
-    actor: usize,
-    s: &SourceSnapshot,
-    allow_hidden: bool,
-    require_region_instance: bool,
-) -> RuleResult<()> {
-    if definition(&s.card.definition).is_none()
-        || actor >= g.players.len()
-        || s.card.owner >= g.players.len()
-        || s.card.controller != actor
-        || s.card.id.is_empty()
-        || (!allow_hidden && s.card.face_down)
-        || s.region.is_none_or(|r| r >= g.regions.len())
-        || (require_region_instance
-            && s.source_region_instance
-                .as_ref()
-                .is_none_or(|id| id.is_empty()))
-        || s.source_region_instance
-            .as_ref()
-            .is_some_and(|id| id.is_empty())
-        || s.observed_death.is_some()
-        || s.attachment_host_instance.is_some()
-    {
-        return Err("灰色扩充来源、冻结行动者或原地区实例不符".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn xq24_hide_cheap_characters(&mut self, frame: &ResolutionFrame) {
         // User ruling: bind the real region at triggering. Source departure or

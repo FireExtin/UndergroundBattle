@@ -121,30 +121,6 @@ impl Game {
         }
         Ok(victims)
     }
-    pub(crate) fn validate_jz36_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        let s=&f.source;let c=&s.card;
-        if c.definition!="JZ36" || c.id.is_empty() || c.face_down || c.owner>=self.players.len() || f.actor>=self.players.len() || c.controller!=f.actor
-            || s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.is_some() || s.play_source.is_some()
-            || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || f.ability_key!=KEY || f.frame_id.is_empty() || f.frame_id==c.id || f.cursor!=0 || !matches!(f.guard,GuardState::Unchecked)
-            || !matches!(f.steps.as_slice(),[Step{context,op:Op::JZ36TimeAndDestroyTargetRegion}] if *context==f.actor)
-            || f.targets.len()!=1 || self.batch3_physical_cards().any(|live|live.id==c.id) { return Err("血祭须保留原打出来源和未执行的有限程序".into()); }
-        self.mobility_immutable_identity(c)?;self.jz36_paid(f)?;
-        let t=&f.targets[0];let base=definition();let a=&base.abilities[0];
-        let valid_player=|id:&str|id.strip_prefix('p').and_then(|n|n.parse::<usize>().ok()).is_some_and(|n|n<self.players.len() && player_id(n)==id);
-        if !a.modes.iter().any(|m|same(&m.targets[0],&t.spec)) || t.id.is_empty() || t.public.instance_id!=t.id || !t.public.valid
-            || t.public.status!="valid" || t.public.invalid_reason.is_some() {return Err("血祭目标模式或声明摘要无效".into());}
-        if t.spec.zone==Zone::Region {
-            let r=t.id.strip_prefix("region:").and_then(|n|n.parse::<usize>().ok()).filter(|r|*r<self.regions.len()).ok_or("血祭地区目标无效")?;
-            if t.id!=format!("region:{r}") || f.chosen_region!=Some(r) || t.public.kind!="region" || t.public.region!=Some(r)
-                || t.public.owner.is_some() || t.public.controller.is_some() || t.region_instance.as_ref().is_none_or(|id|id.is_empty()) {
-                return Err("血祭须保留已声明地区的实体UID".into());
-            }
-        } else if f.chosen_region.is_some() || t.region_instance.is_some() || !matches!(t.public.kind.as_str(),"character" | "attachment")
-            || t.public.owner.as_deref().is_none_or(|id|!valid_player(id)) || t.public.controller.as_deref().is_none_or(|id|!valid_player(id))
-            || t.public.region.is_some_and(|r|r>=self.regions.len()) || t.public.kind=="character" && t.public.region.is_none() { return Err("血祭角色/附属目标摘要无效".into()); }
-        Ok(())
-    }
     pub(crate) fn jz36_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()> {
         let n=self.jz36_paid(f)?.len() as u32;let t=&f.targets[0];
         let region=if t.spec.zone==Zone::Region {

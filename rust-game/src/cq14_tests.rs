@@ -1,4 +1,4 @@
-use crate::{catalog,model::*,rules::*,unit_support::*};
+use crate::{catalog,model::*,unit_support::*};
 fn setup(grave:bool)->(Game,String){let mut g=game();fund(&mut g,0,"JC042",3);let c=g.make_card("CQ14",0);let id=c.id.clone();if grave{field(&mut g,"CQ12",0);g.players[0].graveyard.push(c);let red=g.make_card("JC042",0);g.players[0].hand.push(red);}else{g.players[0].hand.push(c);}(g,id)}
 fn play(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),..Action::new("play")});}
 fn top(g:&mut Game){for _ in 0..20{if g.stack.is_empty(){return;}crate::jc029_tests::pass_top(g);}panic!()}

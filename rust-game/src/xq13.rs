@@ -1,5 +1,5 @@
 //! Closed original Burning Blood Path. No invented replacement/sacrifice for a second path.
-use crate::{catalog,engine::RuleResult,model::*,rules::*};
+use crate::{catalog,model::*,rules::*};
 pub(crate) const ID:&str="XQ13";
 pub(crate) fn definition()->Definition{attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere))}
 pub(crate) fn path(c:&Card)->bool{!c.face_down&&catalog::card(&c.definition).subtypes.iter().any(|s|s=="道途")}

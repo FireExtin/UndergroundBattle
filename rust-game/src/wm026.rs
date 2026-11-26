@@ -1,6 +1,5 @@
 //! Closed WM026 transformation, using the ordinary declaration/response frame.
 use crate::{engine::RuleResult,model::*,rules::*};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="WM026";
 pub(crate) const FORM:&str="ZHWM026";
 pub(crate) const KEY:&str="wm026-transform";
@@ -14,9 +13,7 @@ impl Game{
  pub(crate) fn wm026_prepare_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()>{if let Some(c)=self.board_mut(&f.source.card.id){if c.definition==FORM&&!c.face_down{c.definition=ID.into();}}self.settle_deaths();Ok(())}
  fn wm026_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()>{if actor>=self.players.len()||s.card.controller!=actor||s.card.face_down||s.card.definition!=ID||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||!self.wm026_pending.iter().any(|p|same(p,s)){return Err("古妮薇尔缺实际转变事件".into());}self.mobility_immutable_identity(&s.card)}
  pub(crate) fn wm026_forced(&mut self,d:&Declaration)->RuleResult<bool>{if !related(&d.ability){return Ok(false)}validate_ability(&d.source.card.definition,&d.ability)?;self.wm026_source(d.actor,&d.source)?;if self.players[d.actor].eliminated{self.wm026_pending.retain(|s|s.card.id!=d.source.card.id);return Ok(true)}let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);Ok(true)}
- pub(crate) fn validate_wm026_frame(&self,f:&ResolutionFrame)->RuleResult<()>{if f.ability_key!=KEY&&!f.steps.iter().any(|s|matches!(s.op,Op::WM026Transform)){return Ok(())}self.wm026_source(f.actor,&f.source)?;if f.ability_key!=KEY||!same(&f.steps,&vec![Step{context:f.actor,op:Op::WM026Transform}])||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted)||!f.targets.is_empty()||!f.already_paid.is_empty()||!f.resource_payments.is_empty()||f.chosen_region.is_some()||!self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,b)|a<b){return Err("古妮薇尔原转变帧损坏".into());}Ok(())}
- pub(crate) fn wm026_transform(&mut self,f:&ResolutionFrame)->RuleResult<()>{self.validate_wm026_frame(f)?;if f.cursor!=1{return Err("古妮薇尔转变阶段无效".into())}let s=&f.source;self.wm026_pending.retain(|p|p.card.id!=s.card.id);if self.players[f.actor].eliminated{return Ok(())}if let Some(c)=self.board_mut(&s.card.id){if !c.face_down&&c.definition==s.card.definition{c.definition=if c.definition==ID{FORM}else{ID}.into();}}self.settle_deaths();Ok(())}
+ pub(crate) fn wm026_transform(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("古妮薇尔转变阶段无效".into())}let s=&f.source;self.wm026_pending.retain(|p|p.card.id!=s.card.id);if self.players[f.actor].eliminated{return Ok(())}if let Some(c)=self.board_mut(&s.card.id){if !c.face_down&&c.definition==s.card.definition{c.definition=if c.definition==ID{FORM}else{ID}.into();}}self.settle_deaths();Ok(())}
 }
 
 pub(crate) fn printed_id(id:&str)->&str{if id==FORM{ID}else{id}}
-

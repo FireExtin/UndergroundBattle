@@ -8,7 +8,6 @@ use crate::{
     model::*,
     rules::{self, *},
 };
-use std::collections::BTreeSet;
 
 pub(crate) fn printed(id: &str) -> bool {
     matches!(id, "BQ026" | "JC014" | "JZ45" | "JC061" | "BQ035" | "WM039")

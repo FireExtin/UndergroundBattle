@@ -1,6 +1,6 @@
 //! A graveyard transfer pauses before a rumor card leaves its original zone.
 //! Reuse the normal pending choice/effects/sealed-card machinery, including UID reset.
-use crate::{catalog, engine::RuleResult, exposure::same, model::*, rules::*};
+use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 

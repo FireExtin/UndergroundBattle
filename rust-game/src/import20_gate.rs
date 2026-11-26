@@ -103,16 +103,6 @@ fn expanded(pair: [u8; 2]) -> AbilitySpec {
     a.modes.clear();
     a
 }
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|o| match o {
-        Op::CQ28Mode { .. } => true,
-        Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => uses(b),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if id != "CQ28"
         || (!same(a, &definition().abilities[0])

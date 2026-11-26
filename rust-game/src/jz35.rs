@@ -6,24 +6,8 @@ use crate::{
     model::*,
     rules::{self, *},
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 const KEY: &str = "jz35-sacrifice-return-controlled-hosts";
-use crate::rules::same;
-fn has_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JZ35SacrificeReturnControlledHosts => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => has_op(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => has_op(std::slice::from_ref(exhausted)) || has_op(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "JZ35"
-        || f.ability_key == KEY
-        || f.steps.iter().any(|s| has_op(std::slice::from_ref(&s.op)))
-}
 pub(crate) fn definition() -> Definition {
     let mut play = rules::ability(
         KEY,

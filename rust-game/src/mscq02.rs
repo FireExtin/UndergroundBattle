@@ -1,7 +1,6 @@
 //! Closed Norvi society: two original optional triggers and a continuous region check.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 use serde::{Deserialize,Serialize};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="MSCQ02";
 pub(crate) const START:&str="mscq02-start";
 pub(crate) const WIN:&str="mscq02-win";
@@ -14,7 +13,6 @@ pub(crate) fn society()->SocietyDefinition{
  let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"诺尔维隐修会","kind":"society","type":"秘社/秘密教派","subtypes":["秘密教派"],"color":"红","society":"诺尔维隐修会","unique":true,"supported":false,"text":"构筑仅红、中立及灾难、时间、命运牌。游戏开始设置地区后，毁灭地区三。地区上时间标志至少四则毁灭该地区。赢得已毁灭地区时抓一张牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"fast".into(),costs:a.costs.clone(),triggered:true}).collect();SocietyDefinition{card,subtitle:"时序拨动者".into(),printed_cost:None,starting_hand:5,deck_constraints:vec![SocietyDeckConstraint::RedNeutralOrPrintedDisasterTimeFate],unresolved_abilities:Default::default()}
 }
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("mscq02-")||matches!(a.event,Some(Event::MSCQ02Start|Event::MSCQ02Won))||a.ops.iter().any(|o|matches!(o,Op::MSCQ02{..}))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.into_iter().find(|b|b.key==a.key).ok_or("未知诺尔维触发")?;if let [Op::MSCQ02{observation}]=a.ops.as_slice(){expected.ops=vec![Op::MSCQ02{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("诺尔维须保留原触发时点与完整程序".into());}Ok(())}
 impl Game {
  fn mscq02_active(&self,seat:usize)->bool{self.players.get(seat).is_some_and(|p|!p.eliminated&&p.society_zone.card.as_ref().is_some_and(|c|c.definition==ID&&!c.face_down&&c.controller==seat))}
@@ -27,7 +25,5 @@ impl Game {
   if c.definition!=ID||actor>=self.players.len()||c.owner!=actor||c.controller!=actor||c.face_down||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&o.instance)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||key!=if o.opening{START}else{WIN}||!self.players[actor].society_zone.mscq02_observed.contains(&mark(o)){return Err("诺尔维原秘社、事件或观察收据不符".into());}
   if !o.opening&&(!self.players[actor].score_cards.iter().any(|c|c.id==o.instance)||self.players[actor].destruction_markers==0){return Err("诺尔维赢区缺原已计分地区及毁灭标志".into());}self.mobility_immutable_identity(c)?;Ok(o.clone())
  }
- pub(crate) fn mscq02_declaration(&self,d:&Declaration)->RuleResult<()>{if d.source.card.definition==ID||related(&d.ability){validate_ability(&d.source.card.definition,&d.ability)?;self.mscq02_source(d.actor,&d.source,&d.ability.key,&d.ability.ops)?;}Ok(())}
- pub(crate) fn mscq02_frame(&self,f:&ResolutionFrame)->RuleResult<()>{if f.source.card.definition!=ID&&!f.ability_key.starts_with("mscq02-")&&!f.steps.iter().any(|s|matches!(s.op,Op::MSCQ02{..})){return Ok(());}self.mscq02_source(f.actor,&f.source,&f.ability_key,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;if !self.mystic_instance_valid(&f.frame_id)||f.frame_id==f.source.card.id||f.steps.len()!=1||f.steps[0].context!=f.actor||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted)||!f.already_paid.is_empty()||!f.resource_payments.is_empty()||!f.targets.is_empty()||f.chosen_region.is_some(){return Err("诺尔维须保留单步原触发且无费用或目标".into());}Ok(())}
- pub(crate) fn mscq02_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()>{self.mscq02_frame(f)?;if f.cursor!=1{return Err("诺尔维须先消费原步骤".into());}let o=self.mscq02_source(f.actor,&f.source,&f.ability_key,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;if o.opening{if let Some(r)=self.regions.get_mut(2).filter(|r|!r.vacant&&r.card.id==o.instance){r.destroyed=true;}}else{self.draw(f.actor,1)?;}Ok(())}
+ pub(crate) fn mscq02_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("诺尔维须先消费原步骤".into());}let o=self.mscq02_source(f.actor,&f.source,&f.ability_key,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;if o.opening{if let Some(r)=self.regions.get_mut(2).filter(|r|!r.vacant&&r.card.id==o.instance){r.destroyed=true;}}else{self.draw(f.actor,1)?;}Ok(())}
 }

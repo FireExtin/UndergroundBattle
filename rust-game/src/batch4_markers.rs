@@ -31,7 +31,6 @@ impl MarkerKind {
         Self::Time => "时间标志", Self::Wound => "伤口标志", Self::Shield => "护盾标志", Self::Lock => "锁定标志", Self::Charge => "充能标志",
     } }
 }
-use crate::rules::same;
 fn options(kinds: &[MarkerKind]) -> Vec<ChoiceOption> {
     kinds.iter().map(|k| ChoiceOption { id: k.id().into(), label: k.label().into(), card: None }).collect()
 }
@@ -80,39 +79,7 @@ impl Game {
                     && (!c.face_down || crate::batch4_plans::secret(c))))
             && !self.xq21_marker_kinds(&c.id).is_empty()
     }
-    pub(crate) fn validate_xq21_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let c = &f.source.card; let d = definition(); let a = &d.abilities[0];
-        if c.definition != "XQ21" || c.id.is_empty() || c.face_down || c.owner >= self.players.len()
-            || f.actor >= self.players.len() || c.controller != f.actor || c.damage > 0 || MarkerKind::ALL.into_iter().any(|k| k.count(c) > 0)
-            || f.source.region.is_some() || f.source.source_region_instance.is_some() || f.source.attachment_host_instance.is_some()
-            || f.source.play_source.is_some() || f.source.observed_death.is_some() || f.source.observed_exposure.is_some()
-            || f.source.observed_mobility_grant.is_some() || f.source.death_echo.is_some()
-            || f.frame_id.is_empty() || f.frame_id == c.id || f.ability_key != KEY || f.chosen_region.is_some() || f.cursor > 1
-            || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)) || (f.cursor == 1 && !matches!(f.guard, GuardState::Accepted))
-            || !same(&f.steps, &vec![Step { context: f.actor, op: Op::XQ21CopyMarker }]) || f.targets.len() != 1
-            || !same(&f.targets[0].spec, &a.targets[0]) || self.batch3_physical_cards().any(|live| live.id == c.id) {
-            return Err("臣服于命运的来源、目标程序或执行阶段被改写".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        let t = &f.targets[0];
-        if t.id.is_empty() || t.region_instance.is_some() || t.public.instance_id != t.id || !t.public.valid
-            || t.public.status != "valid" || t.public.invalid_reason.is_some() || !matches!(t.public.kind.as_str(), "character" | "hidden" | "attachment")
-            || t.public.region.is_some_and(|r| r >= self.regions.len())
-            || t.public.owner.as_deref().is_none_or(|id| !self.players.iter().any(|p| player_id(p.seat) == id))
-            || t.public.controller.as_deref().is_none_or(|id| !self.players.iter().any(|p| player_id(p.seat) == id)) {
-            return Err("臣服于命运必须保留原实体目标摘要".into());
-        }
-        let [PaidCost::Assets(assets), PaidCost::Sacrificed { old_instance, controller, owner }] = f.already_paid.as_slice()
-            else { return Err("臣服于命运须保留印刷费和一次牺牲收据".into()); };
-        if assets.len() > 1 || assets.iter().any(|id| id.is_empty() || *id == c.id || id == old_instance || *id == t.id)
-            || old_instance.is_empty() || *old_instance == c.id || *old_instance == f.frame_id || *controller != f.actor || *owner >= self.players.len()
-            || self.batch3_physical_cards().any(|live| live.id == *old_instance) {
-            return Err("臣服于命运的资产支付或已消费牺牲实体无效".into());
-        }
-        Ok(())
-    }
     pub(crate) fn xq21_marker_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_xq21_frame(&f)?;
         let kinds = self.xq21_marker_kinds(&f.targets[0].id);
         if kinds.is_empty() { return Err("已接纳的标志复制目标没有可选类别".into()); }
         self.choice(f.actor, KIND, TITLE.into(), options(&kinds), 1, 1, None,
@@ -121,7 +88,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn xq21_marker_finish(&mut self, f: &ResolutionFrame, kinds: &[MarkerKind], selected: &[String]) -> RuleResult<()> {
-        self.validate_xq21_frame(f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || kinds != self.xq21_marker_kinds(&f.targets[0].id) || selected.len() != 1 {
             return Err("标志复制只能继续原待选程序一次".into());
         }

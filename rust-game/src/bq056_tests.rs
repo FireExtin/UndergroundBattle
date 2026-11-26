@@ -1,5 +1,5 @@
 use crate::{model::*,unit_support::*,bq056 as b};
-use crate::jc029_tests::{pass_top,envelope};
+use crate::jc029_tests::pass_top;
 fn setup()->(Game,String,String,String){let mut g=game();let observer=field(&mut g,b::ID,0);let target=field(&mut g,"JC125",2);let core=g.make_card("BQ046",0);let id=core.id.clone();g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:Some(core)});fund(&mut g,0,"JC042",1);fund(&mut g,0,"JC056",4);g.regions[0].influence[1]=2;(g,observer,target,id)}
 fn enter(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),region:Some(0),..Action::new("deploy")});pass_top(g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"trigger");}
 #[test]

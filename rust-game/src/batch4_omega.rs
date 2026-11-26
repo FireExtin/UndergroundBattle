@@ -2,7 +2,6 @@
 //! permission, not an alternative deploy interpreter or client-supplied flag.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "batch4-xg18-renown-play";
 use crate::rules::same;
@@ -35,14 +34,6 @@ fn qualification_valid(c: &Card, q: &PlayedRenown) -> bool {
     }
 }
 fn definition_of_renown(id: &str) -> bool { crate::rules::definition(id).traits.renown }
-fn remember_play(source: &SourceSnapshot, ops: &[Op], seen: &mut BTreeSet<(String, String)>) -> RuleResult<()> {
-    if let [Op::XG18RenownPlay { observation: Some(o) }] = ops {
-        if !seen.insert((source.card.id.clone(), o.event_id.clone())) {
-            return Err("同一欧米伽不能为一次出牌重复保存奖励".into());
-        }
-    }
-    Ok(())
-}
 pub(crate) fn valid_asset_play(s: &SourceSnapshot, g: &OmegaAssetPlay) -> bool {
     let c = &s.card; let source = &g.source;
     let mut hand_like = g.original_asset.clone(); hand_like.face_down = false; hand_like.exhausted = false;
@@ -122,16 +113,6 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
     }
-    fn omega_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != "XG18" || c.id.is_empty() || actor >= self.players.len() || c.owner >= self.players.len()
-            || c.controller != actor || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_some_and(|id| id.is_empty() || *id == c.id)
-            || s.attachment_host_instance.is_some() || s.death_echo.is_some() || s.observed_death.is_some()
-            || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || s.play_source.is_some() && !s.valid_character_play() { return Err("欧米伽来源、控制者或原地区无效".into()); }
-        self.mobility_immutable_identity(c)
-    }
     fn omega_observation(&self, actor: usize, ops: &[Op]) -> RuleResult<()> {
         let [Op::XG18RenownPlay { observation: Some(o) }] = ops else { return Err("欧米伽缺少实际打出声望角色观察".into()); };
         let p = &o.played; let c = &p.card;
@@ -145,20 +126,8 @@ impl Game {
         }
         self.validate_omega_play_source(actor, p)?; self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_omega_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.omega_source(d.actor, &d.source)?;
-        if d.source.card.face_down || d.source.play_source.is_some() || d.ability.key != KEY
-            || canonical(&d.ability).is_none_or(|a| !same(&a, &d.ability)) { return Err("欧米伽声明必须是完整强制打出触发".into()); }
-        if let [Op::XG18RenownPlay { observation: Some(o) }] = d.ability.ops.as_slice() {
-            if o.event_id == d.source.card.id || o.played.card.id == d.source.card.id {
-                return Err("欧米伽观察来源不能冒充被打出的牌或实际事务".into());
-            }
-        }
-        self.omega_observation(d.actor, &d.ability.ops)
-    }
     pub(crate) fn omega_forced_declare(&mut self, d: &Declaration) -> RuleResult<bool> {
         if d.ability.event != Some(Event::XG18RenownPlayed) { return Ok(false); }
-        self.validate_omega_declaration(d)?;
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
             self.dispatch_frame(f, d.ability.label.clone(), None, ResponsePolicy::Respondable);
@@ -167,22 +136,6 @@ impl Game {
     }
     pub(crate) fn omega_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
         if d.ability.event == Some(Event::XG18RenownPlayed) { return Err("欧米伽的打出声望奖励是强制触发".into()); } Ok(())
-    }
-    pub(crate) fn validate_omega_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.omega_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() || f.frame_id == f.source.card.id || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)
-            || !f.targets.is_empty() { return Err("欧米伽帧身份、阶段或目标无效".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty() || f.chosen_region != f.source.region
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 6 && ids.iter().all(|id| !id.is_empty() && *id != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-                || f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some()) { return Err("欧米伽派遣/现身费用或原地区无效".into()); }
-            return Ok(());
-        }
-        let [Step { context, op }] = f.steps.as_slice() else { return Err("欧米伽只执行一次固定奖励".into()); };
-        let mut a = definition().abilities.remove(0); a.ops = vec![op.clone()];
-        if f.ability_key != KEY || *context != f.actor || f.chosen_region.is_some() || !f.already_paid.is_empty() { return Err("欧米伽奖励不能更改程序或添加费用".into()); }
-        self.validate_omega_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a })
     }
     pub(crate) fn omega_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)

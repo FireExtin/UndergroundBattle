@@ -1,4 +1,4 @@
-use crate::{catalog,model::*,rules::*,unit_support::*};
+use crate::{catalog,model::*,unit_support::*};
 fn grave(g:&mut Game,print:&str,seat:usize)->String{let c=g.make_card(print,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
 fn deploy(g:&mut Game,extra:bool)->String{let id=held(g,"BQ029",0);act(g,0,Action{card_id:Some(id.clone()),region:Some(0),option:extra.then(||"pay-extra-1".into()),..Action::new("deploy")});id}
 fn pending(g:&mut Game){for _ in 0..64{if g.pending.is_some(){restore(g);return;}if !g.effects.is_empty(){g.drive().unwrap();}else if !g.stack.is_empty(){pass(g);}else{panic!("no pending or execution");}}panic!("pending bounded");}

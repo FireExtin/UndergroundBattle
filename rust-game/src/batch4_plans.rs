@@ -2,7 +2,6 @@
 //! unlimited paid advancement, and forced threshold reveal/sacrifice/effect.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const CARDS: &[&str] = &["WM045", "WM046", "WM047", "XG21", "BQ065"];
 pub(crate) const ADVANCE: &str = "batch4-plan-advance";
@@ -10,7 +9,6 @@ pub(crate) const COMPLETE: &str = "batch4-plan-complete";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecretPlay { pub turn: u32, pub controller: usize, pub concealment: u32 }
-use crate::rules::same;
 pub(crate) fn is_plan(c: &Card) -> bool { CARDS.contains(&c.definition.as_str()) }
 pub(crate) fn secret(c: &Card) -> bool { c.face_down && is_plan(c) }
 pub(crate) fn threshold(id: &str) -> Option<u32> { match id { "WM045" => Some(3), "WM046" => Some(2), "WM047" => Some(5), _ => None } }
@@ -61,63 +59,8 @@ impl Game {
         }
         Ok(())
     }
-    fn validate_plan_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if !is_plan(c) || c.id.is_empty() || actor >= self.players.len() || c.owner >= self.players.len() || c.controller != actor
-            || s.region.is_some() || s.source_region_instance.is_some() || s.play_source.is_some()
-            || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-        { return Err("计划来源必须保留原私人秘社区与完整身份".into()); }
-        self.mobility_immutable_identity(c)
-    }
-    pub(crate) fn validate_plan_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.validate_plan_source(d.actor, &d.source)?;
-        let c = &d.source.card;
-        let limit = self.plan_threshold(c).ok_or("无完成阈值的计划没有强制完成声明")?;
-        let expected = definition(&c.definition).unwrap().abilities.pop().unwrap();
-        if c.face_down || c.advancement_markers < limit || !same(&d.ability, &expected)
-            || d.source.attachment_host_instance.as_deref() != Some(format!("society:p{}", d.actor).as_str())
-        { return Err("计划强制触发须保留实际达成阈值后的公开快照".into()); } Ok(())
-    }
-    pub(crate) fn validate_plan_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_plan_source(f.actor, &f.source)?;
-        let c = &f.source.card;
-        let mut a = definition(&c.definition).unwrap().abilities.into_iter().find(|a| a.key == f.ability_key).ok_or("未知计划程序")?;
-        if f.ability_key == "attach" { if let [Step { op: Op::PlanPlayed { secrecy }, .. }] = f.steps.as_slice() { a.ops = vec![Op::PlanPlayed { secrecy: secrecy.clone() }]; } }
-        let expected = a.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect::<Vec<_>>();
-        if f.frame_id.is_empty() || f.frame_id == c.id || f.chosen_region.is_some() || !same(&expected, &f.steps) || f.cursor > f.steps.len()
-            || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked) && !(f.ability_key == "attach" && matches!(f.guard, GuardState::Accepted | GuardState::Cancelled)))
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)
-            || f.targets.len() != a.targets.len() || f.targets.iter().zip(&a.targets).any(|(t, s)| !same(&t.spec, s))
-        { return Err("计划帧、程序、游标、守卫或目标不完整".into()); }
-        let paid = |n: usize, allow_reduction: bool| matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if (f.money_units(0) == n || allow_reduction && f.money_units(0) < n) && ids.iter().all(|id| !id.is_empty() && *id != c.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len());
-        if f.ability_key == "attach" {
-            if c.advancement_markers != 0 || f.source.attachment_host_instance.is_some() || !paid(1, true) { return Err("计划打出来源或费用不符".into()); }
-            let [Op::PlanPlayed { secrecy }] = a.ops.as_slice() else { return Err("计划缺少完整打出程序".into()); };
-            if c.face_down != secrecy.is_some() || secrecy.as_ref().is_some_and(|p| p.turn != self.turn || p.controller != f.actor || p.concealment == 0) { return Err("秘密计划缺少本人隐秘条件的实际打出收据".into()); }
-            let t = &f.targets[0];
-            if t.id != format!("society:p{}", f.actor) || t.region_instance.is_some() || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some() || t.public.region.is_some() { return Err("计划只能结附本人稳定秘社区".into()); }
-        } else {
-            if f.source.attachment_host_instance.as_deref() != Some(format!("society:p{}", f.actor).as_str()) { return Err("计划推进与完成必须保留原秘社区".into()); }
-            if f.ability_key == ADVANCE {
-                if self.plan_threshold(c).is_some_and(|limit| c.advancement_markers >= limit) || !paid(1, false) { return Err("推进必须只支付一次1且未达阈值".into()); }
-            } else if f.ability_key == crate::batch4_phantom::KEY {
-                if c.definition != "XG21" || c.face_down
-                    || !matches!(f.already_paid.as_slice(), [PaidCost::Sacrificed { old_instance, controller, owner }]
-                        if *old_instance == c.id && *controller == f.actor && *owner == c.owner)
-                    || self.batch3_physical_cards().any(|live| live.id == c.id)
-                { return Err("幻影英雄须保留正面原计划与一次真实自身牺牲费用".into()); }
-            } else {
-                if !f.already_paid.is_empty() { return Err("强制完成计划没有额外支付".into()); }
-                self.validate_plan_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a })?;
-            }
-        }
-        if c.definition=="BQ065"&&f.ability_key==COMPLETE {let t=&f.targets[0];let r=t.id.strip_prefix("region:").and_then(|s|s.parse::<usize>().ok());if r.is_none_or(|r|r>=self.regions.len())||t.region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||t.public.instance_id!=t.id||t.public.region!=r||t.public.kind!="region"||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some(){return Err("计划完成须冻结原地区实体及公开目标收据".into());}}
-        if self.batch3_physical_cards().any(|live| live.id == c.id) && (f.ability_key == "attach" || !self.attachments.iter().any(|p| p.card.id == c.id)) { return Err("计划不能由私有区同UID冒充原来源".into()); }
-        Ok(())
-    }
     pub(crate) fn plan_forced_declare(&mut self, d: &Declaration) -> RuleResult<bool> {
         if d.ability.event != Some(Event::PlanReached) { return Ok(false); }
-        self.validate_plan_declaration(d)?;
         if d.source.card.definition=="BQ065" {return self.bq065_declare(d).map(|_|true);}
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);

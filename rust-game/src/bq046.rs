@@ -29,7 +29,6 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()> {
     if *a!=expected||a.ability_id.as_deref()!=Some(ACTION) {return Err("BQ046普通行动须使用印刷行动键；不能直接免费发动核心".into());}
     Ok(())
 }
-fn related_frame(f:&ResolutionFrame)->bool {f.ability_key.starts_with("bq046-")||f.already_paid.iter().any(|p|matches!(p,PaidCost::BQ046Honor{..}))}
 impl Game {
     pub(crate) fn bq046_pay_honor(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,n:u32)->RuleResult<PaidCost>{
         validate_ability(&s.card.definition,a)?;
@@ -38,23 +37,5 @@ impl Game {
         let before=self.players[actor].honor;
         self.players[actor].honor=before.checked_sub(1).ok_or("BQ046名誉不足；货币和分数不能代替")?;
         Ok(PaidCost::BQ046Honor{before})
-    }
-    pub(crate) fn validate_bq046_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        if !related_frame(f) {return Ok(());}
-        let c=&f.source.card;
-        if c.definition!=ID||c.face_down||c.controller!=f.actor||f.actor>=self.players.len()||c.owner>=self.players.len()
-            ||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)||c.id==f.frame_id
-            ||f.source.region.is_none_or(|r|r>=self.regions.len())
-            ||f.source.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))
-            ||f.source.play_source.is_some()||f.source.attachment_host_instance.is_some()||f.source.death_echo.is_some()
-            ||f.source.observed_death.is_some()||f.source.observed_exposure.is_some()||f.source.observed_mobility_grant.is_some()
-            ||f.ability_key!=ACTION||f.cursor>1||!f.targets.is_empty()||f.chosen_region.is_some()||!f.resource_payments.is_empty()
-            ||!same(&f.steps,&vec![Step{context:f.actor,op:definition().abilities[0].ops[0].clone()}])
-            ||!matches!(f.already_paid.as_slice(),[PaidCost::BQ046Honor{before}]if *before>=1)
-            ||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted)
-            ||!self.turn_ability_usage.iter().any(|u|u.source_instance==c.id&&u.ability_key==ACTION&&u.turn==self.turn&&u.uses==1) {
-            return Err("BQ046原帧、名誉收据、次数或取底程序被改写".into());
-        }
-        self.mobility_immutable_identity(c)
     }
 }

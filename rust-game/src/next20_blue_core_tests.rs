@@ -284,7 +284,7 @@ fn next20_blue_core_effect_entry_has_no_play_fee_and_runs_random_discard() {
         .any(|r| r.cards.iter().any(|c| c.definition == "BQ033")));
 }
 
-fn shown_case(with_target: bool, with_blood: bool) {
+fn shown_case(with_target: bool, with_blood: bool, lose_control: bool) {
     let mut g = game();
     let vampire = with_target.then(|| field(&mut g, "JC029", 0));
     let blood = with_blood.then(|| grave(&mut g, "XQ14", 0));
@@ -320,6 +320,9 @@ fn shown_case(with_target: bool, with_blood: bool) {
                 crate::mystic_contest::REWARD_KIND | "trigger" => vec![],
                 blue::SHOWN => vec![vampire.clone().unwrap()],
                 blue::ENTRY => {
+                    if lose_control {
+                        g.add_control(vampire.as_ref().unwrap(), 2, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
+                    }
                     fed = true;
                     vec![blood.clone().unwrap()]
                 }
@@ -333,23 +336,30 @@ fn shown_case(with_target: bool, with_blood: bool) {
     assert!(g.mystic_contest.is_none());
     assert_eq!(fed, with_target && with_blood);
     assert_eq!(g.mystic_history[0].shown[0].value, 5);
+    if lose_control {
+        assert!(g.attachments.iter().all(|a| Some(&a.card.id) != blood.as_ref()));
+        assert!(g.players[0].graveyard.iter().any(|c| Some(&c.id) == blood.as_ref()));
+        assert_eq!(g.mystic_history.len(), 1);
+    }
     restore(&mut g);
 }
 #[test]
 fn next20_blue_core_real_reveal_contest_shown_target_and_blood_resume() {
-    shown_case(true, true);
+    shown_case(true, true, false);
 }
 #[test]
 fn next20_blue_core_real_contest_without_vampire_has_no_stale_post_frame() {
-    shown_case(false, true);
+    shown_case(false, true, false);
 }
 #[test]
 fn next20_blue_core_real_contest_without_blood_finishes_after_target() {
-    shown_case(true, false);
+    shown_case(true, false, false);
 }
 
-
-
+#[test]
+fn bq034_lost_control_during_shown_feed_skips_blood_and_completes_contest_once() {
+    shown_case(true, true, true);
+}
 
 fn shown_continuation_once(with_target: bool) {
     use crate::mystic_contest::{MysticPhase, COMMIT_KIND, REWARD_KIND};

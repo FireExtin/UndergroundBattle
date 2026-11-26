@@ -530,14 +530,6 @@ mod independent_closure_review {
             std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec_pretty(&data).unwrap()).unwrap();
         }
     }
-    fn load_both(good: &Game, bad: &Game) -> (Result<Game,String>,Result<crate::room::RoomEnvelope,String>) {
-        let raw=serde_json::to_string(bad).unwrap();
-        let game=std::panic::catch_unwind(||Game::from_persisted(&raw)).expect("Game restore must not panic");
-        let mut raw_room=serde_json::to_value(crate::jc029_tests::envelope(good)).unwrap();
-        raw_room["game"]=serde_json::to_value(bad).unwrap();
-        let room=std::panic::catch_unwind(||crate::room::RoomEnvelope::from_persisted(&raw_room.to_string())).expect("Room restore must not panic");
-        (game,room)
-    }
     #[test]
     fn independent_close_real_damage_prevention_does_not_prevent_combat_wounds() {
         let (mut g,_,victim)=layout(false);

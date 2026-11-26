@@ -1,7 +1,6 @@
 //! Interrogate binds three independent targets before payment. The existing
 //! selected field carries the one repression player; it is not a paid cost.
 use crate::{batch20, engine::RuleResult, model::*, rules::*};
-use crate::rules::same;
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if a.kind != "play" || a.region.is_none() || a.target_id.is_none()
         || a.selected.as_ref().is_none_or(|s| s.len() != 1)
@@ -36,19 +35,6 @@ impl Game {
                 region_instance: (i == 0).then(|| self.regions[a.region.unwrap()].card.id.clone()) })
         }).collect()
     }
-    pub(crate) fn validate_jc065_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let r = f.targets.first().and_then(|t| t.id.strip_prefix("region:")).and_then(|s| s.parse::<usize>().ok());
-        if f.ability_key != "batch20-jc065-interrogate" || f.targets.len() != 3 || r != f.chosen_region
-            || r.is_none_or(|r| r >= self.regions.len()) || f.targets[0].region_instance.as_ref().is_none_or(|s| s.is_empty())
-            || f.source.region.is_some() || f.source.source_region_instance.is_some() {
-            return Err("审问的固定程序、原地区或来源无效".into());
-        }
-        for i in [1,2] {
-            let s = f.targets[i].id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("审问玩家目标无效")?;
-            if f.targets[i].id != player_id(s) || (i == 1 && self.team(s) == self.team(f.actor)) { return Err("牺牲方必须是目标对手".into()); }
-        }
-        Ok(())
-    }
     fn jc065_sacrifice_options(&self, seat: usize, region: usize) -> Vec<ChoiceOption> {
         self.regions[region].cards.iter().filter(|c| c.controller == seat && c.face_down)
             .map(|c| self.option(c, seat, Some(region), None)).collect()
@@ -64,7 +50,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jc065_sacrifice_complete(&mut self, f: ResolutionFrame, chooser: usize, seat: usize, region: usize, uid: &str, selected: &[String]) -> RuleResult<()> {
-        self.validate_batch20_frame(&f)?;
         if chooser != seat || selected.len() != 1 || self.regions.get(region).is_none_or(|r| r.card.id != uid)
             || !self.jc065_sacrifice_options(seat, region).iter().any(|o| o.id == selected[0]) { return Err("须牺牲自己在原地区的一个暗藏者".into()); }
         self.remove_dead(&selected[0], RemovalCause::Sacrifice);

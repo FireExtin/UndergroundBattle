@@ -1,7 +1,6 @@
 //! Source-complete JC037: Leader uses the existing controller rule; its
 //! continuous investigation bonus is derived from live controlled hidden cards.
 use crate::{
-    engine::RuleResult,
     model::*,
     rules::{Definition, StaticModifier},
 };

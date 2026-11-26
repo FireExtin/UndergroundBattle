@@ -5,13 +5,11 @@ use crate::{
     model::*,
     rules::{self, *},
 };
-use std::collections::BTreeSet;
 const KEY: &str = "wm023-unique-hand-entry";
 const TITLE: &str = "选择从手牌进场的独有法师或吸血鬼";
 pub(crate) fn eligible(d: &catalog::CardDefinition) -> bool {
     d.kind == "character" && d.unique && d.subtypes.iter().any(|s| s == "法师" || s == "吸血鬼")
 }
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = rules::ability(
         KEY,
@@ -32,24 +30,6 @@ pub(crate) fn definition() -> Definition {
     d.traits.public = true;
     d.traits.slow = true;
     d
-}
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::WM023PutUniqueMageOrVampireFromHand => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn relevant(a: &AbilitySpec) -> bool {
-    a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "WM023"
-        || f.ability_key == KEY
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
 }
 impl Game {
     fn wm023_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {

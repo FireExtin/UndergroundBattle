@@ -26,7 +26,6 @@ impl Game {
             })
     }
     pub(crate) fn xg26_grant_barrier(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_batch3_frame(f)?;
         if f.source.card.definition != "XG26"
             || f.ability_key != "batch3-xg26-barrier"
             || f.cursor != 1

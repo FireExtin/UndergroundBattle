@@ -7,7 +7,6 @@ const NAME:&str="batch3-xq26-name";const WANTED:&str="batch3-xq26-wanted";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedEntryObservation{pub event_id:String,pub turn:u32,pub entered:SourceSnapshot}
-use crate::rules::same;
 pub(crate) fn definition()->Definition{
     let mut d=attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));d.abilities[0].key="batch3-xq26-attach".into();
     d.abilities.push(ability(NAME,"进场：说出一个角色牌名称",Timing::Fast,vec![],vec![],vec![Op::XQ26Name],Some(Event::Enter)));
@@ -23,29 +22,11 @@ impl Game{
         let entered=self.source_snapshot(c,Some(r));let observation=NamedEntryObservation{event_id:self.id(),turn:self.turn,entered};
         for source in sources{let mut a=definition().abilities.remove(2);a.ops=vec![Op::XQ26Wanted{observation:Some(observation.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});}
     }
-    pub(crate) fn xq26_validate_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()> {
-        if s.card.definition!="XQ26" || s.card.id.is_empty() || s.card.face_down || actor>=self.players.len() || s.card.controller!=actor || s.card.owner>=self.players.len() || s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.as_deref()!=Some(format!("society:p{actor}").as_str()) || s.play_source.is_some() || s.observed_death.is_some() || s.observed_mobility_grant.is_some() || s.observed_exposure.is_some()
-            || self.batch3_physical_cards().any(|c|c.id==s.card.id && !self.attachments.iter().any(|a|a.card.id==c.id && a.card.definition=="XQ26" && a.card.owner==s.card.owner)) {return Err("通缉令须保留原秘社宿主和公开来源".into());}self.mobility_immutable_identity(&s.card)
-    }
-    pub(crate) fn xq26_observation(&self,actor:usize,s:&SourceSnapshot,ops:&[Op])->RuleResult<()> {
-        self.xq26_validate_source(actor,s)?;
-        let [Op::XQ26Wanted{observation:Some(o)}]=ops else{return Err("通缉令缺少唯一实际进场观察".into());};let e=&o.entered;let c=&e.card;
-        if c.face_down || c.id.is_empty() || c.id==s.card.id || c.owner>=self.players.len() || c.controller>=self.players.len() || !catalog::catalog().cards.iter().any(|d|d.id==c.definition && d.kind=="character" && s.card.named_character.as_deref()==Some(d.name.as_str()))
-            || e.region.is_none_or(|r|r>=self.regions.len()) || e.play_source.is_some() || e.observed_death.is_some() || e.observed_mobility_grant.is_some() || e.observed_exposure.is_some()
-            || o.turn!=self.turn || o.event_id==c.id || o.event_id==s.card.id || o.event_id.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).is_none_or(|n|n==0 || n>self.sequence) {return Err("通缉令观察的原名称、角色或进场身份不符".into());}self.mobility_immutable_identity(c)
-    }
-    pub(crate) fn validate_xq26_declaration(&self,d:&Declaration)->RuleResult<()> {
-        self.xq26_validate_source(d.actor,&d.source)?;let mut expected=definition().abilities.into_iter().find(|a|a.key==d.ability.key).ok_or("非准入通缉令声明")?;
-        if d.ability.key==WANTED{self.xq26_observation(d.actor,&d.source,&d.ability.ops)?;expected.ops=d.ability.ops.clone();}
-        else if d.ability.key!=NAME || d.source.card.named_character.is_some(){return Err("通缉令进场命名上下文不符".into());}
-        if !same(&expected,&d.ability){return Err("通缉令完整声明被改写".into());}Ok(())
-    }
     pub(crate) fn xq26_name_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
         if !self.attachments.iter().any(|a|a.card.id==f.source.card.id && a.card.named_character.is_none() && !a.card.face_down){return Ok(());}
         let options=self.xq26_names();self.choice(f.actor,"batch3-xq26-name","通缉令：说出一个当前牌池角色牌名称".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ26Name});Ok(())
     }
     pub(crate) fn xq26_name_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        self.validate_batch3_grave_frame(f)?;
         if chooser!=f.actor || f.ability_key!=NAME || f.cursor!=1 || selected.len()!=1 || !self.xq26_names().iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("通缉令只能命名一个准入角色牌名称".into());}
         if let Some(c)=self.attachments.iter_mut().find(|a|a.card.id==f.source.card.id).map(|a|&mut a.card){c.named_character=Some(selected[0].clone());}Ok(())
     }

@@ -256,7 +256,6 @@ pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
 }
 impl Game {
     pub(crate) fn bq095_entry(&mut self,f:&crate::model::ResolutionFrame)->RuleResult<()> {
-        self.validate_bq095_entry_frame(f)?;
         let s=&f.source;
         if s.card.definition!=ID||s.card.face_down||f.actor!=s.card.controller||s.play_source.is_some()
             ||f.ability_key!="bq095-entry"||f.cursor!=1||!matches!(f.guard,crate::model::GuardState::Accepted)
@@ -274,7 +273,6 @@ impl Game {
     pub(crate) fn validate_bq095_play(&self,item:&StackItem)->RuleResult<()> {
         if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
         let f=item.frame.as_ref().ok_or("BQ095结附事务不能缺原帧")?;let s=&f.source;let c=&s.card;
-        self.validate_resource_frame(f)?;
         let [t]=f.targets.as_slice()else{return Err("BQ095须有唯一原本方秘社目标".into());};
         if c.definition!=ID||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||c.face_down||s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()
             ||f.ability_key!="attach"||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||f.chosen_region.is_some()||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)
@@ -294,25 +292,6 @@ impl Game {
             return Err("总部触发原来源或秘社宿主损坏".into());
         }
         self.mobility_immutable_identity(&s.card)
-    }
-    fn validate_bq095_entry_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        if f.ability_key!="bq095-entry"&&!f.steps.iter().any(|s|matches!(s.op,Op::BQ095Entry)){return Ok(());}
-        self.bq095_entry_source(&f.source,f.actor)?;
-        if f.ability_key!="bq095-entry"||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted)
-            ||!f.targets.is_empty()||!f.already_paid.is_empty()||!f.resource_payments.is_empty()||f.chosen_region.is_some()
-            ||!self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(s,f)|s<f)
-            ||!same(&f.steps,&vec![Step{context:f.actor,op:Op::BQ095Entry}]) {return Err("总部原进场帧损坏".into());}Ok(())
-    }
-    fn bq095_entry_declaration(&self,d:&Declaration)->RuleResult<()> {
-        if d.ability.key!="bq095-entry"&&!d.ability.ops.iter().any(|o|matches!(o,Op::BQ095Entry)){return Ok(());}
-        validate_ability(&d.source.card.definition,&d.ability)?;self.bq095_entry_source(&d.source,d.actor)
-    }
-    fn validate_bq095_carriers(&self)->RuleResult<()> {
-        for item in &self.stack {self.validate_bq095_play(item)?;if let Some(f)=&item.frame {self.validate_bq095_entry_frame(f)?;
-            if f.ability_key=="bq095-entry"&&(item.id!=f.frame_id||item.controller!=f.actor||item.card.is_some()||item.reveal||item.target.is_some()||item.deploy_region.is_some()||f.cursor!=0){return Err("总部响应外壳损坏".into());}}}
-        for e in &self.effects {match e {Effect::Declare{declaration:d}=>self.bq095_entry_declaration(d)?,Effect::Frame{frame:f}=>self.validate_bq095_entry_frame(f)?,_=>()}}
-        if let Some(p)=&self.pending {match &p.resolution {ChoiceResolution::Declare{declaration:d,..}=>self.bq095_entry_declaration(d)?,ChoiceResolution::Frame{frame:f,..}=>{self.validate_bq095_entry_frame(f)?;if f.ability_key=="bq095-entry"{return Err("总部单步进场不能伪造执行待选".into());}},_=>()}}
-        Ok(())
     }
 }
 

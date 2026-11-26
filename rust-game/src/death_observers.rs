@@ -1,7 +1,7 @@
 //! Printed death observers, including bounded black graveyard recovery.
 //! Eligibility is frozen for each removal wave;
 //! the existing event queue and stack retain all declaration/resolution timing.
-use crate::{catalog, engine::RuleResult, model::*, rules::{self, Event}};
+use crate::{model::*, rules::Event};
 
 /// Actual character departure receipt, or explicit pending destination. Only a waited
 /// original caller persists it; no grave identity is inferred from a printed name.
@@ -17,12 +17,6 @@ pub struct CharacterDeathReceipt {
     pub was_renown: bool,
 }
 
-fn relevant_source(source: &SourceSnapshot) -> bool { source.observed_death.is_some() }
-fn relevant_frame(frame: &ResolutionFrame) -> bool {
-    relevant_source(&frame.source) || frame.ability_key.starts_with("death-observer-")
-        || frame.steps.iter().any(|s| rules::death_observer_ops(std::slice::from_ref(&s.op)))
-}
-use crate::rules::same;
 impl Game {
     pub(crate) fn remove_death_batch(&mut self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>) {
         self.remove_death_batch_with_receipts(deaths);
@@ -127,71 +121,5 @@ impl Game {
         d.ability.event == Some(Event::CharacterDeathObserved) && d.source.card.definition == "JC031"
             && self.turn_ability_usage.iter().any(|u| u.source_instance == d.source.card.id
                 && u.ability_key == d.ability.key && u.turn == self.turn && u.uses >= 1)
-    }
-    fn validate_observer_source(&self, actor: usize, source: &SourceSnapshot) -> RuleResult<()> {
-        let c = &source.card;
-        let dead = source.observed_death.as_ref().ok_or("死亡旁观缺少死亡快照")?;
-        if c.definition=="TK009"{self.validate_generated_identity(c)?;if source.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id)){return Err("生成祭司原死亡观察地区身份缺失".into())}}
-        if rules::death_observer_definition(&c.definition).is_none()
-            || actor >= self.players.len() || actor != c.controller || c.owner >= self.players.len()
-            || c.id.is_empty() || c.face_down || source.play_source.is_some()
-            || !source.region.is_some_and(|r| r < self.regions.len())
-            || dead.card.id.is_empty() || dead.card.face_down
-            || dead.card.owner >= self.players.len() || dead.card.controller >= self.players.len()
-            || !catalog::catalog().cards.iter().any(|d| d.id == dead.card.definition && d.kind == "character")
-            || (!matches!(c.definition.as_str(),"JC045"|"TK009") && dead.card.controller != actor)
-            || (c.definition == "JC031" && c.id == dead.card.id)
-            || (c.id == dead.card.id && (!matches!(c.definition.as_str(),"JC045"|"TK009") || !same(c, &dead.card)))
-        { return Err("死亡旁观来源、死亡资格或冻结行动者无效".into()); }
-        if matches!(c.definition.as_str(), "JC090" | "BQ094") {
-            if !source.attachment_host_instance.as_ref().is_some_and(|id| !id.is_empty())
-                || source.attachment_host_instance != source.source_region_instance {
-                return Err("灵魂契约原地区实例无效".into());
-            }
-        } else if source.attachment_host_instance.is_some() || (source.source_region_instance.is_some() && c.definition!="TK009") {
-            return Err("角色死亡旁观含非准入宿主或地区绑定".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_observer_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if !relevant_source(&d.source) && d.ability.event != Some(Event::CharacterDeathObserved)
-            && !d.ability.key.starts_with("death-observer-") && !rules::death_observer_ops(&d.ability.ops)
-            && !d.ability.modes.iter().any(|m| rules::death_observer_ops(&m.ops)) { return Ok(()); }
-        self.validate_observer_source(d.actor, &d.source)?;
-        rules::validate_ability(&d.source.card.definition, &d.ability)?;
-        if d.ability.event != Some(Event::CharacterDeathObserved) {
-            return Err("死亡上下文不可移植到其他声明".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_observer_frame(&self, f: &ResolutionFrame, discard_seat: Option<usize>) -> RuleResult<()> {
-        if !relevant_frame(f) { return Ok(()); }
-        self.validate_observer_source(f.actor, &f.source)?;
-        let spec = rules::death_observer_definition(&f.source.card.definition).unwrap()
-            .abilities.into_iter().find(|a| a.event == Some(Event::CharacterDeathObserved)).unwrap();
-        if f.frame_id.is_empty() || f.ability_key != spec.key || f.steps.len() != 1 || f.steps[0].context != f.actor
-            || !same(&f.steps[0].op, &spec.ops[0]) || !f.already_paid.is_empty()
-            || f.chosen_region.is_some() || f.targets.len() != spec.targets.len()
-        { return Err("死亡旁观帧程序或绑定无效".into()); }
-        for (target, slot) in f.targets.iter().zip(&spec.targets) {
-            if !same(&target.spec, slot) || target.region_instance.is_some()
-                || !target.id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok())
-                    .is_some_and(|seat| seat < self.players.len() && target.id == format!("p{seat}"))
-                || target.public.instance_id != target.id {
-                return Err("唤灵师目标玩家绑定无效".into());
-            }
-        }
-        if f.source.card.definition == "JC031" && !self.turn_ability_usage.iter().any(|u|
-            u.source_instance == f.source.card.id && u.ability_key == f.ability_key
-                && u.turn == self.turn && u.uses == 1) {
-            return Err("唤灵师已声明帧缺少本回合限次记录".into());
-        }
-        let valid_guard = if let Some(seat) = discard_seat {
-            f.source.card.definition == "JC031" && !f.source.observed_death.as_ref().unwrap().vampire
-                && f.targets[0].id == format!("p{seat}") && matches!(f.guard, GuardState::Accepted) && f.cursor == 1
-        } else { matches!(f.guard, GuardState::Unchecked) && f.cursor == 0 };
-        if !valid_guard { return Err("死亡旁观帧守卫或游标无效".into()); }
-        Ok(())
     }
 }

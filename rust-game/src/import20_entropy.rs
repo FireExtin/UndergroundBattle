@@ -14,7 +14,6 @@ pub struct TimeWitness {
     pub instance: String,
     pub amount: u32,
 }
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut hand = ability(
         HAND,
@@ -30,16 +29,6 @@ pub(crate) fn definition() -> Definition {
     d.traits.spirit = true;
     d.traits.kill = 3;
     d
-}
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::XQ19FromHand { .. } => true,
-        Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => uses(b),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
 }
 impl Game {
     fn xq19_time_witnesses(&self) -> Vec<TimeWitness> {

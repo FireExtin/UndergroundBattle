@@ -3,7 +3,6 @@
 //! validators; the temporary order choice stores references, not copied Ops.
 use crate::{catalog,engine::RuleResult,model::*};
 use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EntryOrderGroup{pub entry_instance:String,pub turn:u32,pub actor:usize,pub remaining:Vec<String>}
@@ -43,7 +42,6 @@ fn key(d:&Declaration)->String{
     }.or_else(||d.source.observed_death.as_ref().map(|o|o.card.id.as_str()));
     if let Some(event)=event{format!("{}:{event}:{}",d.source.card.id,d.ability.key)}else{format!("{}:{}",d.source.card.id,d.ability.key)}
 }
-use crate::rules::same;
 impl Game{
     pub(crate) fn batch3_register_entry_order(&mut self,entry:&str,previous:usize){
         let mut tail=self.effects.split_off(previous).into_iter().collect::<Vec<_>>();

@@ -1,5 +1,5 @@
 //! WM041 distinguishes a paid face-up character play from reveal/direct entry.
-use crate::{catalog,engine::RuleResult,model::*,rules::*};
+use crate::{engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 const KEY:&str="batch3-wm041-public-play";
 #[derive(Clone,Debug,Serialize,Deserialize)]
@@ -27,19 +27,8 @@ impl Game{
             self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});
         }
     }
-    pub(crate) fn wm041_observation(&self,actor:usize,s:&SourceSnapshot,ops:&[Op])->RuleResult<()> {
-        let [Op::WM041PublicPlay{observation:Some(o)}]=ops else{return Err("阿尔法先生缺少实际公开打出观察".into());};let p=&o.played;let c=&p.card;
-        if s.card.definition!="WM041" || s.card.controller!=actor || s.card.face_down || s.play_source.is_some() || actor>=self.players.len() || c.id.is_empty() || c.id==s.card.id || c.face_down || c.controller!=actor || c.owner>=self.players.len()
-            || p.region.is_none_or(|r|r>=self.regions.len()) || p.attachment_host_instance.is_some() || p.observed_death.is_some() || p.observed_mobility_grant.is_some() || p.observed_exposure.is_some()
-            || !catalog::catalog().cards.iter().any(|d|d.id==c.definition && d.kind=="character") || !p.valid_character_play() || !(crate::rules::definition(&c.definition).traits.public || (matches!(c.definition.as_str(),"WM040"|"BQ082") && o.exposure_at_play>0))
-            || o.turn!=self.turn || o.event_id==c.id || o.event_id==s.card.id || o.event_id.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).is_none_or(|n|n==0 || n>self.sequence)
-            || self.stack.iter().any(|item|item.id==o.event_id && item.frame.as_ref().is_none_or(|f|f.ability_key!="deploy" || f.actor!=actor || serde_json::to_value(&f.source).unwrap()!=serde_json::to_value(p).unwrap())){
-            return Err("阿尔法先生观察须保留原玩家、公开条件和实际打出来源".into());}
-        self.mobility_immutable_identity(c)
-    }
     pub(crate) fn batch3_forced_declare(&mut self,d:&Declaration)->RuleResult<bool>{
         if !matches!(d.ability.event,Some(Event::WM041PublicCharacterPlayed | Event::XQ26NamedCharacterEntered)){return Ok(false);}
-        self.validate_batch3_declaration(d)?;
         if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}Ok(true)
     }
     pub(crate) fn batch3_reject_optional(&self,d:&Declaration)->RuleResult<()>{if matches!(d.ability.event,Some(Event::WM041PublicCharacterPlayed | Event::XQ26NamedCharacterEntered)){return Err("阿尔法先生公开打出奖励是强制触发".into());}Ok(())}

@@ -3,7 +3,6 @@
 use crate::{engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="BQ048";
 pub(crate) const KEY:&str="bq048-command";
-use crate::rules::same;
 fn damage_target()->TargetSlotSpec {let mut t=target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere);t.predicate=Some(TargetPredicate::BQ048CoreOrTentacleRegion);t}
 pub(crate) fn definition()->Definition {
  let mut a=ability(KEY,"位格压迫：选择模式",Timing::Fast,vec![],vec![],vec![],None);

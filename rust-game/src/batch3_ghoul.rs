@@ -8,7 +8,6 @@ const UPKEEP:&str="亡嚎食尸鬼：将一张本方墓地牌置于牌库底";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CorpseGraveObservation { pub event_id:String,pub turn:u32,pub arrived:Card }
-use crate::rules::same;
 pub(crate) fn definition()->Definition {
     with_abilities(vec![
         ability("batch3-bq079-prepare",UPKEEP,Timing::Fast,vec![],vec![],vec![Op::Batch3Prepare{event_id:None}],Some(Event::Prepare)),
@@ -50,22 +49,6 @@ impl Game {
             .chain(&self.world).chain(self.attachments.iter().map(|a|&a.card)).chain(self.sealed_cards.iter().map(|s|&s.card))
             .chain(self.stack.iter().filter_map(|s|s.card.as_ref())).chain(self.effects.iter().filter_map(|e|if let Effect::Bury{card}=e{Some(card)}else{None}))
     }
-    pub(crate) fn bq079_observation(&self,actor:usize,s:&SourceSnapshot,ops:&[Op])->RuleResult<()> {
-        let [Op::BQ079CorpseIcons{observation:Some(o)}]=ops else{return Err("食尸鬼缺少唯一入墓观察".into());};
-        let c=&o.arrived;
-        if s.card.definition!="BQ079" || s.card.face_down || s.card.controller!=actor || actor>=self.players.len()
-            || s.play_source.is_some() || s.region.is_none() || s.source_region_instance.is_none()
-            || c.id.is_empty() || c.owner!=self.bq095_reference_seat(&s.card) || c.controller!=c.owner || c.face_down || c.exhausted || c.damage!=0 || c.wounds!=0 || c.shield!=0 || c.lock_markers!=0 || c.time_markers!=0 || (c.permanent_combat_markers != 0 || c.permanent_investigation_markers != 0) || c.permanent_defense_markers!=0 || c.named_character.is_some()
-            || !catalog::catalog().cards.iter().any(|d|d.id==c.definition && d.name=="无名尸体")
-            || o.turn!=self.turn || o.event_id==c.id || o.event_id==s.card.id
-            || o.event_id.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).is_none_or(|n|n==0 || n>self.sequence)
-            || self.batch3_physical_cards().any(|live|live.id==c.id && (!same(live,c) || !self.bq095_reference_cards(&s.card).iter().any(|grave|grave==live)))
-            || self.batch3_physical_cards().any(|live|live.id==s.card.id && !self.board(&s.card.id).is_some_and(|(_,board)|board.id==live.id && board.definition==s.card.definition && board.owner==s.card.owner)) {
-            return Err("食尸鬼入墓观察的牌名、拥有者、原来源或区域不符".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        Ok(())
-    }
     pub(crate) fn bq079_reward(&mut self,source:&SourceSnapshot){
         if self.in_play(&source.card.id).is_some_and(|(_,c)|c.definition=="BQ079"&&!c.face_down) {
             self.place_board_markers(&source.card.id,crate::batch4_markers::MarkerKind::PermanentCombat,1);
@@ -77,7 +60,6 @@ impl Game {
         else{let options=self.bq095_reference_cards(&f.source.card).iter().map(|c|self.option(c,f.actor,None,None)).collect();self.choice(f.actor,"batch3-bq079-bottom",UPKEEP.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::BQ079Upkeep});}Ok(())
     }
     pub(crate) fn bq079_upkeep_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        self.validate_jc035_frame(f)?;
         if chooser!=f.actor || f.source.card.definition!="BQ079" || f.cursor!=1 || selected.len()!=1 || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("食尸鬼准备确认包含非准入载荷".into());}
         let c=self.bq095_take_reference(&f.source.card,&selected[0])?;let c=self.reset_zone_card(c);self.players[f.actor].deck.push(c);Ok(())
     }

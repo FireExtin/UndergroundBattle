@@ -1,6 +1,5 @@
 //! Pinned closed Shoggoth command: region sweep or two sequential core invocations, then repress one.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ063";
 pub(crate) const KEY: &str = "bq063-command";
 use crate::rules::same;
@@ -13,12 +12,6 @@ pub(crate) fn definition() -> Definition {
         Mode { key: "core".into(), label: "发动两次核心能力，然后遏制1".into(), targets: vec![], ops: vec![Op::BQ063InvokeCore, Op::BQ063InvokeCore, Op::BQ063Repress] },
     ];
     with_abilities(vec![a])
-}
-fn selected() -> Vec<AbilitySpec> {
-    let a = definition().abilities.remove(0);
-    let mut out = vec![a.clone()];
-    for m in &a.modes { let mut b = a.clone(); b.ops = m.ops.clone(); b.modes.clear(); out.push(b); }
-    out
 }
 fn op_related(o: &Op) -> bool { matches!(o, Op::BQ063Sweep { .. } | Op::BQ063InvokeCore | Op::BQ063Repress) }
 fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key.starts_with("bq063-") || f.steps.iter().any(|s| op_related(&s.op)) }

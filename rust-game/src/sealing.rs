@@ -1,7 +1,6 @@
 //! Hegemony P15: sealed cards are public, blank and outside play.
 //! The first producer binds one character and selects one hand card after drawing.
 use crate::{catalog, engine::RuleResult, model::*, rules::Event};
-use std::collections::BTreeSet;
 
 impl Game {
     pub(crate) fn seal_host_valid(&self, host_id: &str) -> bool {

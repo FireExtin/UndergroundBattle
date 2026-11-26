@@ -345,29 +345,6 @@ fn next20_death_core_actual_death_then_sealed_action_uses_owner_not_old_or_host_
     assert_eq!(g.board(&enemy_id).unwrap().0, 0);
     restore(&mut g);
 }
-fn jz24_held_layout() -> Game {
-    let mut g = game();
-    let source = field(&mut g, "JZ24", 0);
-    g.board_mut(&source).unwrap().face_down = true;
-    let ghost = field(&mut g, "XG25", 2);
-    field(&mut g, "JC125", 3);
-    g.players[2].society_zone.secrecy = 1;
-    fund(&mut g, 0, "JC029", 4);
-    act(
-        &mut g,
-        0,
-        Action {
-            card_id: Some(source),
-            ..Action::new("reveal")
-        },
-    );
-    pending(&mut g);
-    choose(&mut g, vec!["accept".into()]);
-    pending(&mut g);
-    choose(&mut g, vec![ghost]);
-    death_choice(&mut g);
-    g
-}
 #[test]
 fn next20_death_core_jz35_does_not_invent_a_host_type_for_ghosts() {
     let mut g = game();

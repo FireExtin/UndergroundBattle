@@ -1,10 +1,8 @@
 //! WM064 uses the existing attachment, subtype-sacrifice and direct-reveal
 //! mechanisms. Continuous grants query the original live human host.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "WM064";
 pub(crate) const FAST: &str = "import20-wm064-reveal-criminal";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut host = target(Zone::Board, EntityKind::Character, Relation::ControlledByActor, Range::Anywhere);
     host.subtype = Some("人类".into());
@@ -18,13 +16,6 @@ pub(crate) fn definition() -> Definition {
             host_icons: Icons { investigation: 1, combat: 2, influence: 1 }, host_temporary_icons: None,
             host_barrier: false, host_defense_bonus: 2, host_leaves: HostLeaveDestination::OwnerGraveyard }), ..Definition::default() }
 }
-fn owns(ops: &[Op]) -> bool { ops.iter().any(|op| match op {
-    Op::WM064RevealCriminal => true,
-    Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-    Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-    _ => false,
-}) }
-pub(crate) fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key == FAST || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op))) }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "play" if a.ability_id.as_deref().is_none_or(|k| k == "attach") => Action { card_id: a.card_id.clone(), target_id: a.target_id.clone(), ability_id: a.ability_id.clone(), ..Action::new("play") },
@@ -50,39 +41,6 @@ impl Game {
         if self.board(id).is_some_and(|(_, c)| c.face_down && c.controller == f.actor
             && catalog::card(&c.definition).subtypes.iter().any(|s| s == "罪犯")) {
             self.world_reveal(f.actor, id, false)?;
-        } Ok(())
-    }
-    pub(crate) fn validate_wm064_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        let s = &f.source; let c = &s.card;
-        if f.actor >= self.players.len() || c.definition != ID || c.face_down || c.owner >= self.players.len() || c.controller != f.actor
-            || !self.mystic_instance_valid(&c.id) || !self.mystic_instance_valid(&f.frame_id) || f.frame_id == c.id
-            || s.play_source.is_some() || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || f.chosen_region.is_some() || f.cursor > f.steps.len() || f.targets.len() != 1
-            || f.steps.iter().any(|s| s.context != f.actor)
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked) && !(f.steps.is_empty() && matches!(f.guard, GuardState::Accepted | GuardState::Cancelled))
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted) { return Err("巨蟒纹身须保留原来源、玩家、程序和目标".into()); }
-        self.mobility_immutable_identity(c)?;
-        let spec = definition().abilities.into_iter().find(|a| a.key == f.ability_key).ok_or("未知巨蟒纹身程序")?;
-        if !same(&f.targets[0].spec, &spec.targets[0]) || !same(&f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>(), &spec.ops) {
-            return Err("巨蟒纹身的完整目标条件或操作被改写".into());
-        }
-        if f.ability_key == "attach" {
-            if s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.is_some()
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 6 && ids.iter().all(|id| !id.is_empty() && *id != c.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("巨蟒纹身结附须保留实际支付与场外来源".into());
-            }
-        } else {
-            self.validate_batch20_payment(f, &spec.costs)?;
-            if s.region.is_none_or(|r| r >= self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|id| !self.mystic_instance_valid(id))
-                || s.attachment_host_instance.as_ref().is_none_or(|id| !self.mystic_instance_valid(id) || *id == c.id) {
-                return Err("巨蟒纹身发动须保留原宿主与原地区".into());
-            }
-            let [PaidCost::Assets(assets), PaidCost::Exhausted(_), PaidCost::SacrificedSubtype { card: paid, .. }] = f.already_paid.as_slice() else { return Err("巨蟒纹身支付次序无效".into()); };
-            if paid.id == c.id || assets.iter().any(|a| *a == paid.id || *a == c.id) || self.batch3_physical_cards().any(|now| now.id == paid.id) {
-                return Err("巨蟒纹身费用须为实际不同资产与已牺牲罪犯".into());
-            }
-            self.mobility_immutable_identity(paid)?;
         } Ok(())
     }
 }

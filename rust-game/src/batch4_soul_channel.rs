@@ -1,10 +1,8 @@
 //! XQ20 uses two ordered, pre-paid entity targets. Counter writes are one batch;
 //! no target, payment or resolution engine is duplicated here.
-use crate::{batch4_markers::MarkerKind, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
+use crate::{engine::RuleResult, model::*, rules::*};
 
 pub(crate) const KEY: &str = "batch4-xq20-move-markers";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);
     t.predicate = Some(TargetPredicate::XQ20MarkerCarrier);
@@ -55,41 +53,5 @@ impl Game {
     pub(crate) fn xq20_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let prepared = self.prepare_marker_move(&f.targets[0].id, &f.targets[1].id)?;
         self.commit_marker_move_counters(prepared)
-    }
-    pub(crate) fn validate_xq20_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let s = &f.source; let c = &s.card; let d = definition(); let a = &d.abilities[0];
-        if c.definition != "XQ20" || c.id.is_empty() || c.face_down || c.owner >= self.players.len()
-            || f.actor >= self.players.len() || c.controller != f.actor || c.damage != 0
-            || MarkerKind::ALL.into_iter().any(|k| k.count(c) != 0)
-            || s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.is_some()
-            || s.play_source.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some() || s.death_echo.is_some()
-            || f.frame_id.is_empty() || f.frame_id == c.id || f.ability_key != KEY || f.chosen_region.is_some()
-            || f.cursor > 1 || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-            || !same(&f.steps, &vec![Step { context: f.actor, op: Op::XQ20MoveMarkers }])
-            || f.targets.len() != 2 || f.targets[0].id == f.targets[1].id
-            || self.batch3_physical_cards().any(|live| live.id == c.id) {
-            return Err("灵魂通道的来源、双目标、阶段或完整程序不符".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        for (t, spec) in f.targets.iter().zip(&a.targets) {
-            if t.id.is_empty() || t.id == c.id || t.id == f.frame_id || !same(&t.spec, spec)
-                || t.region_instance.is_some() || t.public.instance_id != t.id || !t.public.valid
-                || t.public.status != "valid" || t.public.invalid_reason.is_some()
-                || !matches!(t.public.kind.as_str(), "character" | "attachment")
-                || t.public.region.is_some_and(|r| r >= self.regions.len())
-                || t.public.owner.as_deref().is_none_or(|id| !self.players.iter().any(|p| player_id(p.seat) == id))
-                || t.public.controller.as_deref().is_none_or(|id| !self.players.iter().any(|p| player_id(p.seat) == id)) {
-                return Err("灵魂通道必须保留原实体目标与公开摘要".into());
-            }
-        }
-        if f.targets[0].public.controller != f.targets[1].public.controller
-            || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 2
-                && ids.iter().all(|id| !id.is_empty() && *id != c.id && *id != f.frame_id && f.targets.iter().all(|t| t.id != *id))
-                && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-            return Err("灵魂通道须保留同一原操控者及一次印刷费用收据".into());
-        }
-        Ok(())
     }
 }

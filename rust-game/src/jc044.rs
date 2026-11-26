@@ -1,6 +1,5 @@
 //! Complete JC044: optional entry time marker and a paid standard repression.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
 
 pub(crate) const ENTRY: &str = "jc044-entry-one-time";
 pub(crate) const ACTIVATE: &str = "jc044-repress-one";
@@ -17,11 +16,6 @@ fn own(a: &AbilitySpec) -> bool {
     matches!(a.key.as_str(), ENTRY | ACTIVATE)
         || a.costs.iter().any(|c| matches!(c, Cost::RemoveOneTimeFromSelectedControlledCard))
         || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "JC044" || matches!(f.ability_key.as_str(), ENTRY | ACTIVATE)
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-        || f.already_paid.iter().any(|p| matches!(p, PaidCost::RemovedTime(_)))
 }
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![
@@ -79,91 +73,7 @@ impl Game {
         }
         Ok(())
     }
-    fn jc044_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if actor >= self.players.len() || s.card.controller != actor || s.card.owner >= self.players.len()
-            || s.card.definition != "JC044" || s.card.id.is_empty()
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_none_or(|id| id.is_empty() || id == &s.card.id)
-            || s.attachment_host_instance.is_some() || s.observed_death.is_some() || s.observed_mobility_grant.is_some() {
-            return Err("JC044冻结角色来源、行动者或原地区无效".into());
-        }
-        let cards = self.players.iter().flat_map(|p| p.hand.iter().chain(&p.deck).chain(&p.assets)
-            .chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards)).chain(&p.score_cards).chain(p.society_zone.card.iter()));
-        if self.regions.iter().flat_map(|r| std::iter::once(&r.card).chain(&r.cards))
-            .chain(cards).chain(&self.world).chain(self.attachments.iter().map(|a| &a.card)).chain(self.sealed_cards.iter().map(|s| &s.card))
-            .any(|c| c.id == s.card.id && (c.definition != s.card.definition || c.owner != s.card.owner)) {
-            return Err("JC044冻结来源与现有UID的印刷身份或拥有者矛盾".into());
-        }
-        Ok(())
-    }
-    fn jc044_trigger(&self, key: &str, s: &SourceSnapshot) -> RuleResult<AbilitySpec> {
-        if key == ENTRY { return Ok(definition().abilities[0].clone()); }
-        let region = s.source_region_instance.as_deref().ok_or("JC044奖励缺少原地区")?;
-        match key {
-            "renown" => Ok(crate::renown::renown_ability(region)),
-            "jc089-combat-glory" => Ok(crate::rules::jc089_combat_glory_ability(region)),
-            _ => Err("JC044未知触发程序".into()),
-        }
-    }
-    fn jc044_player(&self, f: &ResolutionFrame) -> RuleResult<usize> {
-        let t = f.targets.first().ok_or("JC044缺少目标玩家")?;
-        let seat = t.id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok())
-            .filter(|s| *s < self.players.len() && t.id == player_id(*s)).ok_or("JC044玩家标识无效")?;
-        if f.targets.len() != 1 || !same(&t.spec, &definition().abilities[1].targets[0])
-            || t.region_instance.is_some() || t.public.instance_id != t.id || t.public.kind != "player"
-            || t.public.owner.is_some() || t.public.controller.as_deref() != Some(t.id.as_str())
-            || t.public.region.is_some() || t.public.label != self.players[seat].name
-            || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some() {
-            return Err("JC044遏制的目标玩家绑定无效".into());
-        }
-        Ok(seat)
-    }
-    pub(crate) fn validate_jc044_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        if !related(f) { return Ok(()); }
-        self.jc044_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() { return Err("JC044缺少帧身份".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty() || !f.targets.is_empty() || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)
-                || f.chosen_region != f.source.region || f.source.card.time_markers != 0
-                || (if f.ability_key == "deploy" { f.source.card.face_down || !f.source.valid_character_play() }
-                    else { !f.source.card.face_down || f.source.play_source.is_some() })
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("JC044派遣或付费现身空程序无效".into());
-            }
-            return Ok(());
-        }
-        let ability = if f.ability_key == ACTIVATE { definition().abilities[1].clone() }
-            else { self.jc044_trigger(&f.ability_key, &f.source)? };
-        let steps: Vec<_> = ability.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect();
-        if f.source.card.face_down || f.source.play_source.is_some() || f.chosen_region.is_some()
-            || !same(&f.steps, &steps) || f.cursor > steps.len() {
-            return Err("JC044冻结程序、步骤或游标被改写".into());
-        }
-        if f.ability_key == ACTIVATE {
-            self.jc044_player(f)?;
-            let [PaidCost::RemovedTime(p)] = f.already_paid.as_slice() else { return Err("JC044须恰好支付一个时间标志".into()); };
-            let c = &p.carrier;
-            let kind = catalog::known_card(&c.definition).filter(|d|catalog::runtime_implemented(d)).map(|d| d.kind.as_str());
-            if c.id.is_empty() || c.owner >= self.players.len() || c.controller != f.actor || c.face_down
-                || c.time_markers.checked_sub(1) != Some(p.remaining)
-                || p.region.is_some_and(|r| r >= self.regions.len())
-                || (match kind { Some("character") => p.region.is_none() || (c.definition != "BQ026" && p.attachment_host.is_some()) || p.attachment_host.as_ref().is_some_and(|id|id.is_empty() || id==&c.id),
-                    Some("attachment") => p.attachment_host.as_ref().is_none_or(|id| id.is_empty() || id == &c.id), _ => true })
-                || (c.id == f.source.card.id && (!same(c, &f.source.card) || p.region != f.source.region)) {
-                return Err("JC044时间费用的真实载体、控制权或单枚扣除凭据无效".into());
-            }
-            if self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card))
-                .any(|live| live.id == c.id && (live.definition != c.definition || live.owner != c.owner)) {
-                return Err("JC044时间费用与现有UID印刷身份或拥有者矛盾".into());
-            }
-        } else if !f.already_paid.is_empty() || !f.targets.is_empty() {
-            return Err("JC044进场/获授触发不能夹带支付或目标".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc044_add_time(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_jc044_frame(f)?;
         if f.ability_key != ENTRY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("JC044时间标志须来自已接受的进场触发".into());
         }

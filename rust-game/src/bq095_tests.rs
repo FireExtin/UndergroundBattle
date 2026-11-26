@@ -141,7 +141,7 @@ fn bq095_two_owned_headquarters_do_not_follow_changed_control() {
 
 #[test]
 fn bq095_actual_discard_routes_owner_destination_and_only_owned_text_observes() {
-    use crate::{model::*,unit_support::*};
+    use crate::unit_support::*;
     let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
     let own=field(&mut g,"BQ079",0);let foreign=field(&mut g,"BQ079",2);g.board_mut(&foreign).unwrap().controller=0;
     let mut corpse=g.make_card("XQ46",0);let old=corpse.id.clone();corpse.controller=2;g.players[2].hand.push(corpse);
@@ -211,7 +211,7 @@ fn bq095_real_paid_attachment_entry_then_preparation_draw_two_discard_one() {
 
 #[test]
 fn bq095_actual_attachment_and_entry_frames_reject_wrong_or_missing_source() {
-    use crate::{model::*,unit_support::*};let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ03",0));fund(&mut g,0,"JC084",6);let id=held(&mut g,"BQ095",0);
+    use crate::unit_support::*;let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ03",0));fund(&mut g,0,"JC084",6);let id=held(&mut g,"BQ095",0);
     let a=g.legal_actions(0).into_iter().find(|a|a.action.kind=="play"&&a.action.card_id.as_ref()==Some(&id)).unwrap().action;act(&mut g,0,a);
     for _ in 0..32 {if g.pending.is_some(){break;}pass(&mut g);}choose(&mut g,vec!["accept".into()]);
     assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().ability_key,"bq095-entry");

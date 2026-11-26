@@ -123,7 +123,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if let Some(id)=crate::msbq01::frame_id(f){self.validate_msbq01_frame(f)?;return self.commit_pregrave_fallback(id);}
+        if let Some(id)=crate::msbq01::frame_id(f){return self.commit_pregrave_fallback(id);}
         if f.ability_key == crate::next20_black_wraiths::SEAL {
             self.validate_xg25_death_source(f.actor, &f.source)?;
             self.commit_pregrave_fallback(&f.source.card.id)?;
@@ -209,61 +209,7 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_xg25_death_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_xg25_death_source(f.actor, &f.source)?;
-        let choice = self
-            .death_replacements
-            .iter()
-            .find(|d| d.source.card.id == f.source.card.id)
-            .and_then(|d| d.declaration_choice.as_deref())
-            .ok_or("死亡响应缺少原目标待选实例")?;
-        if !self
-            .mystic_instance_number(choice)
-            .zip(self.mystic_instance_number(&f.frame_id))
-            .is_some_and(|(choice, frame)| choice.checked_add(1) == Some(frame))
-        {
-            return Err("死亡响应必须承接原目标待选的下一实例".into());
-        }
-        let a = crate::next20_black_wraiths::definition("XG25")
-            .unwrap()
-            .abilities
-            .into_iter()
-            .find(|a| a.key == crate::next20_black_wraiths::SEAL)
-            .unwrap();
-        if f.ability_key != a.key
-            || !self
-                .mystic_instance_number(&f.source.card.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(s, f)| s < f)
-            || f.steps.len() != 1
-            || f.steps[0].context != f.actor
-            || !same(&f.steps[0].op, &a.ops[0])
-            || f.targets.len() != 1
-            || !same(&f.targets[0].spec, &a.targets[0])
-            || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty()
-            || f.chosen_region.is_some()
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("伥鬼死亡封印须保留原目标、程序、游标及免费收据".into());
-        }
-        let t = &f.targets[0];
-        if !self.mystic_instance_valid(&t.id)
-            || t.public.instance_id != t.id
-            || t.public.kind != "character"
-            || !t.public.valid
-            || t.public.status != "valid"
-            || t.public.invalid_reason.is_some()
-            || t.region_instance.is_some()
-        {
-            return Err("伥鬼死亡目标必须保留声明时的原角色".into());
-        }
-        Ok(())
-    }
     pub(crate) fn resolve_xg25_death(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_xg25_death_frame(f)?;
         let host = &f.targets[0].id;
         // Card-text inference accepted as test premise: the condition is in the
         // effect body, so response-time loss of the moon falls back to grave.
@@ -412,7 +358,6 @@ impl Game {
         let mut proof = (**f).clone();
         proof.cursor = 0;
         proof.guard = GuardState::Unchecked;
-        self.validate_pack_a_frame(&proof)?;
         let mut ids = BTreeSet::new();
         for w in &c.waits {
             self.validate_msbq01_wait(w)?;

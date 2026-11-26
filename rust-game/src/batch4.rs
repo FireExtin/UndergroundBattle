@@ -2,7 +2,6 @@
 //! Only reviewed pilots are executable here; deck construction stays disabled.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const IMPLEMENTING: &[&str] = &["WM037", "LC16", "XQ20", "XQ21", "JZ51", "XG14", "XG15", "JZ39", "XG12", "WM060", "BQ041", "JZ38", "WM045", "WM046", "WM047", "XG17", "XG11", "WM029", "WM058", "BQ053", "XQ15", "JZ40", "JZ36", "XG16", "XG18", "XG21", "JZ56"];
 const CHAOS: &[&str] = &["XG14", "XG15"];
@@ -79,11 +78,6 @@ pub(crate) fn related(a: &AbilitySpec) -> bool {
         || a.costs.iter().any(|c| matches!(c, Cost::JZ51SealThreeCorpses | Cost::JZ39SacrificeDemon | Cost::JZ36SacrificeBatch))
         || a.targets.iter().any(|t| matches!(t.predicate, Some(TargetPredicate::XQ20MarkerCarrier | TargetPredicate::XQ21MarkedCarrier | TargetPredicate::XG16CharacterOrAttachment | TargetPredicate::Batch4DestroyedRegion | TargetPredicate::JZ40CharacterOrAttachment | TargetPredicate::JZ36CharacterOrAttachment)))
 }
-fn frame_related(f: &ResolutionFrame) -> bool {
-    f.source.death_echo.is_some() || IMPLEMENTING.contains(&f.source.card.definition.as_str()) || f.ability_key.starts_with("batch4-")
-        || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-        || f.already_paid.iter().any(|p| matches!(p, PaidCost::JZ39Demon(_)))
-}
 fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
     if crate::batch4_vampires::CARDS.contains(&id) { return crate::batch4_vampires::canonical(id, a); }
     if id == "LC16" { return crate::batch4_jiangyue::canonical(a); }
@@ -103,14 +97,6 @@ fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
         expected.ops = vec![Op::XG14DisasterInfluence { observation: observation.clone() }];
     }
     Some(expected)
-}
-pub(crate) fn reward(source: &SourceSnapshot, key: &str) -> Option<AbilitySpec> {
-    let region = source.source_region_instance.as_deref()?;
-    match key {
-        "renown" => Some(crate::renown::renown_ability(region)),
-        "jc089-combat-glory" => Some(crate::rules::jc089_combat_glory_ability(region)),
-        _ => None,
-    }
 }
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     if related(a) && canonical(id, a).is_none_or(|expected| !same(a, &expected)) {
@@ -174,138 +160,6 @@ impl Game {
             }) }];
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: f.actor, source, ability: a } });
         }
-    }
-    fn batch4_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if !CHAOS.contains(&s.card.definition.as_str()) || s.card.id.is_empty()
-            || actor >= self.players.len() || s.card.controller != actor || s.card.owner >= self.players.len()
-            || s.attachment_host_instance.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || s.region.is_some_and(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_some_and(|id| id.is_empty() || *id == s.card.id)
-            || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r, id)| self.regions.iter().enumerate().any(|(other, live)| live.card.id == *id && other != r))
-            || self.batch3_physical_cards().any(|c| c.id == s.card.id && self.board(&c.id).is_none() && s.play_source.is_none())
-        { return Err("第四批冻结来源或原地区身份无效".into()); }
-        self.mobility_immutable_identity(&s.card)
-    }
-    fn xg14_observation(&self, actor: usize, source: &SourceSnapshot, ops: &[Op]) -> RuleResult<()> {
-        let [Op::XG14DisasterInfluence { observation: Some(o) }] = ops else { return Err("朽灭者缺少实际打出灾难观察".into()); };
-        let p = &o.played; let c = &p.card;
-        let d = catalog::catalog().cards.iter().find(|d| d.id == c.definition && catalog::runtime_implemented(d))
-            .ok_or("灾难观察不是当前实现牌")?;
-        let valid_play = if d.kind == "character" {
-            o.ability_key == "deploy" && p.valid_character_play()
-        } else {
-            matches!(d.kind.as_str(), "spell" | "attachment") && p.play_source.is_none() && p.region.is_none()
-                && crate::rules::definition(&d.id).abilities.iter().any(|a| a.key == o.ability_key && a.event.is_none() && !a.activation_only)
-        };
-        let event = o.event_id.strip_prefix('i').and_then(|s| s.parse::<u64>().ok());
-        if c.face_down || c.controller != actor || c.owner >= self.players.len() || c.id.is_empty() || c.id == source.card.id
-            || !d.subtypes.iter().any(|t| t == "灾难") || !valid_play || o.turn != self.turn
-            || event.is_none_or(|n| n == 0 || n > self.sequence) || o.event_id == c.id || o.event_id == source.card.id
-            || p.attachment_host_instance.is_some() || p.observed_death.is_some() || p.observed_exposure.is_some() || p.observed_mobility_grant.is_some()
-            || self.batch3_physical_cards().any(|live| live.id == c.id)
-            || self.stack.iter().any(|item| item.id == o.event_id && item.frame.as_ref().is_none_or(|f|
-                f.actor != actor || f.ability_key != o.ability_key || !same(&f.source, p)))
-        { return Err("朽灭者必须保留个人实际打出、事件及灾难类别".into()); }
-        self.mobility_immutable_identity(c)
-    }
-    pub(crate) fn validate_batch4_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if d.source.card.definition=="WM037" { return Err("戴森的计谋没有场内触发声明".into()); }
-        if crate::wm027::related(&d.ability) { return self.validate_wm027_declaration(d); }
-        if crate::batch4_intelligence::related(&d.ability) { return self.validate_wm044_declaration(d); }
-        if d.source.card.definition == "JZ56" { return self.validate_jz56_declaration(d); }
-        if d.source.card.definition == "LC16" && !self.validated_cross_card_declaration(d)? { return self.validate_lc16_declaration(d); }
-        if crate::batch4_vampires::CARDS.contains(&d.source.card.definition.as_str()) && !self.validated_cross_card_declaration(d)? { return self.validate_vampire_declaration(d); }
-        self.validate_pack_a_declaration(d)?;
-        if crate::pack_a_contest::CARDS.contains(&d.source.card.definition.as_str()) { return Ok(()); }
-        if d.source.card.definition == "JZ51" && !self.validated_cross_card_declaration(d)? { return self.validate_jz51_declaration(d); }
-        if d.source.card.definition == "XG18" && !self.validated_cross_card_declaration(d)? { return self.validate_omega_declaration(d); }
-        if d.source.card.definition == "XG16" && !self.validated_cross_card_declaration(d)? { return self.validate_xg16_declaration(d); }
-        if d.source.card.definition == "JZ36" && !self.validated_cross_card_declaration(d)? { return Err("血祭没有触发程序".into()); }
-        if d.source.card.definition == "JZ40" && !self.validated_cross_card_declaration(d)? { return Err("蚀刻头骨没有触发程序".into()); }
-        if d.source.card.definition == "XQ15" { return Err("爱弗罗德庄园没有触发能力".into()); }
-        if d.source.card.definition == "BQ053" && !self.validated_cross_card_declaration(d)? { return self.validate_bq053_declaration(d); }
-        if d.source.card.definition == "WM058" && !self.validated_cross_card_declaration(d)? { return self.validate_wm058_declaration(d); }
-        if d.source.card.definition == "WM029" && !self.validated_cross_card_declaration(d)? { return self.validate_wm029_declaration(d); }
-        if d.source.card.definition == "XG11" && !self.validated_cross_card_declaration(d)? { return self.validate_xg11_declaration(d); }
-        if d.source.card.definition == "XG17" && !self.validated_cross_card_declaration(d)? { return self.validate_xg17_declaration(d); }
-        if crate::batch4_plans::is_plan(&d.source.card) { return self.validate_plan_declaration(d); }
-        if d.source.death_echo.is_some() { return self.validate_statue_echo_declaration(d); }
-        if d.source.card.definition == "JZ38" { return self.validate_statue_declaration(d); }
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if d.source.card.definition == "BQ041" { return self.validate_bq041_declaration(d); }
-        if d.source.card.definition == "WM060" { return self.validate_wm060_declaration(d); }
-        if !IMPLEMENTING.contains(&d.source.card.definition.as_str()) && !related(&d.ability) { return Ok(()); }
-        self.batch4_source(d.actor, &d.source)?;
-        let expected = reward(&d.source, &d.ability.key).or_else(|| canonical(&d.source.card.definition, &d.ability));
-        if d.source.card.face_down || d.source.play_source.is_some() || d.source.region.is_none()
-            || d.source.source_region_instance.is_none() || expected.is_none_or(|a| !same(&a, &d.ability))
-        { return Err("第四批触发声明的来源或完整程序不符".into()); }
-        if d.ability.key == KEY { self.xg14_observation(d.actor, &d.source, &d.ability.ops)?; }
-        Ok(())
-    }
-    pub(crate) fn validate_batch4_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if matches!(f.source.card.definition.as_str(),"WM037"|"WM036") {return self.validate_wm037_frame(f);}
-        if crate::wm027::frame_related(f) { return self.validate_wm027_frame(f); }
-        if crate::batch4_intelligence::frame_related(f) { return self.validate_wm044_frame(f); }
-        if f.source.card.definition == "JZ56" { return self.validate_jz56_frame(f); }
-        if f.source.card.definition == "LC16" && !self.validated_cross_card_frame(f)? { return self.validate_lc16_frame(f); }
-        if crate::batch4_vampires::related_frame(f) && !self.validated_cross_card_frame(f)? { return self.validate_vampire_frame(f); }
-        self.validate_pack_a_frame(f)?;
-        if crate::pack_a_contest::CARDS.contains(&f.source.card.definition.as_str()) { return Ok(()); }
-        if f.source.card.definition == "XQ20" { return self.validate_xq20_frame(f); }
-        if f.source.card.definition == "XQ21" { return self.validate_xq21_frame(f); }
-        if f.source.card.definition == "JZ51" && !self.validated_cross_card_frame(f)? { return self.validate_jz51_frame(f); }
-        if f.source.card.definition == "XG18" && !self.validated_cross_card_frame(f)? { return self.validate_omega_frame(f); }
-        if f.source.card.definition == "XG16" && !self.validated_cross_card_frame(f)? { return self.validate_xg16_frame(f); }
-        if f.source.card.definition == "JZ36" && !self.validated_cross_card_frame(f)? { return self.validate_jz36_frame(f); }
-        if f.source.card.definition == "JZ40" && !self.validated_cross_card_frame(f)? { return self.validate_jz40_frame(f); }
-        if f.source.card.definition == "XQ15" { return self.validate_xq15_frame(f); }
-        if f.source.card.definition == "BQ053" && !self.validated_cross_card_frame(f)? { return self.validate_bq053_frame(f); }
-        if f.source.card.definition == "WM058" && !self.validated_cross_card_frame(f)? { return self.validate_wm058_frame(f); }
-        if f.source.card.definition == "WM029" && !self.validated_cross_card_frame(f)? { return self.validate_wm029_frame(f); }
-        if f.source.card.definition == "XG11" && !self.validated_cross_card_frame(f)? { return self.validate_xg11_frame(f); }
-        if f.source.card.definition == "XG17" && !self.validated_cross_card_frame(f)? { return self.validate_xg17_frame(f); }
-        if crate::batch4_plans::is_plan(&f.source.card) { return self.validate_plan_frame(f); }
-        if f.source.death_echo.is_some() { return self.validate_statue_echo_frame(f); }
-        if f.source.card.definition == "JZ38" { return self.validate_statue_frame(f); }
-        if f.source.card.definition == "BQ041" { return self.validate_bq041_frame(f); }
-        if f.source.card.definition == "XG12" { return self.validate_xg12_frame(f); }
-        if f.source.card.definition == "JZ39" { return self.validate_jz39_frame(f); }
-        if self.validated_cross_card_frame(f)? || !frame_related(f) { return Ok(()); }
-        if f.source.card.definition == "WM060" { return self.validate_wm060_frame(f); }
-        self.batch4_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() || f.cursor > f.steps.len() || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked))
-            || (f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)) { return Err("第四批执行帧身份、游标或守卫不符".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty() || !f.targets.is_empty()
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= catalog::card(&f.source.card.definition).cost as usize && ids.iter().all(|id| !id.is_empty() && *id != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-                || f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play() || f.source.region.is_some() || f.chosen_region.is_some())
-                || f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some() || f.source.region.is_none() || f.chosen_region != f.source.region)
-            { return Err("混乱派遣或现身帧不能更改地区、类型或支付".into()); }
-            return Ok(());
-        }
-        let [Step { op, context }] = f.steps.as_slice() else { return Err("朽灭者必须保留单个有限操作".into()); };
-        if *context != f.actor { return Err("朽灭者操作环境必须保留原玩家".into()); }
-        let a = if let Some(a) = reward(&f.source, &f.ability_key) {
-            if !same(&a.ops, &vec![op.clone()]) { return Err("第四批获授奖励不能改写操作".into()); }
-            a
-        } else {
-            let mut a = definition(&f.source.card.definition).unwrap().abilities.remove(0); a.ops = vec![op.clone()]; a
-        };
-        self.validate_batch4_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a.clone() })?;
-        if f.ability_key != a.key || f.targets.len() != a.targets.len() || !f.already_paid.is_empty() || f.chosen_region.is_some() {
-            return Err("朽灭者的目标或操作外壳不符".into());
-        }
-        if a.targets.is_empty() { return Ok(()); }
-        if !same(&f.targets[0].spec, &a.targets[0]) { return Err("朽灭者目标定义不符".into()); }
-        let t = &f.targets[0];
-        let r = t.id.strip_prefix("region:").and_then(|v| v.parse::<usize>().ok()).filter(|r| *r < self.regions.len()).ok_or("朽灭者地区目标无效")?;
-        if t.public.instance_id != t.id || t.public.kind != "region" || t.public.region != Some(r) || !t.public.valid || t.public.status != "valid"
-            || t.public.invalid_reason.is_some() || t.public.owner.is_some() || t.public.controller.is_some()
-            || t.region_instance.as_ref().is_none_or(|id| id.is_empty() || *id == f.source.card.id)
-            || self.regions.iter().enumerate().any(|(i, region)| Some(&region.card.id) == t.region_instance.as_ref() && i != r)
-        { return Err("朽灭者目标须保留原已毁灭地区实体".into()); }
-        Ok(())
     }
     pub(crate) fn xg14_influence(&mut self, f: &ResolutionFrame) {
         if let Some(t) = f.targets.first().filter(|t| self.valid_bound_target(f.actor, &f.source, t)) {

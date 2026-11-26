@@ -32,15 +32,6 @@ pub(crate) fn secret_plan_cost_target(source: &SourceSnapshot, slot: &TargetSlot
     source.card.definition == ID && crate::batch4_plans::secret(c)
         && same(slot, &definition().abilities[0].targets[0])
 }
-fn owns(ops: &[Op]) -> bool { ops.iter().any(|op| match op {
-    Op::CQ24TakeAttachment { .. } => true,
-    Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => owns(b),
-    Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)), _ => false,
-}) }
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool { id == ID || a.key == ENTRY || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops)) || a.event == Some(Event::CQ24QualifiedEntry)
-    || a.targets.iter().any(|t| matches!(t.attachment_host_condition, Some(AttachmentHostCondition::CQ24Host { .. }))) }
-pub(crate) fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key == ENTRY || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-    || f.targets.iter().any(|t| matches!(t.spec.attachment_host_condition, Some(AttachmentHostCondition::CQ24Host { .. }))) }
 fn host_slot(source: SourceSnapshot) -> Option<TargetSlotSpec> {
     let original = crate::rules::definitions().get(&source.card.definition)?.attachment.as_ref()?.host.clone();
     let mut slot = target(original.zone, original.kind, Relation::Any, Range::Anywhere);
@@ -100,15 +91,6 @@ impl Game {
         ability.ops = vec![Op::CQ24TakeAttachment { observation: Some(Box::new(observation)), attachment: None, reattach: false }];
         self.effects.push_back(Effect::Declare { declaration: Declaration { actor, source, ability } });
     }
-    fn cq24_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if actor >= self.players.len() || c.definition != ID || c.controller != actor || c.owner >= self.players.len()
-            || !self.mystic_instance_valid(&c.id) || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_none_or(|id| !self.mystic_instance_valid(id) || *id == c.id)
-            || s.attachment_host_instance.is_some() || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() {
-            return Err("卡门须保留原进场角色、操控者与地区".into());
-        } self.mobility_immutable_identity(c)
-    }
     fn cq24_observation<'a>(&self, actor: usize, ops: &'a [Op]) -> RuleResult<&'a CarmenEntry> {
         let [Op::CQ24TakeAttachment { observation: Some(o), .. }] = ops else { return Err("卡门缺少实际合格进场收据".into()); };
         let mut seats = BTreeSet::new();
@@ -126,13 +108,6 @@ impl Game {
         } else if !o.enemies.iter().all(|(_, n)| o.secrecy > *n) { return Err("未额外支付的卡门须在进场时高于每个敌方玩家的隐秘等级".into()); }
         Ok(o)
     }
-    pub(crate) fn validate_cq24_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.cq24_source(d.actor, &d.source)?; validate_ability(ID, &d.ability)?;
-        if d.source.card.face_down || d.source.play_source.is_some()
-            || !matches!(d.ability.ops.as_slice(), [Op::CQ24TakeAttachment { attachment: None, reattach: false, .. }]) {
-            return Err("卡门声明不能提前夹带重结附或场外来源".into());
-        } self.cq24_observation(d.actor, &d.ability.ops)?; Ok(())
-    }
     fn cq24_host_source(&self, actor: usize, a: &CarmenAttachment) -> SourceSnapshot {
         let mut s = self.source_snapshot(&a.card, self.in_play(&a.card.id).and_then(|(r,_)| r)); s.card.controller = actor; s
     }
@@ -145,7 +120,6 @@ impl Game {
             && self.valid_binding(actor, attachment, host, id)
     }
     pub(crate) fn cq24_begin_host(&mut self, d: Declaration, selected: Vec<String>) -> RuleResult<()> {
-        self.validate_cq24_declaration(&d)?;
         if selected.is_empty() { return Ok(()); }
         if selected.len() != 1 { return Err("卡门只选择一个原敌方附属".into()); }
         let target = self.bind_action(d.actor, &d.source, &d.ability, &Action { target_id: Some(selected[0].clone()), ..Action::new("play") })?.remove(0);
@@ -190,7 +164,6 @@ impl Game {
         }).collect()
     }
     fn validate_cq24_draft(&self, d: &CarmenDraft) -> RuleResult<()> {
-        self.validate_cq24_declaration(&d.declaration)?;
         if !same(&d.target.spec, &definition().abilities[0].targets[0]) || d.target.id != d.attachment.card.id
             || !self.valid_bound_target(d.declaration.actor, &d.declaration.source, &d.target)
             || self.cq24_current_attachment(&d.target.id).is_none_or(|a| !same(&a, &d.attachment)) { return Err("卡门重结附草稿必须保留原敌方附属和原绑定".into()); }
@@ -213,43 +186,5 @@ impl Game {
             self.reattach_source(&id, &host);
         } else { self.settle_deaths(); }
         Ok(())
-    }
-    pub(crate) fn validate_cq24_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        self.cq24_source(f.actor, &f.source)?; let c = &f.source.card;
-        if !self.mystic_instance_valid(&f.frame_id) || f.frame_id == c.id || f.cursor > f.steps.len()
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked) || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)
-            || f.steps.iter().any(|s| s.context != f.actor) { return Err("卡门帧身份、阶段或守卫无效".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            let assets = match f.already_paid.as_slice() {
-                [PaidCost::Assets(ids)] => ids.clone(),
-                [PaidCost::Assets(ids), PaidCost::CQ24ExtraAssets(extra)] if f.ability_key == "deploy" && f.money_units(1) == 3 => {
-                    let mut all = ids.clone(); all.extend(extra.clone()); all
-                }, _ => return Err("卡门派遣/现身须保留实际印刷及额外3支付".into()),
-            };
-            if f.money_units(0) > 1 || assets.iter().any(|id| !f.source.valid_printed_payment_id(id)) || assets.iter().collect::<BTreeSet<_>>().len() != assets.len()
-                || !f.steps.is_empty() || !f.targets.is_empty() || f.chosen_region != f.source.region
-                || f.ability_key == "deploy" && (c.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!c.face_down || f.source.play_source.is_some()) { return Err("卡门出牌须保留原来源、地区与真实支付".into()); }
-            return Ok(());
-        }
-        let mut a = definition().abilities.remove(0); a.ops = f.steps.iter().map(|s| s.op.clone()).collect();
-        a.targets = f.targets.iter().map(|t| t.spec.clone()).collect(); validate_ability(ID, &a)?;
-        let o = self.cq24_observation(f.actor, &a.ops)?;
-        let [Op::CQ24TakeAttachment { attachment: Some(att), reattach, .. }] = a.ops.as_slice() else { return Err("卡门响应帧缺少原附属快照".into()); };
-        let Some(print) = catalog::catalog().cards.iter().find(|d| d.id == att.card.definition && catalog::runtime_implemented(d)) else { return Err("卡门附属定义未知".into()); };
-        if f.ability_key != ENTRY || c.face_down || f.source.play_source.is_some() || f.chosen_region.is_some() || !f.already_paid.is_empty()
-            || (att.card.face_down && !crate::batch4_plans::secret(&att.card)) || att.card.controller >= self.players.len() || self.team(att.card.controller) == self.team(f.actor)
-            || att.card.owner >= self.players.len() || !catalog::has_kind(print, "attachment") || print.cost > 3
-            || att.card.id == c.id || !self.mystic_instance_valid(&att.card.id)
-            || att.host_id.as_ref().is_some_and(|id| id.is_empty() || *id == att.card.id)
-            || att.host_id.is_none() && print.kind != "character"
-            || f.targets.first().is_none_or(|t| t.id != att.card.id) || f.targets.len() != if *reattach { 2 } else { 1 }
-            || o.event_id == c.id || o.event_id == att.card.id { return Err("卡门只能获得原费用不大于3的敌方附属并保留所有预绑定目标".into()); }
-        self.mobility_immutable_identity(&att.card)?;
-        if *reattach {
-            let Some(AttachmentHostCondition::CQ24Host { attachment: projected, .. }) = &f.targets[1].spec.attachment_host_condition else { return Err("重结附缺少原附属目标规格".into()); };
-            if projected.card.controller != f.actor || f.targets[1].id == att.card.id { return Err("卡门新宿主绑定的操控者或实体无效".into()); }
-        } Ok(())
     }
 }

@@ -1,7 +1,5 @@
 //! WM044 native candidate, including entry-lock through the full MSJC14 society.
 use crate::{engine::RuleResult, model::*, rules::*, mystic_contest::ContestOutcome};
-use serde::Serialize;
-use std::collections::BTreeSet;
 
 pub(crate) const INSPECT: &str = "wm044-win-inspect";
 pub(crate) const LOCK: &str = "wm044-sentinel-entry-lock";
@@ -19,21 +17,6 @@ pub(crate) fn definition() -> Definition {
         vec![], vec![target(Zone::Board, EntityKind::Hidden, Relation::Any, Range::Anywhere)],
         vec![Op::WM044SentinelLock], Some(Event::Enter)));
     d
-}
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::WM044Inspect { .. } | Op::WM044SentinelLock => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("wm044-") || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-        || a.targets.iter().any(|t| t.predicate == Some(TargetPredicate::WM044HiddenOrSecretPlan))
-}
-pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
-    f.ability_key.starts_with("wm044-") || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
 }
 fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
     let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
@@ -87,49 +70,6 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
     }
-    fn wm044_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if s.card.definition != "WM044" || s.card.face_down || actor >= self.players.len()
-            || s.card.owner >= self.players.len() || s.card.controller != actor
-            || s.region.is_some() || s.source_region_instance.is_some() || s.play_source.is_some()
-            || s.attachment_host_instance.as_deref() != Some(format!("society:p{actor}").as_str()) {
-            return Err("情报分析中心触发须绑定原操控者与原秘社宿主".into());
-        }
-        self.mobility_immutable_identity(&s.card)
-    }
-    fn wm044_win_record(&self, actor: usize, ops: &[Op]) -> RuleResult<()> {
-        if let [Op::WM044Inspect { contest_id }] = ops {
-            let o = contest_id.as_ref().and_then(|id| self.mystic_history.iter().find(|o| o.contest_id == *id))
-                .ok_or("情报分析中心检视须来自真实隐秘获胜")?;
-            if o.turn != self.turn || !o.participants.contains(&actor) || o.winner_team != Some(self.team(actor)) {
-                return Err("情报分析中心检视属于实际参与并获胜的原玩家".into());
-            }
-            self.validate_mystic_outcome(o)?;
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_wm044_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.wm044_source(d.actor, &d.source)?;
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        if d.ability.event.is_none() { return Err("情报分析中心声明须为触发能力".into()); }
-        self.wm044_win_record(d.actor, &d.ability.ops)
-    }
-    pub(crate) fn validate_wm044_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.wm044_source(f.actor, &f.source)?;
-        let mut a = definition().abilities.into_iter().find(|a| a.key == f.ability_key)
-            .ok_or("情报分析中心触发键不符")?;
-        if f.ability_key == INSPECT {
-            let [Step { op: Op::WM044Inspect { contest_id }, .. }] = f.steps.as_slice() else { return Err("检视缺少真实获胜续体".into()); };
-            a.ops = vec![Op::WM044Inspect { contest_id: contest_id.clone() }];
-        }
-        if !same(&f.steps, &a.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect::<Vec<_>>())
-            || f.cursor > 1 || f.chosen_region.is_some() || !f.already_paid.is_empty()
-            || f.targets.len() != 1 || !same(&f.targets[0].spec, &a.targets[0])
-            || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked))
-            || (f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)) {
-            return Err("情报分析中心触发须保留唯一原目标及完整程序".into());
-        }
-        self.wm044_win_record(f.actor, &a.ops)
-    }
     pub(crate) fn wm044_lock(&mut self, f: &ResolutionFrame) {
         if self.wm044_has_sentinel(f.actor) {
             if let Some(c) = f.targets.first().and_then(|t| self.board_mut(&t.id)).filter(|c| c.face_down) {
@@ -138,7 +78,6 @@ impl Game {
         }
     }
     pub(crate) fn wm044_inspect_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_wm044_frame(&f)?;
         let c = self.in_play(&f.targets[0].id).map(|(_, c)| c.clone()).ok_or("检视原目标已离场")?;
         if !crate::batch4_plans::is_plan(&c) { self.observe_hidden_inspection(f.actor, &c.id); }
         self.choice(f.actor, KIND, TITLE.into(), vec![], 0, 0, None,
@@ -147,7 +86,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn wm044_inspect_complete(&self, f: &ResolutionFrame, actor: usize, a: &Action, selected: &[String], c: &Card) -> RuleResult<()> {
-        self.validate_wm044_frame(f)?;
         if actor != f.actor || f.cursor != 1 || !selected.is_empty() || c.id != f.targets[0].id
             || *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
             return Err("情报分析中心只能由原玩家确认检视".into());

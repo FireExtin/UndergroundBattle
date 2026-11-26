@@ -1,4 +1,4 @@
-use crate::{mswm02 as m,catalog,model::*,rules::*,unit_support::*};
+use crate::{mswm02 as m,catalog,model::*,unit_support::*};
 use crate::jc029_tests::pass_top;
 fn setup()->Game{let mut g=game();g.players[0].society_zone.card=Some(g.make_card(m::ID,0));fund(&mut g,0,"JC125",4);g}
 fn clear(g:&Game,seat:usize,mode:&str)->Action{Action{card_id:Some(g.players[0].society_zone.card.as_ref().unwrap().id.clone()),ability_id:Some(m::CLEAR.into()),option:Some(mode.into()),target_id:Some(format!("society:p{seat}")),..Action::new("activate")}}

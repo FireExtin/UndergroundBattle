@@ -1,4 +1,4 @@
-use crate::{bq061 as b,catalog,model::*,rules::*,unit_support::*};
+use crate::{bq061 as b,catalog,model::*,unit_support::*};
 fn grave(g:&mut Game,id:&str,seat:usize)->String {let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
 fn setup()->(Game,String){let mut g=game();fund(&mut g,0,"JC069",1);let id=held(&mut g,b::ID,0);(g,id)}
 fn play(id:&str)->Action{Action{card_id:Some(id.into()),ability_id:Some(b::KEY.into()),..Action::new("play")}}

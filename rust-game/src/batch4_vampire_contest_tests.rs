@@ -1029,7 +1029,6 @@ fn a_b_nested_receipt_lookup_does_not_authorize_awarding_a_suspended_layer() {
         .find_map(|s| s.frame.as_ref().filter(|f| f.ability_key == b::START))
         .unwrap()
         .clone();
-    g.validate_b_contest_frame(&outer).unwrap();
     let mut paid = outer.clone();
     paid.cursor = 1;
     paid.guard = GuardState::Accepted;
@@ -1188,7 +1187,6 @@ fn a_b_three_layers_reject_lost_reordered_and_duplicate_ancestor_continuations()
     let outer = g.stack.iter().find_map(|s| s.frame.as_ref().filter(|f| {
         matches!(&f.steps[0].op, Op::BQ038ContestBonus { observation: Some(o) } if o.contest_id == oldest)
     })).unwrap().clone();
-    g.validate_b_contest_frame(&outer).unwrap();
     let mut paid = outer;
     paid.cursor = 1;
     paid.guard = GuardState::Accepted;

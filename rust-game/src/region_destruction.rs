@@ -1,5 +1,5 @@
 //! A destroyed region stays in play. Its single marker moves to the winner's score area.
-use crate::{catalog, engine::RuleResult, model::*};
+use crate::{catalog, model::*};
 
 impl Game {
     // Read-only physical carriers: nested attachments are included once, while

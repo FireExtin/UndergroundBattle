@@ -22,7 +22,6 @@ impl Game{
 use crate::rules::*;
 pub(crate) const ADD:&str="msjz03-time";
 pub(crate) const GENERATE:&str="msjz03-priest";
-use crate::rules::same;
 fn carrier()->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::Any,Relation::Any,Range::Anywhere);t.predicate=Some(TargetPredicate::MSJZ03Carrier);t}
 fn region()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{
@@ -31,8 +30,6 @@ pub(crate) fn definition()->Definition{
  let mut make=ability(GENERATE,"横置并弃一张牌：目标地区生成钟摆祭司",Timing::Standard,vec![Cost::ExhaustSource,Cost::DiscardSelectedHandCard],vec![region()],vec![Op::MSJZ03Generate],None);make.activation_only=true;
  with_abilities(vec![add,make])
 }
-fn owns(op:&Op)->bool{match op{Op::MSJZ03Time|Op::MSJZ03Generate=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
-fn variants()->Vec<AbilitySpec>{let d=definition();let mut all=d.abilities.clone();for a in d.abilities{for m in &a.modes{let mut f=a.clone();f.targets=m.targets.clone();f.ops=m.ops.clone();f.modes.clear();all.push(f);}}all}
 pub(crate) fn action(a:&Action)->RuleResult<()>{let mut e=Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),..Action::new("activate")};match a.ability_id.as_deref(){Some(ADD)=>{e.option=a.option.clone();match a.option.as_deref(){Some("carrier")=>e.target_id=a.target_id.clone(),Some("region")=>e.region=a.region,_=>return Err("末日钟时间须选择目标模式".into())}},Some(GENERATE)=>{e.region=a.region;e.cost_selected=a.cost_selected.clone();},_=>return Err("末日钟仅有两项原行动".into())}if *a!=e{return Err("末日钟行动含多余目标或费用载荷".into())}Ok(())}
 impl Game{
  pub(crate) fn msjz03_carrier(&self,c:&Card)->bool{(!c.face_down&&catalog::card(&c.definition).kind=="character")||self.attachments.iter().any(|a|a.card.id==c.id&&self.attachment_host_valid(a)&&(!c.face_down||crate::batch4_plans::secret(c))&&catalog::has_kind(&catalog::card(&c.definition),"attachment"))}

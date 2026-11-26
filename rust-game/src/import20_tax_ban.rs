@@ -2,7 +2,6 @@
 //! paid frame, response stack, Pending choice and entry path remain authoritative.
 use crate::{catalog, engine::RuleResult, model::*, mystic_contest::MysticShown, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const CARDS: &[&str] = &["XG20", "BQ057"];
 pub(crate) const NUMBER: &str = "import20-xg20-number";
 pub(crate) const TAX: &str = "import20-bq057-tax";
@@ -198,21 +197,6 @@ impl Game {
         }
         Ok(())
     }
-    fn tax_ban_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if !CARDS.contains(&s.card.definition.as_str())
-            || actor >= self.players.len()
-            || s.card.controller != actor
-            || s.card.owner >= self.players.len()
-            || !self.mystic_instance_valid(&s.card.id)
-            || s.death_echo.is_some()
-            || s.observed_death.is_some()
-            || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some()
-        {
-            return Err("禁令/皮特须保留原来源、操控者和实例".into());
-        }
-        self.mobility_immutable_identity(&s.card)
-    }
     pub(crate) fn xg20_shown_witness(&self, s: &MysticShown) -> RuleResult<()> {
         if let Some(a) = &s.politician_asset {
             if s.card.definition != "XG20"
@@ -242,197 +226,7 @@ impl Game {
             _ => Err("皮特须绑定原实际打出附属事件".into()),
         }
     }
-    fn pete_witness(
-        &self,
-        actor: usize,
-        s: &SourceSnapshot,
-        o: &AttachmentPlayed,
-    ) -> RuleResult<()> {
-        self.tax_ban_source(actor, s)?;
-        let p = &o.play;
-        let c = &p.source.card;
-        let Some(printed) = catalog::catalog()
-            .cards
-            .iter()
-            .find(|d| d.id == c.definition)
-        else {
-            return Err("皮特观察未知印刷牌".into());
-        };
-        let deploy = p.ability_key == "deploy" && catalog::has_kind(printed, "character");
-        let spec = crate::rules::definition(&c.definition)
-            .abilities
-            .iter()
-            .find(|a| a.key == p.ability_key && a.play_only);
-        if s.card.definition != "BQ057"
-            || s.card.face_down
-            || s.play_source.is_some()
-            || s.region.is_none()
-            || s.source_region_instance.is_none()
-            || s.attachment_host_instance.is_some()
-            || o.turn != self.turn
-            || p.actor >= self.players.len()
-            || c.controller != p.actor
-            || self.team(p.actor) == self.team(actor)
-            || !catalog::has_kind(printed, "attachment")
-            || !self
-                .mystic_instance_number(&c.id)
-                .zip(self.mystic_instance_number(&p.frame_id))
-                .is_some_and(|(a, b)| a < b)
-            || !self
-                .mystic_instance_number(&s.card.id)
-                .zip(self.mystic_instance_number(&p.frame_id))
-                .is_some_and(|(a, b)| a < b)
-            || p.cursor != 0
-            || !matches!(p.guard, GuardState::Unchecked)
-            || c.face_down && !crate::batch4_plans::secret(c)
-            || p.source.attachment_host_instance.is_some()
-            || p.source.observed_death.is_some()
-            || p.source.observed_exposure.is_some()
-            || p.source.observed_mobility_grant.is_some()
-            || !matches!(p.already_paid.first(),Some(PaidCost::Assets(ids))if p.money_units(0)<=printed.cost as usize&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()&&ids.iter().all(|id|p.source.valid_printed_payment_id(id)))
-        {
-            return Err("皮特税只观察原敌方的真实附属打出，不是进场、翻面或能力".into());
-        }
-        if deploy {
-            if !p.source.valid_character_play()
-                || p.source.region.is_none()
-                || p.chosen_region != p.source.region
-                || !p.targets.is_empty()
-                || !p.steps.is_empty()
-            {
-                return Err("双类型角色打出须保留原派遣事实".into());
-            }
-        } else {
-            let a = spec.ok_or("皮特观察不属于原附属打出程序")?;
-            if p.source.region.is_some()
-                || p.source.source_region_instance.is_some()
-                || p.source.play_source.is_some()
-                || p.targets.len() != a.targets.len()
-                || p.targets
-                    .iter()
-                    .zip(&a.targets)
-                    .any(|(t, a)| !same(&t.spec, a))
-            {
-                return Err("皮特观察须保留原附属打出宿主目标".into());
-            }
-        }
-        self.mobility_immutable_identity(c)?;
-        self.validate_resource_frame(p)?;
-        self.validate_pack_a_frame(p)
-    }
-    pub(crate) fn validate_tax_ban_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? {
-            return Ok(());
-        }
-        self.tax_ban_source(d.actor, &d.source)?;
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        if d.ability.event.is_none() || d.source.card.face_down || d.source.play_source.is_some() {
-            return Err("禁令/皮特只能声明原触发".into());
-        }
-        if d.ability.key == NUMBER {
-            if d.source.region.is_some()
-                || d.source.attachment_host_instance.as_deref()
-                    != Some(format!("society:p{}", d.actor).as_str())
-            {
-                return Err("禁令进场须保留原本人秘社".into());
-            }
-        } else if let [Op::PeteTax {
-            observation: Some(o),
-        }] = d.ability.ops.as_slice()
-        {
-            self.pete_witness(d.actor, &d.source, o)?;
-        } else {
-            return Err("皮特缺少实际出牌观察".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_tax_ban_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_resource_frame(f)?;
-        if self.validated_cross_card_frame(f)? {
-            return Ok(());
-        }
-        self.tax_ban_source(f.actor, &f.source)?;
-        if !self
-            .mystic_instance_number(&f.source.card.id)
-            .zip(self.mystic_instance_number(&f.frame_id))
-            .is_some_and(|(a, b)| a < b)
-            || f.cursor > f.steps.len()
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)
-            || f.cursor == 0
-                && !matches!(f.guard, GuardState::Unchecked)
-                && !(f.steps.is_empty()
-                    && matches!(f.guard, GuardState::Accepted | GuardState::Cancelled))
-        {
-            return Err("禁令/皮特原帧身份、守卫或阶段无效".into());
-        }
-        if f.source.card.definition == "BQ057"
-            && matches!(f.ability_key.as_str(), "deploy" | "reveal")
-        {
-            if !f.steps.is_empty()
-                || !f.targets.is_empty()
-                || f.chosen_region != f.source.region
-                || f.source.region.is_none()
-                || f.ability_key == "deploy"
-                    && (!f.source.valid_character_play() || f.source.card.face_down)
-                || f.ability_key == "reveal" && !f.source.card.face_down
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=3&&ids.iter().all(|id|f.source.valid_printed_payment_id(id)))
-            {
-                return Err("皮特派遣/现身须保留原地区和实际费用".into());
-            }
-            return Ok(());
-        }
-        let mut a = definition(&f.source.card.definition)
-            .and_then(|d| d.abilities.into_iter().find(|a| a.key == f.ability_key))
-            .ok_or("未知禁令/皮特程序")?;
-        if f.ability_key == "attach" {
-            if !f.steps.is_empty()
-                || f.source.region.is_some()
-                || f.source.attachment_host_instance.is_some()
-                || f.targets.len() != 1
-                || !same(&f.targets[0].spec, &a.targets[0])
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=3&&ids.iter().all(|id|f.source.valid_printed_payment_id(id)))
-            {
-                return Err("禁令打出须保留原本人秘社及实际费用".into());
-            }
-            return Ok(());
-        }
-        a.ops = f.steps.iter().map(|s| s.op.clone()).collect();
-        validate_ability(&f.source.card.definition, &a)?;
-        if f.chosen_region.is_some()
-            || f.steps.iter().any(|s| s.context != f.actor)
-            || f.targets.len() != a.targets.len()
-            || f.targets
-                .iter()
-                .zip(&a.targets)
-                .any(|(t, a)| !same(&t.spec, a))
-        {
-            return Err("禁令/皮特不能更换执行环境或目标".into());
-        }
-        if a.event.is_some() {
-            if !f.already_paid.is_empty() {
-                return Err("禁令/皮特触发没有声明费用".into());
-            }
-            self.validate_tax_ban_declaration(&Declaration {
-                actor: f.actor,
-                source: f.source.clone(),
-                ability: a,
-            })?;
-        } else if f.ability_key == ASSET {
-            if f.source.region.is_some()
-                || f.source.attachment_host_instance.is_some()
-                || f.source.play_source.is_some()
-                || f.source.card.face_down
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Honor{before,amount:3}]if *before>=3)
-            {
-                return Err("皮特资产行动只支付原有名誉3，不是地区分数或货币".into());
-            }
-        } else {
-            return Err("禁令/皮特未准入该主动程序".into());
-        }
-        Ok(())
-    }
     pub(crate) fn xg20_number_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_tax_ban_frame(&f)?;
         if !self
             .in_play(&f.source.card.id)
             .is_some_and(|(_, c)| c.definition == "XG20" && !c.face_down)
@@ -460,7 +254,6 @@ impl Game {
         actor: usize,
         a: &Action,
     ) -> RuleResult<()> {
-        self.validate_tax_ban_frame(f)?;
         if actor != f.actor
             || a.amount.is_none()
             || f.cursor != 1
@@ -573,7 +366,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn pete_tax_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_tax_ban_frame(&f)?;
         let actor = self.pete_observation(&f)?.play.actor;
         if self.players[actor].eliminated || self.resources(actor) < 2 {
             return self.pete_draw_start(f);
@@ -600,7 +392,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_tax_ban_frame(&f)?;
         if actor != self.pete_observation(&f)?.play.actor
             || selected.len() != 1
             || !self
@@ -631,7 +422,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_tax_ban_frame(f)?;
         if actor != f.actor
             || selected.len() > 1
             || selected.first().is_some_and(|s| s != "draw")
@@ -706,7 +496,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn pete_place_from_asset(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_tax_ban_frame(f)?;
         let r = f
             .targets
             .first()

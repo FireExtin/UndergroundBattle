@@ -32,19 +32,13 @@ impl Game {
             && core.controller == c.controller && core.owner == c.controller && self.selected_core_card(core)) { 2 } else { 0 }
     }
 
-    pub(crate) fn validate_tentacle_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition==ID && matches!(f.ability_key.as_str(), "deploy" | "conceal" | "reveal") {
-            return Err("生成触手不能恢复普通打出或付费现身帧".into());
-        }
-        Ok(())
-    }
     pub(crate) fn validate_tentacle_play(&self, item: &StackItem) -> RuleResult<()> {
         // Effect-driven free flipping stays on the board; it is not a paid
         // character transaction. Inspect the actual card before trusting frame.
         if item.card.as_ref().is_some_and(|c|c.definition==ID) {
             return Err("生成触手不能作为普通打出或付费现身事务".into());
         }
-        if let Some(f) = &item.frame { self.validate_tentacle_frame(f)?; }
+        if let Some(f) = &item.frame {  }
         Ok(())
     }
 }

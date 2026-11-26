@@ -1448,17 +1448,6 @@ fn jz31_definition() -> Definition {
     with_abilities(vec![ability("death-source-influence", "死亡触发：本地区放置一个本方势力标志", Timing::Fast,
         vec![], vec![], vec![Op::PlaceOneInfluenceInSourceRegion], Some(Event::Death))])
 }
-pub(crate) fn death_observer_ops(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JC045AddOneTimeToOriginalSource | Op::JC031DiscardForObservedDeath
-        | Op::JC090PlaceOneInfluenceInOriginalAttachedRegion => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => death_observer_ops(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } =>
-            death_observer_ops(std::slice::from_ref(exhausted))
-                || death_observer_ops(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
 pub(crate) fn death_observer_definition(id: &str) -> Option<Definition> {
     let (label, op) = match id {
         "JC045" | "TK009" => ("角色死亡：在原钟摆祭司上放置一个时间标志", Op::JC045AddOneTimeToOriginalSource),
@@ -3847,8 +3836,6 @@ mod tests {
         assert!(validate_ability("XQ46",&top_level).is_err());
         assert!(validate_ability("XQ38",&definition("XQ38").abilities[0]).is_ok());
     }
-
-
 
     #[test]
     fn green_shapes_reject_extra_modifiers_and_predicate_transplants() {

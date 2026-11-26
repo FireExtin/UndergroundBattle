@@ -1,5 +1,5 @@
 //! Explicit native layouts; not WASM, HTTP scheduling or browser acceptance.
-use crate::{catalog, model::*, rules::*, unit_support::*};
+use crate::{catalog, model::*, unit_support::*};
 const KEY: &str = crate::batch4_phantom::KEY;
 const ADVANCE: &str = crate::batch4_plans::ADVANCE;
 fn checkpoint(g: &mut Game) { restore(g); crate::jc029_tests::checkpoint(g); }

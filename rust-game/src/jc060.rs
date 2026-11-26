@@ -2,7 +2,6 @@
 //! advisers and immutable printed domains, never stored on a recipient.
 use crate::{
     catalog::card,
-    engine::RuleResult,
     model::{Card, Game, MagicDomainCount},
     rules::{Definition, MagicIcon, StaticModifier},
 };

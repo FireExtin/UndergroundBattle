@@ -1,6 +1,5 @@
 //! Closed PSC society. Costs, once-per-game use and hidden contest share existing machinery.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint},mystic_contest::MysticBonus};
-use serde::Serialize;
 pub(crate) const ID:&str="MSWM02";
 pub(crate) const CLEAR:&str="mswm02-clear";
 pub(crate) const CONTEST:&str="mswm02-media-contest";
@@ -21,7 +20,6 @@ impl Game {
  pub(crate) fn mswm02_pay(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{validate_ability(&s.card.definition,a)?;if a.key!=CONTEST{return Err("弃牌仅供原隐秘行动".into());}let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("请选择一张媒体或互联网手牌支付")?;let c=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&self.mswm02_media(c)).ok_or("须弃本人媒体或互联网手牌")?.clone();let subtypes=self.current_subtypes(&c);self.discard_hand_card(actor,&c.id)?;Ok(PaidCost::MSWM02Discard{card:c,subtypes})}
  pub(crate) fn mswm02_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
   if f.source.card.definition!=ID&&!f.ability_key.starts_with("mswm02-")&&!f.already_paid.iter().any(|p|matches!(p,PaidCost::MSWM02Discard{..}))&&!f.steps.iter().any(|s|matches!(s.op,Op::MSWM02Clear{..})){return Ok(());}
-  self.validate_resource_frame(f)?;
   let s=&f.source;let c=&s.card;
   if c.definition!=ID||f.actor>=self.players.len()||c.owner!=f.actor||c.controller!=f.actor||c.face_down||c.exhausted||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||f.chosen_region.is_some()||f.steps.len()!=1||f.steps[0].context!=f.actor||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted){return Err("公众安全委员会帧来源或执行边界损坏".into());}self.mobility_immutable_identity(c)?;
   match f.ability_key.as_str(){
@@ -33,5 +31,4 @@ impl Game {
  pub(crate) fn mswm02_clear(&mut self,f:&ResolutionFrame,exposure:bool)->RuleResult<()>{self.mswm02_frame(f)?;if f.ability_key!=CLEAR||f.cursor!=1{return Err("清标志须消费原第一步".into());}if let Some(seat)=self.society_host_seat(&f.targets[0].id){if exposure{self.players[seat].society_zone.exposure=0;}else{self.players[seat].society_zone.secrecy=0;}}Ok(())}
  pub(crate) fn mswm02_start(&mut self,f:ResolutionFrame)->RuleResult<()>{self.mswm02_frame(&f)?;if f.ability_key!=CONTEST||f.cursor!=1{return Err("隐秘行动须来自原第一步".into());}let PaidCost::MSWM02Discard{card,..}=&f.already_paid[2]else{unreachable!()};let amount=catalog::card(&card.definition).cost;self.mystic_contest_start(f.clone(),0)?;self.mystic_add_bonus(f,amount)}
  pub(crate) fn mswm02_bonus(&self,b:&MysticBonus)->RuleResult<()>{self.mswm02_frame(&b.frame)?;if b.frame.ability_key!=CONTEST||b.frame.cursor!=1||!self.mystic_instance_valid(&b.contest_id){return Err("媒体加值缺原已结算对抗行动".into());}let PaidCost::MSWM02Discard{card,..}=&b.frame.already_paid[2]else{return Err("缺支付卡".into());};if b.amount!=catalog::card(&card.definition).cost{return Err("媒体加值只能等于原弃牌印刷费".into());}Ok(())}
- fn mswm02_contest_receipt(&self,frame_id:&str,actor:usize,source:&SourceSnapshot,key:&str,bonuses:&[MysticBonus])->RuleResult<()>{let own=bonuses.iter().filter(|b|b.frame.source.card.definition==ID).collect::<Vec<_>>();if source.card.definition==ID{if key!=CONTEST||own.len()!=1||own[0].frame.frame_id!=frame_id||own[0].frame.actor!=actor||!same(&own[0].frame.source,source){return Err("公众安全对抗须唯一保留自身原弃牌加值".into());}}else if !own.is_empty(){return Err("公众安全加值不能移植其他对抗".into());}for b in own{self.mswm02_bonus(b)?;}Ok(())}
 }

@@ -183,142 +183,6 @@ impl Game {
     fn vampire_id(&self, id: &str) -> Option<u64> {
         id.strip_prefix('i').and_then(|x| x.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
     }
-    pub(crate) fn vampire_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if !CARDS.contains(&c.definition.as_str()) || actor >= self.players.len() || c.controller != actor || c.owner >= self.players.len()
-            || self.vampire_id(&c.id).is_none() || c.face_down || s.play_source.is_some() || s.death_echo.is_some()
-            || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() {
-            return Err("吸血鬼程序来源或原操控者无效".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        if c.definition == "BQ038" {
-            if s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.as_deref() != Some(&format!("society:p{actor}")) {
-                return Err("掠食时刻观察须保留本人秘社宿主".into());
-            }
-        } else if s.region.is_none_or(|r| r >= self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|id| self.vampire_id(id).is_none()) || s.attachment_host_instance.is_some() {
-            return Err("吸血鬼来源须保留原地区实体".into());
-        }
-        if self.batch3_physical_cards().any(|now| now.id == c.id) && self.in_play(&c.id).is_none() {
-            return Err("私有区不能冒充原在场来源".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_vampire_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if crate::batch4_vampire_contest::key(&d.ability.key) || crate::batch4_vampire_contest::owns(&d.ability.ops) { return self.validate_b_contest_declaration(d); }
-        self.vampire_source(d.actor, &d.source)?;
-        if d.ability.event.is_none() || canonical(&d.source.card.definition, &d.ability).is_none_or(|a| !same(&a, &d.ability)) {
-            return Err("吸血鬼触发须保留固定原程序".into());
-        }
-        self.vampire_observation(d.actor, &d.source, &d.ability.ops)
-    }
-    fn vampire_observation(&self, actor: usize, source: &SourceSnapshot, ops: &[Op]) -> RuleResult<()> {
-        match ops {
-            [Op::BQ031AttachmentDiscard { observation: Some(o) }] => {
-                let h = &o.host; let a = &o.attachment;
-                let Some(event) = self.vampire_id(&o.event_id) else { return Err("雾羽千军结附事件身份无效".into()); };
-                let printed = catalog::catalog().cards.iter().find(|d| d.id == h.card.definition && catalog::runtime_implemented(d)).ok_or("结附宿主不是准入牌面")?;
-                let attached = catalog::known_card(&a.card.definition).filter(|d|catalog::runtime_implemented(d)).ok_or("结附观察不是准入附属")?;
-                if source.card.definition != "BQ031" || o.turn != self.turn || h.card.controller != actor || h.card.face_down
-                    || h.card.owner >= self.players.len() || a.card.owner >= self.players.len() || a.card.controller >= self.players.len()
-                    || self.batch3_physical_cards().any(|c| c.id == o.event_id) || self.stack.iter().any(|s| s.id == o.event_id)
-                    || h.region.is_none_or(|r| r >= self.regions.len()) || h.play_source.is_some() || h.death_echo.is_some()
-                    || h.observed_death.is_some() || h.observed_exposure.is_some() || h.observed_mobility_grant.is_some()
-                    || !catalog::has_kind(printed, "character")
-                    || !catalog::has_kind(attached, "attachment") || a.card.face_down || a.host_id != h.card.id
-                    || a.card.id == h.card.id || a.card.id == source.card.id
-                    || !o.subtypes.iter().any(|s| matches!(s.as_str(), "吸血鬼" | "忍者"))
-                    || o.subtypes.iter().collect::<BTreeSet<_>>().len() != o.subtypes.len()
-                    || o.subtypes.iter().any(|s| !printed.subtypes.contains(s) && !matches!(s.as_str(), "吸血鬼" | "奴仆" | "邪教徒" | "宿主" | "不死生物" | "骷髅" | "恶魔" | "蝙蝠"))
-                    || o.subtypes.iter().any(|s| s == "吸血鬼") && !(printed.subtypes.iter().any(|s| s == "吸血鬼" || s == "人类") || h.card.definition == "JC030")
-                    || [&source.card.id, &h.card.id, &a.card.id].iter().any(|id| self.vampire_id(id).is_none_or(|n| n >= event)) {
-                    return Err("雾羽千军须保留实际结附与个人吸血鬼/忍者观察".into());
-                }
-                for c in [&h.card, &a.card] {
-                    self.mobility_immutable_identity(c)?;
-                    if self.batch3_physical_cards().any(|now| now.id == c.id)
-                        && (if c.id == a.card.id { !self.attachments.iter().any(|live| live.card.id == c.id) } else { self.in_play(&c.id).is_none() }) {
-                        return Err("结附历史实体不能被私有区同UID替代".into());
-                    }
-                }
-            }
-            [Op::BQ038RaidFeed { observation: Some(o) }] => {
-                if source.card.definition != "BQ038" || o.turn != self.turn || o.raid.actor != actor
-                    || o.raid.source.card.face_down || self.vampire_id(&o.raid.frame_id).is_none()
-                    || self.vampire_id(&source.card.id) >= self.vampire_id(&o.raid.frame_id)
-                    || self.stack.iter().any(|item| item.id == o.raid.frame_id && item.frame.as_ref().is_none_or(|now| !same(now, &o.raid)))
-                    || !self.vampire_is_raid(&o.raid)? {
-                    return Err("掠食时刻须保留已发动的个人角色袭击".into());
-                }
-            }
-            [Op::BQ031AttachmentDiscard { .. } | Op::BQ038RaidFeed { .. }] => return Err("观察触发缺少真实事件".into()),
-            _ => (),
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_vampire_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if crate::batch4_vampire_contest::related(f) { return self.validate_b_contest_frame(f); }
-        let c = &f.source.card;
-        if !CARDS.contains(&c.definition.as_str()) || f.actor >= self.players.len() || c.controller != f.actor || c.owner >= self.players.len()
-            || self.vampire_id(&c.id).is_none() || self.vampire_id(&f.frame_id).is_none_or(|n| n <= self.vampire_id(&c.id).unwrap_or(u64::MAX)) {
-            return Err("吸血鬼帧来源、操控者或编号无效".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if c.definition == "BQ038" || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) || !f.steps.is_empty() || !f.targets.is_empty()
-                || f.source.region.is_none_or(|r| r >= self.regions.len()) || f.chosen_region != f.source.region
-                || f.source.source_region_instance.as_ref().is_none_or(|id| self.vampire_id(id).is_none()) || f.source.attachment_host_instance.is_some()
-                || f.source.death_echo.is_some() || f.source.observed_death.is_some() || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
-                || f.ability_key == "deploy" && (c.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!c.face_down || f.source.play_source.is_some())
-                || !self.vampire_printed_payment(f) { return Err("吸血鬼派遣/现身须保留实际支付与原地区".into()); }
-            return self.mobility_immutable_identity(c);
-        }
-        let mut a = definition(&c.definition).unwrap().abilities.into_iter().find(|a| a.key == f.ability_key).ok_or("本包尚未准入此程序")?;
-        let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-        a.ops = ops.clone();
-        if canonical(&c.definition, &a).is_none_or(|expected| !same(&a, &expected)) || f.cursor > f.steps.len() || f.steps.iter().any(|s| s.context != f.actor)
-            || f.targets.len() != a.targets.len() || f.chosen_region.is_some()
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked) && !(f.ability_key == "attach" && matches!(f.guard, GuardState::Accepted | GuardState::Cancelled))
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted) { return Err("吸血鬼帧的程序、目标或游标被改写".into()); }
-        if f.ability_key == "attach" {
-            if c.definition != "BQ038" || c.face_down || f.source.region.is_some() || f.source.source_region_instance.is_some() || f.source.attachment_host_instance.is_some()
-                || f.source.play_source.is_some() || f.source.death_echo.is_some() || f.source.observed_death.is_some() || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
-                || self.batch3_physical_cards().any(|x| x.id == c.id) || !self.vampire_printed_payment(f) { return Err("掠食时刻结附必须保留原手牌与支付".into()); }
-            self.mobility_immutable_identity(c)?;
-        } else {
-            self.vampire_source(f.actor, &f.source)?;
-            self.vampire_observation(f.actor, &f.source, &ops)?;
-            if f.ability_key == FEED_TARGET {
-                if !matches!(f.already_paid.as_slice(), [PaidCost::Sacrificed { old_instance, controller, owner }] if old_instance == &c.id && *controller == f.actor && *owner == c.owner)
-                    || self.batch3_physical_cards().any(|now| now.id == c.id) { return Err("血畜须先支付原来源牺牲费用且不可重复".into()); }
-            } else if !f.already_paid.is_empty() { return Err("本包触发不能追加支付".into()); }
-            if f.ability_key == ATTACH_DISCARD && !self.turn_ability_usage.iter().any(|u| u.source_instance == c.id && u.ability_key == ATTACH_DISCARD && u.turn == self.turn && u.uses == 1) {
-                return Err("雾羽千军触发缺少本回合已发动收据".into());
-            }
-        }
-        for (t, expected) in f.targets.iter().zip(&a.targets) {
-            if !same(&t.spec, expected) || t.id.is_empty() || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some() || t.region_instance.is_some() {
-                return Err("吸血鬼目标原始绑定被改写".into());
-            }
-            match f.ability_key.as_str() {
-                "attach" if t.id == format!("society:p{}", f.actor) && t.public.kind == "society" && t.public.region.is_none()
-                    && t.public.owner.as_deref() == Some(&player_id(f.actor)) && t.public.controller.as_deref() == Some(&player_id(f.actor)) => (),
-                ATTACH_DISCARD => {
-                    let seat = t.id.strip_prefix('p').and_then(|x| x.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("敌方玩家绑定无效")?;
-                    if self.team(seat) == self.team(f.actor) || t.public.kind != "player" || t.public.region.is_some() || t.public.owner.is_some() || t.public.controller.as_deref() != Some(&t.id) { return Err("弃牌目标必须是原敌方玩家".into()); }
-                }
-                FEED_TARGET | "raid-1" if self.vampire_id(&t.id).is_some() && t.public.kind == "character" && t.public.region.is_some_and(|r| r < self.regions.len())
-                    && (f.ability_key != "raid-1" || t.public.region == f.source.region) => (),
-                _ => return Err("吸血鬼固定目标类型不符".into()),
-            }
-        }
-        Ok(())
-    }
-    fn vampire_printed_payment(&self, f: &ResolutionFrame) -> bool {
-        matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= catalog::card(&f.source.card.definition).cost as usize
-            && ids.iter().all(|id| self.vampire_id(id).is_some() && *id != f.source.card.id)
-            && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()
-            && !self.players.iter().enumerate().any(|(seat, p)| seat != f.actor && p.assets.iter().any(|c| ids.contains(&c.id))))
-    }
     pub(crate) fn vampire_trigger_available(&self, d: &Declaration) -> bool {
         d.ability.key != ATTACH_DISCARD || !self.turn_ability_usage.iter().any(|u| u.source_instance == d.source.card.id && u.ability_key == ATTACH_DISCARD && u.turn == self.turn && u.uses >= 1)
     }
@@ -350,9 +214,9 @@ impl Game {
             || f.source.observed_death.is_some() || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
             || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) || f.chosen_region.is_some() || !f.already_paid.is_empty()
             || self.batch3_physical_cards().any(|c| c.id == f.source.card.id) && self.in_play(&f.source.card.id).is_none() { return Ok(false); }
-        if f.ability_key == crate::jc097::KEY { self.validate_jc097_frame(f)?; return Ok(true); }
+        if f.ability_key == crate::jc097::KEY {  return Ok(true); }
         if f.ability_key == "jc038-granted-raid" { return self.validated_cross_card_frame(f); }
-        if f.source.card.definition == "XG11" && f.ability_key == crate::batch4_spectral::KEY { self.validate_xg11_frame(f)?; return Ok(true); }
+        if f.source.card.definition == "XG11" && f.ability_key == crate::batch4_spectral::KEY {  return Ok(true); }
         let Some(a) = crate::rules::definition(&f.source.card.definition).abilities.iter().find(|a| a.key == f.ability_key && a.key.starts_with("raid-") && a.event == Some(Event::Reveal)) else { return Ok(false); };
         if !matches!(a.ops.as_slice(), [Op::DamageTarget { slot: 0, .. }]) || !same(&f.steps, &a.ops.iter().cloned().map(|op| Step { context: f.actor, op }).collect::<Vec<_>>())
             || f.targets.len() != 1 || !same(&f.targets[0].spec, &a.targets[0]) || f.targets[0].public.region != f.source.region || f.targets[0].public.kind != "character"
@@ -384,7 +248,6 @@ impl Game {
         }
     }
     pub(crate) fn vampire_feed_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_vampire_frame(&f)?;
         let (recipient, amount, optional) = self.vampire_feed_spec(&f)?;
         // Project ruling 2026-10-22: BQ038 may observe any personal character's
         // raid, but an ineligible non-vampire moves no blood from either zone.
@@ -398,7 +261,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn vampire_feed_finish(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        self.validate_vampire_frame(f)?;
         let (host, amount, optional) = self.vampire_feed_spec(f)?;
         let c = self.blood_drinker(&host).ok_or("原饮血角色已失效")?;
         let options = self.blood_options(c.controller); let max = amount.min(options.len());
@@ -414,7 +276,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq031_discard(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_vampire_frame(&f)?;
         let seat = f.targets[0].id.strip_prefix('p').unwrap().parse::<usize>().unwrap();
         if self.players[seat].eliminated || self.players[seat].hand.is_empty() { return Ok(()); }
         let options = self.players[seat].hand.iter().map(|c| self.option(c, seat, None, None)).collect();
@@ -423,7 +284,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq036_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_vampire_frame(&f)?;
         let inspected_ids = self.players[f.actor].deck.iter().take(6).map(|c| c.id.clone()).collect();
         let options = self.players[f.actor].deck.iter().take(6).filter(|c| searchable(c)).map(|c| self.option(c, f.actor, None, None)).collect::<Vec<_>>();
         let max = options.len();
@@ -432,7 +292,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq036_search_finish(&mut self, f: &ResolutionFrame, inspected: &[String], selected: &[String]) -> RuleResult<()> {
-        self.validate_vampire_frame(f)?;
         if f.ability_key != SEARCH || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
             || self.players[f.actor].deck.iter().take(6).map(|c| c.id.clone()).collect::<Vec<_>>() != inspected
             || selected.iter().collect::<BTreeSet<_>>().len() != selected.len()

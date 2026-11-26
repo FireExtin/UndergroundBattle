@@ -3,7 +3,6 @@
 //! permission; the ordinary command transaction and room receipts still apply.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 const KEY:&str="batch3-jz26-trap";
 const LABEL:&str="被敌方检视或消灭：可随机消灭原地区最低印刷费用的敌方角色";
 #[derive(Clone,Debug,Serialize,Deserialize)]
@@ -14,7 +13,6 @@ pub struct HiddenObservation {pub event_id:String,pub turn:u32,pub by:usize,pub 
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InspectionReceipt {pub event_id:String,pub source:String,pub hidden:String,pub inspector:usize,pub region_instance:String}
-use crate::rules::same;
 pub(crate) fn source_label(s:&SourceSnapshot)->&str {
     if s.card.definition=="JZ26" && s.card.face_down {"暗藏者"}else{crate::batch4_plans::label(&s.card)}
 }
@@ -53,39 +51,8 @@ impl Game {
         self.remove_death_batch(deaths);
         for(s,o)in observations{if self.in_play(&s.card.id).is_none(){self.jz26_emit(s,o);}}
     }
-    fn jz26_observation(&self,actor:usize,s:&SourceSnapshot,ops:&[Op])->RuleResult<()> {
-        let [Op::JZ26Trap{observation:Some(o)}]=ops else{return Err("袖中毒物缺少实际检视或消灭观察".into());};let c=&s.card;
-        let number=|id:&str|id.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).filter(|n|*n>0 && *n<=self.sequence);
-        if c.definition!="JZ26" || !c.face_down || c.owner>=self.players.len() || actor>=self.players.len() || c.controller!=actor || number(&c.id).is_none()
-            || s.region.is_none_or(|r|r>=self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|id|id.is_empty() || *id==c.id)
-            || s.play_source.is_some() || s.attachment_host_instance.is_some() || s.observed_death.is_some() || s.observed_mobility_grant.is_some() || s.observed_exposure.is_some()
-            || o.turn!=self.turn || o.by>=self.players.len() || self.team(o.by)==self.team(actor) || number(&o.event_id).is_none() || number(&o.event_id)<=number(&c.id)
-            || o.blue_assets.len()!=2 || o.blue_assets[0].id==o.blue_assets[1].id
-            || self.batch3_physical_cards().any(|live|live.id==c.id && self.board(&c.id).is_none())
-            || self.board(&c.id).is_some_and(|(_,live)|!live.face_down)
-        {return Err("袖中毒物的原暗藏者、敌方玩家或事件身份无效".into());}
-        self.mobility_immutable_identity(c)?;
-        for a in &o.blue_assets {
-            if a.face_down || a.controller!=actor || a.owner>=self.players.len() || number(&a.id).is_none() || number(&a.id)>=number(&o.event_id)
-                || !catalog::catalog().cards.iter().any(|d|d.id==a.definition && d.color=="蓝")
-                || self.batch3_physical_cards().any(|live|live.id==a.id && !self.players[actor].assets.iter().any(|live|live.id==a.id))
-            {return Err("袖中毒物须保留个人资产区两个独立蓝图标，不以横置或盟友替代".into());}
-            self.mobility_immutable_identity(a)?;
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_jz26_declaration(&self,d:&Declaration)->RuleResult<()> {
-        self.jz26_observation(d.actor,&d.source,&d.ability.ops)?;
-        let mut a=definition().abilities.remove(0);a.ops=d.ability.ops.clone();if !same(&a,&d.ability){return Err("袖中毒物触发不能改写目标、事件或费用".into());}Ok(())
-    }
-    pub(crate) fn validate_jz26_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        let ops=f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>();self.jz26_observation(f.actor,&f.source,&ops)?;
-        if f.frame_id.is_empty() || f.ability_key!=KEY || f.steps.len()!=1 || f.steps[0].context!=f.actor || f.cursor>1
-            || (f.cursor==0 && !matches!(f.guard,GuardState::Unchecked)) || (f.cursor==1 && !matches!(f.guard,GuardState::Accepted))
-            || !f.targets.is_empty() || f.chosen_region.is_some() || !f.already_paid.is_empty(){return Err("袖中毒物必须保留无目标的完整响应帧".into());}Ok(())
-    }
     pub(crate) fn jz26_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-        self.validate_jz26_frame(f)?;if self.blue_assets(f.actor).len()!=2{return Ok(());}
+if self.blue_assets(f.actor).len()!=2{return Ok(());}
         let Some(r)=self.original_region(&f.source)else{return Ok(());};
         let candidates=self.region_characters(r).filter(|c|!c.face_down && self.is_enemy(f.actor,c)).collect::<Vec<_>>();
         let Some(min)=candidates.iter().map(|c|catalog::card(&c.definition).cost).min()else{return Ok(());};

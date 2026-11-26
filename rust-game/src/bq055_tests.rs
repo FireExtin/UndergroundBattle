@@ -1,5 +1,5 @@
 use crate::{bq055 as b,core_zone::CoreZone,model::*,unit_support::*};
-use crate::jc029_tests::{pass_top,envelope};
+use crate::jc029_tests::pass_top;
 fn setup(parked:bool)->(Game,String){let mut g=game();let core=if parked{Some(g.make_card("BQ046",0))}else{field(&mut g,"BQ046",0);None};g.core_zones.push(CoreZone{rest:0,owner:0,definition:"BQ046".into(),card:core});let observer=field(&mut g,b::ID,0);restore(&mut g);(g,observer)}
 #[test]
 fn bq055_discount_only_own_selected_core_and_only_live_personal_observer(){

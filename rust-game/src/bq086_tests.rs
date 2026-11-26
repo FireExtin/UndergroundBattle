@@ -1,5 +1,5 @@
-use crate::{bq086 as b,catalog,model::*,rules::*,unit_support::*};
-use crate::jc029_tests::{pass_top,envelope};
+use crate::{bq086 as b,catalog,model::*,unit_support::*};
+use crate::jc029_tests::pass_top;
 fn grave(g:&mut Game,id:&str,seat:usize)->String{let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
 fn research(g:&mut Game,seat:usize)->String{let c=g.make_card("BQ091",seat);let id=c.id.clone();g.attachments.push(Attachment{card:c,host_id:g.regions[0].card.id.clone()});id}
 fn setup()->(Game,String,String,String){let mut g=game();fund(&mut g,0,"JC096",6);let source=held(&mut g,b::ID,0);let corpse=grave(&mut g,"XQ46",0);let host=research(&mut g,0);(g,source,corpse,host)}

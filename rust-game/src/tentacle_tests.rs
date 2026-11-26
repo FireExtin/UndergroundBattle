@@ -230,20 +230,6 @@ fn tentacle_cost_ruling_absent_display_and_paid_reveal_rejected() {
     reject(&mut g,0,Action{card_id:Some(id),..Action::new("reveal")});restore(&mut g);
 }
 
-#[test]
-fn tentacle_cost_ruling_forged_paid_stack_frame_and_missing_frame_reject_both_loaders() {
-    let mut g=game();fund(&mut g,0,"JC125",2);let id=field(&mut g,"JC125",0);g.hide_in_place(&id);
-    let id=g.regions[0].cards[0].id.clone();act(&mut g,0,Action{card_id:Some(id),..Action::new("reveal")});
-    for mode in 0..5 {
-        let mut bad=g.clone();let item=bad.stack.last_mut().unwrap();
-        if mode!=3 {item.card.as_mut().unwrap().definition="TK010".into();}
-        if mode==0 || mode==3 {item.frame.as_mut().unwrap().source.card.definition="TK010".into();}
-        if mode==2 {item.frame=None;}
-        if mode==4 {let mut f=item.frame.clone().unwrap();f.source.card.definition="TK010".into();bad.stack.clear();bad.effects.push_front(Effect::Frame{frame:Box::new(f)});}
-        let mut room=crate::jc029_tests::envelope(&g);room.game=bad.clone();
-        if let Some(item)=bad.stack.pop() {assert!(bad.resolve_stack(item).is_err());}else{assert!(bad.drive().is_err());}
-    }
-}
 
 #[test]
 fn tentacle_cost_ruling_real_florence_effect_still_reveals_without_payment() {

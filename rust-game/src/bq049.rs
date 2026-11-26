@@ -1,14 +1,12 @@
 //! Closed original BQ049: three original modes (positive task-region input is not yet available); generated TK010 retains its own ruling.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ049";
 pub(crate) const KEY:&str="bq049-spread";
 const TITLE:&str="吞噬蔓延：牺牲一个本方角色，获得4名誉";
 use crate::rules::same;
 fn region_slot()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{let mut a=ability(KEY,"吞噬蔓延：选择一项",Timing::Fast,vec![],vec![],vec![],None);a.play_only=true;a.modes=vec![Mode{key:"sacrifice".into(),label:TITLE.into(),targets:vec![],ops:vec![Op::BQ049Sacrifice]},Mode{key:"mobility".into(),label:"本方核心和触手获得本回合机动，获得1名誉".into(),targets:vec![],ops:vec![Op::BQ049Grant]},Mode{key:"generate".into(),label:"目标地区生成触手；本方任务地区放置1势力".into(),targets:vec![region_slot()],ops:vec![Op::BQ049Generate]}];with_abilities(vec![a])}
-fn selected()->Vec<AbilitySpec>{let a=definition().abilities.remove(0);let mut all=vec![a.clone()];for m in &a.modes{let mut s=a.clone();s.targets=m.targets.clone();s.ops=m.ops.clone();s.modes.clear();all.push(s);}all}
 fn op_related(o:&Op)->bool{matches!(o,Op::BQ049Sacrifice|Op::BQ049Grant|Op::BQ049Generate)}
 fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("bq049-")||f.steps.iter().any(|s|op_related(&s.op))}
 pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition!=ID{return Ok(());}if *a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}let generate=a.option.as_deref()==Some("generate");if !matches!(a.option.as_deref(),Some("sacrifice"|"mobility"|"generate"))||a.ability_id.as_deref().is_some_and(|k|k!=KEY)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),region:if generate{a.region}else{None},..Action::new("play")}){return Err("吞噬蔓延只接受原模式及其地区目标".into());}Ok(())}

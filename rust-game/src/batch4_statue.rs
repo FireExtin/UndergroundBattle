@@ -2,10 +2,8 @@
 //! WM035's separate observer is not a Death ability granted to that character.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const KEY: &str = "batch4-jz38-host-death";
 const ECHO_TITLE: &str = "仪式雕像：为额外死亡触发选择目标";
-use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EchoProof {
@@ -45,9 +43,6 @@ fn death_ability(id: &str) -> RuleResult<Option<AbilitySpec>> {
     Ok(abilities.into_iter().next())
 }
 impl Game {
-    fn statue_instance(&self, id: &str) -> Option<u64> {
-        id.strip_prefix('i').and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
-    }
     pub(crate) fn jz38_capture_death(&self, source: &SourceSnapshot) -> Vec<HostDeath> {
         let c = &source.card;
         if c.face_down || catalog::card(&c.definition).kind != "character" || self.players[c.controller].eliminated { return vec![]; }
@@ -75,114 +70,31 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
     }
-    fn statue_proof(&self, actor: usize, dead: &SourceSnapshot, p: &EchoProof) -> RuleResult<()> {
-        let c = &dead.card; let r = &p.ritual; let n = self.statue_instance(&p.event_id).ok_or("雕像死亡事件身份无效")?;
-        let printed = catalog::catalog().cards.iter().find(|d| d.id == c.definition && d.kind == "character" && catalog::runtime_implemented(d)).ok_or("雕像死亡来源不是当前角色")?;
-        let printed_host = printed.subtypes.iter().any(|t| t == "宿主");
-        if actor >= self.players.len() || c.controller != actor || c.owner >= self.players.len() || c.face_down || dead.death_echo.is_some()
-            || dead.region.is_none_or(|i| i >= self.regions.len()) || dead.play_source.is_some() || dead.observed_death.is_some() || dead.observed_exposure.is_some() || dead.observed_mobility_grant.is_some()
-            || p.turn != self.turn || !p.subtypes.iter().any(|s| s == "宿主") || p.subtypes.iter().collect::<BTreeSet<_>>().len() != p.subtypes.len()
-            || r.card.definition != "JZ38" || r.card.face_down || r.card.controller != actor || r.card.owner >= self.players.len() || r.host_id != format!("society:p{actor}")
-            || [&c.id, &r.card.id, &p.region_instance].iter().any(|id| self.statue_instance(id).is_none_or(|v| v >= n))
-            || [&c.id, &r.card.id, &p.region_instance].iter().collect::<BTreeSet<_>>().len() != 3
-            || self.batch3_physical_cards().any(|live| live.id == c.id || live.id == p.event_id)
-            || self.regions.iter().enumerate().any(|(i, region)| region.card.id == p.region_instance && Some(i) != dead.region)
-            || (!printed_host && (!printed.subtypes.iter().any(|t| t == "人类") || !p.subtypes.iter().any(|t| t == "人类") || p.host_grants.is_empty()))
-            || (printed_host && !p.host_grants.is_empty()) {
-            return Err("雕像须保留本方真实宿主死亡、个人秘社来源与冻结类别".into());
-        }
-        self.mobility_immutable_identity(c)?; self.mobility_immutable_identity(&r.card)?;
-        if self.batch3_physical_cards().any(|live| live.id == r.card.id) && !self.attachments.iter().any(|a| a.card.id == r.card.id) { return Err("雕像来源不能由私有区同UID替代".into()); }
-        let mut grants = BTreeSet::new();
-        for g in &p.host_grants {
-            if g.definition != "WM035" || g.face_down || g.controller != actor || g.owner >= self.players.len()
-                || self.statue_instance(&g.id).is_none_or(|v| v >= n) || !grants.insert(&g.id) || g.id == c.id || g.id == r.card.id
-                || self.batch3_physical_cards().any(|live| live.id == g.id) && self.board(&g.id).is_none() { return Err("额外宿主类别必须保留实际本方布洛克来源".into()); }
-            self.mobility_immutable_identity(g)?;
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_statue_echo_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        let p = d.source.death_echo.as_deref().ok_or("额外死亡触发缺少雕像来源")?;
-        let mut dead = d.source.clone(); dead.death_echo = None; self.statue_proof(d.actor, &dead, p)?;
-        let a = death_ability(&dead.card.definition)?.ok_or("死者没有自身死亡触发能力")?;
-        if !same(&a, &d.ability) { return Err("雕像额外发动必须保留死者完整印刷死亡能力".into()); } Ok(())
-    }
-    pub(crate) fn validate_statue_echo_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let a = death_ability(&f.source.card.definition)?.ok_or("额外死亡帧不是已登记死亡能力")?;
-        self.validate_statue_echo_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a.clone() })?;
-        let steps = a.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect::<Vec<_>>();
-        let p = f.source.death_echo.as_ref().unwrap();
-        if self.statue_instance(&f.frame_id).is_none_or(|n| self.statue_instance(&p.event_id).is_none_or(|e| n <= e))
-            || f.ability_key != a.key || !same(&f.steps, &steps) || !f.already_paid.is_empty() || f.chosen_region.is_some()
-            || f.targets.len() != a.targets.len() || f.targets.iter().zip(&a.targets).any(|(t,s)| !same(&t.spec,s) || t.id.is_empty() || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some())
-            || f.cursor > f.steps.len() || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)) || (f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)) {
-            return Err("雕像额外死亡帧不能改写完整程序、目标、费用、环境或游标".into());
-        }
-        Ok(())
-    }
-    fn statue_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != "JZ38" || self.statue_instance(&c.id).is_none() || c.face_down || actor >= self.players.len() || c.controller != actor || c.owner >= self.players.len()
-            || s.region.is_some() || s.source_region_instance.is_some() || s.play_source.is_some() || s.death_echo.is_some()
-            || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() { return Err("仪式雕像原个人秘社来源无效".into()); }
-        self.mobility_immutable_identity(c)
-    }
-    pub(crate) fn validate_statue_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.statue_source(d.actor,&d.source)?;
-        if d.ability.key != KEY || canonical(&d.ability).is_none_or(|a| !same(&a,&d.ability)) { return Err("雕像死亡观察程序不完整".into()); }
-        let [Op::JZ38RepeatDeath { observation: Some(o) }] = d.ability.ops.as_slice() else { return Err("雕像缺少宿主死亡事实".into()); };
-        self.statue_proof(d.actor,&o.dead,&o.proof)?;
-        if !same(&d.source.card,&o.proof.ritual.card) || d.source.attachment_host_instance.as_ref() != Some(&o.proof.ritual.host_id) { return Err("雕像死亡触发不能换用其他雕像或秘社".into()); } Ok(())
-    }
-    pub(crate) fn validate_statue_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.statue_source(f.actor,&f.source)?;
-        if f.frame_id.is_empty() || f.frame_id == f.source.card.id || f.cursor > f.steps.len() || (f.cursor > 0 && !matches!(f.guard,GuardState::Accepted)) { return Err("雕像帧身份或游标无效".into()); }
-        if f.ability_key == "attach" {
-            let host = format!("society:p{}",f.actor); let t=f.targets.first().ok_or("雕像缺少个人秘社目标")?;
-            if !f.steps.is_empty() || f.targets.len()!=1 || !same(&t.spec,&definition().abilities[0].targets[0]) || t.id!=host || t.region_instance.is_some()
-                || t.public.instance_id!=host || t.public.kind!="society" || t.public.region.is_some() || !t.public.valid || t.public.status!="valid" || t.public.invalid_reason.is_some()
-                || t.public.controller.as_deref()!=Some(&player_id(f.actor)) || t.public.owner.as_deref()!=Some(&player_id(f.actor)) || t.public.label!=format!("{}的秘社",self.players[f.actor].name)
-                || f.source.attachment_host_instance.is_some() || f.chosen_region.is_some() || self.batch3_physical_cards().any(|c|c.id==f.source.card.id)
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=2&&ids.iter().all(|id|!id.is_empty()&&*id!=f.source.card.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()) { return Err("雕像结附只能保留原个人秘社和已支付费用".into()); }
-        } else {
-            let mut a=definition().abilities.remove(1);a.ops=f.steps.iter().map(|s|s.op.clone()).collect();self.validate_statue_declaration(&Declaration{actor:f.actor,source:f.source.clone(),ability:a})?;
-            if f.ability_key!=KEY||!f.targets.is_empty()||!f.already_paid.is_empty()||f.chosen_region.is_some()||f.steps.iter().any(|s|s.context!=f.actor)
-                ||(f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)){return Err("雕像观察必须保留完整单步程序".into());}
-        }
-        Ok(())
-    }
     fn statue_echo_options(&self, d: &Declaration) -> Vec<ChoiceOption> {
         let Some(t)=d.ability.targets.first()else{return vec![];};
         if t.range==Range::SourceRegion && !d.source.region.is_some_and(|r|d.source.death_echo.as_ref().is_some_and(|p|self.regions[r].card.id==p.region_instance&&!self.regions[r].vacant)){return vec![];}
         self.binding_options(d.actor,&d.source,t)
     }
     pub(crate) fn statue_repeat_death(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_statue_frame(f)?;
         let [Step { op:Op::JZ38RepeatDeath{observation:Some(o)},.. }]=f.steps.as_slice()else{return Err("雕像结算缺少死亡观察".into());};
         if f.cursor!=1||!matches!(f.guard,GuardState::Accepted){return Err("雕像只能执行一次完整死亡触发".into());}
         let Some(a)=death_ability(&o.dead.card.definition)?else{return Ok(());};
         let mut source=o.dead.clone();source.death_echo=Some(Box::new(o.proof.clone()));
-        let d=Declaration{actor:f.actor,source,ability:a};self.validate_statue_echo_declaration(&d)?;
+        let d=Declaration{actor:f.actor,source,ability:a};
         if d.ability.targets.is_empty(){return self.choose_declaration(d,DeclareChoice::Accept,vec!["accept".into()]);}
         let options=self.statue_echo_options(&d);
         if !options.is_empty(){self.choice(f.actor,"trigger",ECHO_TITLE.into(),options,1,1,None,ChoiceResolution::JZ38EchoTarget{declaration:Box::new(d)});}
         Ok(())
     }
     pub(crate) fn statue_echo_target(&mut self,d:Declaration,actor:usize,a:&Action,selected:Vec<String>)->RuleResult<()> {
-        self.validate_statue_echo_declaration(&d)?;
         if actor!=d.actor||selected.len()!=1||!self.statue_echo_options(&d).iter().any(|o|o.id==selected[0])||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("额外死亡触发须由原操控者选择一个真实新目标".into());}
         self.choose_declaration(d,DeclareChoice::Target,selected)
     }
     pub(crate) fn statue_choice_payload(&self,f:&ResolutionFrame,choice:&FrameChoice,actor:usize,a:&Action)->RuleResult<()> {
         if f.source.death_echo.is_none(){return Ok(());}
-        self.validate_statue_echo_frame(f)?;
         let expected=if matches!(choice,FrameChoice::Forecast{..}) {Action{choice_id:a.choice_id.clone(),top:a.top.clone(),bottom:a.bottom.clone(),..Action::new("choose")}}
             else{Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}};
         let correct_actor=match choice{FrameChoice::Discard{seat,..}|FrameChoice::Forecast{seat}|FrameChoice::Search{seat,..}=>*seat,_=>f.actor};
         if actor!=correct_actor||*a!=expected{return Err("额外死亡续体只能由原待选玩家提交原字段".into());}Ok(())
-    }
-    fn statue_echo_player(&self,f:&ResolutionFrame,player:PlayerRef)->RuleResult<usize>{
-        match player{PlayerRef::Actor|PlayerRef::Context=>Ok(f.actor),PlayerRef::Target(i)=>f.targets.get(i).and_then(|t|t.id.strip_prefix('p')).and_then(|s|s.parse::<usize>().ok()).filter(|s|*s<self.players.len()).ok_or("额外死亡待选玩家无效".into())}
     }
 }

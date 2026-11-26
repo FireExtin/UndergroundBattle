@@ -4,7 +4,6 @@ use crate::{
     model::*,
     rules::{self, *},
 };
-use std::collections::BTreeSet;
 const KEY: &str = "xq25-attach-region";
 pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "XQ25"
@@ -24,7 +23,6 @@ pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let host = rules::target(
         Zone::Region,
@@ -57,9 +55,6 @@ pub(crate) fn definition() -> Definition {
         }),
         ..Definition::default()
     }
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "XQ25" || f.ability_key == KEY
 }
 impl Game {
     pub(crate) fn secret_deploy_cost(&self, region: usize) -> u32 {

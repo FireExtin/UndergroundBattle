@@ -86,38 +86,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         _ => None,
     }
 }
-pub(crate) fn contains_black_expansion_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::BQ078ReturnNamelessCorpse | Op::JC087HideTargetThenInfluence => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => {
-            contains_black_expansion_op(body)
-        }
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => {
-            contains_black_expansion_op(std::slice::from_ref(exhausted))
-                || contains_black_expansion_op(std::slice::from_ref(ready))
-        }
-        _ => false,
-    })
-}
-fn relevant_definition(id: &str) -> bool {
-    matches!(id, "WM059" | "BQ078" | "JC087" | "JC094")
-}
-fn relevant_key(key: &str) -> bool {
-    matches!(
-        key,
-        "wm059-enter-region-destroy" | "bq078-entry-mill-four" | "bq078-death-corpse-return" | "jc087-enter-region-hide-influence" | "jc094-local-sacrifice-destroy"
-    )
-}
-use crate::rules::same;
-fn relevant_frame(f: &ResolutionFrame) -> bool {
-    relevant_definition(&f.source.card.definition)
-        || relevant_key(&f.ability_key)
-        || f.steps
-            .iter()
-            .any(|s| contains_black_expansion_op(std::slice::from_ref(&s.op)))
-}
 impl Game {
     pub(crate) fn jc087_hide_then_influence(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let target = f.targets.first().ok_or("JC087缺少目标角色")?;
@@ -130,104 +98,7 @@ impl Game {
         }
         Ok(())
     }
-    fn black_source(&self, actor: usize, source: &SourceSnapshot) -> RuleResult<()> {
-        if !relevant_definition(&source.card.definition)
-            || actor >= self.players.len()
-            || source.card.owner >= self.players.len()
-            || source.card.controller != actor
-            || source.card.id.is_empty()
-            || source.region.is_none_or(|r| r >= self.regions.len())
-            || source
-                .source_region_instance
-                .as_ref()
-                .is_none_or(|id| id.is_empty())
-            || source.observed_death.is_some()
-            || source.attachment_host_instance.is_some()
-        {
-            return Err("黑色扩展冻结来源、行动者或原地区实例不符".into());
-        }
-        Ok(())
-    }
-    fn black_frame_ability(&self, f: &ResolutionFrame) -> RuleResult<AbilitySpec> {
-        let region = f
-            .source
-            .source_region_instance
-            .as_deref()
-            .ok_or("黑色扩展缺少原地区")?;
-        if let Some(a) = definition(&f.source.card.definition)
-            .and_then(|d| d.abilities.into_iter().find(|a| a.key == f.ability_key))
-        {
-            return Ok(a);
-        }
-        match f.ability_key.as_str() {
-            "renown" => Ok(crate::renown::renown_ability(region)),
-            "jc089-combat-glory" => Ok(rules::jc089_combat_glory_ability(region)),
-            _ => Err("黑色扩展来源不允许其他程序或能力别名".into()),
-        }
-    }
-    pub(crate) fn validate_black_expansion_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        if !relevant_frame(f) {
-            return Ok(());
-        }
-        self.black_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() {
-            return Err("黑色扩展帧实例为空".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            let origin_matches = if f.ability_key == "deploy" {
-                !f.source.card.face_down && f.source.valid_character_play()
-            } else {
-                f.source.card.face_down && f.source.play_source.is_none()
-            };
-            if !origin_matches
-                || !f.steps.is_empty()
-                || !f.targets.is_empty()
-                || f.cursor != 0
-                || !matches!(f.guard, GuardState::Unchecked)
-                || f.chosen_region != f.source.region
-                || (f.source.card.definition == "JC094" && !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)]
-                    if f.money_units(0) <= 6 && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()))
-            {
-                return Err("黑色扩展派遣/现身来源或空程序不符".into());
-            }
-            return Ok(());
-        }
-        let paid_valid = if f.source.card.definition == "JC094" && f.ability_key == "jc094-local-sacrifice-destroy" {
-            matches!(f.already_paid.as_slice(), [PaidCost::Sacrificed { old_instance, controller, owner }]
-                if !old_instance.is_empty() && old_instance != &f.source.card.id && *controller == f.actor && *owner < self.players.len())
-        } else { f.already_paid.is_empty() };
-        if f.source.card.face_down
-            || f.source.play_source.is_some()
-            || f.chosen_region.is_some()
-            || !paid_valid
-        {
-            return Err("黑色扩展触发不能伪造暗藏、支付或派遣".into());
-        }
-        let a = self.black_frame_ability(f)?;
-        if f.steps.len() != 1
-            || f.steps[0].context != f.actor
-            || !same(&f.steps[0].op, &a.ops[0])
-            || f.targets.len() != a.targets.len()
-            || f.targets.iter().zip(&a.targets).any(|(t, s)| {
-                !same(&t.spec, s)
-                    || t.id.is_empty()
-                    || t.public.instance_id != t.id
-                    || t.region_instance.is_some()
-            })
-        {
-            return Err("黑色扩展原子程序或冻结目标规格不符".into());
-        }
-        let paused_return = f.ability_key == "bq078-death-corpse-return"
-            && f.cursor == 1
-            && matches!(f.guard, GuardState::Accepted);
-        if !paused_return && (f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked)) {
-            return Err("黑色扩展原子程序不能保存已执行游标或通过守卫".into());
-        }
-        Ok(())
-    }
     fn bq078_return_actor(&self, f: &ResolutionFrame) -> RuleResult<usize> {
-        self.validate_black_expansion_frame(f)?;
         if f.source.card.definition != "BQ078"
             || f.ability_key != "bq078-death-corpse-return"
             || f.cursor != 1

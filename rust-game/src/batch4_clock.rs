@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 
 pub(crate) const ADD: &str = "clock-msjc13-add-time";
 pub(crate) const SWEEP: &str = "clock-msjc13-time-sweep";
-use crate::rules::same;
 pub(crate) fn time_target() -> TargetSlotSpec {
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);
     t.predicate = Some(TargetPredicate::ClockCharacterOrAttachment);
@@ -36,14 +35,6 @@ pub(crate) fn society() -> crate::society::SocietyDefinition {
         unresolved_abilities:Default::default(),
     }
 }
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::ClockAddTime | Op::ClockSweep => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id != "MSJC13" { return Ok(()); }
     let expected = Action { card_id:a.card_id.clone(), ability_id:a.ability_id.clone(), target_id:a.target_id.clone(), ..Action::new("activate") };
@@ -72,30 +63,5 @@ impl Game {
         self.destroy_wave_as(f.actor,deaths);
         let destroyed=ids.iter().filter(|id|self.in_play(id).is_none()).count();
         self.draw(f.actor,destroyed)
-    }
-    pub(crate) fn validate_clock_frame(&self, f:&ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition=="WM037" || f.ability_key.starts_with("clock-wm037-") { return self.validate_wm037_frame(f); }
-        if f.source.card.definition!="MSJC13" && !f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))
-            && !f.ability_key.starts_with("clock-msjc13-") { return Ok(()); }
-        let a=society_definition().abilities.into_iter().find(|a|a.key==f.ability_key).ok_or("未知计时者行动")?;
-        let c=&f.source.card;
-        let paid=matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids),PaidCost::Exhausted(id)]
-            if *id==c.id && ids.len()<=if a.key==ADD{2}else{3}
-                && ids.iter().all(|id|self.mystic_instance_valid(id) && *id!=c.id)
-                && ids.iter().collect::<BTreeSet<_>>().len()==ids.len());
-        if c.definition!="MSJC13" || c.face_down || f.actor>=self.players.len() || c.owner!=f.actor || c.controller!=f.actor
-            || !self.mystic_instance_valid(&c.id) || !self.mystic_instance_valid(&f.frame_id) || c.id==f.frame_id
-            || f.source.region.is_some() || f.source.source_region_instance.is_some() || f.source.attachment_host_instance.is_some()
-            || f.source.play_source.is_some() || f.source.death_echo.is_some() || f.source.observed_death.is_some()
-            || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
-            || f.chosen_region.is_some() || f.cursor>a.ops.len()
-            || f.cursor==0 && !matches!(f.guard,GuardState::Unchecked)
-            || f.cursor>0 && !matches!(f.guard,GuardState::Accepted) || !paid
-            || f.steps.len()!=a.ops.len() || f.steps.iter().zip(&a.ops).any(|(s,op)|s.context!=f.actor || !same(&s.op,op))
-            || f.targets.len()!=a.targets.len() || f.targets.iter().zip(&a.targets).any(|(t,spec)|!same(&t.spec,spec)
-                || t.id.is_empty() || t.public.instance_id!=t.id || !t.public.valid || t.public.status!="valid" || t.public.invalid_reason.is_some()) {
-            return Err("计时者执行须保留原秘社、费用、目标及完整程序".into());
-        }
-        self.mobility_immutable_identity(c)
     }
 }

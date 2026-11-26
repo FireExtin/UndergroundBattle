@@ -5,7 +5,6 @@ use crate::{
     model::*,
     rules::{self, *},
 };
-use std::collections::BTreeSet;
 const PLAY: &str = "wm038-attach-human";
 const ENTRY: &str = "wm038-entry-host-time";
 const FAST: &str = "wm038-sacrifice-cultist-blood-discount";
@@ -26,11 +25,6 @@ fn has_op(ops: &[Op]) -> bool {
 }
 fn key(k: &str) -> bool {
     matches!(k, PLAY | ENTRY | FAST)
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "WM038"
-        || key(&f.ability_key)
-        || f.steps.iter().any(|s| has_op(std::slice::from_ref(&s.op)))
 }
 pub(crate) fn definition() -> Definition {
     let mut host = rules::target(
@@ -184,34 +178,5 @@ impl Game {
                 let placement_before = c.time_markers; let placement_id = c.id.clone(); c.time_markers = c.time_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Time, placement_before);
             }
         }
-    }
-    fn validate_wm038_source(
-        &self,
-        s: &SourceSnapshot,
-        actor: usize,
-        in_play: bool,
-    ) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != "WM038"
-            || c.id.is_empty()
-            || actor >= self.players.len()
-            || c.owner >= self.players.len()
-            || c.controller != actor
-            || c.face_down
-            || s.play_source.is_some()
-            || s.observed_death.is_some()
-            || s.source_region_instance.is_some()
-            || if in_play {
-                s.region.is_none_or(|r| r >= self.regions.len())
-                    || s.attachment_host_instance
-                        .as_ref()
-                        .is_none_or(|id| id.is_empty() || id == &c.id)
-            } else {
-                s.region.is_some() || s.attachment_host_instance.is_some()
-            }
-        {
-            return Err("WM038来源或原宿主快照无效".into());
-        }
-        Ok(())
     }
 }

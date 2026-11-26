@@ -1,5 +1,5 @@
 use crate::{msjc16 as m,catalog,model::*,rules::*,unit_support::*};
-use crate::jc029_tests::{pass_top,envelope};
+use crate::jc029_tests::pass_top;
 fn setup()->Game{let mut g=game();g.players[0].society_zone.card=Some(g.make_card(m::ID,0));fund(&mut g,0,"JC096",6);g}
 fn grave(g:&mut Game,id:&str,seat:usize)->String{let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}
 fn action(g:&Game,key:&str,target:Option<String>)->Action{Action{card_id:Some(g.players[0].society_zone.card.as_ref().unwrap().id.clone()),ability_id:Some(key.into()),region:if key==m::REVIVE{Some(0)}else{None},target_id:target,..Action::new("activate")}}

@@ -53,10 +53,6 @@ fn own(a: &AbilitySpec) -> bool {
     a.key == KEY || a.event == Some(Event::Prepare) || uses(&a.ops)
         || a.modes.iter().any(|m| uses(&m.ops))
 }
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "JC035" || f.ability_key == KEY || f.ability_key.starts_with("batch20-prepare-")
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-}
 pub(crate) fn definition() -> Definition {
     let host = target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere);
     let mut attach = ability("attach", "结附目标地区", Timing::Standard,
@@ -322,58 +318,6 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn validate_jc035_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !related(f) { return Ok(()); }
-        if f.frame_id.is_empty() { return Err("JC035缺少帧身份".into()); }
-        if f.ability_key == "attach" {
-            self.jc035_source(&f.source, f.actor, false)?;
-            if self.jc035_physical_cards().any(|c| c.id == f.source.card.id) {
-                return Err("JC035结附的原手牌实体必须已经离开物理区域".into());
-            }
-            let [t] = f.targets.as_slice() else { return Err("JC035结附须恰好一个地区目标".into()); };
-            let r = t.id.strip_prefix("region:").and_then(|s| s.parse::<usize>().ok())
-                .filter(|r| *r < self.regions.len() && t.id == format!("region:{r}"))
-                .ok_or("JC035结附地区标识无效")?;
-            let region_id = t.region_instance.as_deref().filter(|id| !id.is_empty() && *id != f.source.card.id)
-                .ok_or("JC035结附缺少原地区实体")?;
-            if !same(&t.spec, &definition().abilities[0].targets[0]) || t.public.instance_id != t.id
-                || t.public.kind != "region" || t.public.region != Some(r) || t.public.owner.is_some()
-                || t.public.controller.is_some() || !t.public.valid || t.public.status != "valid"
-                || t.public.invalid_reason.is_some() || !f.steps.is_empty() || f.cursor != 0
-                || f.chosen_region != Some(r)
-                || self.regions.iter().enumerate().any(|(index, reg)| reg.card.id == region_id && index != r)
-                || self.jc035_physical_cards().any(|c| c.id == region_id
-                    && (catalog::card(&c.definition).kind != "region" || catalog::card(&c.definition).name != t.public.label))
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 3
-                    && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("JC035结附的完整费用、地区或公开绑定被改写".into());
-            }
-            return Ok(());
-        }
-        let [step] = f.steps.as_slice() else { return Err("JC035准备帧只执行一次固定效果".into()); };
-        let event_id = event(std::slice::from_ref(&step.op)).ok_or("准备帧缺少有限观察程序")?;
-        let expected = program(&f.source.card.definition, Some(event_id.into()))?;
-        let member = self.jc035_member(&f.source, event_id)?;
-        let accepted = match &member.decision {
-            Some(PreparationDecision::Accepted { frame_id }) => frame_id == &f.frame_id,
-            Some(PreparationDecision::Resolved { frame_id }) => frame_id == &f.frame_id && f.cursor == 1,
-            _ => false,
-        };
-        if f.ability_key != expected.key || !same(&step.op, &expected.ops[0]) || f.actor != f.source.card.controller || step.context != f.actor
-            || (if f.source.card.definition == "LC16" { !self.lc16_bound_region(f) } else if f.source.card.definition == "CQ10" { !self.cq10_bound_region(f) } else {
-                f.targets.len() != expected.targets.len() || f.targets.iter().zip(&expected.targets).any(|(t,s)|
-                    !same(&t.spec,s) || t.id.is_empty() || t.public.instance_id != t.id || t.region_instance.is_some()
-                        || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some()
-                        || !matches!(t.public.kind.as_str(), "character" | "attachment") || t.public.owner.is_none() || t.public.controller.is_none())
-                    || f.chosen_region.is_some()
-            })
-            || !f.already_paid.is_empty() || !accepted
-            || f.cursor > 1 || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked))
-            || (f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)) {
-            return Err("JC035准备帧的来源、响应状态、游标或程序不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc035_cancel_guarded_frame(&mut self,f:&ResolutionFrame)->RuleResult<()> {
         if !preparation_frame(f) { return Ok(()); }
         if f.cursor!=0 || !matches!(f.guard,GuardState::Cancelled) { return Err("准备取消必须来自原目标守卫".into()); }
@@ -382,7 +326,6 @@ impl Game {
         entry.decision=Some(PreparationDecision::Cancelled{frame_id:f.frame_id.clone()});Ok(())
     }
     pub(crate) fn jc035_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_jc035_frame(f)?;
         if !preparation_frame(f) || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("JC035准备效果必须经过已接受的原响应帧".into());
         }

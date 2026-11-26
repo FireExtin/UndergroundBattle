@@ -2,7 +2,7 @@
 //! Layout primitives are explicit offline fixtures, never natural-room evidence.
 use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject};
 use crate::{catalog, model::*, room::*, rules::*};
-use std::{collections::BTreeMap, sync::atomic::{AtomicUsize, Ordering}};
+use std::{collections::BTreeMap, sync::atomic::AtomicUsize};
 static BAD: AtomicUsize = AtomicUsize::new(0);
 fn initial(actor: usize) -> Game {
     let mut g = game(actor);

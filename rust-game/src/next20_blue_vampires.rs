@@ -81,18 +81,6 @@ pub(crate) fn related(a: &AbilitySpec) -> bool {
         || owns(&a.ops)
         || a.modes.iter().any(|m| owns(&m.ops))
 }
-pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
-    let a = ability(
-        &f.ability_key,
-        "",
-        Timing::Fast,
-        vec![],
-        vec![],
-        f.steps.iter().map(|s| s.op.clone()).collect(),
-        None,
-    );
-    related(&a)
-}
 fn vampire_target() -> TargetSlotSpec {
     let mut t = target(
         Zone::Board,
@@ -283,27 +271,7 @@ impl Game {
         self.shuffle_player(owner);
         Ok(receipt)
     }
-    pub(crate) fn validate_bq033_payment(&self, p: &AnchorPayment) -> RuleResult<()> {
-        if p.turn != self.turn
-            || p.payer >= self.players.len()
-            || p.anchor.owner >= self.players.len()
-            || p.society_host != format!("society:p{}", p.payer)
-            || !catalog::catalog()
-                .cards
-                .iter()
-                .any(|d| d.id == p.anchor.definition && d.name == "精神锚点")
-            || !self
-                .mystic_instance_number(&p.anchor.id)
-                .zip(self.mystic_instance_number(&p.deck_instance))
-                .is_some_and(|(a, b)| a < b)
-            || self.batch3_physical_cards().any(|c| c.id == p.anchor.id)
-        {
-            return Err("热夜之梦额外费用须保留原封印及洗入拥有者牌库的真实后继".into());
-        }
-        Ok(())
-    }
     pub(crate) fn bq033_random_discard(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_next20_blue_frame(f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("随机弃牌尚未通过原帧守卫".into());
         }
@@ -495,7 +463,6 @@ impl Game {
             .collect())
     }
     pub(crate) fn bq034_counter_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_next20_blue_frame(&f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("终止程序尚未通过原帧守卫".into());
         }
@@ -523,7 +490,6 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_next20_blue_frame(f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("终止选择阶段无效".into());
         }
@@ -569,9 +535,11 @@ impl Game {
         f: ResolutionFrame,
         recipient: String,
     ) -> RuleResult<()> {
-        self.validate_next20_blue_frame(&f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("饮血尚未通过原帧守卫".into());
+        }
+        if self.bq034_skip_stale_shown_target(&f) {
+            return Ok(());
         }
         let expected = if f.ability_key == ENTRY {
             &f.source.card.id
@@ -618,9 +586,11 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_next20_blue_frame(f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("饮血选择阶段无效".into());
+        }
+        if self.bq034_skip_stale_shown_target(f) {
+            return Ok(());
         }
         let expected = if f.ability_key == ENTRY {
             &f.source.card.id
@@ -674,7 +644,6 @@ impl Game {
             return Err("雾羽不是展示后阶段".into());
         };
         *post_frame = Some(Box::new(f.clone()));
-        self.validate_next20_blue_frame(&f)?;
         let options = self.binding_options(f.actor, &f.source, &vampire_target());
         if options.is_empty() {
             self.bq034_complete_shown(&f);
@@ -702,7 +671,6 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_next20_blue_frame(&f)?;
         if chooser != f.actor
             || selected.len() != 1
             || !f.targets.is_empty()
@@ -724,162 +692,6 @@ impl Game {
         };
         *post_frame = Some(Box::new(f.clone()));
         self.bq034_feed_start(f, selected[0].clone())
-    }
-    pub(crate) fn validate_next20_blue_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !CARDS.contains(&f.source.card.definition.as_str())
-            || f.actor >= self.players.len()
-            || f.source.card.controller != f.actor
-            || f.source.card.owner >= self.players.len()
-            || f.source.card.face_down
-            || f.steps.len() != 1
-            || f.steps[0].context != f.actor
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-            || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty()
-            || f.chosen_region.is_some()
-            || !self
-                .mystic_instance_number(&f.source.card.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(s, f)| s < f)
-            || f.source.play_source.is_some()
-            || f.source.death_echo.is_some()
-            || f.source.observed_death.is_some()
-            || f.source.observed_exposure.is_some()
-            || f.source.observed_mobility_grant.is_some()
-            || f.source.attachment_host_instance.is_some()
-        {
-            return Err("蓝色新卡帧来源、费用、程序或游标无效".into());
-        }
-        self.mobility_immutable_identity(&f.source.card)?;
-        if f.ability_key != SHOWN
-            && (f.source.region.is_none_or(|r| r >= self.regions.len())
-                || f.source
-                    .source_region_instance
-                    .as_deref()
-                    .is_none_or(|id| !self.mystic_instance_valid(id)))
-        {
-            return Err("蓝色角色触发缺少原地区实体".into());
-        }
-        match (
-            &f.steps[0].op,
-            f.ability_key.as_str(),
-            f.source.card.definition.as_str(),
-        ) {
-            (Op::Next20Blue(BlueProgram::RandomDiscard), DISCARD, "BQ033")
-                if f.targets.len() == 1 =>
-            {
-                if !same(
-                    &f.targets[0].spec,
-                    &definition("BQ033").unwrap().abilities[0].targets[0],
-                ) {
-                    return Err("热夜之梦必须绑定原玩家目标".into());
-                }
-            }
-            (Op::Next20Blue(BlueProgram::EntryFeed), ENTRY, "BQ034") if f.targets.is_empty() => (),
-            (Op::Next20Blue(BlueProgram::Counter { .. }), COUNTER, "BQ034")
-                if f.targets.is_empty() =>
-            {
-                self.bq034_counter_observation(f)?;
-            }
-            (Op::Next20Blue(BlueProgram::ShownFeed { contest_id, index }), SHOWN, "BQ034")
-                if f.targets.len() <= 1 =>
-            {
-                let Some(state) = &self.mystic_contest else {
-                    return Err("雾羽后置缺少原对抗".into());
-                };
-                let MysticPhase::After {
-                    outcome,
-                    next_shown,
-                    post_frame,
-                } = &state.phase
-                else {
-                    return Err("雾羽后置阶段无效".into());
-                };
-                if outcome.contest_id != *contest_id
-                    || *next_shown != index + 1
-                    || outcome
-                        .shown
-                        .get(*index)
-                        .is_none_or(|s| s.seat != f.actor || s.card != f.source.card)
-                    || post_frame
-                        .as_ref()
-                        .is_none_or(|saved| !same(saved.as_ref(), f))
-                    || f.targets.iter().any(|t| !same(&t.spec, &vampire_target()))
-                {
-                    return Err("雾羽后置须保留同次本人展示与唯一后置帧".into());
-                }
-                if f.targets.iter().any(|t| {
-                    t.id != t.public.instance_id
-                        || t.region_instance.is_some()
-                        || t.public.kind != "character"
-                        || t.public.controller.as_deref() != Some(player_id(f.actor).as_str())
-                        || !t.public.valid
-                        || t.public.status != "valid"
-                        || t.public.invalid_reason.is_some()
-                        || !self.valid_binding(f.actor, &f.source, &t.spec, &t.id)
-                        || !same(
-                            &t.public,
-                            &self.public_target(f.actor, &f.source, &t.spec, &t.id),
-                        )
-                }) {
-                    return Err("雾羽展示后饮血须保留原本人吸血鬼目标绑定".into());
-                }
-            }
-            _ => return Err("蓝色新卡不能混用来源和操作".into()),
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_next20_blue_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        if d.actor >= self.players.len()
-            || d.source.card.controller != d.actor
-            || d.source.card.face_down
-            || d.source.card.owner >= self.players.len()
-            || d.source.play_source.is_some()
-            || d.source.death_echo.is_some()
-            || d.source.observed_death.is_some()
-            || d.source.observed_exposure.is_some()
-            || d.source.observed_mobility_grant.is_some()
-            || d.source.attachment_host_instance.is_some()
-            || !self.mystic_instance_valid(&d.source.card.id)
-            || d.source.region.is_none_or(|r| r >= self.regions.len())
-            || d.source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-        {
-            return Err("蓝色新卡声明须保留原正面来源和地区".into());
-        }
-        self.mobility_immutable_identity(&d.source.card)?;
-        if d.ability.key == COUNTER {
-            // The observation is validated independently of having allocated a
-            // response-frame UID. No caller may mint an event from a card name.
-            let f = ResolutionFrame {
-                resource_payments: vec![],
-                frame_id: String::new(),
-                ability_key: COUNTER.into(),
-                actor: d.actor,
-                source: d.source.clone(),
-                targets: vec![],
-                already_paid: vec![],
-                guard: GuardState::Unchecked,
-                cursor: 0,
-                steps: d
-                    .ability
-                    .ops
-                    .iter()
-                    .map(|op| Step {
-                        context: d.actor,
-                        op: op.clone(),
-                    })
-                    .collect(),
-                chosen_region: None,
-            };
-            self.bq034_counter_observation(&f)?;
-        }
-        Ok(())
     }
 }
 
@@ -925,70 +737,14 @@ impl Game {
         )))
     }
 
-    /// Authenticate the existing engine's ordinary deploy/reveal receipt.
-    pub(crate) fn validate_next20_blue_play_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let play = CARDS.contains(&f.source.card.definition.as_str())
-            && matches!(f.ability_key.as_str(), "deploy" | "reveal");
-        if f.already_paid
-            .iter()
-            .any(|p| matches!(p, PaidCost::BQ033Anchor(_)))
-            && !(play && f.source.card.definition == "BQ033")
-        {
-            return Err("精神锚点收据只能属于热夜之梦的真实派遣或付费现身".into());
+
+    fn bq034_skip_stale_shown_target(&mut self, frame: &ResolutionFrame) -> bool {
+        let stale = frame.ability_key == SHOWN && frame.targets.iter()
+            .any(|target| !self.valid_bound_target(frame.actor, &frame.source, target));
+        if stale {
+            self.bq034_complete_shown(frame);
         }
-        if !play {
-            return Ok(());
-        }
-        let c = &f.source.card;
-        if f.actor >= self.players.len()
-            || c.controller != f.actor
-            || c.owner >= self.players.len()
-            || !self
-                .mystic_instance_number(&c.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(s, frame)| s < frame)
-            || f.cursor != 0
-            || !matches!(f.guard, GuardState::Unchecked)
-            || !f.steps.is_empty()
-            || !f.targets.is_empty()
-            || f.chosen_region != f.source.region
-            || f.source.region.is_none_or(|r| r >= self.regions.len())
-            || f.source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || f.ability_key == "deploy" && (c.face_down || !f.source.valid_character_play())
-            || f.ability_key == "reveal" && (!c.face_down || f.source.play_source.is_some())
-        {
-            return Err("蓝卡派遣或现身须保留原来源、地区和完整支付帧".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        let money = match f.already_paid.first() {
-            Some(PaidCost::Assets(ids)) => ids,
-            _ => return Err("蓝卡缺少真实印刷费用收据".into()),
-        };
-        if f.money_units(0) > catalog::card(&c.definition).cost as usize
-            || money
-                .iter()
-                .any(|id| !f.source.valid_printed_payment_id(id))
-            || money.iter().collect::<BTreeSet<_>>().len() != money.len()
-        {
-            return Err("蓝卡印刷费用收据被改写".into());
-        }
-        self.validate_resource_frame(f)?;
-        if c.definition == "BQ033" {
-            let [PaidCost::Assets(_), PaidCost::BQ033Anchor(anchor)] = f.already_paid.as_slice()
-            else {
-                return Err("热夜之梦派遣和付费现身必须已经实际支付锚点".into());
-            };
-            self.validate_bq033_payment(anchor)?;
-            if anchor.payer != f.actor {
-                return Err("精神锚点由原出牌玩家支付".into());
-            }
-        } else if f.already_paid.len() != 1 {
-            return Err("雾羽弥生不能夹带额外支付收据".into());
-        }
-        Ok(())
+        stale
     }
 
     fn bq034_complete_shown(&mut self, f: &ResolutionFrame) {

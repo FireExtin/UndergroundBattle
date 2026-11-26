@@ -77,7 +77,6 @@ impl Game {
     pub(crate) fn validate_bq052_play(&self,item:&StackItem)->RuleResult<()> {
         if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
         let f=item.frame.as_ref().ok_or("BQ052结附事务不能缺原帧")?;let s=&f.source;let c=&s.card;
-        self.validate_resource_frame(f)?;
         let [t]=f.targets.as_slice()else{return Err("BQ052须有唯一原本方秘社目标".into());};
         if c.definition!=ID||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||c.face_down||s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()
             ||f.ability_key!="attach"||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||f.chosen_region.is_some()||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)

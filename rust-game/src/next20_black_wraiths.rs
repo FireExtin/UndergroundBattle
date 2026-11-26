@@ -2,7 +2,6 @@
 //! movement and sealing use the existing primitives. No second death engine.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const CARDS: &[&str] = &["CQ25", "XG25"];
 pub(crate) const CONTEST: &str = "next20-cq25-contest";
@@ -216,41 +215,6 @@ impl Game {
         } else {
             0
         }
-    }
-    pub(crate) fn validate_cq25_contest_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition != "CQ25"
-            || f.ability_key != CONTEST
-            || f.actor >= self.players.len()
-            || f.source.card.controller != f.actor
-            || f.source.card.owner >= self.players.len()
-            || f.source.card.face_down
-            || f.source.play_source.is_some()
-            || f.source.attachment_host_instance.is_some()
-            || f.source.death_echo.is_some()
-            || f.source.observed_death.is_some()
-            || f.source.observed_exposure.is_some()
-            || f.source.observed_mobility_grant.is_some()
-            || f.source.region.is_none_or(|r| r >= self.regions.len())
-            || f.source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || !self
-                .mystic_instance_number(&f.source.card.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(s, f)| s < f)
-            || !f.targets.is_empty()
-            || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty()
-            || f.chosen_region.is_some()
-            || !matches!(f.steps.as_slice(),[Step { context,op: Op::MysticContest { actor_bonus: 0 } }] if *context == f.actor)
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("伥虎进场对抗须保留原地区、本人来源和零通用加值程序".into());
-        }
-        self.mobility_immutable_identity(&f.source.card)
     }
     /// Capture before *any* character in a simultaneous lethal wave leaves.
     pub(crate) fn cq25_capture_sources(&self) -> Vec<SourceSnapshot> {
@@ -537,7 +501,6 @@ impl Game {
         self.regions_adjacent(r, target_region) && self.targetable(actor, target)
     }
     pub(crate) fn xg25_move(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_xg25_move_frame(f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("伥鬼移动尚未通过原目标守卫".into());
         }
@@ -545,139 +508,6 @@ impl Game {
             self.move_on_board_instance(&f.targets[0].id, f.source.region.unwrap());
         }
         Ok(())
-    }
-    pub(crate) fn validate_xg25_move_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step {
-            op: Op::Next20Wraith(WraithProgram::GhostMove { sealed_host }),
-            context,
-        }] = f.steps.as_slice()
-        else {
-            return Err("伥鬼缺少完整移动程序".into());
-        };
-        if f.source.card.definition != "XG25"
-            || f.source.card.face_down
-            || f.actor >= self.players.len()
-            || f.source.card.controller != f.actor
-            || !self
-                .mystic_instance_number(&f.source.card.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(s, f)| s < f)
-            || f.source.card.owner >= self.players.len()
-            || f.source.play_source.is_some()
-            || f.source.death_echo.is_some()
-            || f.source.observed_death.is_some()
-            || f.source.observed_exposure.is_some()
-            || f.source.observed_mobility_grant.is_some()
-            || f.ability_key != MOVE
-            || *context != f.actor
-            || f.targets.len() != 1
-            || !same(
-                &f.targets[0].spec,
-                &definition("XG25").unwrap().abilities[0].targets[0],
-            )
-            || f.source.region.is_none_or(|r| r >= self.regions.len())
-            || f.source.source_region_instance.is_none()
-            || f.chosen_region.is_some()
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(_)] if f.money_units(0) == 1)
-            || !self.turn_ability_usage.iter().any(|u| {
-                u.source_instance == f.source.card.id
-                    && u.ability_key == MOVE
-                    && u.turn == self.turn
-                    && u.uses == 1
-            })
-        {
-            return Err("伥鬼须保留原地区、目标、支付1和每回合一次记录".into());
-        }
-        let t = &f.targets[0];
-        let target_controller = t
-            .public
-            .controller
-            .as_deref()
-            .and_then(|s| s.strip_prefix('p'))
-            .and_then(|s| s.parse::<usize>().ok());
-        if t.id != t.public.instance_id
-            || t.public.kind != "character"
-            || !t.public.valid
-            || t.public.status != "valid"
-            || t.public.invalid_reason.is_some()
-            || target_controller.is_none_or(|seat| {
-                seat >= self.players.len() || self.team(seat) == self.team(f.actor)
-            })
-            || t.public
-                .region
-                .is_none_or(|r| !self.regions_adjacent(f.source.region.unwrap(), r))
-            || t.region_instance.is_some()
-        {
-            return Err("伥鬼必须保留声明时的相邻敌方角色目标".into());
-        }
-        self.mobility_immutable_identity(&f.source.card)?;
-        match sealed_host {
-            Some(host)
-                if host.region == f.source.region
-                    && host.source_region_instance == f.source.source_region_instance
-                    && f.source.attachment_host_instance.as_deref() == Some(&host.card.id)
-                    && !host.card.face_down
-                    && catalog::card(&host.card.definition).kind == "character"
-                    && f.source.card.owner == f.actor =>
-            {
-                ()
-            }
-            None if f.source.attachment_host_instance.is_none() => (),
-            _ => return Err("伥鬼封印发动须保留原角色载体和其地区".into()),
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_next20_black_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        if d.ability.event.is_none()
-            || d.actor >= self.players.len()
-            || d.source.card.controller != d.actor
-            || d.source.card.owner >= self.players.len()
-            || d.source.card.face_down
-            || d.source.play_source.is_some()
-            || d.source.region.is_none_or(|r| r >= self.regions.len())
-            || d.source.death_echo.is_some()
-            || d.source.observed_death.is_some()
-            || d.source.observed_exposure.is_some()
-            || d.source.observed_mobility_grant.is_some()
-            || d.source.attachment_host_instance.is_some()
-            || !self.mystic_instance_valid(&d.source.card.id)
-            || d.source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-        {
-            return Err("黑色新卡声明须保留原来源与地区实体".into());
-        }
-        self.mobility_immutable_identity(&d.source.card)?;
-        if d.ability.key == SEAL { self.validate_xg25_death_source(d.actor, &d.source)?; }
-        if d.ability.key == SEARCH {
-            let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
-            self.cq25_validate_search(&f)?;
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_next20_black_program_frame(
-        &self,
-        f: &ResolutionFrame,
-    ) -> RuleResult<()> {
-        if !self
-            .mystic_instance_number(&f.source.card.id)
-            .zip(self.mystic_instance_number(&f.frame_id))
-            .is_some_and(|(s, f)| s < f)
-        {
-            return Err("黑色新卡帧须保留先来源、后响应的真实身份".into());
-        }
-        match f.ability_key.as_str() {
-            CONTEST => self.validate_cq25_contest_frame(f),
-            SEARCH => self.cq25_validate_search(f),
-            MOVE => self.validate_xg25_move_frame(f),
-            SEAL => self.validate_xg25_death_frame(f),
-            _ => Err("黑色新卡操作不能借用其他程序来源".into()),
-        }
     }
     /// Resolution-time condition query, not a death-time declaration gate.
     /// The shared pre-grave continuation holds the real departed card until

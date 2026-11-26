@@ -29,7 +29,7 @@ impl Game{
   if !matches!(key,SEAL|SEARCH)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),target_id:if key==SEAL{a.target_id.clone()}else{None},..Action::new("activate")})||key==SEAL&&a.target_id.is_none(){return Err("圣甲虫尸体是结算选择，不能夹带费用选择或额外载荷".into());}Ok(())
  }
  pub(crate) fn msbq03_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
-  if !ours(f){return Ok(());}self.validate_resource_frame(f)?;let s=&f.source;let c=&s.card;let search=f.ability_key==SEARCH;
+  if !ours(f){return Ok(());}let s=&f.source;let c=&s.card;let search=f.ability_key==SEARCH;
   let [PaidCost::Assets(ids),PaidCost::Exhausted(source)]=f.already_paid.as_slice()else{return Err("圣甲虫行动缺资产和横置支付".into());};
   if c.definition!=ID||f.actor>=self.players.len()||c.owner!=f.actor||c.controller!=f.actor||c.face_down||c.exhausted||!self.mystic_instance_number(&c.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,b)|a<b)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||!matches!(f.ability_key.as_str(),SEAL|SEARCH)||f.chosen_region.is_some()||!same(&f.steps,&vec![Step{context:f.actor,op:Op::MSBQ03{search}}])||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted)||source!=&c.id||f.money_units(0)!=if search{3}else{1}||ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||ids.iter().any(|id|id==&c.id||!self.mystic_instance_number(id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,b)|a<b)) {return Err("圣甲虫原来源、费用或程序损坏".into());}
   self.mobility_immutable_identity(c)?;

@@ -1,7 +1,6 @@
 //! Original JC053: historical removal at resolution, not a future listener.
 use crate::{engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="JC053";
 pub(crate) const DISCOUNT:&str="jc053-discount";
 pub(crate) const DRAW:&str="jc053-draw";
@@ -10,8 +9,6 @@ pub(crate) const DRAW:&str="jc053-draw";
 pub struct InfluenceRemoval{pub event_id:String,pub turn:u32,pub region:usize,pub region_instance:String,pub team:usize,pub amount:u32}
 use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));for mut a in [ability(DISCOUNT,"快速行动、横置：下一张鸣钟教派牌正面打出或付费翻面减1",Timing::Fast,vec![Cost::ExhaustSource],vec![],vec![Op::CostReductionOnFaceUpOrPaidReveal{filter:CardFilter::PrintedSociety("鸣钟教派".into()),amount:1}],None),ability(DRAW,"快速行动2、横置：本回合敌方势力曾被移除，可以抓一张",Timing::Fast,vec![Cost::Assets(2),Cost::ExhaustSource],vec![],vec![Op::JC053Draw],None)]{a.activation_only=true;d.abilities.push(a);}d}
-fn owns(o:&Op)->bool{match o{Op::JC053Draw|Op::CostReductionOnFaceUpOrPaidReveal{filter:CardFilter::PrintedSociety(_),..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
-fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("jc053-")||f.steps.iter().any(|s|owns(&s.op))}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|v|same(v,a)){return Err("鸣钟徽记必须保留原费用、横置及独立能力程序".into());}Ok(())}
 impl Game{
  pub(crate) fn remove_influence_recorded(&mut self,region:usize,team:usize,amount:u32){let n=amount.min(self.regions[region].influence[team]);if n==0{return;}self.record_influence_removal(region,team,n);self.regions[region].influence[team]-=n;}

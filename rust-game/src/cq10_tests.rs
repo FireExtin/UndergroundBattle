@@ -1,4 +1,4 @@
-use crate::{cq10,catalog,model::*,rules::*,unit_support::*};
+use crate::{cq10,catalog,model::*,unit_support::*};
 use crate::jc029_tests::{pass_top,envelope};
 #[test]
 fn cq10_real_rumor_replacement_pauses_before_next_draw_and_restores(){

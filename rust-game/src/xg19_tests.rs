@@ -1,4 +1,4 @@
-use crate::{xg19 as b,catalog,model::*,rules::*,generated::GeneratedKind,unit_support::*,abi112_review_play_tests::Trace};
+use crate::{xg19 as b,catalog,model::*,generated::GeneratedKind,unit_support::*,abi112_review_play_tests::Trace};
 fn setup()->(Game,String){let mut g=game();fund(&mut g,0,"BQ064",3);let id=held(&mut g,b::ID,0);(g,id)}
 fn action(id:&str,mode:&str,ids:Vec<String>)->Action{Action{card_id:Some(id.into()),ability_id:Some(b::KEY.into()),region:Some(0),option:Some(mode.into()),selected:if mode=="generate"{None}else{Some(ids)},..Action::new("play")}}
 fn hidden(g:&mut Game,seat:usize,r:usize)->String{let mut c=g.make_card("JC125",seat);c.face_down=true;let id=c.id.clone();g.regions[r].cards.push(c);id}

@@ -3,8 +3,8 @@
 use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
-use crate::{blue_expansion, catalog, deck, model::*, room::*, rules::*};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use crate::{catalog, deck, model::*, room::*, rules::*};
+use std::sync::atomic::AtomicUsize;
 
 static INVALID_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 

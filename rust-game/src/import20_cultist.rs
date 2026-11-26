@@ -27,23 +27,6 @@ pub(crate) fn definition() -> Definition {
     with_abilities(vec![ability(ENTRY, "另一个本方邪教徒进场：若本方隐秘，在原角色放时间1", Timing::Fast,
         vec![], vec![], vec![Op::XG13EntryTime { observation: None }], Some(Event::XG13OtherCultistEntered)), fast])
 }
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::XG13EntryTime { .. } => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } =>
-            owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool {
-    id == ID || a.key.starts_with("import20-xg13-") || a.event == Some(Event::XG13OtherCultistEntered)
-        || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-}
-pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == ID || f.ability_key.starts_with("import20-xg13-")
-        || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-}
 fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
     let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
     if let [Op::XG13EntryTime { observation }] = a.ops.as_slice() {
@@ -98,17 +81,6 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
     }
-    fn xg13_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if actor >= self.players.len() || c.definition != ID || c.controller != actor || c.owner >= self.players.len()
-            || !self.mystic_instance_valid(&c.id) || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_none_or(|id| !self.mystic_instance_valid(id) || *id == c.id)
-            || s.attachment_host_instance.is_some() || s.death_echo.is_some() || s.observed_death.is_some()
-            || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() {
-            return Err("玛丽须保留原角色、操控者与地区身份".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     fn xg13_entry<'a>(&self, actor: usize, source_id: &str, ops: &'a [Op]) -> RuleResult<&'a CultistEntry> {
         let [Op::XG13EntryTime { observation: Some(o) }] = ops else { return Err("玛丽缺少原邪教徒进场收据".into()); };
         let s = &o.entered; let c = &s.card;
@@ -137,52 +109,6 @@ impl Game {
             return Err("进场者没有实际邪教徒类别".into());
         }
         Ok(o)
-    }
-    pub(crate) fn validate_xg13_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.xg13_source(d.actor, &d.source)?;
-        validate_ability(ID, &d.ability)?;
-        if d.source.card.face_down || d.source.play_source.is_some() || d.ability.key != ENTRY {
-            return Err("玛丽只有实际另一邪教徒进场可声明触发".into());
-        }
-        self.xg13_entry(d.actor, &d.source.card.id, &d.ability.ops)?;
-        Ok(())
-    }
-    pub(crate) fn validate_xg13_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        self.xg13_source(f.actor, &f.source)?;
-        let c = &f.source.card;
-        if !self.mystic_instance_valid(&f.frame_id) || f.frame_id == c.id || f.chosen_region.is_some() && f.chosen_region != f.source.region
-            || f.cursor > f.steps.len() || f.steps.iter().any(|s| s.context != f.actor)
-            || !f.targets.is_empty() || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted) {
-            return Err("玛丽帧必须保留原目标、程序、守卫与阶段".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty() || f.chosen_region != f.source.region
-                || f.ability_key == "deploy" && (c.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!c.face_down || f.source.play_source.is_some())
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 2
-                    && ids.iter().all(|id| f.source.valid_printed_payment_id(id)) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("玛丽派遣/现身须保留实际出牌与支付".into());
-            }
-            return Ok(());
-        }
-        let mut a = definition().abilities.into_iter().find(|a| a.key == f.ability_key).ok_or("未知玛丽能力")?;
-        a.ops = f.steps.iter().map(|s| s.op.clone()).collect();
-        validate_ability(ID, &a)?;
-        if c.face_down || f.source.play_source.is_some() || f.chosen_region.is_some() { return Err("玛丽场内能力来源无效".into()); }
-        if f.ability_key == ENTRY {
-            if !f.already_paid.is_empty() { return Err("进场时间不能追加费用".into()); }
-            self.xg13_entry(f.actor, &c.id, &a.ops)?;
-        } else {
-            self.validate_batch20_payment(f, &a.costs)?;
-            let [PaidCost::SacrificedSubtype { card: paid, .. }] = f.already_paid.as_slice() else { return Err("须保留原邪教徒牺牲费用".into()); };
-            if paid.id == c.id || self.batch3_physical_cards().any(|now| now.id == paid.id) {
-                return Err("须支付另一个邪教徒且原费用实体已离场".into());
-            }
-            self.mobility_immutable_identity(paid)?;
-        }
-        Ok(())
     }
     pub(crate) fn xg13_add_time(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();

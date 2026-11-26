@@ -1,6 +1,6 @@
 //! CQ07 is the reviewed blue replacement for deferred CQ11. Target observations
 //! freeze the actual paid enemy spell and each distinct face-up character.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{catalog, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -18,7 +18,6 @@ pub struct SpellTargetObservation {
     pub subtypes: Vec<String>,
 }
 
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![
         ability(ENTER, "进场：本方秘社没有隐秘标志时放置隐秘1", Timing::Fast,
@@ -61,44 +60,4 @@ impl Game {
             }
         }
     }
-    pub(crate) fn cq07_observation(&self, actor: usize, source: &SourceSnapshot, ops: &[Op]) -> RuleResult<()> {
-        if matches!(ops, [Op::CQ07EnterMoon]) { return Ok(()); }
-        let [Op::CQ07SpellTargeted { observation: Some(o) }] = ops else {
-            return Err("菲碧触发缺少真实事务指定目标观察".into());
-        };
-        let number = |id: &str| id.strip_prefix('i').and_then(|v| v.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence);
-        let spell = &o.spell.card;
-        let target = &o.target.card;
-        let printed = catalog::catalog().cards.iter().find(|d| d.id == target.definition && d.kind == "character")
-            .ok_or("菲碧观察的目标不是登记角色")?;
-        let spell_print = catalog::catalog().cards.iter().find(|d| d.id == spell.definition && d.kind == "spell")
-            .ok_or("菲碧只能观察敌方事务牌")?;
-        if source.card.definition != "CQ07" || source.card.controller != actor || source.card.face_down
-            || actor >= self.players.len() || target.controller != actor || target.owner >= self.players.len()
-            || target.face_down || spell.face_down || spell.owner >= self.players.len() || spell.controller >= self.players.len()
-            || !self.is_enemy(spell.controller, target) || !catalog::runtime_implemented(spell_print)
-            || !rules_for_spell(&spell.definition, &o.spell_ability)
-            || o.spell.region.is_some() || o.spell.source_region_instance.is_some() || o.spell.attachment_host_instance.is_some()
-            || o.spell.play_source.is_some() || o.spell.observed_death.is_some() || o.spell.observed_mobility_grant.is_some() || o.spell.observed_exposure.is_some()
-            || o.target.region.is_none_or(|r| r >= self.regions.len()) || o.target.play_source.is_some()
-            || o.target.observed_death.is_some() || o.target.observed_mobility_grant.is_some() || o.target.observed_exposure.is_some()
-            || !o.subtypes.iter().any(|t| t == "吸血鬼" || t == "法师")
-            || !printed.subtypes.iter().any(|t| matches!(t.as_str(), "吸血鬼" | "法师" | "人类")) && target.definition != "JC030"
-            || o.subtypes.iter().collect::<BTreeSet<_>>().len() != o.subtypes.len()
-            || o.subtypes.iter().any(|t| !printed.subtypes.contains(t) && !matches!(t.as_str(), "吸血鬼" | "奴仆" | "邪教徒" | "宿主" | "不死生物" | "骷髅"))
-            || o.turn != self.turn || number(&o.event_id).is_none() || number(&target.id).is_none() || number(&spell.id).is_none()
-            || number(&o.event_id) <= number(&target.id) || number(&o.event_id) <= number(&spell.id)
-            || o.event_id == source.card.id
-            || self.batch3_physical_cards().any(|c| c.id == spell.id)
-            || self.batch3_physical_cards().any(|c| c.id == target.id && self.board(&target.id).is_none())
-            || self.stack.iter().any(|item| item.id == o.event_id && item.frame.as_ref().is_none_or(|f|
-                !same(&f.source, &o.spell) || f.actor != spell.controller || f.ability_key != o.spell_ability
-                    || !f.targets.iter().any(|t| t.id == target.id && t.spec.zone == Zone::Board)))
-        { return Err("菲碧须保留原敌方事务、目标资格、玩家及事件身份".into()); }
-        self.mobility_immutable_identity(spell)?;
-        self.mobility_immutable_identity(target)
-    }
-}
-fn rules_for_spell(id: &str, key: &str) -> bool {
-    crate::rules::definition(id).abilities.iter().any(|a| a.key == key && a.event.is_none() && !a.activation_only)
 }

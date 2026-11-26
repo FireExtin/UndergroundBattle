@@ -2,11 +2,9 @@
 //! region. The targeted enemy, rather than the observer, pays or discards.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "batch4-bq041-blood-demand";
 const PAY_TITLE: &str = "欢宴：支付2，否则弃一张手牌";
-use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BloodAttachment { pub event_id: String, pub turn: u32, pub attachment: Attachment, pub host: SourceSnapshot }
@@ -62,88 +60,7 @@ impl Game {
         }
         count
     }
-    fn bq041_instance(&self, id: &str) -> Option<u64> {
-        id.strip_prefix('i').and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
-    }
-    fn bq041_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != "BQ041" || self.bq041_instance(&c.id).is_none() || c.face_down
-            || actor >= self.players.len() || c.controller != actor || c.owner >= self.players.len()
-            || s.play_source.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || s.region.is_some_and(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_some_and(|id| self.bq041_instance(id).is_none() || *id == c.id)
-            || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r,id)| self.regions.iter().enumerate().any(|(other,live)| live.card.id == *id && r != other)) {
-            return Err("欢宴来源与冻结地区身份无效".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
-    fn bq041_observation<'a>(&self, actor: usize, s: &SourceSnapshot, ops: &'a [Op]) -> RuleResult<&'a BloodAttachment> {
-        let [Op::BQ041BloodDemand { observation: Some(o) }] = ops else { return Err("欢宴缺少实际鲜血结附观察".into()); };
-        let n = self.bq041_instance(&o.event_id).ok_or("欢宴事件身份无效")?;
-        let a = &o.attachment; let h = &o.host; let uid = s.source_region_instance.as_ref().ok_or("欢宴缺少原地区")?;
-        let blood = catalog::known_card(&a.card.definition);
-        let host = catalog::catalog().cards.iter().find(|d| d.id == h.card.definition);
-        if o.turn != self.turn || self.batch3_physical_cards().any(|c| c.id == o.event_id)
-            || s.region.is_none() || s.attachment_host_instance.as_ref() != Some(uid)
-            || blood.is_none_or(|d| !catalog::runtime_implemented(d) || d.name != "鲜血" || d.kind != "attachment")
-            || a.card.face_down || a.card.owner >= self.players.len() || a.card.controller >= self.players.len()
-            || h.card.face_down || host.is_none_or(|d| !catalog::runtime_implemented(d) || d.kind != "character") || h.card.controller != actor || h.card.owner >= self.players.len()
-            || h.region != s.region || h.source_region_instance.as_ref() != Some(uid) || a.host_id != h.card.id
-            || h.play_source.is_some() || h.observed_death.is_some() || h.observed_exposure.is_some() || h.observed_mobility_grant.is_some()
-            || [s.card.id.as_str(), a.card.id.as_str(), h.card.id.as_str(), uid.as_str()].iter().any(|id| self.bq041_instance(id).is_none_or(|v| v >= n))
-            || [s.card.id.as_str(), a.card.id.as_str(), h.card.id.as_str(), uid.as_str()].iter().collect::<BTreeSet<_>>().len() != 4 {
-            return Err("欢宴必须保留同原地区本方角色与实际鲜血附属事件".into());
-        }
-        self.mobility_immutable_identity(&a.card)?; self.mobility_immutable_identity(&h.card)?;
-        for (c, attachment) in [(&s.card, true), (&a.card, true), (&h.card, false)] {
-            if self.batch3_physical_cards().any(|live| live.id == c.id)
-                && !(if attachment { self.attachments.iter().any(|a| a.card.id == c.id) } else { self.in_play(&c.id).is_some() }) {
-                return Err("欢宴历史来源不能由私有区同UID替代".into());
-            }
-        }
-        Ok(o)
-    }
-    pub(crate) fn validate_bq041_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.bq041_source(d.actor, &d.source)?;
-        if d.ability.key != KEY || canonical(&d.ability).is_none_or(|a| !same(&a, &d.ability)) { return Err("欢宴触发完整程序被改写".into()); }
-        self.bq041_observation(d.actor, &d.source, &d.ability.ops)?; Ok(())
-    }
-    pub(crate) fn validate_bq041_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.bq041_source(f.actor, &f.source)?;
-        if self.bq041_instance(&f.frame_id).is_none() || f.frame_id == f.source.card.id || f.targets.len() != 1
-            || f.cursor > f.steps.len() || (f.cursor > 0 && !matches!(f.guard, GuardState::Accepted))
-            || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-                && !(f.ability_key == "attach" && f.steps.is_empty() && matches!(f.guard, GuardState::Accepted | GuardState::Cancelled))) {
-            return Err("欢宴帧、游标或目标数量无效".into());
-        }
-        let t = &f.targets[0];
-        if t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some() { return Err("欢宴冻结目标摘要无效".into()); }
-        if f.ability_key == "attach" {
-            let r = t.id.strip_prefix("region:").and_then(|s| s.parse::<usize>().ok()).filter(|r| *r < self.regions.len()).ok_or("欢宴地区目标无效")?;
-            if !f.steps.is_empty() || !same(&t.spec, &definition().abilities[0].targets[0]) || t.id != format!("region:{r}")
-                || f.chosen_region != Some(r) || t.public.kind != "region" || t.public.region != Some(r)
-                || t.region_instance.as_ref().is_none_or(|id| self.bq041_instance(id).is_none())
-                || f.source.region.is_some() || f.source.source_region_instance.is_some() || f.source.attachment_host_instance.is_some()
-                || self.batch3_physical_cards().any(|c| c.id == f.source.card.id)
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 2 && ids.iter().all(|id| !id.is_empty() && *id != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("欢宴结附须保留原地区、支付与空程序".into());
-            }
-        } else {
-            let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-            let mut a = definition().abilities.remove(1); a.ops = ops;
-            self.validate_bq041_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a.clone() })?;
-            let seat = t.id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("欢宴敌方目标无效")?;
-            if f.ability_key != KEY || !f.already_paid.is_empty() || f.chosen_region.is_some() || f.steps.iter().any(|s| s.context != f.actor)
-                || !same(&t.spec, &a.targets[0]) || t.id != player_id(seat) || self.team(seat) == self.team(f.actor)
-                || t.region_instance.is_some() || t.public.kind != "player" || t.public.region.is_some() || t.public.owner.is_some()
-                || t.public.controller.as_deref() != Some(&t.id) || t.public.label != self.players[seat].name {
-                return Err("欢宴只能保留原敌方玩家及完整鲜血触发程序".into());
-            }
-        }
-        Ok(())
-    }
     fn bq041_enemy(&self, f: &ResolutionFrame) -> RuleResult<usize> {
-        self.validate_bq041_frame(f)?;
         if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) { return Err("欢宴支付只可来自原触发结算".into()); }
         f.targets[0].id.strip_prefix('p').and_then(|s| s.parse().ok()).ok_or("欢宴目标不存在".into())
     }

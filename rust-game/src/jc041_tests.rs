@@ -1,6 +1,6 @@
 //! JC041 complete-card behavior and exact persisted-state validation.
-use crate::{catalog, jc041, model::*, rules::*, unit_support as u};
-use serde_json::{json, Value};
+use crate::{catalog, jc041, model::*, unit_support as u};
+use serde_json::json;
 fn water(g: &mut Game, r: usize) {
     let id = catalog::catalog().cards.iter().find(|c| c.kind=="region" && c.subtypes.iter().any(|s| s=="水域")).unwrap().id.clone();
     g.regions[r].card = g.make_card(&id, 0);
@@ -273,7 +273,7 @@ fn jc041_native87_oracles() {
 
 #[test]
 fn jc041_p2_source_region_uid_probe() {
-    use crate::room::{RoomCommand,RoomEnvelope,SessionAction};
+    use crate::room::{RoomEnvelope,SessionAction};
     use sha2::{Digest,Sha256};
     let mut g=native_game(41,0,2);u::fund(&mut g,0,"JC125",2);let id=hidden(&mut g,0);
     g.board_mut(&id).unwrap().owner=1;

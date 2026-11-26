@@ -5,7 +5,6 @@ use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
 use crate::{catalog, model::*, rules::*};
-use std::collections::BTreeMap;
 
 fn library(g: &mut Game, actor: usize, defs: &[&str]) -> Vec<String> {
     g.players[actor].deck.clear();

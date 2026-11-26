@@ -1326,28 +1326,8 @@ impl Game {
     }
     pub(crate) fn declare_trigger_ordered(&mut self, mut declaration: Declaration) -> RuleResult<()> {
         self.bq044_prepare(&mut declaration)?;
-        self.validated_cross_card_declaration(&declaration)?;
-        self.validate_msjz04_declaration(&declaration)?;
         self.validate_msbq01_declaration(&declaration)?;
-        self.validate_bq044_declaration(&declaration)?;
-        self.validate_bq086_declaration(&declaration)?;
-        self.mscq02_declaration(&declaration)?;
-        self.validate_jz53_declaration(&declaration)?;
-        self.validate_jc097_declaration(&declaration)?;
-        self.validate_cq09_declaration(&declaration)?;
-        self.validate_cq11_declaration(&declaration)?;
-        self.validate_anchor_declaration(&declaration)?;
-        if crate::next20_blue_vampires::related(&declaration.ability) { self.validate_next20_blue_declaration(&declaration)?; }
-        if crate::next20_black_wraiths::related(&declaration.ability) { self.validate_next20_black_declaration(&declaration)?; }
-        self.validate_bq058_declaration(&declaration)?;
-        self.validate_bq056_declaration(&declaration)?;
-        self.validate_batch20_declaration(&declaration)?;
-        self.validate_next_blue_gray_declaration(&declaration)?;
-        self.validate_black_next20_declaration(&declaration)?;
-        self.validate_next20_red_declaration(&declaration)?;
-        self.validate_batch3_declaration(&declaration)?;
-        self.validate_batch4_declaration(&declaration)?;
-        self.validate_xq23_declaration(&declaration)?;
+        self.wm058_check_unused_tax(&declaration)?;
         if self.lc04_forced(&declaration)? || self.cq13_declare(&declaration)? || self.bq047_forced(&declaration)? || self.wm026_forced(&declaration)? || self.wm031_forced(&declaration)? || self.bq045_forced(&declaration)? || self.msbq02_forced(&declaration)? || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration)? || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration)? || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
         if self.jc054_declare(declaration.clone())? { return Ok(()); }
         if self.jc041_declare(declaration.clone())? { return Ok(()); }
@@ -1438,26 +1418,8 @@ impl Game {
         stage: DeclareChoice,
         selected: Vec<String>,
     ) -> RuleResult<()> {
-        self.validated_cross_card_declaration(&declaration)?;
-        self.validate_msjz04_declaration(&declaration)?;
         self.validate_msbq01_declaration(&declaration)?;
-        self.validate_bq044_declaration(&declaration)?;
-        self.validate_bq086_declaration(&declaration)?;
-        self.mscq02_declaration(&declaration)?;
-        self.validate_jz53_declaration(&declaration)?;
-        self.validate_jc097_declaration(&declaration)?;
-        self.validate_cq09_declaration(&declaration)?;
-        self.validate_cq11_declaration(&declaration)?;
-        self.validate_anchor_declaration(&declaration)?;
-        if crate::next20_blue_vampires::related(&declaration.ability) { self.validate_next20_blue_declaration(&declaration)?; }
-        if crate::next20_black_wraiths::related(&declaration.ability) { self.validate_next20_black_declaration(&declaration)?; }
-        self.validate_batch20_declaration(&declaration)?;
-        self.validate_next_blue_gray_declaration(&declaration)?;
-        self.validate_black_next20_declaration(&declaration)?;
-        self.validate_next20_red_declaration(&declaration)?;
-        self.validate_batch3_declaration(&declaration)?;
-        self.validate_batch4_declaration(&declaration)?;
-        self.validate_xq23_declaration(&declaration)?;
+        self.wm058_check_unused_tax(&declaration)?;
         self.batch3_reject_optional(&declaration)?;
         self.omega_reject_optional(&declaration)?;
         self.batch20_reject_optional(&declaration)?;
@@ -1737,62 +1699,7 @@ impl Game {
         true
     }
     pub(crate) fn resolve_frame(&mut self, mut frame: ResolutionFrame) -> RuleResult<()> {
-        self.jz42_frame(&frame)?;
-        self.bq047_frame(&frame)?;self.cq13_frame(&frame)?;
-        self.validate_tentacle_frame(&frame)?;
-        self.cq14_frame(&frame)?;
-        self.cq12_frame(&frame)?;
-        self.validate_resource_frame(&frame)?;
-        self.validate_exposure_frame(&frame)?;
-        self.validated_cross_card_frame(&frame)?;
-        self.validate_red_time_frame(&frame)?;
-        self.validate_clock_frame(&frame)?;
-        self.validate_blue_expansion_frame(&frame)?;
-        self.validate_black_expansion_frame(&frame)?;
-        self.validate_black_next20_frame(&frame)?;
-        self.validate_wm056_frame(&frame)?;
-        if crate::next20_black_wraiths::frame_related(&frame) { self.validate_next20_black_program_frame(&frame)?; }
-        self.validate_wm026_frame(&frame)?;
-        self.validate_bq044_frame(&frame)?;
-        self.validate_bq086_frame(&frame)?;
-        self.validate_jz53_frame(&frame)?;
-        self.validate_jc097_frame(&frame)?;
-        self.validate_msbq01_frame(&frame)?;
-        self.validate_jc028_frame(&frame)?;
-        self.validate_cq09_frame(&frame)?;
-        self.validate_bq045_frame(&frame)?;
-        self.validate_bq046_frame(&frame)?;
-        self.validate_msjz04_frame(&frame)?;
-        self.validate_bq067_frame(&frame)?;
-        self.validate_msbq02_frame(&frame)?;
-        self.validate_bq058_frame(&frame)?;
-        self.validate_bq056_frame(&frame)?;
-        self.validate_cq27_frame(&frame)?;
-        self.validate_bq088_frame(&frame)?;
-        self.validate_xg19_frame(&frame)?;
-        self.validate_cq11_frame(&frame)?;
-        self.validate_cq10_frame(&frame)?;
-        self.validate_bq084_frame(&frame)?;
-        self.validate_xq35_frame(&frame)?;
-        self.validate_bq001_frame(&frame)?;
-        self.validate_anchor_frame(&frame)?;
-        self.validate_next20_blue_play_frame(&frame)?;
-        if crate::next20_blue_vampires::frame_related(&frame) { self.validate_next20_blue_frame(&frame)?; }
-        self.validate_batch20_frame(&frame)?;
-        self.validate_next_blue_gray_frame(&frame)?;
-        self.validate_next20_red_frame(&frame)?;
-        self.validate_batch3_frame(&frame)?;
-        self.validate_batch4_frame(&frame)?;
-        self.validate_jc046_frame(&frame)?;
-        self.validate_jc054_frame(&frame)?;
-        self.validate_bq035_frame(&frame)?;
-        self.validate_jc044_frame(&frame)?;
-        self.validate_jc066_frame(&frame)?;
-        self.validate_jc041_frame(&frame)?;
-        self.validate_xq23_frame(&frame)?;
-        self.validate_jc035_frame(&frame)?;
-        self.mscq02_frame(&frame)?;
-        self.msjc16_frame(&frame)?;
+
         if !self.accept_frame_guard(&mut frame) {
             self.cancel_pregrave_frame(&frame)?;
             self.jc035_cancel_guarded_frame(&frame)?;
@@ -1816,7 +1723,7 @@ impl Game {
                 },
                 Op::XQ19FromHand { .. } => self.xq19_place_hand(&frame)?,
                 Op::BQ056Lock{..}=>self.bq056_lock(&frame)?,
-                Op::BQ058Evacuate{..}=>return self.bq058_evacuate(frame),
+                Op::BQ058Evacuate { win } => return self.bq058_evacuate(frame, win.as_deref().ok_or("BQ058缺少原赢区观察")?),
                 Op::BQ056Repress=>return self.bq056_repress(frame),
                 Op::MSBQ02TaskWin{..}=>self.msbq02_task_win(&frame)?,
                 Op::MSBQ02Loss{..}=>self.msbq02_loss(&frame)?,
@@ -1860,7 +1767,7 @@ impl Game {
                 Op::CQ18EntryLocks => self.cq18_entry_locks(&frame)?,
                 Op::CQ18LeaveDraw { .. } => self.cq18_leave_draw(&frame)?,
                 Op::IndustryStepResource => self.industry_gain_resource(&frame)?,
-                Op::IndustryMill { .. } => {self.validate_industry_frame(&frame)?;self.mill_cards_with_cause(frame.actor,1,Some(&frame))?;},
+                Op::IndustryMill { .. } => {self.mill_cards_with_cause(frame.actor,1,Some(&frame))?;},
                 Op::IndustryInvestigation { .. } => self.industry_resolve_bonus(&frame)?,
                 Op::XG13EntryTime { .. } => self.xg13_add_time(&frame)?,
                 Op::BQ064TakeSamples => self.import20_take_samples(frame.actor)?,

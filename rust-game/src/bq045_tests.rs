@@ -1,4 +1,4 @@
-use crate::{bq045 as b,model::*,rules::*,unit_support::*};
+use crate::{bq045 as b,model::*,unit_support::*};
 fn hunt(source:&str,token:&str,target:&str)->Action{Action{card_id:Some(source.into()),ability_id:Some(b::HUNT.into()),target_id:Some(target.into()),cost_selected:Some(vec![token.into()]),..Action::new("activate")}}
 fn setup()->(Game,String,String,String){let mut g=game();fund(&mut g,0,"JC069",5);let source=field(&mut g,b::ID,0);let token=field(&mut g,"TK010",0);let target=field(&mut g,"JC125",2);g.board_mut(&target).unwrap().lock_markers=1;(g,source,token,target)}
 #[test]fn bq045_original_gray_loyalty_blue_cube_is_core_not_loyalty(){assert_current_serial_catalog();let d=crate::catalog::card(b::ID);assert_eq!(d.loyalty,["灰色"]);assert_eq!(d.cost,3);assert_eq!(d.subtitle.as_deref(),Some("修格斯"));assert!(!d.supported);assert_eq!(d.defense,Some(1));assert!(d.unique);}

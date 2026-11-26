@@ -5,7 +5,6 @@ use crate::{catalog, engine::RuleResult, model::*};
 const WM033_KEY: &str = "batch3-wm033-return";
 const WM033_TITLE: &str = "钟楼怪客：选择一张法术或灾难牌移回手中";
 
-use crate::rules::same;
 
 #[cfg(test)]
 mod tests {
@@ -208,7 +207,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn wm033_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_batch3_frame(&f)?;
         if f.source.card.definition != "WM033" || f.ability_key != WM033_KEY || f.cursor != 1 {
             return Err("钟楼怪客的回收续体与固定程序不符".into());
         }
@@ -241,7 +239,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_batch3_frame(f)?;
         if f.source.card.definition != "WM033"
             || f.ability_key != WM033_KEY
             || f.cursor != 1

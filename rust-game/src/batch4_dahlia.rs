@@ -44,66 +44,18 @@ impl Game {
             self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});
         }
     }
-    fn wm060_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()> {
-        let c=&s.card;
-        if c.definition!="WM060"||c.id.is_empty()||actor>=self.players.len()||c.controller!=actor||c.owner>=self.players.len()
-            ||s.attachment_host_instance.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()
-            ||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_ref().is_none_or(|id|id.is_empty()||*id==c.id)
-            ||s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r,id)|self.regions.iter().enumerate().any(|(other,reg)|reg.card.id==*id&&r!=other))
-            ||s.play_source.is_none()&&self.batch3_physical_cards().any(|live|live.id==c.id)&&self.board(&c.id).is_none()
-        {return Err("多情达莉娅须保留原玩家、角色、地区和来源身份".into());}self.mobility_immutable_identity(c)
-    }
-    fn wm060_observation(&self,actor:usize,s:&SourceSnapshot,ops:&[Op])->RuleResult<()> {
-        let Some(Op::WM060CriminalObservation{observation:Some(o)})=ops.first()else{return Err("达莉娅缺少实际其他罪犯进场观察".into());};
-        let e=&o.entered;let c=&e.card;
-        let print=catalog::catalog().cards.iter().find(|d|d.id==c.definition&&d.kind=="character"&&catalog::runtime_implemented(d)).ok_or("罪犯观察不是当前角色")?;
-        if c.id.is_empty()||c.id==s.card.id||c.face_down||c.controller!=actor||c.owner>=self.players.len()||!print.subtypes.iter().any(|t|t=="罪犯")
-            ||o.turn!=self.turn||o.event_id.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).is_none_or(|n|n==0||n>self.sequence)
-            ||o.event_id==c.id||o.event_id==s.card.id||e.play_source.is_some()||e.attachment_host_instance.is_some()||e.observed_death.is_some()||e.observed_exposure.is_some()||e.observed_mobility_grant.is_some()
-            ||e.region.is_none_or(|r|r>=self.regions.len())||e.source_region_instance.as_ref().is_none_or(|id|id.is_empty()||*id==c.id)
-            ||e.region.zip(e.source_region_instance.as_ref()).is_some_and(|(r,id)|self.regions.iter().enumerate().any(|(other,reg)|reg.card.id==*id&&r!=other))
-            ||self.batch3_physical_cards().any(|live|live.id==c.id)&&self.board(&c.id).is_none()
-        {return Err("达莉娅只观察个人其他明置罪犯的实际进场".into());}self.mobility_immutable_identity(c)
-    }
-    fn wm060_expected(&self,s:&SourceSnapshot,key:&str,ops:&[Op])->RuleResult<AbilitySpec> {
-        if key=="renown"||key=="jc089-combat-glory" {let uid=s.source_region_instance.as_deref().ok_or("达莉娅奖励缺少原地区")?;
-            return Ok(if key=="renown"{crate::renown::renown_ability(uid)}else{crate::rules::jc089_combat_glory_ability(uid)});
-        }
-        let mut a=definition().abilities.into_iter().find(|a|a.key==key).ok_or("达莉娅未知程序")?;
-        if key==ENTRY {a.ops[0]=ops.first().cloned().ok_or("达莉娅观察程序缺失")?;}Ok(a)
-    }
-    pub(crate) fn validate_wm060_declaration(&self,d:&Declaration)->RuleResult<()> {
-        self.wm060_source(d.actor,&d.source)?;
-        let a=self.wm060_expected(&d.source,&d.ability.key,&d.ability.ops)?;
-        if d.source.card.face_down||d.source.play_source.is_some()||!same(&a,&d.ability){return Err("达莉娅触发必须保留完整事件程序".into());}
-        if a.key==ENTRY {self.wm060_observation(d.actor,&d.source,&a.ops)?;}Ok(())
-    }
-    pub(crate) fn validate_wm060_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        self.wm060_source(f.actor,&f.source)?;
-        if f.frame_id.is_empty()||f.cursor>f.steps.len()||(f.cursor==0&&!matches!(f.guard,GuardState::Unchecked))||(f.cursor>0&&!matches!(f.guard,GuardState::Accepted))||!f.targets.is_empty(){return Err("达莉娅帧、游标、守卫或目标无效".into());}
-        if matches!(f.ability_key.as_str(),"deploy"|"reveal") {
-            if !f.steps.is_empty()||f.chosen_region!=f.source.region
-                ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=5&&ids.iter().all(|id|!id.is_empty()&&*id!=f.source.card.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-                ||(f.ability_key=="deploy"&&(f.source.card.face_down||!f.source.valid_character_play()))
-                ||(f.ability_key=="reveal"&&(!f.source.card.face_down||f.source.play_source.is_some())){return Err("达莉娅正常派遣或现身的支付、原地区无效".into());}
-        } else {
-            let ops=f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>();let a=self.wm060_expected(&f.source,&f.ability_key,&ops)?;
-            if f.steps.iter().any(|s|s.context!=f.actor)||!same(&ops,&a.ops)||!f.already_paid.is_empty()||f.chosen_region.is_some(){return Err("达莉娅触发的完整程序或环境被改写".into());}
-            self.validate_wm060_declaration(&Declaration{actor:f.actor,source:f.source.clone(),ability:a})?;
-        }Ok(())
-    }
     pub(crate) fn wm060_reveal_influence(&mut self,f:&ResolutionFrame) {
         if let Some(r)=self.original_region(&f.source){let n=self.region_characters(r).filter(|c|!c.face_down&&c.id!=f.source.card.id&&c.controller==f.actor&&catalog::card(&c.definition).kind=="character"&&self.current_subtypes(c).iter().any(|t|t=="罪犯")).count() as u32;
             let team=self.team(f.actor);self.regions[r].influence[team]=self.regions[r].influence[team].saturating_add(n);
         }
     }
     pub(crate) fn wm060_repress_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        self.validate_wm060_frame(&f)?;if self.players[f.actor].eliminated{return Ok(());}
+if self.players[f.actor].eliminated{return Ok(());}
         let regions=self.batch20_repress_regions(f.actor);let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());
         if n>0 {self.choice(f.actor,"influence",format!("遏制{n}：选择并移除本方势力标志"),self.batch20_repress_options(&regions,n),n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM060Repress{regions}});}Ok(())
     }
     pub(crate) fn wm060_repress_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,regions:&[(usize,String,u32)],selected:&[String])->RuleResult<()> {
-        self.validate_wm060_frame(f)?;let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());let options=self.batch20_repress_options(regions,n);
+let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());let options=self.batch20_repress_options(regions,n);
         self.wm060_choice_payload(f,chooser,a)?;
         if f.ability_key!=ENTRY||f.cursor!=4||!matches!(f.guard,GuardState::Accepted)||!same(&regions.to_vec(),&self.batch20_repress_regions(f.actor))||n==0
             ||selected.len()!=n||selected.iter().collect::<BTreeSet<_>>().len()!=n||selected.iter().any(|id|!options.iter().any(|o|o.id==*id)){return Err("达莉娅遏制须选择原地区上的指定数量不同标志".into());}
@@ -111,7 +63,6 @@ impl Game {
     }
     pub(crate) fn wm060_choice_payload(&self,f:&ResolutionFrame,chooser:usize,a:&Action)->RuleResult<()> {
         if f.source.card.definition!="WM060"{return Ok(());}
-        self.validate_wm060_frame(f)?;
         if chooser!=f.actor||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("达莉娅待选只能由原玩家提交原选择".into());}Ok(())
     }
 }

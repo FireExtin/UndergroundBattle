@@ -1,4 +1,4 @@
-use crate::{catalog,model::*,rules::*,unit_support::*};
+use crate::{catalog,model::*,unit_support::*};
 #[test]fn cq12_closed_original_identity(){let c=catalog::catalog().cards.iter().find(|c|c.id=="CQ12").expect("CQ12 original must be registered closed");assert!(!c.supported);assert_eq!((c.cost,c.color.as_str(),c.defense),(5,"红",Some(3)));assert_eq!(c.loyalty,vec!["红色","红色"]);}
 fn setup()->(Game,String){let mut g=game();fund(&mut g,0,"JC042",2);field(&mut g,"JC125",0);let c=g.make_card("CQ12",0);let id=c.id.clone();g.players[0].hand.push(c);g.begin_window(Window::Prepare);(g,id)}
 fn omen(id:&str,r:usize)->Action{Action{card_id:Some(id.into()),ability_id:Some(crate::cq12::OMEN.into()),region:Some(r),..Action::new("activate")}}

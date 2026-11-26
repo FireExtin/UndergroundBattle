@@ -2,11 +2,8 @@
 //! Time placement targets a character/attachment; destruction tests that original
 //! host region, including markers physically on its card and nested attachments.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use serde::Serialize;
-use std::collections::BTreeSet;
 
 pub(crate) const KEY: &str = "batch4-jz40-time-destroy-host";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut d = attachment_definition(target(Zone::Region, EntityKind::Any, Relation::Any, Range::Anywhere));
     let mut t = target(Zone::Board, EntityKind::Any, Relation::Any, Range::Anywhere);
@@ -34,53 +31,6 @@ impl Game {
             && ((!c.face_down && catalog::card(&c.definition).kind == "character")
                 || self.attachments.iter().any(|a| a.card.id == c.id && self.attachment_host_valid(a)
                     && (!c.face_down || crate::batch4_plans::secret(c)) && catalog::card(&c.definition).kind == "attachment"))
-    }
-    pub(crate) fn validate_jz40_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let s = &f.source; let c = &s.card;
-        if c.definition != "JZ40" || c.face_down || c.id.is_empty() || c.owner >= self.players.len() || f.actor >= self.players.len()
-            || c.controller != f.actor || s.play_source.is_some() || s.death_echo.is_some() || s.observed_death.is_some()
-            || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() || f.frame_id.is_empty() || f.frame_id == c.id
-            || f.cursor > f.steps.len() || f.ability_key != "attach" && f.chosen_region.is_some()
-            || f.cursor == 0 && !matches!(f.guard,GuardState::Unchecked)
-                && !(f.ability_key == "attach" && matches!(f.guard,GuardState::Accepted | GuardState::Cancelled))
-            || f.cursor > 0 && !matches!(f.guard,GuardState::Accepted) {
-            return Err("蚀刻头骨须保留原实体、操控者及有限执行帧".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        let a = definition().abilities.into_iter().find(|a| a.key == f.ability_key).ok_or("未知蚀刻头骨程序")?;
-        let steps = a.ops.iter().map(|op| Step {context:f.actor,op:op.clone()}).collect::<Vec<_>>();
-        if !same(&steps,&f.steps) || f.targets.len() != 1 || !same(&f.targets[0].spec,&a.targets[0]) {
-            return Err("蚀刻头骨程序、环境与原目标不完整".into());
-        }
-        let t = &f.targets[0];
-        let valid_player = |id: &str| id.strip_prefix('p').and_then(|n| n.parse::<usize>().ok())
-            .is_some_and(|n| n < self.players.len() && player_id(n) == id);
-        if t.id.is_empty() || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some() {
-            return Err("蚀刻头骨目标摘要被改写".into());
-        }
-        if f.ability_key == "attach" {
-            let r = t.id.strip_prefix("region:").and_then(|n| n.parse::<usize>().ok()).filter(|r| *r < self.regions.len()).ok_or("头骨须指定地区")?;
-            if f.chosen_region != Some(r) || t.id != format!("region:{r}") || t.public.kind != "region" || t.public.region != Some(r)
-                || t.public.owner.is_some() || t.public.controller.is_some() || t.region_instance.as_ref().is_none_or(|id| id.is_empty())
-                || s.region.is_some() || s.source_region_instance.is_some() || s.attachment_host_instance.is_some()
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0) <= 4 && ids.iter().all(|id| !id.is_empty() && *id != c.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("头骨结附须保留印刷费用与目标地区实体".into());
-            }
-        } else {
-            let r = s.region.filter(|r| *r < self.regions.len()).ok_or("头骨牺牲缺少原宿主地区")?;
-            let host = s.source_region_instance.as_ref().filter(|id| !id.is_empty() && *id != &c.id).ok_or("头骨缺少原宿主UID")?;
-            if s.attachment_host_instance.as_ref() != Some(host)
-                || self.regions.iter().enumerate().any(|(other,live)| live.card.id == *host && other != r)
-                || t.region_instance.is_some() || !matches!(t.public.kind.as_str(),"character" | "attachment")
-                || t.public.owner.as_deref().is_none_or(|id| !valid_player(id)) || t.public.controller.as_deref().is_none_or(|id| !valid_player(id))
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Sacrificed {old_instance,controller,owner}] if old_instance == &c.id && *controller == f.actor && *owner == c.owner) {
-                return Err("头骨必须保留原宿主与只牺牲自身的支付收据".into());
-            }
-        }
-        if self.batch3_physical_cards().any(|live| live.id == c.id) {
-            return Err("已支付的头骨旧UID不能被其他区域实体冒充".into());
-        }
-        Ok(())
     }
     pub(crate) fn jz40_resolve(&mut self, f: &ResolutionFrame) {
         if let Some(c) = self.board_mut(&f.targets[0].id) {

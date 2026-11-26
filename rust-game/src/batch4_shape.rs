@@ -2,7 +2,6 @@
 //! mobility event. The latter freezes the recipient's personal secrecy grant.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const KEY: &str = "batch4-xg12-transfer";
 use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -67,31 +66,5 @@ impl Game {
             || self.batch3_physical_cards().any(|live| live.id == c.id) && self.board(&c.id).is_none()
         { return Err("兽形变化机动须保留个人隐秘、吸血鬼与原结附事件见证".into()); }
         self.mobility_immutable_identity(&a.card)
-    }
-    pub(crate) fn validate_xg12_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let s = &f.source; let c = &s.card;
-        if c.definition != "XG12" || c.id.is_empty() || c.face_down || c.owner >= self.players.len() || f.actor >= self.players.len() || c.controller != f.actor
-            || s.play_source.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || s.region.is_some_and(|r| r >= self.regions.len()) || f.frame_id.is_empty() || f.frame_id == c.id || f.chosen_region.is_some()
-            || f.cursor > f.steps.len() || (f.cursor > 0 && !matches!(f.guard,GuardState::Accepted))
-            || (f.cursor == 0 && !matches!(f.guard,GuardState::Unchecked) && !(f.ability_key == "attach" && f.steps.is_empty() && matches!(f.guard,GuardState::Accepted|GuardState::Cancelled)))
-            || s.source_region_instance.as_ref().is_some_and(|id|id.is_empty()||*id==c.id)
-            || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r,id)|self.regions.iter().enumerate().any(|(other,live)|live.card.id==*id&&r!=other))
-        { return Err("兽形变化来源、帧或冻结地区无效".into()); }
-        self.mobility_immutable_identity(c)?;
-        if self.batch3_physical_cards().any(|live|live.id==c.id) && (f.ability_key=="attach"||!self.attachments.iter().any(|a|a.card.id==c.id)) { return Err("兽形变化来源不能由私有区同UID冒充".into()); }
-        let d=definition();let a=d.abilities.iter().find(|a|a.key==f.ability_key).ok_or("兽形变化未知程序")?;
-        let steps=a.ops.iter().map(|op|Step{context:f.actor,op:op.clone()}).collect::<Vec<_>>();
-        let paid=matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if !ids.iter().any(|id|id.is_empty()||*id==c.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()&&(if f.ability_key=="attach"{f.money_units(0)<=2}else{f.money_units(0)==2}));
-        if !same(&steps,&f.steps)||f.targets.len()!=1||!same(&a.targets[0],&f.targets[0].spec)||!paid { return Err("兽形变化程序、目标或支付不完整".into()); }
-        if f.ability_key=="attach" {
-            if s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some(){return Err("兽形变化打出来源不能预结附".into());}
-        } else if s.region.is_none()||s.source_region_instance.is_none()||s.attachment_host_instance.as_ref().is_none_or(|id|id.is_empty()||*id==c.id)||s.attachment_host_instance.as_ref()==Some(&f.targets[0].id) {
-            return Err("兽形变化转移必须保留原宿主并选择另一个吸血鬼".into());
-        }
-        let t=&f.targets[0];
-        if t.id.is_empty()||t.region_instance.is_some()||t.public.instance_id!=t.id||t.public.kind!="character"||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some()
-            ||t.public.region.is_none_or(|r|r>=self.regions.len())||t.public.owner.is_none()||t.public.controller.is_none(){return Err("兽形变化吸血鬼目标摘要无效".into());}
-        Ok(())
     }
 }

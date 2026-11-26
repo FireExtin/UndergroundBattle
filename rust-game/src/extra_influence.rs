@@ -1,7 +1,6 @@
 //! A region/turn counter, never attached to Natris' changing card instance.
-use crate::{engine::RuleResult, model::*};
+use crate::model::*;
 use serde::{Serialize, Deserialize};
-use std::collections::BTreeSet;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InfluenceProgress {

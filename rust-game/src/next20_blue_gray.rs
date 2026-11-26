@@ -16,7 +16,6 @@ use crate::{
     rules::{self, *},
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const CARDS: &[&str] = &["JC039", "JZ23", "JZ28", "XG10", "CQ08", "BQ059", "CQ17"];
 const SEARCH: &str = "next-blue-gray-search";
 const DESCRIPTION: &str = "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。";
@@ -428,7 +427,6 @@ impl Game {
         if d.ability.key != "next-bg-bq059-shield" {
             return Ok(false);
         }
-        self.validate_next_blue_gray_declaration(d)?;
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
             self.dispatch_frame(
@@ -517,7 +515,6 @@ impl Game {
         )
     }
     pub(crate) fn next_blue_gray_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_next_blue_gray_frame(&f)?;
         if self.players[f.actor].eliminated {
             return Ok(());
         }
@@ -549,7 +546,6 @@ impl Game {
         inspected: &[String],
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_next_blue_gray_frame(f)?;
         let options = self.next_blue_gray_options(f);
         if chooser != f.actor
             || f.cursor != 1
@@ -643,231 +639,5 @@ impl Game {
             }
         }
         c
-    }
-    fn next_blue_gray_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if !CARDS.contains(&c.definition.as_str())
-            || c.id.is_empty()
-            || actor >= self.players.len()
-            || c.owner >= self.players.len()
-            || c.controller != actor
-            || s.observed_death.is_some()
-            || s.observed_mobility_grant.is_some()
-            || s.observed_exposure.is_some()
-            || self
-                .in_play(&c.id)
-                .is_some_and(|(_, live)| live.definition != c.definition || live.owner != c.owner)
-        {
-            return Err("蓝灰程序来源或席位不符".into());
-        }
-        if c.definition == "JC039" {
-            if s.region.is_some()
-                || s.source_region_instance.is_some()
-                || s.attachment_host_instance
-                    .as_ref()
-                    .is_some_and(|id| id != &format!("society:p{actor}"))
-            {
-                return Err("徽记来源必须为本方秘社附属".into());
-            }
-        } else {
-            let r = s
-                .region
-                .filter(|r| *r < self.regions.len())
-                .ok_or("蓝灰角色缺少原地区")?;
-            let id = s
-                .source_region_instance
-                .as_deref()
-                .filter(|id| !id.is_empty() && *id != c.id)
-                .ok_or("蓝灰角色缺少原地区UID")?;
-            if s.attachment_host_instance.is_some()
-                || self
-                    .regions
-                    .iter()
-                    .enumerate()
-                    .any(|(i, region)| region.card.id == id && i != r)
-            {
-                return Err("蓝灰角色原地区身份不符".into());
-            }
-        }
-        Ok(())
-    }
-    fn next_blue_gray_observation(
-        &self,
-        actor: usize,
-        s: &SourceSnapshot,
-        ops: &[Op],
-    ) -> RuleResult<()> {
-        for op in ops {
-            match op {
-                Op::JZ23RevealReward { observation } => {
-                    let o = observation.as_ref().ok_or("召集人缺少真实现身观察")?;
-                    let v = &o.revealed;
-                    let c = &v.card;
-                    if s.card.definition != "JZ23"
-                        || o.event_id.is_empty()
-                        || o.turn != self.turn
-                        || !o.vampire
-                        || c.id.is_empty()
-                        || c.face_down
-                        || c.id == s.card.id
-                        || c.controller != actor
-                        || c.owner >= self.players.len()
-                        || catalog::card(&c.definition).kind != "character"
-                        || v.region != s.region
-                        || v.source_region_instance != s.source_region_instance
-                        || v.source_region_instance.is_none()
-                        || v.play_source.is_some()
-                        || v.observed_death.is_some()
-                        || v.observed_mobility_grant.is_some()
-                        || v.observed_exposure.is_some()
-                    {
-                        return Err("召集人必须观察另一个本方吸血鬼在同一原地区现身".into());
-                    }
-                }
-                Op::JZ28DiscardSearch { observation } => {
-                    let o = observation.as_ref().ok_or("霍瓦特缺少真实弃牌观察")?;
-                    if s.card.definition != "JZ28"
-                        || o.event_id.is_empty()
-                        || o.turn != self.turn
-                        || o.holder >= self.players.len()
-                        || self.team(o.holder) == self.team(actor)
-                        || o.cards.is_empty()
-                        || o.cards.iter().any(|c| {
-                            c.id.is_empty() || c.owner >= self.players.len() || c.face_down
-                        })
-                        || o.cards.iter().map(|c| &c.id).collect::<BTreeSet<_>>().len()
-                            != o.cards.len()
-                    {
-                        return Err("霍瓦特必须观察敌方一次实际弃牌操作".into());
-                    }
-                }
-                _ => {}
-            }
-        }
-        Ok(())
-    }
-    fn next_blue_gray_expected(&self, f: &ResolutionFrame) -> RuleResult<AbilitySpec> {
-        if let Some(mut a) = definition(&f.source.card.definition)
-            .and_then(|d| d.abilities.into_iter().find(|a| a.key == f.ability_key))
-        {
-            let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-            self.next_blue_gray_observation(f.actor, &f.source, &ops)?;
-            for (expected, actual) in a.ops.iter_mut().zip(&ops) {
-                if matches!(
-                    expected,
-                    Op::JZ23RevealReward { .. } | Op::JZ28DiscardSearch { .. }
-                ) {
-                    *expected = actual.clone();
-                }
-            }
-            validate_ability(&f.source.card.definition, &a)?;
-            return Ok(a);
-        }
-        let region = f
-            .source
-            .source_region_instance
-            .as_deref()
-            .ok_or("授予奖励缺少原地区")?;
-        match f.ability_key.as_str() {
-            "renown" => Ok(crate::renown::renown_ability(region)),
-            "jc089-combat-glory" => Ok(rules::jc089_combat_glory_ability(region)),
-            _ => Err("蓝灰来源未知程序".into()),
-        }
-    }
-    pub(crate) fn validate_next_blue_gray_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !related(f) || self.validated_cross_card_frame(f)? {
-            return Ok(());
-        }
-        if crate::jc035::preparation_frame(f) {
-            return self.validate_jc035_frame(f);
-        }
-        self.next_blue_gray_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() || f.cursor > f.steps.len() {
-            return Err("蓝灰帧身份或游标不符".into());
-        }
-        let printed = matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= catalog::card(&f.source.card.definition).cost as usize && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len());
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if catalog::card(&f.source.card.definition).kind != "character"
-                || !f.steps.is_empty()
-                || !f.targets.is_empty()
-                || f.chosen_region != f.source.region
-                || !printed
-                || (f.ability_key == "deploy"
-                    && (f.source.card.face_down || !f.source.valid_character_play()))
-                || (f.ability_key == "reveal"
-                    && (!f.source.card.face_down || f.source.play_source.is_some()))
-            {
-                return Err("蓝灰角色入场帧不符".into());
-            }
-        } else {
-            let a = self.next_blue_gray_expected(f)?;
-            let steps = a
-                .ops
-                .iter()
-                .cloned()
-                .map(|op| Step {
-                    context: f.actor,
-                    op,
-                })
-                .collect::<Vec<_>>();
-            if !same(&f.steps, &steps)
-                || f.source.card.face_down
-                || f.source.play_source.is_some()
-                || f.chosen_region.is_some()
-                || f.targets.len() != a.targets.len()
-                || f.targets.iter().zip(&a.targets).any(|(t, s)| {
-                    !same(&t.spec, s)
-                        || t.id.is_empty()
-                        || t.public.instance_id != t.id
-                        || t.region_instance.is_some()
-                        || !t.public.valid
-                        || t.public.status != "valid"
-                        || t.public.invalid_reason.is_some()
-                })
-            {
-                return Err("蓝灰固定程序或目标绑定被改写".into());
-            }
-            if f.ability_key == "attach" {
-                if !printed {
-                    return Err("徽记结附费用不符".into());
-                }
-            } else {
-                self.validate_batch20_payment(f, &a.costs)?;
-            }
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_next_blue_gray_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if (!CARDS.contains(&d.source.card.definition.as_str())
-            && !related_ability(&d.source.card.definition, &d.ability))
-            || self.validated_cross_card_declaration(d)?
-        {
-            return Ok(());
-        }
-        if d.ability.event == Some(Event::Prepare) {
-            return crate::jc035::validate_ability(&d.source.card.definition, &d.ability);
-        }
-        self.next_blue_gray_source(d.actor, &d.source)?;
-        if crate::jz22::runtime_ability_is_admitted(&d.ability) {
-            let region = d
-                .source
-                .source_region_instance
-                .as_deref()
-                .ok_or("蓝灰奖励缺少原地区UID")?;
-            if catalog::card(&d.source.card.definition).kind != "character"
-                || d.source.card.face_down
-                || d.source.play_source.is_some()
-                || d.source.region.is_none()
-                || !matches!(d.ability.ops.as_slice(), [Op::PlaceInfluence { region_instance, amount: 1 }] if region_instance == region)
-            {
-                return Err("蓝灰授予奖励必须绑定原公开角色与原地区".into());
-            }
-            return Ok(());
-        }
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        if d.ability.event.is_none() || d.source.card.face_down || d.source.play_source.is_some() {
-            return Err("蓝灰声明不是公开来源的固定触发".into());
-        }
-        self.next_blue_gray_observation(d.actor, &d.source, &d.ability.ops)
     }
 }

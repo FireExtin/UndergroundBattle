@@ -71,52 +71,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
 }
 
-pub(crate) fn contains_bq028_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::BQ028InspectTargetHandAttachments => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => {
-            contains_bq028_op(body)
-        }
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => {
-            contains_bq028_op(std::slice::from_ref(exhausted))
-                || contains_bq028_op(std::slice::from_ref(ready))
-        }
-        _ => false,
-    })
-}
-
-
-
-fn relevant_frame(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "BQ028"
-        || f.ability_key == "reveal-inspect-attachment"
-        || f.steps
-            .iter()
-            .any(|s| contains_bq028_op(std::slice::from_ref(&s.op)))
-}
-
 impl Game {
-    fn bq028_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if actor >= self.players.len()
-            || s.card.controller != actor
-            || s.card.owner >= self.players.len()
-            || s.card.definition != "BQ028"
-            || s.card.id.is_empty()
-            || s.card.face_down
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance
-                .as_ref()
-                .is_none_or(|id| id.is_empty() || id == &s.card.id)
-            || s.attachment_host_instance.is_some()
-            || s.observed_death.is_some()
-            || s.play_source.is_some()
-        {
-            return Err("水沟鼠群密探现身来源、冻结行动者或地区无效".into());
-        }
-        Ok(())
-    }
 
     fn bq028_frame_target(&self, f: &ResolutionFrame) -> RuleResult<usize> {
         let a = &definition("BQ028").unwrap().abilities[0];
@@ -144,97 +99,8 @@ impl Game {
         Ok(seat)
     }
 
-    pub(crate) fn validate_blue_expansion_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        self.validate_bq030_frame(f)?;
-        if !relevant_frame(f) {
-            return Ok(());
-        }
-        if f.source.card.definition != "BQ028" {
-            return Err("密探闭合程序不能移植到其他来源".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            let s = &f.source;
-            if f.frame_id.is_empty()
-                || f.actor >= self.players.len()
-                || s.card.controller != f.actor
-                || s.card.owner >= self.players.len()
-                || s.card.id.is_empty()
-                || s.card.time_markers != 0
-                || s.region.is_none_or(|r| r >= self.regions.len())
-                || f.chosen_region != s.region
-                || s.source_region_instance
-                    .as_ref()
-                    .is_none_or(|id| id.is_empty() || id == &s.card.id)
-                || s.attachment_host_instance.is_some()
-                || s.observed_death.is_some()
-                || !f.steps.is_empty()
-                || !f.targets.is_empty()
-                || f.cursor != 0
-                || !matches!(f.guard, GuardState::Unchecked)
-                || (if f.ability_key == "deploy" {
-                    s.card.face_down || !s.valid_character_play()
-                } else {
-                    !s.card.face_down || s.play_source.is_some()
-                })
-            {
-                return Err("密探派遣或现身空程序与来源不符".into());
-            }
-            return Ok(());
-        }
-        self.bq028_source(f.actor, &f.source)?;
-        if matches!(f.ability_key.as_str(), "renown" | "jc089-combat-glory") {
-            let [Step {
-                context,
-                op:
-                    Op::PlaceInfluence {
-                        region_instance,
-                        amount: 1,
-                    },
-            }] = f.steps.as_slice()
-            else {
-                return Err("密探获授奖励必须保持完整原子程序".into());
-            };
-            let frozen = f.source.source_region_instance.as_deref().unwrap();
-            let a = if f.ability_key == "renown" {
-                crate::renown::renown_ability(frozen)
-            } else {
-                rules::jc089_combat_glory_ability(frozen)
-            };
-            if region_instance.is_empty()
-                || region_instance != frozen
-                || *context != f.actor
-                || f.frame_id.is_empty()
-                || !f.targets.is_empty()
-                || !f.already_paid.is_empty()
-                || f.chosen_region.is_some()
-                || f.cursor != 0
-                || !matches!(f.guard, GuardState::Unchecked)
-                || !crate::jz22::runtime_ability_is_admitted(&a)
-            {
-                return Err("密探获授奖励绑定无效".into());
-            }
-            return Ok(());
-        }
-        let a = &definition("BQ028").unwrap().abilities[0];
-        self.bq028_frame_target(f)?;
-        if f.frame_id.is_empty()
-            || f.ability_key != a.key
-            || f.steps.len() != 1
-            || f.steps[0].context != f.actor
-            || !same(&f.steps[0].op, &a.ops[0])
-            || !f.already_paid.is_empty()
-            || f.chosen_region.is_some()
-            || !((f.cursor == 0 && matches!(f.guard, GuardState::Unchecked))
-                || (f.cursor == 1 && matches!(f.guard, GuardState::Accepted)))
-        {
-            return Err("密探完整程序、费用、守卫或游标被修改".into());
-        }
-        Ok(())
-    }
 
     pub(crate) fn bq028_inspect_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
-        self.validate_blue_expansion_frame(&frame)?;
         if frame.cursor != 1 || !matches!(frame.guard, GuardState::Accepted) {
             return Err("密探检视必须从已通过守卫的完整程序开始".into());
         }
@@ -277,7 +143,6 @@ impl Game {
         inspected: Vec<Card>,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_blue_expansion_frame(frame)?;
         self.bq028_validate_inspected_hand(&inspected)?;
         if frame.cursor != 1
             || !matches!(frame.guard, GuardState::Accepted)

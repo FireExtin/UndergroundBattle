@@ -11,7 +11,6 @@ fn enter(g:&mut Game)->String {
     choose(g,vec!["accept".into()]);pass_top(g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"jz51-top-eight");id
 }
 fn unpaid()->(Game,String,Vec<String>){let mut g=game();let source=grave(&mut g,"JZ51",0);let ids=(0..4).map(|_|grave(&mut g,"XQ46",0)).collect();(g,source,ids)}
-fn paid()->(Game,String){let(mut g,source,ids)=unpaid();activate(&mut g,&source);choose(&mut g,ids[..3].to_vec());(g,source)}
 #[test]
 fn batch4_wendigo_source_and_complete_definition_are_closed(){
     let c=catalog::card("JZ51");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("温迪戈",5,Some(3),false,false));

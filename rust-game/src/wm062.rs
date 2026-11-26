@@ -3,7 +3,6 @@
 //! name search or the retired character UID. Historical receipts are consistency
 //! witnesses, not cryptographic proof against rewriting an entire game history.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
 const KEY: &str = "wm062-hide-then-adjacent-move";
 const CHOICE: &str = "wm062-adjacent-move";
 const TITLE: &str = "跑路：是否移动刚潜伏的暗藏者";
@@ -256,11 +255,4 @@ impl Game {
     }
     // A hand -> paid stack/Bury container keeps every Card field except UID
     // and markers reset by fresh(). Do not mutate state while checking it.
-    fn wm062_container(&self, source: &Card, c: &Card) -> bool {
-        let mut expected = source.clone();
-        expected.id = c.id.clone();
-        expected.time_markers = 0; expected.charge_markers = 0;
-        expected.lock_markers = 0;
-        !c.id.is_empty() && c.id != source.id && same(&expected, c)
-    }
 }

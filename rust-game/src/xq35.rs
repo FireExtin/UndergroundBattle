@@ -2,7 +2,6 @@
 //! respondable frame. Public deck admission remains closed pending review.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "XQ35";
 pub(crate) const KEY: &str = "xq35-grave-return";
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -13,16 +12,6 @@ pub(crate) fn definition() -> Definition {
     let mut a=ability(KEY,"墓地行动：支付1并封印另一张墓地角色，横置回到地区一",Timing::Standard,
         vec![Cost::Assets(1),Cost::XQ35SealCharacter],vec![],vec![Op::XQ35GraveReturn],None);
     a.activation_only=true; a.per_turn_limit=Some(1); with_abilities(vec![a])
-}
-fn owns(ops:&[Op])->bool { ops.iter().any(|o|match o {
- Op::XQ35GraveReturn=>true,
- Op::ForEachLivingPlayer(body)|Op::ForEachLivingPlayerFromActor(body)=>owns(body),
- Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),
- _=>false
-}) }
-fn related_frame(f:&ResolutionFrame)->bool {
-    f.ability_key.starts_with("xq35-") || f.already_paid.iter().any(|p|matches!(p,PaidCost::XQ35Sealed(_)))
-        || f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))
 }
 impl Game {
     pub(crate) fn xq35_begin(&mut self,actor:usize,a:&Action)->RuleResult<()> {
@@ -59,33 +48,7 @@ impl Game {
             }
         } out
     }
-    pub(crate) fn validate_xq35_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        if f.source.card.definition==ID && matches!(f.ability_key.as_str(),"deploy"|"reveal") {return Err("白骨仆人不能恢复正面打出或付费现身帧".into());}
-        if !related_frame(f) {return Ok(());}
-        let c=&f.source.card;
-        let [PaidCost::Assets(assets),PaidCost::XQ35Sealed(p)]=f.already_paid.as_slice() else {return Err("白骨仆人缺少真实资产和封印费用收据".into());};
-        if f.actor>=self.players.len() || c.definition!=ID || c.owner!=f.actor || c.controller!=f.actor || c.face_down
-            || !self.mystic_instance_valid(&c.id) || !self.mystic_instance_valid(&f.frame_id) || c.id==f.frame_id
-            || f.source.region.is_some() || f.source.source_region_instance.is_some() || f.source.play_source.is_some()
-            || f.source.death_echo.is_some() || f.source.observed_death.is_some() || f.source.observed_exposure.is_some()
-            || f.source.observed_mobility_grant.is_some() || f.source.attachment_host_instance.is_some()
-            || f.ability_key!=KEY || !f.targets.is_empty() || f.chosen_region.is_some()
-            || f.cursor>1 || (f.cursor==0 && !matches!(f.guard,GuardState::Unchecked))
-            || (f.cursor==1 && !matches!(f.guard,GuardState::Accepted))
-            || !same(&f.steps,&vec![Step{context:f.actor,op:Op::XQ35GraveReturn}])
-            || f.money_units(0)!=1 || assets.iter().any(|id|!self.mystic_instance_valid(id) || *id==c.id)
-            || p.turn!=self.turn || p.host!=format!("society:p{}",f.actor)
-            || p.card.id==c.id || assets.contains(&p.card.id) || !self.mystic_instance_valid(&p.card.id)
-            || p.card.owner!=f.actor || p.card.controller!=f.actor || p.card.face_down
-            || catalog::card(&p.card.definition).kind!="character"
-            || self.batch3_physical_cards().any(|now|now.id==p.card.id)
-            || !self.turn_ability_usage.iter().any(|u|u.source_instance==c.id && u.ability_key==KEY && u.turn==self.turn && u.uses==1) {
-            return Err("白骨仆人来源、程序、支付或限次记录被改写".into());
-        }
-        self.mobility_immutable_identity(c)?; self.mobility_immutable_identity(&p.card)
-    }
     pub(crate) fn xq35_return(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-        self.validate_xq35_frame(f)?;
         // A departed source or unavailable first region does not refund costs.
         if !self.region_live(0) {return Ok(());}
         if !self.bq095_reference_cards(&f.source.card).iter().any(|c|c.id==f.source.card.id && same(c,&f.source.card)) {return Ok(());}

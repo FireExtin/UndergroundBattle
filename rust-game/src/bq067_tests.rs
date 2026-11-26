@@ -1,4 +1,4 @@
-use crate::{catalog,model::*,rules::*,unit_support::*};
+use crate::{catalog,model::*,unit_support::*};
 use crate::bq067 as b;
 fn setup(parked:bool)->(Game,String){let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));g.players[0].honor=2;let c=g.make_card("BQ046",0);let id=c.id.clone();g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),card:if parked{Some(c.clone())}else{None},rest:2});if !parked{g.regions[0].cards.push(c);}fund(&mut g,0,"BQ064",8);(g,id)}
 fn attach(g:&mut Game)->String{let id=held(g,b::ID,0);act(g,0,Action{card_id:Some(id),target_id:Some("society:p0".into()),..Action::new("play")});crate::jc029_tests::pass_top(g);g.attachments.iter().rev().find(|a|a.card.definition==b::ID).unwrap().card.id.clone()}

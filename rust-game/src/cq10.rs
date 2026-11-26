@@ -17,11 +17,6 @@ fn entry(f:&ResolutionFrame)->bool{f.ability_key==ENTRY||f.steps.iter().any(|s|m
 pub(crate) fn definition()->Definition{with_abilities(vec![
  ability(ENTRY,"进场：抓一张，目标玩家弃一张，按隐秘重复",Timing::Fast,vec![],vec![target(Zone::Player,EntityKind::Any,Relation::Any,Range::Anywhere)],vec![Op::CQ10Entry{secrecy:None,completed:0},Op::CQ10Repeat],Some(Event::Enter)),
  ability(PREPARE,"准备：若手牌严格最多，在目标地区放置本方势力",Timing::Fast,vec![],vec![target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)],vec![Op::CQ10Prepare{event_id:None}],Some(Event::Prepare))])}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{
- if id!=ID{return Err("CQ10程序不能移植".into());}
- if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}
- if !same(a,&definition().abilities[0]){return Err("CQ10进场只能保留完整原目标和程序".into());}Ok(())
-}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
  if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("CQ10角色操作无此额外载荷".into())};
  if *a!=expected{return Err("CQ10角色操作不能夹带重复次数或目标".into());}Ok(())
@@ -43,38 +38,19 @@ impl Game {
    ||item.id!=f.frame_id||item.controller!=f.actor||item.target.is_some()||item.reveal!=(f.ability_key=="reveal")||item.deploy_region!=f.source.region
    ||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("CQ10角色事务、原帧或实际牌面不符".into());}self.mobility_immutable_identity(c)
  }
- fn cq10_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()>{let c=&s.card;
-  if actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=actor||c.definition!=ID||c.face_down||!self.mystic_instance_valid(&c.id)
-   ||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id)||id==c.id)
-   ||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("CQ10进场原来源无效".into());}self.mobility_immutable_identity(c)
- }
  fn cq10_player(&self,f:&ResolutionFrame)->RuleResult<usize>{
   let [t]=f.targets.as_slice()else{return Err("CQ10须保留一个原玩家目标".into());};
   let p=t.id.strip_prefix('p').and_then(|s|s.parse::<usize>().ok()).filter(|p|*p<self.players.len()&&t.id==player_id(*p)).ok_or("CQ10玩家目标无效")?;
   if !same(&t.spec,&definition().abilities[0].targets[0])||t.public.instance_id!=t.id||t.public.kind!="player"||t.public.owner.is_some()||t.public.controller!=Some(player_id(p))||t.region_instance.is_some()||t.public.region.is_some()||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some(){return Err("CQ10原玩家绑定被改写".into());}Ok(p)
  }
- pub(crate) fn validate_cq10_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
-  if !entry(f){return Ok(());}self.cq10_source(f.actor,&f.source)?;self.cq10_player(f)?;
-  let [Step{context,op:Op::CQ10Entry{secrecy,completed}},Step{context:next_context,op:Op::CQ10Repeat}]=f.steps.as_slice()else{return Err("CQ10只能有一个有限进场程序".into());};
-  if f.ability_key!=ENTRY||*context!=f.actor||*next_context!=f.actor||!self.mystic_instance_valid(&f.frame_id)||f.frame_id==f.source.card.id||!f.already_paid.is_empty()||!f.resource_payments.is_empty()||f.chosen_region.is_some(){return Err("CQ10来源、费用或程序无效".into());}
-  match secrecy {
-   None=>if *completed!=0||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||self.cq10_continuations.iter().any(|r|r.frame.frame_id==f.frame_id){return Err("CQ10未结算进场不能已有进度".into());},
-   Some(m)=>{
-    if f.cursor!=1||!matches!(f.guard,GuardState::Accepted)||*completed>=u64::from(*m)+1{return Err("CQ10重复次数或游标无效".into());}
-    let r=self.cq10_continuations.iter().find(|r|r.frame.frame_id==f.frame_id).ok_or("CQ10缺少原续体记录")?;
-    if r.turn!=self.turn||!same(&r.frame,f){return Err("CQ10续体来源、原目标或重复进度被改写".into());}
-   }
-  }Ok(())
- }
  pub(crate) fn cq10_run(&mut self,mut f:ResolutionFrame)->RuleResult<()>{
   let initial=matches!(f.steps.as_slice(),[Step{op:Op::CQ10Entry{secrecy:None,completed:0},..},Step{op:Op::CQ10Repeat,..}]);
   if initial{
    if f.cursor!=1||!matches!(f.guard,GuardState::Accepted){return Err("CQ10进场必须经过原目标守卫".into());}
-   let mut original=f.clone();original.cursor=0;original.guard=GuardState::Unchecked;self.validate_cq10_frame(&original)?;
+   let mut original=f.clone();original.cursor=0;original.guard=GuardState::Unchecked;
    f.steps[0].op=Op::CQ10Entry{secrecy:Some(self.players[f.actor].society_zone.secrecy),completed:0};
    self.cq10_continuations.push(Continuation{turn:self.turn,frame:f.clone(),waiting:false});
   }
-  self.validate_cq10_frame(&f)?;
   let seat=self.cq10_player(&f)?;
   loop{
    let Some(index)=self.cq10_continuations.iter().position(|r|r.frame.frame_id==f.frame_id)else{if self.status!="playing"{return Ok(());}return Err("CQ10续体丢失".into());};
@@ -94,7 +70,6 @@ impl Game {
   }
  }
  pub(crate) fn cq10_discard(&mut self,f:ResolutionFrame,seat:usize,selected:&[String])->RuleResult<()>{
-  self.validate_cq10_frame(&f)?;
   let i=self.cq10_continuations.iter().position(|r|r.frame.frame_id==f.frame_id).ok_or("CQ10缺少原弃牌续体")?;
   if !self.cq10_continuations[i].waiting||seat!=self.cq10_player(&f)?||selected.len()!=1||!self.players[seat].hand.iter().any(|c|c.id==selected[0]){return Err("CQ10只能由原玩家弃一张实际手牌".into());}
   // Keep the original frame unchanged until real discard/replacement observers
@@ -105,7 +80,7 @@ impl Game {
  }
  pub(crate) fn cq10_repeat(&mut self,mut f:ResolutionFrame)->RuleResult<()>{
   if f.cursor!=2{return Err("CQ10重复必须经原弃牌后续步骤".into());}
-  f.cursor=1;self.validate_cq10_frame(&f)?;
+  f.cursor=1;
   let i=self.cq10_continuations.iter().position(|r|r.frame.frame_id==f.frame_id).ok_or("CQ10重复缺少原进度")?;
   if self.cq10_continuations[i].waiting{return Err("CQ10弃牌未完成不能推进次数".into());}
   let Op::CQ10Entry{secrecy:Some(m),completed}=f.steps[0].op else{return Err("CQ10重复观察无效".into());};

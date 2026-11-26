@@ -1,10 +1,8 @@
 //! WM035 adds a live personal subtype and observes the existing pre-removal
 //! batch snapshot. The observation keeps its original controller and region UID.
-use crate::{black_next20::BlackDeathObservation, catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
+use crate::{black_next20::BlackDeathObservation, model::*, rules::*};
 
 const KEY: &str = "batch3-wm035-host-death";
-use crate::rules::same;
 
 #[cfg(test)]
 mod tests {
@@ -280,94 +278,5 @@ impl Game {
                 },
             });
         }
-    }
-    fn wm035_retired_instance(&self, id: &str) -> bool {
-        self.in_play(id).is_none()
-            && !self.players.iter().any(|p| {
-                p.hand
-                    .iter()
-                    .chain(&p.deck)
-                    .chain(&p.assets)
-                    .chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards))
-                    .chain(&p.score_cards)
-                    .chain(p.society_zone.card.iter())
-                    .any(|c| c.id == id)
-            })
-            && !self.sealed_cards.iter().any(|s| s.card.id == id)
-            && !self
-                .stack
-                .iter()
-                .filter_map(|s| s.card.as_ref())
-                .any(|c| c.id == id)
-            && !self.world.iter().any(|c| c.id == id)
-    }
-    pub(crate) fn wm035_observation_key(
-        &self,
-        actor: usize,
-        source: &SourceSnapshot,
-        ops: &[Op],
-    ) -> RuleResult<Option<(String, String)>> {
-        let [Op::WM035HostDeathDraw { observation }] = ops else {
-            return Ok(None);
-        };
-        let o = observation.as_ref().ok_or("宿主死亡观察缺失")?;
-        let d = &o.dead;
-        let printed = catalog::catalog()
-            .cards
-            .iter()
-            .find(|c| c.id == d.definition && c.kind == "character")
-            .ok_or("宿主死亡牌不是已登记角色")?;
-        let human = o.subtypes.iter().any(|s| s == "人类");
-        let printed_human = printed.subtypes.iter().any(|s| s == "人类");
-        let printed_host = printed.subtypes.iter().any(|s| s == "宿主");
-        let event_number = o
-            .event_id
-            .strip_prefix('i')
-            .and_then(|s| s.parse::<u64>().ok());
-        let subtype_set = o.subtypes.iter().collect::<BTreeSet<_>>();
-        if actor >= self.players.len()
-            || source.card.definition != "WM035"
-            || source.card.controller != actor
-            || source.card.face_down
-            || source.play_source.is_some()
-            || source.region.is_none()
-            || source.source_region_instance.is_none()
-            || d.id.is_empty()
-            || d.face_down
-            || d.owner >= self.players.len()
-            || d.controller != actor
-            || o.turn != self.turn
-            || o.region >= self.regions.len()
-            || o.region_instance.is_empty()
-            || o.region_instance == d.id
-            || o.event_id == d.id
-            || o.event_id == source.card.id
-            || event_number.is_none_or(|n| n == 0 || n > self.sequence)
-            || !o.subtypes.iter().any(|s| s == "宿主")
-            || (!printed_host && !(printed_human && human))
-            || (human && !printed_human)
-            || subtype_set.len() != o.subtypes.len()
-            || o.subtypes.iter().any(|s| {
-                !printed.subtypes.contains(s)
-                    && !matches!(
-                        s.as_str(),
-                        "宿主" | "吸血鬼" | "奴仆" | "邪教徒" | "不死生物" | "骷髅"
-                    )
-            })
-            || !self.wm035_retired_instance(&d.id)
-            || (source.card.id == d.id && !same(&source.card, d))
-            || (source.card.id != d.id
-                && self.in_play(&source.card.id).is_none()
-                && !self.wm035_retired_instance(&source.card.id))
-            || self
-                .regions
-                .iter()
-                .enumerate()
-                .any(|(r, region)| region.card.id == o.region_instance && r != o.region)
-        {
-            return Err("宿主死亡的类别、原操控者、来源或地区快照不符".into());
-        }
-        self.mobility_immutable_identity(d)?;
-        Ok(Some((source.card.id.clone(), o.event_id.clone())))
     }
 }

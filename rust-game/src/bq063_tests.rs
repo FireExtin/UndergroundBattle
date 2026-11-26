@@ -1,4 +1,4 @@
-use crate::{bq063 as b,catalog,deck,model::*,rules::*,unit_support::*};
+use crate::{bq063 as b,catalog,deck,model::*,unit_support::*};
 fn setup(parked:bool)->(Game,String,String){let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));let c=g.make_card("BQ046",0);let core=c.id.clone();g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:if parked{Some(c.clone())}else{None}});if !parked{g.regions[0].cards.push(c);}fund(&mut g,0,"JC069",3);let id=held(&mut g,b::ID,0);(g,id,core)}
 fn play(id:&str,mode:&str)->Action{Action{card_id:Some(id.into()),ability_id:Some(b::KEY.into()),option:Some(mode.into()),..Action::new("play")}}
 fn forecast(g:&mut Game){let p=g.pending.clone().unwrap();let ids=p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>();assert!(matches!(p.resolution,ChoiceResolution::Frame{choice:FrameChoice::BQ063Forecast{..},..}));act(g,p.seat,Action{choice_id:Some(p.choice.id),top:Some(ids),bottom:Some(vec![]),..Action::new("choose")});}

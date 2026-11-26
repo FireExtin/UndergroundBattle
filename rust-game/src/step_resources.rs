@@ -2,7 +2,6 @@
 //! produced by the exact paid BQ092 frame and expires at its printed step end.
 use crate::{engine::RuleResult, model::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ResourceStep {
@@ -176,28 +175,6 @@ impl Game {
             || !c.source.resource_payments.is_empty()
         {
             return Err("步骤费用须保留本步骤实际产业支付来源".into());
-        }
-        self.validate_industry_frame(&c.source)
-    }
-    pub(crate) fn validate_resource_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let mut slots = BTreeSet::new();
-        let mut ids = BTreeSet::new();
-        for p in &f.resource_payments {
-            if p.credits.is_empty()
-                || !slots.insert(p.paid_index)
-                || f.money_units(p.paid_index) == usize::MAX
-            {
-                return Err("步骤费用支付槽无效".into());
-            }
-            for c in &p.credits {
-                self.validate_step_credit(c)?;
-                if c.actor != f.actor
-                    || !ids.insert(&c.id)
-                    || self.step_resources.iter().any(|active| active.id == c.id)
-                {
-                    return Err("步骤费用只能由原玩家消费一次".into());
-                }
-            }
         }
         Ok(())
     }

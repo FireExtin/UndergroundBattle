@@ -1,7 +1,7 @@
 //! BQ026 retains both printed types in either in-play container. Becoming
 //! attached is not a second entry into play. FAQ physical page 5 supplies the
 //! shared dual-type damage, movement and host-departure rules.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{catalog, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -39,14 +39,6 @@ impl Game {
     pub(crate) fn bq026_protected(&self, target: &Card) -> bool {
         !target.face_down && self.attachments.iter().any(|a| a.card.definition == "BQ026" && !a.card.face_down
                 && a.host_id == target.id && self.attachment_host_valid(a))
-    }
-    pub(crate) fn bq026_observation(&self, s: &SourceSnapshot, ops: &[Op]) -> RuleResult<()> {
-        let [Op::BQ026Attach { observation: Some(o) }] = ops else { return Err("蝙蝠群缺少真实进入地区观察".into()); };
-        if s.card.definition != "BQ026" || o.turn != self.turn || o.event_id == s.card.id
-            || o.event_id.strip_prefix('i').and_then(|s| s.parse::<u64>().ok()).is_none_or(|n| n == 0 || n > self.sequence)
-            || s.attachment_host_instance.as_ref().is_some_and(|id| id.is_empty() || *id == s.card.id)
-        { return Err("蝙蝠群进入地区的事件或宿主身份无效".into()); }
-        Ok(())
     }
     pub(crate) fn bq026_attach(&mut self, f: &ResolutionFrame) {
         let target = &f.targets[0].id;

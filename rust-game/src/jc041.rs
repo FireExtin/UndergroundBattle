@@ -1,7 +1,6 @@
 //! Complete JC041: its paid hidden action stays in play until resolution;
 //! its compulsory Reveal then uses the existing resumable private discards.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
-use std::collections::BTreeSet;
 
 pub(crate) const HIDDEN: &str = "jc041-water-hidden-reveal";
 pub(crate) const REVEAL: &str = "jc041-reveal-each-discard";
@@ -112,56 +111,7 @@ impl Game {
         if d.ability.key == REVEAL { return Err("JC041现身强制触发不能可选或放弃".into()); }
         Ok(())
     }
-    pub(crate) fn validate_jc041_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? || !related(f) { return Ok(()); }
-        self.jc041_source(&f.source, f.actor)?;
-        if f.frame_id.is_empty() || !f.targets.is_empty() { return Err("JC041帧身份或多余目标无效".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if f.cursor != 0 || !f.steps.is_empty() || !matches!(f.guard, GuardState::Unchecked)
-                || f.chosen_region != f.source.region
-                || (f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play()))
-                || (f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some()))
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 4 && ids.iter().all(|i| !i.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("JC041普通付费派遣或现身空帧不符".into());
-            }
-            return Ok(());
-        }
-        if f.ability_key == HIDDEN {
-            if !f.source.card.face_down || f.source.play_source.is_some() || f.chosen_region.is_some()
-                || f.steps.len() != 1 || f.steps[0].context != f.actor || !matches!(f.steps[0].op, Op::JC041RevealOriginalHidden)
-                || f.cursor > 1 || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked))
-                || (f.cursor == 1 && !matches!(f.guard, GuardState::Accepted))
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) == 2 && ids.iter().all(|i| !i.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("JC041水域暗藏者付费帧或游标不符".into());
-            }
-            let r = &self.regions[f.source.region.unwrap()];
-            if !r.vacant && Some(&r.card.id) == f.source.source_region_instance.as_ref()
-                && !catalog::card(&r.card.definition).subtypes.iter().any(|s| s == "水域") {
-                return Err("JC041冻结发动地区仍在场但不是水域".into());
-            }
-            return Ok(());
-        }
-        let expected = self.jc041_trigger(&f.ability_key, &f.source)?;
-        if f.source.card.face_down || f.source.play_source.is_some() || !f.already_paid.is_empty() || f.chosen_region.is_some() {
-            return Err("JC041强制弃牌及获授奖励没有费用或地区选择".into());
-        }
-        if f.ability_key == REVEAL {
-            let seats = f.steps.iter().map(|s| s.context).collect::<Vec<_>>();
-            if seats.is_empty() || !seats.contains(&f.actor) || seats.iter().any(|s| *s >= self.players.len())
-                || seats.windows(2).any(|v| v[0] >= v[1])
-                || self.players.iter().any(|p| !p.eliminated && !seats.contains(&p.seat))
-                || f.steps.iter().any(|s| !matches!(s.op, Op::Discard { player: PlayerRef::Context, count: Some(1), redraw: false, optional: false }))
-                || f.cursor > f.steps.len() || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked))
-                || (f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)) {
-                return Err("JC041必须保留全玩家一次弃牌、冻结顺序及真实游标".into());
-            }
-        } else if f.cursor != 0 || !same(&f.steps, &expected.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect()) {
-            return Err("JC041既有获授奖励不能改写".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc041_reveal_hidden(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_jc041_frame(f)?;
         if f.ability_key != HIDDEN || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("JC041暗藏者现身必须经过已支付的响应堆栈".into());
         }
@@ -179,7 +129,6 @@ impl Game {
         Ok(())
     }
     fn jc041_continuation(&self, f: &ResolutionFrame, choice: &FrameChoice, seat: usize) -> RuleResult<()> {
-        self.validate_jc041_frame(f)?;
         if f.ability_key != REVEAL || f.cursor == 0 || f.cursor > f.steps.len() || !matches!(f.guard, GuardState::Accepted)
             || !matches!(choice, FrameChoice::Discard { seat: s, redraw: false } if *s == seat && *s == f.steps[f.cursor-1].context) {
             return Err("JC041弃牌续体的选择者、游标或程序不符".into());

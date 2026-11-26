@@ -1,28 +1,12 @@
 //! Closed JZ46 program: inspect one original-region hidden card privately,
 //! then exhaust and lock it iff its actual front is a criminal. No reveal.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
 const PLAY: &str = "jz46-attach-region";
 const INSPECT: &str = "jz46-inspect-hidden";
 const CHOICE: &str = "jz46-hidden-inspect";
 const TITLE: &str = "狴犴铜雕：检视所选暗藏者";
 const DESCRIPTION: &str = "仅你可见。确认后完成铜雕的结算。";
 use crate::rules::same;
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JZ46InspectHiddenCriminal => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "JZ46"
-        || matches!(f.ability_key.as_str(), PLAY | INSPECT)
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-}
 pub(crate) fn definition() -> Definition {
     let host = target(
         Zone::Region,

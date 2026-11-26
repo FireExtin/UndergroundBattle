@@ -1,10 +1,8 @@
 //! XQ22's printed ability may be activated by every player. The payer stays
 //! separate from the original controller and chooses orientation at resolution.
 use crate::{engine::RuleResult,model::*,rules::*};
-use std::collections::BTreeSet;
 const KEY:&str="batch3-xq22-orient";
 const TITLE:&str="州议员：选择横置或重置原角色";
-use crate::rules::same;
 pub(crate) fn definition()->Definition{
     let mut a=ability(KEY,"快速行动2：横置或重置本牌，任何玩家可发动",Timing::Fast,vec![Cost::Assets(2)],vec![],vec![Op::XQ22Orientation],None);a.activation_only=true;
     let mut d=crate::rules::with_abilities(vec![a]);d.traits.public=true;d.modifiers.push(StaticModifier::XQ22UnexhaustedSpellBan);d
@@ -21,28 +19,11 @@ impl Game{
         self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards)
             .any(|c|c.definition=="XQ22" && !c.face_down && !c.exhausted)
     }
-    pub(crate) fn validate_xq22_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
-        let c=&f.source.card;let d=definition();
-        if c.definition!="XQ22" || c.id.is_empty() || c.face_down || c.owner>=self.players.len() || c.controller>=self.players.len() || f.actor>=self.players.len()
-            || f.source.region.is_none_or(|r|r>=self.regions.len()) || f.source.source_region_instance.as_ref().is_none_or(|id|id.is_empty() || *id==c.id)
-            || f.source.attachment_host_instance.is_some() || f.source.play_source.is_some() || f.source.observed_death.is_some() || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
-            || f.source.region.zip(f.source.source_region_instance.as_ref()).is_some_and(|(r,id)|self.regions.iter().enumerate().any(|(i,region)|region.card.id==*id && i!=r))
-            || f.frame_id.is_empty() || f.ability_key!=KEY || f.chosen_region.is_some() || !f.targets.is_empty() || f.cursor>1
-            || (f.cursor==0 && !matches!(f.guard,GuardState::Unchecked)) || (f.cursor==1 && !matches!(f.guard,GuardState::Accepted))
-            || !same(&f.steps,&vec![Step{context:f.actor,op:d.abilities[0].ops[0].clone()}])
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)==2 && ids.iter().all(|id|!id.is_empty() && *id!=c.id) && ids.iter().collect::<BTreeSet<_>>().len()==ids.len() && !self.players.iter().enumerate().any(|(seat,p)|seat!=f.actor && p.assets.iter().any(|asset|ids.contains(&asset.id))))
-            || self.players.iter().any(|p|p.hand.iter().chain(&p.deck).chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards)).chain(&p.assets).chain(&p.score_cards).any(|other|other.id==c.id)){
-            return Err("州议员须保留任意玩家实际支付2、原公开来源和一次执行程序".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     pub(crate) fn xq22_orientation_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-        self.validate_xq22_frame(&f)?;
         if !self.board(&f.source.card.id).is_some_and(|(_,c)|c.definition=="XQ22" && !c.face_down){return Ok(());}
         self.choice(f.actor,"xq22-orientation",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ22Orientation});Ok(())
     }
     pub(crate) fn xq22_orientation_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
-        self.validate_xq22_frame(f)?;
         if f.cursor!=1 || chooser!=f.actor || selected.len()!=1 || !matches!(selected[0].as_str(),"exhaust"|"ready")
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("州议员只接受原付款者的横置或重置选择".into());}
         if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|c.definition=="XQ22" && !c.face_down){c.exhausted=selected[0]=="exhaust";}

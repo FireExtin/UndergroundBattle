@@ -1,4 +1,4 @@
-use crate::{cq11 as b,catalog,model::*,rules::*,generated::GeneratedKind,unit_support::*};
+use crate::{cq11 as b,catalog,model::*,generated::GeneratedKind,unit_support::*};
 fn token(g:&mut Game,seat:usize)->String{let c=g.make_generated(GeneratedKind::Cultist,seat).unwrap();let id=c.id.clone();g.regions[0].cards.push(c);id}
 fn top(g:&mut Game){for _ in 0..20{if g.pending.is_some()||g.stack.is_empty(){return;}crate::jc029_tests::pass_top(g);}panic!()}
 fn activate(id:&str,ids:Vec<String>)->Action{Action{card_id:Some(id.into()),ability_id:Some(b::DESTROY.into()),region:Some(1),cost_selected:Some(ids),..Action::new("activate")}}

@@ -2,7 +2,6 @@
 //! and one-step monetary credits. No synthetic asset or second payment engine.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const CARDS: &[&str] = &["BQ092", "BQ093"];
 pub(crate) const FUND: &str = "import20-bq092-step-resource";
 pub(crate) const HAND: &str = "import20-bq092-hand-contest";
@@ -75,32 +74,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         ));
     }
     Some(d)
-}
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|o| match o {
-        Op::IndustryStepResource | Op::IndustryMill { .. } | Op::IndustryInvestigation { .. } => {
-            true
-        }
-        Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => owns(b),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool {
-    CARDS.contains(&id)
-        || [FUND, HAND, MILL, SEALED].contains(&a.key.as_str())
-        || owns(&a.ops)
-        || a.modes.iter().any(|m| owns(&m.ops))
-        || a.costs
-            .iter()
-            .any(|c| matches!(c, Cost::IndustryExhaustOther))
-}
-pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
-    CARDS.contains(&f.source.card.definition.as_str())
-        || [FUND, HAND, MILL, SEALED].contains(&f.ability_key.as_str())
-        || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
 }
 fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
     let mut expected = definition(id)?
@@ -278,106 +251,7 @@ impl Game {
             });
         }
     }
-    fn industry_observation(&self, actor: usize, ops: &[Op]) -> RuleResult<()> {
-        let (e, sealed) = match ops {
-            [Op::IndustryMill {
-                observation: Some(e),
-            }] => (e, false),
-            [Op::IndustryInvestigation {
-                observation: Some(e),
-            }] => (e, true),
-            _ => return Err("产业观察缺少实际事件".into()),
-        };
-        if e.turn != self.turn
-            || !self.mystic_instance_valid(&e.event_id)
-            || e.subject.owner >= self.players.len()
-            || e.subject.controller >= self.players.len()
-        {
-            return Err("产业事件身份无效".into());
-        }
-        self.mobility_immutable_identity(&e.subject)?;
-        if sealed {
-            let h = e.host.as_ref().ok_or("产业封印缺少原宿主")?;
-            if catalog::card(&e.subject.definition).kind != "character"
-                || h.card.controller != actor
-                || !industry(&h.card)
-            {
-                return Err("仅角色封印到本方产业附属才触发".into());
-            }
-            self.mobility_immutable_identity(&h.card)?;
-        } else if e.host.is_some() || !industry(&e.subject) || e.subject.controller != actor {
-            return Err("仅本方产业附属进场才触发".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_industry_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if d.source.card.definition != "BQ093"
-            || d.source.card.controller != d.actor
-            || d.source.card.face_down
-        {
-            return Err("产业观察须来自原样本陈列室".into());
-        }
-        validate_ability("BQ093", &d.ability)?;
-        self.mobility_immutable_identity(&d.source.card)?;
-        self.industry_observation(d.actor, &d.ability.ops)
-    }
-    pub(crate) fn validate_industry_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_resource_frame(f)?;
-        if f.ability_key == HAND {
-            return self.validate_import20_frame(f);
-        }
-        let id = f.source.card.definition.as_str();
-        let mut a = definition(id)
-            .and_then(|d| d.abilities.into_iter().find(|a| a.key == f.ability_key))
-            .ok_or("未知产业帧")?;
-        if f.actor >= self.players.len()
-            || f.source.card.controller != f.actor
-            || f.source.card.face_down
-            || f.cursor > f.steps.len()
-            || f.steps.iter().any(|s| s.context != f.actor)
-            || f.cursor == 0
-                && !matches!(f.guard, GuardState::Unchecked)
-                && !(f.steps.is_empty()
-                    && matches!(f.guard, GuardState::Accepted | GuardState::Cancelled))
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("产业来源、阶段或执行席位无效".into());
-        }
-        self.mobility_immutable_identity(&f.source.card)?;
-        if f.ability_key == "attach" {
-            if f.targets.len() != 1
-                || !same(&f.targets[0].spec, &a.targets[0])
-                || !f.steps.is_empty()
-                || f.source.region.is_some()
-                || f.source.attachment_host_instance.is_some()
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=catalog::card(id).cost as usize&&ids.iter().all(|id|f.source.valid_printed_payment_id(id))&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-            {
-                return Err("产业结附须保留原地区和实际支付".into());
-            }
-            return Ok(());
-        }
-        if !f.targets.is_empty() || f.chosen_region.is_some() {
-            return Err("产业能力不另选效果目标".into());
-        }
-        a.ops = f.steps.iter().map(|s| s.op.clone()).collect();
-        validate_ability(id, &a)?;
-        if f.ability_key == FUND {
-            if f.source.card.exhausted
-                || f.source.attachment_host_instance.is_none()
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Exhausted(id),PaidCost::IndustryExhausted(other)]if id==&f.source.card.id&&other.card.id!=*id&&!other.card.exhausted&&other.card.controller==f.actor&&industry(&other.card)&&other.attachment_host_instance.is_some())
-            {
-                return Err("基金中心须保留两个不同本方产业实际横置费用".into());
-            }
-        } else {
-            if !f.already_paid.is_empty() {
-                return Err("产业触发没有额外费用".into());
-            }
-            self.industry_observation(f.actor, &a.ops)?;
-        }
-        Ok(())
-    }
     pub(crate) fn industry_gain_resource(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_industry_frame(f)?;
         if f.ability_key != FUND {
             return Err("非基金中心费用效果".into());
         }
@@ -393,7 +267,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn industry_resolve_bonus(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_industry_frame(f)?;
         let [Step {
             op: Op::IndustryInvestigation {
                 observation: Some(e),

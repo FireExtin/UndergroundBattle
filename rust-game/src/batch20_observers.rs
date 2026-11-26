@@ -29,17 +29,6 @@ pub struct VampireRevealObservation {
     pub card: Card,
     pub vampire: bool,
 }
-use crate::rules::same;
-fn observation_id(ops: &[Op]) -> Option<&str> {
-    match ops {
-        [Op::BQ039BattleDiscard { observation: Some(o) }] => Some(&o.event_id),
-        [Op::JC034CombatDiscard { observation: Some(o) }] => Some(&o.event_id),
-        [Op::JC040RepressDiscard { observation: Some(o) }] => Some(&o.event_id),
-        [Op::BQ080HideForAttachment { observation: Some(o) }] => Some(&o.event_id),
-        [Op::JZ29ReturnOnVampireReveal { observation: Some(o) }] => Some(&o.event_id),
-        _ => None,
-    }
-}
 impl Game {
     pub(crate) fn observe_jz29_vampire_reveal(&mut self, revealed: &SourceSnapshot) {
         let c = &revealed.card;
@@ -91,45 +80,6 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability } });
         }
     }
-    pub(crate) fn validate_batch20_observation(&self, actor: usize, s: &SourceSnapshot, steps: &[Step]) -> RuleResult<()> {
-        match steps {
-            [Step { context, op: Op::JZ29ReturnOnVampireReveal { observation: Some(o) } }] => {
-                let c = &o.card;
-                if *context != actor || s.card.definition != "JZ29" || s.region.is_some()
-                    || s.attachment_host_instance.as_deref() != Some(&format!("society:p{actor}"))
-                    || o.event_id.is_empty() || o.turn != self.turn || !o.vampire || c.face_down
-                    || c.id.is_empty() || c.controller != actor || c.owner >= self.players.len()
-                    || catalog::card(&c.definition).kind != "character"
-                    || !(catalog::card(&c.definition).subtypes.iter().any(|s| s == "吸血鬼" || s == "人类") || c.definition == "JC030") {
-                    return Err("锐齿颈环缺少本方吸血鬼实际现身观察".into());
-                }
-                self.mobility_immutable_identity(c)?;
-            }
-            [Step { context, op: Op::JC034CombatDiscard { observation: Some(o) } }] => {
-                let c = &o.participant;
-                if *context != actor || s.card.definition != "JC034" || s.attachment_host_instance.as_deref() != Some(&format!("society:p{actor}"))
-                    || o.event_id.is_empty() || o.turn != self.turn || o.region >= self.regions.len() || o.region_instance.is_empty()
-                    || !o.vampire || o.combat == 0 || c.face_down || c.exhausted || c.controller != actor || c.owner >= self.players.len()
-                    || c.id.is_empty() || catalog::card(&c.definition).kind != "character"
-                    || !(catalog::card(&c.definition).subtypes.iter().any(|s| s == "吸血鬼" || s == "人类") || c.definition == "JC030") {
-                    return Err("心兽之道缺少本方吸血鬼实际战斗贡献观察".into());
-                }
-                self.mobility_immutable_identity(c)?;
-            }
-            [Step { context, op: Op::JC040RepressDiscard { observation: Some(o) } }] => {
-                let mut seen = BTreeSet::new();
-                if *context != actor || s.card.definition != "JC040" || o.event_id.is_empty() || o.turn != self.turn
-                    || o.holder >= self.players.len() || self.team(o.holder) == self.team(actor) || o.cards.is_empty()
-                    || o.cards.iter().any(|c| c.id.is_empty() || !seen.insert(&c.id) || c.owner >= self.players.len()
-                        || c.controller >= self.players.len() || c.face_down || !catalog::catalog().cards.iter().any(|d| d.id == c.definition)) {
-                    return Err("安普莎缺少单次敌方真实弃牌观察".into());
-                }
-                for c in &o.cards { self.mobility_immutable_identity(c)?; }
-            }
-            _ => return Err("本批观察程序身份或事件收据无效".into()),
-        }
-        Ok(())
-    }
     pub(crate) fn batch20_combat_discard_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
         let seat = f.targets[0].id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("弃牌玩家无效")?;
         if self.players[seat].eliminated || self.players[seat].hand.is_empty() { return Ok(()); }
@@ -167,7 +117,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn batch20_repress_complete(&mut self, f: &ResolutionFrame, chooser: usize, seat: usize, regions: &[(usize,String,u32)], selected: &[String]) -> RuleResult<()> {
-        self.validate_batch20_frame(f)?;
         let n = Self::batch20_repress_amount(f)?.min(regions.iter().map(|(_,_,n)| *n as usize).sum());
         let options = self.batch20_repress_options(regions, n);
         if chooser != seat || selected.len() != n || selected.iter().collect::<BTreeSet<_>>().len() != n

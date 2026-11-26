@@ -1,7 +1,7 @@
 //! Closed, printed programs for the current twenty-card release batch.
 //! Printed facts remain disabled in deck construction until their entire card is ready.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use serde::{Serialize, Deserialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -110,11 +110,6 @@ fn owns(ops: &[Op]) -> bool {
 pub(crate) fn owned_ability(a: &AbilitySpec) -> bool {
     a.key.starts_with("batch20-") || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
         || a.costs.iter().any(|c| matches!(c, Cost::RemoveOneTimeFromSource | Cost::SacrificeControlledSubtype(_)))
-}
-fn related(f: &ResolutionFrame) -> bool {
-    IMPLEMENTING.contains(&f.source.card.definition.as_str()) || f.ability_key.starts_with("batch20-")
-        || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-        || f.already_paid.iter().any(|p| matches!(p, PaidCost::SourceRemovedTime(_) | PaidCost::SacrificedSubtype { .. }))
 }
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "JC065" {
@@ -307,7 +302,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn batch20_search_complete(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        self.validate_batch20_frame(f)?;
         let options = self.batch20_search_options(f);
         if chooser != f.actor || selected.len() != usize::from(!options.is_empty())
             || selected.iter().any(|id| !options.iter().any(|o| &o.id == id)) { return Err("检索选择不符".into()); }
@@ -343,17 +337,6 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor, source, ability } });
         }
     }
-    fn validate_bq080_entry(&self, s: &SourceSnapshot, observation: &Option<AttachmentEntryObservation>) -> RuleResult<()> {
-        let o = observation.as_ref().ok_or("回收专员潜伏缺少真实附属进场观察")?;
-        let a = &o.attachment;
-        if s.card.definition != "BQ080" || o.event_id.is_empty() || a.card.id.is_empty() || a.host_id.is_empty()
-            || a.card.id == s.card.id || a.card.face_down || a.card.controller != s.card.controller
-            || a.card.owner >= self.players.len() || catalog::card(&a.card.definition).kind != "attachment"
-            || catalog::card(&a.card.definition).subtitle.as_deref() != Some("圣甲虫产业") {
-            return Err("回收专员附属进场观察的身份、副名或操控者不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn pay_subtype_sacrifice(&mut self, actor: usize, subtypes: &[String], a: &Action) -> RuleResult<PaidCost> {
         let ids = a.cost_selected.as_ref().filter(|ids| ids.len() == 1).ok_or("请选择一名符合类别的本方角色牺牲")?;
         let (_,c) = self.board(&ids[0]).filter(|(_,c)| !c.face_down && c.controller == actor
@@ -363,23 +346,6 @@ impl Game {
         let receipt = PaidCost::SacrificedSubtype { card: c.clone(), subtypes: actual };
         self.remove_dead(&ids[0], RemovalCause::Sacrifice);
         Ok(receipt)
-    }
-    pub(crate) fn validate_batch20_payment(&self, f: &ResolutionFrame, expected: &[Cost]) -> RuleResult<()> {
-        if expected.len() != f.already_paid.len() { return Err("本批费用数量不符".into()); }
-        for (paid_index, (cost, receipt)) in expected.iter().zip(&f.already_paid).enumerate() {
-            match (cost, receipt) {
-                (Cost::Assets(n), PaidCost::Assets(ids)) if f.money_units(paid_index) == *n as usize
-                    && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len() => {},
-                (Cost::SacrificeSource, PaidCost::Sacrificed { old_instance, controller, owner })
-                    if old_instance == &f.source.card.id && *controller == f.actor && *owner == f.source.card.owner => {},
-                (Cost::ExhaustSource, PaidCost::Exhausted(id)) if id == &f.source.card.id && !f.source.card.exhausted => {},
-                (Cost::SacrificeControlledSubtype(required), PaidCost::SacrificedSubtype { card:c, subtypes })
-                    if !c.id.is_empty() && !c.face_down && c.controller == f.actor && c.owner < self.players.len()
-                        && catalog::card(&c.definition).kind == "character" && required.iter().any(|s| subtypes.contains(s)) => {},
-                _ => return Err("类别牺牲费用收据不符".into()),
-            }
-        }
-        Ok(())
     }
     pub(crate) fn jz57_resolve(&mut self, f: ResolutionFrame) -> RuleResult<()> {
         let seat = f.targets[0].id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("磨牌目标玩家无效")?;
@@ -395,7 +361,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn batch20_optional_draw(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        self.validate_batch20_frame(f)?;
         if f.ability_key != "batch20-jz57-mill" || chooser != f.actor || f.cursor != 1
             || !f.already_paid.iter().any(|p| matches!(p, PaidCost::SacrificedSubtype { subtypes, .. } if subtypes.iter().any(|s| s == "骷髅")))
             || selected.len() > 1 || selected.first().is_some_and(|s| s != "draw") { return Err("骷髅抓牌续体无效".into()); }
@@ -453,7 +418,6 @@ impl Game {
         options
     }
     pub(crate) fn jc068_upkeep_complete(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        self.validate_jc035_frame(f)?;
         if chooser != f.actor || f.source.card.definition != "JC068" || f.cursor != 1 { return Err("维护费用来源或选择者不符".into()); }
         match selected.first().map(String::as_str) {
             Some("pay") if selected.len() == 1 => self.pay(f.actor, 1)?,
@@ -478,19 +442,6 @@ impl Game {
         let p = self.wm034_time_payments(source).into_iter().find(|p| p.carrier.id == ids[0]).ok_or("来源没有该时间标志")?;
         self.board_mut(&p.carrier.id).ok_or("载体离场")?.time_markers = p.remaining;
         Ok(PaidCost::SourceRemovedTime(p))
-    }
-    fn validate_wm034_payment(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [PaidCost::Exhausted(id), PaidCost::SourceRemovedTime(p)] = f.already_paid.as_slice() else { return Err("乌尔德须横置并移除一枚自身有效时间标志".into()); };
-        let mut source = f.source.card.clone(); source.exhausted = true;
-        if id != &source.id || f.source.card.exhausted || p.carrier.time_markers.checked_sub(1) != Some(p.remaining)
-            || p.region != f.source.region || p.carrier.face_down || p.carrier.owner >= self.players.len()
-            || p.carrier.controller >= self.players.len() || p.carrier.id.is_empty()
-            || (p.carrier.id == source.id && (p.attachment_host.is_some() || !same(&p.carrier, &source)))
-            || (p.carrier.id != source.id && (p.attachment_host.as_ref() != Some(&source.id)
-                || catalog::card(&p.carrier.definition).kind != "attachment")) {
-            return Err("乌尔德横置及真实时间载体费用收据不符".into());
-        }
-        Ok(())
     }
     pub(crate) fn wm034_destroy_others(&mut self, f: &ResolutionFrame) {
         let deaths = self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r,c)))
@@ -520,112 +471,12 @@ impl Game {
         self.destroy_wave_as(actor,deaths);
         self.destroy_all_regions();
     }
-    fn validate_batch20_source(&self, actor: usize, source: &SourceSnapshot) -> RuleResult<()> {
-        let c = &source.card;
-        if !IMPLEMENTING.contains(&c.definition.as_str()) || c.id.is_empty()
-            || actor >= self.players.len() || actor != c.controller || c.owner >= self.players.len()
-            || source.region.is_some_and(|r| r >= self.regions.len())
-            || source.observed_death.is_some()
-            || (catalog::card(&c.definition).kind != "attachment" && source.attachment_host_instance.is_some()) {
-            return Err("本批来源身份、操控者或上下文不符".into());
-        }
-        Ok(())
-    }
-    fn batch20_expected(&self, f: &ResolutionFrame) -> RuleResult<AbilitySpec> {
-        if let Some(mut a) = definition(&f.source.card.definition).and_then(|d|
-            d.abilities.into_iter().find(|a| a.key == f.ability_key)) {
-            if a.key == "batch20-bq080-hide" {
-                let [Step { op: Op::BQ080HideForAttachment { observation }, .. }] = f.steps.as_slice() else { return Err("附属进场程序不符".into()); };
-                self.validate_bq080_entry(&f.source, observation)?;
-                a.ops = vec![Op::BQ080HideForAttachment { observation: observation.clone() }];
-            }
-            if matches!(a.key.as_str(), "batch20-jc034-combat" | "batch20-jc040-repress" | "batch20-jz29-return") {
-                self.validate_batch20_observation(f.actor, &f.source, &f.steps)?;
-                a.ops = f.steps.iter().map(|s| s.op.clone()).collect();
-            }
-            return Ok(a);
-        }
-        let region = f.source.source_region_instance.as_deref().ok_or("奖励缺少原地区实例")?;
-        match f.ability_key.as_str() {
-            "renown" => Ok(crate::renown::renown_ability(region)),
-            "jc089-combat-glory" => Ok(rules::jc089_combat_glory_ability(region)),
-            _ => Err("本批来源上的未知程序".into()),
-        }
-    }
-    pub(crate) fn validate_batch20_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if crate::import20_tattoo::frame_related(f) { return self.validate_wm064_frame(f); }
-        if crate::import20_cultist::frame_related(f) { return self.validate_xg13_frame(f); }
-        if let Some(PlaySource::GraveyardByJZ52(grant)|PlaySource::HeadquartersByJZ52{grant,..}) = &f.source.play_source {
-            if f.ability_key != "deploy" || f.actor >= self.players.len() || f.actor != f.source.card.controller
-                || grant.owner >= self.players.len() || f.source.card.face_down || !f.source.valid_character_play()
-                || self.in_play(&grant.id).is_some_and(|(_,c)| c.definition != grant.definition || c.owner != grant.owner) {
-                return Err("墓地出牌缺少有效的事件时死亡领域许可".into());
-            }
-        }
-        if let Some(PlaySource::HeadquartersByJZ52{zone,grant})=&f.source.play_source {
-            if !self.bq095_headquarters.iter().any(|z|z.id==*zone && z.seat==grant.owner)
-                || !self.mystic_instance_number(zone).zip(self.mystic_instance_number(&f.source.card.id)).is_some_and(|(z,c)|z<c)
-                || !self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(c,f)|c<f) {return Err("总部出牌缺少实际创建区域或原实例次序".into());}
-            self.mobility_immutable_identity(grant)?;
-        }
-        if self.validated_cross_card_frame(f)? || !related(f) { return Ok(()); }
-        if f.source.card.definition == "BQ094" && f.source.observed_death.is_some() { return self.validate_observer_frame(f, None); }
-        if crate::jc035::preparation_frame(f) { return self.validate_jc035_frame(f); }
-        self.validate_batch20_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() || f.cursor > f.steps.len() {
-            return Err("本批原子程序帧身份、游标或目标不符".into());
-        }
-        let paid_printed = matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)]
-            if ids.len() <= catalog::card(&f.source.card.definition).cost as usize
-                && ids.iter().all(|id| !id.is_empty())
-                && ids.iter().collect::<BTreeSet<_>>().len() == ids.len());
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if catalog::card(&f.source.card.definition).kind != "character" || !f.steps.is_empty() || !f.targets.is_empty()
-                || f.source.region.is_none() || f.chosen_region != f.source.region || !paid_printed
-                || (f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play()))
-                || (f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some())) {
-                return Err("本批角色进场帧不符".into());
-            }
-        } else {
-            let a = self.batch20_expected(f)?;
-            let steps = a.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect::<Vec<_>>();
-            if !same(&steps, &f.steps) || f.source.card.face_down || f.source.play_source.is_some()
-                || (f.chosen_region.is_some() && !a.targets.iter().any(|s| s.zone == Zone::Region))
-                || (a.event.is_some() && !f.already_paid.is_empty())
-                || (a.event.is_none() && a.costs.is_empty() && !paid_printed) {
-                return Err("本批程序、费用收据或声明地区不符".into());
-            }
-            if f.targets.len() != a.targets.len() || f.targets.iter().zip(&a.targets).any(|(t, s)|
-                !same(&t.spec, s) || t.id.is_empty() || t.public.instance_id != t.id
-                || (t.spec.zone != Zone::Region && t.region_instance.is_some()) || !t.public.valid || t.public.status != "valid"
-                || t.public.invalid_reason.is_some()) {
-                return Err("本批目标绑定与固定程序不符".into());
-            }
-            if f.ability_key == "batch20-wm034-destroy" { self.validate_wm034_payment(f)?; }
-            if !a.costs.is_empty() && f.ability_key != "batch20-wm034-destroy" { self.validate_batch20_payment(f, &a.costs)?; }
-        }
-        if f.source.card.definition == "JC065" { self.validate_jc065_frame(f)?; }
-        Ok(())
-    }
-    pub(crate) fn validate_batch20_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if d.source.card.definition == "BQ094" && d.source.observed_death.is_some() { return self.validate_observer_declaration(d); }
-        if d.ability.event == Some(Event::Prepare) { return crate::jc035::validate_ability(&d.source.card.definition, &d.ability); }
-        if !IMPLEMENTING.contains(&d.source.card.definition.as_str()) && !owned_ability(&d.ability) { return Ok(()); }
-        self.validate_batch20_source(d.actor, &d.source)?;
-        let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
-        let expected = self.batch20_expected(&f)?;
-        if expected.event.is_none() || !same(&d.ability, &expected) || d.source.card.face_down
-            || d.source.play_source.is_some() { return Err("本批声明不是完整触发程序".into()); }
-        Ok(())
-    }
     pub(crate) fn batch20_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
         if matches!(d.ability.key.as_str(), "batch20-jz33-scorch" | "death-observer-BQ094") { return Err("该能力是强制触发".into()); }
         Ok(())
     }
     pub(crate) fn batch20_declare_forced(&mut self, d: &Declaration) -> RuleResult<bool> {
         if !matches!(d.ability.key.as_str(), "batch20-jz33-scorch" | "death-observer-BQ094") { return Ok(false); }
-        self.validate_batch20_declaration(d)?;
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
             self.dispatch_frame(f, d.ability.label.clone(), None, ResponsePolicy::Respondable);

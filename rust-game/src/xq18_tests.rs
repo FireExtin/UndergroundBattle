@@ -305,6 +305,22 @@ fn xq18_body_zero_attachment_one_requires_actor_carrier_choice() {
 }
 
 #[test]
+fn xq18_departed_target_cancels_only_the_pending_carrier_effect() {
+    let mut g = initial(0);
+    let target = board(&mut g, "JC125", 2, 0);
+    g.board_mut(&target).unwrap().time_markers = 2;
+    declare(&mut g, 0, &target, false);
+    pass_top(&mut g);
+    assert_eq!(g.pending.as_ref().unwrap().choice.kind, "xq18-time-carrier");
+    g.remove_dead(&target, RemovalCause::Destroy);
+    let replacement = board(&mut g, "JC125", 2, 0);
+    g.board_mut(&replacement).unwrap().time_markers = 2;
+    choose(&mut g, vec![target]);
+    assert!(g.pending.is_none());
+    assert_eq!(g.board(&replacement).unwrap().1.time_markers, 2);
+}
+
+#[test]
 fn xq18_multiple_carriers_choose_each_without_body_priority() {
     for selected in 0..3 {
         let mut g = initial(0);
@@ -661,22 +677,12 @@ fn xq18_pending_carrier_control_change_remains_legal_for_frozen_actor() {
 }
 
 #[test]
-fn xq18_pending_original_target_departure_is_rejected() {
-    let (mut g, t, a) = pending();
-    g.return_hand(&t);
-    let p = g.pending.clone().unwrap();
-    let before = serde_json::to_string(&g).unwrap();
-    assert!(g
-        .apply(
-            0,
-            Action {
-                choice_id: Some(p.choice.id),
-                selected: Some(vec![a]),
-                ..Action::new("choose")
-            }
-        )
-        .is_err());
-    assert_eq!(serde_json::to_string(&g).unwrap(), before);
+fn xq18_returned_target_skips_the_old_attachment_choice() {
+    let (mut g, target, attachment) = pending();
+    g.return_hand(&target);
+    choose(&mut g, vec![attachment]);
+    assert!(g.pending.is_none());
+    assert!(g.in_play(&target).is_none());
 }
 
 fn room_step(r: &mut RoomEnvelope, seat: usize, action: SessionAction, now: u64) -> RoomCommand {
@@ -760,9 +766,6 @@ fn xq18_real_room_pause_persist_resume_choose_and_replay() {
     assert_eq!(replay.error_code.as_deref(), Some("version_conflict"));
     assert_eq!(replay.state, before);
 }
-
-
-
 
 #[test]
 fn xq18_original_target_shield_cancels_whole_effect() {

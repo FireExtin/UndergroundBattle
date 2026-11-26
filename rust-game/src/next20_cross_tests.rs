@@ -8,18 +8,6 @@ fn request(g: &Game, selected: Vec<String>) -> Action {
         ..Action::new("choose")
     }
 }
-fn cause(g: &mut Game) -> &mut ResolutionFrame {
-    let ChoiceResolution::Rumor { batch } = &mut g.pending.as_mut().unwrap().resolution else {
-        panic!("rumor expected")
-    };
-    batch.cause.as_mut().unwrap()
-}
-fn duplicate_response(g: &mut Game, mut response: StackItem) {
-    let id = g.id();
-    response.id = id.clone();
-    response.frame.as_mut().unwrap().frame_id = id;
-    g.stack.push(response);
-}
 fn grave(g: &mut Game, definition: &str) -> String {
     let c = g.make_card(definition, 0);
     let id = c.id.clone();

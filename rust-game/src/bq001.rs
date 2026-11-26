@@ -7,7 +7,6 @@ pub(crate) const ID: &str = "BQ001";
 pub(crate) const KEY: &str = "bq001-reveal-star-seal-draw";
 pub(crate) const CHOICE: &str = "bq001-star-hand";
 const TITLE: &str = "选择本人手中一张星辰领域牌封印在本方秘社上";
-use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnchorShownWitness {
@@ -116,56 +115,6 @@ impl Game {
         }
         self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_bq001_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !frame_related(f) {
-            return Ok(());
-        }
-        if self.validated_cross_card_frame(f)? {
-            return Ok(());
-        }
-        let play = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-        self.bq001_source(f.actor, &f.source, play)?;
-        if !self
-            .mystic_instance_number(&f.source.card.id)
-            .zip(self.mystic_instance_number(&f.frame_id))
-            .is_some_and(|(a, b)| a < b)
-            || !f.targets.is_empty()
-        {
-            return Err("BQ001帧实例顺序或目标被改写".into());
-        }
-        if play {
-            if f.cursor != 0
-                || !matches!(f.guard, GuardState::Unchecked)
-                || !f.steps.is_empty()
-                || f.chosen_region != f.source.region
-                || f.ability_key == "deploy"
-                    && (f.source.card.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal"
-                    && (!f.source.card.face_down || f.source.play_source.is_some())
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=1&&ids.iter().all(|id|f.source.valid_printed_payment_id(id))&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-            {
-                return Err("BQ001派遣或现身须保留普通费用收据和原来源".into());
-            }
-            return self.validate_resource_frame(f);
-        }
-        let expected = definition().abilities.remove(0).ops;
-        if f.ability_key != KEY
-            || f.chosen_region.is_some()
-            || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty()
-            || f.steps.iter().any(|s| s.context != f.actor)
-            || !same(
-                &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>(),
-                &expected,
-            )
-            || f.cursor > 2
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("BQ001原封印/抓牌步骤、守卫或游标被改写".into());
-        }
-        Ok(())
-    }
     fn bq001_options(&self, seat: usize) -> Vec<ChoiceOption> {
         self.players
             .get(seat)
@@ -177,7 +126,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn bq001_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
-        self.validate_bq001_frame(&frame)?;
         let seat = frame.actor;
         let options = self.bq001_options(seat);
         // This is an effect choice, not an additional cost or a declared target.
@@ -207,7 +155,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_bq001_frame(&frame)?;
         if seat != frame.actor
             || frame.cursor != 1
             || !matches!(frame.guard, GuardState::Accepted)

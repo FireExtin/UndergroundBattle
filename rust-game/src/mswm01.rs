@@ -2,7 +2,6 @@
 //! and a paid Specter action whose exposure condition is checked on resolution.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint},mystic_contest::MysticShown};
 use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="MSWM01";
 pub(crate) const GRANT:&str="mswm01-specter-grant";
 pub(crate) const DRAW:&str="mswm01-specter-draw";

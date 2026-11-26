@@ -1,25 +1,9 @@
 //! One closed entry program; no new persistent binding or choice mechanism.
 use crate::{
-    engine::RuleResult,
     model::*,
     rules::{self, Op},
 };
 
-pub(crate) fn contains_jz22_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JZ22LowHandInfluenceInSourceRegion => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => {
-            contains_jz22_op(body)
-        }
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => {
-            contains_jz22_op(std::slice::from_ref(exhausted))
-                || contains_jz22_op(std::slice::from_ref(ready))
-        }
-        _ => false,
-    })
-}
 // Only the two existing exact granted reward programs are runtime exceptions.
 // A key string alone never admits a program or changes its original region.
 pub(crate) fn runtime_ability_is_admitted(a: &rules::AbilitySpec) -> bool {
@@ -39,26 +23,6 @@ pub(crate) fn runtime_ability_is_admitted(a: &rules::AbilitySpec) -> bool {
         _ => return false,
     };
     serde_json::to_value(a).unwrap() == serde_json::to_value(expected).unwrap()
-}
-fn jz22_source(g: &Game, actor: usize, source: &SourceSnapshot) -> RuleResult<()> {
-    if actor >= g.players.len()
-        || source.card.owner >= g.players.len()
-        || source.card.controller != actor
-        || source.card.definition != "JZ22"
-        || source.card.face_down
-        || source.card.id.is_empty()
-        || source.region.is_none_or(|r| r >= g.regions.len())
-        || source
-            .source_region_instance
-            .as_ref()
-            .is_none_or(|id| id.is_empty())
-        || source.observed_death.is_some()
-        || source.attachment_host_instance.is_some()
-        || source.play_source.is_some()
-    {
-        return Err("JZ22进场来源、冻结行动者或原地区实例不符".into());
-    }
-    Ok(())
 }
 impl Game {
     pub(crate) fn jz22_low_hand_influence(&mut self, frame: &ResolutionFrame) {

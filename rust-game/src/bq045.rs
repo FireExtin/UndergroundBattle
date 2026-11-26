@@ -1,7 +1,6 @@
 //! Closed BQ045: paid tentacle exhaustion, and the separately invoked core program.
-use crate::{catalog,engine::RuleResult,model::*,rules::*};
+use crate::{engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ045";
 pub(crate) const HUNT:&str="bq045-locked-hunt";
 pub(crate) const SHIELD:&str="bq045-entry-shield";
@@ -17,7 +16,6 @@ pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  let expected=if matches!(a.kind.as_str(),"deploy"|"conceal"|"reveal"|"asset"){Action{card_id:a.card_id.clone(),region:if matches!(a.kind.as_str(),"deploy"|"conceal"){a.region}else{None},option:if a.kind=="deploy"&&a.option.as_deref()==Some("honor-rest"){a.option.clone()}else{None},..Action::new(&a.kind)}}else{Action{card_id:a.card_id.clone(),ability_id:Some(HUNT.into()),target_id:a.target_id.clone(),cost_selected:a.cost_selected.clone(),..Action::new("activate")}};
  if *a!=expected{return Err("赫卡忒只允许普通区域动作或原付费行动，核心不能作为免费行动".into());}Ok(())}
-fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("bq045-")||f.already_paid.iter().any(|p|matches!(p,PaidCost::BQ045Exhausted(_)))||f.steps.iter().any(|s|matches!(s.op,Op::BQ045Shield|Op::BQ045Honor))}
 impl Game{
  pub(crate) fn bq045_cost_candidates(&self,actor:usize)->Vec<String>{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|c.controller==actor&&!c.exhausted&&crate::tentacle::character(c)).map(|c|c.id.clone()).collect()}
  pub(crate) fn bq045_pay(&mut self,actor:usize,s:&SourceSnapshot,spec:&AbilitySpec,a:&Action)->RuleResult<PaidCost>{
@@ -31,20 +29,10 @@ impl Game{
  fn bq045_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()>{let c=&s.card;
   if actor>=self.players.len()||c.definition!=ID||c.controller!=actor||c.owner>=self.players.len()||c.face_down||!self.mystic_instance_valid(&c.id)||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("赫卡忒来源身份或原地区损坏".into());}self.mobility_immutable_identity(c)
  }
- pub(crate) fn validate_bq045_frame(&self,f:&ResolutionFrame)->RuleResult<()>{if !frame_related(f){return Ok(());}self.bq045_source(f.actor,&f.source)?;self.validate_resource_frame(f)?;
-  let a=definition().abilities.into_iter().find(|a|a.key==f.ability_key).ok_or("赫卡忒未知帧")?;
-  if !self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,b)|a<b)||f.cursor>a.ops.len()||f.chosen_region.is_some()||!same(&f.steps,&a.ops.iter().map(|o|Step{context:f.actor,op:o.clone()}).collect())||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor>0&&!matches!(f.guard,GuardState::Accepted){return Err("赫卡忒帧程序、游标或来源次序损坏".into());}
-  if f.ability_key==SHIELD{if !f.targets.is_empty()||!f.already_paid.is_empty()||!f.resource_payments.is_empty(){return Err("护盾进场不是付费或指定目标行动".into());}}else{
-   let [t]=f.targets.as_slice()else{return Err("赫卡忒须保留唯一原锁定目标".into());};
-   if !same(&t.spec,&target_slot(true))||!self.mystic_instance_valid(&t.id)||t.public.instance_id!=t.id||t.region_instance.is_some()||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some(){return Err("赫卡忒目标合同损坏".into());}
-   let [PaidCost::Assets(ids),PaidCost::BQ045Exhausted(p)]=f.already_paid.as_slice()else{return Err("赫卡忒缺原两项支付回执".into());};let c=&p.card;
-   if f.money_units(0)!=2||ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||ids.iter().any(|id|!self.mystic_instance_valid(id)||id==&c.id)||c.controller!=f.actor||c.owner>=self.players.len()||c.face_down||c.exhausted||!crate::tentacle::character(c)||p.region.is_none_or(|r|r>=self.regions.len())||p.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||!self.mystic_instance_number(&c.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,b)|a<b)||p.play_source.is_some()||p.attachment_host_instance.is_some()||p.death_echo.is_some()||p.observed_death.is_some()||p.observed_exposure.is_some()||p.observed_mobility_grant.is_some(){return Err("赫卡忒支付数额或原明置未横置触手损坏".into());}self.mobility_immutable_identity(c)?;
-  }Ok(())
- }
  pub(crate) fn bq045_forced(&mut self,d:&Declaration)->RuleResult<bool>{if d.source.card.definition!=ID&&!related(&d.ability){return Ok(false);}validate_ability(&d.source.card.definition,&d.ability)?;self.bq045_source(d.actor,&d.source)?;if d.ability.key!=SHIELD{return Err("赫卡忒付费行动不能伪装进场触发".into());}
   if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}Ok(true)
  }
- pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{self.validate_bq045_frame(f)?;match(f.ability_key.as_str(),f.cursor){(SHIELD,1)=>{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}},(HUNT,2)=>self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?,_=>return Err("赫卡忒固定程序阶段不符".into())}Ok(())}
+ pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{match(f.ability_key.as_str(),f.cursor){(SHIELD,1)=>{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}},(HUNT,2)=>self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?,_=>return Err("赫卡忒固定程序阶段不符".into())}Ok(())}
 }
 
 #[derive(Clone,Debug,Serialize,Deserialize)]

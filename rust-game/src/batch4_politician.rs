@@ -10,7 +10,6 @@ pub struct PoliticianAura { pub source: SourceSnapshot, pub actor: usize, pub fr
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkerRenown { pub attachments: Vec<Attachment>, pub aura: Option<Box<PoliticianAura>> }
-use crate::rules::same;
 pub(crate) fn marker_count(c: &Card) -> u32 {
     // Damage is a turn-local amount, not a marker. Wounds and shields are
     // explicitly markers in the Hegemony glossary (printed pages17/18).
@@ -73,55 +72,10 @@ impl Game {
     fn wm029_instance(&self, id: &str) -> Option<u64> {
         id.strip_prefix('i').and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
     }
-    fn wm029_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != "WM029" || self.wm029_instance(&c.id).is_none() || actor >= self.players.len() || c.owner >= self.players.len() || c.controller != actor
-            || s.region.is_none_or(|r| r >= self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|id| self.wm029_instance(id).is_none() || *id == c.id)
-            || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r, id)| self.regions.iter().enumerate().any(|(other, region)| region.card.id == *id && other != r))
-            || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() || s.attachment_host_instance.is_some()
-            || s.play_source.is_none() && self.batch3_physical_cards().any(|live| live.id == c.id) && self.board(&c.id).is_none() {
-            return Err("政要须保留原角色、控制者及地区实体".into());
-        } self.mobility_immutable_identity(c)
-    }
-    fn wm029_expected(&self, s: &SourceSnapshot, key: &str) -> RuleResult<AbilitySpec> {
-        if key == KEY { return Ok(definition().abilities.remove(0)); }
-        let region = s.source_region_instance.as_deref().ok_or("政要奖励缺少原地区")?;
-        match key { "renown" => Ok(crate::renown::renown_ability(region)), "jc089-combat-glory" => Ok(crate::rules::jc089_combat_glory_ability(region)), _ => Err("政要未知程序".into()) }
-    }
-    pub(crate) fn validate_wm029_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.wm029_source(d.actor, &d.source)?;
-        if d.source.death_echo.is_some() { return self.validate_statue_echo_declaration(d); }
-        let a = self.wm029_expected(&d.source, &d.ability.key)?;
-        if d.source.card.face_down || d.source.play_source.is_some() || !same(&a, &d.ability)
-            || a.key == KEY && self.batch3_physical_cards().any(|c| c.id == d.source.card.id) {
-            return Err("政要须保留真实死亡后的完整触发或既有奖励".into());
-        } Ok(())
-    }
-    pub(crate) fn validate_wm029_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.wm029_source(f.actor, &f.source)?;
-        if f.source.death_echo.is_some() { return self.validate_statue_echo_frame(f); }
-        if self.wm029_instance(&f.frame_id).is_none_or(|n| n <= self.wm029_instance(&f.source.card.id).unwrap())
-            || f.cursor > f.steps.len() || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked) || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted) {
-            return Err("政要帧身份、游标或守卫被改写".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty() || !f.targets.is_empty() || f.chosen_region != f.source.region || f.source.death_echo.is_some()
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 1 && ids.iter().all(|id| !id.is_empty() && *id != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-                || f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some()) {
-                return Err("政要派遣/现身须保留原地区、实际支付及空程序".into());
-            } return Ok(());
-        }
-        let a = self.wm029_expected(&f.source, &f.ability_key)?;
-        self.validate_wm029_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a.clone() })?;
-        let expected = a.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect::<Vec<_>>();
-        if !same(&f.steps, &expected) || !f.already_paid.is_empty() || f.chosen_region.is_some() || !f.targets.is_empty() { return Err("政要死亡持续效果不能改写程序或添加目标、费用".into()); }
-        Ok(())
-    }
     fn wm029_aura_valid(&self, a: &PoliticianAura) -> RuleResult<()> {
         let f = ResolutionFrame { resource_payments: vec![], frame_id: a.frame_id.clone(), actor: a.actor, source: a.source.clone(), ability_key: KEY.into(),
             targets: vec![], already_paid: vec![], chosen_region: None, steps: vec![Step { context: a.actor, op: Op::WM029TurnAura }], cursor: 1, guard: GuardState::Accepted };
-        if a.expires_turn != self.turn { return Err("政要全场持续效果只能保留当前回合".into()); } self.validate_wm029_frame(&f)
+        if a.expires_turn != self.turn { return Err("政要全场持续效果只能保留当前回合".into()); } Ok(())
     }
     pub(crate) fn validate_marker_renown(&self, c: &Card, witness: &MarkerRenown) -> RuleResult<()> {
         let mut ids = BTreeSet::new();
@@ -156,7 +110,6 @@ impl Game {
         }
     }
     pub(crate) fn wm029_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_wm029_frame(f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || self.politician_auras.iter().any(|a| a.frame_id == f.frame_id) { return Err("政要死亡效果只能消费一次原完整帧".into()); }
         self.politician_auras.push(PoliticianAura { source: f.source.clone(), actor: f.actor, frame_id: f.frame_id.clone(), expires_turn: self.turn }); Ok(())
     }

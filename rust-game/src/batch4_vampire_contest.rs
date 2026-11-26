@@ -2,14 +2,12 @@
 //! response, reward, nesting, or terminal-state machine lives in this module.
 use crate::{
     batch4_vampires::{self as v, Bq038CharacterWitness},
-    catalog,
     engine::RuleResult,
     model::*,
     mystic_contest::{ContestOutcome, MysticBonus, MysticPhase, MysticShown},
     rules::*,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const SHOWN: &str = "batch4-bq027-shown-feed";
 pub(crate) const WIN: &str = "batch4-bq031-win-feed";
@@ -38,12 +36,6 @@ pub struct StartObservation {
 }
 pub(crate) fn key(key: &str) -> bool {
     matches!(key, SHOWN | WIN | HAND | SACRIFICE | START)
-}
-pub(crate) fn admitted_start(id: &str, key: &str, bonus: u32) -> bool {
-    matches!(
-        (id, key, bonus),
-        ("BQ032", HAND, 0) | ("BQ036", SACRIFICE, 2)
-    )
 }
 pub(crate) fn owns(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
@@ -188,272 +180,6 @@ impl Game {
         self.remove_dead(&attachment.card.id, RemovalCause::Sacrifice);
         Ok(PaidCost::BQ036Attachment(Box::new(payment)))
     }
-    fn b_contest_source_clean(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if actor >= self.players.len()
-            || s.card.controller != actor
-            || s.card.owner >= self.players.len()
-            || s.card.face_down
-            || !self.mystic_instance_valid(&s.card.id)
-            || s.play_source.is_some()
-            || s.death_echo.is_some()
-            || s.observed_death.is_some()
-            || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some()
-        {
-            return Err("B隐秘条款来源身份无效".into());
-        }
-        self.mobility_immutable_identity(&s.card)
-    }
-    fn b_contest_host_witness(
-        &self,
-        actor: usize,
-        s: &SourceSnapshot,
-        attachment: &Attachment,
-        before: &str,
-        allow_attached_character: bool,
-    ) -> RuleResult<()> {
-        self.b_contest_source_clean(actor, s)?;
-        let Some(d) = catalog::catalog()
-            .cards
-            .iter()
-            .find(|d| d.id == s.card.definition && catalog::runtime_implemented(d))
-        else {
-            return Err("附属宿主未准入".into());
-        };
-        let Some(a) = catalog::catalog()
-            .cards
-            .iter()
-            .find(|d| d.id == attachment.card.definition && catalog::runtime_implemented(d))
-        else {
-            return Err("见证附属未准入".into());
-        };
-        if !catalog::has_kind(d, "character")
-            || !catalog::has_kind(a, "attachment")
-            || attachment.card.face_down
-            || attachment.card.owner >= self.players.len()
-            || attachment.card.controller >= self.players.len()
-            || attachment.host_id != s.card.id
-            || attachment.card.id == s.card.id
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            // BQ036 may pay an attachment on the admitted dual-type Bat.
-            // Authenticate its captured parent, not a later live host graph.
-            // BQ038 keeps its existing region-character-only witness contract.
-            || s.attachment_host_instance.as_ref().is_some_and(|host| {
-                !allow_attached_character
-                    || d.id != "BQ026"
-                    || !catalog::has_kind(d, "attachment")
-                    || host == &s.card.id
-                    || host == &attachment.card.id
-                    || Some(host) == s.source_region_instance.as_ref()
-                    || !self.mystic_instance_number(host)
-                        .zip(self.mystic_instance_number(before))
-                        .is_some_and(|(parent, frame)| parent < frame)
-            })
-            || s.source_region_instance
-                .as_ref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || [&s.card.id, &attachment.card.id].iter().any(|id| {
-                !self
-                    .mystic_instance_number(id)
-                    .zip(self.mystic_instance_number(before))
-                    .is_some_and(|(a, b)| a < b)
-            })
-        {
-            return Err("附属见证须绑定原个人角色、原地区及原附属".into());
-        }
-        self.mobility_immutable_identity(&attachment.card)
-    }
-    fn b_contest_assets(&self, f: &ResolutionFrame, ids: &[String], count: usize) -> bool {
-        ids.len() == count
-            && ids.iter().collect::<BTreeSet<_>>().len() == count
-            && ids.iter().all(|id| {
-                *id != f.source.card.id
-                    && self
-                        .mystic_instance_number(id)
-                        .zip(self.mystic_instance_number(&f.frame_id))
-                        .is_some_and(|(a, b)| a < b)
-            })
-    }
-    fn b_contest_win(&self, actor: usize, id: &str) -> RuleResult<()> {
-        let outcome = self
-            .mystic_history
-            .iter()
-            .find(|o| o.contest_id == id)
-            .ok_or("雾羽千军获胜观察缺少实际结果")?;
-        if outcome.turn != self.turn
-            || !outcome.participants.contains(&actor)
-            || outcome.winner_team != Some(self.team(actor))
-        {
-            return Err("雾羽千军须观察原个人玩家的获胜".into());
-        }
-        self.validate_mystic_outcome(outcome)
-    }
-    pub(crate) fn validate_b_contest_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.vampire_source(d.actor, &d.source)?;
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        match d.ability.ops.as_slice() {
-            [Op::BQ031WinFeed {
-                contest_id: Some(id),
-            }] => self.b_contest_win(d.actor, id),
-            [Op::BQ038ContestBonus {
-                observation: Some(o),
-            }] if o.witnesses.is_none() && o.resolved_id.is_none() => {
-                self.b_contest_start_receipt(d.actor, &d.source, o)
-            }
-            _ => Err("B隐秘触发缺少原事件或已被改为行动".into()),
-        }
-    }
-    fn b_contest_start_receipt(
-        &self,
-        actor: usize,
-        source: &SourceSnapshot,
-        o: &StartObservation,
-    ) -> RuleResult<()> {
-        // Suspended outer receipts remain valid while an inner contest runs.
-        // This is read-only authentication, not permission to award that layer.
-        let state = self
-            .mystic_states()
-            .find(|s| s.contest_id == o.contest_id)
-            .ok_or("掠食时刻缺少原对抗层")?;
-        if state.turn != o.turn
-            || o.turn != self.turn
-            || !matches!(state.phase, MysticPhase::BeforeSelection)
-            || !state.participants.contains(&actor)
-            || !self
-                .mystic_instance_number(&source.card.id)
-                .zip(self.mystic_instance_number(&o.contest_id))
-                .is_some_and(|(a, b)| a < b)
-        {
-            return Err("掠食时刻只能观察原对抗开始阶段".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_b_contest_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let c = &f.source.card;
-        self.b_contest_source_clean(f.actor, &f.source)?;
-        if !v::CARDS.contains(&c.definition.as_str())
-            || !self
-                .mystic_instance_number(&c.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(a, b)| a < b)
-            || f.chosen_region.is_some()
-            || f.steps.len() != 1
-            || f.steps[0].context != f.actor
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("B隐秘帧的来源、程序或阶段无效".into());
-        }
-        if f.ability_key == SHOWN {
-            return self.bq027_validate_post(f);
-        }
-        let mut a = ability_for(&c.definition)
-            .filter(|a| a.key == f.ability_key)
-            .ok_or("B隐秘帧不是原卡完整程序")?;
-        a.ops = f.steps.iter().map(|s| s.op.clone()).collect();
-        validate_ability(&c.definition, &a)?;
-        if !f.targets.is_empty() {
-            return Err("B对抗条款不能夹带目标".into());
-        }
-        if f.ability_key == HAND {
-            if f.source.region.is_some()
-                || f.source.source_region_instance.is_some()
-                || f.source.attachment_host_instance.is_some()
-                || self.batch3_physical_cards().any(|now| now.id == c.id)
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids), PaidCost::Discarded { old_instance, holder, owner }]
-                    if self.b_contest_assets(f, ids, 2) && old_instance == &c.id && *holder == f.actor && *owner == c.owner)
-            {
-                return Err("宴会司仪须保留已付2及弃原手牌自身的收据".into());
-            }
-        } else {
-            self.vampire_source(f.actor, &f.source)?;
-            if f.ability_key == SACRIFICE {
-                let [PaidCost::Assets(ids), PaidCost::BQ036Attachment(p)] =
-                    f.already_paid.as_slice()
-                else {
-                    return Err("菲尼克斯缺少付1及附属牺牲收据".into());
-                };
-                self.b_contest_host_witness(f.actor, &p.host, &p.attachment, &f.frame_id, true)?;
-                if !self.b_contest_assets(f, ids, 1)
-                    || p.turn != self.turn
-                    || p.attachment.card.controller != f.actor
-                    || ids.contains(&p.attachment.card.id)
-                    || self
-                        .batch3_physical_cards()
-                        .any(|c| c.id == p.attachment.card.id)
-                {
-                    return Err("菲尼克斯不能重复支付或改换牺牲附属".into());
-                }
-            } else {
-                if !f.already_paid.is_empty() {
-                    return Err("B隐秘触发没有额外费用".into());
-                }
-                match &f.steps[0].op {
-                    Op::BQ031WinFeed {
-                        contest_id: Some(id),
-                    } => self.b_contest_win(f.actor, id)?,
-                    Op::BQ038ContestBonus {
-                        observation: Some(o),
-                    } => {
-                        if o.turn != self.turn
-                            || !self
-                                .mystic_instance_number(&o.contest_id)
-                                .zip(self.mystic_instance_number(&f.frame_id))
-                                .is_some_and(|(a, b)| a < b)
-                            || !self
-                                .mystic_instance_number(&c.id)
-                                .zip(self.mystic_instance_number(&o.contest_id))
-                                .is_some_and(|(a, b)| a < b)
-                        {
-                            return Err("掠食时刻事件或帧身份无效".into());
-                        }
-                        if let Some(ws) = &o.witnesses {
-                            let capture = o
-                                .resolved_id
-                                .as_ref()
-                                .filter(|id| {
-                                    self.mystic_instance_number(&f.frame_id)
-                                        .zip(self.mystic_instance_number(id))
-                                        .is_some_and(|(a, b)| a < b)
-                                })
-                                .ok_or("掠食时刻缺少实际结算身份")?;
-                            if f.cursor != 1 {
-                                return Err("未结算掠食时刻不能预填加值".into());
-                            }
-                            let mut hosts = BTreeSet::new();
-                            let mut attached = BTreeSet::new();
-                            for w in ws {
-                                self.b_contest_host_witness(
-                                    f.actor,
-                                    &w.character,
-                                    &w.attachment,
-                                    capture,
-                                    false,
-                                )?;
-                                if !hosts.insert(&w.character.card.id)
-                                    || !attached.insert(&w.attachment.card.id)
-                                    || !catalog::card(&w.attachment.card.definition)
-                                        .subtypes
-                                        .iter()
-                                        .any(|s| matches!(s.as_str(), "装备" | "武器" | "状态"))
-                                {
-                                    return Err("掠食时刻只按合格原宿主去重计数".into());
-                                }
-                            }
-                        } else {
-                            if o.resolved_id.is_some() {
-                                return Err("未结算加值不能预填结算身份".into());
-                            }
-                            self.b_contest_start_receipt(f.actor, &f.source, o)?;
-                        }
-                    }
-                    _ => return Err("B隐秘触发没有有限事件收据".into()),
-                }
-            }
-        }
-        Ok(())
-    }
     pub(crate) fn b_mystic_start(&mut self, contest_id: &str) -> RuleResult<()> {
         let seats = self
             .mystic_contest
@@ -497,7 +223,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq038_resolve_bonus(&mut self, mut f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_b_contest_frame(&f)?;
         let Op::BQ038ContestBonus {
             observation: Some(o),
         } = &mut f.steps[0].op
@@ -521,7 +246,6 @@ impl Game {
         self.mystic_add_bonus(f, amount)
     }
     pub(crate) fn b_mystic_validate_bonus(&self, b: &MysticBonus) -> RuleResult<()> {
-        self.validate_b_contest_frame(&b.frame)?;
         let [Step {
             op: Op::BQ038ContestBonus {
                 observation: Some(o),
@@ -692,7 +416,6 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_b_contest_frame(&f)?;
         if chooser != f.actor || !f.targets.is_empty() || selected.len() != 1 {
             return Err("血畜展示后须选原个人目标一次".into());
         }

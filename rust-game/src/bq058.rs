@@ -2,7 +2,6 @@
 //! the card remains closed and must never be described as fully implemented.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ058";
 pub(crate) const KEY: &str = "bq058-core-evacuate";
 const TITLE: &str = "控制小组：将本方核心移至相邻地区";
@@ -35,15 +34,6 @@ pub(crate) fn definition() -> Definition {
     )]);
     d.modifiers.push(StaticModifier::BQ058CoreSupport);
     d
-}
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("bq058-") || a.ops.iter().any(|o| matches!(o, Op::BQ058Evacuate { .. }))
-}
-fn frame_related(f: &ResolutionFrame) -> bool {
-    f.ability_key.starts_with("bq058-")
-        || f.steps
-            .iter()
-            .any(|s| matches!(s.op, Op::BQ058Evacuate { .. }))
 }
 pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
     let mut expected = definition().abilities.remove(0);
@@ -207,63 +197,13 @@ impl Game {
             });
         }
     }
-    fn bq058_win<'a>(
-        &self,
-        actor: usize,
-        source: &SourceSnapshot,
-        ops: &'a [Op],
-    ) -> RuleResult<&'a Win> {
-        let [Op::BQ058Evacuate { win: Some(w) }] = ops else {
-            return Err("BQ058缺少原赢区观察".into());
-        };
-        self.bq058_snapshot(actor, source)?;
-        self.bq058_snapshot(actor, &w.core)?;
-        if source.card.definition != ID || w.turn != self.turn || !self.mystic_instance_valid(&w.event_id)
-            || w.core.card.owner != actor || !crate::core_zone::is_core(&w.core.card.definition)
-            || !self.core_zones.iter().any(|z| z.owner == actor && z.definition == w.core.card.definition)
-            || w.core.region != Some(w.region) || w.core.source_region_instance.as_deref() != Some(&w.region_instance)
-            || !self.region_live(w.region) || self.regions[w.region].card.id != w.region_instance
-            || self.region_return.is_some() || !self.effects.iter().any(|e| matches!(e, Effect::PrepareRegionReturn { region } if *region == w.region))
-            || !self.effects.iter().any(|e| matches!(e, Effect::Score { seat,region } if *seat == actor && *region == w.region))
-            || [source.card.id.as_str(),w.core.card.id.as_str(),w.event_id.as_str()].into_iter().collect::<BTreeSet<_>>().len() != 3 { return Err("BQ058赢区观察不匹配原清场事务".into()); }
-        Ok(w)
-    }
-    pub(crate) fn validate_bq058_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if related(&d.ability) {
-            validate_ability(&d.source.card.definition, &d.ability)?;
-            self.bq058_win(d.actor, &d.source, &d.ability.ops)?;
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_bq058_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !frame_related(f) {
-            return Ok(());
-        }
-        self.bq058_win(
-            f.actor,
-            &f.source,
-            &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>(),
-        )?;
-        if f.ability_key != KEY
-            || !self.mystic_instance_valid(&f.frame_id)
-            || f.cursor > 1
-            || !f.targets.is_empty()
-            || f.chosen_region.is_some()
-            || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty()
-            || f.steps.iter().any(|s| s.context != f.actor)
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("BQ058赢区帧程序或执行阶段损坏".into());
-        }
-        Ok(())
-    }
     fn bq058_destinations(&self, actor: usize, w: &Win) -> Vec<ChoiceOption> {
         let Some((r, c)) = self.board(&w.core.card.id) else {
             return vec![];
         };
         if r != w.region
+            || !self.region_live(r)
+            || self.regions[r].card.id != w.region_instance
             || c.owner != actor
             || !self.bq058_recipient(c)
             || self.players[actor].eliminated
@@ -285,14 +225,8 @@ impl Game {
             })
             .collect()
     }
-    pub(crate) fn bq058_evacuate(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_bq058_frame(&f)?;
-        if f.cursor != 1 {
-            return Err("BQ058移动阶段无效".into());
-        }
-        let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-        let w = self.bq058_win(f.actor, &f.source, &ops)?;
-        let options = self.bq058_destinations(f.actor, w);
+    pub(crate) fn bq058_evacuate(&mut self, f: ResolutionFrame, win: &Win) -> RuleResult<()> {
+        let options = self.bq058_destinations(f.actor, win);
         if !options.is_empty() {
             self.choice(
                 f.actor,
@@ -317,9 +251,9 @@ impl Game {
         a: &Action,
         ids: &[String],
     ) -> RuleResult<()> {
-        self.validate_bq058_frame(f)?;
-        let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-        let w = self.bq058_win(f.actor, &f.source, &ops)?;
+        let Some(Step { op: Op::BQ058Evacuate { win: Some(w) }, .. }) = f.steps.first() else {
+            return Err("BQ058缺少原赢区观察".into());
+        };
         if f.cursor != 1
             || seat != f.actor
             || ids.len() > 1

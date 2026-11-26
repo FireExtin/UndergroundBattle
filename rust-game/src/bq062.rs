@@ -1,16 +1,10 @@
 //! Closed BQ062: three standard modes and a persistent investigation marker.
 use crate::{engine::RuleResult,model::*,rules::*};
-use serde::Serialize;
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ062";
 pub(crate) const KEY:&str="bq062-infusion";
-use crate::rules::same;
 const TITLE:&str="信息灌注：选择一个本方场上核心或触手角色";
 fn lock_slot()->TargetSlotSpec{target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{let mut a=ability(KEY,"信息灌注：选择一项",Timing::Standard,vec![],vec![],vec![],None);a.play_only=true;a.modes=vec![Mode{key:"investigate".into(),label:"本方核心或触手永久调查标志，预测2".into(),targets:vec![],ops:vec![Op::BQ062Investigation,Op::Forecast{player:PlayerRef::Actor,count:2}]},Mode{key:"lock".into(),label:"锁定目标角色或暗藏者，抓一张牌".into(),targets:vec![lock_slot()],ops:vec![Op::BQ062Lock,Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top}]},Mode{key:"contest".into(),label:"隐秘对抗：本人展示的命令牌+4".into(),targets:vec![],ops:vec![Op::MysticContest{actor_bonus:0}]}];with_abilities(vec![a])}
-fn selected()->Vec<AbilitySpec>{let a=definition().abilities.remove(0);let mut all=vec![a.clone()];for m in &a.modes{let mut s=a.clone();s.targets=m.targets.clone();s.ops=m.ops.clone();s.modes.clear();all.push(s);}all}
-fn op_related(o:&Op)->bool{matches!(o,Op::BQ062Investigation|Op::BQ062Lock)}
-pub(crate) fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("bq062-")||f.steps.iter().any(|s|op_related(&s.op))}
 pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition!=ID{return Ok(());}if *a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}if !matches!(a.option.as_deref(),Some("investigate"|"lock"|"contest"))||a.ability_id.as_deref().is_some_and(|k|k!=KEY)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),target_id:if a.option.as_deref()==Some("lock"){a.target_id.clone()}else{None},..Action::new("play")}){return Err("信息灌注模式及目标载荷无效".into());}Ok(())}
 impl Game{
 

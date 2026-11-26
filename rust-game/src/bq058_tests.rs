@@ -6,7 +6,7 @@ fn bq058_partial_catalog_keeps_task_search_and_public_selection_closed() {
     assert!(!c.unwrap().supported);
     assert_current_serial_catalog();
 }
-use crate::jc029_tests::{envelope, pass_top};
+use crate::jc029_tests::pass_top;
 use crate::{bq058 as b, rules::*};
 fn setup() -> (Game, String, String) {
     let mut g = game();
@@ -224,6 +224,22 @@ fn bq058_core_moved_in_response_is_not_moved_again_or_returned() {
     settle_choices(&mut g);
     assert_eq!(g.board(&core).unwrap().0, 1);
 }
+#[test]
+fn bq058_replaced_win_region_skips_evacuation_and_resumes_scoring() {
+    let (mut g, _, core) = setup();
+    win(&mut g, 0);
+    choose(&mut g, vec!["accept".into()]);
+    // The pending observation still refers to the previous physical region.
+    let replacement = g.world.pop().unwrap();
+    let previous = std::mem::replace(&mut g.regions[0].card, replacement);
+    g.world.push(previous);
+    pass_top(&mut g);
+    assert!(g.pending.as_ref().is_none_or(|p| p.choice.kind != "bq058-destination"));
+    settle_choices(&mut g);
+    assert!(g.board(&core).is_none_or(|(region, _)| region == 0));
+    assert_eq!(g.players[0].score_cards.len(), 1);
+}
+
 #[test]
 fn bq058_win_pending_rejects_bad_context_duplicate_and_destination() {
     let (mut g, _, _) = setup();

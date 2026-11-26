@@ -2,7 +2,7 @@
 //! Finite observations belong to the closed operations, never to arbitrary actions.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub(crate) const BURST: &str = "jc054-conceal-burst";
 pub(crate) const END: &str = "jc054-end-conceal";
@@ -39,10 +39,6 @@ fn own_ability(a: &AbilitySpec) -> bool {
     key(&a.key) || matches!(a.event, Some(Event::Hide | Event::EndStep))
         || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
 }
-fn intrinsic(f: &ResolutionFrame) -> bool {
-    key(&f.ability_key) || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-}
-fn related(f: &ResolutionFrame) -> bool { f.source.card.definition == "JC054" || intrinsic(f) }
 pub(crate) fn definition() -> Definition {
     rules::with_abilities(vec![
         rules::ability(BURST, "潜伏强制触发：对本地区所有其他角色造成1点伤害", Timing::Fast,
@@ -251,35 +247,6 @@ impl Game {
         self.jc054_validate_declaration(d)?;
         if own_ability(&d.ability) { return Err("JC054强制触发不可改为可选发动".into()); }
         Ok(())
-    }
-    pub(crate) fn validate_jc054_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? || !related(f) { return Ok(()); }
-        self.jc054_source(&f.source, f.actor)?;
-        if f.frame_id.is_empty() || !f.targets.is_empty() { return Err("JC054帧身份或多余目标无效".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if f.cursor != 0 || !f.steps.is_empty() || f.chosen_region != f.source.region
-                || f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some())
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)]
-                    if ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("JC054只准入真实付费派遣／现身空程序".into());
-            }
-            return Ok(());
-        }
-        if f.source.card.face_down || f.source.play_source.is_some() || f.chosen_region.is_some()
-            || !f.already_paid.is_empty() || f.cursor > 1 || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted) {
-            return Err("JC054触发帧的费用、游标或来源不符".into());
-        }
-        if intrinsic(f) {
-            let [step] = f.steps.as_slice() else { return Err("JC054强制触发只能执行一个固定步骤".into()); };
-            if step.context != f.actor { return Err("JC054执行上下文不符".into()); }
-            self.jc054_operation(&f.source, f.actor, &f.ability_key, &step.op)
-        } else {
-            let expected = self.jc054_granted(&f.ability_key, &f.source)?;
-            let steps = expected.ops.into_iter().map(|op| Step { context: f.actor, op }).collect::<Vec<_>>();
-            if !same(&steps, &f.steps) { return Err("JC054获授奖励程序被改写".into()); }
-            Ok(())
-        }
     }
     pub(crate) fn jc054_resolve(&mut self, f: &ResolutionFrame, op: &Op) -> RuleResult<()> {
         self.jc054_operation(&f.source, f.actor, &f.ability_key, op)?;

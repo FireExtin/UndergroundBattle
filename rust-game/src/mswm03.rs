@@ -1,7 +1,6 @@
 //! Closed Cold Mountain society: private pre-hand search and paid exact-criminal continuation.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="MSWM03";
 pub(crate) const KEY:&str="mswm03-criminal-draw";
 const OPEN:&str="mswm03-opening";

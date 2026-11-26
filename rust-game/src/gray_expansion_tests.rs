@@ -5,7 +5,7 @@ use crate::jc029_tests::{
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 static INVALID_SEQ: AtomicUsize = AtomicUsize::new(0);
 
 fn held(g: &mut Game, def: &str, owner: usize) -> String {
@@ -796,8 +796,6 @@ fn gray_expansion_helicopter_lock_feeds_real_paid_police_dog_chase() {
     assert_eq!(g.resources(0), 0);
     fixture("helicopter-dog-lock-loop", &g);
 }
-
-
 
 #[test]
 fn gray_expansion_declaration_metadata_stage_and_enemy_choose_are_closed() {

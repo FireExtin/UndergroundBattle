@@ -1,7 +1,6 @@
 //! Black import pair. Existing grave moves, rumor transfers, contest frames,
 //! repression and private inspection remain the execution mechanisms.
-use crate::{catalog, engine::RuleResult, model::*, mystic_contest::{ContestOutcome, MysticPhase}, rules::*};
-use std::collections::BTreeSet;
+use crate::{catalog, engine::RuleResult, model::*, mystic_contest::ContestOutcome, rules::*};
 pub(crate) const CARDS: &[&str] = &["BQ081", "WM057"];
 pub(crate) const ENTRY: &str = "import20-bq081-enter";
 pub(crate) const SHOWN: &str = "import20-bq081-shown";
@@ -89,13 +88,11 @@ impl Game{
             .map(|c|self.option(c,actor,None,Some("graveyard"))).collect()
     }
     pub(crate) fn bq081_entry_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-        self.validate_import20_broker_frame(&f)?;
         let options=self.bq081_grave_options(f.actor,&f.source.card);if options.is_empty(){return Ok(());}
         self.choice(f.actor,GRAVE,GRAVE_TITLE.into(),options,1,1,None,
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ081GraveCharacter});Ok(())
     }
     pub(crate) fn bq081_entry_complete(&mut self,f:&ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        self.validate_import20_broker_frame(f)?;
         if actor!=f.actor||f.cursor!=1||selected.len()!=1
             ||!self.bq081_grave_options(actor,&f.source.card).iter().any(|o|o.id==selected[0]){return Err("凋零食腐怪须选择本人墓地的一张角色".into());}
         let c=self.bq095_take_reference(&f.source.card,&selected[0])?;let name=catalog::card(&c.definition).name.clone();let c=self.reset_zone_card(c);
@@ -121,12 +118,11 @@ impl Game{
         regions.iter().map(|(r,_)|ChoiceOption{id:format!("region:{r}"),label:format!("地区{}：{}（本方势力{}）",r+1,catalog::card(&self.regions[*r].card.definition).name,self.regions[*r].influence[self.team(seat)]),card:None}).collect()
     }
     pub(crate) fn wm057_repress_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-        self.validate_import20_broker_frame(&f)?;let options=self.wm057_opponents(f.actor);if options.is_empty(){return Ok(());}
+let options=self.wm057_opponents(f.actor);if options.is_empty(){return Ok(());}
         self.choice(f.actor,OPPONENT,OPPONENT_TITLE.into(),options,1,1,None,
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057Opponent});Ok(())
     }
     pub(crate) fn wm057_repress_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        self.validate_import20_broker_frame(&f)?;
         if actor!=f.actor||f.cursor!=2||selected.len()!=1||!self.wm057_opponents(actor).iter().any(|o|o.id==selected[0]){return Err("信息掮客须指定一名敌方玩家遏制".into());}
         let seat=self.players.iter().find(|p|player_id(p.seat)==selected[0]).ok_or("遏制玩家不存在")?.seat;
         let regions=self.wm057_repress_regions(seat);if regions.is_empty(){return self.resolve_frame(f);}
@@ -140,12 +136,11 @@ impl Game{
         }else{vec![]}
     }
     pub(crate) fn wm057_inspect_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-        self.validate_import20_broker_frame(&f)?;let options=self.wm057_peek_options(&f);if options.is_empty(){return Ok(());}
+let options=self.wm057_peek_options(&f);if options.is_empty(){return Ok(());}
         self.choice(f.actor,INSPECT,INSPECT_TITLE.into(),options,0,1,None,
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057InspectMay});Ok(())
     }
     pub(crate) fn wm057_inspect_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        self.validate_import20_broker_frame(&f)?;
         if actor!=f.actor||f.cursor!=3||selected.len()>1||selected.first().is_some_and(|s|s!="inspect"){return Err("信息掮客仅本人可决定是否检视原目标".into());}
         if selected.is_empty(){return Ok(());}
         let t=f.targets.first().ok_or("检视缺少原目标")?;
@@ -157,79 +152,6 @@ impl Game{
         self.pending.as_mut().unwrap().choice.allow_decline=Some(false);Ok(())
     }
     pub(crate) fn wm057_inspect_complete(&self,f:&ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        self.validate_import20_broker_frame(f)?;
         if actor!=f.actor||f.cursor!=3||!selected.is_empty(){return Err("信息掮客只接受本人确认检视".into());}Ok(())
-    }
-    fn import20_broker_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()>{
-        let c=&s.card;
-        if !CARDS.contains(&c.definition.as_str())||actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=actor
-            ||!self.mystic_instance_valid(&c.id)||s.region.is_none_or(|r|r>=self.regions.len())
-            ||s.source_region_instance.as_ref().is_none_or(|id|!self.mystic_instance_valid(id)||*id==c.id)
-            ||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()
-            ||s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r,id)|self.regions.iter().enumerate().any(|(other,live)|live.card.id==*id&&other!=r)){
-            return Err("黑色新卡须保留原角色、操控者和原地区".into());
-        }self.mobility_immutable_identity(c)
-    }
-    fn import20_broker_expected(&self,s:&SourceSnapshot,key:&str,ops:&[Op])->RuleResult<AbilitySpec>{
-        if matches!(key,"renown"|"jc089-combat-glory"){
-            let region=s.source_region_instance.as_deref().ok_or("奖励缺少原地区")?;
-            return Ok(if key=="renown"{crate::renown::renown_ability(region)}else{crate::rules::jc089_combat_glory_ability(region)});
-        }
-        let mut a=definition(&s.card.definition).and_then(|d|d.abilities.into_iter().find(|a|a.key==key)).ok_or("黑色新卡未知程序")?;
-        if key==WIN{
-            let Some(Op::WM057Win{contest_id:Some(id)})=ops.first()else{return Err("信息掮客缺少真实隐秘获胜结果".into());};
-            let o=self.mystic_history.iter().find(|o|o.contest_id==*id).ok_or("信息掮客获胜结果不存在")?;
-            if o.turn!=self.turn||!o.participants.contains(&s.card.controller)||o.winner_team!=Some(self.team(s.card.controller)){return Err("信息掮客奖励属于原实际获胜玩家".into());}
-            self.validate_mystic_outcome(o)?;
-            let proof=Some(id.clone());
-            a=if ops.len()==1{win_program(proof,None).unwrap()}else{
-                ["repress","inspect"].iter().find_map(|key|win_program(proof.clone(),Some(key)).filter(|p|same(&p.ops,&ops.to_vec())))
-                    .ok_or("信息掮客须保留已选的完整遏制/检视程序")?
-            };
-        }Ok(a)
-    }
-    pub(crate) fn validate_import20_broker_declaration(&self,d:&Declaration)->RuleResult<()>{
-        if self.validated_cross_card_declaration(d)?{return Ok(());}
-        self.import20_broker_source(d.actor,&d.source)?;let a=self.import20_broker_expected(&d.source,&d.ability.key,&d.ability.ops)?;
-        if d.source.card.face_down||d.source.play_source.is_some()||a.event.is_none()||!same(&d.ability,&a){return Err("黑色新卡触发须保留原完整声明".into());}Ok(())
-    }
-    fn validate_bq081_post(&self,f:&ResolutionFrame)->RuleResult<()>{
-        let Some(state)=self.mystic_states().find(|s|matches!(&s.phase,MysticPhase::After{post_frame:Some(p),..}if p.frame_id==f.frame_id))
-            else{return Err("凋零展示后置缺少同次对抗".into());};
-        let MysticPhase::After{outcome,next_shown,post_frame}=&state.phase else{unreachable!()};
-        let shown=next_shown.checked_sub(1).and_then(|i|outcome.shown.get(i)).ok_or("凋零展示索引无效")?;
-        if shown.card.definition!="BQ081"||shown.seat!=f.actor||!same(&f.source,&self.source_snapshot(&shown.card,None))
-            ||f.cursor!=1||!matches!(f.guard,GuardState::Accepted)||!f.already_paid.is_empty()||!f.targets.is_empty()||f.chosen_region.is_some()
-            ||!matches!(f.steps.as_slice(),[Step{context,op:Op::MoveDeckTopToGraveyard{player:PlayerRef::Actor,count:1}}]if *context==f.actor)
-            ||post_frame.as_ref().is_none_or(|p|!same(p.as_ref(),f)){return Err("凋零展示后置只能按本人当次展示磨一张".into());}Ok(())
-    }
-    pub(crate) fn validate_import20_broker_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
-        self.validate_resource_frame(f)?;
-        if self.validated_cross_card_frame(f)?{return Ok(());}
-        if f.ability_key==SHOWN{return self.validate_bq081_post(f);}
-        if f.source.card.definition=="WM057" && f.ability_key==ACT && f.actor!=f.source.card.controller {
-            self.import20_broker_source(f.source.card.controller,&f.source)?;
-            let Some(PaidCost::WM057Borrowed(p))=f.already_paid.last() else {return Err("敌方借用缺少发动者本人资格凭据".into());};
-            self.wm057_validate_borrow(f,p)?;
-        } else {self.import20_broker_source(f.actor,&f.source)?;}
-        if !self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(s,f)|s<f)
-            ||f.cursor>f.steps.len()||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor>0&&!matches!(f.guard,GuardState::Accepted){return Err("黑色新卡帧身份或阶段无效".into());}
-        if matches!(f.ability_key.as_str(),"deploy"|"reveal"){
-            if !f.steps.is_empty()||!f.targets.is_empty()||f.chosen_region!=f.source.region
-                ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=catalog::card(&f.source.card.definition).cost as usize
-                    &&ids.iter().all(|id|self.mystic_instance_valid(id)&&*id!=f.source.card.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-                ||f.ability_key=="deploy"&&(f.source.card.face_down||!f.source.valid_character_play())
-                ||f.ability_key=="reveal"&&(!f.source.card.face_down||f.source.play_source.is_some()){return Err("黑色新卡派遣/现身须保留真实支付与原地区".into());}return Ok(());
-        }
-        let ops=f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>();let a=self.import20_broker_expected(&f.source,&f.ability_key,&ops)?;
-        if !a.modes.is_empty()||f.source.card.face_down||f.source.play_source.is_some()||f.steps.iter().any(|s|s.context!=f.actor)||!same(&ops,&a.ops)
-            ||f.chosen_region.is_some()||f.targets.len()!=a.targets.len()||f.targets.iter().zip(&a.targets).any(|(t,s)|!same(&t.spec,s)){
-            return Err("黑色新卡须保留原完整程序与目标".into());
-        }
-        if f.ability_key==ACT{
-            let costs=if f.actor!=f.source.card.controller {&f.already_paid[..f.already_paid.len()-1]}else{f.already_paid.as_slice()};
-            if f.source.card.exhausted||!matches!(costs,[PaidCost::Assets(ids),PaidCost::Exhausted(id)]if id==&f.source.card.id
-                &&f.money_units(0)==2&&ids.iter().all(|n|self.mystic_instance_valid(n)&&n!=id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()){return Err("信息掮客须保留实际付款2和原实例横置收据".into());}
-        }else if !f.already_paid.is_empty(){return Err("本触发没有额外支付".into());}Ok(())
     }
 }

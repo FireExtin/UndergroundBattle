@@ -1,14 +1,12 @@
 //! XG11 follows the manual's additive Raid rule. Personal Moon tiers and live
 //! JC038 grants are frozen together once at actual face-up reveal entry.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const KEY: &str = "batch4-xg11-reveal-raid";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RevealRaid { pub event_id: String, pub turn: u32, pub secrecy: u32, pub grants: Vec<Card> }
 fn amount(o: &RevealRaid) -> u32 { o.secrecy.min(3).saturating_add(o.grants.len() as u32) }
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![ability(KEY, "现身：按本方隐秘门槛及实际授予合并袭击", Timing::Fast, vec![], vec![target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)], vec![Op::XG11RevealRaid { observation: None }], Some(Event::Reveal))])
 }
@@ -40,53 +38,6 @@ impl Game {
         if secrecy == 0 && grants.is_empty() { return None; }
         let o = RevealRaid { event_id: self.id(), turn: self.turn, secrecy, grants };
         let mut a = definition().abilities.remove(0); a.label = format!("袭击{}", amount(&o)); a.ops = vec![Op::XG11RevealRaid { observation: Some(o) }]; Some(a)
-    }
-    fn xg11_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != "XG11" || c.id.is_empty() || c.owner >= self.players.len() || actor >= self.players.len() || c.controller != actor
-            || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() || s.attachment_host_instance.is_some()
-            || s.region.is_none_or(|r| r >= self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|id| id.is_empty() || *id == c.id)
-            || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r, id)| self.regions.iter().enumerate().any(|(other, live)| live.card.id == *id && r != other))
-            || s.play_source.is_none() && self.batch3_physical_cards().any(|live| live.id == c.id) && self.board(&c.id).is_none()
-        { return Err("阴魂术士须保留原角色、控制者及地区身份".into()); } self.mobility_immutable_identity(c)
-    }
-    fn xg11_observation(&self, actor: usize, source: &SourceSnapshot, ops: &[Op]) -> RuleResult<()> {
-        let [Op::XG11RevealRaid { observation: Some(o) }] = ops else { return Err("阴魂术士缺少实际现身时的隐秘与袭击授予观察".into()); };
-        let mut ids = BTreeSet::new();
-        if o.turn != self.turn || amount(o) == 0 || o.event_id == source.card.id || o.event_id.strip_prefix('i').and_then(|v| v.parse::<u64>().ok()).is_none_or(|n| n == 0 || n > self.sequence)
-            || o.grants.iter().any(|g| g.definition != "JC038" || g.face_down || g.id.is_empty() || g.id == source.card.id || g.owner >= self.players.len() || g.controller >= self.players.len() || self.team(g.controller) != self.team(actor) || !ids.insert(g.id.clone())) { return Err("阴魂术士袭击须保留本人隐秘计数与不同友方实际授予来源".into()); }
-        for g in &o.grants { self.mobility_immutable_identity(g)?; } Ok(())
-    }
-    fn xg11_expected(&self, s: &SourceSnapshot, key: &str, ops: &[Op]) -> RuleResult<AbilitySpec> {
-        if key == "renown" || key == "jc089-combat-glory" {
-            let region = s.source_region_instance.as_deref().ok_or("阴魂术士奖励缺少原地区")?;
-            return Ok(if key == "renown" { crate::renown::renown_ability(region) } else { crate::rules::jc089_combat_glory_ability(region) });
-        }
-        if key != KEY { return Err("阴魂术士未知程序".into()); }
-        let mut a = definition().abilities.remove(0); a.ops = ops.to_vec();
-        if let [Op::XG11RevealRaid { observation: Some(o) }] = ops { a.label = format!("袭击{}", amount(o)); } Ok(a)
-    }
-    pub(crate) fn validate_xg11_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        self.xg11_source(d.actor, &d.source)?;
-        let a = self.xg11_expected(&d.source, &d.ability.key, &d.ability.ops)?;
-        if d.source.card.face_down || d.source.play_source.is_some() || !same(&a, &d.ability) { return Err("阴魂术士须保留完整现身袭击或既有奖励".into()); }
-        if a.key == KEY { self.xg11_observation(d.actor, &d.source, &a.ops)?; if canonical(&a).is_none_or(|b| !same(&a, &b)) { return Err("阴魂术士固定袭击程序或目标被改写".into()); } } Ok(())
-    }
-    pub(crate) fn validate_xg11_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.xg11_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() || f.frame_id == f.source.card.id || f.cursor > f.steps.len() || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)) || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted) { return Err("阴魂术士帧、游标或守卫无效".into()); }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty() || !f.targets.is_empty() || f.chosen_region != f.source.region
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 4 && ids.iter().all(|id| !id.is_empty() && *id != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-                || f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some()) { return Err("阴魂术士派遣/现身必须保留原地区及实际支付".into()); } return Ok(());
-        }
-        let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>(); let a = self.xg11_expected(&f.source, &f.ability_key, &ops)?;
-        self.validate_xg11_declaration(&Declaration { actor: f.actor, source: f.source.clone(), ability: a.clone() })?;
-        if f.steps.iter().any(|s| s.context != f.actor) || !same(&ops, &a.ops) || !f.already_paid.is_empty() || f.chosen_region.is_some() || f.targets.len() != a.targets.len() || f.targets.iter().zip(&a.targets).any(|(t, s)| !same(&t.spec, s)) { return Err("阴魂术士袭击目标、程序或环境不完整".into()); }
-        if f.ability_key == KEY { let t = &f.targets[0];
-            if t.id.is_empty() || t.region_instance.is_some() || t.public.instance_id != t.id || t.public.kind != "character" || t.public.region != f.source.region || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some() || t.public.owner.is_none() || t.public.controller.is_none() { return Err("阴魂术士袭击须保留原地区的目标角色".into()); }
-        } Ok(())
     }
     pub(crate) fn xg11_raid_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let [Step { op: Op::XG11RevealRaid { observation: Some(o) }, .. }] = f.steps.as_slice() else { return Err("阴魂术士袭击结算缺少原观察".into()); };

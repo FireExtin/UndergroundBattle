@@ -9,7 +9,6 @@ const XQ18_CARRIER_TITLE: &str = "选择移除时间标志的载体";
 const JZ30_ENTRY: &str = "entry-one-time";
 const JZ30_DEATH: &str = "death-frozen-time-forecast";
 
-use crate::rules::same;
 
 fn admitted_card(c: &Card) -> RuleResult<()> {
     static IDS: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
@@ -56,35 +55,8 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
 }
 
-pub(crate) fn contains_red_time_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::XQ18AddOneTimeToTarget | Op::XQ18ChooseTimeCarrier
-            | Op::JZ30AddOneTimeToOriginalSource | Op::JZ30ForecastFrozenTime => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => contains_red_time_op(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => contains_red_time_op(std::slice::from_ref(exhausted))
-            || contains_red_time_op(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-
-fn relevant_ability(card: &str, a: &AbilitySpec) -> bool {
-    definition(card).is_some() || matches!(a.key.as_str(), XQ18_KEY | JZ30_ENTRY | JZ30_DEATH)
-        || contains_red_time_op(&a.ops) || a.modes.iter().any(|m| contains_red_time_op(&m.ops))
-        || a.targets.iter().chain(a.modes.iter().flat_map(|m| &m.targets))
-            .any(|t| t.predicate == Some(TargetPredicate::XQ18CharacterOrAttachment))
-}
-
 // The shared declaration reducer flattens a selected mode before target choice.
 // Admit exactly its resulting shape as well as the original printed program.
-
-
-
-fn relevant_frame(f: &ResolutionFrame) -> bool {
-    definition(&f.source.card.definition).is_some()
-        || matches!(f.ability_key.as_str(), XQ18_KEY | JZ30_ENTRY | JZ30_DEATH)
-        || f.steps.iter().any(|s| contains_red_time_op(std::slice::from_ref(&s.op)))
-        || f.targets.iter().any(|t| t.spec.predicate == Some(TargetPredicate::XQ18CharacterOrAttachment))
-}
 
 impl Game {
     // from_persisted deserializes first. Check definitions before binding_options
@@ -118,17 +90,6 @@ impl Game {
         self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Time)
     }
 
-    fn red_time_source(&self, actor: usize, source: &SourceSnapshot, face_down: bool) -> RuleResult<()> {
-        let c = &source.card;
-        if definition(&c.definition).is_none() || actor >= self.players.len()
-            || c.owner >= self.players.len() || c.controller != actor || c.id.is_empty()
-            || c.face_down != face_down || source.region.is_none_or(|r| r >= self.regions.len())
-            || source.observed_death.is_some() || source.attachment_host_instance.is_some()
-            || source.source_region_instance.as_ref().is_some_and(|id| id.is_empty())
-            || (face_down && c.time_markers != 0)
-        { return Err("红色时间能力的冻结来源、行动者或原地区无效".into()); }
-        Ok(())
-    }
 
     pub(crate) fn jz30_add_one_time(&mut self, f: &ResolutionFrame) {
         if let Some(c) = self.board_mut(&f.source.card.id)
@@ -152,17 +113,6 @@ impl Game {
         }
     }
 
-    fn validate_xq18_carrier_frame(&self, f: &ResolutionFrame, target_instance: &str) -> RuleResult<()> {
-        self.validate_red_time_frame(f)?;
-        if f.source.card.definition != "XQ18" || f.ability_key != XQ18_KEY
-            || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-            || !matches!(f.steps.as_slice(), [Step { op: Op::XQ18ChooseTimeCarrier, .. }])
-            || f.targets.len() != 1 || f.targets[0].id != target_instance
-            || !self.valid_bound_target(f.actor, &f.source, &f.targets[0]) {
-            return Err("计时人的原目标、载体选择程序或续体无效".into());
-        }
-        Ok(())
-    }
 
     fn xq18_carrier_options(&self, target_instance: &str) -> RuleResult<Vec<ChoiceOption>> {
         self.validate_red_time_catalogue()?;
@@ -186,7 +136,7 @@ impl Game {
 
     pub(crate) fn xq18_choose_carrier(&mut self, f: ResolutionFrame) -> RuleResult<()> {
         let target_instance = f.targets.first().ok_or("计时人缺少原目标")?.id.clone();
-        self.validate_xq18_carrier_frame(&f, &target_instance)?;
+        if !self.valid_bound_target(f.actor, &f.source, &f.targets[0]) { return Ok(()); }
         let options = self.xq18_carrier_options(&target_instance)?;
         if options.is_empty() { return Ok(()); }
         self.choice(f.actor, "xq18-time-carrier", XQ18_CARRIER_TITLE.into(), options, 1, 1, Some(1),
@@ -196,7 +146,7 @@ impl Game {
 
     pub(crate) fn xq18_remove_from_carrier(&mut self, f: &ResolutionFrame, chooser: usize,
         target_instance: &str, selected: &[String]) -> RuleResult<()> {
-        self.validate_xq18_carrier_frame(f, target_instance)?;
+        if !self.valid_bound_target(f.actor, &f.source, &f.targets[0]) { return Ok(()); }
         if chooser != f.actor || selected.len() != 1
             || !self.xq18_carrier_options(target_instance)?.iter().any(|o| o.id == selected[0]) {
             return Err("计时人的选择者或实际时间标志载体已失效".into());
@@ -213,7 +163,6 @@ impl Game {
     // continuation; returning false means X=0 or an empty deck completed at once.
     pub(crate) fn jz30_forecast_frozen_time(&mut self, f: &ResolutionFrame) -> RuleResult<bool> {
         self.validate_red_time_catalogue()?;
-        self.validate_red_time_frame(f)?;
         let seat = f.actor;
         let count = f.source.card.time_markers as usize;
         let options = self.players[seat].deck.iter().take(count)
@@ -225,57 +174,5 @@ impl Game {
         Ok(true)
     }
 
-    pub(crate) fn validate_red_time_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        self.validate_red_time_catalogue()?;
-        admitted_source(&f.source)?;
-        if !relevant_frame(f) { return Ok(()); }
-        let deploy = matches!(f.ability_key.as_str(), "deploy" | "reveal");
-        self.red_time_source(f.actor, &f.source, deploy && f.ability_key == "reveal")?;
-        if f.frame_id.is_empty() { return Err("红色时间帧缺少实例身份".into()); }
-        if deploy {
-            if !f.steps.is_empty() || !f.targets.is_empty() || f.cursor != 0
-                || !matches!(f.guard, GuardState::Unchecked) || f.chosen_region != f.source.region
-                || f.source.card.time_markers != 0
-                || (f.ability_key == "deploy" && !f.source.valid_character_play())
-                || (f.ability_key == "reveal" && f.source.play_source.is_some())
-            { return Err("红色时间角色仅准入真实手牌派遣或付费现身空程序".into()); }
-            return Ok(());
-        }
-        if f.source.play_source.is_some() || !f.already_paid.is_empty() || f.chosen_region.is_some()
-            || f.steps.len() != 1 || f.steps[0].context != f.actor {
-            return Err("红色时间触发必须为完整免费原子程序".into());
-        }
-        let mut expected = definition(&f.source.card.definition).unwrap().abilities.into_iter()
-            .filter(|a| a.key == f.ability_key).flat_map(|a| {
-                if a.modes.is_empty() { vec![(a.targets, a.ops)] }
-                else { a.modes.into_iter().map(|m| (m.targets, m.ops)).collect() }
-            }).collect::<Vec<_>>();
-        if let Op::PlaceInfluence { region_instance, amount: 1 } = &f.steps[0].op {
-            if f.source.source_region_instance.as_ref() != Some(region_instance) {
-                return Err("红色角色获授奖励不能改绑到其他地区实例".into());
-            }
-            let a = match f.ability_key.as_str() {
-                "renown" => Some(crate::renown::renown_ability(region_instance)),
-                "jc089-combat-glory" => Some(rules::jc089_combat_glory_ability(region_instance)),
-                _ => None,
-            };
-            if let Some(a) = a.filter(|_| !region_instance.is_empty()) { expected.push((a.targets, a.ops)); }
-        }
-        if !expected.iter().any(|(targets, ops)| same(&f.steps[0].op, &ops[0])
-            && targets.len() == f.targets.len() && targets.iter().zip(&f.targets).all(|(s, t)|
-                same(s, &t.spec) && !t.id.is_empty() && t.region_instance.is_none()
-                    && t.public.instance_id == t.id && matches!(t.public.kind.as_str(), "character" | "attachment"))) {
-            return Err("红色时间帧的程序、目标形状或能力别名无效".into());
-        }
-        let forecast = f.source.card.definition == "JZ30" && f.ability_key == JZ30_DEATH;
-        let carrier = f.source.card.definition == "XQ18" && f.ability_key == XQ18_KEY
-            && matches!(f.steps[0].op, Op::XQ18ChooseTimeCarrier);
-        if !((f.cursor == 0 && matches!(f.guard, GuardState::Unchecked))
-            || ((forecast || carrier) && f.cursor == 1 && matches!(f.guard, GuardState::Accepted))) {
-            return Err("红色时间原子程序游标或预测续体守卫无效".into());
-        }
-        Ok(())
-    }
 
 }

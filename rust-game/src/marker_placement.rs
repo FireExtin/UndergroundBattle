@@ -1,8 +1,7 @@
 //! Physical marker placement boundary for WM031's pending implementation.
 //! A placement is observed at the write, never inferred from an action's net delta.
-use crate::{batch4_markers::MarkerKind, engine::RuleResult, model::*};
+use crate::{batch4_markers::MarkerKind, model::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

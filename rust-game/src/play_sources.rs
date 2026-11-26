@@ -91,13 +91,6 @@ impl Game {
 }
 
 impl SourceSnapshot {
-    /// An asset played through XG18 may itself be one of the paid assets.
-    /// Other origins retain the old nonempty, non-source reference contract.
-    pub(crate) fn valid_printed_payment_id(&self, id: &str) -> bool {
-        !id.is_empty() && (id != self.card.id || matches!(&self.play_source,
-            Some(PlaySource::AssetByXG18(g)) if !g.original_asset.exhausted
-                && crate::batch4_omega::valid_asset_play(self, g)))
-    }
     /// Frozen permission remains valid if the granting character leaves during responses.
     pub(crate) fn valid_character_play(&self) -> bool {
         match &self.play_source {

@@ -1,7 +1,7 @@
 //! The user's personal-marker ruling, on the existing broker payment/frame.
 //! Borrowing the printed action never changes control or lends its win trigger.
 use crate::{
-    engine::RuleResult, import20_broker as b, model::*, mystic_contest::ContestOutcome, rules::*,
+    engine::RuleResult, import20_broker as b, model::*, rules::*,
 };
 use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -13,7 +13,6 @@ pub struct BorrowPermission {
     pub turn: u32,
     pub personal_secrecy: u32,
 }
-use crate::rules::same;
 pub(crate) fn permission(f: &ResolutionFrame) -> Option<BorrowPermission> {
     f.already_paid.last().and_then(|p| {
         if let PaidCost::WM057Borrowed(p) = p {
@@ -67,66 +66,5 @@ impl Game {
             turn: self.turn,
             personal_secrecy: self.players[actor].society_zone.secrecy,
         }))
-    }
-    pub(crate) fn wm057_validate_borrow(
-        &self,
-        f: &ResolutionFrame,
-        p: &BorrowPermission,
-    ) -> RuleResult<()> {
-        let c = &f.source.card;
-        if c.definition != "WM057"
-            || f.ability_key != b::ACT
-            || f.actor >= self.players.len()
-            || c.controller >= self.players.len()
-            || self.team(f.actor) == self.team(c.controller)
-            || c.face_down
-            || c.exhausted
-            || p.source_instance != c.id
-            || p.source_controller != c.controller
-            || p.actor != f.actor
-            || p.turn != self.turn
-            || p.personal_secrecy == 0
-        {
-            return Err("信息掮客借用须保留原来源、发动者本人隐秘资格及原费用见证".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn wm057_outcome_authority(&self, o: &ContestOutcome) -> RuleResult<()> {
-        if o.source.card.controller == o.actor {
-            if o.borrow_permission.is_some() {
-                return Err("本人隐秘对抗不能夹带敌方借用凭据".into());
-            }
-            return Ok(());
-        }
-        let p = o
-            .borrow_permission
-            .as_ref()
-            .ok_or("借用对抗结果须保留原本人隐秘资格")?;
-        if o.source.card.definition != "WM057"
-            || o.ability_key != b::ACT
-            || o.actor_bonus != 0
-            || p.actor != o.actor
-            || p.source_controller != o.source.card.controller
-            || p.source_instance != o.source.card.id
-            || p.turn != o.turn
-            || p.personal_secrecy == 0
-            || o.source.card.exhausted
-            || o.source.card.face_down
-            || p.source_controller >= self.players.len()
-            || self.team(o.actor) == self.team(p.source_controller)
-        {
-            return Err("借用对抗结果不能改本人资格、原操控者或程序".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn wm057_bind_outcome(
-        &self,
-        f: &ResolutionFrame,
-        o: &ContestOutcome,
-    ) -> RuleResult<()> {
-        if !same(&permission(f), &o.borrow_permission) {
-            return Err("对抗结果须保留同一实际付费帧的借用资格".into());
-        }
-        Ok(())
     }
 }

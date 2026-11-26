@@ -3,7 +3,7 @@
 use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
-use crate::{catalog, model::*, room::RoomEnvelope, rules::*};
+use crate::{catalog, model::*, rules::*};
 fn initial(actor: usize) -> Game {
     let mut g = game(actor);
     for r in &mut g.regions {

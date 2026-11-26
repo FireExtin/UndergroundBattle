@@ -1,5 +1,5 @@
-use crate::{msbq03 as m,catalog,model::*,rules::*,unit_support::*};
-use crate::jc029_tests::{pass_top,envelope};
+use crate::{msbq03 as m,catalog,model::*,unit_support::*};
+use crate::jc029_tests::pass_top;
 fn setup()->Game{let mut g=game();g.players[0].society_zone.card=Some(g.make_card(m::ID,0));fund(&mut g,0,"JC096",4);g}
 fn host(g:&mut Game,seat:usize)->String{let c=g.make_card("BQ091",seat);let id=c.id.clone();g.attachments.push(Attachment{card:c,host_id:g.regions[0].card.id.clone()});id}
 fn grave(g:&mut Game,id:&str,seat:usize)->String{let c=g.make_card(id,seat);let id=c.id.clone();g.players[seat].graveyard.push(c);id}

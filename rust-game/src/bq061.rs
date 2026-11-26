@@ -1,10 +1,8 @@
 //! Closed BQ061. Project ruling: recover exactly one eligible card, if any.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ061";
 pub(crate) const KEY: &str = "bq061-recover-one";
 const TITLE: &str = "钻研故纸堆：选择一张计划、任务或命令牌回手";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = ability(KEY, TITLE, Timing::Standard, vec![], vec![], vec![Op::BQ061Recover], None);
     a.play_only = true;

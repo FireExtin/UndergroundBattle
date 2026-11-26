@@ -1,7 +1,6 @@
 //! XG21's printed, bounded library search. X is the paid source snapshot's
 //! advancement count, not a client parameter or a replacement plan's markers.
-use crate::{catalog, engine::RuleResult, model::*, rules::Op};
-use std::collections::BTreeSet;
+use crate::{catalog, engine::RuleResult, model::*};
 
 pub(crate) const KEY: &str = "batch4-xg21-renown-search";
 const KIND: &str = "xg21-renown-search";
@@ -15,18 +14,9 @@ pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> 
     Ok(())
 }
 
-fn search_op(op: &Op) -> bool {
-    match op {
-        Op::XG21RenownSearch => true,
-        Op::ForEachLivingPlayer(ops) | Op::ForEachLivingPlayerFromActor(ops) => ops.iter().any(search_op),
-        Op::IfTargetExhausted { exhausted, ready, .. } => search_op(exhausted) || search_op(ready),
-        _ => false,
-    }
-}
 
 impl Game {
     fn phantom_search_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_plan_frame(f)?;
         if f.source.card.definition != "XG21" || f.ability_key != KEY || f.cursor != 1
             || !matches!(f.guard, GuardState::Accepted) {
             return Err("幻影英雄检索须保留已支付、已接受的完整原程序".into());

@@ -63,11 +63,6 @@ pub(crate) fn related_ability(a: &AbilitySpec) -> bool {
         || a.costs.iter().any(|c| matches!(c, Cost::JC055RemoveTime))
         || a.targets.iter().any(|t| matches!(t.predicate, Some(TargetPredicate::JC055CharacterOrAttachment | TargetPredicate::JZ34DestroyedRegion)))
 }
-fn related(f: &ResolutionFrame) -> bool {
-    CARDS.contains(&f.source.card.definition.as_str()) || f.ability_key.starts_with("next20-red-")
-        || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-        || f.already_paid.iter().any(|p| matches!(p, PaidCost::JC055Time(_)))
-}
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let trigger = |key: &str, label: &str, ops, event| rules::ability(key, label, Timing::Fast, vec![], vec![], ops, Some(event));
     Some(match id {
@@ -135,101 +130,6 @@ impl Game {
     pub(crate) fn jc051_aura(&self, c: &Card) -> u32 {
         if c.face_down || catalog::card(&c.definition).color != "红" || catalog::card(&c.definition).kind != "character" { return 0; }
         self.regions.iter().flat_map(|r| &r.cards).filter(|s| s.definition == "JC051" && !s.face_down && s.id != c.id && s.controller == c.controller).count() as u32
-    }
-    fn red_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if !CARDS.contains(&c.definition.as_str()) || c.id.is_empty() || actor >= self.players.len() || c.controller != actor || c.owner >= self.players.len()
-            || s.region.is_some_and(|r| r >= self.regions.len()) || s.observed_death.is_some() || s.observed_mobility_grant.is_some() || s.observed_exposure.is_some()
-            || s.region.is_some() != s.source_region_instance.is_some()
-            || s.source_region_instance.as_ref().is_some_and(|id| id.is_empty() || id == &c.id
-                || self.regions.iter().enumerate().any(|(r,region)| region.card.id == *id && Some(r) != s.region))
-            || (c.definition != "JZ41" && s.attachment_host_instance.is_some())
-            || self.in_play(&c.id).is_some_and(|(_, now)| now.definition != c.definition || now.owner != c.owner) {
-            return Err("红牌冻结来源、地区或持有者不符".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        Ok(())
-    }
-    fn red_observation(&self, actor: usize, s: &SourceSnapshot, ops: &[Op]) -> RuleResult<Option<(String, String)>> {
-        let (o, death) = match ops {
-            [Op::JZ34DeathInfluence { observation }] => (observation.as_ref().ok_or("死亡观察缺失")?, true),
-            [Op::JZ41DamageWound { observation }] => (observation.as_ref().ok_or("伤害观察缺失")?, false),
-            _ => return Ok(None),
-        };
-        let c = &o.card;
-        if o.event_id.is_empty() || o.event_id == c.id || o.event_id == s.card.id || o.turn != self.turn || c.id.is_empty() || c.face_down
-            || c.owner >= self.players.len() || c.controller >= self.players.len()
-            || catalog::catalog().cards.iter().find(|d| d.id == c.definition).is_none_or(|d| d.kind != "character")
-            || actor != s.card.controller || s.card.face_down || s.play_source.is_some()
-            || (death && (s.card.definition != "JZ34" || c.id == s.card.id || s.region.is_none()))
-            || (!death && (s.card.definition != "JZ41" || s.attachment_host_instance.as_ref() != Some(&c.id) || c.damage == 0))
-            || self.in_play(&c.id).is_some_and(|(_, now)| now.definition != c.definition || now.owner != c.owner) {
-            return Err("红牌事件观察与原角色实例不符".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        Ok(Some((s.card.id.clone(), o.event_id.clone())))
-    }
-    pub(crate) fn validate_next20_red_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? || (!CARDS.contains(&d.source.card.definition.as_str()) && !related_ability(&d.ability)) { return Ok(()); }
-        self.red_source(d.actor, &d.source)?;
-        let expected = match d.ability.key.as_str() {
-            "renown" if d.source.card.definition != "JZ41" => crate::renown::renown_ability(d.source.source_region_instance.as_deref().unwrap_or("")),
-            "jc089-combat-glory" if d.source.card.definition != "JZ41" => rules::jc089_combat_glory_ability(d.source.source_region_instance.as_deref().unwrap_or("")),
-            _ => canonical_ability(&d.source.card.definition,&d.ability)?,
-        };
-        if !same(&d.ability,&expected) { return Err("红牌声明必须是原完整触发或已准入奖励".into()); }
-        if d.ability.event.is_none() || d.source.card.face_down || d.source.play_source.is_some() || d.source.region.is_none()
-            || (d.source.card.definition == "JZ41" && d.source.attachment_host_instance.as_ref().is_none_or(|id| id.is_empty())) { return Err("红牌触发声明来源或事件错误".into()); }
-        self.red_observation(d.actor, &d.source, &d.ability.ops)?;
-        Ok(())
-    }
-    pub(crate) fn validate_next20_red_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? || !related(f) { return Ok(()); }
-        if crate::jc035::preparation_frame(f) { return self.validate_jc035_frame(f); }
-        self.red_source(f.actor, &f.source)?;
-        if f.frame_id.is_empty() || f.cursor > f.steps.len() || (f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked) && !(f.ability_key == "attach" && matches!(f.guard, GuardState::Accepted)))
-            || (f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)) { return Err("红牌帧身份、守卫或游标错误".into()); }
-        let printed = matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if ids.len() <= catalog::card(&f.source.card.definition).cost as usize
-            && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len());
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if f.source.card.definition == "JZ41" || !f.steps.is_empty() || !f.targets.is_empty() || !printed || f.source.region.is_none()
-                || f.chosen_region != f.source.region || (f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play()))
-                || (f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some())) { return Err("红牌出场帧错误".into()); }
-            return Ok(());
-        }
-        if f.ability_key != "attach" && (f.source.region.is_none()
-            || (f.source.card.definition == "JZ41" && f.source.attachment_host_instance.as_ref().is_none_or(|id| id.is_empty()))) {
-            return Err("红牌场内能力缺少原地区或宿主快照".into());
-        }
-        let mut a = definition(&f.source.card.definition).and_then(|d| d.abilities.into_iter().find(|a| a.key == f.ability_key))
-            .or_else(|| (f.ability_key == "renown" && f.source.card.definition != "JZ41").then(|| crate::renown::renown_ability(f.source.source_region_instance.as_deref().unwrap_or(""))))
-            .or_else(|| (f.ability_key == "jc089-combat-glory" && f.source.card.definition != "JZ41").then(|| rules::jc089_combat_glory_ability(f.source.source_region_instance.as_deref().unwrap_or(""))))
-            .ok_or("未知红牌帧")?;
-        if matches!(f.ability_key.as_str(), "next20-red-jz34-death" | "next20-red-jz41-wound") {
-            self.red_observation(f.actor, &f.source, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?;
-            a.ops = f.steps.iter().map(|s| s.op.clone()).collect(); validate_ability(&f.source.card.definition, &a)?;
-        }
-        let expected = a.ops.iter().map(|op| Step { context: f.actor, op: op.clone() }).collect::<Vec<_>>();
-        if !same(&expected, &f.steps) || f.source.card.face_down || f.source.play_source.is_some() || f.chosen_region.is_some()
-            || f.targets.len() != a.targets.len() || f.targets.iter().zip(&a.targets).any(|(t, s)| !same(&t.spec, s) || t.id.is_empty()
-                || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid" || t.public.invalid_reason.is_some()
-                || (s.zone == Zone::Region) != t.region_instance.is_some()
-                || (s.zone == Zone::Region && t.id.strip_prefix("region:").and_then(|id| id.parse::<usize>().ok()).is_none_or(|r|
-                    r >= self.regions.len() || t.id != format!("region:{r}") || t.public.kind != "region" || t.public.region != Some(r)
-                    || t.public.owner.is_some() || t.public.controller.is_some() || t.region_instance.as_ref().is_none_or(|id| id.is_empty())))
-                || (s.zone == Zone::Board && (t.public.kind != "character" || t.public.region.is_none() || t.public.owner.is_none() || t.public.controller.is_none()))) { return Err("红牌帧程序或目标错误".into()); }
-        match f.ability_key.as_str() {
-            "attach" if printed && f.source.region.is_none() && f.source.attachment_host_instance.is_none() => {},
-            "next20-red-jc055-discount" => self.validate_jc055_paid(f)?,
-            "next20-red-jz32-hourglass" => {
-                if !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids), PaidCost::Sacrificed { old_instance, controller, owner }]
-                    if ids.len() == 1 && !ids[0].is_empty() && old_instance == &f.source.card.id && *controller == f.actor && *owner == f.source.card.owner)
-                    || f.source.region.is_none() { return Err("先知的支付与牺牲收据错误".into()); }
-            }
-            _ if a.event.is_some() && f.already_paid.is_empty() => {},
-            _ => return Err("红牌费用收据错误".into()),
-        }
-        Ok(())
     }
     fn jc055_time_options(&self, actor: usize) -> Vec<ChoiceOption> {
         self.in_play_cards().into_iter().filter(|(_, c)| c.controller == actor && !c.face_down && c.time_markers > 0

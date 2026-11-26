@@ -1,7 +1,5 @@
 //! Pack A: five finite printed programs and their shared hidden-contest hooks.
 use crate::{catalog, engine::RuleResult, model::*, mystic_contest::ContestOutcome, rules::*};
-use serde::Serialize;
-use std::collections::BTreeSet;
 
 pub(crate) const CARDS: &[&str] = &["WM021", "WM022", "WM032", "WM061", "BQ082"];
 pub(crate) const SHADOW_REVEAL: &str = "pack-a-wm022-reveal";
@@ -12,18 +10,6 @@ pub(crate) const EARTH: &str = "pack-a-wm061-mill";
 pub(crate) const POISON: &str = "pack-a-bq082-enter";
 use crate::rules::same;
 
-pub(crate) fn admitted_start(id: &str, key: &str, bonus: u32) -> bool {
-    if id=="CQ13"&&key==crate::cq13::CONTEST&&bonus==0{return true;}
-    if id==crate::bq062::ID{return key==crate::bq062::KEY&&bonus==0;}
-    if id==crate::bq060::ID{return key==crate::bq060::KEY&&bonus==0;}
-    if id==crate::mswm02::ID{return key==crate::mswm02::CONTEST&&bonus==0;}
-    if id == crate::cq09::ID && key == crate::cq09::REVEAL && bonus == 0 { return true; }
-    if id == "CQ25" && key == crate::next20_black_wraiths::CONTEST && bonus == 0 { return true; }
-    if id == "WM057" && key == crate::import20_broker::ACT && bonus == 0 { return true; }
-    if crate::import20_observers::admitted_start(id, key, bonus) { return true; }
-    if crate::import20_contest::admitted_start(id, key, bonus) { return true; }
-    (id=="WM037" && key==crate::batch4_clock_spell::PLAY && bonus==0) || crate::batch4_vampire_contest::admitted_start(id, key, bonus) || matches!((id,key,bonus), ("WM022",SHADOW_REVEAL,0) | ("BQ082",POISON,2))
-}
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let abilities = match id {
         "WM021" => vec![],
@@ -106,162 +92,13 @@ impl Game {
             && catalog::card(&c.definition).kind == "character"
             && self.bq095_reference_cards(&source.card).iter().any(|live| live == c)
     }
-    fn pack_a_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let c = &s.card;
-        if !CARDS.contains(&c.definition.as_str()) || actor >= self.players.len() || c.owner >= self.players.len()
-            || c.controller != actor || !self.mystic_instance_valid(&c.id) || s.death_echo.is_some()
-            || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || s.attachment_host_instance.is_some() || s.region.is_some_and(|r| r >= self.regions.len())
-            || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r,id)| self.regions.iter().enumerate().any(|(other,live)| live.card.id == *id && other != r))
-            || s.play_source.is_none() && s.region.is_some() && self.batch3_physical_cards().any(|live| live.id == c.id) && self.board(&c.id).is_none() {
-            return Err("隐秘卡须保留原拥有者、操控者及来源实体".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
-    fn pack_a_win_record(&self, actor: usize, id: &str, ops: &[Op]) -> RuleResult<&ContestOutcome> {
-        let Some(Op::MysticWin { contest_id:Some(event) }) = ops.first() else { return Err("隐秘获胜触发缺少实际结果".into()); };
-        let o = self.mystic_history.iter().find(|o| o.contest_id == *event).ok_or("隐秘获胜触发引用不存在的对抗")?;
-        if o.turn != self.turn || o.winner_team != Some(self.team(actor)) || !o.participants.contains(&actor)
-            || id == "WM022" && !o.first_winners.contains(&actor) {
-            return Err("隐秘获胜须属于原个人玩家；首次获胜不能转移或重置".into());
-        }
-        self.validate_mystic_outcome(o)?; Ok(o)
-    }
-    pub(crate) fn validate_pack_a_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if crate::cq09::related(&d.ability) { return self.validate_cq09_declaration(d); }
-        // A proved granted program belongs to the granting mechanism, even
-        // when its recipient also has a card-specific native program.
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if crate::next20_black_wraiths::related(&d.ability) { return self.validate_next20_black_declaration(d); }
-        if crate::next20_blue_vampires::related(&d.ability) { return self.validate_next20_blue_declaration(d); }
-        if crate::import20_tax_ban::related(&d.source.card.definition,&d.ability) { return self.validate_tax_ban_declaration(d); }
-        if crate::import20_sentinel::related(&d.source.card.definition,&d.ability) { return self.validate_sentinel_pair_declaration(d); }
-        if crate::import20_industry::related(&d.source.card.definition,&d.ability) { return self.validate_industry_declaration(d); }
-        if crate::import20_carmen::related(&d.source.card.definition, &d.ability) { return self.validate_cq24_declaration(d); }
-        if crate::import20_cultist::related(&d.source.card.definition, &d.ability) { return self.validate_xg13_declaration(d); }
-        if crate::import20_broker::CARDS.contains(&d.source.card.definition.as_str()) || crate::import20_broker::related(&d.ability) {
-            return self.validate_import20_broker_declaration(d);
-        }
-        if crate::import20_vampires::CARDS.contains(&d.source.card.definition.as_str()) || crate::import20_vampires::related(&d.ability) {
-            return self.validate_import20_vampire_declaration(d);
-        }
-        if crate::import20_observers::related(&d.source.card.definition, &d.ability) {
-            return self.validate_import20_observer_declaration(d);
-        }
-        if crate::wm027::related(&d.ability) { return self.validate_wm027_declaration(d); }
-        if crate::batch4_intelligence::related(&d.ability) { return self.validate_wm044_declaration(d); }
-        if crate::batch4_vampire_contest::key(&d.ability.key) || crate::batch4_vampire_contest::owns(&d.ability.ops) { return self.validate_b_contest_declaration(d); }
-        if !CARDS.contains(&d.source.card.definition.as_str()) && !related(&d.ability) { return Ok(()); }
-        self.pack_a_source(d.actor,&d.source)?;
-        if d.source.card.face_down || d.source.play_source.is_some() || d.source.region.is_none()
-            || d.source.source_region_instance.as_ref().is_none_or(|id| !self.mystic_instance_valid(id))
-            || canonical(&d.source.card.definition,&d.ability).is_none_or(|expected| !same(&d.ability,&expected)) || d.ability.event.is_none() {
-            return Err("隐秘卡触发声明须保留完整原程序与原地区".into());
-        }
-        if d.ability.event == Some(Event::MysticContestWon) { self.pack_a_win_record(d.actor,&d.source.card.definition,&d.ability.ops)?; }
-        Ok(())
-    }
     pub(crate) fn pack_a_forced_declare(&mut self, d: &Declaration) -> RuleResult<bool> {
         if d.source.card.definition != "WM022" || d.ability.key != SHADOW_REVEAL { return Ok(false); }
-        self.validate_pack_a_declaration(d)?;
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);
             self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);
         }
         Ok(true)
-    }
-    pub(crate) fn validate_pack_a_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition=="CQ13"||f.ability_key.starts_with("cq13-"){return self.cq13_frame(f);}
-        if crate::bq062::frame_related(f){return Ok(());}
-        if crate::bq060::frame_related(f){return Ok(());}
-        if f.source.card.definition==crate::test034::ID{return self.test034_frame(f);}
-        if f.source.card.definition==crate::mswm02::ID||f.ability_key.starts_with("mswm02-"){return self.mswm02_frame(f);}
-        if crate::cq09::frame_related(f) { return self.validate_cq09_frame(f); }
-        if crate::next20_black_wraiths::frame_related(f) { return self.validate_next20_black_program_frame(f); }
-        self.validate_next20_blue_play_frame(f)?;
-        if crate::next20_blue_vampires::frame_related(f) { return self.validate_next20_blue_frame(f); }
-        self.validate_resource_frame(f)?;
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        if crate::import20_tax_ban::frame_related(f) { return self.validate_tax_ban_frame(f); }
-        if crate::import20_sentinel::frame_related(f) { return self.validate_sentinel_pair_frame(f); }
-        if crate::import20_industry::frame_related(f) { return self.validate_industry_frame(f); }
-        if crate::import20_carmen::frame_related(f) { return self.validate_cq24_frame(f); }
-        if crate::import20_tattoo::frame_related(f) { return self.validate_wm064_frame(f); }
-        if crate::import20_cultist::frame_related(f) { return self.validate_xg13_frame(f); }
-        if crate::import20_broker::frame_related(f) { return self.validate_import20_broker_frame(f); }
-        if crate::import20_vampires::frame_related(f) { return self.validate_import20_vampire_frame(f); }
-        if crate::import20_observers::frame_related(f) { return self.validate_import20_observer_frame(f); }
-        if crate::import20_contest::CARDS.contains(&f.source.card.definition.as_str())
-            || f.ability_key.starts_with("import20-")
-            || f.steps.iter().any(|s| crate::import20_contest::owns(std::slice::from_ref(&s.op))) {
-            return self.validate_import20_frame(f);
-        }
-        if matches!(f.source.card.definition.as_str(),"WM037"|"WM036") {return self.validate_wm037_frame(f);}
-        if f.ability_key == crate::wm043::SHOWN || f.steps.iter().any(|s| matches!(s.op, Op::WM043ShownLock { .. })) { return self.validate_wm043_post(f); }
-        if crate::wm027::frame_related(f) { return self.validate_wm027_frame(f); }
-        if crate::batch4_intelligence::frame_related(f) { return self.validate_wm044_frame(f); }
-        if crate::batch4_vampire_contest::related(f) { return self.validate_b_contest_frame(f); }
-        let id = f.source.card.definition.as_str();
-        if !CARDS.contains(&id) && !f.ability_key.starts_with("pack-a-") && !f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op))) { return Ok(()); }
-        self.pack_a_source(f.actor,&f.source)?;
-        if !self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(source, frame)| source < frame) || f.cursor > f.steps.len()
-            || f.cursor == 0 && !matches!(f.guard,GuardState::Unchecked) || f.cursor > 0 && !matches!(f.guard,GuardState::Accepted) {
-            return Err("隐秘卡执行帧身份、阶段或守卫无效".into());
-        }
-        if matches!(f.ability_key.as_str(),"deploy"|"reveal") {
-            if id == "WM061" || !f.steps.is_empty() || !f.targets.is_empty() || f.chosen_region != f.source.region
-                || f.ability_key == "deploy" && (f.source.card.face_down || !f.source.valid_character_play())
-                || f.ability_key == "reveal" && (!f.source.card.face_down || f.source.play_source.is_some())
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if ids.len() <= catalog::card(id).cost as usize && ids.iter().all(|n| self.mystic_instance_valid(n) && *n != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("隐秘角色派遣或现身须保留原地区及真实费用收据".into());
-            }
-            return Ok(());
-        }
-        if f.ability_key == EARTH_SHOWN {
-            let Some(crate::mystic_contest::MysticContest { phase: crate::mystic_contest::MysticPhase::After { outcome,next_shown,post_frame },.. }) = self.mystic_states().find(|s|
-                matches!(&s.phase, crate::mystic_contest::MysticPhase::After { post_frame:Some(p),.. } if p.frame_id == f.frame_id))
-                else { return Err("土归土展示后置缺少原对抗".into()); };
-            let shown = next_shown.checked_sub(1).and_then(|i| outcome.shown.get(i)).ok_or("土归土展示后置游标无效")?;
-            let expected = self.source_snapshot(&shown.card,None);
-            if id != "WM061" || !same(&f.source,&expected) || f.actor != shown.seat || f.cursor != 1 || !matches!(f.guard,GuardState::Accepted)
-                || !f.targets.is_empty() || !f.already_paid.is_empty() || f.chosen_region.is_some()
-                || !matches!(f.steps.as_slice(),[Step { context,op: Op::MoveDeckTopToGraveyard { player:PlayerRef::Actor,count:1 } }] if *context == shown.seat)
-                || post_frame.as_ref().is_none_or(|p| !same(p.as_ref(),f)) { return Err("土归土后置仅能消费本次本人展示一次".into()); }
-            return Ok(());
-        }
-        let mut a = definition(id).and_then(|d| d.abilities.into_iter().find(|a| a.key == f.ability_key)).ok_or("隐秘卡未知执行程序")?;
-        if matches!(f.ability_key.as_str(),SHADOW_WIN|PREACHER_WIN) {
-            if let Some(Step { op:Op::MysticWin { contest_id },.. }) = f.steps.first() { a.ops[0] = Op::MysticWin { contest_id:contest_id.clone() }; }
-        }
-        if id == "WM061" {
-            if f.source.card.face_down || f.source.region.is_some() || f.source.source_region_instance.is_some() || f.source.play_source.is_some()
-                || f.chosen_region.is_some() || !f.targets.is_empty() || f.steps.len() != self.players.len()
-                || f.steps.iter().enumerate().any(|(seat, s)| s.context != seat)
-                || f.steps.iter().any(|s| s.context >= self.players.len() || !matches!(s.op,Op::MoveDeckTopToGraveyard { player:PlayerRef::Context,count:5 }))
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if ids.len() <= 2 && ids.iter().all(|n| self.mystic_instance_valid(n) && *n != f.source.card.id) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len()) {
-                return Err("土归土只能保留实际费用与按席位执行的顶五张入墓程序".into());
-            }
-            return Ok(());
-        }
-        self.validate_pack_a_declaration(&Declaration { actor:f.actor,source:f.source.clone(),ability:a.clone() })?;
-        if !f.already_paid.is_empty() || f.chosen_region.is_some() || f.steps.len() != a.ops.len()
-            || f.steps.iter().zip(&a.ops).any(|(s,op)| s.context != f.actor || !same(&s.op,op)) || f.targets.len() != a.targets.len() {
-            return Err("隐秘触发只能消费原获胜记录、目标及完整程序".into());
-        }
-        for (t,spec) in f.targets.iter().zip(&a.targets) {
-            if t.id.is_empty() || !same(&t.spec,spec) || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid"
-                || t.public.invalid_reason.is_some() || t.region_instance.is_some() || t.public.region.is_some() {
-                return Err("隐秘卡冻结目标摘要被改写".into());
-            }
-            if spec.zone == Zone::Player {
-                let seat = t.id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("隐秘触发玩家目标无效")?;
-                if t.id != player_id(seat) || t.public.kind != "player" || t.public.controller.as_deref() != Some(t.id.as_str()) || t.public.owner.is_some() { return Err("隐秘触发玩家目标必须绑定原玩家".into()); }
-            } else if spec.zone != Zone::Graveyard || t.public.kind != "character" || t.public.owner != Some(player_id(self.bq095_frozen_reference_seat(&f.source.card,&f.frame_id))) {
-                return Err("毒药专家只绑定本人墓地的原角色牌".into());
-            }
-        }
-        Ok(())
     }
     pub(crate) fn pack_a_observe_mystic_win(&mut self, outcome: &ContestOutcome) {
         let Some(team) = outcome.winner_team else { return; };
