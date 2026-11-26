@@ -127,8 +127,11 @@ fn batch4_timekeeper_prepare_target_current_destroyed_count_and_receipt_once() {
     prepare(&mut g,&source,&id);let f=g.stack.last().unwrap().frame.clone().unwrap();assert_eq!(f.ability_key,PREPARE);
     // Explicit response-layout fixture; no unimplemented destruction action claimed.
     g.regions[4].destroyed=true;restore(&mut g);pass_top(&mut g);assert_eq!(markers(&g,&id),2);
-    assert!(matches!(g.jc035_preparation.as_ref().unwrap().entries[0].decision,Some(crate::jc035::PreparationDecision::Resolved{..})));
-    let mut repeated=f;repeated.cursor=1;repeated.guard=GuardState::Accepted;let before=serde_json::to_string(&g).unwrap();assert!(g.jc035_resolve(&repeated).is_err());assert_eq!(serde_json::to_string(&g).unwrap(),before);
+    assert!(matches!(&g.jc035_preparation.as_ref().unwrap().entries[0].decision,
+        Some(crate::jc035::PreparationDecision::Resolved { frame_id }) if frame_id == &f.frame_id));
+    restore(&mut g);
+    g.drive().unwrap();
+    assert_eq!(markers(&g, &id), 2);
 }
 #[test]
 fn batch4_timekeeper_prepare_can_be_declined_without_markers_or_rng_consumption() {
