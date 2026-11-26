@@ -36,12 +36,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     };
     if *a != expected { return Err("温迪戈不能追加费用、目标或数量载荷".into()); } Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(p.resolution, ChoiceResolution::JZ51Payment {..} | ChoiceResolution::Frame {choice:FrameChoice::JZ51TopEight {..} | FrameChoice::JZ51EntryRegion {..},..})
-        && *a != (Action {choice_id:a.choice_id.clone(), selected:a.selected.clone(), ..Action::new("choose")}) {
-        return Err("温迪戈待选只接受当前选项集合".into());
-    } Ok(())
-}
 impl Game {
     fn jz51_source(&self, actor:usize, s:&SourceSnapshot) -> RuleResult<()> {
         let c=&s.card;

@@ -26,10 +26,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     };
     if *a != expected { return Err("阴魂术士不能预选袭击目标或添加额外载荷".into()); } Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "XG11")
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) { return Err("阴魂术士袭击待选只接受原目标或放弃".into()); } Ok(())
-}
 impl Game {
     pub(crate) fn xg11_reveal_ability(&mut self, source: &SourceSnapshot) -> Option<AbilitySpec> {
         let c = &source.card; if c.definition != "XG11" || c.face_down { return None; }

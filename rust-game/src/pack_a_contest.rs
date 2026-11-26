@@ -75,16 +75,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let related = match &p.resolution {
-        ChoiceResolution::Declare { declaration:d,.. } => CARDS.contains(&d.source.card.definition.as_str()),
-        ChoiceResolution::Frame { frame:f,.. } => CARDS.contains(&f.source.card.definition.as_str()), _ => false,
-    };
-    if related && *a != (Action { choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose") }) {
-        return Err("隐秘卡待选只能提交当前选择，不能夹带其他行动字段".into());
-    }
-    Ok(())
-}
 
 impl Game {
     pub(crate) fn pack_a_grave_target(&self, actor: usize, source: &SourceSnapshot, c: &Card) -> bool {

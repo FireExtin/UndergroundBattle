@@ -67,30 +67,10 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-fn frame_related(f: &ResolutionFrame) -> bool {
+pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == ID
         || f.ability_key.starts_with("bq001-")
         || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-}
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let relevant = match &p.resolution {
-        ChoiceResolution::Declare { declaration, .. } => related(&declaration.ability),
-        ChoiceResolution::Frame { frame, choice } => {
-            frame_related(frame) || matches!(choice, FrameChoice::BQ001StarHand)
-        }
-        _ => false,
-    };
-    if relevant
-        && *a
-            != (Action {
-                choice_id: a.choice_id.clone(),
-                selected: a.selected.clone(),
-                ..Action::new("choose")
-            })
-    {
-        return Err("BQ001待选只能提交原选择，不能夹带数量、排序、目标或费用".into());
-    }
-    Ok(())
 }
 impl Game {
     fn bq001_source(&self, seat: usize, s: &SourceSnapshot, play: bool) -> RuleResult<()> {

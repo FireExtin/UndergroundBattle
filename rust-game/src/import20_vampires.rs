@@ -65,14 +65,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if *a != expected { return Err("本卡不可提前指定触发目标或夹带费用、选择载荷".into()); }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. }
-        if CARDS.contains(&d.source.card.definition.as_str()) || related(&d.ability))
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("吸血鬼触发待选只接受当前原选项或放弃".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn wm025_barrier(&self, c: &Card) -> bool {
         c.definition == "WM025" && self.players[c.controller].society_zone.secrecy > 0

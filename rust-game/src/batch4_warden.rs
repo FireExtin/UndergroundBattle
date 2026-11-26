@@ -23,10 +23,3 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "BQ053")
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("老看守触发只接受原发动或放弃选择".into());
-    }
-    Ok(())
-}

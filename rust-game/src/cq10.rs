@@ -13,17 +13,13 @@ pub struct Continuation {pub turn:u32,pub frame:ResolutionFrame,pub waiting:bool
 use crate::rules::same;
 fn owns(ops:&[Op])->bool{ops.iter().any(|o|match o{Op::CQ10Entry{..}|Op::CQ10Repeat|Op::CQ10Prepare{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>owns(v),Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("cq10-")||owns(&a.ops)||a.modes.iter().any(|m|owns(&m.ops))}
-fn entry(f:&ResolutionFrame)->bool{f.ability_key==ENTRY||f.steps.iter().any(|s|matches!(s.op,Op::CQ10Entry{..}|Op::CQ10Repeat))}
+pub(crate) fn entry(f:&ResolutionFrame)->bool{f.ability_key==ENTRY||f.steps.iter().any(|s|matches!(s.op,Op::CQ10Entry{..}|Op::CQ10Repeat))}
 pub(crate) fn definition()->Definition{with_abilities(vec![
  ability(ENTRY,"进场：抓一张，目标玩家弃一张，按隐秘重复",Timing::Fast,vec![],vec![target(Zone::Player,EntityKind::Any,Relation::Any,Range::Anywhere)],vec![Op::CQ10Entry{secrecy:None,completed:0},Op::CQ10Repeat],Some(Event::Enter)),
  ability(PREPARE,"准备：若手牌严格最多，在目标地区放置本方势力",Timing::Fast,vec![],vec![target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)],vec![Op::CQ10Prepare{event_id:None}],Some(Event::Prepare))])}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
  if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("CQ10角色操作无此额外载荷".into())};
  if *a!=expected{return Err("CQ10角色操作不能夹带重复次数或目标".into());}Ok(())
-}
-pub(crate) fn validate_choice(p:&Pending,a:&Action)->RuleResult<()>{
- let ours=match &p.resolution{ChoiceResolution::Declare{declaration,..}=>related(&declaration.ability),ChoiceResolution::Frame{frame,choice}=>entry(frame)||matches!(choice,FrameChoice::CQ10Discard),_=>false};
- if ours&&*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("CQ10选择不能夹带次数、费用或目标".into());}Ok(())
 }
 impl Game {
  pub(crate) fn validate_cq10_play(&self,item:&StackItem)->RuleResult<()>{

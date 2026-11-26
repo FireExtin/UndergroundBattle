@@ -68,16 +68,6 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
     };
     if *a!=expected{return Err("本卡不可夹带目标、选择或额外费用载荷".into());}Ok(())
 }
-pub(crate) fn validate_choice_action(p:&Pending,a:&Action)->RuleResult<()>{
-    let related=match &p.resolution{
-        ChoiceResolution::Declare{declaration:d,..}=>CARDS.contains(&d.source.card.definition.as_str())||related(&d.ability),
-        ChoiceResolution::Frame{frame:f,..}=>frame_related(f),_=>false,
-    };
-    if related&&!matches!(p.resolution,ChoiceResolution::Frame{choice:FrameChoice::MysticCommit{..}|FrameChoice::MysticReward{..},..})
-        &&*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){
-        return Err("黑色新卡续体只接受当前选择".into());
-    }Ok(())
-}
 pub(crate) fn inspection_target()->TargetSlotSpec{
     let mut t=target(Zone::Board,EntityKind::Any,Relation::Any,Range::Anywhere);
     t.predicate=Some(TargetPredicate::WM057HiddenOrSecretPlan);t

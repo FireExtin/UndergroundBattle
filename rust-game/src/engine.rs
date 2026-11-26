@@ -690,6 +690,46 @@ impl Game {
         *self = next;
         Ok(())
     }
+    fn validate_core_action_fields(&self, seat: usize, card: &Card, action: &Action) -> RuleResult<()> {
+        crate::bq048::validate_action(&card.definition, action)?;
+        crate::bq062::validate_action(card, action)?;
+        self.bq060_action(seat, card, action)?;
+        crate::bq067::validate_action(card, action)?;
+        crate::bq049::validate_action(card, action)?;
+        crate::cq27::validate_action(&card.definition, action)?;
+        crate::bq061::validate_action(card, action)?;
+        self.bq063_action(seat, card, action)?;
+        crate::bq045::validate_action(&card.definition, action)?;
+        crate::bq046::validate_action(&card.definition, action)?;
+        Ok(())
+    }
+
+    fn validate_play_action_fields(definition: &str, action: &Action) -> RuleResult<()> {
+        crate::import20_tax_ban::validate_action(definition, action)?;
+        crate::exposure::validate_action(definition, action)?;
+        crate::batch20::validate_action(definition, action)?;
+        crate::next20_blue_gray::validate_action(definition, action)?;
+        crate::next20_red::validate_action(definition, action)?;
+        crate::batch3::validate_action(definition, action)?;
+        crate::batch4::validate_action(definition, action)?;
+        crate::next20_anchor::validate_action(definition, action)?;
+        Ok(())
+    }
+
+    fn validate_character_action_fields(definition: &str, action: &Action) -> RuleResult<()> {
+        if definition == "XQ35" && action.kind == "reveal" {return Err("白骨仆人不能付费现身".into());}
+        crate::bq086::validate_action(definition, action)?;
+        crate::cq09::validate_action(definition, action)?;
+        crate::cq11::validate_action(definition, action)?;
+        crate::cq10::validate_action(definition, action)?;
+        crate::bq084::validate_action(definition, action)?;
+        crate::test034::validate_action(definition, action)?;
+        crate::bq001::validate_action(definition, action)?;
+        crate::next20_blue_vampires::validate_action(definition, action)?;
+        crate::next20_black_wraiths::validate_action(definition, action)?;
+        Ok(())
+    }
+
     pub(crate) fn apply_inner(&mut self, seat: usize, a: Action) -> RuleResult<()> {
         if a.amount.is_some() && !self.xg20_numeric_action(&a) && !(a.kind == "activate" && a.ability_id.as_deref() == Some(crate::import20_sentinel::FIRE) && a.card_id.as_ref().is_some_and(|id| self.in_play(id).is_some_and(|(_,c)|c.definition=="CQ19"))) { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
         if a.kind=="inspect-hidden" {return self.inspect_hidden_command(seat,&a);}
@@ -744,13 +784,7 @@ impl Game {
                 }
                 let mut c = self.remove_hand(seat, a.card_id.as_deref().ok_or("请选择手牌")?)?;
                 if c.definition=="BQ029" { crate::batch3::validate_action(&c.definition,&a)?; }
-                crate::bq048::validate_action(&c.definition,&a)?;
-                crate::bq062::validate_action(&c,&a)?;self.bq060_action(seat,&c,&a)?;crate::bq067::validate_action(&c,&a)?;crate::bq049::validate_action(&c,&a)?;
-                crate::cq27::validate_action(&c.definition,&a)?;
-                crate::bq061::validate_action(&c,&a)?;
-                self.bq063_action(seat,&c,&a)?;
-                crate::bq045::validate_action(&c.definition,&a)?;
-                crate::bq046::validate_action(&c.definition,&a)?;
+                self.validate_core_action_fields(seat, &c, &a)?;
                 if self.current_non_asset(&c,seat) { return Err("非资产牌不能建立资产".into()); }
                 c = self.fresh(c);
                 self.players[seat].assets.push(c);
@@ -778,31 +812,9 @@ impl Game {
                     if !self.accessible(seat, r) { return Err("超出正常派遣距离".into()); }
                     Some(r)
                 };
-                crate::bq048::validate_action(&c.definition,&a)?;
-                crate::bq062::validate_action(&c,&a)?;self.bq060_action(seat,&c,&a)?;crate::bq067::validate_action(&c,&a)?;crate::bq049::validate_action(&c,&a)?;
-                crate::cq27::validate_action(&c.definition,&a)?;
-                crate::bq061::validate_action(&c,&a)?;
-                self.bq063_action(seat,&c,&a)?;
-                crate::bq045::validate_action(&c.definition,&a)?;
-                crate::bq046::validate_action(&c.definition,&a)?;
-                if a.kind != "activate" { crate::import20_tax_ban::validate_action(&c.definition, &a)?; }
-                crate::exposure::validate_action(&c.definition, &a)?;
-                crate::batch20::validate_action(&c.definition, &a)?;
-                crate::next20_blue_gray::validate_action(&c.definition, &a)?;
-                crate::next20_red::validate_action(&c.definition, &a)?;
-                crate::batch3::validate_action(&c.definition, &a)?;
-                crate::batch4::validate_action(&c.definition, &a)?;
-                crate::next20_anchor::validate_action(&c.definition,&a)?;
-                if c.definition=="XQ35" && a.kind=="reveal" {return Err("白骨仆人不能付费现身".into());}
-                crate::bq086::validate_action(&c.definition,&a)?;
-                crate::cq09::validate_action(&c.definition,&a)?;
-                crate::cq11::validate_action(&c.definition,&a)?;
-                crate::cq10::validate_action(&c.definition,&a)?;
-                crate::bq084::validate_action(&c.definition,&a)?;
-                crate::test034::validate_action(&c.definition,&a)?;
-                crate::bq001::validate_action(&c.definition,&a)?;
-                crate::next20_blue_vampires::validate_action(&c.definition,&a)?;
-                crate::next20_black_wraiths::validate_action(&c.definition,&a)?;
+                self.validate_core_action_fields(seat, &c, &a)?;
+                Self::validate_play_action_fields(&c.definition, &a)?;
+                Self::validate_character_action_fields(&c.definition, &a)?;
                 crate::jc052::validate_character_action(&c.definition, &a)?;
                 crate::jc046::validate_character_action(&c.definition, &a)?;
                 crate::jc066::validate_character_action(&c.definition, &a)?;
@@ -899,31 +911,9 @@ impl Game {
                 if c.controller != seat || !c.face_down {
                     return Err("只能现身自己的暗藏者".into());
                 }
-                crate::bq048::validate_action(&c.definition,&a)?;
-                crate::bq062::validate_action(&c,&a)?;self.bq060_action(seat,&c,&a)?;crate::bq067::validate_action(&c,&a)?;crate::bq049::validate_action(&c,&a)?;
-                crate::cq27::validate_action(&c.definition,&a)?;
-                crate::bq061::validate_action(&c,&a)?;
-                self.bq063_action(seat,&c,&a)?;
-                crate::bq045::validate_action(&c.definition,&a)?;
-                crate::bq046::validate_action(&c.definition,&a)?;
-                if a.kind != "activate" { crate::import20_tax_ban::validate_action(&c.definition, &a)?; }
-                crate::exposure::validate_action(&c.definition, &a)?;
-                crate::batch20::validate_action(&c.definition, &a)?;
-                crate::next20_blue_gray::validate_action(&c.definition, &a)?;
-                crate::next20_red::validate_action(&c.definition, &a)?;
-                crate::batch3::validate_action(&c.definition, &a)?;
-                crate::batch4::validate_action(&c.definition, &a)?;
-                crate::next20_anchor::validate_action(&c.definition,&a)?;
-                if c.definition=="XQ35" && a.kind=="reveal" {return Err("白骨仆人不能付费现身".into());}
-                crate::bq086::validate_action(&c.definition,&a)?;
-                crate::cq09::validate_action(&c.definition,&a)?;
-                crate::cq11::validate_action(&c.definition,&a)?;
-                crate::cq10::validate_action(&c.definition,&a)?;
-                crate::bq084::validate_action(&c.definition,&a)?;
-                crate::test034::validate_action(&c.definition,&a)?;
-                crate::bq001::validate_action(&c.definition,&a)?;
-                crate::next20_blue_vampires::validate_action(&c.definition,&a)?;
-                crate::next20_black_wraiths::validate_action(&c.definition,&a)?;
+                self.validate_core_action_fields(seat, &c, &a)?;
+                Self::validate_play_action_fields(&c.definition, &a)?;
+                Self::validate_character_action_fields(&c.definition, &a)?;
                 crate::jc052::validate_character_action(&c.definition, &a)?;
                 crate::jc046::validate_character_action(&c.definition, &a)?;
                 crate::jc066::validate_character_action(&c.definition, &a)?;
@@ -985,21 +975,8 @@ impl Game {
                 if d.kind != "spell" && d.kind != "attachment" {
                     return Err("该牌不是事务或附属".into());
                 }
-                crate::bq048::validate_action(&c.definition,&a)?;
-                crate::bq062::validate_action(&c,&a)?;self.bq060_action(seat,&c,&a)?;crate::bq067::validate_action(&c,&a)?;crate::bq049::validate_action(&c,&a)?;
-                crate::cq27::validate_action(&c.definition,&a)?;
-                crate::bq061::validate_action(&c,&a)?;
-                self.bq063_action(seat,&c,&a)?;
-                crate::bq045::validate_action(&c.definition,&a)?;
-                crate::bq046::validate_action(&c.definition,&a)?;
-                if a.kind != "activate" { crate::import20_tax_ban::validate_action(&c.definition, &a)?; }
-                crate::exposure::validate_action(&c.definition, &a)?;
-                crate::batch20::validate_action(&c.definition, &a)?;
-                crate::next20_blue_gray::validate_action(&c.definition, &a)?;
-                crate::next20_red::validate_action(&c.definition, &a)?;
-                crate::batch3::validate_action(&c.definition, &a)?;
-                crate::batch4::validate_action(&c.definition, &a)?;
-                crate::next20_anchor::validate_action(&c.definition,&a)?;
+                self.validate_core_action_fields(seat, &c, &a)?;
+                Self::validate_play_action_fields(&c.definition, &a)?;
                 crate::next20_blue_vampires::validate_action(&c.definition,&a)?;
                 crate::next20_black_wraiths::validate_action(&c.definition,&a)?;
                 crate::xq25::validate_play_action(&c.definition, &a)?;
@@ -1073,13 +1050,7 @@ impl Game {
                 crate::next20_anchor::validate_action(&c.definition,&a)?;
                 crate::next20_blue_vampires::validate_action(&c.definition,&a)?;
                 crate::next20_black_wraiths::validate_action(&c.definition,&a)?;
-                crate::bq048::validate_action(&c.definition,&a)?;
-                crate::bq062::validate_action(&c,&a)?;self.bq060_action(seat,&c,&a)?;crate::bq067::validate_action(&c,&a)?;crate::bq049::validate_action(&c,&a)?;
-                crate::cq27::validate_action(&c.definition,&a)?;
-                crate::bq061::validate_action(&c,&a)?;
-                self.bq063_action(seat,&c,&a)?;
-                crate::bq045::validate_action(&c.definition,&a)?;
-                crate::bq046::validate_action(&c.definition,&a)?;
+                self.validate_core_action_fields(seat, &c, &a)?;
                 if a.kind != "activate" { crate::import20_tax_ban::validate_action(&c.definition, &a)?; }
                 crate::exposure::validate_action(&c.definition, &a)?;
                 crate::jz46::validate_action(&c.definition, &a)?;
@@ -2362,39 +2333,117 @@ impl Game {
         self.queue_leader_checks();
         receipts
     }
+    fn validate_choice_fields(resolution: &ChoiceResolution, a: &Action) -> RuleResult<()> {
+        enum Fields { Selected, Number, Order }
+        use Fields::*;
+        let (fields, error) = match resolution {
+            ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
+                (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
+            ChoiceResolution::Frame { frame: f, choice } if crate::import20_tax_ban::frame_related(f) =>
+                (if matches!(choice, FrameChoice::XG20Number) { Number } else { Selected }, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
+            ChoiceResolution::Frame { choice, .. } if matches!(choice, FrameChoice::MysticCommit { .. } | FrameChoice::MysticReward { .. }) =>
+                (Selected, "隐秘对抗只能提交当前本人的原选项，不能修改费用或对抗结果"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::pack_a_contest::CARDS.contains(&d.source.card.definition.as_str()) =>
+                (Selected, "隐秘卡待选只能提交当前选择，不能夹带其他行动字段"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::pack_a_contest::CARDS.contains(&f.source.card.definition.as_str()) =>
+                (Selected, "隐秘卡待选只能提交当前选择，不能夹带其他行动字段"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::next20_blue_gray::CARDS.contains(&d.source.card.definition.as_str()) || crate::next20_blue_gray::related_ability(&d.source.card.definition, &d.ability) =>
+                (Selected, "蓝灰待选只接受原choiceId和selected列表"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::next20_blue_gray::related(f) =>
+                (Selected, "蓝灰待选只接受原choiceId和selected列表"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::next20_anchor::related(&d.source.card.definition, &d.ability) =>
+                (Selected, "精神锚点续体不能夹带其他行动或费用载荷"),
+            ChoiceResolution::Frame { frame: f, choice } if f.source.card.definition == crate::next20_anchor::ID =>
+                (if matches!(choice, FrameChoice::Forecast { .. }) { Order } else { Selected }, "精神锚点续体不能夹带其他行动或费用载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::bq001::related(&d.ability) =>
+                (Selected, "BQ001待选只能提交原选择，不能夹带数量、排序、目标或费用"),
+            ChoiceResolution::Frame { frame: f, choice } if crate::bq001::frame_related(f) || matches!(choice, FrameChoice::BQ001StarHand) =>
+                (Selected, "BQ001待选只能提交原选择，不能夹带数量、排序、目标或费用"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::next20_blue_vampires::CARDS.contains(&d.source.card.definition.as_str()) || crate::next20_blue_vampires::related(&d.ability) =>
+                (Selected, "蓝色新卡待选只接受原选项，不接受额外费用、数量或目标"),
+            ChoiceResolution::Frame { frame: f, choice } if matches!(choice, FrameChoice::Next20Blue(_)) || f.ability_key.starts_with("next20-bq03") =>
+                (Selected, "蓝色新卡待选只接受原选项，不接受额外费用、数量或目标"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::next20_black_wraiths::related(&d.ability) =>
+                (Selected, "黑色新卡待选只能提交原选项"),
+            ChoiceResolution::Frame { frame: f, choice } if matches!(choice, FrameChoice::Next20Wraith(_)) || crate::next20_black_wraiths::frame_related(f) =>
+                (Selected, "黑色新卡待选只能提交原选项"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::bq044::related(&d.ability) =>
+                (Selected, "BQ044选择不能夹带额外载荷"),
+            ChoiceResolution::Frame { frame: f, choice } if crate::bq044::frame_related(f) || matches!(choice, FrameChoice::BQ044Enemy | FrameChoice::BQ044Sacrifice { .. }) =>
+                (Selected, "BQ044选择不能夹带额外载荷"),
+            ChoiceResolution::Declare { declaration: d, stage } if crate::bq086::related(&d.ability) || matches!(stage, DeclareChoice::BQ086Host { .. }) =>
+                (Selected, "BQ086选择只能提交原选项"),
+            ChoiceResolution::Frame { frame: f, choice } if crate::bq086::frame_related(f) || matches!(choice, FrameChoice::BQ086Sacrifice) =>
+                (Selected, "BQ086选择只能提交原选项"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::jz53::related(&d.ability) =>
+                (Selected, "尸舞选择不能夹带额外载荷"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::jz53::frame_related(f) =>
+                (Selected, "尸舞选择不能夹带额外载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::jc097::related(&d.ability) =>
+                (Selected, "阿斯旺选择不能夹带额外载荷"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::jc097::frame_related(f) =>
+                (Selected, "阿斯旺选择不能夹带额外载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::cq09::related(&d.ability) =>
+                (Selected, "CQ09选择不能夹带额外规则载荷"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::cq09::frame_related(f) =>
+                (Selected, "CQ09选择不能夹带额外规则载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::cq10::related(&d.ability) =>
+                (Selected, "CQ10选择不能夹带次数、费用或目标"),
+            ChoiceResolution::Frame { frame: f, choice } if crate::cq10::entry(f) || matches!(choice, FrameChoice::CQ10Discard) =>
+                (Selected, "CQ10选择不能夹带次数、费用或目标"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::bq084::related(&d.ability) =>
+                (Selected, "战栗凶灵选择不能夹带费用、数量或地区"),
+            ChoiceResolution::Frame { frame: f, choice } if crate::bq084::frame_related(f) || matches!(choice, FrameChoice::BQ084Anchor) =>
+                (Selected, "战栗凶灵选择不能夹带费用、数量或地区"),
+            ChoiceResolution::Declare { declaration: d, .. } if matches!(d.source.card.definition.as_str(), "JZ25" | "BQ029" | "BQ026" | "JZ26" | "CQ07" | "XG14") =>
+                (Selected, "第三批声明只接受原待选选择，不能附加其他载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "BQ041" =>
+                (Selected, "欢宴声明只能提交原目标选择，不能附带费用或其他载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "XG17" =>
+                (Selected, "研讨会触发待选只接受原选择，不接受额外费用或载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "XG11" =>
+                (Selected, "阴魂术士袭击待选只接受原目标或放弃"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::import20_broker::CARDS.contains(&d.source.card.definition.as_str()) || crate::import20_broker::related(&d.ability) =>
+                (Selected, "黑色新卡续体只接受当前选择"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::import20_broker::frame_related(f) =>
+                (Selected, "黑色新卡续体只接受当前选择"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::import20_vampires::CARDS.contains(&d.source.card.definition.as_str()) || crate::import20_vampires::related(&d.ability) =>
+                (Selected, "吸血鬼触发待选只接受当前原选项或放弃"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "XG16" =>
+                (Selected, "计时人戴森触发只接受原待选，不接受额外费用或数量"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "WM029" =>
+                (Selected, "政要触发待选只接受原选择"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "WM058" =>
+                (Selected, "钱斯触发待选只接受原选择"),
+            ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "BQ053" =>
+                (Selected, "老看守触发只接受原发动或放弃选择"),
+            ChoiceResolution::JZ36Payment { .. } => (Selected, "额外牺牲只接受当前选择，不接受重选目标或费用载荷"),
+            ChoiceResolution::Declare { declaration: d, .. } if crate::batch4_vampires::CARDS.contains(&d.source.card.definition.as_str()) =>
+                (Selected, "本包待选只接受当前选项集合"),
+            ChoiceResolution::Frame { frame: f, .. } if crate::batch4_vampires::related_frame(f) =>
+                (Selected, "本包待选只接受当前选项集合"),
+            ChoiceResolution::JZ51Payment { .. } | ChoiceResolution::Frame { choice: FrameChoice::JZ51TopEight { .. } | FrameChoice::JZ51EntryRegion { .. }, .. } => (Selected, "温迪戈待选只接受当前选项集合"),
+            ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
+            ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. } => (Selected, "幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用"),
+            _ => return Ok(()),
+        };
+        let mut allowed = Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") };
+        match fields {
+            Selected => {}
+            Number => allowed.amount = a.amount,
+            Order => { allowed.top = a.top.clone(); allowed.bottom = a.bottom.clone(); }
+        }
+        if *a != allowed { return Err(error.into()); }
+        if matches!(fields, Number) && (a.amount.is_none() || a.selected.as_ref().is_some_and(|s| !s.is_empty())) {
+            return Err("禁令须由原待选提交一个非负整数".into());
+        }
+        Ok(())
+    }
+
     pub(crate) fn choose(&mut self, seat: usize, a: Action) -> RuleResult<()> {
 
         let p = self.pending.clone().ok_or("没有待选")?;
-        crate::import20_tax_ban::validate_choice_action(&p, &a)?;
-        crate::mystic_contest::validate_choice_action(&p, &a)?;
-        crate::pack_a_contest::validate_choice_action(&p, &a)?;
-        crate::next20_blue_gray::validate_choice_action(&p, &a)?;
-        crate::next20_anchor::validate_choice_action(&p,&a)?;
-        crate::bq001::validate_choice_action(&p,&a)?;
-        crate::next20_blue_vampires::validate_choice_action(&p,&a)?;
-        crate::next20_black_wraiths::validate_choice_action(&p,&a)?;
-        crate::bq044::validate_choice(&p,&a)?;
-        crate::bq086::validate_choice(&p,&a)?;
-        crate::jz53::validate_choice(&p,&a)?;
-        crate::jc097::validate_choice(&p,&a)?;
-        crate::cq09::validate_choice(&p,&a)?;
-        crate::cq10::validate_choice(&p,&a)?;
-        crate::bq084::validate_choice(&p,&a)?;
-        crate::batch3_grave::validate_choice_action(&p, &a)?;
-        crate::batch4_feast::validate_choice_action(&p, &a)?;
-        crate::batch4_conference::validate_choice_action(&p, &a)?;
-        crate::batch4_spectral::validate_choice_action(&p, &a)?;
-        crate::import20_broker::validate_choice_action(&p, &a)?;
-        crate::import20_vampires::validate_choice_action(&p, &a)?;
-        crate::batch4_timekeeper::validate_choice_action(&p, &a)?;
-        crate::batch4_politician::validate_choice_action(&p, &a)?;
-        crate::batch4_chance::validate_choice_action(&p, &a)?;
-        crate::batch4_warden::validate_choice_action(&p, &a)?;
-        crate::batch4_blood::validate_choice_action(&p, &a)?;
-        crate::batch4_vampires::validate_choice_action(&p, &a)?;
-        crate::batch4_wendigo::validate_choice_action(&p, &a)?;
-        crate::batch4_markers::validate_choice_action(&p, &a)?;
-        crate::batch4_phantom::validate_choice_action(&p, &a)?;
+        Self::validate_choice_fields(&p.resolution, &a)?;
         if p.seat != seat || a.choice_id.as_deref() != Some(&p.choice.id) {
             return Err("选择者或选择ID不符".into());
         }
@@ -3267,6 +3316,45 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn published_deploy_reveal_play_and_activate_preserve_first_payload_error() {
+        use crate::unit_support as u;
+        for (kind, expected) in [
+            ("deploy", "热夜额外费用或角色行动含无关载荷"),
+            ("reveal", "热夜额外费用或角色行动含无关载荷"),
+            ("play", "BQ048模式或目标载荷无效"),
+            ("activate", "BQ046普通行动须使用印刷行动键；不能直接免费发动核心"),
+        ] {
+            let mut g = u::game();
+            let id = match kind {
+                "deploy" => { u::fund(&mut g, 0, "JC029", 4); u::held(&mut g, "BQ034", 0) }
+                "reveal" => {
+                    u::fund(&mut g, 0, "JC029", 4);
+                    let id = u::field(&mut g, "BQ034", 0);
+                    g.board_mut(&id).unwrap().face_down = true;
+                    id
+                }
+                "play" => {
+                    let core = g.make_card("BQ046", 0);
+                    g.core_zones.push(crate::core_zone::CoreZone { owner: 0, definition: "BQ046".into(), rest: 0, card: Some(core) });
+                    u::fund(&mut g, 0, "JC042", 2);
+                    u::held(&mut g, "BQ048", 0)
+                }
+                _ => { g.players[0].honor = 2; u::field(&mut g, "BQ046", 0) }
+            };
+            let actions = g.legal_actions(0);
+            let action = actions.iter().map(|entry| &entry.action)
+                .find(|a| a.kind == kind && a.card_id.as_deref() == Some(id.as_str())).unwrap().clone();
+            let original = serde_json::to_string(&g).unwrap();
+            let mut invalid = action.clone();
+            invalid.bottom = Some(vec![]);
+            assert_eq!(g.apply(0, invalid).unwrap_err(), expected, "{kind}");
+            assert_eq!(serde_json::to_string(&g).unwrap(), original);
+            assert_eq!(serde_json::to_value(g.legal_actions(0)).unwrap(), serde_json::to_value(actions).unwrap());
+            g.apply(0, action).unwrap();
+        }
+    }
+
     fn game(mode: &str) -> Game {
         let mut g = Game::new(
             "test".into(),

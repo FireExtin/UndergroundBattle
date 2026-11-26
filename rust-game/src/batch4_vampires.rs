@@ -122,17 +122,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if *a != expected { return Err("吸血鬼程序不能附带额外目标、费用或数量".into()); }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let related = match &p.resolution {
-        ChoiceResolution::Declare { declaration: d, .. } => CARDS.contains(&d.source.card.definition.as_str()),
-        ChoiceResolution::Frame { frame: f, .. } => related_frame(f),
-        _ => false,
-    };
-    if related && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("本包待选只接受当前选项集合".into());
-    }
-    Ok(())
-}
 fn searchable(c: &Card) -> bool {
     let d = catalog::card(&c.definition);
     catalog::has_kind(d, "attachment") && d.subtypes.iter().any(|s| matches!(s.as_str(), "装备" | "武器" | "状态"))

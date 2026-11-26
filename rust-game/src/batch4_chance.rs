@@ -29,10 +29,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
         "reveal" => Action { card_id: a.card_id.clone(), ..Action::new("reveal") }, _ => return Err("钱斯只有正常派遣与现身操作".into()) };
     if *a != expected { return Err("钱斯不能预选额外费用或添加载荷".into()); } Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "WM058")
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) { return Err("钱斯触发待选只接受原选择".into()); } Ok(())
-}
 impl Game {
     pub(crate) fn wm058_observe_card(&mut self, f: &ResolutionFrame) {
         if f.targets.is_empty() || !matches!(catalog::card(&f.source.card.definition).kind.as_str(), "spell" | "attachment") { return; }

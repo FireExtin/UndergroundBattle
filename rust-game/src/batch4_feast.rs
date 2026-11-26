@@ -31,13 +31,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "BQ041")
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("欢宴声明只能提交原目标选择，不能附带费用或其他载荷".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn bq041_observe_attachment(&mut self, id: &str) -> usize {
         let Some(blood) = self.attachments.iter().find(|a| a.card.id == id && !a.card.face_down

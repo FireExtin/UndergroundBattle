@@ -10,7 +10,7 @@ pub struct Observation{pub event_id:String,pub turn:u32,pub corpses:Vec<Card>}
 use crate::rules::same;
 fn owns(o:&Op)->bool{match o{Op::JC097Raid{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>v.iter().any(owns),Op::IfTargetExhausted{exhausted,ready,..}=>owns(exhausted)||owns(ready),_=>false}}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key==KEY||a.ops.iter().chain(a.modes.iter().flat_map(|m|&m.ops)).any(owns)}
-fn frame_related(f:&ResolutionFrame)->bool{f.ability_key==KEY||f.steps.iter().any(|s|owns(&s.op))}
+pub(crate) fn frame_related(f:&ResolutionFrame)->bool{f.ability_key==KEY||f.steps.iter().any(|s|owns(&s.op))}
 pub(crate) fn definition()->Definition{let mut d=with_abilities(vec![ability(KEY,"袭击X：现身时本人墓地角色数量",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::Character,Relation::Any,Range::SourceRegion)],vec![Op::JC097Raid{observation:None}],Some(Event::Reveal))]);d.traits.stealth=true;d}
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.remove(0);if let [Op::JC097Raid{observation}]=a.ops.as_slice(){expected.ops=vec![Op::JC097Raid{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("阿斯旺必须保留完整原定义".into());}Ok(())}
 impl Game{
@@ -32,5 +32,3 @@ impl Game{
  }
 
 }
-
-pub(crate) fn validate_choice(p:&Pending,a:&Action)->RuleResult<()>{let ours=match &p.resolution{ChoiceResolution::Declare{declaration:d,..}=>related(&d.ability),ChoiceResolution::Frame{frame:f,..}=>frame_related(f),_=>false};if ours&&*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("阿斯旺选择不能夹带额外载荷".into());}Ok(())}

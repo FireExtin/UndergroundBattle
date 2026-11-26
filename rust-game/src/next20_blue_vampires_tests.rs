@@ -387,47 +387,18 @@ fn next20_blue_printed_fields_keep_dream_closed_and_admit_yayoi() {
     assert_eq!(yayoi.temporary_icons.investigation, 1);
 }
 #[test]
-fn next20_blue_pending_roundtrip_preserves_current_blood_options_and_rejects_forgery() {
+fn next20_blue_pending_roundtrip_preserves_blood_options_and_rejects_extra_amount() {
     let mut g = game();
     let source = field(&mut g, "BQ034", 0);
     let f = entry(&mut g, &source, "BQ034", None);
     grave(&mut g, "XQ14", 0);
     g.bq034_feed_start(f, source).unwrap();
     let p = g.pending.as_ref().unwrap().clone();
-    g.validate_next20_blue_pending(&p).unwrap();
     let saved = serde_json::to_string(&p).unwrap();
     let restored: Pending = serde_json::from_str(&saved).unwrap();
-    g.validate_next20_blue_pending(&restored).unwrap();
-    for n in 0..5 {
-        let mut bad = p.clone();
-        match n {
-            0 => bad.seat = 1,
-            1 => bad.choice.options.clear(),
-            2 => bad.choice.max = Some(2),
-            3 => bad.choice.allow_decline = Some(true),
-            _ => {
-                let ChoiceResolution::Frame {
-                    choice: FrameChoice::Next20Blue(blue::BlueChoice::Blood { recipient }),
-                    ..
-                } = &mut bad.resolution
-                else {
-                    panic!()
-                };
-                *recipient = "i1".into();
-            }
-        }
-        assert!(g.validate_next20_blue_pending(&bad).is_err());
-    }
-    let mut wrong_continuation = p.clone();
-    if let ChoiceResolution::Frame { choice, .. } = &mut wrong_continuation.resolution {
-        *choice = FrameChoice::VampireBlood;
-    }
-    assert!(g.validate_next20_blue_pending(&wrong_continuation).is_err());
-    let a = Action {
-        amount: Some(99),
-        ..Action::new("choose")
-    };
-    assert!(blue::validate_choice_action(&p, &a).is_err());
+    assert_eq!(serde_json::to_string(&restored).unwrap(), saved);
+    let a = Action { choice_id: Some(p.choice.id), amount: Some(99), ..Action::new("choose") };
+    assert!(g.apply(p.seat, a).is_err());
 }
 #[test]
 fn next20_blue_actions_require_mandatory_anchor_on_play_and_paid_reveal() {

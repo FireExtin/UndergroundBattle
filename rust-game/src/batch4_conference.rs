@@ -36,12 +36,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     };
     if *a != expected { return Err("专家研讨会不能添加目标、额外支付或私有载荷".into()); } Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(&p.resolution, ChoiceResolution::Declare { declaration: d, .. } if d.source.card.definition == "XG17")
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("研讨会触发待选只接受原选择，不接受额外费用或载荷".into());
-    } Ok(())
-}
 impl Game {
     pub(crate) fn xg17_conditional_renown(&self, c: &Card) -> bool { c.definition == "XG17" && self.society_exposure(c.controller) > 0 }
     pub(crate) fn xg17_defense_bonus(&self, c: &Card) -> u32 {

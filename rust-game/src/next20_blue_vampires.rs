@@ -190,30 +190,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let related = match &p.resolution {
-        ChoiceResolution::Declare { declaration, .. } => {
-            CARDS.contains(&declaration.source.card.definition.as_str())
-                || self::related(&declaration.ability)
-        }
-        ChoiceResolution::Frame { frame, choice } => {
-            matches!(choice, FrameChoice::Next20Blue(_))
-                || frame.ability_key.starts_with("next20-bq03")
-        }
-        _ => false,
-    };
-    if related
-        && *a
-            != (Action {
-                choice_id: a.choice_id.clone(),
-                selected: a.selected.clone(),
-                ..Action::new("choose")
-            })
-    {
-        return Err("蓝色新卡待选只接受原选项，不接受额外费用、数量或目标".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn next20_source(&self, c: &Card, region: usize) -> SourceSnapshot {
         let mut s = self.source_snapshot(c, Some(region));

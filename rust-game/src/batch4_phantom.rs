@@ -6,15 +6,6 @@ pub(crate) const KEY: &str = "batch4-xg21-renown-search";
 const KIND: &str = "xg21-renown-search";
 const TITLE: &str = "检索印刷费用小于原计划推进数的声望角色，置于地区一并洗牌";
 
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. })
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用".into());
-    }
-    Ok(())
-}
-
-
 impl Game {
     fn phantom_search_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
         if f.source.card.definition != "XG21" || f.ability_key != KEY || f.cursor != 1

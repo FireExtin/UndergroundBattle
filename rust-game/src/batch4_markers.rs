@@ -49,13 +49,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. })
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("标志类别选择不能重新指定目标、数量或费用".into());
-    }
-    Ok(())
-}
 impl Game {
     // Deduplicate physical carriers even when the chosen target is a dual-type
     // attached character. This reads markers; it never relocates attachments.

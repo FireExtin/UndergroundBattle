@@ -137,37 +137,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let numeric = matches!(
-        p.resolution,
-        ChoiceResolution::Frame {
-            choice: FrameChoice::XG20Number,
-            ..
-        }
-    );
-    let related = match &p.resolution {
-        ChoiceResolution::Declare { declaration: d, .. } => {
-            related(&d.source.card.definition, &d.ability)
-        }
-        ChoiceResolution::Frame { frame: f, .. } => frame_related(f),
-        _ => false,
-    };
-    if related
-        && *a
-            != (Action {
-                choice_id: a.choice_id.clone(),
-                selected: a.selected.clone(),
-                amount: if numeric { a.amount } else { None },
-                ..Action::new("choose")
-            })
-    {
-        return Err("禁令/皮特待选只能提交原选择，不能夹带其他命令".into());
-    }
-    if numeric && (a.amount.is_none() || a.selected.as_ref().is_some_and(|s| !s.is_empty())) {
-        return Err("禁令须由原待选提交一个非负整数".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn xg20_numeric_action(&self, a: &Action) -> bool {
         a.kind == "choose"

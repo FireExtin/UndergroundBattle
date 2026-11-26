@@ -51,7 +51,7 @@ pub(crate) fn related_ability(id: &str, a: &AbilitySpec) -> bool {
             .iter()
             .any(|s| s.predicate == Some(TargetPredicate::JC039BlueCharacter))
 }
-fn related(f: &ResolutionFrame) -> bool {
+pub(crate) fn related(f: &ResolutionFrame) -> bool {
     CARDS.contains(&f.source.card.definition.as_str())
         || f.ability_key.starts_with("next-bg-")
         || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
@@ -304,27 +304,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     };
     if *a != expected {
         return Err("蓝灰行动只接受本程序所需的来源、能力和目标字段".into());
-    }
-    Ok(())
-}
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let own = match &p.resolution {
-        ChoiceResolution::Frame { frame, .. } => related(frame),
-        ChoiceResolution::Declare { declaration, .. } => {
-            CARDS.contains(&declaration.source.card.definition.as_str())
-                || related_ability(&declaration.source.card.definition, &declaration.ability)
-        }
-        _ => false,
-    };
-    if own
-        && *a
-            != (Action {
-                choice_id: a.choice_id.clone(),
-                selected: a.selected.clone(),
-                ..Action::new("choose")
-            })
-    {
-        return Err("蓝灰待选只接受原choiceId和selected列表".into());
     }
     Ok(())
 }

@@ -43,13 +43,6 @@ pub(crate) fn validate_action(a:&Action)->RuleResult<()> {
     if *a!=expected { return Err("血祭不能追加数量、其他目标或选择载荷".into()); }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p:&Pending,a:&Action)->RuleResult<()> {
-    if matches!(p.resolution,ChoiceResolution::JZ36Payment{..})
-        && *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {
-        return Err("额外牺牲只接受当前选择，不接受重选目标或费用载荷".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn jz36_target(&self,source:&SourceSnapshot,c:&Card)->bool {
         source.card.definition=="JZ36" && ((!c.face_down && catalog::card(&c.definition).kind=="character")

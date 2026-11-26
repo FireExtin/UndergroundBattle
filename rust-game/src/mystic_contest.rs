@@ -94,13 +94,6 @@ pub struct MysticContest {
     pub phase: MysticPhase,
 }
 
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::MysticCommit { .. } | FrameChoice::MysticReward { .. }, .. })
-        && *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
-        return Err("隐秘对抗只能提交当前本人的原选项，不能修改费用或对抗结果".into());
-    }
-    Ok(())
-}
 
 impl Game {
     pub(crate) fn mystic_states(&self) -> impl Iterator<Item = &MysticContest> {

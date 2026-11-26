@@ -8,7 +8,7 @@ const SACRIFICE:&str="bq086-sacrifice";
 use crate::rules::same;
 fn owns(ops:&[Op])->bool{ops.iter().any(|o|match o{Op::BQ086Death{..}|Op::BQ086Seal=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>owns(v),Op::IfTargetExhausted{exhausted,ready,..}=>owns(std::slice::from_ref(exhausted))||owns(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq086-")||a.event==Some(Event::BQ086Death)||owns(&a.ops)||a.modes.iter().any(|m|owns(&m.ops))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::BQ086Corpse))}
-fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("bq086-")||f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))}
+pub(crate) fn frame_related(f:&ResolutionFrame)->bool{f.ability_key.starts_with("bq086-")||f.steps.iter().any(|s|owns(std::slice::from_ref(&s.op)))}
 pub(crate) fn definition()->Definition{
  let enemy=target(Zone::Player,EntityKind::Any,Relation::EnemyTeam,Range::Anywhere);
  let mut corpse=target(Zone::Graveyard,EntityKind::Any,Relation::OwnedByActor,Range::Anywhere);corpse.predicate=Some(TargetPredicate::BQ086Corpse);
@@ -17,7 +17,6 @@ pub(crate) fn definition()->Definition{
 }
 pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.into_iter().find(|v|v.key==a.key).ok_or("BQ086没有该能力")?;if let [Op::BQ086Death{observation}]=a.ops.as_slice(){expected.ops=vec![Op::BQ086Death{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("BQ086必须保留完整原能力及双目标".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("BQ086没有主动发动印刷触发的入口".into())};if *a!=expected{return Err("BQ086角色操作不能夹带目标或额外载荷".into());}Ok(())}
-pub(crate) fn validate_choice(p:&Pending,a:&Action)->RuleResult<()>{let ours=match &p.resolution{ChoiceResolution::Declare{declaration,stage}=>related(&declaration.ability)||matches!(stage,DeclareChoice::BQ086Host{..}),ChoiceResolution::Frame{frame,choice}=>frame_related(frame)||matches!(choice,FrameChoice::BQ086Sacrifice),_=>false};if ours&&*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("BQ086选择只能提交原选项".into());}Ok(())}
 impl Game{
  pub(crate) fn bq086_sources(&self)->Vec<SourceSnapshot>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.definition==ID&&!c.face_down&&!self.players[c.controller].eliminated).map(|(r,c)|self.source_snapshot(c,Some(r))).collect()}
  pub(crate) fn bq086_observe(&mut self,sources:&[SourceSnapshot],o:&BlackDeathObservation){for source in sources{if source.card.controller!=o.dead.controller{continue;}let mut a=definition().abilities.remove(0);a.ops=vec![Op::BQ086Death{observation:Some(o.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source:source.clone(),ability:a}});}}

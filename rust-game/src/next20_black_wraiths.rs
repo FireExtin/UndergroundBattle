@@ -163,26 +163,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_choice_action(p: &Pending, a: &Action) -> RuleResult<()> {
-    let ours = match &p.resolution {
-        ChoiceResolution::Declare { declaration, .. } => related(&declaration.ability),
-        ChoiceResolution::Frame { frame, choice } => {
-            matches!(choice, FrameChoice::Next20Wraith(_)) || frame_related(frame)
-        }
-        _ => false,
-    };
-    if ours
-        && *a
-            != (Action {
-                choice_id: a.choice_id.clone(),
-                selected: a.selected.clone(),
-                ..Action::new("choose")
-            })
-    {
-        return Err("黑色新卡待选只能提交原选项".into());
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn cq25_spirit(&self, c: &Card) -> bool {
         c.definition == "CQ25"
