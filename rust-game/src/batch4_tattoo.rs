@@ -56,7 +56,6 @@ impl Game {
         Ok(PaidCost::JZ39Demon(Box::new(payment)))
     }
     fn jz39_enemy(&self, f: &ResolutionFrame) -> RuleResult<usize> {
-        if f.ability_key != KEY { return Err("恶魔刺青牺牲续体来源不符".into()); }
         f.targets[0].id.strip_prefix('p').and_then(|p| p.parse().ok()).ok_or("敌方玩家无效".into())
     }
     fn jz39_victims(&self, seat: usize) -> Vec<ChoiceOption> {

@@ -25,12 +25,6 @@ impl Game {
             })
     }
     pub(crate) fn xg26_grant_barrier(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition != "XG26"
-            || f.ability_key != "batch3-xg26-barrier"
-            || f.cursor != 1
-        {
-            return Err("看场打手的屏障程序或执行阶段不符".into());
-        }
         let target = &f.targets[0].id;
         if !self.in_play(target).is_some_and(|(_,c)|c.controller==f.actor && self.live_attachment_role(c)) {
             return Ok(());

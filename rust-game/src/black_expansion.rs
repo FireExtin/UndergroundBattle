@@ -99,13 +99,6 @@ impl Game {
         Ok(())
     }
     fn bq078_return_actor(&self, f: &ResolutionFrame) -> RuleResult<usize> {
-        if f.source.card.definition != "BQ078"
-            || f.ability_key != "bq078-death-corpse-return"
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("BQ078回收来源或续体不符".into());
-        }
         Ok(f.actor)
     }
     fn bq078_corpse_options(&self, actor: usize, source:&Card) -> RuleResult<Vec<ChoiceOption>> {

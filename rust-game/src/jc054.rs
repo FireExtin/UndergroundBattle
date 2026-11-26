@@ -96,7 +96,6 @@ impl Game {
             return Err("JC054强制触发必须来自当时明置的角色".into());
         }
         let (event_id, turn) = observation(op).ok_or("JC054运行触发缺少真实有限事件")?;
-        if event_id.is_empty() || turn != self.turn { return Err("JC054事件身份或回合不符".into()); }
         match op {
             Op::JC054ConcealBurst { observation: Some(o) } if ability_key == BURST => {
                 let baseline = o.baseline.as_ref().map_or(source.card.controller, |b| b.controller);

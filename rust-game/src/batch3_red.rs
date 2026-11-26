@@ -203,9 +203,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn wm033_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition != "WM033" || f.ability_key != WM033_KEY || f.cursor != 1 {
-            return Err("钟楼怪客的回收续体与固定程序不符".into());
-        }
         if self.players[f.actor].eliminated {
             return Ok(());
         }
