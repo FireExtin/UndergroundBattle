@@ -1,0 +1,678 @@
+"""按固定卡面编号整理 P3 清单。用法见 docs/migration/README.md。"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import unicodedata
+import xml.etree.ElementTree as ET
+from collections import Counter, defaultdict
+from pathlib import Path
+from urllib.parse import quote
+
+import review
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+DOCS = ROOT / "docs/migration"
+FACTIONS = dict(zip("紫黄白绿蓝红灰黑", ("梦境行者", "帷幕守望", "圣贤", "猎魔人", "王座会", "鸣钟教派", "国家机构", "方碑序列")))
+FACTIONS.update({"中立": "中立", "无": "未标颜色"})
+DISTRICTS = {f"DQ{series}{i:0{width}}": f"DQ{start+n:02}" for series, width, first, last, start in (
+    ("JC", 3, 107, 116, 1), ("XQ", 2, 1, 1, 11), ("WM", 3, 1, 5, 12),
+    ("CQ", 2, 1, 3, 17), ("BQ", 2, 1, 10, 20),
+) for n, i in enumerate(range(first, last + 1))}
+DOMAINS = {'mind': '心灵', 'holy': '神圣', 'stars': '星辰', 'death': '死亡', 'blood': '鲜血'}
+SYMBOLS = ('黑眼', '黑刀', '黑星', '白眼', '白刀', '白星')
+PRO_STATS = ('Investigation', 'Strength', 'Power', 'FirstStrikeInvestigation', 'FirstStrikeStrength', 'FirstStrikePower')
+
+
+def read_json(path):
+    return json.loads(path.read_text())
+
+
+def roster():
+    status = {}
+    for state, entries in re.findall(r"^\- \*\*(已实现|未实现|部分实现)（\d+）\*\*　(.+)$",
+                                     (ROOT / "docs/STATUS.md").read_text(), re.M):
+        status.update((card, state) for card in re.findall(r"(?:^|、)([A-Z]+\d+) ", entries))
+    return status
+
+
+def canonical_id(card_id, name, batches):
+    for batch in batches:
+        if any((r["id"], r["name"]) == (card_id, name) for r in batch["retired"]):
+            return None
+        card_id = next((r["newId"] for r in batch["renumbered"]
+                        if (r["oldId"], r["name"]) == (card_id, name)), card_id)
+    return card_id
+
+
+def catalog_nodes(nodes, batches):
+    cards = [(n.findtext('prop/hwid'), n.findtext('name').split(maxsplit=1)[1], n) for n in nodes]
+    for batch in batches:
+        revised = [(canonical_id(k, name, [batch]), name, n) for k, name, n in cards]
+        cards = [(k, name, n) for k, name, n in revised if k is not None]
+        if len(cards) < len(revised) and all(k != batch['addedId'] for k, _, _ in cards):
+            n = ET.fromstring(batch['addedXml'])
+            cards.append((batch['addedId'], n.findtext('name').split(maxsplit=1)[1], n))
+    return cards
+
+
+def rules_parts(raw):
+    parts = re.split(r"(?i)\bFAQ\s*[：:]", raw, maxsplit=1)
+    lines = [line for line in parts[0].splitlines()
+             if not re.match(r"(能力图标/防御力|初始手牌|赢取所需势力|赢取所需势力标志|获胜分数)[：:]", line)]
+    return "\n".join(lines).strip(), parts[1].strip() if len(parts) > 1 else ""
+
+
+def underworld(ref, batches):
+    data = ref / "data"
+    plans = {r["id"]: (kind, r) for kind in ("automation", "environment")
+             for r in read_json(data / f"{kind}-manifest.json")}
+    audit = {r["id"]: r["implemented"] for r in read_json(data / "card-audit.json")}
+    cards = {}
+    nodes = ET.parse(data / 'Card.xml').iterfind('.//cards/card')
+    for card_id, name, node in catalog_nodes(nodes, batches):
+        kind, entry = plans.get(card_id, (None, {}))
+        body, faq = rules_parts(entry.get("source", {}).get("text", node.findtext("text") or ""))
+        prop = node.find('prop')
+        cost, _, loyalty = prop.findtext('manacost', '').partition('/')
+        domain = prop.findtext('coloridentity')
+        printed = {'费用': int(cost) if cost.isdecimal() else None,
+                   '忠诚': ''.join(sorted(loyalty.replace('核', ''))), '领域': '' if domain == '无' else domain}
+        if prop.findtext('maintype') in ('角色', '指示物角色'):
+            pt = prop.findtext('pt', '')
+            printed.update({symbol: pt.count(symbol) for symbol in SYMBOLS})
+            printed['防御'] = pt.split('/')[-1]
+        cards[card_id] = dict(name=name, type=prop.findtext('type'), printed=printed, body=body, faq=faq or node.findtext("faq", ""),
+                              manifest=kind, plan=entry.get("plan"), implemented=audit[card_id],
+                              related=[n.text for n in node.findall("related")])
+    return cards
+
+
+def number_key(card_id):
+    series, digits = re.fullmatch(r"([A-Z]+)(\d+)", card_id).groups()
+    return series, int(digits)
+
+
+def pro_printed(raw):
+    stats = dict(re.findall(r'^(\w+) = (-?\d+)$', raw, re.M))
+    if 'Cost' not in stats:
+        return {}
+    domain_codes = ('心灵', '神圣', '星辰', '死亡', '鲜血')
+    domains = json.loads(re.search(r'^MagicDomains = Array\[int\]\((\[.*?\])\)', raw, re.M)[1])
+    loyalty = []
+    for kind, number, amount in re.findall(r'^(Color|Domain) = (\d+)\nAmount = (\d+)$', raw, re.M):
+        labels = '棕黄白绿灰紫蓝黑红' if kind == 'Color' else '心圣星死血'
+        loyalty.extend(labels[int(number)] * int(amount))
+    return {'费用': int(stats['Cost']) if int(stats['Cost']) >= 0 else None,
+            '忠诚': ''.join(sorted(loyalty)), '领域': ''.join(sorted(domain_codes[i] for i in domains if i >= 0)),
+            **{s: int(stats[key]) for s, key in zip(SYMBOLS, PRO_STATS) if key in stats}, '防御': stats.get('Defense')}
+
+
+def pro_cards(ref):
+    effects = {p.stem: p for p in (ref / "Cards/Effects/PlayerCards").rglob("*.cs")}
+    cards = {}
+    for path in sorted((ref / "Cards/Data").rglob("*.tres")):
+        raw = path.read_text()
+        uid = path.stem
+        card_id = uid.split("_", 1)[0]
+        text = re.search(r"^Effects = Array\[String\]\((\[.*?\])\)$", raw, re.M | re.S)
+        if text:
+            body = "\n".join(json.loads(text[1], strict=False))
+        else:
+            text = re.search(r'^(?:CardText|WinTriggerEffect) = "((?:\\.|[^"\\])*)"', raw, re.M)
+            body = text[1] if text else ""
+        body, faq = rules_parts(body)
+        script = effects.get(uid)
+        council = ref / "Cards/Script" / path.relative_to(ref / "Cards/Data").with_suffix(".cs")
+        code = script.read_text() if script else council.read_text() if council.is_file() else ""
+        code = re.sub(r"//[^\n]*|/\*.*?\*/", "", code, flags=re.S)
+        cards[number_key(card_id)] = dict(
+            id=card_id, name=re.search(r'^CardName = "(.*)"', raw, re.M)[1],
+            body=body, faq=faq, printed=pro_printed(raw), data=str(path.relative_to(ref)),
+            subtypes=json.loads(match[1]) if (match := re.search(r'^SubCategories = Array\[String\]\((\[.*?\])\)', raw, re.M)) else [],
+            script=str(script.relative_to(ref)) if script else None,
+            council=str(council.relative_to(ref)) if council.is_file() else None,
+            actions=sorted(set(re.findall(r"Verb\s*=\s*ActionVerb\.(\w+)", code))),
+            effectIds=re.findall(r'EffectId\s*=\s*"([^"]+)"', code),
+        )
+    return cards
+
+
+def plan_values(node, keys):
+    values = set()
+    if isinstance(node, dict):
+        for key, child in node.items():
+            if key in keys and isinstance(child, str):
+                values.add(child)
+            else:
+                values.update(plan_values(child, keys))
+    elif isinstance(node, list):
+        for child in node:
+            values.update(plan_values(child, keys))
+    return sorted(values)
+
+
+def effect_pairs(node):
+    if isinstance(node, dict):
+        if isinstance(node.get('effect'), str):
+            yield node['effect'], node.get('operation')
+        for value in node.values():
+            yield from effect_pairs(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from effect_pairs(item)
+
+
+def rows(block):
+    return [line.split("|") for line in block.strip().splitlines()]
+
+
+def dream_review():
+    result = {k: [scan, spec, uw, pro, advice, decisions.split()]
+              for k, scan, spec, uw, pro, advice, decisions in rows(review.DREAM)}
+    for k in review.NIGHTMARE:
+        if k in result:
+            if k not in {"WM071", "WM095", "XG32"}:
+                result[k][4] += " 原图的梦魔类别或称谓与外库“梦魇”按同一印刷身份对齐。"
+        else:
+            result[k] = ["梦魔（牌名、类别栏或正文）", "", "梦魇", "梦魇",
+                         "依原图保留“梦魔”，外库“梦魇”映射为同一类别，具名指示物以 TK005 对齐。", []]
+    return result
+
+
+def clean(text):
+    text = unicodedata.normalize("NFKC", text).replace("**", "")
+    for graphic, label in zip(('白眼', '黑眼', '白刀', '黑刀', '白星', '黑星'),
+                              ('临时调查', '永久调查', '临时战斗', '永久战斗', '临时势力', '永久势力')):
+        text = re.sub(label + r'(\d+)', lambda m: graphic * int(m[1]), text).replace(label, graphic)
+    return re.sub(r"[\s,.;:，。；：、()（）【】\[\]「」]", "", text)
+
+
+def grade(body, sources, reason):
+    if reason:
+        return "规则差异"
+    if all(text == body for text in sources):
+        return "一致"
+    if all(clean(text) == clean(body) for text in sources):
+        return "仅格式差异"
+    return "措辞差异"
+
+
+def field_differences(k, fields, uw, pro):
+    # 反面区分朝向；秘社、地区特有的卡面栏在逐图裁定中单列。
+    if k.startswith('ZH') or fields['basicType'] in ('秘社', '地区'):
+        return {}
+    letters = dict(zip(DOMAINS, '心圣星死血'))
+    ours = {'费用': fields['printedCost'],
+            '忠诚': ''.join(sorted(''.join(letters.get(v['value'], v['value']) * v['count'] for v in fields['loyalty']))),
+            '领域': ''.join(sorted(DOMAINS.get(v['id'], v['id']) * v['count'] for v in fields['domains']))}
+    if '角色' in fields['basicType']:
+        for symbol, (group, key) in zip(SYMBOLS, ((g, a) for g in ('permanentIcons', 'temporaryIcons')
+                                                  for a in ('investigation', 'combat', 'influence'))):
+            ours[symbol] = fields[group][key]
+        ours['防御'] = str(fields['defense'])
+    result = {}
+    for key, value in ours.items():
+        versions = {name: c['printed'][key] for name, c in (('underworld', uw), ('underworldPro', pro))
+                    if key in c.get('printed', {})}
+        if any(v != value for v in versions.values()):
+            result[key] = {'specification': value, **versions}
+    return result
+
+
+def revision(directory):
+    return subprocess.check_output(["git", "-C", str(directory), "rev-parse", "HEAD"], text=True).strip()
+
+
+def engine_index(ref):
+    index = defaultdict(list)
+    for path in sorted((ref / "engine").glob("*.mjs")):
+        if path.name.endswith(".test.mjs") or "bot" in path.stem:
+            continue
+        for value in set(re.findall(r"""['"]([a-z][a-z0-9-]*)['"]""", path.read_text())):
+            index[value].append(path.name)
+    return index
+
+
+def dependencies(k, body, fields, uw, reverse, spec):
+    ids = set(review.EXPLICIT_DEPS.get(k, "").split())
+    hints = set()
+    other_names = body.replace(fields['name'], '')
+    for phrase, targets in rows(review.NAMED):
+        if phrase in other_names and (phrase != '鲜血' or '为鲜血' in other_names):
+            ids.update(targets.split())
+    for label in uw.get("related", []):
+        rid = label.split()[0]
+        ids.add(reverse.get(rid, rid))
+    for rid in plan_values(uw.get("plan"), {"toFace", "catalogId", "tokenId"}):
+        ids.add(reverse.get(rid, rid))
+    for token, token_id in review.GENERATED.items():
+        if (token == '触手' and '触手角色' in body or
+                '生成' in body and re.search(re.escape(token) + r'(?:斗士)?(?:独有)?(?:附属|角色)?指示物', body)):
+            ids.add(token_id)
+    for phrase, subset in (("副名为圣甲虫产业", "圣甲虫产业"), ("副名为修格斯", "修格斯"),
+                           ("副名称为修格斯", "修格斯"), ("本方核心角色", "修格斯")):
+        if phrase in body:
+            hints.add("副名为" + subset)
+            ids.update(cid for cid, card in spec.items() if card["fields"]["subtitle"] == subset)
+    if "任务牌" in body or "任务地区" in body:
+        hints.add("任务/地区")
+        ids.update(cid for cid, card in spec.items() if card["fields"]["basicType"] == "任务/地区")
+    if "饮血" in body:
+        ids.update(("BQ040", "XQ14"))
+    if '梦魔牌' in body or '梦魇牌' in body or '梦魔角色' in body or '梦魇角色' in body or k == 'WM095':
+        hints.add('梦魔／梦魇类别（含 TK005）')
+        ids.add('TK005')
+    ids.discard(k)
+    return {"cardIds": sorted(ids), "groups": sorted(hints)}
+
+
+def ir_vocabulary():
+    source = (ROOT / "rust-game/src/effect_plan.rs").read_text()
+    enums = ("Keyword", "Activation", "PlanCost", "PlanFilter", "PrintedKind", "PlanCondition",
+             "PlanOp", "Effect", "MoveDestination", "SearchDestination")
+    return {enum: re.findall(r"^    ([A-Z]\w*)\b", re.search(
+        rf"pub enum {enum} \{{(.*?)^\}}", source, re.S | re.M)[1], re.M) for enum in enums}
+
+
+def make_inventory(ref):
+    spec = read_json(ROOT / "docs/factions/card-specifications.json")["cards"]
+    status = roster()
+    own = read_json(ROOT / "rust-game/data/cards.json")
+    in_catalog = {r["id"] for r in own["cards"]} | {r["cardId"] for r in own["world"]}
+    ir = {r["id"]: {"file": p.name, "abilities": [a["key"] for a in r.get("abilities", [])],
+                    "traits": r.get("traits", []), "vanilla": r.get("vanilla", False)}
+          for p in sorted((ROOT / "rust-game/data/effects").glob("*.json")) for r in read_json(p)}
+    uwref, pref = ref / "Underworld", ref / "UnderWorldPro"
+    batches = read_json(uwref / "data/catalog-renumberings.json")
+    uwcards, procards = underworld(uwref, batches), pro_cards(pref)
+    aliases = {k: canonical_id(DISTRICTS.get(k, k), c["fields"]["name"], batches) for k, c in spec.items()}
+    reverse = {v: k for k, v in aliases.items() if v}
+    index = engine_index(uwref)
+    classification = {k: prims for k, *prims in (line.split() for line in review.CARDS.splitlines() if line.strip())}
+    reasons = {k: msg for ids, msg in rows(review.DIFFERENCES) for k in ids.split()}
+    dream = dream_review()
+    reasons.update({k: r[4] for k, r in dream.items()})
+    neutral = {k: {"faction": faction, "anchor": anchor, "reason": why}
+               for faction, anchor, why, ids in rows(review.COMPANIONS) for k in ids.split()}
+    records, scoped = [], {}
+    for k, c in sorted(spec.items()):
+        f = c["fields"]
+        family_color = f["colorKey"] or "无"
+        deep = family_color == "紫" or k in review.FIRST_BATCH
+        if status[k] == "已实现" and not deep:
+            continue
+        mapped = aliases[k]
+        uw = uwcards.get(mapped, {})
+        pro = procards.get(number_key(mapped), {}) if mapped else {}
+        photo = c["sourceVerification"]
+        path = ROOT / photo["imagePath"]
+        body = "\n".join(f["printedRuleTextLines"])
+        comparison = [r["body"] for r in (uw, pro) if r.get("body")]
+        stats = field_differences(k, f, uw, pro)
+        reason = reasons.get(k, '')
+        if stats:
+            reason += ' 数值栏另见 ' + '、'.join(stats) + ' 的逐源值。'
+        difference = grade(body, comparison, reason)
+        image = {"path": photo["imagePath"], "present": path.is_file(),
+                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None}
+        if deep:
+            scoped[k] = dict(name=f["name"], status=status[k], fields=f, image=image["path"],
+                             grade=difference, uw=uw, pro=pro, refId=mapped)
+        if status[k] == "已实现":
+            continue
+        prims = classification[k]
+        family = review.PRIMITIVES[prims[0]][0]
+        missing = [p for p in prims if review.PRIMITIVES[p][1]]
+        plan = uw.get("plan") or {}
+        effects = plan_values(plan, {"effect"})
+        kinds = plan_values({key: child for key, child in plan.items() if key != 'kind'}, {'kind'})
+        operations = plan_values(plan, {"operation"})
+        statics = plan_values(plan, {"static", "shoggothStatic"})
+        selectors = set(effects + operations + kinds + statics)
+        # 上层 effect 常是分发名；定位时优先找具体 operation，再给出其余词的命中。
+        paths = sorted({p for key in (operations or selectors) for p in index.get(key, [])})
+        terms = [name for name, (pattern, _, _) in review.TERMS.items() if re.search(pattern, f['basicType'] + '\n' + body)]
+        record = dict(
+            id=k, name=f["name"], faction=FACTIONS[family_color], color=f["colorKey"], type=f["basicType"],
+            subtypes=f["subtypes"], status=status[k], printedText=body,
+            sources={"ours": {"specification": True, "image": image, "inCatalog": k in in_catalog,
+                              "effectPlan": ir.get(k)},
+                     "underworld": {"exists": bool(uw), "id": mapped if uw else None, "name": uw.get("name"), "type": uw.get('type'),
+                                    "text": uw.get("body"), "faq": uw.get("faq"), "manifest": uw.get("manifest"),
+                                    "implemented": uw.get("implemented")},
+                     "underworldPro": {"exists": bool(pro), "id": pro.get("id"), "name": pro.get("name"),
+                                       "text": pro.get("body"), "faq": pro.get("faq"), "dataFile": pro.get("data"),
+                                       "playerEffect": pro.get("script"), "councilScript": pro.get("council"),
+                                       "subtypes": pro.get('subtypes', []), "effectIds": pro.get('effectIds', []),
+                                       "actionVerbs": pro.get("actions", [])}},
+            textDifference=difference, differenceNote=reason.strip() or None, printedFieldDifferences=stats,
+            comparisonScope="规格／原图与可用外库正文" if comparison else "仅规格／原图，无可比外库正文",
+            underworldEffects=effects, underworldOperations=operations, underworldKinds=kinds, underworldStatics=statics,
+            underworldPlanFields=sorted(plan), underworldKeywords=plan.get("keywords", []),
+            underworldConditionalKeywords=plan.get("conditionalKeywords", {}), underworldEngineFiles=paths,
+            family=family, primaryPrimitive=prims[0], primitives=prims,
+            directlyExpressible=not missing, missingPrimitives=missing,
+            irNote=review.IR_NOTES.get(k), longTailMechanics=[p for p in prims if review.PRIMITIVES[p][0] == review.OTHER],
+            tier=review.TIERS[max(review.PRIMITIVES[p][1] for p in prims)],
+            has2v2Terms=bool(terms), terms2v2=terms, dependencies=dependencies(k, body, f, uw, reverse, spec),
+            firstUse=neutral.get(k), specificationQuestions=c.get("openQuestionIds", []),
+        )
+        records.append(record)
+    player_plans = [u['plan'] for u in uwcards.values() if u['manifest'] == 'automation']
+    all_effects = Counter(e for plan in player_plans for e in plan_values(plan, {'effect'}))
+    pairs = Counter(pair for plan in player_plans for pair in set(effect_pairs(plan)))
+    spec_keys = {number_key(i) for i in reverse}
+    ordinary_keys = {number_key(r['id']) for r in own['cards']}
+    meta = {
+        "credits": {"Underworld": "SuezKrish/Underworld", "UnderWorldPro": "RETORETO/UnderWorldPro"},
+        "underworldCommit": revision(uwref), "underworldProCommit": revision(pref),
+        "specificationCount": len(spec), "statusCounts": dict(Counter(status.values())),
+        "underworldCatalogSize": len(uwcards), "underworldManifests": dict(Counter(x["manifest"] for x in uwcards.values())),
+        "underworldPlayerEffectNames": len(all_effects), "underworldSingleCardEffects": sum(v == 1 for v in all_effects.values()),
+        "underworldProPlayerScripts": sum(bool(x["script"]) for x in procards.values()),
+        "underworldOperationsCount": len(plan_values(player_plans, {'operation'})),
+        "underworldEffectOperationPairs": len(pairs), "underworldSingleCardPairs": sum(n == 1 for n in pairs.values()),
+        "underworldProPlayerScriptsOutsideSpec": sum(bool(x["script"]) and k not in spec_keys for k, x in procards.items()),
+        "underworldProScriptsOutsideOrdinaryCatalog": sum(bool(x['script']) and k not in ordinary_keys for k, x in procards.items()),
+        "renumberingBatches": len(batches), "districtAliases": DISTRICTS, "irVocabulary": ir_vocabulary(),
+        "primitives": {p: {"family": fam, "tier": review.TIERS[t], "parameters": params, "existingMechanism": base}
+                       for p, (fam, t, params, base) in review.PRIMITIVES.items()},
+    }
+    return meta, records, scoped
+
+
+def partition(groups):
+    remaining = list(groups)
+    count = sum(map(len, groups))
+    batches = (count + 19) // 20
+    base, extra = divmod(count, batches)
+    for i in range(batches):
+        batch = []
+        size = base + (i < extra)
+        while len(batch) < size:
+            j = next(j for j, group in enumerate(remaining) if len(group) <= size - len(batch))
+            batch.extend(remaining.pop(j))
+        yield batch
+
+
+def schedule(records):
+    by_id = {r["id"]: r for r in records}
+    at = defaultdict(list)
+    for r in records:
+        if r["firstUse"]:
+            at[r["firstUse"]["anchor"]].append(r["id"])
+    by_faction = defaultdict(list)
+    for r in records:
+        k = r["id"]
+        if r["firstUse"]:
+            continue
+        if k not in review.FIRST_BATCH:
+            by_faction[r["faction"]].append(sorted(at[k]) + [k])
+    batches = [("梦境行者", review.FIRST_BATCH)]
+    tail = []
+    for i, faction in enumerate(list(FACTIONS.values())[:8]):
+        cards = by_faction[faction]
+        if i < 4:
+            batches.extend((faction, b) for b in partition(cards))
+        else:
+            tail.extend(cards)
+    for b in partition(tail):
+        factions = dict.fromkeys((by_id[k]["firstUse"] or by_id[k])["faction"] for k in b)
+        batches.append(("、".join(factions), b))
+    return batches
+
+
+def table(headers, records):
+    return "\n".join("| " + " | ".join(str(cell).replace("|", "／").replace("\n", " ") for cell in row) + " |"
+                     for row in [headers, ["---"] * len(headers), *records])
+
+
+def links(meta):
+    u = "https://github.com/SuezKrish/Underworld/blob/" + meta["underworldCommit"]
+    p = "https://github.com/RETORETO/UnderWorldPro/blob/" + meta["underworldProCommit"]
+    return u, p
+
+
+def credited(meta):
+    u, p = links(meta)
+    return (f"参考作者已授权使用。Underworld 由 SuezKrish 维护，卡文、FAQ、计划和双人语义取自 "
+            f"[Underworld {meta['underworldCommit'][:7]}]({u}/README.md)。"
+            f"UnderWorldPro 由 RETORETO 维护，卡文及 C# 裁定取自 "
+            f"[UnderWorldPro {meta['underworldProCommit'][:7]}]({p}/README.md)。")
+
+
+def mechanism_links(base):
+    return re.sub(r'\b(\w+\.rs)\b', r'[\1](../../rust-game/src/\1)', base)
+
+
+def readme(meta, records, batches):
+    n = len(records)
+    states = meta["statusCounts"]
+    by_id = {r["id"]: r for r in records}
+    families = Counter((r["faction"], r["family"]) for r in records)
+    tiers = Counter((r["tier"], r["status"]) for r in records)
+    cover = {p: sorted(r["id"] for r in records if p in r["primitives"]) for p in review.PRIMITIVES}
+    uw = Counter((r["sources"]["underworld"]["manifest"], r["status"]) for r in records)
+    pros = [r["sources"]["underworldPro"] for r in records]
+    missing = [r["id"] for r in records if not r["sources"]["underworld"]["exists"]]
+    old_world = meta["districtAliases"]
+    by_diff = Counter(r["textDifference"] for r in records)
+    out = ["# P3 卡牌翻译清单", f"规格共 {meta['specificationCount']} 张。已实现 {states['已实现']} 张，"
+           f"本清单收录未实现 {states['未实现']} 张和部分实现 {states['部分实现']} 张，共 **{n} 张**。"
+           "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
+           "已实现的梦境行者仅加入裁定审读。",
+           "[逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md)",
+           "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
+           "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
+           "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
+           "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
+           "人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。"
+           "当前检索基线是 P2b 的 SearchSpec、PlanFilter 和 SearchDestination。"
+           "整批公开之前仍须经过路线图的行为等价和阵营验收。",
+           credited(meta), "## 来源对账",
+           table(["对齐范围", "未实现", "部分实现", "合计"],
+                 [(label, a, b, a + b) for label, a, b in (
+                     ("Underworld 的玩家牌计划", uw["automation", "未实现"], uw["automation", "部分实现"]),
+                     ("Underworld 的地区、秘社计划", uw["environment", "未实现"], uw["environment", "部分实现"]),
+                     ("Underworld 缺条目", uw[None, "未实现"], uw[None, "部分实现"]))]),
+           f"Underworld 有 {meta['underworldCatalogSize']} 个编目实体，其中玩家计划 "
+           f"{meta['underworldManifests']['automation']} 份、环境计划 {meta['underworldManifests']['environment']} 份。"
+           f"在玩家计划内递归读取名为 effect 的字段，每张卡每个名字计一次，得到 {meta['underworldPlayerEffectNames']} 个名字，"
+           f"{meta['underworldSingleCardEffects']} 个只出现在一张牌上。operation 另有 {meta['underworldOperationsCount']} 个名字；"
+           f"以同一对象的 (effect, operation) 为单位有 {meta['underworldEffectOperationPairs']} 组，其中 "
+           f"{meta['underworldSingleCardPairs']} 组只见于一张牌。清单分别保留分发名、子操作、静态名、环境操作和关键词。"
+           "engine 文件是对应字面量的定位线索；规则分歧还须读分支和 FAQ。",
+           f"{sum(r['sources']['ours']['image']['present'] for r in records)} 张都有规格所固定的原图，其中 "
+           f"{sum(r['sources']['ours']['image']['path'].startswith('docs/factions/recovered-originals/') for r in records)} 张使用 "
+           "docs/factions/recovered-originals 的恢复原图。inCatalog 只表示出现在 cards.json 的普通卡或世界牌条目，秘社公开状态以 STATUS 为准。"
+           f"两个外库都缺源的 {len(missing)} 张为 {'、'.join(missing)}。"
+           f"Pro 在清单中有 {sum(bool(p['exists']) for p in pros)} 份数据资源，"
+           f"{sum(bool(p['text']) for p in pros)} 份带可比较的正文，"
+           f"{sum(bool(p['playerEffect']) for p in pros)} 份有 PlayerCards 效果脚本，另有 "
+           f"{sum(bool(p['councilScript']) for p in pros)} 份有独立秘社脚本。全库 {meta['underworldProPlayerScripts']} "
+           f"份玩家牌效果脚本都能对上我方规格，其中 {meta['underworldProScriptsOutsideOrdinaryCatalog']} 张在我方普通卡目录之外。"
+           "空白地区提示字段仍算资源存在。",
+           f"地区按系列与印刷顺序对齐全部 {len(old_world)} 个编号（映射保存在 JSON 的 districtAliases）。"
+           "例如 DQJC107–DQJC116 对应 DQ01–DQ10；洛杉矶 DQWM005 对应 DQ16，DQBQ01 对应 DQ20。"
+           f"本次 Underworld 改号表有 {meta['renumberingBatches']} 批；有历史批次时按旧 ID 和名称共同迁移，"
+           "撤销身份与复用旧号的新牌分别处理。Pro 的数字补零只在同系列内消去。",
+           "## 全量统计", "每张卡按最能说明其迁移工作的一个主族入表。次要能力参与原语覆盖和档位估算，"
+           "例如 CQ33 的主族是批量触发，同时需要封印、事件与计分。",
+           table(["阵营", *review.FAMILIES, "合计"],
+                 [[f, *[families[f, p] for p in review.FAMILIES], sum(families[f, p] for p in review.FAMILIES)]
+                  for f in FACTIONS.values()] + [["合计", *[sum(r["family"] == p for r in records)
+                                                         for p in review.FAMILIES], n]]),
+           table(["整卡翻译档位", "未实现", "部分实现", "合计"],
+                 [[p, tiers[p, "未实现"], tiers[p, "部分实现"], sum(tiers[p, s] for s in states)] for p in review.TIERS]),
+           "纯 JSON 可用当前公开的 IR 词汇表达全部印刷能力；补参数沿已有操作增加词条、谓词或可选值；"
+           "新原语需要新的可复用效果；定制钩子涉及卡或子系统特有的跨区、战役或胜利语义。"
+           "档位取列出工作的最高档。默认估算整卡翻译，STATUS 单列了确切剩余工作的 BQ058 仅估任务搜索。部分实现卡可已有专属逻辑，或只差公开验收。"
+           "JZ62 可作已存在的纯 JSON 样本；JZ51 和 BQ036 已各有检索分片，其余能力另计。"
+           "BQ058 已有机动及胜利移动，缺口限于部署时的任务搜索。",
+           table(["卡文差异等级", "张数"], [(s, by_diff[s]) for s in ("一致", "仅格式差异", "措辞差异", "规则差异")]),
+           "逐卡保留规格原文和可用外库正文。逐字相同记一致，全半角、排版、标点或等值图标记法归一后相同记仅格式差异。"
+           "其余用语变化在不改变受益者、数量、时点等规则时记措辞差异。原图、FAQ 或脚本揭示的实质冲突优先记规则差异。"
+           f"其中 {sum(bool(r['printedFieldDifferences']) for r in records)} 张在费用、忠诚、领域、能力图标或防御等可比栏位存在不同，"
+           "printedFieldDifferences 保留每方的值，空领域表示牌面无该图标。反面及地区、秘社的专用栏按原图另读。"
+           "缺外库正文时仅报告规格与原图关系，comparisonScope 标明比较范围；归类不构成其余阵营的最终裁定。",
+           "## 阶段 2 原语清单", f"{len(cover)} 项按能参与翻译的卡数排序，同一张卡可命中多行。每族先取两张可形成对照的牌。"
+           "“已有”指内核里可延伸的机制或已有 IR 入口。参数是要明确的规则选择；具体接口由 Claude 定。",
+           table(["原语（主族）", "覆盖", "参数草案", "已有机制／延伸位置", "卡 ID"],
+                 [(f"{p}（{review.PRIMITIVES[p][0]}）", len(cover[p]), review.PRIMITIVES[p][2],
+                   mechanism_links(review.PRIMITIVES[p][3]), " ".join(cover[p])) for p in sorted(cover, key=lambda p: (-len(cover[p]), p))]),
+           "当前 IR 的操作为 " + "、".join(meta["irVocabulary"]["PlanOp"]) + "，apply 的效果为 "
+           + "、".join(meta["irVocabulary"]["Effect"]) + "。完整枚举快照见 JSON 的 irVocabulary。"
+           "检索的顶 N／全库、声明宿主、原地区、公开展示和剩余洗牌均有实例。",
+           "首轮代表牌可用 TK003／JZ47 对比已有与待补关键词，JZ62／XQ28 对比封印与洗后置顶，"
+           "JC106／BQ098 对比场上图标与逐人展示值，JC101／XQ42 对比角色与地区宿主，"
+           "JZ60／CQ33 对比单次死亡与全席封印，JZ65／WM071 对比翻面和跨区洗回。",
+           "### 留给 Claude 的设计选择",
+           table(["原语族", "选项及取舍"], [
+               ("结附", "三类常见宿主共用关系与离场规则可复用目标合法性；分角色、地区、秘社列入口可显式约束权限。XG24 的附属宿主另列。"),
+               ("批量触发", "按席依次选并执行可以复用 JC046；先选齐再执行可表达同时选择与共同结算。先遵循各卡裁定，再确定是否共用参数。"),
+               ("检索与替代", "预先声明宿主可复用 JZ62 的原对象语义；检索后选宿主会改变信息和响应。失效后按整效取消或只跳过对应段，取决于卡文与裁定。"),
+               ("点数与隐秘", "按展示牌加减可表达所有权、公开牌、个人胜利条件；队伍总值修正更简洁，却无法保留逐张附带效果。"),
+               ("跨区长尾", "转生、转变与普通进场可沿既有事件扩展；会改变入墓观察者、原实例或专用牌区的牌保留专属入口。")]),
+           "## 阶段 3 批次", f"共 {len(batches)} 批。前四个阵营严格按既定顺序，随后排王座会、鸣钟教派、国家机构、方碑序列。"
+           "补遗允许相邻阵营同一批，以满足每批 15–20 张。批次是私有翻译／联测顺序，公开仍按整组验收。"
+           "每批列齐所需原语，已有 IR 也注明；跨批的异名、印次、生成物以逐卡 dependencies 为准。",
+           table(["批次", "阵营", "张数", "卡 ID", "前置原语"],
+                 [(f"{i:02}", label, len(batch), " ".join(batch),
+                   "、".join(p for p in cover if any(p in by_id[k]["primitives"] for k in batch)))
+                  for i, (label, batch) in enumerate(batches, 1)]),
+           "### 中立与未标颜色牌的首次联测", "具名依赖按 ID 登记；通用中立牌以首个具体联测场景分配。"
+           "首批的 WM083 提供隐秘对抗，DQBQ03 给地区角色灵体，WM095 检查拥有者与梦魔类别。"
+           "部分地区在规格按“未标颜色”统计，同样随搭配阵营入批。",
+           table(["首用阵营", "联测牌", "场景", "随批卡 ID"], rows(review.COMPANIONS))]
+    return "\n\n".join(out) + "\n"
+
+
+def source_link(position):
+    name, line = position.split(":")
+    return f"[{name} 第 {line} 行](../../rust-game/src/{name}#L{line})"
+
+
+def glossary(records):
+    count = sum(r["has2v2Terms"] for r in records)
+    order = ["敌方展示减值", "血肉之屋的选择顺序", "对手手牌比较", "共用附属的限次", "战役角色归属"]
+    out = ["# 四人局的卡面用词",
+           f"清单 {len(records)} 张中有 **{count} 张**的卡文或牌型命中下表。词条交叠，一张牌可以同时列在多行。"
+           "席位 0、1 同队，2、3 同队。隐私按席，队友可以讨论，私有手牌和检视结果各归其席。"
+           f" {source_link('engine.rs:123')} · [《霸权说明书》团队规则](../../organized_content/rules/霸权说明书.md#其他注意事项)",
+           "## 词义与逐卡索引",
+           table(["词面", "四席含义", "代码证据", "命中的清单卡"],
+                 [(term, desc, source_link(position) if position else "待裁定，见下表",
+                   " ".join(r["id"] for r in records if term in r["terms2v2"]) or "本次卡面无直接用词")
+                  for term, (_, desc, position) in review.TERMS.items()]),
+           "两名敌人各持一张手牌时，指定其中一名玩家只访问被指定者。CQ24 的隐秘等级比较读取每个敌人的个人数值。"
+           "XG19 检查的是任一敌方秘社是否达到暴露门槛；普通隐秘对抗奖励另查对位。"
+           f" {source_link('import20_carmen.rs:62')} · {source_link('xg19.rs:11')} · {source_link('mystic_contest.rs:343')}",
+           "“你赢得”需要该席实际参加且其队获胜；若首次胜利与展示牌类别都有限制，还要看这一席展示的卡。"
+           "结算通常将展示牌按各自拥有者洗回。地区或秘社效果若要改去向，须保留个人归属。"
+           f" {source_link('mystic_contest.rs:166')} · {source_link('mystic_contest.rs:314')} · {source_link('wm027.rs:11')}",
+           "“各发动一次”的 DQCQ03、DQWM003 已由文面限定为各席一次；WM093 的开启权限属于双方，行动本身另须横置。"
+           "XG46 缺“各”，其每回合次数归属单列。WM050 的“双方秘社”可沿 XG18 的全场存活秘社口径累计。"
+           f" {source_link('batch4_omega.rs:140')} · [XG18 已有项目裁定](../rules/XG18_ASSET_PLAY_AND_RENOWN_2026-10-22.md)",
+           "## 待裁定", "以下词组的四席结果缺少完全相同的先例。所列建议和替代方案均保留，供用户拍板。",
+           table(["问题", "涉及的卡", "建议及取舍"], [(key, *review.DECISIONS[key]) for key in order]),
+           "逐席牺牲有独立项目先例。CQ33 的动作是封印，参考库让双方同时秘密选择；可见信息和后续可选对象都会因顺序而改变。"
+           f" {source_link('resolution.rs:1158')} · [WM036 项目裁定](../rules/project-rulings.md)"]
+    return "\n\n".join(out) + "\n"
+
+
+def rulings(meta, scoped):
+    dream = dream_review()
+    u, p = links(meta)
+    first = [k for k in review.FIRST_BATCH if scoped[k]["fields"]["colorKey"] != "紫"]
+    decisions = {name for v in dream.values() for name in v[5]} | {"多目标部分失效"}
+    out = ["# 梦境行者首轮裁定",
+           f"逐卡范围为 {len(scoped)-len(first)} 张梦境行者（含已实现、秘社、指示物和转变背面），"
+           f"加首批同测的 {len(first)} 张中立卡 {'、'.join(first)}。共 {len(scoped)} 张，"
+           f"其中 {len(dream)} 张记录规则或印刷身份差异。文末保留逐卡原图、参考正文和 FAQ 的查阅入口。"
+           "通用裁定另列，便于其他阵营复用。",
+           "优先级依次为原图及官方 FAQ、Underworld FAQ、UnderWorldPro 口径。"
+           "下表“原图”把图形写作黑刀、白星、月形或日形；“规格”指本仓库转写。"
+           "Underworld 的 plan 和 Pro 的 C# 注释分别注明，只有 .tres 的卡按卡文比较。",
+           "常态图标取黑底，临时图标取白底、只在有先手时有效。永久／临时说的是图标如何计数，"
+           "JC106 的“本回合中”规定该替换效果的结束时间。官方 V1.1 使用旧印刷编号，按牌名及原图对齐。"
+           " [规则手册印刷第6–7页](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf#page=8)"
+           " · [官方勘误及释疑 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
+           " · [帷幕之后原说明书](../../resource/ymsj-fun.github.io/public/docs/帷幕之后说明书.jpg)",
+           credited(meta), "## 逐卡差异"]
+    details = []
+    for k in sorted(dream):
+        scan, spec, uw, pro, advice, questions = dream[k]
+        c = scoped[k]
+        f = c["fields"]
+        if not spec:
+            quote_spec = next((line for line in f["printedRuleTextLines"] if "梦魔" in line or "梦魇" in line), "")
+            match = re.search(r".{0,6}梦[魔魇].{0,8}", quote_spec)
+            spec = match[0] if match else f["name"] + " / " + "、".join(f["subtypes"])
+        if not c["pro"]:
+            pro = "缺卡"
+        if k in {"JC105", "TK005"}:
+            advice += " 规格另将灵体解释为不能参加战斗，与正式手册冲突，见通用裁定。"
+        details.append((k, scan, spec, uw, pro, advice, "、".join(questions) or "否"))
+    out.extend([table(["卡 ID", "原图", "我方规格", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径",
+                       "差异与建议（含有针对性的官方 FAQ）", "需拍板的问题"], details),
+                "“梦魔”见 TK005 牌名及类别、CQ32 正文与 WM071 副名。Underworld 与 Pro 多处写“梦魇”。"
+                "生成、构筑与卡名检索按固定卡 ID 和原卡类别相连。"
+                "同一牌多项差异在一行内合并；未在本地官方 FAQ 找到对应条目的牌，建议依据该牌原图或明确标注的下级来源。",
+                "## 通用裁定",
+                table(["牌／范围", "原始依据", "参考实现的差别", "建议", "需拍板的问题"],
+                      [[k, origin, other, advice, q or "否"] for k, origin, other, advice, q in rows(review.GENERAL)] +
+                      [["JC105、TK005（灵体）", "卡面均印“灵体”；两张规格的结构化能力写 doesNotParticipateInCombatConfrontation。",
+                        "原规则手册印刷第6页按本地区魔法领域图标比较防止伤害；Underworld 的 spiritPreventsDamage 与 Pro 的 DamageRules 也比较图标。",
+                        "沿现行 attributes.rs 按地区双方领域值判断伤害防止。有合法战斗图标的灵体可以参加战斗。", "否"]]),
+                f"JC062 的过滤和剩余目标处理可定位至 [Underworld automation.mjs]({u}/engine/automation.mjs#L1029) 和 "
+                f"[Pro TurnManager.cs]({p}/Script/Manager/TurnManager.cs#L2591)，"
+                "本地对照保存了手册、官方 FAQ 页码和零目标用例。"
+                " [JC062 对照](../rules/JC062_TARGET_INVALIDATION_COMPARISON_2026-10-22.md) · "
+                f"{source_link('resolution.rs:1657')} · [现有项目裁定](../rules/project-rulings.md)",
+                f"使用的双人语义包括 [CQ33 同时选择]({u}/engine/cq-effects.mjs#L73)、"
+                f"[BQ098 指定对席]({u}/engine/veiled-status-effects.mjs#L28)、[转生入区]({u}/engine/zone-entry-rules.mjs#L4)、"
+                f"[WM071 检索]({u}/engine/late-non-qs-effects.mjs#L79)、[先手条件]({u}/engine/environment.mjs#L265)、"
+                f"[再调度]({u}/engine/rounds.mjs#L1045)。"
+                f" Pro 的 [A11 逐席牺牲]({p}/Cards/Effects/PlayerCards/JC/JC046_wumiantuluzhe.cs#L12) 和 "
+                f"[A12 无角色时的选择]({p}/Cards/Effects/PlayerCards/JC/JC128_tizuiyang.cs#L11) 分开采用。",
+                "## 需要用户拍板", f"本表与通用裁定合计 {len(decisions)} 个问题。与四人局词表的重复项目按同一标题计一次。",
+                table(["问题", "涉及卡", "待选解释与建议"],
+                      [(k, *v) for k, v in review.DECISIONS.items() if k in decisions]),
+                "## 逐卡审读索引", "每行链接到锁定原图和对应版本参考文件。Underworld 按本表所列 ID 在目录或计划内检索。"
+                "官方 FAQ 的针对性条文已并入上表；下列 FAQ 一栏记录 Underworld 本卡所附的全部释疑。"
+                "符号“—”表示该来源没有该项。"])
+    audit = []
+    for k, c in sorted(scoped.items()):
+        uw, pro = c["uw"], c["pro"]
+        image = f"[{k} {c['name']}](../../{quote(c['image'], safe='/')})"
+        ulink = f"[{c['refId']}]({u}/data/{uw['manifest']}-manifest.json)" if uw else "—"
+        plinks = " ".join(f"[{label}]({p}/{pro[key]})" for label, key in (
+            ("正文" if pro.get("body") else "数据・空正文", "data"), ("效果", "script"), ("秘社脚本", "council"))
+                          if pro.get(key)) or "—"
+        audit.append((image, c["status"], c["grade"], ulink, uw.get("faq") or "—", plinks))
+    out.append(table(["我方 ID／原图", "我方状态", "卡文", "Underworld ID", "Underworld FAQ", "UnderWorldPro"], audit))
+    return "\n\n".join(out) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("references", type=Path, help="含 Underworld 和 UnderWorldPro 的本地目录")
+    args = parser.parse_args()
+    meta, records, scoped = make_inventory(args.references.expanduser().resolve())
+    batches = schedule(records)
+    DOCS.mkdir(exist_ok=True)
+    outputs = {
+        "inventory.json": json.dumps({"metadata": meta, "cards": records}, ensure_ascii=False, indent=2) + "\n",
+        "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
+        "rulings-梦境行者.md": rulings(meta, scoped),
+    }
+    for filename, content in outputs.items():
+        (DOCS / filename).write_text(content)
+    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张逐图裁定，{len(review.DECISIONS)} 项待拍板")
+
+
+if __name__ == "__main__":
+    main()

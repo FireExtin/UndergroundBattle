@@ -1,0 +1,45 @@
+# 四人局的卡面用词
+
+清单 436 张中有 **369 张**的卡文或牌型命中下表。词条交叠，一张牌可以同时列在多行。席位 0、1 同队，2、3 同队。隐私按席，队友可以讨论，私有手牌和检视结果各归其席。 [engine.rs 第 123 行](../../rust-game/src/engine.rs#L123) · [《霸权说明书》团队规则](../../organized_content/rules/霸权说明书.md#其他注意事项)
+
+## 词义与逐卡索引
+
+| 词面 | 四席含义 | 代码证据 | 命中的清单卡 |
+| --- | --- | --- | --- |
+| 你／本方 | 效果的发动者或来源操控席；本方角色看操控者，本方牌库、秘社和手牌取该席。 | [resolution.rs 第 115 行](../../rust-game/src/resolution.rs#L115) | BQ001 BQ002 BQ003 BQ004 BQ005 BQ006 BQ007 BQ008 BQ009 BQ010 BQ011 BQ012 BQ013 BQ014 BQ015 BQ016 BQ017 BQ018 BQ019 BQ020 BQ021 BQ023 BQ024 BQ025 BQ027 BQ031 BQ032 BQ033 BQ036 BQ038 BQ041 BQ043 BQ044 BQ045 BQ046 BQ047 BQ048 BQ049 BQ050 BQ051 BQ052 BQ053 BQ055 BQ056 BQ058 BQ060 BQ061 BQ062 BQ063 BQ065 BQ066 BQ067 BQ068 BQ069 BQ070 BQ071 BQ072 BQ074 BQ075 BQ076 BQ082 BQ084 BQ086 BQ088 BQ095 BQ096 BQ097 BQ098 BQ100 BQ101 BQ102 BQ103 BQ105 BQ106 BQ107 BQ109 BQ110 BQ111 BQ112 BQ113 BQ114 BQ115 BQ116 BQ117 CQ01 CQ02 CQ03 CQ04 CQ06 CQ09 CQ10 CQ12 CQ13 CQ14 CQ20 CQ21 CQ22 CQ23 CQ27 CQ29 CQ31 CQ32 CQ33 CQ34 CQ36 CQ37 CQ38 CQ39 DQBQ05 DQCQ01 DQWM001 DQWM004 DQXQZY02 JC009 JC012 JC021 JC022 JC024 JC025 JC026 JC053 JC072 JC077 JC079 JC080 JC081 JC082 JC083 JC097 JC099 JC100 JC105 JC108 JC109 JC110 JC115 JC117 JC119 JC120 JC121 JC133 JZ01 JZ03 JZ04 JZ05 JZ07 JZ09 JZ10 JZ11 JZ13 JZ14 JZ15 JZ16 JZ18 JZ19 JZ20 JZ21 JZ38 JZ42 JZ51 JZ53 JZ56 JZ62 JZ63 JZ64 JZ66 JZ70 JZ71 JZ72 JZ73 JZ76 LC02 LC05 LC08 LC09 LC10 LC11 LC13 LC15 LC16 LC17 LC18 LC26 LC29 MSBQ01 MSBQ02 MSBQ03 MSBQ04 MSCQ01 MSCQ02 MSJC10 MSJC12 MSJC13 MSJC15 MSJC16 MSJC17 MSJZ01 MSJZ02 MSJZ03 MSJZ04 MSLC01 MSLC02 MSLC03 MSLC04 MSLC05 MSLC06 MSWM01 MSWM02 MSWM03 MSWM04 TEST015 TEST027 TEST034 TEST042 TEST043 TEST052 TK004 TK010 WM001 WM004 WM005 WM006 WM007 WM009 WM010 WM011 WM012 WM013 WM014 WM015 WM017 WM018 WM019 WM021 WM022 WM027 WM032 WM036 WM037 WM043 WM044 WM045 WM046 WM047 WM049 WM051 WM052 WM053 WM054 WM055 WM058 WM060 WM061 WM066 WM067 WM068 WM069 WM070 WM071 WM072 WM074 WM076 WM077 WM079 WM081 WM084 WM085 WM086 WM087 WM088 WM091 WM092 WM093 WM094 WM095 WM097 XG01 XG02 XG04 XG05 XG06 XG07 XG08 XG09 XG11 XG14 XG16 XG17 XG18 XG21 XG22 XG23 XG24 XG30 XG32 XG33 XG34 XG35 XG38 XG39 XG40 XG41 XG45 XG46 XG48 XQ05 XQ06 XQ08 XQ09 XQ10 XQ11 XQ13 XQ15 XQ28 XQ29 XQ30 XQ31 XQ32 XQ35 XQ50 ZHMSJZ02 |
+| 操控者／控制者 | 按当前或事件指定的操控席判断。借走敌方角色会改变它的操控关系。 | [control.rs 第 126 行](../../rust-game/src/control.rs#L126) | BQ024 BQ050 CQ01 CQ14 CQ20 CQ32 CQ33 CQ39 DQBQ01 DQBQ06 JC124 JZ16 JZ18 JZ68 MSJC10 MSJZ02 WM006 WM027 WM031 WM045 WM058 WM076 WM086 WM094 XG33 XQ13 XQ20 |
+| 拥有者 | 卡的原拥有席。移回其拥有者的手、牌库或墓地时按 owner，交给他人操控后依旧如此。 | [mystic_contest.rs 第 329 行](../../rust-game/src/mystic_contest.rs#L329) | BQ033 BQ063 BQ070 BQ073 BQ084 BQ095 BQ100 CQ04 CQ38 DQBQ01 DQBQ03 DQBQ06 DQWM004 JC079 JC119 JC124 JC128 JZ06 LC29 MSWM01 TEST042 WM004 WM008 WM010 WM027 WM051 WM054 WM071 WM095 WM098 XG03 XG04 XQ02 XQ04 XQ15 XQ29 XQ30 XQ33 XQ42 ZHMSJZ02 |
+| 友方／队友／本队 | 友方含自己和同队另一席；队友仅为同队另一席。隐秘选择各自提交。 | [resolution.rs 第 690 行](../../rust-game/src/resolution.rs#L690) | 本次卡面无直接用词 |
+| 对手／对方／敌方 | 敌方范围按异队判断。“目标敌方玩家”在其中指定一席；“所有敌方角色”取两个敌席操控的所有合格角色。 | [wm027.rs 第 12 行](../../rust-game/src/wm027.rs#L12) | BQ031 BQ041 BQ044 BQ050 BQ056 BQ075 BQ086 BQ098 CQ02 CQ30 CQ32 CQ33 CQ34 CQ36 DQXQZY02 DQXQZY03 JC011 JC017 JC021 JC023 JC053 JC099 JC108 JC119 JC128 JZ01 JZ03 JZ13 JZ39 JZ68 LC02 MSJC12 MSLC01 MSLC05 WM006 WM014 WM019 WM027 WM054 WM058 WM063 WM072 WM076 WM078 WM087 WM092 WM098 XG04 XG05 XG16 XG19 XG23 XG30 XG31 XG33 XG38 XG40 XG45 XQ10 XQ31 ZHWM026 |
+| 双方 | “双方秘社”覆盖两队各仍在局的秘社；逐个读取秘社标志。“双方可发动”开放给两队，卡面另印的次数或费用单独处理。 | [batch4_omega.rs 第 140 行](../../rust-game/src/batch4_omega.rs#L140) | DQCQ03 DQWM002 DQWM003 JZ72 WM050 WM067 WM093 XG18 XG46 |
+| 每位／所有玩家 | 每个存活席各执行一次，通常从座位 0 顺序处理；有从发动者起的独立操作。无合法候选的席按该效果跳过。 | [resolution.rs 第 1158 行](../../rust-game/src/resolution.rs#L1158) | BQ047 BQ108 CQ33 DQBQ01 DQBQ02 DQBQ04 DQBQ05 DQBQ06 DQBQ07 DQBQ08 DQBQ09 DQBQ10 DQCQ01 DQWM004 DQXQ01 JC113 JC134 JZ66 LC04 TEST015 WM031 WM036 WM061 WM084 ZHMSJZ02 |
+| 目标／任一玩家 | 指定玩家是单席目标，无关系限制时可以选择自己、队友或敌人。“有玩家／该玩家”取实际事件席。 | [resolution.rs 第 687 行](../../rust-game/src/resolution.rs#L687) | BQ010 BQ031 BQ033 BQ041 BQ086 CQ10 CQ34 DQBQ01 JC111 JC128 JZ39 JZ66 JZ68 MSBQ04 MSJC12 WM022 WM045 WM054 WM076 WM090 WM093 XG33 XG43 XG46 XQ02 XQ29 |
+| 其他玩家 | 包括队友。CQ10 比手牌按其余各席逐一比较。 | [cq10.rs 第 79 行](../../rust-game/src/cq10.rs#L79) | CQ10 |
+| 你赢得／你所展示 | 存活席参加，逐人展示，再将点数按队求和。本人参加且所在队获胜可满足个人胜利触发；并列没有胜方。展示牌与获胜者都保留席位身份。 | [wm027.rs 第 11 行](../../rust-game/src/wm027.rs#L11) | BQ001 BQ010 BQ027 BQ031 BQ036 BQ038 BQ043 BQ055 BQ058 BQ062 BQ068 BQ072 BQ082 BQ098 BQ113 CQ09 CQ13 CQ22 CQ31 CQ32 CQ33 CQ34 CQ37 JC022 JC072 JC082 LC11 MSBQ02 MSBQ04 MSCQ01 MSCQ02 MSJZ03 MSWM01 TEST027 TEST052 TK004 WM001 WM004 WM005 WM007 WM009 WM010 WM014 WM016 WM021 WM027 WM032 WM036 WM037 WM043 WM044 WM061 WM069 WM076 XG09 XG41 XG48 XQ32 |
+| 高于敌方玩家 | 本人隐秘等级严格高于每一名存活敌人。CQ33 和 XG33 沿 CQ24；XG33 第一段另选一名承担创伤。 | [import20_carmen.rs 第 62 行](../../rust-game/src/import20_carmen.rs#L62) | CQ02 CQ33 XG04 XG23 XG33 XG38 XG40 |
+| 敌方秘社／隐秘奖励 | 通常先辨认量词。XG19 检查任一敌席拥有两枚暴露；隐秘胜利的普通暴露奖励另有固定对位（0↔2、1↔3），对位淘汰即无该选项。 | [mystic_contest.rs 第 343 行](../../rust-game/src/mystic_contest.rs#L343) | BQ050 WM063 XG19 XG45 |
+| 先手 | 两人共享先手队身份，检查本队是否为先手队；抓牌或支付仍归发动该效果的一席。 | [resolution.rs 第 2368 行](../../rust-game/src/resolution.rs#L2368) | JZ21 MSBQ04 MSJC17 MSJZ02 MSLC01 MSLC05 ZHMSJZ02 |
+| 赢得地区／计分 | 地区胜方与对局胜负按队；仍应保留执行者、牌的拥有者及卡文点名的计分范围。四人局常规胜利阈值为 10。 | [engine.rs 第 1304 行](../../rust-game/src/engine.rs#L1304) | BQ031 BQ043 BQ058 BQ082 BQ113 BQ114 BQ115 BQ116 CQ13 CQ31 CQ32 CQ33 CQ37 CQ39 JC022 JC072 JC079 JC082 LC11 MSBQ02 MSCQ02 MSJZ03 TEST027 WM005 WM010 WM014 WM027 WM032 WM044 WM049 WM069 XQ32 |
+| 势力标志 | 地区上的势力标志按队共享。由卡文指定的玩家选择、放置或付出，地区内读写相应队伍的数量。 | [engine.rs 第 2864 行](../../rust-game/src/engine.rs#L2864) | BQ049 BQ066 BQ109 BQ117 CQ10 CQ13 DQXQZY02 DQXQZY03 JC053 JC080 JC127 JC128 JZ06 JZ73 JZ76 LC16 MSLC04 WM032 WM058 WM060 WM068 WM072 WM084 XG14 XG46 XQ08 |
+| 行动步骤 | 同队共享行动步骤。CQ30 的敌方行动步骤指敌队的行动窗口；各卡自身的发动者仍独立。 | [engine.rs 第 252 行](../../rust-game/src/engine.rs#L252) | BQ073 CQ30 JC021 JC117 XQ08 |
+| 危机方／支援／支线 | 战役专用主体或牌区在普通四席内没有通用映射。按文区分危机方、持有支援牌库者、完成支线者。 | 待裁定，见下表 | DQXQZY02 DQXQZY03 LC13 MSLC01 MSLC02 MSLC03 MSLC04 |
+
+两名敌人各持一张手牌时，指定其中一名玩家只访问被指定者。CQ24 的隐秘等级比较读取每个敌人的个人数值。XG19 检查的是任一敌方秘社是否达到暴露门槛；普通隐秘对抗奖励另查对位。 [import20_carmen.rs 第 62 行](../../rust-game/src/import20_carmen.rs#L62) · [xg19.rs 第 11 行](../../rust-game/src/xg19.rs#L11) · [mystic_contest.rs 第 343 行](../../rust-game/src/mystic_contest.rs#L343)
+
+“你赢得”需要该席实际参加且其队获胜；若首次胜利与展示牌类别都有限制，还要看这一席展示的卡。结算通常将展示牌按各自拥有者洗回。地区或秘社效果若要改去向，须保留个人归属。 [mystic_contest.rs 第 166 行](../../rust-game/src/mystic_contest.rs#L166) · [mystic_contest.rs 第 314 行](../../rust-game/src/mystic_contest.rs#L314) · [wm027.rs 第 11 行](../../rust-game/src/wm027.rs#L11)
+
+“各发动一次”的 DQCQ03、DQWM003 已由文面限定为各席一次；WM093 的开启权限属于双方，行动本身另须横置。XG46 缺“各”，其每回合次数归属单列。WM050 的“双方秘社”可沿 XG18 的全场存活秘社口径累计。 [batch4_omega.rs 第 140 行](../../rust-game/src/batch4_omega.rs#L140) · [XG18 已有项目裁定](../rules/XG18_ASSET_PLAY_AND_RENOWN_2026-10-22.md)
+
+## 待裁定
+
+以下词组的四席结果缺少完全相同的先例。所列建议和替代方案均保留，供用户拍板。
+
+| 问题 | 涉及的卡 | 建议及取舍 |
+| --- | --- | --- |
+| 敌方展示减值 | BQ098 | 两名敌方各展示一张时逐张减一，还是敌队总值只减一？建议逐张修正后再按队合计。 |
+| 血肉之屋的选择顺序 | CQ33 | 每席依次选择并封印，还是四席秘密选齐再同时封印？前者与既有逐席事件一致，后者复现双方同时选择的参考场景。建议逐席。 |
+| 对手手牌比较 | MSLC05 | 无指名的“手牌比对手更多”比较每位敌人还是某一敌人？建议严格大于每名存活敌人的手牌数。 |
+| 共用附属的限次 | XG46 | “双方玩家都能发动……每回合只能发动一次”按每名玩家还是按附属共享？建议每名存活玩家各一次。 |
+| 战役角色归属 | MSLC01、MSLC02、MSLC03、MSLC04、LC13、DQXQZY02、DQXQZY03 | 四人局如何指定危机方、支线或支援牌库的持有人？建议保留战役专用身份和独立牌区，普通 2v2 不把对面两个席位当作危机方。 |
+
+逐席牺牲有独立项目先例。CQ33 的动作是封印，参考库让双方同时秘密选择；可见信息和后续可选对象都会因顺序而改变。 [resolution.rs 第 1158 行](../../rust-game/src/resolution.rs#L1158) · [WM036 项目裁定](../rules/project-rulings.md)
