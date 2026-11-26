@@ -1,6 +1,6 @@
 //! Explicit offline layouts followed by real declarations, paid plays,
 //! response commands, Room restoration and SQLite receipt handling.
-use crate::bounded_search::{bq104_search_match, xq48_search_match};
+use crate::unit_support::search_spec;
 use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
@@ -80,21 +80,21 @@ fn entry_search_originals_and_closed_definitions_are_complete() {
         );
     }
     for id in ["BQ104", "XQ36"] {
-        assert!(bq104_search_match(catalog::card(id)));
+        assert!(search_spec("BQ104").filter.matches(catalog::card(id), false, false));
     }
     for id in ["JC125", "XQ48", "JC089", "LC01"] {
-        assert!(!bq104_search_match(catalog::card(id)));
+        assert!(!search_spec("BQ104").filter.matches(catalog::card(id), false, false));
     }
     let mut c = catalog::card("BQ104").clone();
     c.cost = 4;
-    assert!(!bq104_search_match(&c));
+    assert!(!search_spec("BQ104").filter.matches(&c, false, false));
     c.cost = 0;
     c.kind = "spell".into();
-    assert!(!bq104_search_match(&c));
-    assert!(xq48_search_match(catalog::card("JC125")));
+    assert!(!search_spec("BQ104").filter.matches(&c, false, false));
+    assert!(search_spec("XQ48").filter.matches(catalog::card("JC125"), false, false));
     c = catalog::card("JC125").clone();
     c.id = "fake-alias".into();
-    assert!(!xq48_search_match(&c));
+    assert!(!search_spec("XQ48").filter.matches(&c, false, false));
 }
 #[test]
 fn entry_search_paid_public_deploy_optional_decline_and_accepted_search() {

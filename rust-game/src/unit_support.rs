@@ -487,3 +487,8 @@ pub(crate) mod room {
         case
     }
 }
+
+pub(crate) fn search_spec(id: &str) -> &'static crate::effect_plan::SearchSpec {
+    let crate::rules::Op::Plan(reference) = &crate::rules::definition(id).abilities[0].ops[0] else { panic!("expected search on {id}") };
+    reference.search()
+}

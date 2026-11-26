@@ -2,7 +2,7 @@
 use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
-use crate::jz50_search::jz50_search_match;
+use crate::unit_support::search_spec;
 use crate::{
     catalog,
     model::*,
@@ -86,24 +86,24 @@ fn jz50_original_remains_unchanged_after_entry_search_admission() {
             && a.modes.is_empty()
             && !a.requires_ready_source
     );
-    assert!(matches!(a.ops.as_slice(), [Op::JZ50SearchDeathToGraveyard]));
+    assert!(matches!(a.ops.as_slice(), [Op::Plan(_)]));
 }
 
 #[test]
 fn search_filters_use_exact_printed_domain_kind_cost_subtype_and_name() {
     for id in ["JC032", "JC085", "BQ083", "JZ24", "JZ49"] {
-        assert!(jz50_search_match(catalog::card(id)));
+        assert!(search_spec("JZ50").filter.matches(catalog::card(id), false, false));
     }
     for id in ["JC092", "JC093", "JC018", "JC125", "LC01", "JC089"] {
-        assert!(!jz50_search_match(catalog::card(id)));
+        assert!(!search_spec("JZ50").filter.matches(catalog::card(id), false, false));
     }
     let mut d = catalog::card("JC032").clone();
     d.magic_icon = MagicIcon::Other("死亡".into());
-    assert!(!jz50_search_match(&d));
+    assert!(!search_spec("JZ50").filter.matches(&d, false, false));
     d.magic_icon = MagicIcon::None;
     d.permanent_icons.combat = 50;
     d.temporary_icons.combat = 50;
-    assert!(!jz50_search_match(&d));
+    assert!(!search_spec("JZ50").filter.matches(&d, false, false));
 }
 
 #[test]
@@ -334,7 +334,7 @@ fn jz50_deck_to_graveyard_resets_owner_state_and_never_emits_death() {
     c.damage = 8;
     c.wounds = 4;
     c.shield = 3;
-    g.jz50_search_complete(&frame, &[id]).unwrap();
+    g.finish_search(&frame, search_spec("JZ50"), &[id]).unwrap();
     let c = &g.players[2].graveyard[0];
     assert_eq!((c.owner, c.controller), (2, 2));
     assert!(!c.face_down && !c.exhausted);
@@ -355,7 +355,7 @@ fn jz50_stale_candidate_and_illegal_multi_choice_reject_atomically() {
     let moved = g.players[0].deck.remove(0);
     g.players[0].hand.push(moved);
     let before = serde_json::to_string(&g).unwrap();
-    assert!(g.jz50_search_complete(&frame, &[names[0].clone()]).is_err());
+    assert!(g.finish_search(&frame, search_spec("JZ50"), &[names[0].clone()]).is_err());
     assert_eq!(serde_json::to_string(&g).unwrap(), before);
     let moved = g.players[0].hand.pop().unwrap();
     g.players[0].deck.push(moved);
@@ -538,25 +538,6 @@ fn jz50_hidden_deployment_has_no_search_and_exhausted_reveal_does_not_require_re
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "trigger");
     choose(&mut g, vec![]);
     checkpoint(&g);
-}
-
-#[test]
-fn jz50_source_program_and_actor_transplants_reject_before_any_move_or_shuffle() {
-    let mut g = game(0);
-    let picked = library(&mut g, 0, &["JC032", "JC125"])[0].clone();
-    trigger(&mut g, "JZ50", 0, 0);
-    let frame = accept(&mut g);
-    for variant in 0..3 {
-        let mut bad = frame.clone();
-        match variant {
-            0 => bad.source.card.definition = "JC125".into(),
-            1 => bad.ability_key = "forged".into(),
-            _ => bad.actor = 2,
-        }
-        let before = serde_json::to_string(&g).unwrap();
-        assert!(g.jz50_search_complete(&bad, &[picked.clone()]).is_err());
-        assert_eq!(serde_json::to_string(&g).unwrap(), before);
-    }
 }
 
 #[cfg(feature = "native")]

@@ -509,7 +509,7 @@ impl Game {
                 snapshot
             },
             region,
-            source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"JZ53"|"CQ27"|"CQ11"|"TK008"|"TK003"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || c.definition==crate::bq001::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JC032" | "JZ24" | "JZ31" | "BQ104" | "XQ48" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC052" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "BQ080" | "JZ57" | "CQ16" | "JC038" | "JC067" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JZ28" | "XG10" | "CQ08" | "BQ059" | "CQ17" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
+            source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"JZ53"|"CQ27"|"CQ11"|"TK008"|"TK003"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || c.definition==crate::bq001::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JC032" | "JZ24" | "JZ31" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC052" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "BQ080" | "JZ57" | "CQ16" | "JC038" | "JC067" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JZ28" | "XG10" | "CQ08" | "BQ059" | "CQ17" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
                 region.and_then(|r| self.regions.get(r)).filter(|r| !r.vacant).map(|r| r.card.id.clone())
             } else { None },
             attachment_host_instance: (c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "BQ065" | "WM045" | "WM046" | "WM047" | "XG21" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
@@ -753,7 +753,8 @@ impl Game {
                     let d = card(&c.definition);
                     let kind = match spec.kind {
                         EntityKind::Any => true,
-                        EntityKind::Character => !c.face_down && d.kind == "character",
+                        EntityKind::Character => crate::effect_plan::PlanFilter::Kind { value: crate::effect_plan::PrintedKind::Character }
+                            .matches(d, c.face_down, false),
                         EntityKind::Attachment => (!c.face_down || crate::batch4_plans::secret(c)) && crate::catalog::has_kind(d, "attachment"),
                         EntityKind::Hidden => c.face_down && !crate::batch4_plans::is_plan(c),
                         EntityKind::CharacterOrHidden => !crate::batch4_plans::is_plan(c) && (c.face_down || d.kind == "character"),
@@ -1707,7 +1708,7 @@ impl Game {
                 Op::Plan(reference) => match reference.op() {
                     crate::effect_plan::PlanOp::Apply {effects,..} => self.plan_effects(&frame, effects),
                     crate::effect_plan::PlanOp::ChooseRegion { .. } => { self.world_region_choice(frame); return Ok(()); }
-                    crate::effect_plan::PlanOp::Search { .. } => unimplemented!("search plans land in subgroup B"),
+                    crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
                     crate::next20_black_wraiths::WraithProgram::TigerSearch { .. } => return self.cq25_search_start(frame),
@@ -1960,11 +1961,6 @@ impl Game {
                 Op::JC087HideTargetThenInfluence => self.jc087_hide_then_influence(&frame)?,
                 Op::JZ45LockLocalTarget => self.jz45_lock_local_target(&frame)?,
                 Op::XQ24HideCheapCharactersInSourceRegion => self.xq24_hide_cheap_characters(&frame),
-                Op::XQ44SearchDreamSealOnTarget => return self.deck_seal_search_start(frame, true),
-                Op::JZ02SearchSpaceSpellSealOnSource => return self.deck_seal_search_start(frame, false),
-                Op::JZ50SearchDeathToGraveyard => return self.jz50_search_start(frame),
-                Op::BQ104SearchEmployeeHiddenInSourceRegion => return self.entry_search_start(frame, true),
-                Op::XQ48SearchPassersIntoSourceRegion => return self.entry_search_start(frame, false),
                 Op::BQ001SealStarHandOnSociety => return self.bq001_start(frame),
                 Op::SealOneActorHandCardOnTarget => return self.choose_hand_seal(frame),
                 Op::DestroyTargetIfSealed => {
@@ -2820,24 +2816,11 @@ impl Game {
             FrameChoice::BQ078CorpseReturn => {
                 self.bq078_return_complete(&frame, chooser, &selected)?;
             }
-            FrameChoice::XQ44DreamSealSearch | FrameChoice::JZ02SpaceSealSearch => {
-                if chooser != frame.actor { return Err("牌库封印检索选择者无效".into()); }
-                self.deck_seal_search_complete(&frame, &selected, matches!(choice, FrameChoice::XQ44DreamSealSearch))?;
-            }
+            FrameChoice::PlanSearch(reference) => self.finish_search(&frame, reference.search(), &selected)?,
             FrameChoice::LC16Search => return self.lc16_search_complete(&frame, chooser, &a, &selected),
-            FrameChoice::JZ50DeathSearch => {
-                if chooser != frame.actor {
-                    return Err("墓穴食尸鬼检索的选择者无效".into());
-                }
-                self.jz50_search_complete(&frame, &selected)?;
-            }
             FrameChoice::XG21RenownSearch => {
                 self.phantom_search_complete(&frame, &selected)?;
                 return Ok(());
-            }
-            FrameChoice::BQ104EmployeeSearch | FrameChoice::XQ48PasserSearch => {
-                if chooser != frame.actor { return Err("进场检索的选择者无效".into()); }
-                self.entry_search_complete(&frame, &selected, matches!(choice, FrameChoice::BQ104EmployeeSearch))?;
             }
             FrameChoice::BQ044Core(s)=>return self.bq044_core_choose(*frame,s,chooser,&a,&selected),
             FrameChoice::LC04(p)=>return self.lc04_choose(*frame,p,chooser,&a,&selected),

@@ -578,12 +578,6 @@ pub enum Op {
     JC045AddOneTimeToOriginalSource,
     JC031DiscardForObservedDeath,
     JC090PlaceOneInfluenceInOriginalAttachedRegion,
-    XQ44SearchDreamSealOnTarget,
-    JZ02SearchSpaceSpellSealOnSource,
-    // Fixed JZ50 only: actor-private 0..1 Death character to owner graveyard, then shuffle.
-    JZ50SearchDeathToGraveyard,
-    BQ104SearchEmployeeHiddenInSourceRegion,
-    XQ48SearchPassersIntoSourceRegion,
     // Closed XQ40 / XQ45 programs; both use their single declared character.
     SealOneActorHandCardOnTarget,
     DestroyTargetIfSealed,
@@ -1146,37 +1140,6 @@ fn jz49_definition() -> Definition {
     definition.traits.slow = true;
     definition
 }
-fn jz50_definition() -> Definition {
-    with_abilities(vec![ability(
-        "jz50-reveal-death-search", "现身触发", Timing::Fast, vec![], vec![],
-        vec![Op::JZ50SearchDeathToGraveyard], Some(Event::Reveal),
-    )])
-}
-fn entry_search_definition(id: &str) -> Option<Definition> {
-    let (key, op, renown) = match id {
-        "BQ104" => ("bq104-entry-employee-search", Op::BQ104SearchEmployeeHiddenInSourceRegion, false),
-        "XQ48" => ("xq48-entry-passer-search", Op::XQ48SearchPassersIntoSourceRegion, true),
-        _ => return None,
-    };
-    let mut d = with_abilities(vec![ability(key, "进场触发", Timing::Fast, vec![], vec![], vec![op], Some(Event::Enter))]);
-    d.traits.public = true;
-    d.traits.renown = renown;
-    Some(d)
-}
-fn deck_seal_search_definition(id: &str) -> Option<Definition> {
-    match id {
-        "XQ44" => {
-            let mut search = ability("xq44-dream-seal-search", "检索梦境牌封印并洗牌", Timing::Standard,
-                vec![], vec![target(Zone::Board, EntityKind::Character, Relation::Any, Range::Anywhere)],
-                vec![Op::XQ44SearchDreamSealOnTarget], None);
-            search.play_only = true;
-            Some(with_abilities(vec![search]))
-        }
-        "JZ02" => Some(with_abilities(vec![ability("jz02-space-seal-search", "进场触发", Timing::Fast,
-            vec![], vec![], vec![Op::JZ02SearchSpaceSpellSealOnSource], Some(Event::Enter))])),
-        _ => None,
-    }
-}
 fn jz48_definition() -> Definition {
     Definition {
         modifiers: vec![StaticModifier::JZ48OtherControlledCriminalInfluenceAndDefense],
@@ -1448,12 +1411,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             register(id.into(), death_observer_definition(id).unwrap());
         }
         register("JZ49".into(), jz49_definition());
-        register("JZ50".into(), jz50_definition());
-        register("BQ104".into(), entry_search_definition("BQ104").unwrap());
-        register("XQ48".into(), entry_search_definition("XQ48").unwrap());
-        for id in ["XQ44", "JZ02"] {
-            register(id.into(), deck_seal_search_definition(id).unwrap());
-        }
         register("JZ48".into(), jz48_definition());
         register("JC089".into(), jc089_definition());
         register("JZ55".into(), jz55_definition());

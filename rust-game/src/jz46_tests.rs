@@ -67,8 +67,8 @@ fn source_bindings() -> &'static Value {
                 include_bytes!("bounded_entry_fresh_tests.rs"),
             ),
             (
-                "rust-game/src/bounded_search.rs",
-                include_bytes!("bounded_search.rs"),
+                "rust-game/src/search_exec.rs",
+                include_bytes!("search_exec.rs"),
             ),
             (
                 "rust-game/src/bounded_search_tests.rs",
@@ -100,10 +100,7 @@ fn source_bindings() -> &'static Value {
                 include_bytes!("death_observers.rs"),
             ),
             ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
-            (
-                "rust-game/src/deck_seal_search.rs",
-                include_bytes!("deck_seal_search.rs"),
-            ),
+
 
             (
                 "rust-game/src/deck_seal_search_tests.rs",
@@ -235,10 +232,7 @@ fn source_bindings() -> &'static Value {
                 "rust-game/src/jz49_tests.rs",
                 include_bytes!("jz49_tests.rs"),
             ),
-            (
-                "rust-game/src/jz50_search.rs",
-                include_bytes!("jz50_search.rs"),
-            ),
+
             (
                 "rust-game/src/jz50_search_tests.rs",
                 include_bytes!("jz50_search_tests.rs"),

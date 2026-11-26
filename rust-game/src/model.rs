@@ -858,11 +858,6 @@ pub enum FrameChoice {
     JZ46InspectHidden { inspected: Card },
     JC057InspectHand { seat: usize, inspected: Vec<Card> },
     BQ078CorpseReturn,
-    XQ44DreamSealSearch,
-    JZ02SpaceSealSearch,
-    BQ104EmployeeSearch,
-    XQ48PasserSearch,
-    JZ50DeathSearch,
     LC16Search,
     XG21RenownSearch,
     HandSeal { seat: usize, host_id: String },
@@ -912,6 +907,8 @@ pub enum FrameChoice {
         participants: Vec<usize>,
         committed: Vec<(usize, Option<String>)>,
     },
+    #[serde(untagged)]
+    PlanSearch(#[serde(with = "crate::plan_wire::choice")] crate::effect_plan::PlanRef),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CostModifier {

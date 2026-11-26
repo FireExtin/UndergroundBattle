@@ -410,9 +410,6 @@ mod resolution;
 mod sealing;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod sealing_tests;
-mod jz50_search;
-mod bounded_search;
-mod deck_seal_search;
 mod gray_lock;
 mod sentinel;
 #[cfg(test)]
@@ -435,6 +432,7 @@ mod response_preview_tests;
 pub mod rules;
 pub mod effect_plan;
 mod plan_exec;
+mod search_exec;
 mod plan_wire;
 #[cfg(feature = "native")]
 pub mod service;

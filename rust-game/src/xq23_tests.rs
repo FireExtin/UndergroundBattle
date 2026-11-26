@@ -18,7 +18,7 @@ pub(crate) fn source_bindings() -> Value {
         ("rust-game/src/effect_plan_tests.rs",include_bytes!("effect_plan_tests.rs").as_slice()),
         ("rust-game/src/xq23_tests.rs",include_bytes!("xq23_tests.rs").as_slice()),
     ] {binding["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
-    assert_eq!(binding["files"].as_object().unwrap().len(),137);
+    assert_eq!(binding["files"].as_object().unwrap().len(),135);
     binding
 }
 

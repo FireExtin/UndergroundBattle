@@ -140,7 +140,7 @@ fn source_bindings() -> Value {
         ("rust-game/src/blue_minimum.rs", include_bytes!("blue_minimum.rs")),
         ("rust-game/src/blue_minimum_tests.rs", include_bytes!("blue_minimum_tests.rs")),
         ("rust-game/src/bounded_entry_fresh_tests.rs", include_bytes!("bounded_entry_fresh_tests.rs")),
-        ("rust-game/src/bounded_search.rs", include_bytes!("bounded_search.rs")),
+        ("rust-game/src/search_exec.rs", include_bytes!("search_exec.rs")),
         ("rust-game/src/bounded_search_tests.rs", include_bytes!("bounded_search_tests.rs")),
         ("rust-game/src/bq030.rs", include_bytes!("bq030.rs")),
         ("rust-game/src/bq035.rs", include_bytes!("bq035.rs")),
@@ -151,7 +151,7 @@ fn source_bindings() -> Value {
         ("rust-game/src/death_observer_tests.rs", include_bytes!("death_observer_tests.rs")),
         ("rust-game/src/death_observers.rs", include_bytes!("death_observers.rs")),
         ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
-        ("rust-game/src/deck_seal_search.rs", include_bytes!("deck_seal_search.rs")),
+
 
         ("rust-game/src/deck_seal_search_tests.rs", include_bytes!("deck_seal_search_tests.rs")),
         ("rust-game/src/defence_equipment_tests.rs", include_bytes!("defence_equipment_tests.rs")),
@@ -197,7 +197,7 @@ fn source_bindings() -> Value {
         ("rust-game/src/jz46_tests.rs", include_bytes!("jz46_tests.rs")),
         ("rust-game/src/jz48_tests.rs", include_bytes!("jz48_tests.rs")),
         ("rust-game/src/jz49_tests.rs", include_bytes!("jz49_tests.rs")),
-        ("rust-game/src/jz50_search.rs", include_bytes!("jz50_search.rs")),
+
         ("rust-game/src/jz50_search_tests.rs", include_bytes!("jz50_search_tests.rs")),
         ("rust-game/src/jz55_tests.rs", include_bytes!("jz55_tests.rs")),
         ("rust-game/src/lib.rs", include_bytes!("lib.rs")),

@@ -248,55 +248,57 @@ impl Effect {
 }
 
 fn load(
-    json: &str,
+    shards: &[&str],
     printed: &BTreeSet<&str>,
     handwritten: &BTreeSet<&str>,
 ) -> Result<BTreeMap<String, CardPlan>, String> {
-    let list: Vec<CardPlan> = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let mut plans = BTreeMap::new();
-    for plan in list {
-        let id = plan.id.as_str();
-        if !printed.contains(id) {
-            return Err(format!("unknown printed card {id}"));
-        }
-        if handwritten.contains(id) || plans.contains_key(id) {
-            return Err(format!("duplicate rule provider for {id}"));
-        }
-        if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty()) {
-            return Err(format!(
-                "{id}: empty rules require an explicit vanilla marker"
-            ));
-        }
-        let mut keys = BTreeSet::new();
-        for a in &plan.abilities {
-            if !keys.insert(&a.key) || a.ops.is_empty() {
-                return Err(format!("{id}: duplicate or empty ability {}", a.key));
+    for shard in shards {
+        let list: Vec<CardPlan> = serde_json::from_str(shard).map_err(|e| e.to_string())?;
+        for plan in list {
+            let id = plan.id.as_str();
+            if !printed.contains(id) {
+                return Err(format!("unknown printed card {id}"));
             }
-            for op in &a.ops {
-                let slots = a.targets.len();
-                let fits = match op {
-                    PlanOp::Apply { effects, .. } => {
-                        !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
+            if handwritten.contains(id) || plans.contains_key(id) {
+                return Err(format!("duplicate rule provider for {id}"));
+            }
+            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty()) {
+                return Err(format!(
+                    "{id}: empty rules require an explicit vanilla marker"
+                ));
+            }
+            let mut keys = BTreeSet::new();
+            for a in &plan.abilities {
+                if !keys.insert(&a.key) || a.ops.is_empty() {
+                    return Err(format!("{id}: duplicate or empty ability {}", a.key));
+                }
+                for op in &a.ops {
+                    let slots = a.targets.len();
+                    let fits = match op {
+                        PlanOp::Apply { effects, .. } => {
+                            !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
+                        }
+                        PlanOp::Search { spec, .. } => {
+                            spec.min <= spec.max
+                                && match spec.destination {
+                                    SearchDestination::Sealed { host, .. } => host.fits(slots),
+                                    SearchDestination::OwnerGrave {}
+                                    | SearchDestination::OriginalRegion { .. } => true,
+                                }
+                        }
+                        PlanOp::ChooseRegion { .. } => true,
+                    };
+                    if !fits {
+                        return Err(format!(
+                            "{id}/{}: invalid slot, effect or quantity bounds",
+                            a.key
+                        ));
                     }
-                    PlanOp::Search { spec, .. } => {
-                        spec.min <= spec.max
-                            && match spec.destination {
-                                SearchDestination::Sealed { host, .. } => host.fits(slots),
-                                SearchDestination::OwnerGrave {}
-                                | SearchDestination::OriginalRegion { .. } => true,
-                            }
-                    }
-                    PlanOp::ChooseRegion { .. } => true,
-                };
-                if !fits {
-                    return Err(format!(
-                        "{id}/{}: invalid slot, effect or quantity bounds",
-                        a.key
-                    ));
                 }
             }
+            plans.insert(plan.id.clone(), plan);
         }
-        plans.insert(plan.id.clone(), plan);
     }
     Ok(plans)
 }
@@ -326,6 +328,12 @@ impl PlanRef {
     pub(crate) fn op(&self) -> &'static PlanOp {
         &self.ability().ops[self.slot]
     }
+    pub(crate) fn search(&self) -> &'static SearchSpec {
+        match self.op() {
+            PlanOp::Search { spec, .. } => spec,
+            _ => unreachable!(),
+        }
+    }
     pub(crate) fn filter(&self) -> &'static PlanFilter {
         self.ability().targets[self.slot].filter.as_ref().unwrap()
     }
@@ -340,7 +348,7 @@ pub(crate) fn register_plans(handwritten: &BTreeSet<&str>) -> &'static BTreeMap<
             .map(|v| v["id"].as_str().unwrap())
             .collect();
         load(
-            include_str!("../data/effects/pilot.json"),
+            include!(concat!(env!("OUT_DIR"), "/effect_shards.rs")),
             &printed,
             handwritten,
         )
