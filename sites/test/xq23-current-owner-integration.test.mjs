@@ -1,8 +1,7 @@
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
-// Fresh current/current owner elimination in real local HTTP/workerd/D1.
+// Fresh current owner elimination in real local HTTP/workerd/D1.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-
 
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';

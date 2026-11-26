@@ -1,9 +1,6 @@
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Requires newly generated current inputs and the matching production ABI.
-// Intentionally has no fallback to Native71 or synthetic state expectations.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { render,screen,fireEvent,act } from '@testing-library/react';
 import { it,expect,vi } from 'vitest';

@@ -1,7 +1,5 @@
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared Native layouts followed by actual Room commands; no browser acceptance.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { kernel as kernel, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';

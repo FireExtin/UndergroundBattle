@@ -600,22 +600,17 @@ async fn legacy_state_is_rejected_explicitly_without_silent_migration() {
         })
         .unwrap();
     drop(connection);
-    for (engine, pool, schema) in [
-        ("rust-v0.1.0", "limited-v1", None),
-        ("rust-v0.2.0", "limited-v2", Some(2)),
-        ("rust-v0.2.1", "limited-v2.1", Some(2)),
-        ("rust-v0.2.2", "limited-v2.1", Some(2)),
-        ("rust-v0.2.3", "limited-v2.2", Some(2)),
-        ("rust-v0.2.4", "limited-v2.2", Some(2)),
-    ] {
-        let mut legacy: serde_json::Value = serde_json::from_str(&stored).unwrap();
-        if let Some(schema) = schema {
-            legacy["state_schema"] = schema.into();
-        } else {
-            legacy.as_object_mut().unwrap().remove("state_schema");
+    let current: serde_json::Value = serde_json::from_str(&stored).unwrap();
+    for field in ["engine", "cardPool", "rules", "state_schema", "missing_schema"] {
+        let mut legacy = current.clone();
+        match field {
+            "missing_schema" => { legacy.as_object_mut().unwrap().remove("state_schema"); }
+            "state_schema" => { legacy[field] = (current[field].as_u64().unwrap() + 1).into(); }
+            key => {
+                let version = current["versions"][key].as_str().unwrap();
+                legacy["versions"][key] = format!("{version}-retired").into();
+            }
         }
-        legacy["versions"]["engine"] = engine.into();
-        legacy["versions"]["cardPool"] = pool.into();
         let legacy = serde_json::to_string(&legacy).unwrap();
         let connection = rusqlite::Connection::open(&db).unwrap();
         connection
@@ -627,7 +622,7 @@ async fn legacy_state_is_rejected_explicitly_without_silent_migration() {
         drop(connection);
         let error = match Store::open(&db) {
             Err(e) => e,
-            Ok(_) => panic!("legacy room must not load: {engine}"),
+            Ok(_) => panic!("incompatible room must not load: {field}"),
         };
         assert!(error.message.contains("旧局") && error.message.contains("静默迁移"));
         assert!(error

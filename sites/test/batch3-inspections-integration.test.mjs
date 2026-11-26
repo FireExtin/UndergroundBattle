@@ -19,9 +19,9 @@ for(const [label,fixture] of [
 ]){
 const native=loadCurrentFixture(fixture.replace(/\.json$/, ''));
 test(`current ${label} and four private views survive D1 reopen and identical receipts`,async t=>{
-  const persist=mkdtempSync(join(tmpdir(),'batch3-abi94-d1-'));
-  const options=convertV4MiniflareOptions({name:'batch3-abi94',resourcePersistencePath:persist,cf:false,
-    modules:[{type:'ESModule',path:resolve('dist/server/index.js')},...readdirSync('dist/server').filter(n=>n.endsWith('.wasm')).map(n=>({type:'CompiledWasm',path:resolve('dist/server',n)}))],compatibilityDate:'2026-10-02',d1Databases:{DB:'batch3-abi94'}});
+  const persist=mkdtempSync(join(tmpdir(),'batch3-inspections-d1-'));
+  const options=convertV4MiniflareOptions({name:'batch3-inspections',resourcePersistencePath:persist,cf:false,
+    modules:[{type:'ESModule',path:resolve('dist/server/index.js')},...readdirSync('dist/server').filter(n=>n.endsWith('.wasm')).map(n=>({type:'CompiledWasm',path:resolve('dist/server',n)}))],compatibilityDate:'2026-10-02',d1Databases:{DB:'batch3-inspections'}});
   let mf=new Miniflare(options);t.after(async()=>{await mf.dispose();rmSync(persist,{recursive:true,force:true});});
   let db=await mf.getD1Database('DB');
   for(const file of readdirSync('drizzle').filter(n=>n.endsWith('.sql')))for(const sql of readFileSync('drizzle/'+file,'utf8').split('--> statement-breakpoint').filter(s=>s.trim()))await db.prepare(sql).run();

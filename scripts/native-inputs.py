@@ -102,7 +102,8 @@ def selected_inputs():
         native_tests(group.get('module'), paths, group.get('tests'), group.get('integrationTarget'))
     for card in 'jc052 jc061 jc087 jc094 jz35 wm023 wm038 wm056 xq25'.split():
         native_tests(card + '_tests', {'GREEN_EVIDENCE_DIR': card + '/trace',
-                                      card.upper() + '_EVIDENCE_DIR': card + '/native'})
+                                      card.upper() + '_EVIDENCE_DIR': card + '/native',
+                                      card.upper() + '_INVALID_DIR': card + '/invalid'})
     for color, module, variable in [
         ('blue', 'blue_minimum_tests', 'BLUE_FRONTEND_DIR'),
         ('black', 'black_expansion_tests', 'BLACK_EXPANSION_EVIDENCE_DIR'),
@@ -119,8 +120,16 @@ def projected_inputs():
     for name, variable in [('jz31', 'JZ31_FRONTEND_DIR'), ('jz48', 'JZ48_FRONTEND_DIR'),
                            ('jz55', 'JZ55_FRONTEND_DIR'), ('jc089', 'JC089_FRONTEND_DIR'),
                            ('mill_public', 'MILL_PUBLIC_FRONTEND_DIR')]:
-        native_tests(name + '_tests', {variable: name})
-    native_tests('jz49_tests', {'GREEN_EVIDENCE_DIR': 'jz49/trace', 'JZ49_CHAIN_DIR': 'jz49'})
+        paths = {variable: name}
+        if name != 'mill_public':
+            paths['GREEN_EVIDENCE_DIR'] = name + '/trace'
+            chain = {'jz31': 'JZ31_RESPONSE_EVIDENCE_DIR', 'jz48': 'JZ48_CHAIN_DIR',
+                     'jz55': 'JZ55_RESPONSE_EVIDENCE_DIR', 'jc089': 'JC089_CHAIN_DIR'}
+            paths[chain[name]] = name + '/chains'
+        if name == 'jz55':
+            paths['JZ55_RECEIPT_EVIDENCE_DIR'] = name + '/receipts'
+        native_tests(name + '_tests', paths)
+    native_tests('jz49_tests', {'GREEN_EVIDENCE_DIR': 'jz49/trace', 'JZ49_CHAIN_DIR': 'jz49/chains'})
     for module, variable, name in [('green_minimum_tests', 'GREEN_FRONTEND_FIXTURE_FILE', 'green-minimum'),
                                    ('jc030_tests', 'JC030_FRONTEND_FIXTURE_PATH', 'jc030')]:
         env = {**os.environ, variable: str(OUTPUT / (name + '.json'))}

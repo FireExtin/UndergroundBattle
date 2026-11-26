@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { kernel, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
+import { catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { ReadModal } from './ReadModal';
 for (const [id, sha, fields] of [
   ['JC130', originalScanHash('JC130'), { name: '深入研究', cost: 2, loyalty: ['白色'], color: '中立', kind: 'spell', magic: '', subtypes: ['事务', '研究'] }],

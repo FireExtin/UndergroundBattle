@@ -1,9 +1,9 @@
-import {loadCurrentFixture, sha256} from '../../../tools/current-native-source.mjs';
-// Current current projections and exact Native commands; component QA only.
+import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
+// Current Native projections and exact Native commands; component QA only.
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { kernel as abi, moduleBytes, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
+import { kernel as abi, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { Table } from './Table';
 import { CardContent } from './CardTile';
 import { actionForRoom } from './api';

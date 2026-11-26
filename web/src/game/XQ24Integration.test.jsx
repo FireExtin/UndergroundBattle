@@ -1,7 +1,5 @@
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Real Native inputs and production WASM; no mocked game API or browser claim.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { kernel as abi, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';

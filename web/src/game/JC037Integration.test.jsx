@@ -1,7 +1,6 @@
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Fresh source-produced current inputs only; old opaque states remain unchanged.
-import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {act,fireEvent,render,screen,within} from '@testing-library/react';
 import {expect,it,vi} from 'vitest';

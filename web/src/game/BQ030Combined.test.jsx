@@ -1,7 +1,5 @@
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Actual current Native choices through React controls and the production WASM.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { kernel as abi, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';

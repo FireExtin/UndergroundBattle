@@ -1,6 +1,6 @@
 import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
 import { catalog as currentKernelCatalog } from '../../rust-game-wasm/tests/current-kernel.mjs';
-// Current current ordinary entry regression; no persisted room rewriting.
+// Current Native ordinary entry regression; no persisted room rewriting.
 // Real entry/ready/start requests, without initial state or room DB injection.
 import test from 'node:test';
 import assert from 'node:assert/strict';

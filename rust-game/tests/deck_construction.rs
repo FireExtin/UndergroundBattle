@@ -267,7 +267,7 @@ async fn custom_deck_join_change_receipt_reopen_and_replay_keep_frozen_private_s
             .contains("JC042")
     );
     let mut invalid = draft("bad");
-    invalid.engine_version = "rust-v0.2.3".into();
+    invalid.engine_version.push_str("-retired");
     assert!(store
         .command(
             &a.room_id,

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { Table } from './Table';
 import { testCard, testCatalog, testView } from './testFixtures';
-const native47 = loadCurrentFixture('sealed-ui');
+const sealedCases = loadCurrentFixture('sealed-ui');
 import type { Catalog, CardDefinition, SealedCard, View } from './types';
 
 // Deliberately populated printed fallbacks prove that the current sealed state
@@ -66,7 +66,7 @@ it('requires one actual hand instance for the private seal choice and displays n
   expect(act).toHaveBeenCalledExactlyOnceWith({id:'choice-command',kind:'choose',choiceId:choice.id,label:'确认选择',selected:['hand-before-seal']});
 });
 
-const native = native47 as unknown as { catalog:Catalog; cases:Record<string,{views:View[]}> };
+const native = sealedCases as unknown as { catalog:Catalog; cases:Record<string,{views:View[]}> };
 
 it('uses actual Native private projections: only the hand holder receives seal options', () => {
   const views=native.cases['private-hand-seal'].views;const act=vi.fn();

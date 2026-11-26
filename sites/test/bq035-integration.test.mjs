@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { RoomStore } from '../src/store.mjs';
 import { digest } from '../src/service.mjs';
@@ -88,7 +88,7 @@ async function runScenario(t, scenario) {
     const conflict = await h.api('commands', step.seat, { ...step.command, expectedVersion: step.command.expectedVersion + 1 });
     assert.equal(conflict.status, 409); assert.deepEqual(await h.store().room(h.id), saved);
   }
-  t.diagnostic(JSON.stringify({ nativeScenario: scenario.name, currentAbi: 93, accepted, rejected, projections, reopened,
+  t.diagnostic(JSON.stringify({ nativeScenario: scenario.name, engineVersion: fixture.catalog.engineVersion, accepted, rejected, projections, reopened,
     completeHttpCoreViewsAndNativeJournalsEqual: true, opaqueD1StatesEqual: true, originalReceiptsAfterReopen: true }));
 }
 for (const scenario of fixture.scenarios) test(`BQ035 current HTTP ${scenario.name}`, t => runScenario(t, scenario));

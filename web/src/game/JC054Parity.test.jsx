@@ -1,10 +1,10 @@
-import {loadCurrentFixture, sha256} from '../../../tools/current-native-source.mjs';
+import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Compiler-bound current -> fresh WASM93 -> real Table. Local component QA only.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 
-import { kernel as abi, catalog, moduleBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
+import { kernel as abi, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { Table } from './Table';
 import { ReadModal } from './ReadModal';
 import { actionForRoom } from './api';

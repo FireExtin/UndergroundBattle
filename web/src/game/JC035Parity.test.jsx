@@ -1,9 +1,9 @@
-import {loadCurrentFixture, sha256} from '../../../tools/current-native-source.mjs';
+import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Actual new current/WASM93 views. These component checks are local only.
 import {render,screen,fireEvent,within} from '@testing-library/react';
 import {beforeEach,afterEach,expect,it,vi} from 'vitest';
 
-import {kernel,moduleBytes,catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
+import { kernel, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {Table} from './Table';
 import {ReadModal} from './ReadModal';
 import {actionForRoom} from './api';

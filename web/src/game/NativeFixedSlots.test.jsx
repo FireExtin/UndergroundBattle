@@ -1,7 +1,5 @@
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Actual current Native inputs and WASM projections, without edited view fields.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { kernel as abi, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';

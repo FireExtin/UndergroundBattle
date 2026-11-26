@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { kernel, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
+import { catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { CardTile, visibleCard } from './CardTile';
 import { ReadModal } from './ReadModal';
 for (const [id, sha, fields] of [

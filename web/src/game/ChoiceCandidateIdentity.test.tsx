@@ -2,7 +2,7 @@ import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
-const native74 = loadCurrentFixture('bounded-entry');
+const boundedEntry = loadCurrentFixture('bounded-entry');
 import { testCard, testChoice } from './testFixtures';
 import type { Choice } from './types';
 
@@ -10,7 +10,7 @@ const action = { id: 'choose-candidate', kind: 'choose', label: '确认选择', 
 
 describe('stable choice candidate identities', () => {
   it('distinguishes the five same-name Native search instances without exposing their internal IDs', () => {
-    const view = native74.states.passers.views[0];
+    const view = boundedEntry.states.passers.views[0];
     const choice = view.pendingChoice as Choice;
     const read = vi.fn(), submit = vi.fn();
     const { container } = render(<ChoicePanel choice={choice} action={action} definitions={new Map()} busy={false} onSubmit={submit} onReadCard={read} viewerId={view.you} />);

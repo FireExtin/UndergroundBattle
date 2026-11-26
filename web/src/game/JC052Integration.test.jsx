@@ -1,7 +1,6 @@
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Requires fresh current inputs and its exact production ABI; no older fallback.
-import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {act,fireEvent,render,screen,within} from '@testing-library/react';
 import {expect,it,vi} from 'vitest';
@@ -13,7 +12,7 @@ const wasm=currentBytes;
 abi.initSync({module:wasm});
 const catalog=JSON.parse(abi.catalog());
 const fixture = loadCurrentFixture('jc052');
-it('uses the actual JC052 ABI73 and complete, untargeted optional entry definition',()=>{
+it('uses the current JC052 definition and complete, untargeted optional entry definition',()=>{
   expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(catalog.cardPoolVersion).toBe(sourcePool.cardPoolVersion);
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);

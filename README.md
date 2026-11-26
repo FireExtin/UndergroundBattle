@@ -31,7 +31,7 @@ cargo run --locked -j 12 -p hegemony-server
 scripts/check.sh
 ```
 
-门禁依次执行 Cargo workspace 测试、生产 WASM 构建、当前 Native/WASM 冒烟与恢复对照、Web 测试、Sites 构建和本地 Worker/D1 测试、卡牌来源和工具测试。首个失败使脚本返回非零。每次运行在 `UNDERGROUNDBATTLE_BUILD_ROOT` 下创建独立目录，Rust 测试现场导出 Native 状态和逐席位视图。单跑客户端或 Worker 场景时，把 `NATIVE_FIXTURE_DIR` 指向相同构建现场生成的输入目录。
+门禁依次执行 Cargo workspace 测试、生产 WASM 构建、当前 Native/WASM 冒烟与恢复对照、Web 测试、Sites 构建和本地 Worker/D1 测试、卡牌来源和工具测试。首个失败使脚本返回非零。每次运行在 `UNDERGROUNDBATTLE_BUILD_ROOT` 下创建独立目录，Rust 测试现场导出 Native 状态和逐席位视图。门禁结束时清理临时输入。需要反复单跑组件或 Worker 测试时，可以[生成并保留一份当前 Native 输入](rust-game-wasm/README.md)。
 
 单独构建时执行 `bash rust-game-wasm/build.sh`，然后执行 `npm --prefix sites run build`。后者同时生成 Native 可托管的 Web 静态文件和 Sites 的客户端、Worker 包。单跑冒烟使用 `bash rust-game-wasm/verify.sh`，全量通用场景使用 `bash rust-game-wasm/verify.sh --full`。卡图使用随 Git 保存的相对符号链接，检出环境须支持符号链接。原图来源见[卡牌资料](docs/factions/README.md)。
 

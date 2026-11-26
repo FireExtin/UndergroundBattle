@@ -35,7 +35,7 @@ async function harness(t, name) {
 async function seed(h, state) {
   const view = JSON.parse(abi.view(state, 0)), store = new RoomStore(h.db());
   const tokens = view.players.map((_, seat) => String(seat + 1).repeat(64));
-  await store.create({ id: view.roomId, invite: view.inviteCode, state, nonce: crypto.randomUUID(), tokenHash: await digest(tokens[0]), requestHash: crypto.randomUUID(), intentHash: 'explicit-native93-fixture', response: '{}' });
+  await store.create({ id: view.roomId, invite: view.inviteCode, state, nonce: crypto.randomUUID(), tokenHash: await digest(tokens[0]), requestHash: crypto.randomUUID(), intentHash: 'explicit-current-native-fixture', response: '{}' });
   await h.db().prepare('UPDATE rooms SET version=? WHERE id=?').bind(view.version, view.roomId).run();
   for (let seat = 1; seat < tokens.length; seat++) await h.db().prepare('INSERT INTO seats(room_id,seat,token_hash) VALUES(?,?,?)').bind(view.roomId, seat, await digest(tokens[seat])).run();
   return { id: view.roomId, tokens };
@@ -48,7 +48,7 @@ const stripMetadata = entry => {
 };
 
 test('all current traces preserve opaque states, core views, journals and duplicate receipts while recording passes', async t => {
-  const h = await harness(t, 'pass-native93');
+  const h = await harness(t, 'pass-current');
   let commands = 0, records = 0;
   for (const scenario of native.scenarios) {
     // Each source trace intentionally uses the same test-only room identity.

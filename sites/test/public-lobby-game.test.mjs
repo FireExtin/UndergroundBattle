@@ -26,7 +26,7 @@ function choiceAction(choice){
  }
  return{...base,selected:choice.options.slice(0,choice.min||0).map(o=>o.id)};
 }
-test('ABI95 normal legal HTTP game reaches terminal from a fresh lobby',async t=>{
+test('current normal legal HTTP game reaches terminal from a fresh lobby',async t=>{
  const h=await harness(t,{initial});let views=initial.views;const trace=[];let ended=false;
  for(let i=0;i<2500;i++){
   views=await Promise.all([0,1].map(async s=>{const r=await h.api('state',s);assert.equal(r.status,200);return r.body;}));

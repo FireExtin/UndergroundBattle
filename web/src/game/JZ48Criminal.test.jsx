@@ -1,7 +1,5 @@
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 // These are persisted native layouts, not a natural browser game.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { kernel } from './testKernel';

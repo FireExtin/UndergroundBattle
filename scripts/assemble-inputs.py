@@ -111,7 +111,7 @@ def assemble():
     entry = next(row for row in checkpoints if board(row) and
                  (row['views'][0].get('pendingChoice') or {}).get('kind') == 'trigger')
     hidden = next(row for row in checkpoints if any(c.get('faceDown') for c in board(row)))
-    chain = read(RAW / 'jz49/paid-response-chain.json')['steps']
+    chain = read(RAW / 'jz49/chains/paid-response-chain.json')['steps']
     snapshots = {'entry-declaration': entry, 'hidden-deployment': hidden, 'mill-stack': chain[0],
                  'response-composing': next(row for row in chain if
                      (row['views'][2].get('responseWindow') or {}).get('myIntentId') == 'jz49-destroy-response'),
@@ -132,3 +132,4 @@ def assemble():
 
 if __name__ == '__main__':
     assemble()
+    run('node', ROOT / 'rust-game-wasm/tests/compare-room.mjs', '--generated', OUTPUT)

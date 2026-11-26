@@ -1,6 +1,5 @@
 """Join unchanged current Native inputs and accepted commands after its ABI build.
 
-Do not run against baseline Native71 evidence or relabel its opaque states.
 """
 from pathlib import Path
 import json,hashlib,sys,subprocess,re
