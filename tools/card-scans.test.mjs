@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { validateAdmittedScans } from './cards/validate-admitted-scans.mjs';
+
+test('every cataloged print points to verified original bytes, including unimplemented cards', () => {
+  const root = new URL('../', import.meta.url);
+  const { cards } = JSON.parse(readFileSync(new URL('docs/factions/card-specifications.json', root)));
+  for (const [id, { sourceVerification }] of Object.entries(cards)) {
+    const { imagePath, imageSha256 } = sourceVerification;
+    assert.ok(imagePath.startsWith('resource/') || imagePath.startsWith('docs/factions/recovered-originals/'), id);
+    const original = readFileSync(new URL(imagePath, root));
+    assert.equal(createHash('sha256').update(original).digest('hex'), imageSha256, id);
+  }
+});
 
 test('published scans, client URLs and pool provenance agree with the originals', () => {
   const result = validateAdmittedScans();
