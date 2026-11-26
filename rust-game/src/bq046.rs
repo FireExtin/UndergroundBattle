@@ -4,7 +4,6 @@ use crate::{engine::RuleResult, model::*, rules::*};
 pub(crate) const ID:&str="BQ046";
 pub(crate) const ACTION:&str="bq046-bottom-hand";
 pub(crate) const CORE:&str="bq046-core-forecast";
-use crate::rules::same;
 pub(crate) fn definition()->Definition {
     let mut a=ability(ACTION,"支付1名誉：牌库底一张置于手中（每回合一次）",Timing::Standard,
         vec![Cost::BQ046Honor],vec![],vec![Op::MoveBottomToHand{player:PlayerRef::Actor,count:1}],None);

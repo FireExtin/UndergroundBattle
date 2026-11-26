@@ -52,8 +52,6 @@ fn equipment_original_fields_and_bindings() {
         assert_eq!(d.subtypes[0], "装备");
         let spec = definition(id);
         assert!(spec.abilities[0].play_only);
-        for a in &spec.abilities {
-        }
     }
     assert!(definition("JC116").traits.retreat);
     assert_eq!(definition("JC093").abilities[1].per_turn_limit, Some(2));

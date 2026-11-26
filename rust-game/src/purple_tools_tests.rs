@@ -59,8 +59,6 @@ fn purple_tools_printed_fields_and_finite_target_programs() {
                 false
             )
         );
-        for a in &definition(id).abilities {
-        }
     }
     let p = catalog::card("JC103");
     assert_eq!(

@@ -8,7 +8,6 @@ pub(crate) const PREACHER_WIN: &str = "pack-a-wm032-win";
 pub(crate) const EARTH_SHOWN: &str = "pack-a-wm061-shown";
 pub(crate) const EARTH: &str = "pack-a-wm061-mill";
 pub(crate) const POISON: &str = "pack-a-bq082-enter";
-use crate::rules::same;
 
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let abilities = match id {

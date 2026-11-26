@@ -12,7 +12,6 @@ pub struct AttachmentEntryObservation {
 }
 
 pub(crate) const IMPLEMENTING: &[&str] = &["JZ33", "JZ37", "JC043", "BQ054", "JC048", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "BQ080", "JZ57", "JC033", "JC038", "CQ16", "JC034", "JC040", "JC067", "JC065", "JZ29"];
-use crate::rules::same;
 
 #[cfg(test)]
 mod tests {

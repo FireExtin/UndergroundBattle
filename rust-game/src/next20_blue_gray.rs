@@ -27,7 +27,6 @@ pub struct LocalVampireReveal {
     pub revealed: SourceSnapshot,
     pub vampire: bool,
 }
-use crate::rules::same;
 fn owns(ops: &[Op]) -> bool {
     ops.iter().any(|o| match o {
         Op::NextBlueGraySearch

@@ -8,7 +8,6 @@ use crate::{
 const PLAY: &str = "wm038-attach-human";
 const ENTRY: &str = "wm038-entry-host-time";
 const FAST: &str = "wm038-sacrifice-cultist-blood-discount";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut host = rules::target(
         Zone::Board,

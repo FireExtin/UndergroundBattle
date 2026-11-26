@@ -3,7 +3,6 @@
 use crate::{catalog,engine::RuleResult,model::*,rules::*,black_next20::BlackDeathObservation};
 pub(crate) const ID:&str="BQ044";
 pub(crate) const KEY:&str="bq044-personal-sacrifice";
-use crate::rules::same;
 pub(crate) fn definition()->Definition{with_abilities(vec![ability(KEY,"牺牲角色后可支付3（每失控减1）：一名敌方玩家牺牲角色或附属",Timing::Fast,vec![Cost::Assets(3)],vec![],vec![Op::BQ044Sacrifice{observation:None,discount:None}],Some(Event::BQ044Sacrifice))])}
 fn owned(ops:&[Op])->bool{ops.iter().any(|o|match o{Op::BQ044Sacrifice{..}=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>owned(v),Op::IfTargetExhausted{exhausted,ready,..}=>owned(std::slice::from_ref(exhausted))||owned(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq044-")||a.event==Some(Event::BQ044Sacrifice)||owned(&a.ops)||a.modes.iter().any(|m|owned(&m.ops))}

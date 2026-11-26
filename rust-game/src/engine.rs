@@ -3140,7 +3140,7 @@ impl Game {
                     ));
                 }
                 if d.kind == "character" {
-                    if (rules::definition(&d.id).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c)) {
+                    if rules::definition(&d.id).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), ..Action::new("deploy") }, format!("派遣 {}（混乱：随机地区）", d.name)));
                     }
                     for r in 0..self.regions.len() {
@@ -3184,7 +3184,7 @@ impl Game {
                 }}
                 if self.omega_can_play_assets(seat) { for c in &self.players[seat].assets {
                     if self.omega_asset_play(seat, c).is_none() { continue; }
-                    if (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c)) {
+                    if rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), ..Action::new("deploy") }, format!("资产正面打出 {}（混乱）", card(&c.definition).name)));
                     } else { for r in 0..self.regions.len() { if self.region_live(r) {
                         candidates.push((Action { card_id: Some(c.id.clone()), region: Some(r), ..Action::new("deploy") }, format!("资产正面打出 {} → 地区{}", card(&c.definition).name,r+1)));
@@ -3198,7 +3198,7 @@ impl Game {
                     {
                         continue;
                     }
-                    if (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c)) {
+                    if rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), ..Action::new("deploy") }, format!("墓地正面打出 {}（混乱：随机地区）", card(&c.definition).name)));
                         continue;
                     }

@@ -27,7 +27,6 @@ pub struct BlackDeathObservation {
     pub region: usize,
     pub region_instance: String,
 }
-use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let mut d = match id {
         "BQ077" => {

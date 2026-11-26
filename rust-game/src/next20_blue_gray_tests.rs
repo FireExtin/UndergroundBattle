@@ -33,8 +33,6 @@ fn next20_blue_gray_complete_definitions_reject_cost_or_program_transplants() {
     for id in bg::CARDS {
         assert!(catalog::card(id).supported);
         let d = bg::definition(id).unwrap();
-        for a in &d.abilities {
-        }
     }
     for id in ["JC039", "JZ28", "CQ17"] {
         assert!(catalog::card(id).unique);

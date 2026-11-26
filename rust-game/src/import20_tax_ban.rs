@@ -17,7 +17,6 @@ pub struct AttachmentPlayed {
     pub turn: u32,
     pub play: Box<ResolutionFrame>,
 }
-use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "XG20" {
         let mut d = attachment_definition(target(

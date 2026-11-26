@@ -4,7 +4,6 @@ use crate::{engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="BQ067";
 pub(crate) const KEY:&str="bq067-core-barrier";
-use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=crate::rules::attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));let mut a=ability(KEY,"支付1名誉并牺牲拟态：本方场上核心获得本回合屏障",Timing::Fast,vec![Cost::BQ067Honor,Cost::SacrificeSource],vec![],vec![Op::BQ067Barrier],None);a.activation_only=true;d.abilities.push(a);d.modifiers.push(StaticModifier::BQ067CoreDefense);d}
 pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition!=ID{return Ok(());}let expected=match a.kind.as_str(){"asset"=>Action{card_id:a.card_id.clone(),..Action::new("asset")},"play"=>{if a.ability_id.as_deref().is_some_and(|id|id!="attach"){return Err("拟态只能结附本人秘社".into());}Action{card_id:a.card_id.clone(),target_id:a.target_id.clone(),ability_id:a.ability_id.clone(),..Action::new("play")}},"activate"=>Action{card_id:a.card_id.clone(),ability_id:Some(KEY.into()),..Action::new("activate")},_=>return Err("拟态不支持该操作".into())};if *a!=expected{return Err("拟态操作不能夹带额外目标或费用载荷".into());}Ok(())}
 #[derive(Clone,Debug,Serialize,Deserialize)]

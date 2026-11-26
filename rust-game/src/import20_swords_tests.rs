@@ -235,7 +235,7 @@ fn cq15_search_rejects_foreign_card_and_duplicate_selection() {
 }
 #[test]
 fn cq15_grant_program_cannot_be_transplanted_or_shortened() {
-    let (mut g, _, _) = attached(0, 0);
+    let (g, _, _) = attached(0, 0);
     let grant = g.attachments[0].clone();
     let mut a = s::granted(&grant);
     a.costs.pop();

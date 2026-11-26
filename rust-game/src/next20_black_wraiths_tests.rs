@@ -98,8 +98,6 @@ fn next20_black_printed_fields_spirit_and_fixed_abilities() {
         assert_eq!(d.permanent_icons.combat, if id == "CQ25" { 2 } else { 0 });
         let definition = black::definition(id).unwrap();
         assert_eq!(definition.traits.spirit, id == "XG25");
-        for a in &definition.abilities {
-        }
     }
     let a = black::definition("XG25").unwrap().abilities.remove(0);
     assert_eq!(a.per_turn_limit, Some(1));

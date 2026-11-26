@@ -3,7 +3,6 @@ use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ047";
 pub(crate) const KEY:&str="bq047-destroy-and-sacrifice";
-use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=with_abilities(vec![ability(KEY,"进场强制：毁灭本地区；本方末日钟时各牺牲四资产",Timing::Fast,vec![],vec![],vec![Op::BQ047Entry],Some(Event::Enter))]);d.traits.kill=1;d}
 fn has_op(ops:&[Op])->bool{ops.iter().any(|o|match o{Op::BQ047Entry=>true,Op::ForEachLivingPlayer(v)|Op::ForEachLivingPlayerFromActor(v)=>has_op(v),Op::IfTargetExhausted{exhausted,ready,..}=>has_op(std::slice::from_ref(exhausted))||has_op(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq047-")||has_op(&a.ops)||a.modes.iter().any(|m|has_op(&m.ops))}

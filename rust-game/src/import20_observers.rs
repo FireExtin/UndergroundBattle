@@ -17,7 +17,6 @@ pub struct EyeBattleObservation {
     pub combat: u32,
     pub winner_team: usize,
 }
-use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let host = match id {
         "BQ039" => target(Zone::Board, EntityKind::Character, Relation::Any, Range::Anywhere),

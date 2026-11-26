@@ -80,10 +80,7 @@ fn defence_original_fields_and_finite_bindings() {
     assert_eq!((cat.cost, cat.defense), (1, Some(1)));
     assert_eq!(cat.permanent_icons.influence, 1);
     assert!(cat.rule_traits.public && cat.rule_traits.cannot_be_equipped);
-    for id in ["JC078", "XQ14", "XQ47", "JC112"] {
-        for a in &definition(id).abilities {
-        }
-    }
+    
 }
 #[test]
 fn defence_shield_prevents_repeated_paid_damage_and_does_not_heal_old_damage() {

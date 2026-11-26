@@ -129,10 +129,7 @@ fn blue_expansion_original_fields_and_whole_definition_reuse() {
         a.ops.as_slice(),
         [Op::BQ028InspectTargetHandAttachments]
     ));
-    for id in ["BQ028", "BQ040"] {
-        for a in &definition(id).abilities {
-        }
-    }
+    
 }
 
 #[test]

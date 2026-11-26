@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ052";
 pub(crate) const PREPARE: &str = "bq052-prepare-tentacle";
 pub(crate) const PLACE: &str = "bq052-sacrifice-three-place-core";
-use crate::rules::same;
 pub(crate) fn definition()->Definition {
     let host=target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere);
     let mut attach=ability("attach","结附本方秘社",Timing::Standard,vec![],vec![host.clone()],vec![],None);attach.play_only=true;

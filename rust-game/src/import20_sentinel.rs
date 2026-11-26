@@ -1,7 +1,6 @@
 //! CQ18/CQ19: bounded Sentinel programs on the existing interpreter and grants.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-pub(crate) const CARDS: &[&str] = &["CQ18", "CQ19"];
 pub(crate) const ENTRY: &str = "import20-cq18-entry-locks";
 pub(crate) const LEAVE: &str = "import20-cq18-locked-departure";
 pub(crate) const CHARGE_ENTRY: &str = "import20-cq19-sentinel-entry";
@@ -24,7 +23,6 @@ pub struct LockedDeparture {
     pub departed: SourceSnapshot,
     pub attachments: Vec<Attachment>,
 }
-use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "CQ18" {
         return Some(with_abilities(vec![

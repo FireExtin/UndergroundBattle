@@ -103,8 +103,6 @@ fn attach(g: &mut Game, id: &str, actor: usize, host: &str) -> String {
 fn next20_blue_definitions_reject_transplant_missing_trigger_and_extra_program() {
     for id in blue::CARDS {
         let d = blue::definition(id).unwrap();
-        for a in &d.abilities {
-        }
         let mut bad = d.abilities[0].clone();
         bad.event = None;
         let mut bad = d.abilities[0].clone();

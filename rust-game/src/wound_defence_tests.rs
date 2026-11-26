@@ -49,8 +49,6 @@ fn wound_defence_original_fields_and_narrow_wound_program() {
         assert_eq!(d.defense, Some(1));
         assert!(!d.unique);
         assert!(!d.subtypes.iter().any(|s| s == "梦魔"));
-        for a in &definition(id).abilities {
-        }
     }
     let mut bad = definition("JZ59").abilities[0].clone();
     bad.targets[0].range = Range::Anywhere;

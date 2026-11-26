@@ -1,4 +1,4 @@
-use crate::{catalog,deck::{self,DeckDraft},model::*,rules::*,unit_support::*};
+use crate::{catalog,deck::{self,DeckDraft},model::*,unit_support::*};
 fn society(g:&mut Game){g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));}
 fn setup()->Game{let mut g=game();society(&mut g);let c=g.make_card("BQ046",0);g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:Some(c)});g}
 fn settle(g:&mut Game){for _ in 0..40{if g.pending.is_some()||g.stack.is_empty()&&g.effects.is_empty(){return;}crate::jc029_tests::pass_top(g);}panic!("unsettled");}

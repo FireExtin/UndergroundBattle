@@ -8,7 +8,6 @@ use crate::{
 };
 
 pub(crate) const KEY: &str = "jc046-reveal-each-sacrifice";
-const TITLE: &str = "选择一个自己操控的角色牺牲";
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::SacrificeChosen(PlayerRef::Context) => true,

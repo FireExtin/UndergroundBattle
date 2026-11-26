@@ -4,7 +4,6 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const IMPLEMENTING: &[&str] = &["WM037", "LC16", "XQ20", "XQ21", "JZ51", "XG14", "XG15", "JZ39", "XG12", "WM060", "BQ041", "JZ38", "WM045", "WM046", "WM047", "XG17", "XG11", "WM029", "WM058", "BQ053", "XQ15", "JZ40", "JZ36", "XG16", "XG18", "XG21", "JZ56"];
-const CHAOS: &[&str] = &["XG14", "XG15"];
 const KEY: &str = "batch4-xg14-disaster";
 const XG15_KEY: &str = "batch4-xg15-destroy-region";
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -15,7 +14,6 @@ pub struct DisasterPlay {
     pub played: SourceSnapshot,
     pub ability_key: String,
 }
-use crate::rules::same;
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "WM043" { return Some(crate::wm043::definition()); }
     if id == "WM044" { return Some(crate::batch4_intelligence::definition()); }

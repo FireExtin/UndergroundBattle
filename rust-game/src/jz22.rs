@@ -1,8 +1,5 @@
 //! One closed entry program; no new persistent binding or choice mechanism.
-use crate::{
-    model::*,
-    rules::{self, Op},
-};
+use crate::model::*;
 
 // Only the two existing exact granted reward programs are runtime exceptions.
 // A key string alone never admits a program or changes its original region.

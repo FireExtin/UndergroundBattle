@@ -101,7 +101,7 @@ fn xq35_room_native_witness(){
  for (name,bytes) in [("rust-game/src/xq35.rs",include_bytes!("xq35.rs").as_slice()),("rust-game/src/xq35_tests.rs",include_bytes!("xq35_tests.rs").as_slice()),("rust-game/src/abi112_review_play_tests.rs",include_bytes!("abi112_review_play_tests.rs").as_slice()),("rust-game/src/unit_support.rs",include_bytes!("unit_support.rs").as_slice())] {bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
  value["sourceBindings"]=bindings;
  for step in value["steps"].as_array_mut().unwrap(){
-   let mut room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();
+   let room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();
    let cmd:RoomCommand=serde_json::from_value(step["command"].clone()).unwrap();
    let duplicate=room.transition(step["seat"].as_u64().unwrap() as usize,Some(cmd),0).unwrap();
    assert_eq!(duplicate.outcome,"rejected");assert!(!duplicate.changed);assert!(duplicate.journal.is_empty());assert_eq!(duplicate.state,step["expected"]["state"]);

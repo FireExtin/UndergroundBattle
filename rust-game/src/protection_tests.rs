@@ -181,10 +181,7 @@ fn protection_original_fields_and_only_four_admitted_cards() {
     );
     assert_eq!(wall.loyalty, ["黄色"]);
     assert_eq!(wall.subtypes, ["法术", "空间"]);
-    for id in ["JC071", "JC073", "JC102", "JC132"] {
-        for ability in &definition(id).abilities {
-        }
-    }
+    
 }
 #[test]
 fn protection_hermit_requires_other_same_region_current_controller() {

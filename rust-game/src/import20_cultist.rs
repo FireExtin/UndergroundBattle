@@ -17,7 +17,6 @@ pub struct CultistEntry {
     pub secrecy_at_entry: u32,
     pub cultist_tattoos: Vec<Attachment>,
 }
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut fast = ability(FAST, "快速行动：牺牲另一个邪教徒，下一张鸣钟教派或鲜血牌减2", Timing::Fast,
         vec![Cost::SacrificeControlledSubtype(vec!["邪教徒".into()])], vec![],

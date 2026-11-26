@@ -2,12 +2,11 @@
 //! batch snapshot. The observation keeps its original controller and region UID.
 use crate::{black_next20::BlackDeathObservation, model::*, rules::*};
 
-const KEY: &str = "batch3-wm035-host-death";
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{rules, unit_support::*};
+    use crate::unit_support::*;
 
     fn fill(g: &mut Game) {
         let deck = (0..8).map(|_| g.make_card("JC125", 0)).collect();

@@ -509,8 +509,6 @@ fn entry_search_definitions_reject_direct_nested_modes_and_partial_transplants()
     for id in ["BQ104", "XQ48"] {
         let d = definition(id).clone();
         let a = d.abilities[0].clone();
-        for foreign in ["JC125", "JZ50", "XQ36"] {
-        }
     }
 }
 #[cfg(feature = "native")]

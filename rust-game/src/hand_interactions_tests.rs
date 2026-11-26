@@ -24,8 +24,6 @@ fn hand_interactions_original_fields() {
         assert_eq!(d.loyalty, loyalty);
         assert_eq!(d.magic, magic);
         assert_eq!(d.unique, unique);
-        for a in &definition(id).abilities {
-        }
     }
     assert_eq!(
         catalog::card("JC114").subtitle.as_deref(),

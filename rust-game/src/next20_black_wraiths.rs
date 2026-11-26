@@ -32,7 +32,6 @@ pub enum WraithProgram {
 pub enum WraithChoice {
     TigerSearch,
 }
-use crate::rules::same;
 pub(crate) fn related(a: &AbilitySpec) -> bool {
     fn owns(ops: &[Op]) -> bool {
         ops.iter().any(|o| match o {

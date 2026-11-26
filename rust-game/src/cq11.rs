@@ -9,7 +9,6 @@ pub(crate) const DESTROY:&str="tk008-sacrifice-three-destroy";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Victim {pub source:SourceSnapshot,pub subtypes:Vec<String>}
-use crate::rules::same;
 fn slot()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition(id:&str)->Definition{if id==ID{with_abilities(vec![ability(ENTRY,"进场：本地区生成一个邪教徒",Timing::Fast,vec![],vec![],vec![Op::CQ11Generate],Some(Event::Enter))])}else{let mut a=ability(DESTROY,"牺牲三个本方邪教徒角色：毁灭目标地区",Timing::Standard,vec![Cost::TK008SacrificeThree],vec![slot()],vec![Op::TK008Destroy],None);a.activation_only=true;with_abilities(vec![a])}}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if !matches!(id,ID|TOKEN){return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal" if id==ID=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("生成物不能从手牌打出或建立资产".into())};if *a!=expected{return Err("CQ11/TK008角色动作存在多余载荷".into());}Ok(())}

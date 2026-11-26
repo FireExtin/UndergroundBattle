@@ -1,4 +1,4 @@
-use crate::{model::*, rules, unit_support::*};
+use crate::{model::*, unit_support::*};
 fn hidden(g:&mut Game,print:&str,seat:usize)->String { let id=field(g,print,seat);g.board_mut(&id).unwrap().face_down=true;id }
 fn file(g:&mut Game)->String { fund(g,0,"JC057",1);held(g,"JC062",0) }
 fn play(id:&str,targets:Vec<String>)->Action { Action{card_id:Some(id.into()),selected:Some(targets),..Action::new("play")} }

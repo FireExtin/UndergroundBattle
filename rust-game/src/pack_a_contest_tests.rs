@@ -84,7 +84,6 @@ fn pack_a_original_data_and_fixed_programs() {
     assert_eq!(catalog::card("BQ082").subtitle.as_deref(),Some("首席药剂师"));
     assert_eq!(catalog::card("BQ082").loyalty,["黑色","黑色"]);
     assert!(!definition("BQ082").traits.public);
-    for id in ["WM022","WM032","WM061","BQ082"] { for ability in &definition(id).abilities {} }
     let mut g=layout();let id=held(&mut g,"WM061",0);reject(&mut g,0,Action{card_id:Some(id),..Action::new("asset")});
 }
 #[test]

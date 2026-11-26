@@ -510,8 +510,6 @@ fn jz46_print_and_definition_are_complete_and_cannot_be_transplanted() {
     assert_eq!(c.loyalty, ["灰色"]);
     let expected = crate::jz46::definition();
     assert_eq!(expected.abilities[1].timing, Timing::Standard);
-    for id in ["JC125", "JC069", "XQ25"] {
-    }
 }
 #[test]
 fn jz46_paid_private_criminal_and_noncriminal_all_four_actors() {

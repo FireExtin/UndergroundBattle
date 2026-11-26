@@ -32,7 +32,6 @@ fn jc041_complete_print_is_closed_and_existing_cards_are_unchanged() {
     assert_eq!(c.magic,"死亡");assert_eq!(c.defense,Some(1));assert_eq!(c.permanent_icons.combat,1);
     assert_eq!((c.temporary_icons.combat,c.temporary_icons.influence),(1,1));assert!(!c.unique);
     let d=jc041::definition();assert_eq!(d.abilities.len(),2);
-    for a in &d.abilities {}
 }
 #[test]
 fn jc041_hidden_action_pays_two_stays_in_play_then_mandatorily_discards_for_all_seats() {

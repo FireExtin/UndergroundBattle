@@ -1,7 +1,6 @@
 //! Closed BQ050/BQ051 command programs, pinned to the tracked original images.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 pub(crate) const IDS:[&str;2]=["BQ050","BQ051"];
-use crate::rules::same;
 fn damage()->TargetSlotSpec{target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere)}
 fn attachment()->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::Attachment,Relation::Any,Range::Anywhere);t.predicate=Some(TargetPredicate::BQ050EnemySocietyAttachment);t}
 pub(crate) fn definition(id:&str)->Definition{

@@ -131,7 +131,7 @@ fn batch3_cq07_frozen_trigger_draws_for_original_actor_after_source_and_target_l
 fn batch3_cq07_duplicate_forged_observations_and_pending_payloads_are_rejected() {
     let mut g = game(); fill(&mut g); field(&mut g, "CQ07", 0); let target = field(&mut g, "JC003", 0);
     spell(&mut g, 2, &target); pending(&mut g);
-    let ChoiceResolution::Declare { declaration, .. } = &g.pending.as_ref().unwrap().resolution else { panic!() };
+    let ChoiceResolution::Declare {  .. } = &g.pending.as_ref().unwrap().resolution else { panic!() };
 
     let p = g.pending.clone().unwrap();
     reject(&mut g, p.seat, Action { choice_id: Some(p.choice.id), selected: Some(vec!["accept".into()]), target_id: Some("other".into()), ..Action::new("choose") });

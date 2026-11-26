@@ -6,7 +6,6 @@ pub(crate) const ID:&str="MSJZ04";
 pub(crate) const DEATH:&str="msjz04-host-death";
 const OPEN:&str="msjz04-opening";
 const DONE:&str="msjz04-opening-done";
-use crate::rules::same;
 fn nightmare(c:&Card)->bool{let d=catalog::card(&c.definition);d.kind=="character"&&d.subtypes.iter().any(|s|s=="梦魔")}
 pub(crate) fn definition()->Definition{with_abilities(vec![ability(DEATH,"本方宿主死亡：支付1，将一个封印梦魔暗藏入原地区",Timing::Fast,vec![],vec![],vec![Op::MSJZ04Release{observation:None}],Some(Event::MSJZ04HostDeath))])}
 pub(crate) fn society()->SocietyDefinition{let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"破茧者教团","subtitle":"阿塞纳卡","kind":"society","type":"秘社/秘密教派","subtypes":["秘密教派"],"color":"红","society":"破茧者教团","unique":true,"supported":false,"text":"构筑只允许红、紫、中立。抓取起始手牌前，从牌库寻找至多五张名称不同的梦魔角色牌，封印在本秘社上，然后洗牌。本方宿主角色死亡时，可以支付1，将一张封印在本秘社上的梦魔角色牌以暗藏者状态置于该地区。"})).unwrap();card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"fast".into(),costs:a.costs.clone(),triggered:true}).collect();SocietyDefinition{card,subtitle:"阿塞纳卡".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::RedPurpleNeutral],unresolved_abilities:Default::default()}}

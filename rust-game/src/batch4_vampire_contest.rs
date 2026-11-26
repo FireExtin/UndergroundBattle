@@ -16,7 +16,6 @@ pub(crate) const SACRIFICE: &str = "batch4-bq036-contest";
 pub(crate) const START: &str = "batch4-bq038-contest-bonus";
 pub(crate) const TARGET: &str = "batch4-bq027-shown-target";
 pub(crate) const TARGET_TITLE: &str = "血畜：目标本方吸血鬼饮血1";
-use crate::rules::same;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -1,6 +1,5 @@
 //! MSJC14: printed gray construction and two paid, exhausted society actions.
 use crate::{engine::RuleResult, model::*, rules::*};
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut anchor = target(Zone::Board, EntityKind::CharacterOrHidden, Relation::Any, Range::Anywhere);
     anchor.predicate = Some(TargetPredicate::SentinelLockedAnchor);

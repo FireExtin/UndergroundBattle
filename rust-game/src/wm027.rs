@@ -4,7 +4,6 @@ pub(crate) const ID:&str="WM027";
 pub(crate) const WIN:&str="wm027-win-seal";
 const PLAYER:&str="wm027_enemy_deck";
 const CARD:&str="wm027_top_ten";
-use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));d.abilities.push(ability(WIN,"赢得隐秘对抗：从一名敌方玩家牌库顶十张中封印一张牌",Timing::Fast,vec![],vec![],vec![Op::WM027Search{contest_id:None}],Some(Event::MysticContestWon)));d}
 fn program(id:Option<String>)->AbilitySpec{let mut a=definition().abilities.remove(1);a.ops=vec![Op::WM027Search{contest_id:id}];a}
 impl Game{

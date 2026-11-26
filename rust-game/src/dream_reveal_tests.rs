@@ -20,8 +20,6 @@ fn dream_original_complete_fields_named_filter_and_finite_bindings() {
     assert_eq!(v.subtypes, vec!["人类", "宿主"]);
     assert_eq!(v.permanent_icons.combat, 1);
     assert_eq!(v.permanent_icons.influence, 1);
-    for id in ["JZ58", "JZ61"] {
-    }
     let mut bad = definition("JZ58").abilities[0].clone();
     bad.targets[0].relation = Relation::Any;
     bad = definition("JZ58").abilities[0].clone();

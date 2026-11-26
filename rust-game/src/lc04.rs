@@ -8,7 +8,6 @@ pub(crate) const KEY:&str="lc04-entry-tribute";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Picks{pub chosen:Vec<Option<String>>}
-use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=with_abilities(vec![ability(KEY,"进场强制：每位玩家弃一手牌，然后各牺牲角色、附属、暗藏者、资产",Timing::Fast,vec![],vec![],vec![Op::ForEachLivingPlayer(vec![Op::Discard{player:PlayerRef::Context,count:Some(1),redraw:false,optional:false}]),Op::LC04Sacrifices],Some(Event::Enter))]);d.traits.chaos=true;d}
 fn uses(v:&[Op])->bool{v.iter().any(|o|match o{Op::LC04Sacrifices=>true,Op::ForEachLivingPlayer(b)|Op::ForEachLivingPlayerFromActor(b)=>uses(b),Op::IfTargetExhausted{exhausted,ready,..}=>uses(std::slice::from_ref(exhausted))||uses(std::slice::from_ref(ready)),_=>false})}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("lc04-")||uses(&a.ops)||a.modes.iter().any(|m|uses(&m.ops))}

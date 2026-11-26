@@ -1,5 +1,4 @@
 use crate::{catalog, model::*, rules::*, unit_support::*};
-const KEY:&str=crate::batch4_conference::KEY;
 fn layout(secret:bool)->(Game,String){let mut g=game();fund(&mut g,0,"WM047",12);if secret{g.add_society_markers(0,0,1);}let id=held(&mut g,"WM047",0);act(&mut g,0,Action{card_id:Some(id),target_id:Some("society:p0".into()),option:secret.then(||"secret-plan".into()),..Action::new("play")});top(&mut g);let plan=g.attachments[0].card.id.clone();(g,plan)}
 fn pending(g:&mut Game){for _ in 0..96{if g.pending.is_some(){restore(g);return;}if !g.effects.is_empty(){g.drive().unwrap();restore(g);}else{pass(g);}}panic!("bounded conference trigger");}
 fn deploy(g:&mut Game,id:&str,seat:usize,r:usize){let d=catalog::card(id);let cost=d.cost as usize;fund(g,seat,id,cost.max(d.loyalty.len()).max(1));let id=held(g,id,seat);act(g,seat,Action{card_id:Some(id),region:Some(r),..Action::new("deploy")});}

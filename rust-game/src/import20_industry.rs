@@ -23,7 +23,6 @@ pub struct IndustryBonus {
     pub turn: u32,
     pub source: Box<ResolutionFrame>,
 }
-use crate::rules::same;
 fn industry(c: &Card) -> bool {
     !c.face_down
         && catalog::card(&c.definition).subtitle.as_deref() == Some(SUBTITLE)

@@ -37,7 +37,6 @@ pub struct AttachmentEvent {
 #[serde(deny_unknown_fields)]
 pub struct DeclinedObserver { pub turn: u32, pub event: AttachmentEvent }
 
-use crate::rules::same;
 
 /// Construct directly: registry initialization must not re-enter its OnceLock.
 pub(crate) fn definition() -> Definition {
