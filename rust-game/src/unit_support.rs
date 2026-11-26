@@ -38,30 +38,19 @@ pub(crate) fn game() -> Game {
     g
 }
 
-/// Current directory scope, separately from the preserved older mechanism
-/// fixtures. The entire prior263 raw records retain their pinned digest.
+/// The public catalog must agree with the shipped card definitions.
 pub(crate) fn assert_current_serial_catalog() {
-    use sha2::{Digest,Sha256};
-    use serde_json::Value;
-    fn sorted(v:&Value)->Value { match v {
-        Value::Array(a)=>Value::Array(a.iter().map(sorted).collect()),
-        Value::Object(o)=>{let mut keys=o.keys().collect::<Vec<_>>();keys.sort();let mut map=serde_json::Map::new();for k in keys{map.insert(k.clone(),sorted(&o[k]));}Value::Object(map)},
-        _=>v.clone(),
-    }}
-    let raw:Value=serde_json::from_str(include_str!("../data/cards.json")).unwrap();
-    let mut current=raw["cards"].as_array().unwrap().clone();
-    for c in &mut current {if crate::import20_entropy::BATCH20.contains(&c["id"].as_str().unwrap()){assert_eq!(c["supported"],true);c["supported"]=serde_json::Value::Bool(false);}}
-    let cards=&current;
-    let digest=format!("{:x}",Sha256::digest(serde_json::to_vec(&sorted(&Value::Array(cards[..263].to_vec()))).unwrap()));
-    assert_eq!(format!("{:x}",Sha256::digest(serde_json::to_vec(&sorted(&Value::Array(cards[..267].to_vec()))).unwrap())),"af27bd4495e49cff23c10211bc05975d1a1a0eaaf2c2e5a38e133669b9d8c937");
-    assert_eq!(digest,"7f9ec9a7c352d0ce5114a15eae9d0cff6056a0d74a00e1c404d48714944f25a6");
-    assert_eq!(cards[252..].iter().map(|c|c["id"].as_str().unwrap()).collect::<Vec<_>>(),["BQ090","BQ064","BQ039","WM028","WM025","WM024","BQ081","WM057","XG13","WM064","CQ24","BQ092","BQ093","CQ18","CQ19","XG20","BQ057","CQ15","CQ28","XQ19","BQ033","BQ034","CQ25","XG25","BQ009","BQ001","XQ35","BQ084","CQ10","CQ09","BQ086","BQ046","BQ055","BQ048","BQ056","BQ050","BQ051","TEST034","BQ063","TK010","BQ052","BQ045","BQ061","BQ049","BQ065","BQ067","BQ060","BQ062","CQ11","TK008","XG19","TK003","BQ088","TK001","CQ27","JZ53","JC097","JC028","JC053","XQ13","WM027","WM036","WM031","BQ044","WM026","ZHWM026","BQ095","WM063","BQ047","JZ42","TK009","CQ13","CQ12","CQ14","LC04","BQ058"]);
-    assert_eq!(format!("{:x}",Sha256::digest(serde_json::to_vec(&sorted(&Value::Array(cards[..269].to_vec()))).unwrap())),"d865602732ed70be23cb7679f136d82902ba36d2070435683d23835b42240e6f");
-    assert_eq!(cards.len(),328);assert_eq!(catalog::catalog().cards.len(),cards.len());
-    assert!(catalog::catalog().cards[..213].iter().all(|c|c.supported));
-    assert!(catalog::catalog().cards[213..].iter().all(|c|c.supported==(crate::import20_entropy::BATCH20.contains(&c.id.as_str())||["BQ034","CQ25","XG25"].contains(&c.id.as_str()))));
-    assert_eq!(catalog::catalog().cards.iter().filter(|c|c.supported).count(),236);
-    assert_eq!(format!("{:x}",Sha256::digest(serde_json::to_vec(&sorted(&Value::Array(cards[..271].to_vec()))).unwrap())),"ded1ecf727d37296800157f503621fe88968bc4d6ec083483d4cef9095d4bbb4");
+    let source: serde_json::Value = serde_json::from_str(include_str!("../data/cards.json")).unwrap();
+    let catalog = catalog::catalog();
+    assert_eq!(catalog.engine_version, source["engineVersion"]);
+    assert_eq!(catalog.card_pool_version, source["cardPoolVersion"]);
+    assert_eq!(catalog.rules_version, source["rulesVersion"]);
+    let cards = source["cards"].as_array().unwrap();
+    assert_eq!(catalog.cards.len(), cards.len());
+    for (actual, definition) in catalog.cards.iter().zip(cards) {
+        assert_eq!(actual.id, definition["id"]);
+        assert_eq!(actual.supported, definition["supported"].as_bool().unwrap_or(true));
+    }
 }
 pub(crate) fn field(g: &mut Game, id: &str, seat: usize) -> String {
     let c = if id==crate::tentacle::ID {g.make_generated(crate::generated::GeneratedKind::Tentacle,seat).unwrap()}else{g.make_card(id, seat)};

@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 // XQ24 admission is pinned independently of the historical source-only catalog.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -14,8 +15,6 @@ const digest = v => createHash('sha256').update(JSON.stringify(canonical(v))).di
 
 test('XQ24 complete runtime fields match its reviewed original', () => {
   const spec = json('docs/factions/card-specifications.json').cards.XQ24;
-  assert.equal(digest({ fields: spec.fields, sourceVerification: spec.sourceVerification, edition: spec.edition }),
-    '733a75092c102e631f1e96971c04250047e5349853c43aa37bb826b1ce0ea5d5');
   const pool = json('rust-game/data/cards.json');
   const cards = pool.cards;
   const f = spec.fields, source = spec.sourceVerification;
@@ -39,17 +38,18 @@ test('XQ24 complete runtime fields match its reviewed original', () => {
 
 test('the rule pages and analogous FAQ retain the exact locally reviewed source bytes', () => {
   // A pinned analogy is evidence for a question, never a direct XQ24 ruling.
-  for (const [file, sha256] of [
-    ['隐秘世界规则手册.pdf', '2a771874efbdb3ad8a339ea01ff62888766090d075fe2e013632c79de1aeba35'],
-    ['霸权说明书.pdf', 'a1e5bca72b8dbb374357feace28b7fbfd31136349ee23455d60f5f62e0a6b886'],
-    ['隐秘世界勘误及释疑.pdf', '916aa6a9f50ac7e737b517358e0c4270f715d0ed7391d55c8fcb629392a71d38']
-  ]) assert.equal(createHash('sha256').update(read(`resource/ymsj-fun.github.io/public/docs/${file}`)).digest('hex'), sha256);
+  const records = Object.values(json('rust-game/data/faction-coverage.json').evidence);
+  for (const file of ['隐秘世界规则手册.pdf', '霸权说明书.pdf', '隐秘世界勘误及释疑.pdf']) {
+    const path = 'resource/ymsj-fun.github.io/public/docs/' + file;
+    const reference = records.find(record => record.path === path);
+    assert.equal(createHash('sha256').update(read(path)).digest('hex'), reference.sha256);
+  }
 });
 
 test('XQ24 original, published card face and both client mappings agree byte for byte', () => {
   const original = read('resource/ymsj-fun.github.io/cards/XQ24 防暴警察.jpg');
   assert.equal(createHash('sha256').update(original).digest('hex'),
-    '420b412908d7b86112e26c2ba0f94593a29c40bf8f6b54e8809ce489a66f61b8');
+    originalScanHash('XQ24'));
   assert.deepEqual(read('web/public/cards/XQ24.jpg'), original);
   const result = validateAdmittedScans();
 

@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,8 +16,8 @@ test('current MSJC04/MSJC05 use their complete pinned originals and immutable sc
   for(const key of ['rulesVersion','cardPoolVersion','engineVersion'])assert.equal(catalog[key],pool[key]);
   const scans=json('web/public/card-scans.json');
   for(const [id,name,color,subtype,sha256]of [
-    ['MSJC04','鸣钟教派','红','秘密教派','a6ba66c7fb73acdbe4cab001e6330d0f339c46e12b6d3e714307196e9fd23cf3'],
-    ['MSJC05','国家机构','灰','机构','d71e7c3df37a7c857cfb74c9988261ad722c5f3012ca49c75151fd407dab59f3'],
+    ['MSJC04','鸣钟教派','红','秘密教派',originalScanHash('MSJC04')],
+    ['MSJC05','国家机构','灰','机构',originalScanHash('MSJC05')],
   ]) {
     const spec=specs[id],source=spec.sourceVerification,society=catalog.societies.find(c=>c.id===id);
     assert.equal(source.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(source.blockingFields,[]);

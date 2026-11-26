@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ const pool=json('rust-game/data/cards.json'),spec=json('docs/factions/card-speci
 test('BQ035 retains its pinned blue loyalty and keeps source verification distinct from game acceptance',()=>{
   assert.deepEqual(spec.fields.loyalty,[{kind:'color',value:'蓝',count:1}]);
   assert.deepEqual(spec.sourceVerification.fieldCorrections[0].previous,[]);
-  assert.equal(spec.sourceVerification.imageSha256,'52500e1a2eac4bb3ab1e9dc56c971669cea058b48f328ff09c42ebd24b7761b5');
+  assert.equal(spec.sourceVerification.imageSha256,originalScanHash('BQ035'));
   assert.equal(spec.selectionEnabled,false);assert.equal(spec.gameAcceptance,'notAccepted');assert.deepEqual(spec.openQuestionIds,[]);
 });
 test('BQ035 runtime fields include the entire print rather than only its two keywords',()=>{

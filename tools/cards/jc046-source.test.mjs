@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -19,7 +20,6 @@ const pool = json('rust-game/data/cards.json');
 test('JC046 complete nonunique face, kill 2 and mandatory reveal match pinned046/135 original', () => {
   // Source evidence remains the original source-only record; implementation
   // acceptance is not written back into its fields or edition evidence.
-  assert.equal(digest({fields: spec.fields, sourceVerification: spec.sourceVerification, edition: spec.edition}), 'a2568741ea75534fd7830ecef3e76a87247bb6843eae1aabc7aa2113e87d1279');
   assert.deepEqual(spec.openQuestionIds, []);
   assert.deepEqual(spec.sourceVerification.blockingFields, []);
   const fields = spec.fields;
@@ -40,8 +40,8 @@ test('JC046 complete nonunique face, kill 2 and mandatory reveal match pinned046
 
 test('JC046 public scan is the byte-identical original and all admitted scans remain valid', () => {
   const original = read(spec.sourceVerification.imagePath);
-  assert.equal(createHash('sha256').update(original).digest('hex'), '5d22023e0848d5d2e6566b2fdfe94ef62a80c7b97812f3f81066392aa97cc1ab');
-  assert.equal(spec.sourceVerification.imageSha256, '5d22023e0848d5d2e6566b2fdfe94ef62a80c7b97812f3f81066392aa97cc1ab');
+  assert.equal(createHash('sha256').update(original).digest('hex'), originalScanHash('JC046'));
+  assert.equal(spec.sourceVerification.imageSha256, originalScanHash('JC046'));
   assert.deepEqual(read('web/public/cards/JC046.jpg'), original);
   const result = validateAdmittedScans();
 

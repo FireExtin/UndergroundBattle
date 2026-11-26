@@ -13,14 +13,13 @@ const wasm = readFileSync(new URL('./hegemony_wasm_bg.wasm', bindings));
 abi.initSync({ module: wasm });
 const root = new URL('../../', import.meta.url);
 const catalog = JSON.parse(abi.catalog());
-const version = catalog.engineVersion.match(/^rust-v0\.2\.(\d+)-/)[1];
+assert(nativeDirectory, 'Provide current Native XQ24 outputs');
 const pool = JSON.parse(readFileSync(new URL('rust-game/data/cards.json',root)));
 assert.equal(catalog.engineVersion,pool.engineVersion);
 assert.equal(catalog.cardPoolVersion,pool.cardPoolVersion);
 // The default verification entry produces these inputs with the current Native core.
 // Historical callers may still select their original versioned fixture files.
-const bytes = readFileSync(nativeDirectory ? resolve(nativeDirectory, 'invalid.json')
-  : new URL(`sites/test/fixtures/xq24-container-invalid-v0${version}.json`, root));
+const bytes = readFileSync(resolve(nativeDirectory, 'invalid.json'));
 const native = JSON.parse(bytes);
 assert.equal(native.producer, 'xq24_entry_frame_container_restore_rejects_response_bypass');
 assert.equal(native.cases.length, 4);
@@ -47,10 +46,9 @@ for (const c of native.cases) {
 }
 // Previously exported real Native Room commands retain exactly the same result.
 // Includes optional acceptance/decline, source movement/removal and lost regions.
-const scenarios = nativeDirectory ? readdirSync(resolve(nativeDirectory, 'room')).filter(name => name.endsWith('.json')).sort()
-  .map(name => JSON.parse(readFileSync(resolve(nativeDirectory, 'room', name)))) : null;
-const legal = scenarios ? { catalog: scenarios[0]?.catalog, scenarios }
-  : JSON.parse(readFileSync(new URL(`sites/test/fixtures/xq24-native-v0${version}.json`, root)));
+const scenarios = readdirSync(resolve(nativeDirectory, 'room')).filter(name => name.endsWith('.json')).sort()
+  .map(name => JSON.parse(readFileSync(resolve(nativeDirectory, 'room', name))));
+const legal = { catalog: scenarios[0]?.catalog, scenarios };
 assert.deepEqual(JSON.parse(abi.catalog()), legal.catalog);
 for (const scenario of legal.scenarios) {
   if (nativeDirectory) assert.deepEqual(scenario.catalog, legal.catalog);

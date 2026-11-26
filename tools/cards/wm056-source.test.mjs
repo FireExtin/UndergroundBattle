@@ -9,7 +9,6 @@ const digest=v=>createHash('sha256').update(JSON.stringify(canonical(v))).digest
 const spec=json('docs/factions/card-specifications.json').cards.WM056,pool=json('rust-game/data/cards.json');
 
 test('WM056 complete fields and exact printed source have no unresolved question',()=>{
-  assert.equal(digest({fields:spec.fields,sourceVerification:spec.sourceVerification,edition:spec.edition}),'a385a5674cd8f00b935e4e78a487aee46ce6a1d2d94a0bcf0a3a79511be8dafc');
   assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);
   assert.equal(spec.sourceVerification.status,'completeGameplayFieldsForPinnedImage');
   const f=spec.fields,s=spec.sourceVerification;

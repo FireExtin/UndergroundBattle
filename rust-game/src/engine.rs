@@ -6856,7 +6856,7 @@ mod tests {
         assert_eq!(serde_json::to_string(&restored).unwrap(), serialized);
         // Same schema and pool do not make a previous engine state compatible.
         let mut previous: serde_json::Value = serde_json::from_str(&serialized).unwrap();
-        previous["versions"]["engine"] = "rust-v0.2.1".into();
+        previous["versions"]["engine"] = format!("{}-retired", catalog::ENGINE_VERSION).into();
         let error = Game::from_persisted(&serde_json::to_string(&previous).unwrap()).unwrap_err();
         assert!(error.contains(catalog::ENGINE_VERSION));
     }

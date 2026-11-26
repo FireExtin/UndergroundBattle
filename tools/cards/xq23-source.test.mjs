@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ test('XQ23 whole gray print and source artwork remain pinned without changing ar
  assert.equal(c.cost,1);assert.deepEqual(c.loyalty,['灰色']);assert.deepEqual(c.subtypes,['人类','文员']);assert.equal(c.magic,'');
  assert.equal(c.unique,false);assert.equal(c.defense,1);assert.deepEqual(c.icons,{permanent:f.permanentIcons,temporary:f.temporaryIcons});
  assert.deepEqual(c.keywords,['公开','撤回']);assert.equal(c.text,f.printedRuleTextLines.join('\n'));
- assert.equal(s.imageSha256,'7370d343be9e467716a3d7ada1d95abc012f5901ed15629e2f8d18065ea0769e');
+ assert.equal(s.imageSha256,originalScanHash('XQ23'));
  assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/XQ23.jpg'));
  assert.deepEqual(json('web/public/card-scans.json').XQ23,{url:'/cards/XQ23.jpg',source:s.imagePath,sha256:s.imageSha256});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"XQ23": "\/cards\/XQ23\.jpg"/);

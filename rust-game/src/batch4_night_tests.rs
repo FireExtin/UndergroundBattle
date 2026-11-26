@@ -378,7 +378,7 @@ mod independent_review {
         let mut g = game(); let source = night(&mut g,0,"skeleton");
         for mode in 0..2 {
             let mut raw=serde_json::to_value(&g).unwrap();
-            if mode==0 {raw["versions"]["cardPool"]=serde_json::json!("limited-v2.85-batch20-fourth");}
+            if mode==0 {raw["versions"]["cardPool"]=serde_json::json!(format!("{}-retired", g.versions.card_pool));}
             else {let i=g.attachments.iter().position(|a|a.card.id==source).unwrap(); raw["attachments"][i]["card"]["chosen_subtype"]=serde_json::json!("human");}
             let mut room=serde_json::to_value(crate::jc029_tests::envelope(&g)).unwrap();room["game"]=raw.clone();
             assert!(std::panic::catch_unwind(||Game::from_persisted(&raw.to_string())).unwrap().is_err(),"mode {mode}");

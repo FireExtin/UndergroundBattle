@@ -22,10 +22,9 @@ fn red_time_xq18_restored_admission_and_legacy_state_rejection() {
     Game::new_with_deck("timer".into(), "invite".into(), "teams".into(), "one".into(), draft, 1).unwrap();
     let mut g = initial(0); let c = g.make_card("XQ18", 0); g.players[0].hand.push(c); checkpoint(&g);
     assert!(serde_json::from_value::<Op>(serde_json::json!("XQ18RemoveOneTimeFromTarget")).is_err());
-    for engine in ["rust-v0.2.58-four-faction-engine-candidate", "rust-v0.2.59-seven-card-engine-candidate"] {
-        let mut v = serde_json::to_value(&g).unwrap(); v["versions"]["engine"] = serde_json::json!(engine);
-        invalid(&g, v);
-    }
+    let mut v = serde_json::to_value(&g).unwrap();
+    v["versions"]["engine"] = format!("{}-retired", catalog::ENGINE_VERSION).into();
+    invalid(&g, v);
 }
 
 #[test]

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { validateAdmittedScans } from './validate-admitted-scans.mjs';
+import { validateAdmittedScans } from './cards/validate-admitted-scans.mjs';
 
-test('every cards.json card has the pinned original, provenance and client URL', () => {
+test('published scans, client URLs and pool provenance agree with the originals', () => {
   const result = validateAdmittedScans();
   assert.ok(result.checkedCards > 0);
   assert.equal(new Set(result.checkedIds).size, result.checkedCards);

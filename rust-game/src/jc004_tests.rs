@@ -198,8 +198,7 @@ fn jc004_complete_printed_definition_and_candidate_identity_are_isolated() {
     g.board_mut(&id).unwrap().exhausted = true;
     assert_eq!(g.icons(g.board(&id).unwrap().1, 0), Icons::default());
     let mut old = RoomEnvelope::from_game(game());
-    old.versions.engine = "rust-v0.2.9".into();
-    old.versions.card_pool = "limited-v2.6".into();
+    old.versions.engine.push_str("-retired");
     old.game.versions = old.versions.clone();
     assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&old).unwrap()).is_err());
 }

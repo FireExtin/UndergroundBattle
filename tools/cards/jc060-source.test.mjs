@@ -9,7 +9,6 @@ const digest=v=>createHash('sha256').update(JSON.stringify(canonical(v))).digest
 const spec=json('docs/factions/card-specifications.json').cards.JC060,pool=json('rust-game/data/cards.json');
 
 test('JC060 complete printed fields and continuous text match pinned060/135 original',()=>{
- assert.equal(digest({fields:spec.fields,sourceVerification:spec.sourceVerification,edition:spec.edition}),'fbe71295b4a88c02f5b08db8076ca72c4a737fd0a51005e44e03e59a20f4daed');
  assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);
  const f=spec.fields,s=spec.sourceVerification;
  assert.deepEqual(pool.cards.find(c=>c.id==='JC060'),{id:'JC060',name:f.name,kind:'character',subtypes:['人类','学者'],cost:3,

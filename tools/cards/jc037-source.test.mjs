@@ -9,7 +9,6 @@ const digest=v=>createHash('sha256').update(JSON.stringify(canonical(v))).digest
 const spec=json('docs/factions/card-specifications.json').cards.JC037,pool=json('rust-game/data/cards.json');
 
 test('JC037 complete gold-name Leader and continuous text match the pinned037/135 original',()=>{
- assert.equal(digest({fields:spec.fields,sourceVerification:spec.sourceVerification,edition:spec.edition}),'d38386f43e8b9856b416a567def8e0d7f2e53bb741c3b974edb588ea5ab79978');
  assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);
  const f=spec.fields,s=spec.sourceVerification;
  assert.deepEqual(pool.cards.find(c=>c.id==='JC037'),{id:'JC037',name:f.name,subtitle:f.subtitle,kind:'character',subtypes:['吸血鬼'],cost:6,

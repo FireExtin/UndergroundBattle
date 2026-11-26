@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ test('the entire JZ46 runtime matches the pinned image specification and preserv
 });
 test('JZ46 art is byte-exact and all 145 admitted scans remain pinned',()=>{
   const original=read(spec.sourceVerification.imagePath);
-  assert.equal(createHash('sha256').update(original).digest('hex'),'756bdb34307c84a5c5f1e9cc1b7e13f9112ae727e934847f6993169ae1451785');
+  assert.equal(createHash('sha256').update(original).digest('hex'),originalScanHash('JZ46'));
   assert.deepEqual(read('web/public/cards/JZ46.jpg'),original);
   const checked=validateAdmittedScans();
 });

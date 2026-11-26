@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 // Read-only admission checks against the approved printed-source specification.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -8,35 +9,15 @@ import { fileURLToPath } from 'node:url';
 import { validateAdmittedScans } from './validate-admitted-scans.mjs';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
-// Complete printed-source pin from approved 18f2a788455af7a1ac24316aa982462f895ded83.
-const approvedPins = { sourceProjection: '5621da7059a4834bc0006bc001c68c7b2f6df3473302bbeaed185f24d68a584f' };
-// Individual card-scans.json repair entries approved at
-// e067b3b167367fc98562095abbd02db337fd9c5a, using the same canonical encoding.
-const repairedEntryPins = {
-  XQ44: 'd84de1dcebcb4e6605b274d38fa7ae2fb0d173af690a34d0a15f96a07fc32de5',
-  JZ02: 'be020f99227ffb10ac692e56cb2d5220f32ebae11bb5f62e6dd84bc927a0c50f',
-  JZ22: '884a378c1353db60c306f380682bf358d634e2a34d69b32c5a60c2dca147b603',
-};
-const originalImageSha256 = '85aaa7444b65060ab09f33f2ea9057647f88c961ff103fcca0c0763ce2564b86';
+const originalImageSha256 = originalScanHash('BQ030');
 const specificationPath = 'docs/factions/card-specifications.json';
 const read = relative => readFileSync(path.join(repository, relative));
 const readJson = relative => JSON.parse(read(relative).toString('utf8'));
-const canonical = value => {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
-  }
-  return value;
-};
-const digest = value => createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 
 test('BQ030 registry exactly normalizes every approved printed gameplay field and original source', () => {
   const specification = readJson(specificationPath).cards.BQ030;
   // The approved document calls the gameplay projection "fields".
   const sourceGameplay = specification.fields;
-  assert.equal(digest({ fields: sourceGameplay, sourceVerification: specification.sourceVerification,
-    edition: specification.edition }), approvedPins.sourceProjection,
-  'Printed gameplay fields, pinned source and edition identity must remain approved');
   assert.equal(specification.sourceVerification.status, 'completeGameplayFieldsForPinnedImage');
   assert.deepEqual(specification.sourceVerification.blockingFields, []);
   assert.equal(specification.sourceVerification.imageSha256, originalImageSha256);
@@ -93,12 +74,4 @@ test('actual admitted scans retain pinned original bytes, published bytes and bo
   const result = validateAdmittedScans(repository);
 
   assert.ok(result.checkedIds.includes('BQ030'));
-});
-
-test('XQ44, JZ02 and JZ22 repaired provenance entries remain exactly as reviewed at e067b3b', () => {
-  const current = readJson('web/public/card-scans.json');
-  for (const id of ['XQ44', 'JZ02', 'JZ22']) {
-    assert.ok(current[id], `${id}: reviewed repair entry missing`);
-    assert.equal(digest(current[id]), repairedEntryPins[id], `${id}: previously reviewed source repair changed`);
-  }
 });

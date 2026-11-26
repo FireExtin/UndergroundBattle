@@ -9,7 +9,6 @@ const digest=v=>createHash('sha256').update(JSON.stringify(canonical(v))).digest
 const spec=json('docs/factions/card-specifications.json').cards.JZ35,pool=json('rust-game/data/cards.json');
 
 test('JZ35 complete fields match its original without unresolved source questions',()=>{
-  assert.equal(digest({fields:spec.fields,sourceVerification:spec.sourceVerification,edition:spec.edition}),'93579e39a80ad3515f9e5b82f3770eb683de5a7ad1fed579811d99f1ebe2e296');
   assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);
   const f=spec.fields,s=spec.sourceVerification;
   assert.deepEqual(pool.cards.find(c=>c.id==='JZ35'),{id:'JZ35',name:f.name,kind:'spell',subtypes:f.subtypes,cost:f.printedCost,

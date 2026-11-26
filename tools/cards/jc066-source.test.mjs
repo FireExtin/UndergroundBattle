@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +12,7 @@ const data=json('rust-game/data/cards.json'),spec=json('docs/factions/card-speci
 test('JC066 includes the complete pinned printed card and retains archival acceptance boundaries',()=>{
  const c=data.cards.find(c=>c.id==='JC066'),s=spec.sourceVerification,f=spec.fields;
  assert.equal(c.id,'JC066');assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);
- assert.equal(s.imageSha256,'c4cc8ccb0add2ad04e5a4a328949f24a982011c48d19e2c69073bd9cb05ea4a2');
+ assert.equal(s.imageSha256,originalScanHash('JC066'));
  assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/JC066.jpg'));
  assert.deepEqual(json('web/public/card-scans.json').JC066,{url:'/cards/JC066.jpg',source:s.imagePath,sha256:s.imageSha256});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"JC066": "\/cards\/JC066\.jpg"/);

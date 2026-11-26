@@ -1,3 +1,4 @@
+import {originalScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ test('JC054 complete printed fields stay pinned without promoting source-only ac
 });
 test('JC054 scan is exactly its reviewed original and all 147 ordinary scans retain identity',()=>{
   const bytes=read(spec.sourceVerification.imagePath);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),'3279d70ffe4b766783cc64262165c7d10cd8b08b1c00dc915397ceaadd3650a2');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),originalScanHash('JC054'));
   assert.deepEqual(bytes,read('web/public/cards/JC054.jpg'));
   const result=validateAdmittedScans();
 });
