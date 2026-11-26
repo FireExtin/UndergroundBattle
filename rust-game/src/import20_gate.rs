@@ -344,60 +344,12 @@ impl Game {
             })
             .collect()
     }
-    pub(crate) fn validate_cq28_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let relevant = f.source.card.definition == "CQ28"
-            || f.ability_key == KEY
-            || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)));
-        if !relevant {
-            return Ok(());
-        }
-        let modes = f
-            .steps
-            .iter()
-            .map(|s| match s.op {
-                Op::CQ28Mode { mode, .. } if mode < 4 => Some(mode),
-                _ => None,
-            })
-            .collect::<Option<Vec<_>>>()
-            .ok_or("咒欲之门须保留完整双模式程序")?;
-        if modes.len() != 2 || modes[0] > modes[1] {
-            return Err("咒欲之门的两个选项必须按卡面顺序冻结".into());
-        }
-        let a = expanded([modes[0], modes[1]]);
-        if f.actor >= self.players.len()
-            || f.source.card.definition != "CQ28"
-            || f.source.card.owner != f.actor
-            || f.source.card.controller != f.actor
-            || f.source.card.face_down
-            || f.source.region.is_some()
-            || f.ability_key != KEY
-            || f.frame_id.is_empty()
-            || f.cursor > 2
-            || f.steps.len() != 2
-            || f.steps
-                .iter()
-                .zip(&a.ops)
-                .any(|(s, o)| s.context != f.actor || !same(&s.op, o))
-            || f.targets.len() != a.targets.len()
-            || f.targets
-                .iter()
-                .zip(&a.targets)
-                .any(|(t, s)| !same(&t.spec, s) || t.id.is_empty() || t.public.instance_id != t.id)
-            || f.chosen_region.is_some()
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=4&&ids.iter().all(|id|f.source.valid_printed_payment_id(id)))
-            || f.cursor > 0 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("咒欲之门须保留原出牌、双实例、原目标与实际费用".into());
-        }
-        self.validate_resource_frame(f)
-    }
     pub(crate) fn cq28_resolve_mode(
         &mut self,
         f: &ResolutionFrame,
         n: u8,
         slot: usize,
     ) -> RuleResult<()> {
-        self.validate_cq28_frame(f)?;
         match n {
             0 => {
                 self.mill_cards_with_cause(f.actor, 6, Some(f))?;

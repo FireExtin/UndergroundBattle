@@ -30,19 +30,6 @@ impl Game{
   let c=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&cost_card(&a.key,c)).ok_or("黑市弃牌类型不符")?.clone();
   let secrecy=self.players[actor].society_zone.secrecy;self.discard_hand_card(actor,&c.id)?;Ok(PaidCost::WM063Discard{card:c,secrecy})
  }
- pub(crate) fn wm063_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
-  if !(f.source.card.definition==ID&&f.ability_key!="attach")&&!f.ability_key.starts_with("wm063-")&&!f.steps.iter().any(|s|matches!(s.op,Op::WM063Resolve))&&!f.already_paid.iter().any(|p|matches!(p,PaidCost::WM063Discard{..})){return Ok(());}
-  let s=&f.source;let c=&s.card;let a=definition().abilities.into_iter().find(|a|a.key==f.ability_key&&a.activation_only).ok_or("黑市未知行动")?;
-  self.validate_resource_frame(f)?;
-  if c.definition!=ID||f.actor>=self.players.len()||c.controller>=self.players.len()||c.owner>=self.players.len()||c.face_down||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.attachment_host_instance.as_deref()!=Some(format!("society:p{}",c.controller).as_str())||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||f.chosen_region.is_some()||f.steps.len()!=1||!matches!(f.steps[0].op,Op::WM063Resolve)||f.steps[0].context!=f.actor||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted){return Err("黑市原来源、宿主或续体损坏".into());}
-  self.mobility_immutable_identity(c)?;
-  let [PaidCost::Assets(ids),PaidCost::WM063Discard{card,secrecy}]=f.already_paid.as_slice()else{return Err("黑市缺原两项支付".into());};
-  let money=if f.ability_key==DRAW{2}else{1};
-  if f.money_units(0)!=money||ids.iter().any(|id|!self.mystic_instance_valid(id))||ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||!cost_card(&f.ability_key,card)||card.controller!=f.actor||card.owner>=self.players.len()||!self.mystic_instance_valid(&card.id)||card.id==c.id||ids.contains(&card.id)||(f.actor!=c.controller&&(self.team(f.actor)==self.team(c.controller)||*secrecy==0)){return Err("黑市原弃牌、资产或借用资格不符".into());}self.mobility_immutable_identity(card)?;
-  if f.targets.len()!=a.targets.len(){return Err("黑市原目标数量损坏".into());}
-  for (t,spec) in f.targets.iter().zip(&a.targets){if !same(&t.spec,spec)||!self.mystic_instance_valid(&t.id)||t.public.instance_id!=t.id||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some()||t.region_instance.is_some(){return Err("黑市原角色绑定损坏".into());}}
-  Ok(())
- }
  pub(crate) fn wm063_play(&self,item:&StackItem)->RuleResult<()>{
   if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
   let f=item.frame.as_ref().ok_or("黑市结附缺原事务帧")?;let s=&f.source;let c=&s.card;self.validate_resource_frame(f)?;
@@ -51,10 +38,10 @@ impl Game{
  }
  fn wm063_players(&self)->Vec<ChoiceOption>{self.players.iter().filter(|p|!p.eliminated).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()}
  pub(crate) fn wm063_resolve(&mut self,f:ResolutionFrame)->RuleResult<()>{
-  self.wm063_frame(&f)?;if f.source.card.definition!=ID||f.cursor!=1{return Err("黑市须消费原第一步")?;}
+if f.source.card.definition!=ID||f.cursor!=1{return Err("黑市须消费原第一步")?;}
   match f.ability_key.as_str(){DRAW=>{self.draw(f.actor,1)?;},MARK=>{if self.valid_bound_target(f.actor,&f.source,&f.targets[0]){self.place_board_markers(&f.targets[0].id,crate::batch4_markers::MarkerKind::PermanentCombat,1);}},REPRESS=>{let options=self.wm063_players();if !options.is_empty(){self.choice(f.actor,"wm063-player","黑市：选择遏制玩家".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM063Player});}},_=>unreachable!()}Ok(())
  }
- fn wm063_choice(&self,f:&ResolutionFrame,chooser:usize,a:&Action,seat:usize)->RuleResult<()>{self.wm063_frame(f)?;if f.ability_key!=REPRESS||f.cursor!=1||chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("黑市待选只能由原指定玩家提交选择".into());}Ok(())}
+ fn wm063_choice(&self,f:&ResolutionFrame,chooser:usize,a:&Action,seat:usize)->RuleResult<()>{if f.ability_key!=REPRESS||f.cursor!=1||chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("黑市待选只能由原指定玩家提交选择".into());}Ok(())}
  pub(crate) fn wm063_player(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
   self.wm063_choice(f,chooser,a,f.actor)?;if selected.len()!=1||!self.wm063_players().iter().any(|o|o.id==selected[0]){return Err("请选择一名实际玩家".into());}let seat=selected[0][1..].parse::<usize>().map_err(|_|"玩家无效")?;let regions=self.batch20_repress_regions(seat);let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());
   if n>0{self.choice(seat,"wm063-repress",format!("黑市：移除{n}个本方势力"),self.batch20_repress_options(&regions,n),n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::WM063Repress{seat,regions}});}Ok(())

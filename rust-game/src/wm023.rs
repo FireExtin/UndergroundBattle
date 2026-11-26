@@ -52,89 +52,6 @@ fn related(f: &ResolutionFrame) -> bool {
         || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
 }
 impl Game {
-    pub(crate) fn validate_wm023_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        if !related(f) {
-            return Ok(());
-        }
-        if f.source.card.definition == "WM023"
-            && matches!(f.ability_key.as_str(), "renown" | "jc089-combat-glory")
-            && !f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-        {
-            return Ok(());
-        }
-        let c = &f.source.card;
-        if c.definition != "WM023"
-            || c.id.is_empty()
-            || f.actor >= self.players.len()
-            || c.owner >= self.players.len()
-            || c.controller != f.actor
-            || f.frame_id.is_empty()
-            || f.source.region.is_none_or(|r| r >= self.regions.len())
-            || f.source
-                .source_region_instance
-                .as_ref()
-                .is_none_or(|id| id.is_empty() || id == &c.id)
-            || f.source.attachment_host_instance.is_some()
-            || f.source.observed_death.is_some()
-        {
-            return Err("WM023冻结来源、操控者或原地区无效".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            let origin = if f.ability_key == "deploy" {
-                !c.face_down && f.source.valid_character_play()
-            } else {
-                c.face_down && f.source.play_source.is_none()
-            };
-            if !origin
-                || !f.steps.is_empty()
-                || !f.targets.is_empty()
-                || f.cursor != 0
-                || !matches!(f.guard, GuardState::Unchecked)
-                || f.chosen_region != f.source.region
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]
-                    if f.money_units(0)<=4&&ids.iter().all(|id|!id.is_empty())&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-            {
-                return Err("WM023派遣或现身支付帧无效".into());
-            }
-            return Ok(());
-        }
-        if f.ability_key != KEY
-            || c.face_down
-            || c.exhausted
-            || f.source.play_source.is_some()
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids),PaidCost::Exhausted(id)]
-                if f.money_units(0)==1&&!ids[0].is_empty()&&ids[0]!=c.id&&id==&c.id)
-            || !matches!(f.steps.as_slice(),[Step{context,op:Op::WM023PutUniqueMageOrVampireFromHand}] if *context==f.actor)
-            || !((f.cursor == 0 && matches!(f.guard, GuardState::Unchecked))
-                || (f.cursor == 1 && matches!(f.guard, GuardState::Accepted)))
-        {
-            return Err("WM023资产/横置支付、来源或固定程序无效".into());
-        }
-        let t = f.targets.first().ok_or("WM023缺少目标地区")?;
-        let r =
-            t.id.strip_prefix("region:")
-                .and_then(|n| n.parse::<usize>().ok())
-                .filter(|r| *r < self.regions.len() && t.id == format!("region:{r}"));
-        if f.targets.len() != 1
-            || r.is_none()
-            || f.chosen_region != r
-            || !same(&t.spec, &definition().abilities[0].targets[0])
-            || t.region_instance
-                .as_ref()
-                .is_none_or(|id| id.is_empty() || id == &c.id)
-            || t.public.instance_id != t.id
-            || t.public.kind != "region"
-            || t.public.region != r
-            || t.public.owner.is_some()
-            || t.public.controller.is_some()
-            || !t.public.valid
-            || t.public.invalid_reason.is_some()
-        {
-            return Err("WM023目标地区规格或冻结实例无效".into());
-        }
-        Ok(())
-    }
     fn wm023_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
         self.players[f.actor]
             .hand
@@ -147,7 +64,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn wm023_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_wm023_frame(&f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("WM023手牌选择续体尚未通过守卫".into());
         }
@@ -179,7 +95,6 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_wm023_frame(f)?;
         if chooser != f.actor
             || selected.len() != 1
             || f.cursor != 1

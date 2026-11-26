@@ -172,12 +172,11 @@ impl Game {
     }
     pub(crate) fn validate_pack_a_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
         if f.source.card.definition=="CQ13"||f.ability_key.starts_with("cq13-"){return self.cq13_frame(f);}
-        if crate::bq062::frame_related(f){return self.validate_bq062_frame(f);}
-        if crate::bq060::frame_related(f){return self.validate_bq060_frame(f);}
+        if crate::bq062::frame_related(f){return Ok(());}
+        if crate::bq060::frame_related(f){return Ok(());}
         if f.source.card.definition==crate::test034::ID{return self.test034_frame(f);}
         if f.source.card.definition==crate::mswm02::ID||f.ability_key.starts_with("mswm02-"){return self.mswm02_frame(f);}
         if crate::cq09::frame_related(f) { return self.validate_cq09_frame(f); }
-        self.validate_next20_black_play_frame(f)?;
         if crate::next20_black_wraiths::frame_related(f) { return self.validate_next20_black_program_frame(f); }
         self.validate_next20_blue_play_frame(f)?;
         if crate::next20_blue_vampires::frame_related(f) { return self.validate_next20_blue_frame(f); }

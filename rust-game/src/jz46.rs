@@ -96,100 +96,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn validate_jz46_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !related(f) {
-            return Ok(());
-        }
-        let c = &f.source.card;
-        if c.definition != "JZ46"
-            || c.id.is_empty()
-            || c.face_down
-            || f.frame_id.is_empty()
-            || f.actor >= self.players.len()
-            || c.owner >= self.players.len()
-            || c.controller != f.actor
-            || f.source.observed_death.is_some()
-            || f.source.observed_mobility_grant.is_some()
-            || f.source.play_source.is_some()
-            || f.targets.len() != 1
-        {
-            return Err("JZ46冻结来源、行动者或唯一目标无效".into());
-        }
-        let d = definition();
-        let t = &f.targets[0];
-        if f.ability_key == PLAY {
-            let region =
-                t.id.strip_prefix("region:")
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .filter(|r| *r < self.regions.len() && t.id == format!("region:{r}"));
-            if f.source.region.is_some()
-                || f.source.source_region_instance.is_some()
-                || f.source.attachment_host_instance.is_some()
-                || !f.steps.is_empty()
-                || f.cursor != 0
-                || region.is_none()
-                || f.chosen_region != region
-                || !same(&t.spec, &d.abilities[0].targets[0])
-                || t.region_instance.as_ref().is_none_or(|id| id.is_empty())
-                || t.public.instance_id != t.id
-                || t.public.kind != "region"
-                || t.public.region != region
-                || t.public.owner.is_some()
-                || t.public.controller.is_some()
-                || !t.public.valid
-                || t.public.status != "valid"
-                || t.public.invalid_reason.is_some()
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 2
-                    && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-            {
-                return Err("JZ46地区结附、原宿主或支付帧无效".into());
-            }
-        } else if f.ability_key == INSPECT {
-            let seat = |s: &Option<String>| {
-                s.as_deref()
-                    .and_then(|id| id.strip_prefix('p'))
-                    .and_then(|n| n.parse::<usize>().ok())
-                    .filter(|n| {
-                        *n < self.players.len() && s.as_deref() == Some(format!("p{n}").as_str())
-                    })
-            };
-            let public_controller = seat(&t.public.controller);
-            if f.source.region.is_none_or(|r| r >= self.regions.len())
-                || f.source
-                    .source_region_instance
-                    .as_ref()
-                    .is_none_or(|id| id.is_empty())
-                || f.source.attachment_host_instance != f.source.source_region_instance
-                || c.exhausted
-                || f.chosen_region.is_some()
-                || t.id.is_empty()
-                || t.id == c.id
-                || t.region_instance.is_some()
-                || !same(&t.spec, &d.abilities[1].targets[0])
-                || t.public.instance_id != t.id
-                || t.public.kind != "hidden"
-                || t.public.region != f.source.region
-                || seat(&t.public.owner).is_none()
-                || public_controller.is_none()
-                || public_controller
-                    .is_some_and(|s| t.public.label != format!("暗藏者·{}", self.players[s].name))
-                || !t.public.valid
-                || t.public.status != "valid"
-                || t.public.invalid_reason.is_some()
-                || !matches!(f.already_paid.as_slice(), [PaidCost::Exhausted(id)] if id == &c.id)
-                || f.steps.len() != 1
-                || f.steps[0].context != f.actor
-                || !same(&f.steps[0].op, &d.abilities[1].ops[0])
-                || !((f.cursor == 0 && matches!(f.guard, GuardState::Unchecked))
-                    || (f.cursor == 1 && matches!(f.guard, GuardState::Accepted)))
-            {
-                return Err("JZ46私密检视、原地区、横置费用或完整程序无效".into());
-            }
-        } else {
-            return Err("JZ46不能使用其他能力帧".into());
-        }
-        Ok(())
-    }
     fn jz46_inspected_valid(&self, f: &ResolutionFrame, inspected: &Card) -> bool {
         f.ability_key == INSPECT
             && f.cursor == 1
@@ -208,7 +114,6 @@ impl Game {
                 .is_some_and(|(_, live)| same(live, inspected))
     }
     pub(crate) fn jz46_inspect_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_jz46_frame(&f)?;
         let inspected = self
             .board(&f.targets[0].id)
             .ok_or("JZ46原目标已失效")?
@@ -244,7 +149,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.validate_jz46_frame(f)?;
         if chooser != f.actor
             || !selected.is_empty()
             || !self.jz46_inspected_valid(f, &inspected)

@@ -34,9 +34,6 @@ impl Game{
     ||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||s.attachment_host_instance.is_some(){return Err("战栗凶灵原进场来源、执行者或地区无效".into());}
   self.mobility_immutable_identity(c)
  }
- pub(crate) fn validate_bq084_declaration(&self,d:&Declaration)->RuleResult<()>{
-  if !related(&d.ability){return Ok(());}self.bq084_source(d.actor,&d.source)?;validate_ability(&d.source.card.definition,&d.ability)
- }
  pub(crate) fn validate_bq084_frame(&self,f:&ResolutionFrame)->RuleResult<()>{
   if !frame_related(f){return Ok(());}self.bq084_source(f.actor,&f.source)?;
   let a=definition().abilities.remove(0);

@@ -64,63 +64,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn validate_wm062_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !related(f) {
-            return Ok(());
-        }
-        let c = &f.source.card;
-        let canonical = definition();
-        let player = |id: &Option<String>| {
-            id.as_deref()
-                .and_then(|s| s.strip_prefix('p'))
-                .and_then(|s| s.parse::<usize>().ok())
-                .filter(|&seat| {
-                    seat < self.players.len() && id.as_deref() == Some(player_id(seat).as_str())
-                })
-        };
-        if c.definition != "WM062"
-            || c.id.is_empty()
-            || c.face_down
-            || c.owner >= self.players.len()
-            || c.controller != f.actor
-            || f.actor >= self.players.len()
-            || f.frame_id.is_empty()
-            || f.source.region.is_some()
-            || f.source.source_region_instance.is_some()
-            || f.source.attachment_host_instance.is_some()
-            || f.source.play_source.is_some()
-            || f.source.observed_death.is_some()
-            || f.source.observed_mobility_grant.is_some()
-            || f.ability_key != KEY
-            || f.chosen_region.is_some()
-            || f.targets.len() != 1
-            || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)] if f.money_units(0) <= 2
-                && ids.iter().all(|id| !id.is_empty()) && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-            || !matches!(f.steps.as_slice(), [Step { context, op: Op::WM062HideCriminalThenOptionalAdjacentMove }] if *context == f.actor)
-            || !((f.cursor == 0 && matches!(f.guard, GuardState::Unchecked))
-                || (f.cursor == 1 && matches!(f.guard, GuardState::Accepted)))
-        {
-            return Err("WM062冻结来源、支付或完整续结算程序无效".into());
-        }
-        let t = &f.targets[0];
-        if t.id.is_empty()
-            || t.id == c.id
-            || t.region_instance.is_some()
-            || !same(&t.spec, &canonical.abilities[0].targets[0])
-            || t.public.instance_id != t.id
-            || t.public.kind != "character"
-            || t.public.label.is_empty()
-            || player(&t.public.owner).is_none()
-            || player(&t.public.controller) != Some(f.actor)
-            || t.public.region.is_none_or(|r| r >= self.regions.len())
-            || !t.public.valid
-            || t.public.status != "valid"
-            || t.public.invalid_reason.is_some()
-        {
-            return Err("WM062唯一原角色目标或本方罪犯条件无效".into());
-        }
-        Ok(())
-    }
     fn wm062_destinations(&self, region: usize) -> Vec<(usize, String)> {
         self.regions
             .iter()
@@ -144,7 +87,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn wm062_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.validate_wm062_frame(&f)?;
         let (region, before) = self
             .board(&f.targets[0].id)
             .map(|(r, c)| (r, c.clone()))
@@ -200,7 +142,6 @@ impl Game {
         region_instance: &str,
         destinations: &[(usize, String)],
     ) -> RuleResult<()> {
-        self.validate_wm062_frame(f)?;
         let admitted = catalog::catalog().cards.iter().any(|d| {
             d.id == before.definition
                 && catalog::runtime_implemented(d)

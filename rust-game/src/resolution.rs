@@ -1336,9 +1336,6 @@ impl Game {
         self.validate_jc097_declaration(&declaration)?;
         self.validate_cq09_declaration(&declaration)?;
         self.validate_cq11_declaration(&declaration)?;
-        self.validate_cq10_declaration(&declaration)?;
-        self.validate_bq084_declaration(&declaration)?;
-        self.validate_bq001_declaration(&declaration)?;
         self.validate_anchor_declaration(&declaration)?;
         if crate::next20_blue_vampires::related(&declaration.ability) { self.validate_next20_blue_declaration(&declaration)?; }
         if crate::next20_black_wraiths::related(&declaration.ability) { self.validate_next20_black_declaration(&declaration)?; }
@@ -1451,9 +1448,6 @@ impl Game {
         self.validate_jc097_declaration(&declaration)?;
         self.validate_cq09_declaration(&declaration)?;
         self.validate_cq11_declaration(&declaration)?;
-        self.validate_cq10_declaration(&declaration)?;
-        self.validate_bq084_declaration(&declaration)?;
-        self.validate_bq001_declaration(&declaration)?;
         self.validate_anchor_declaration(&declaration)?;
         if crate::next20_blue_vampires::related(&declaration.ability) { self.validate_next20_blue_declaration(&declaration)?; }
         if crate::next20_black_wraiths::related(&declaration.ability) { self.validate_next20_black_declaration(&declaration)?; }
@@ -1743,16 +1737,11 @@ impl Game {
         true
     }
     pub(crate) fn resolve_frame(&mut self, mut frame: ResolutionFrame) -> RuleResult<()> {
-        self.jz42_frame(&frame)?;self.msjz03_frame(&frame)?;
+        self.jz42_frame(&frame)?;
         self.bq047_frame(&frame)?;self.cq13_frame(&frame)?;
-        self.wm063_frame(&frame)?;
-        self.mswm03_frame(&frame)?;
         self.validate_tentacle_frame(&frame)?;
-        self.lc04_frame(&frame)?;
         self.cq14_frame(&frame)?;
         self.cq12_frame(&frame)?;
-        self.validate_xq19_frame(&frame)?;
-        self.validate_cq28_frame(&frame)?;
         self.validate_resource_frame(&frame)?;
         self.validate_exposure_frame(&frame)?;
         self.validated_cross_card_frame(&frame)?;
@@ -1762,34 +1751,19 @@ impl Game {
         self.validate_black_expansion_frame(&frame)?;
         self.validate_black_next20_frame(&frame)?;
         self.validate_wm056_frame(&frame)?;
-        self.validate_wm062_frame(&frame)?;
-        self.validate_wm023_frame(&frame)?;
-        self.validate_xq25_frame(&frame)?;
-        self.validate_jz46_frame(&frame)?;
-        self.validate_wm038_frame(&frame)?;
-        self.validate_jz35_frame(&frame)?;
-        self.validate_next20_black_play_frame(&frame)?;
         if crate::next20_black_wraiths::frame_related(&frame) { self.validate_next20_black_program_frame(&frame)?; }
         self.validate_wm026_frame(&frame)?;
         self.validate_bq044_frame(&frame)?;
         self.validate_bq086_frame(&frame)?;
         self.validate_jz53_frame(&frame)?;
         self.validate_jc097_frame(&frame)?;
-        self.validate_jc053_frame(&frame)?;
         self.validate_msbq01_frame(&frame)?;
         self.validate_jc028_frame(&frame)?;
         self.validate_cq09_frame(&frame)?;
         self.validate_bq045_frame(&frame)?;
         self.validate_bq046_frame(&frame)?;
-        self.validate_bq048_frame(&frame)?;
         self.validate_msjz04_frame(&frame)?;
-        self.validate_bq062_frame(&frame)?;
-        self.validate_bq060_frame(&frame)?;
         self.validate_bq067_frame(&frame)?;
-        self.validate_bq049_frame(&frame)?;
-        self.validate_bq061_frame(&frame)?;
-        self.validate_bq063_frame(&frame)?;
-        self.validate_bq_command_frame(&frame)?;
         self.validate_msbq02_frame(&frame)?;
         self.validate_bq058_frame(&frame)?;
         self.validate_bq056_frame(&frame)?;
@@ -1809,17 +1783,9 @@ impl Game {
         self.validate_next20_red_frame(&frame)?;
         self.validate_batch3_frame(&frame)?;
         self.validate_batch4_frame(&frame)?;
-        self.validate_jc052_frame(&frame)?;
         self.validate_jc046_frame(&frame)?;
         self.validate_jc054_frame(&frame)?;
-        self.validate_jc095_frame(&frame)?;
         self.validate_bq035_frame(&frame)?;
-        self.validate_gray_expansion_frame(&frame)?;
-        self.validate_gray_lock_frame(&frame)?;
-        self.validate_jz22_frame(&frame)?;
-        self.validate_jc050_frame(&frame)?;
-        self.validate_xq27_frame(&frame)?;
-        self.validate_xq37_frame(&frame)?;
         self.validate_jc044_frame(&frame)?;
         self.validate_jc066_frame(&frame)?;
         self.validate_jc041_frame(&frame)?;
@@ -1827,7 +1793,6 @@ impl Game {
         self.validate_jc035_frame(&frame)?;
         self.mscq02_frame(&frame)?;
         self.msjc16_frame(&frame)?;
-        self.mswm01_frame(&frame)?;
         if !self.accept_frame_guard(&mut frame) {
             self.cancel_pregrave_frame(&frame)?;
             self.jc035_cancel_guarded_frame(&frame)?;

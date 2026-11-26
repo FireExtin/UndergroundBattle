@@ -198,49 +198,4 @@ impl Game {
             _ => Err("JC052未知触发程序".into()),
         }
     }
-    pub(crate) fn validate_jc052_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        if !related(f) {
-            return Ok(());
-        }
-        self.validate_jc052_source(&f.source, f.actor)?;
-        if f.frame_id.is_empty() || f.cursor != 0 || !f.targets.is_empty() {
-            return Err("JC052帧身份、游标或多余目标无效".into());
-        }
-        if matches!(f.ability_key.as_str(), "deploy" | "reveal") {
-            if !f.steps.is_empty()
-                || f.chosen_region != f.source.region
-                || (f.ability_key == "deploy"
-                    && (f.source.card.face_down || !f.source.valid_character_play()))
-                || (f.ability_key == "reveal"
-                    && (!f.source.card.face_down || f.source.play_source.is_some()))
-                || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]
-                    if f.money_units(0)<=7 && ids.iter().all(|id|!id.is_empty())
-                        && ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-            {
-                return Err("JC052只准入真实派遣或付费现身空程序".into());
-            }
-            return Ok(());
-        }
-        let expected = self.jc052_trigger(&f.ability_key, &f.source)?;
-        if f.source.card.face_down
-            || f.source.play_source.is_some()
-            || !f.already_paid.is_empty()
-            || f.chosen_region.is_some()
-            || !same(
-                &f.steps,
-                &expected
-                    .ops
-                    .iter()
-                    .map(|op| Step {
-                        context: f.actor,
-                        op: op.clone(),
-                    })
-                    .collect::<Vec<_>>(),
-            )
-        {
-            return Err("JC052仅准入固定原地区进场程序或既有获授奖励".into());
-        }
-        Ok(())
-    }
 }

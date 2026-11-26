@@ -54,7 +54,7 @@ pub struct CoreChoice{pub core:Box<SourceSnapshot>,pub phase:CorePhase}
 pub enum CorePhase{Target,Opponent{locked:Box<Card>},Repress{locked:Box<Card>,seat:usize,regions:Vec<(usize,String,u32)>}}
 impl Game{
  fn bq045_parent(&self,f:&ResolutionFrame)->RuleResult<()>{
-  match f.source.card.definition.as_str(){"BQ048"=>{self.validate_bq048_frame(f)?;if f.cursor!=1||!matches!(f.steps[0].op,Op::BQ048InvokeCore){return Err("赫卡忒核心须由位格压迫原发动步骤调用".into());}},"BQ063"=>{self.validate_bq063_frame(f)?;if !matches!(f.cursor,1|2)||!matches!(f.steps[f.cursor-1].op,Op::BQ063InvokeCore){return Err("赫卡忒核心须保留神话威严发动序号".into());}},_=>return Err("未授权赫卡忒核心发动来源".into())}Ok(())
+  match f.source.card.definition.as_str(){"BQ048"=>{if f.cursor!=1||!matches!(f.steps[0].op,Op::BQ048InvokeCore){return Err("赫卡忒核心须由位格压迫原发动步骤调用".into());}},"BQ063"=>{if !matches!(f.cursor,1|2)||!matches!(f.steps[f.cursor-1].op,Op::BQ063InvokeCore){return Err("赫卡忒核心须保留神话威严发动序号".into());}},_=>return Err("未授权赫卡忒核心发动来源".into())}Ok(())
  }
  fn bq045_opponents(&self,actor:usize)->Vec<ChoiceOption>{self.players.iter().filter(|p|!p.eliminated&&self.team(p.seat)!=self.team(actor)).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()}
  fn bq045_core_options(&self,f:&ResolutionFrame,c:&CoreChoice)->RuleResult<(usize,String,String,Option<u32>,Vec<ChoiceOption>)>{

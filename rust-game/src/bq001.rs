@@ -116,16 +116,6 @@ impl Game {
         }
         self.mobility_immutable_identity(c)
     }
-    pub(crate) fn validate_bq001_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if !related(&d.ability) {
-            return Ok(());
-        }
-        self.bq001_source(d.actor, &d.source, false)?;
-        if !same(&d.ability, &definition().abilities[0]) {
-            return Err("BQ001只允许原可选现身触发".into());
-        }
-        Ok(())
-    }
     pub(crate) fn validate_bq001_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
         if !frame_related(f) {
             return Ok(());

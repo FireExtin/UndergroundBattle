@@ -112,63 +112,7 @@ impl Game {
         self.dispatch_frame(f, spec.label, None, spec.response_policy);
         Ok(())
     }
-    pub(crate) fn validate_xq19_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? {
-            return Ok(());
-        }
-        let relevant = f.ability_key == HAND
-            || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-            || f.source.card.definition == "XQ19"
-                && matches!(f.ability_key.as_str(), "deploy" | "reveal");
-        if !relevant {
-            return Ok(());
-        }
-        let [Step {
-            context,
-            op: Op::XQ19FromHand { witnesses: Some(w) },
-        }] = f.steps.as_slice()
-        else {
-            return Err("熵力化身不能正面打出或付费现身；手牌放置须保留发动时条件".into());
-        };
-        let c = &f.source.card;
-        let mut ids = BTreeSet::new();
-        if f.actor >= self.players.len()
-            || c.definition != "XQ19"
-            || c.owner >= self.players.len()
-            || c.controller != f.actor
-            || c.face_down
-            || f.source.region.is_some()
-            || f.source.source_region_instance.is_some()
-            || f.source.attachment_host_instance.is_some()
-            || f.source.play_source.is_some()
-            || f.ability_key != HAND
-            || f.chosen_region.is_some()
-            || !f.targets.is_empty()
-            || *context != f.actor
-            || f.frame_id.is_empty()
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(a)]if a.is_empty())
-            || !f.resource_payments.is_empty()
-            || w.is_empty()
-            || w.iter().any(|v| {
-                v.amount == 0
-                    || v.instance == c.id
-                    || !ids.insert(&v.instance)
-                    || !self
-                        .mystic_instance_number(&v.instance)
-                        .zip(self.mystic_instance_number(&f.frame_id))
-                        .is_some_and(|(id, frame)| id < frame)
-            })
-            || w.iter().map(|w| u64::from(w.amount)).sum::<u64>() < 4
-        {
-            return Err("熵力化身须保留原手牌、实际0费、原发动时四时间门槛与标准行动帧".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     pub(crate) fn xq19_place_hand(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_xq19_frame(f)?;
         if f.ability_key != HAND || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("熵力化身必须经过正常响应堆叠".into());
         }

@@ -48,7 +48,6 @@ impl Game {
    ||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id)||id==c.id)
    ||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("CQ10进场原来源无效".into());}self.mobility_immutable_identity(c)
  }
- pub(crate) fn validate_cq10_declaration(&self,d:&Declaration)->RuleResult<()>{if d.ability.key==ENTRY||d.ability.ops.iter().any(|o|matches!(o,Op::CQ10Entry{..})){self.cq10_source(d.actor,&d.source)?;validate_ability(&d.source.card.definition,&d.ability)?;}Ok(())}
  fn cq10_player(&self,f:&ResolutionFrame)->RuleResult<usize>{
   let [t]=f.targets.as_slice()else{return Err("CQ10须保留一个原玩家目标".into());};
   let p=t.id.strip_prefix('p').and_then(|s|s.parse::<usize>().ok()).filter(|p|*p<self.players.len()&&t.id==player_id(*p)).ok_or("CQ10玩家目标无效")?;

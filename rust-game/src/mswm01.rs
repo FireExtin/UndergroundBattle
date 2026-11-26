@@ -34,19 +34,9 @@ impl Game {
   let c=(*self.mswm01_candidates(actor).iter().find(|c|c.id==ids[0]).ok_or("费用须为本方未横置明置阴魂角色")?).clone();
   let receipt=crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&c),card:c};self.board_mut(&ids[0]).ok_or("阴魂已离场")?.exhausted=true;Ok(PaidCost::MSWM01Specter(receipt))
  }
- pub(crate) fn mswm01_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-  if f.source.card.definition!=ID&&!f.ability_key.starts_with("mswm01-")&&!f.steps.iter().any(|s|matches!(s.op,Op::MSWM01{..}))&&!f.already_paid.iter().any(|p|matches!(p,PaidCost::MSWM01Specter(_))){return Ok(());}
-  let a=definition().abilities.into_iter().find(|a|a.key==f.ability_key).ok_or("未知曼纽能力")?;let s=&f.source;let c=&s.card;
-  if f.actor>=self.players.len()||c.definition!=ID||c.owner!=f.actor||c.controller!=f.actor||c.face_down||c.exhausted||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||f.chosen_region.is_some()||!f.targets.is_empty()||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted)||f.steps.len()!=1||f.steps[0].context!=f.actor||!same(&f.steps[0].op,&a.ops[0]){return Err("曼纽来源、目标或程序损坏".into());}
-  self.mobility_immutable_identity(c)?;self.validate_resource_frame(f)?;
-  match f.ability_key.as_str(){
-   GRANT=>{let [PaidCost::Assets(ids),PaidCost::Exhausted(id)]=f.already_paid.as_slice()else{return Err("曼纽授予缺原四资产与横置费用".into());};if f.money_units(0)!=4||id!=&c.id||ids.iter().any(|id|!self.mystic_instance_valid(id))||ids.iter().collect::<BTreeSet<_>>().len()!=ids.len(){return Err("曼纽授予支付损坏".into());}},
-   DRAW=>{let [PaidCost::Exhausted(id),PaidCost::MSWM01Specter(p)]=f.already_paid.as_slice()else{return Err("曼纽抓牌缺秘社及阴魂横置费用".into());};let v=&p.card;if id!=&c.id||!f.resource_payments.is_empty()||v.id==c.id||v.controller!=f.actor||v.owner>=self.players.len()||v.face_down||v.exhausted||!self.mystic_instance_valid(&v.id)||catalog::card(&v.definition).kind!="character"||!p.subtypes.iter().any(|s|s=="阴魂")||p.subtypes.iter().collect::<BTreeSet<_>>().len()!=p.subtypes.len(){return Err("曼纽阴魂费用快照损坏".into());}self.mobility_immutable_identity(v)?;},_=>unreachable!()
-  }Ok(())
- }
- fn mswm01_grant_receipt(&self,f:&ResolutionFrame)->RuleResult<()> {self.mswm01_frame(f)?;if f.source.card.definition!=ID||f.ability_key!=GRANT||f.cursor!=1||!matches!(f.guard,GuardState::Accepted){return Err("整局授予须保留已结算的原四费行动".into());}Ok(())}
+ fn mswm01_grant_receipt(&self,f:&ResolutionFrame)->RuleResult<()> {if f.source.card.definition!=ID||f.ability_key!=GRANT||f.cursor!=1||!matches!(f.guard,GuardState::Accepted){return Err("整局授予须保留已结算的原四费行动".into());}Ok(())}
  pub(crate) fn mswm01_resolve(&mut self,f:&ResolutionFrame,grant:bool)->RuleResult<()> {
-  self.mswm01_frame(f)?;if f.source.card.definition!=ID||f.cursor!=1||!matches!(f.steps[0].op,Op::MSWM01{grant:g}if g==grant){return Err("曼纽只消费原第一步".into());}
+if f.source.card.definition!=ID||f.cursor!=1||!matches!(f.steps[0].op,Op::MSWM01{grant:g}if g==grant){return Err("曼纽只消费原第一步".into());}
   if grant {if !self.mswm01_grants.iter().any(|v|v.actor==f.actor){self.mswm01_grants.push(f.clone());}}
   else if self.players[f.actor].society_zone.card.is_some()&&self.players[f.actor].society_zone.exposure==0 {self.draw(f.actor,1)?;}
   Ok(())

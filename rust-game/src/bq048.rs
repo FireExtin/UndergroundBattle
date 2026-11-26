@@ -21,25 +21,12 @@ impl Game {
   let Some((Some(region),_))=self.in_play(target_id) else{return false;};
   self.region_characters(region).any(|c| !c.face_down&&c.controller==actor&&(crate::tentacle::character(c)||self.core_zones.iter().any(|z|z.owner==actor&&z.card.is_none()&&z.definition==c.definition&&c.owner==actor)))
  }
- pub(crate) fn validate_bq048_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-  if !frame_related(f){return Ok(());}let c=&f.source.card;
-  let damage=matches!(f.steps.as_slice(),[Step{op:Op::DamageTarget{slot:0,amount:1},..}]);
-  let expected=if damage{Op::DamageTarget{slot:0,amount:1}}else if matches!(f.steps.as_slice(),[Step{op:Op::BQ048ReadyCore,..}]){Op::BQ048ReadyCore}else{Op::BQ048InvokeCore};
-  let targets_valid=if damage{matches!(f.targets.as_slice(),[t]if same(&t.spec,&damage_target())&&self.mystic_instance_valid(&t.id)&&t.public.instance_id==t.id&&t.region_instance.is_none()&&t.public.valid&&t.public.status=="valid"&&t.public.invalid_reason.is_none())}else{f.targets.is_empty()};
-  if c.definition!=ID||c.face_down||c.owner>=self.players.len()||c.controller!=f.actor||f.actor>=self.players.len()||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)
-   ||f.source.region.is_some()||f.source.source_region_instance.is_some()||f.source.play_source.is_some()||f.source.attachment_host_instance.is_some()||f.source.death_echo.is_some()||f.source.observed_death.is_some()||f.source.observed_exposure.is_some()||f.source.observed_mobility_grant.is_some()
-   ||f.ability_key!=KEY||!targets_valid||f.chosen_region.is_some()||f.cursor>1||!same(&f.steps,&vec![Step{context:f.actor,op:expected}])
-   ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=1&&ids.iter().all(|id|self.mystic_instance_valid(id)&&*id!=c.id)&&ids.iter().collect::<std::collections::BTreeSet<_>>().len()==ids.len())
-   ||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted){return Err("BQ048命令须保留已付原帧和单次核心程序".into());}
-  self.mobility_immutable_identity(c)
- }
  pub(crate) fn validate_bq048_play(&self,item:&StackItem)->RuleResult<()> {
   if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(frame_related){return Ok(());}
-  let f=item.frame.as_ref().ok_or("BQ048真实事务缺帧")?;self.validate_bq048_frame(f)?;
+  let f=item.frame.as_ref().ok_or("BQ048真实事务缺帧")?;
   if f.source.card.definition!=ID||f.cursor!=0||item.id!=f.frame_id||item.controller!=f.actor||item.reveal||item.target.as_deref()!=f.targets.first().map(|t|t.id.as_str())||item.deploy_region.is_some()||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("BQ048实际事务与来源帧不符".into());}Ok(())
  }
  pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-  self.validate_bq048_frame(f)?;
   if f.cursor!=1||!matches!(f.steps.as_slice(),[Step{op:Op::BQ048ReadyCore,..}]){return Err("核心重置须由原已付命令程序结算".into());}
   let Ok(source)=self.selected_core_source(f.actor) else{return Ok(());};
   if source.region.is_some(){
@@ -53,7 +40,6 @@ impl Game {
   Ok(())
  }
  pub(crate) fn bq048_invoke(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-  self.validate_bq048_frame(f)?;
   if self.selected_core_source(f.actor).is_ok(){self.resolve_selected_bq046_core(f.actor)?;}
   Ok(())
  }

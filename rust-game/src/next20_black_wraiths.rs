@@ -785,38 +785,4 @@ impl Game {
         }
         actions
     }
-    pub(crate) fn validate_next20_black_play_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !CARDS.contains(&f.source.card.definition.as_str())
-            || !matches!(f.ability_key.as_str(), "deploy" | "reveal")
-        {
-            return Ok(());
-        }
-        let c = &f.source.card;
-        if f.actor >= self.players.len()
-            || c.controller != f.actor
-            || c.owner >= self.players.len()
-            || !self
-                .mystic_instance_number(&c.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(s, f)| s < f)
-            || f.cursor != 0
-            || !matches!(f.guard, GuardState::Unchecked)
-            || !f.steps.is_empty()
-            || !f.targets.is_empty()
-            || f.chosen_region != f.source.region
-            || f.source.region.is_none_or(|r| r >= self.regions.len())
-            || f.source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || f.ability_key == "deploy" && (c.face_down || !f.source.valid_character_play())
-            || f.ability_key == "reveal" && (!c.face_down || f.source.play_source.is_some())
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if ids.iter().all(|id|f.source.valid_printed_payment_id(id)) && ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-            || f.money_units(0) > catalog::card(&c.definition).cost as usize
-        {
-            return Err("黑卡派遣/现身须保留原地区、来源及真实费用".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        self.validate_resource_frame(f)
-    }
 }

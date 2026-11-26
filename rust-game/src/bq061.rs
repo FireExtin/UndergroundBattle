@@ -18,29 +18,12 @@ pub(crate) fn validate_action(c: &Card, a: &Action) -> RuleResult<()> {
     if *a != expected || a.ability_id.as_deref().is_some_and(|k| k != KEY) { return Err("钻研故纸堆不接受预选目标、模式或额外载荷".into()); } Ok(())
 }
 impl Game {
-    pub(crate) fn validate_bq061_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !frame_related(f) { return Ok(()); }
-        self.validate_resource_frame(f)?;
-        let s=&f.source; let c=&s.card;
-        if c.definition!=ID || f.actor>=self.players.len() || c.controller!=f.actor || c.owner>=self.players.len() || c.face_down
-            || !self.mystic_instance_number(&c.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(c,f)|c<f)
-            || s.region.is_some() || s.source_region_instance.is_some() || s.play_source.is_some() || s.attachment_host_instance.is_some()
-            || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || f.ability_key!=KEY || !f.targets.is_empty() || f.chosen_region.is_some()
-            || !same(&f.steps,&vec![Step{context:f.actor,op:Op::BQ061Recover}]) || f.cursor>1
-            || f.cursor==0&&!matches!(f.guard,GuardState::Unchecked) || f.cursor==1&&!matches!(f.guard,GuardState::Accepted)
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)==1 && ids.iter().collect::<BTreeSet<_>>().len()==ids.len() && ids.iter().all(|id|id!=&c.id&&self.mystic_instance_number(id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,f)|a<f))) {
-            return Err("钻研故纸堆原来源、支付或续体损坏".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     fn bq061_options(&self, f:&ResolutionFrame)->Vec<ChoiceOption> {
         self.bq095_reference_cards(&f.source.card).iter().filter(|c|catalog::catalog().cards.iter().find(|d|d.id==c.definition)
             .is_some_and(|d|d.subtypes.iter().any(|s|matches!(s.as_str(),"计划"|"任务"|"命令"))))
             .map(|c|self.option(c,f.actor,None,None)).collect()
     }
     pub(crate) fn bq061_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        self.validate_bq061_frame(&f)?;
         if f.cursor!=1 {return Err("钻研故纸堆回收阶段无效".into());}
         if self.players[f.actor].eliminated {return Ok(());}
         let options=self.bq061_options(&f);
@@ -48,7 +31,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq061_finish(&mut self,f:&ResolutionFrame,seat:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        self.validate_bq061_frame(f)?;
         if f.cursor!=1 || seat!=f.actor || self.players[f.actor].eliminated || selected.len()!=1
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:Some(selected.to_vec()),..Action::new("choose")})
             || !self.bq061_options(f).iter().any(|o|o.id==selected[0]) {return Err("钻研故纸堆须选择自己墓地中的一张合法牌".into());}
@@ -56,7 +38,7 @@ impl Game {
     }
     pub(crate) fn validate_bq061_play(&self,i:&StackItem)->RuleResult<()> {
         if i.card.as_ref().is_some_and(|c|c.definition==ID)||i.frame.as_ref().is_some_and(frame_related) {
-            let f=i.frame.as_ref().ok_or("钻研故纸堆实际事务缺帧")?;self.validate_bq061_frame(f)?;
+            let f=i.frame.as_ref().ok_or("钻研故纸堆实际事务缺帧")?;
             if f.source.card.definition!=ID || f.cursor!=0 || i.id!=f.frame_id || i.controller!=f.actor || i.reveal || i.deploy_region.is_some() || i.target.is_some() || i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)) {return Err("钻研故纸堆实际事务与原帧不符".into());}
         }Ok(())
     }

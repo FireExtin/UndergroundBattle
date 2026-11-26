@@ -138,41 +138,4 @@ impl Game {
         self.jz35_return_hosts(&returns)
         // Declaration processing waits until the entire effect completes.
     }
-    pub(crate) fn validate_jz35_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if self.validated_cross_card_frame(f)? { return Ok(()); }
-        if !related(f) {
-            return Ok(());
-        }
-        let c = &f.source.card;
-        if c.definition != "JZ35"
-            || c.id.is_empty()
-            || c.face_down
-            || f.actor >= self.players.len()
-            || c.owner >= self.players.len()
-            || c.controller != f.actor
-            || f.frame_id.is_empty()
-            || f.ability_key != KEY
-            || f.cursor != 0
-            || f.source.region.is_some()
-            || f.source.source_region_instance.is_some()
-            || f.source.play_source.is_some()
-            || f.source.attachment_host_instance.is_some()
-            || f.source.observed_death.is_some()
-            || f.chosen_region.is_some()
-            || !f.targets.is_empty()
-            || !same(
-                &f.steps,
-                &vec![Step {
-                    context: f.actor,
-                    op: Op::JZ35SacrificeReturnControlledHosts,
-                }],
-            )
-            || !matches!(f.already_paid.as_slice(), [PaidCost::Assets(ids)]
-                if f.money_units(0) <= 2 && ids.iter().all(|id| !id.is_empty())
-                    && ids.iter().collect::<BTreeSet<_>>().len() == ids.len())
-        {
-            return Err("JZ35冻结来源、支付或固定牺牲返回帧无效".into());
-        }
-        Ok(())
-    }
 }

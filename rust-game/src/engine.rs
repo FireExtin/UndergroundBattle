@@ -1398,7 +1398,6 @@ impl Game {
         }
         self.note(format!("结算：{}", item.label));
         let mut frame = item.frame.take().ok_or("v2堆叠对象缺少已支付的通用frame")?;
-        self.validate_next20_black_play_frame(&frame)?;
         if crate::next20_black_wraiths::frame_related(&frame) { self.validate_next20_black_program_frame(&frame)?; }
         self.validate_anchor_frame(&frame)?;
         self.validate_next20_blue_play_frame(&frame)?;
@@ -1408,19 +1407,15 @@ impl Game {
         self.validate_next20_red_frame(&frame)?;
         self.validate_batch3_frame(&frame)?;
         self.validate_batch4_frame(&frame)?;
-        self.validate_jc052_frame(&frame)?;
         self.validate_jc046_frame(&frame)?;
         self.validate_jc054_frame(&frame)?;
-        self.validate_jc095_frame(&frame)?;
         self.validate_bq035_frame(&frame)?;
-        self.validate_jz46_frame(&frame)?;
         self.validate_jc057_frame(&frame)?;
         self.validate_jc044_frame(&frame)?;
         self.validate_jc066_frame(&frame)?;
         self.validate_jc041_frame(&frame)?;
         self.validate_xq23_frame(&frame)?;
         self.validate_jc035_frame(&frame)?;
-        self.validate_wm062_frame(&frame)?;
         self.validate_black_next20_frame(&frame)?;
         if let Some(c) = item.card.take() {
             let chaos = card(&c.definition).kind == "character" && (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(&c)||self.wm031_chaos(&c));

@@ -32,24 +32,7 @@ impl Game {
             return Err("神话威严须选择一个原模式，不带目标或额外载荷".into());
         } Ok(())
     }
-    pub(crate) fn validate_bq063_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if !frame_related(f) { return Ok(()); }
-        self.validate_resource_frame(f)?;
-        let s=&f.source; let c=&s.card;
-        let program=selected().into_iter().filter(|a|a.modes.is_empty()).any(|a|same(&a.ops,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>()));
-        if c.definition!=ID || c.face_down || c.controller!=f.actor || c.owner>=self.players.len() || f.actor>=self.players.len()
-            || !self.mystic_instance_number(&c.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(c,f)|c<f)
-            || s.region.is_some() || s.source_region_instance.is_some() || s.play_source.is_some() || s.attachment_host_instance.is_some()
-            || s.death_echo.is_some() || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-            || f.ability_key!=KEY || !program || !f.targets.is_empty() || f.chosen_region.is_some() || f.steps.iter().any(|s|s.context!=f.actor)
-            || f.cursor>f.steps.len() || f.cursor==0&&!matches!(f.guard,GuardState::Unchecked) || f.cursor>0&&!matches!(f.guard,GuardState::Accepted)
-            || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=3 && ids.iter().collect::<BTreeSet<_>>().len()==ids.len() && ids.iter().all(|id|id!=&c.id&&self.mystic_instance_number(id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(a,f)|a<f))) {
-            return Err("神话威严原来源、支付、模式或续体损坏".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     pub(crate) fn bq063_sweep(&mut self, f:&ResolutionFrame, hide:bool) -> RuleResult<()> {
-        self.validate_bq063_frame(f)?;
         if f.cursor!=1 || !matches!(f.steps[0].op,Op::BQ063Sweep{hide:h} if h==hide) { return Err("神话威严清场须来自原第一步".into()); }
         // Snapshot eligible regions before the sweep hides its own core. Read the actual board after responses.
         let regions=(0..self.regions.len()).filter(|&r|self.region_live(r)&&self.region_characters(r).any(|c|
@@ -62,7 +45,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq063_invoke(&mut self, f:ResolutionFrame) -> RuleResult<()> {
-        self.validate_bq063_frame(&f)?;
         if !matches!(f.cursor,1|2)||!matches!(f.steps[f.cursor-1].op,Op::BQ063InvokeCore) { return Err("神话威严核心发动顺序无效".into()); }
         if self.selected_core_source(f.actor).is_ok_and(|s|s.card.definition==crate::bq044::ID){return self.bq044_core_start(f);}
         let actor=f.actor;
@@ -84,14 +66,12 @@ impl Game {
         self.players.iter().filter(|p|!p.eliminated&&self.team(p.seat)!=self.team(actor)).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()
     }
     pub(crate) fn bq063_repress(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        self.validate_bq063_frame(&f)?;
         if f.cursor!=f.steps.len() {return Err("神话威严遏制须在原模式结束后".into());}
         let options=self.bq063_opponents(f.actor);
         if !options.is_empty() {self.choice(f.actor,"bq063-opponent","神话威严：选择遏制的敌方玩家".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ063Opponent});}
         Ok(())
     }
     pub(crate) fn bq063_choose_opponent(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        self.validate_bq063_frame(f)?;
         if f.cursor!=f.steps.len()||chooser!=f.actor||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!self.bq063_opponents(f.actor).iter().any(|o|o.id==selected[0]) {return Err("神话威严遏制对象无效".into());}
         let seat=selected[0].strip_prefix('p').and_then(|s|s.parse().ok()).ok_or("敌方玩家无效")?;
         let regions=self.batch20_repress_regions(seat);
@@ -99,13 +79,12 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq063_finish(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()> {
-        self.validate_bq063_frame(f)?;
         if f.cursor!=f.steps.len()||chooser!=seat||seat>=self.players.len()||self.team(seat)==self.team(f.actor)||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!same(&regions.to_vec(),&self.batch20_repress_regions(seat))||!self.batch20_repress_options(regions,1).iter().any(|o|o.id==selected[0]) {return Err("神话威严遏制确认无效".into());}
         self.wm040_repress_complete(seat,regions,selected)
     }
     pub(crate) fn validate_bq063_play(&self,i:&StackItem)->RuleResult<()> {
         if i.card.as_ref().is_some_and(|c|c.definition==ID)||i.frame.as_ref().is_some_and(frame_related) {
-            let f=i.frame.as_ref().ok_or("神话威严实际事务缺帧")?;self.validate_bq063_frame(f)?;
+            let f=i.frame.as_ref().ok_or("神话威严实际事务缺帧")?;
             if f.source.card.definition!=ID||f.cursor!=0||i.id!=f.frame_id||i.controller!=f.actor||i.reveal||i.deploy_region.is_some()||i.target.is_some()||i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("神话威严实际事务与原帧不符".into());}
         } Ok(())
     }

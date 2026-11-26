@@ -493,7 +493,6 @@ impl Game {
                 }
             }
             DeathCallerKind::JZ35 { returns } => {
-                self.validate_jz35_frame(&proof)?;
                 if f.cursor != 1
                     || returns
                         .iter()
