@@ -20,10 +20,6 @@ pub(crate) fn definition() -> Definition { with_abilities(vec![
     ability(TAX, "本方罪犯成为敌方卡牌目标：其操控者支付1或终止该卡牌", Timing::Fast, vec![], vec![], vec![Op::WM058Tax { observation: None }], Some(Event::WM058CardTargeted)),
     ability(REVEAL, "现身：移除原地区全部敌方势力", Timing::Fast, vec![], vec![], vec![Op::WM058RemoveEnemyInfluence], Some(Event::Reveal)),
 ]) }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
-    if a.key == TAX { if let [Op::WM058Tax { observation }] = a.ops.as_slice() { expected.ops = vec![Op::WM058Tax { observation: observation.clone() }]; } } Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() { "deploy" | "conceal" => Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) },
         "reveal" => Action { card_id: a.card_id.clone(), ..Action::new("reveal") }, _ => return Err("钱斯只有正常派遣与现身操作".into()) };

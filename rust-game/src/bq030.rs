@@ -72,29 +72,6 @@ pub(crate) fn is_attachment_declaration(d: &Declaration) -> bool {
         || d.ability.modes.iter().any(|m| contains_op(&m.ops))
 }
 
-/// Permit only the exact static program or its finite historical payload.
-/// The Game validators below require Some for every runtime declaration/frame.
-pub(crate) fn validate_ability(card_id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let relevant = card_id == "BQ030"
-        || a.key == ABILITY_KEY
-        || a.event == Some(Event::AttachmentCommittedObserved)
-        || contains_op(&a.ops)
-        || a.modes.iter().any(|m| contains_op(&m.ops));
-    if !relevant {
-        return Ok(());
-    }
-    if card_id == "BQ030" && crate::jz22::runtime_ability_is_admitted(a) {
-        return Ok(());
-    }
-    let mut normalized = a.clone();
-    if let [Op::BQ030AttachmentDraw { observation }] = normalized.ops.as_mut_slice() {
-        *observation = None;
-    }
-    if card_id != "BQ030" || !same(&normalized, &definition().abilities[0]) {
-        return Err("裁定官仅准入完整印刷结附触发和既有获授奖励程序".into());
-    }
-    Ok(())
-}
 
 fn event_in_ability(a: &AbilitySpec) -> RuleResult<&AttachmentEvent> {
     let [Op::BQ030AttachmentDraw {

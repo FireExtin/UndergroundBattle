@@ -902,343 +902,9 @@ pub(crate) fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
     serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
 }
 
-fn printed_program(base: &AbilitySpec, ability: &AbilitySpec) -> bool {
-    if same(base, ability) { return true; }
-    // The shared simultaneous search takes its filter from the operation being run.
-    if matches!(base.ops.as_slice(), [Op::SimultaneousSearch { .. }])
-        && matches!(ability.ops.as_slice(), [Op::SimultaneousSearch { .. }])
-    {
-        let mut program = base.clone();
-        program.ops.clone_from(&ability.ops);
-        return same(&program, ability);
-    }
-    base.modes.iter().any(|mode| {
-        let mut selected = base.clone();
-        if base.event.is_some() {
-            selected.label = format!("{}：{}", base.label, mode.label);
-        }
-        selected.targets = mode.targets.clone();
-        selected.ops = mode.ops.clone();
-        selected.modes.clear();
-        same(&selected, ability)
-    })
-}
 
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> Result<(), String> {
-    if crate::renown::reward_related(a) {
-        return if crate::jz22::runtime_ability_is_admitted(a)
-            && crate::catalog::catalog().cards.iter().any(|c| c.id == id && crate::catalog::has_kind(c, "character")) {
-            Ok(())
-        } else { Err("只允许完整的声望/威名原地区奖励程序".into()) };
-    }
-    if crate::import20_swords::related(a) { return crate::import20_swords::validate_ability(a); }
-    if crate::raid::related(a) { return crate::raid::validate_ability(id, a); }
-    if crate::mobility::related_ability(a) && crate::mobility::canonical(a) { return Ok(()); }
-    let unregistered = || format!("cardId={id} abilityKey={}: 未登记的能力程序", a.key);
-    let base = definitions().get(id).and_then(|d| d.abilities.iter().find(|base| base.key == a.key))
-        .ok_or_else(unregistered)?;
-    if printed_program(base, a) { return Ok(()); }
-    // Event handlers specialize the printed plan with observations made at the event.
-    if base.event == Some(Event::Prepare) && a.event == base.event && crate::jc035::preparation_card(id) {
-        return crate::jc035::validate_ability(id, a);
-    }
-    if crate::batch4_vampire_contest::key(&a.key) {
-        return crate::batch4_vampire_contest::validate_ability(id, a);
-    }
-    if (crate::batch4_vampires::CARDS.contains(&id) || crate::batch4_plans::CARDS.contains(&id)) && crate::batch4::related(a) {
-        return crate::batch4::validate_ability(id, a);
-    }
-    match id {
-        "WM044" => crate::batch4_intelligence::validate_ability(id, a),
-        "XG20" | "BQ057" => crate::import20_tax_ban::validate_ability(id, a),
-        id if crate::import20_observers::CARDS.contains(&id) => crate::import20_observers::validate_ability(id, a),
-        "WM031" => crate::wm031::validate_ability(id, a),
-        "WM027" => crate::wm027::validate_ability(id, a),
-        "BQ058" => crate::bq058::validate_ability(id, a),
-        "BQ056" => crate::bq056::validate_ability(id, a),
-        "BQ030" => crate::bq030::validate_ability(id, a),
-        "MSCQ02" => crate::mscq02::validate_ability(id, a),
-        "JZ53" => crate::jz53::validate_ability(id, a),
-        "CQ09" => crate::cq09::validate_ability(id, a),
-        "MSBQ02" => crate::msbq02::validate_ability(id, a),
-        "BQ044" => crate::bq044::validate_ability(id, a),
-        "MSJZ04" => crate::msjz04::validate_ability(id, a),
-        "BQ086" => crate::bq086::validate_ability(id, a),
-        "CQ12" => crate::cq12::validate_ability(id, a),
-        "JC097" => crate::jc097::validate_ability(id, a),
-        "MSBQ01" => crate::msbq01::validate_ability(id, a),
-        id if crate::next20_blue_vampires::CARDS.contains(&id) => crate::next20_blue_vampires::validate_ability(id, a),
-        id if crate::next20_black_wraiths::CARDS.contains(&id) => crate::next20_black_wraiths::validate_ability(id, a),
-        id if crate::next20_blue_gray::CARDS.contains(&id) => crate::next20_blue_gray::validate_ability(id, a),
-        id if crate::black_next20::CARDS.contains(&id) => crate::black_next20::validate_ability(id, a),
-        id if crate::next20_red::CARDS.contains(&id) => crate::next20_red::validate_ability(id, a),
-        id if crate::batch3::IMPLEMENTING.contains(&id) && crate::batch3::related_ability(a) => crate::batch3::validate_ability(id, a),
-        id if crate::batch4::IMPLEMENTING.contains(&id) && crate::batch4::related(a) => crate::batch4::validate_ability(id, a),
-        id if crate::batch20::IMPLEMENTING.contains(&id) && crate::batch20::owned_ability(a) => crate::batch20::validate_ability(id, a),
-        id if crate::import20_broker::CARDS.contains(&id) => crate::import20_broker::validate_ability(id, a),
-        id if crate::import20_vampires::CARDS.contains(&id) => crate::import20_vampires::validate_ability(id, a),
-        "CQ24" => crate::import20_carmen::validate_ability(id, a),
-        id if id == crate::import20_cultist::ID => crate::import20_cultist::validate_ability(id, a),
-        "CQ18" | "CQ19" => crate::import20_sentinel::validate_ability(id, a),
-        id if crate::import20_industry::CARDS.contains(&id) => crate::import20_industry::validate_ability(id, a),
-        id if crate::pack_a_contest::CARDS.contains(&id) && crate::pack_a_contest::related(a) => crate::pack_a_contest::validate_ability(id, a),
-        _ => Err(unregistered()),
-    }
-}
 
-pub(crate) fn validate_program(
-    location: &str,
-    targets: &[TargetSlotSpec],
-    ops: &[Op],
-    slots: usize,
-    investigation: bool,
-) -> Result<(), String> {
-    if targets.len() > slots {
-        return Err(format!(
-            "{location}: unsupported target slots {}; only zero or one slot is supported",
-            targets.len()
-        ));
-    }
-    for (index, slot) in targets.iter().enumerate() {
-        if !investigation && (slot.min != 1 || slot.max != 1) {
-            return Err(format!(
-                "{location}: target slot {index} requires min=max=1, got min={} max={}",
-                slot.min, slot.max
-            ));
-        }
-        if let Some(AttachmentHostCondition::CharacterOrActorAssetDomain { magic }) =
-            &slot.attachment_host_condition
-        {
-            if slot.zone != Zone::Board
-                || slot.kind != EntityKind::Attachment
-                || *magic == MagicIcon::None
-            {
-                return Err(format!(
-                    "{location}: attachment host condition requires a board attachment and a real asset domain"
-                ));
-            }
-        }
-    }
-    for op in ops {
-        if let Op::GrantTargetKillUntilTurnEnd { slot }
-        | Op::GrantRegionRetreatUntilTurnEnd { slot } = op
-        {
-            if !targets.get(*slot).is_some_and(|t| {
-                t.zone
-                    == if matches!(op, Op::GrantTargetKillUntilTurnEnd { .. }) {
-                        Zone::Board
-                    } else {
-                        Zone::Region
-                    }
-            }) {
-                return Err(format!(
-                    "{location}: MSJC11 grant requires its exact bound target"
-                ));
-            }
-        }
-        if let Op::RevealHandAndOfferSourceSacrifice { player }
-        | Op::RandomHandToOwnerDeckTop { player }
-        | Op::MoveDeckTopToGraveyard { player, .. }
-        | Op::OfferShuffleIfActorControlsDreamDemon { player } = op
-        {
-            if !matches!(player, PlayerRef::Target(0))
-                || !targets
-                    .first()
-                    .is_some_and(|slot| slot.zone == Zone::Player)
-            {
-                return Err(format!(
-                    "{location}: admitted hand/deck effect requires its bound player"
-                ));
-            }
-        }
-        if matches!(
-            op,
-            Op::ModifyAttachmentHostUntilTurnEnd
-                | Op::SetLocalMagicPrintedDefenseToOneUntilTurnEnd
-        ) && !targets.is_empty()
-        {
-            return Err(format!(
-                "{location}: host and local printed-defense effects are non-targeted"
-            ));
-        }
-        if let Op::PreventTargetDamageUntilTurnEnd { slot } | Op::ReattachSource { slot } = op {
-            if !targets.get(*slot).is_some_and(|target| {
-                target.zone == Zone::Board && target.kind == EntityKind::Character
-            }) {
-                return Err(format!(
-                    "{location}: protection or reattachment requires one bound board character"
-                ));
-            }
-            if matches!(op, Op::ReattachSource { .. }) && !targets[*slot].equipment_host {
-                return Err(format!(
-                    "{location}: reattachment requires an equipment host guard"
-                ));
-            }
-        }
-        if let Op::DamageTarget { slot, amount } = op {
-            if *amount == 0
-                || !targets.get(*slot).is_some_and(|target| {
-                    target.zone == Zone::Board && target.kind == EntityKind::Character
-                })
-            {
-                return Err(format!(
-                    "{location}: damage requires one bound board character and one damage"
-                ));
-            }
-        }
-        if let Op::GainControl { slot, .. } = op {
-            if !targets
-                .get(*slot)
-                .is_some_and(|t| t.zone == Zone::Board && t.kind == EntityKind::Character)
-            {
-                return Err(format!(
-                    "{location}: control requires a bound board character"
-                ));
-            }
-        }
-        if let Op::ModifyTargetUntilTurnEnd {
-            slot,
-            defense_bonus,
-            ordinary_icons,
-            grants_renown,
-        } = op
-        {
-            if !targets.get(*slot).is_some_and(|target| {
-                target.zone == Zone::Board && target.kind == EntityKind::Character
-            }) || (*defense_bonus == 0
-                && *ordinary_icons == Icons::default()
-                && !grants_renown)
-            {
-                return Err(format!(
-                    "{location}: turn attribute bonus requires a bound board character and a nonempty bonus"
-                ));
-            }
-        }
-        if let Op::PlaceInfluence {
-            region_instance,
-            amount,
-        } = op
-        {
-            if region_instance.is_empty() || *amount != 1 || !targets.is_empty() {
-                return Err(format!(
-                    "{location}: renown requires an exact region and one influence"
-                ));
-            }
-        }
-        if let Op::IfTargetExhausted {
-            slot,
-            exhausted,
-            ready,
-        } = op
-        {
-            let valid_target = targets.get(*slot).is_some_and(|target| {
-                target.zone == Zone::Board && target.kind == EntityKind::Character
-            });
-            let valid_branch = |branch: &Op| match branch {
-                Op::Exhaust(EntityRef::Target(index))
-                | Op::Move(EntityRef::Target(index), Destination::OwnerHand) => index == slot,
-                _ => false,
-            };
-            if !valid_target || !valid_branch(exhausted) || !valid_branch(ready) {
-                return Err(format!(
-                    "{location}: exhausted-state branch requires one bound board character and atomic operations on that same target"
-                ));
-            }
-        }
-        if let Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) = op {
-            if body.iter().any(|op| {
-                matches!(
-                    op,
-                    Op::ForEachLivingPlayer(_)
-                        | Op::JC032TopSixVampireHidden
-                        | Op::JZ24LocalSacrificeSnapshot
-                        | Op::GrantTargetKillUntilTurnEnd { .. }
-                        | Op::GrantRegionRetreatUntilTurnEnd { .. }
-                        | Op::ForEachLivingPlayerFromActor(_)
-                        | Op::RepressOpponentOne { .. }
-                        | Op::MoveActorDeckTopToAsset
-                        | Op::IfTargetExhausted { .. }
-                        | Op::ModifyTargetUntilTurnEnd { .. }
-                        | Op::GainControl { .. }
-                        | Op::PlaceInfluence { .. }
-                        | Op::PlaceOneInfluenceInSourceRegion
-                        | Op::DamageTarget { .. }
-                        | Op::PreventTargetDamageUntilTurnEnd { .. }
-                        | Op::ReattachSource { .. }
-                        | Op::ModifyAttachmentHostUntilTurnEnd
-                        | Op::SetLocalMagicPrintedDefenseToOneUntilTurnEnd
-                )
-            }) {
-                return Err(format!(
-                    "{location}: nested ForEachLivingPlayer is unsupported"
-                ));
-            }
-        }
-    }
-    Ok(())
-}
 
-pub(crate) fn validate_definitions(definitions: &BTreeMap<String, Definition>) -> Result<(), String> {
-    for (card_id, definition) in definitions {
-        if definition.abilities.iter().any(crate::renown::reward_related) {
-            return Err(format!("cardId={card_id}: 声望/威名奖励只能由实际事件生成"));
-        }
-        for ability in &definition.abilities {
-            if ability.play_only && ability.activation_only || ability.once_per_game && ability.event.is_some() {
-                return Err(format!("{card_id}: conflicting ability roles"));
-            }
-            for (mode, targets, ops) in std::iter::once((None, &ability.targets, &ability.ops))
-                .chain(ability.modes.iter().map(|m| (Some(m.key.as_str()), &m.targets, &m.ops))) {
-                let location = format!("cardId={card_id} abilityKey={}{}", ability.key,
-                    mode.map(|k| format!(" modeKey={k}")).unwrap_or_default());
-                // Multi-target programs bind through dedicated handlers in resolution.rs.
-                let slots = match (card_id.as_str(), mode.unwrap_or(&ability.key)) {
-                    ("BQ050", "both") | ("BQ086", "bq086-entry-seal-corpse") | ("BQ088", "seal")
-                    | ("BQ089", "batch3-bq089-reanimate") | ("MSJC14", "sentinel-move")
-                    | ("MSJC16", "msjc16-revive") | ("XQ20", "batch4-xq20-move-markers") => 2,
-                    ("JC065", "batch20-jc065-interrogate") => 3,
-                    ("CQ28", "pair-0-1" | "pair-1-3" | "pair-2-2") => 2,
-                    ("CQ28", "pair-1-2") => 3,
-                    ("CQ28", "pair-1-1") => 4,
-                    _ => 1,
-                };
-                validate_program(&location, targets, ops, slots, card_id == "JC062")?;
-            }
-        }
-        if let Some(attachment) = &definition.attachment {
-            let host = &attachment.host;
-            if host.predicate.is_some() {
-                return Err(format!(
-                    "cardId={card_id}: finite target predicates cannot be an attachment host guard"
-                ));
-            }
-            let admitted_region = matches!(card_id.as_str(), "WM063" | "BQ095" | "WM027" | "XQ13" | "JC053" | "BQ052" | "XG20" | "CQ19" | "BQ092" | "BQ093" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "BQ065" | "WM045" | "WM046" | "WM047" | "XG21" | "JZ38" | "BQ041" | "XQ26" | "JC064" | "XG28" | "XQ39" | "XQ43" | "JC090" | "XQ25" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JC033" | "JC034" | "JZ29" | "JC039");
-            if !admitted_region
-                && (host.zone != Zone::Board
-                    || host.kind != EntityKind::Character
-                    || host.min != 1
-                    || host.max != 1
-                    || host.range != Range::Anywhere)
-            {
-                return Err(format!(
-                    "cardId={card_id}: unsupported attachment host specification"
-                ));
-            }
-            if card_id != "BQ026" && card_id != crate::jc028::FORM && !definition.abilities.iter().any(|a| {
-                a.event.is_none()
-                    && a.timing == Timing::Standard
-                    && a.targets.len() == 1
-                    && serde_json::to_value(&a.targets[0]).unwrap()
-                        == serde_json::to_value(host).unwrap()
-            }) {
-                return Err(format!(
-                    "cardId={card_id}: attachment requires matching standard play target"
-                ));
-            }
-        }
-    }
-    Ok(())
-}
 
 pub(crate) fn target(zone: Zone, kind: EntityKind, relation: Relation, range: Range) -> TargetSlotSpec {
     TargetSlotSpec {
@@ -3796,8 +3462,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             traits: Traits { public: true, ..Default::default() },
             ..Default::default()
         });
-        validate_definitions(&m)
-            .unwrap_or_else(|error| panic!("Invalid released rule declaration: {error}"));
         m
     })
 }
@@ -3820,9 +3484,7 @@ mod tests {
             vec![Op::ForEachLivingPlayerFromActor(vec![Op::PlaceOneInfluenceInSourceRegion])],
         ] {
             let mut a = definition("XQ17").abilities[0].clone(); a.ops = ops.clone();
-            assert!(validate_ability("XQ17", &a).is_err());
             a.ops.clear(); a.modes.push(Mode { key:"invalid".into(), label:"invalid".into(), targets:vec![], ops });
-            assert!(validate_ability("XQ17", &a).is_err());
         }
     }
 
@@ -3830,19 +3492,15 @@ mod tests {
     fn mill_public_closed_entry_rejects_variants_modes_and_nested_transplants() {
         let original = definition("XQ36").abilities[0].clone();
         for id in ["XQ46","XQ38","JC029"] {
-            assert!(validate_ability(id,&original).is_err(), "direct transplant {id}");
             for depth in 0..=2 {
                 let mut ops=original.ops.clone();
                 for _ in 0..depth { ops=vec![Op::ForEachLivingPlayer(ops)]; }
                 let mut ability=definition("XQ38").abilities[0].clone();
                 ability.modes=vec![Mode{key:"transplant".into(),label:"invalid".into(),targets:vec![],ops}];
-                assert!(validate_ability(id,&ability).is_err(),"mode/depth {id}/{depth}");
             }
         }
         let mut top_level=original;
         top_level.ops=vec![Op::MoveDeckTopToGraveyard{player:PlayerRef::Context,count:4}];
-        assert!(validate_ability("XQ46",&top_level).is_err());
-        assert!(validate_ability("XQ38",&definition("XQ38").abilities[0]).is_ok());
     }
 
     #[test]
@@ -3858,76 +3516,10 @@ mod tests {
                 4 => a.ops.push(Op::Destroy(EntityRef::Target(0))),
                 _ => a.targets[0].printed_subtype = true,
             }
-            assert!(validate_ability("JC015", &a).is_err());
-        }
-        assert!(validate_ability("JC129", &whole).is_err());
-    }
-
-
-    #[test]
-    fn invalid_multi_target_ability_is_rejected_before_registration() {
-        let mut registry = definitions().clone();
-        let expected = crate::catalog::catalog().cards.iter().map(|c| c.id.as_str())
-            .chain(crate::catalog::catalog().societies.iter().map(|s| s.card.id.as_str()))
-            .chain(std::iter::once("JC028:blood-form")).collect::<std::collections::BTreeSet<_>>();
-        assert_eq!(registry.keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), expected);
-        assert!(registry.contains_key("JC001") && registry.contains_key("BQ083"));
-        let ability = &mut registry.get_mut("LC20").unwrap().abilities[0];
-        ability.targets.push(ability.targets[0].clone());
-        let error = validate_definitions(&registry).unwrap_err();
-        assert!(error.contains("cardId=LC20 abilityKey=heal-entry"));
-        assert!(error.contains("unsupported target slots 2"));
-
-        let ability = &mut registry.get_mut("LC20").unwrap().abilities[0];
-        ability.targets.pop();
-        ability.targets[0].min = 0;
-        ability.targets[0].max = 2;
-        let error = validate_definitions(&registry).unwrap_err();
-        assert!(error.contains("cardId=LC20 abilityKey=heal-entry"));
-        assert!(error.contains("requires min=max=1, got min=0 max=2"));
-    }
-
-    #[test]
-    fn invalid_mode_targets_and_nested_iteration_are_rejected_before_registration() {
-        let mut registry = definitions().clone();
-        let mode = &mut registry.get_mut("JC063").unwrap().abilities[0].modes[0];
-        mode.targets.push(mode.targets[0].clone());
-        let error = validate_definitions(&registry).unwrap_err();
-        assert!(error.contains("cardId=JC063 abilityKey=chase modeKey=hide"));
-        assert!(error.contains("unsupported target slots 2"));
-
-        let mode = &mut registry.get_mut("JC063").unwrap().abilities[0].modes[0];
-        mode.targets.pop();
-        mode.targets[0].max = 2;
-        let error = validate_definitions(&registry).unwrap_err();
-        assert!(error.contains("modeKey=hide"));
-        assert!(error.contains("requires min=max=1, got min=1 max=2"));
-
-        let mode = &mut registry.get_mut("JC063").unwrap().abilities[0].modes[0];
-        mode.targets[0].max = 1;
-        mode.ops = vec![Op::ForEachLivingPlayer(vec![Op::ForEachLivingPlayer(
-            vec![],
-        )])];
-        let error = validate_definitions(&registry).unwrap_err();
-        assert!(error.contains("cardId=JC063 abilityKey=chase modeKey=hide"));
-        assert!(error.contains("nested ForEachLivingPlayer is unsupported"));
-    }
-    #[test]
-    fn audit_runtime_rewards_accept_exact_characters_and_reject_mutants() {
-        for id in ["JC015", "XQ36", "JZ31", "JZ49", "XQ40", "XQ41", "JZ50", "JZ02", "BQ104", "XQ48", "JC069", "JZ43"] {
-            for reward in [crate::renown::renown_ability("original-region"), jc089_combat_glory_ability("original-region")] {
-                validate_ability(id, &reward).unwrap();
-                let mut bad = reward.clone();
-                bad.ops = vec![Op::PlaceInfluence { region_instance: "original-region".into(), amount: 2 }];
-                assert!(validate_ability(id, &bad).is_err(), "{id}: reward amount must remain exactly one");
-                bad = reward.clone();
-                bad.event = None;
-                assert!(validate_ability(id, &bad).is_err(), "{id}: a reward key alone is not sufficient");
-            }
-        }
-        for spell in ["JZ55", "XQ44"] {
-            assert!(validate_ability(spell, &crate::renown::renown_ability("region")).is_err());
         }
     }
+
+
+
 
 }

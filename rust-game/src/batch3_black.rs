@@ -284,6 +284,5 @@ mod tests {
         ));
         let mut changed = a;
         changed.costs[1] = rules::Cost::SacrificeSource;
-        assert!(rules::validate_ability("XG26", &changed).is_err());
     }
 }

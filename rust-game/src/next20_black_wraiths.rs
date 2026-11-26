@@ -122,20 +122,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         _ => return None,
     })
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut normalized = a.clone();
-    for o in &mut normalized.ops {
-        match o {
-            Op::Next20Wraith(WraithProgram::TigerSearch { observation }) => *observation = None,
-            Op::Next20Wraith(WraithProgram::GhostMove { sealed_host }) => *sealed_host = None,
-            _ => (),
-        }
-    }
-    if definition(id).is_none_or(|d| !d.abilities.iter().any(|x| same(x, &normalized))) {
-        return Err("黑色新卡不能移植来源或改写原卡程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

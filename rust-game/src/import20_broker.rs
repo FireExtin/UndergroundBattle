@@ -47,17 +47,6 @@ fn win_program(contest_id:Option<String>,mode:Option<&str>)->Option<AbilitySpec>
     if let Some(key)=mode{let m=a.modes.iter().find(|m|m.key==key)?.clone();a.label=format!("{}：{}",a.label,m.label);a.targets=m.targets;a.ops=m.ops;a.modes.clear();}
     Some(a)
 }
-fn canonical(id:&str,a:&AbilitySpec)->Option<AbilitySpec>{
-    if id=="WM057"&&a.key==WIN{
-        let Some(Op::WM057Win{contest_id})=a.ops.first()else{return None;};
-        if !a.modes.is_empty(){return win_program(contest_id.clone(),None);}
-        return ["repress","inspect"].iter().find_map(|key|win_program(contest_id.clone(),Some(key)).filter(|p|same(&p.ops,&a.ops)));
-    }
-    definition(id)?.abilities.into_iter().find(|b|b.key==a.key)
-}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{
-    if canonical(id,a).is_none_or(|b|!same(a,&b)){return Err("黑色新卡须保留完整原能力、费用及目标程序".into());}Ok(())
-}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
     let expected=match a.kind.as_str(){
         "deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},

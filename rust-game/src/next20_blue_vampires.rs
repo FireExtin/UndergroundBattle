@@ -134,22 +134,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         _ => return None,
     })
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut normalized = a.clone();
-    for o in &mut normalized.ops {
-        if let Op::Next20Blue(BlueProgram::Counter { observation }) = o {
-            *observation = None;
-        }
-    }
-    if definition(id).is_none_or(|d| {
-        !d.abilities
-            .iter()
-            .any(|expected| same(expected, &normalized))
-    }) {
-        return Err("蓝色新卡不能移植来源、改写触发或追加操作".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

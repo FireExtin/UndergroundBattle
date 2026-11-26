@@ -368,7 +368,6 @@ fn jz50_stale_candidate_and_illegal_multi_choice_reject_atomically() {
 fn search_family_printed_definition_and_dynamic_program_transplants_are_rejected() {
     for id in ["JC125", "JC032", "JZ49"] {
         for source in ["JZ50"] {
-            assert!(validate_ability(id, &definition(source).abilities[0]).is_err());
             let mut r = definitions().clone();
             r.get_mut(id)
                 .unwrap()

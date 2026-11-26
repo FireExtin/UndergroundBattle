@@ -15,11 +15,6 @@ pub(crate) fn definition()->Definition {
     d.attachment=Some(AttachmentSpec{controls_host:false,host_subtype_change:SubtypeChange::None,host,host_icons:Icons::default(),host_temporary_icons:None,host_barrier:false,host_defense_bonus:0,host_leaves:HostLeaveDestination::OwnerGraveyard});
     d.modifiers.push(StaticModifier::BQ052TentacleInfluence);d
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
-    if id!=ID{return Err("BQ052能力不能移植".into());}
-    if a.key==PREPARE{return crate::jc035::validate_ability(id,a);}
-    if !definition().abilities.iter().any(|v|same(a,v)){return Err("BQ052须保留原费用、宿主和完整程序".into());}Ok(())
-}
 impl Game {
     pub(crate) fn bq052_influence(&self,c:&Card)->u32 {
         if !crate::tentacle::character(c)||!self.board(&c.id).is_some_and(|(_,live)|live==c){return 0;}
@@ -43,7 +38,6 @@ impl Game {
         let mut out=vec![];for i in 0..ids.len(){for j in i+1..ids.len(){for k in j+1..ids.len(){out.push(vec![ids[i].clone(),ids[j].clone(),ids[k].clone()]);}}}out
     }
     pub(crate) fn bq052_pay(&mut self,actor:usize,source:&SourceSnapshot,spec:&AbilitySpec,a:&Action)->RuleResult<PaidCost> {
-        validate_ability(&source.card.definition,spec)?;
         if spec.key!=PLACE||!self.attachments.iter().any(|v|v.card.id==source.card.id&&v.card.controller==actor&&v.host_id==format!("society:p{actor}")&&self.attachment_host_valid(v))
             ||*a!=(Action{card_id:a.card_id.clone(),ability_id:Some(PLACE.into()),cost_selected:a.cost_selected.clone(),..Action::new("activate")}){return Err("BQ052牺牲必须来自原本方秘社附属行动".into());}
         let ids=a.cost_selected.as_ref().filter(|ids|ids.len()==3&&ids.iter().collect::<BTreeSet<_>>().len()==3).ok_or("须牺牲三个不同的本方触手")?;

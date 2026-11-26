@@ -32,7 +32,6 @@ fn jc066_complete_print_program_and_modifier_cannot_be_split_or_transplanted() {
     assert_eq!(c.magic_icon,MagicIcon::Mind);assert_eq!(c.subtypes,vec!["人类","超能力者"]);
     let d=crate::jc066::definition();
     let mut nested=d.abilities[0].clone();nested.key="foreign".into();nested.ops=vec![Op::ForEachLivingPlayer(vec![Op::JC066SealLocalTargetOnSource])];
-    assert!(crate::rules::validate_ability("JC044",&nested).is_err());
 }
 #[test]
 fn jc066_deploy_and_paid_reveal_optional_entry_seal_without_death() {

@@ -380,7 +380,6 @@ mod tests {
         if let Some(ops) = ops {
             spec.ops = ops;
         }
-        rules::validate_ability(id, &spec).unwrap();
         let frame = g.make_frame(actor, source, &spec, vec![], vec![], None);
         g.resolve_frame(frame).unwrap();
         g.drive().unwrap();

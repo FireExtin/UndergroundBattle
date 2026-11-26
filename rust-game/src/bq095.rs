@@ -249,11 +249,6 @@ pub(crate) fn definition()->Definition {
     let mut d=with_abilities(vec![attach,enter,prepare]);d.attachment=Some(AttachmentSpec{controls_host:false,host_subtype_change:SubtypeChange::None,host,host_icons:crate::model::Icons::default(),host_temporary_icons:None,host_barrier:false,host_defense_bonus:0,host_leaves:HostLeaveDestination::OwnerGraveyard});d
 }
 pub(crate) fn related(a:&AbilitySpec)->bool {a.key.starts_with("bq095-")||a.ops.iter().any(|op|matches!(op,Op::BQ095Entry|Op::BQ095Prepare{..}))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
-    if id!=ID{return Err("总部规则不可移植".into());}
-    if a.key=="bq095-prepare" {return crate::jc035::validate_ability(id,a);}
-    if !definition().abilities.iter().any(|v|same(v,a)){return Err("总部固定能力损坏".into());}Ok(())
-}
 impl Game {
     pub(crate) fn bq095_entry(&mut self,f:&crate::model::ResolutionFrame)->RuleResult<()> {
         let s=&f.source;

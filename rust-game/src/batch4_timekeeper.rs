@@ -17,11 +17,6 @@ pub(crate) fn definition() -> Definition {
     d.modifiers.push(StaticModifier::XG16TimeDefense);
     d
 }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
-    if a.key == PREPARE { if let [Op::XG16PrepareTime { event_id }] = a.ops.as_slice() { expected.ops = vec![Op::XG16PrepareTime { event_id: event_id.clone() }]; } }
-    Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" | "conceal" => Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) },

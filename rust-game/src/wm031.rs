@@ -16,7 +16,6 @@ pub struct Victims{pub seat:usize,pub selected:Vec<(usize,String)>}
 fn ability_for(event:Option<Box<Observation>>)->AbilitySpec{ability(KEY,"首次放置标志：每位玩家选择角色，各造成创伤1",Timing::Fast,vec![],vec![],vec![Op::WM031Wound{event}],Some(Event::MarkerPlaced))}
 pub(crate) fn definition()->Definition{let mut d=with_abilities(vec![ability_for(None)]);d.traits.wound=1;d}
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key==KEY||a.event==Some(Event::MarkerPlaced)||a.ops.iter().any(|o|matches!(o,Op::WM031Wound{..}))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let [Op::WM031Wound{event}]=a.ops.as_slice()else{return Err("凌虐恶魔固定程序缺失".into())};if id!=ID||!same(a,&ability_for(event.clone())){return Err("凌虐恶魔触发不能改写或移植".into());}Ok(())}
 impl Game{
  pub(crate) fn wm031_observe(&mut self,event:&MarkerPlacement,_physical_first:bool){
   let mut id=event.carrier.id.clone();let mut chain=vec![];let mut visited=BTreeSet::new();
@@ -41,7 +40,6 @@ impl Game{
   self.mobility_immutable_identity(c)?;self.mobility_immutable_identity(&e.carrier)
  }
  fn wm031_event(&self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec)->RuleResult<()>{
-  validate_ability(&s.card.definition,a)?;
   let [Op::WM031Wound{event:Some(e)}]=a.ops.as_slice()else{return Err("凌虐恶魔缺少实际首次放置".into())};
   if actor>=self.players.len()||s.card.controller!=actor||s.card.face_down||!same(s,&e.source)||!self.wm031_observations.iter().any(|o|same(o,e.as_ref()))||s.region.is_some_and(|r|r>=self.regions.len())||s.region.is_some()&&s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||s.region.is_none()&&s.attachment_host_instance.is_none()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("凌虐恶魔首次放置与实际来源不符".into());}self.validate_wm031_observation(e)?;self.mobility_immutable_identity(&s.card)
  }

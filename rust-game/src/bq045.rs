@@ -12,14 +12,13 @@ pub(crate) fn definition()->Definition{
  with_abilities(vec![shield,hunt])
 }
 pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq045-")||a.costs.iter().any(|c|matches!(c,Cost::BQ045ExhaustTentacle))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::BQ045Locked))||a.ops.iter().any(|o|matches!(o,Op::BQ045Shield|Op::BQ045Honor))}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("赫卡忒须保留护盾1及原横置触手费用、锁定目标和名誉程序".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  let expected=if matches!(a.kind.as_str(),"deploy"|"conceal"|"reveal"|"asset"){Action{card_id:a.card_id.clone(),region:if matches!(a.kind.as_str(),"deploy"|"conceal"){a.region}else{None},option:if a.kind=="deploy"&&a.option.as_deref()==Some("honor-rest"){a.option.clone()}else{None},..Action::new(&a.kind)}}else{Action{card_id:a.card_id.clone(),ability_id:Some(HUNT.into()),target_id:a.target_id.clone(),cost_selected:a.cost_selected.clone(),..Action::new("activate")}};
  if *a!=expected{return Err("赫卡忒只允许普通区域动作或原付费行动，核心不能作为免费行动".into());}Ok(())}
 impl Game{
  pub(crate) fn bq045_cost_candidates(&self,actor:usize)->Vec<String>{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|c.controller==actor&&!c.exhausted&&crate::tentacle::character(c)).map(|c|c.id.clone()).collect()}
  pub(crate) fn bq045_pay(&mut self,actor:usize,s:&SourceSnapshot,spec:&AbilitySpec,a:&Action)->RuleResult<PaidCost>{
-  validate_ability(&s.card.definition,spec)?;validate_action(&s.card.definition,a)?;
+  validate_action(&s.card.definition,a)?;
   if spec.key!=HUNT||s.card.controller!=actor||s.card.face_down||!self.board(&s.card.id).is_some_and(|(_,c)|c==&s.card){return Err("赫卡忒行动费用须来自实际本方明置来源".into());}
   let ids=a.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("须横置恰好一个本方触手")?;
   if !self.bq045_cost_candidates(actor).contains(&ids[0]){return Err("触手费用须未横置、明置且由本人操控".into());}
@@ -29,7 +28,7 @@ impl Game{
  fn bq045_source(&self,actor:usize,s:&SourceSnapshot)->RuleResult<()>{let c=&s.card;
   if actor>=self.players.len()||c.definition!=ID||c.controller!=actor||c.owner>=self.players.len()||c.face_down||!self.mystic_instance_valid(&c.id)||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("赫卡忒来源身份或原地区损坏".into());}self.mobility_immutable_identity(c)
  }
- pub(crate) fn bq045_forced(&mut self,d:&Declaration)->RuleResult<bool>{if d.source.card.definition!=ID&&!related(&d.ability){return Ok(false);}validate_ability(&d.source.card.definition,&d.ability)?;self.bq045_source(d.actor,&d.source)?;if d.ability.key!=SHIELD{return Err("赫卡忒付费行动不能伪装进场触发".into());}
+ pub(crate) fn bq045_forced(&mut self,d:&Declaration)->RuleResult<bool>{if d.source.card.definition!=ID&&!related(&d.ability){return Ok(false);}self.bq045_source(d.actor,&d.source)?;if d.ability.key!=SHIELD{return Err("赫卡忒付费行动不能伪装进场触发".into());}
   if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}Ok(true)
  }
  pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{match(f.ability_key.as_str(),f.cursor){(SHIELD,1)=>{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}},(HUNT,2)=>self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?,_=>return Err("赫卡忒固定程序阶段不符".into())}Ok(())}

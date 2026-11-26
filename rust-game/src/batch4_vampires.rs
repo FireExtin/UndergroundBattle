@@ -79,18 +79,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     if let Some(a) = crate::batch4_vampire_contest::ability_for(id) { d.abilities.push(a); }
     Some(d)
 }
-pub(crate) fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    if crate::batch4_vampire_contest::key(&a.key) { return crate::batch4_vampire_contest::canonical(id, a); }
-    let mut expected = definition(id)?.abilities.into_iter().find(|x| x.key == a.key)?;
-    match a.ops.as_slice() {
-        [Op::BQ031AttachmentDiscard { observation }] if a.key == ATTACH_DISCARD =>
-            expected.ops = vec![Op::BQ031AttachmentDiscard { observation: observation.clone() }],
-        [Op::BQ038RaidFeed { observation }] if a.key == RAID_FEED =>
-            expected.ops = vec![Op::BQ038RaidFeed { observation: observation.clone() }],
-        _ => (),
-    }
-    Some(expected)
-}
 pub(crate) fn owns(ops: &[Op]) -> bool {
     if crate::batch4_vampire_contest::owns(ops) { return true; }
     ops.iter().any(|op| match op {

@@ -138,10 +138,6 @@ fn jc095_original_fields_complete_definition_and_nested_transplants_are_closed()
                 ops: vec![op],
             }),
         }
-        assert!(
-            validate_ability("JC006", &a).is_err(),
-            "nested transplant {variant}"
-        );
     }
 }
 

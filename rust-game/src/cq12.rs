@@ -10,7 +10,6 @@ pub(crate) const OMEN:&str="cq12-omen";
 pub struct OmenWitness {pub region:usize,pub region_instance:String,pub occupant:Card,pub red_assets:Vec<Card>,pub turn:u32}
 use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut a=ability(OMEN,"准备步骤先兆②：在本人明置角色所在地区生成邪教徒",Timing::Fast,vec![Cost::Assets(2)],vec![],vec![Op::CQ12Omen{witness:None}],None);a.activation_only=true;a.per_turn_limit=Some(1);with_abilities(vec![a])}
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.remove(0);if let [Op::CQ12Omen{witness}]=a.ops.as_slice(){expected.ops=vec![Op::CQ12Omen{witness:witness.clone()}];}if id!=ID||!same(a,&expected){return Err("盖罗涅先兆须保留原费用、时点和限次程序".into())}Ok(())}
 impl Game{
  pub(crate) fn cq12_regions(&self,actor:usize)->Vec<usize>{self.regions.iter().enumerate().filter(|(r,z)|self.region_live(*r)&&z.cards.iter().any(|c|c.controller==actor&&!c.face_down&&catalog::card(&c.definition).kind=="character")).map(|(r,_)|r).collect()}
  pub(crate) fn cq12_begin(&mut self,actor:usize,a:&Action)->RuleResult<()>{

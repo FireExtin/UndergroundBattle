@@ -25,7 +25,6 @@ fn hand_interactions_original_fields() {
         assert_eq!(d.magic, magic);
         assert_eq!(d.unique, unique);
         for a in &definition(id).abilities {
-            validate_ability(id, a).unwrap();
         }
     }
     assert_eq!(

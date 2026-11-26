@@ -251,28 +251,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     };
     Some(d)
 }
-fn normalized(a: &AbilitySpec) -> AbilitySpec {
-    let mut a = a.clone();
-    for op in &mut a.ops {
-        match op {
-            Op::JZ23RevealReward { observation } => *observation = None,
-            Op::JZ28DiscardSearch { observation } => *observation = None,
-            Op::CQ08Prepare { event_id } => *event_id = None,
-            _ => {}
-        }
-    }
-    a
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if definition(id).is_none_or(|d| {
-        !d.abilities
-            .iter()
-            .any(|expected| same(expected, &normalized(a)))
-    }) {
-        return Err("蓝灰新增卡只准入原图对应的完整固定程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

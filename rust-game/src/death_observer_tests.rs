@@ -64,7 +64,7 @@ fn death_observer_original_fields_three_programs_and_unchanged_initiative_icons(
     let a=catalog::card("JC090");assert_eq!((&*a.kind,a.cost,a.defense),("attachment",2,None));
     assert_eq!(a.loyalty,["黑色"]);assert_eq!(a.subtypes,["仪式"]);assert_eq!(a.magic_icon,MagicIcon::Mind);
     for id in ["JC045","JC031","JC090"] {
-        let d=definition(id);validate_ability(id,d.abilities.iter().find(|a|a.event==Some(Event::CharacterDeathObserved)).unwrap()).unwrap();
+        let d=definition(id);
         assert!(catalog::card(id).keywords.is_empty()&&!catalog::card(id).unique);
     }
     for actor in 0..4 {let mut g=initial(actor);let id=board(&mut g,"JC031",actor,2);

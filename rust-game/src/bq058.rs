@@ -35,16 +35,6 @@ pub(crate) fn definition() -> Definition {
     d.modifiers.push(StaticModifier::BQ058CoreSupport);
     d
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut expected = definition().abilities.remove(0);
-    if let [Op::BQ058Evacuate { win }] = a.ops.as_slice() {
-        expected.ops = vec![Op::BQ058Evacuate { win: win.clone() }];
-    }
-    if id != ID || !same(a, &expected) {
-        return Err("BQ058仅准入原赢区核心移动程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn mobility_ability(p: Grant) -> AbilitySpec {
     let mut a = crate::mobility::ability();
     a.ops = vec![Op::BQ058Move { proof: Box::new(p) }];

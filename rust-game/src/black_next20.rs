@@ -28,32 +28,6 @@ pub struct BlackDeathObservation {
     pub region_instance: String,
 }
 use crate::rules::same;
-fn owned(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::BlackDeckToGraveyard { .. }
-        | Op::BlackDeathRecovery { .. }
-        | Op::BQ085Prepare { .. }
-        | Op::XQ39GraveCharacterToDeckTop => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owned(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => owned(std::slice::from_ref(exhausted)) || owned(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn related_ability(a: &AbilitySpec) -> bool {
-    a.key.starts_with("black20-")
-        || owned(&a.ops)
-        || a.modes.iter().any(|m| owned(&m.ops))
-        || matches!(
-            a.event,
-            Some(Event::DeckToGraveyardObserved | Event::BlackCharacterDeathObserved)
-        )
-        || a.targets
-            .iter()
-            .chain(a.modes.iter().flat_map(|m| &m.targets))
-            .any(|t| t.predicate == Some(TargetPredicate::BQ077WaterRegion))
-}
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let mut d = match id {
         "BQ077" => {
@@ -185,36 +159,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     // Keep all fields explicit through the same finite registry as older cards.
     d.graveyard_face_up = false;
     Some(d)
-}
-fn normalized(a: &AbilitySpec) -> AbilitySpec {
-    let mut a = a.clone();
-    for op in &mut a.ops {
-        match op {
-            Op::BlackDeckToGraveyard { observation } => *observation = None,
-            Op::BlackDeathRecovery { observation } => *observation = None,
-            Op::BQ085Prepare { event_id } => *event_id = None,
-            _ => {}
-        }
-    }
-    a
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if !CARDS.contains(&id) && !related_ability(a) {
-        return Ok(());
-    }
-    if crate::jz22::runtime_ability_is_admitted(a)
-        && matches!(id, "BQ077" | "BQ085" | "CQ26" | "XG27")
-    {
-        return Ok(());
-    }
-    if definition(id).is_none_or(|d| {
-        !d.abilities
-            .iter()
-            .any(|expected| same(expected, &normalized(a)))
-    }) {
-        return Err("黑色五张只准入原图完整能力，观察与减费不得移植".into());
-    }
-    Ok(())
 }
 impl Game {
     pub(crate) fn black_next20_icon_bonus(&self, c: &Card, region: usize) -> (Icons, Icons) {

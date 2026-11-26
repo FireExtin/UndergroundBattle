@@ -42,17 +42,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         host_defense_bonus: 0, host_leaves: HostLeaveDestination::OwnerGraveyard,
     }), ..Definition::default() })
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id == "WM028" && a.event == Some(Event::Prepare) { return crate::jc035::validate_ability(id, a); }
-    let mut expected = definition(id).and_then(|d| d.abilities.into_iter().find(|b| b.key == a.key))
-        .ok_or("新隐秘附属能力来源或程序无效")?;
-    if a.key == EYE_WIN {
-        if let [Op::BQ039BattleDiscard { observation }] = a.ops.as_slice() {
-            expected.ops = vec![Op::BQ039BattleDiscard { observation: observation.clone() }];
-        }
-    }
-    if same(a, &expected) { Ok(()) } else { Err("新隐秘附属只能保留完整印刷程序".into()) }
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) { return Ok(()); }
     let expected = if a.kind == "play" {

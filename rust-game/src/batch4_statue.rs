@@ -23,11 +23,6 @@ pub(crate) fn definition() -> Definition {
         vec![Op::JZ38RepeatDeath { observation: None }], Some(Event::JZ38HostDied)));
     d
 }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.into_iter().find(|p| p.key == a.key)?;
-    if a.key == KEY { if let [Op::JZ38RepeatDeath { observation }] = a.ops.as_slice() { expected.ops = vec![Op::JZ38RepeatDeath { observation: observation.clone() }]; } }
-    Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if a.kind != "play" || a.ability_id.as_deref().is_some_and(|k| k != "attach")
         || *a != (Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), target_id: a.target_id.clone(), ..Action::new("play") }) {

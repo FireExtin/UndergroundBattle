@@ -15,14 +15,12 @@ pub(crate) fn definition()->Definition{
  }
  let mut d=with_abilities(abilities);d.attachment=Some(AttachmentSpec{controls_host:false,host_subtype_change:SubtypeChange::None,host,host_icons:Icons::default(),host_temporary_icons:None,host_barrier:false,host_defense_bonus:0,host_leaves:HostLeaveDestination::OwnerGraveyard});d
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|v|same(v,a)){return Err("黑市必须保留原费用和三项行动".into());}Ok(())}
 pub(crate) fn cost_card(key:&str,c:&Card)->bool{!c.face_down&&match key{DRAW=>catalog::card(&c.definition).kind=="spell",REPRESS=>catalog::has_kind(catalog::card(&c.definition),"character"),MARK=>catalog::has_kind(catalog::card(&c.definition),"attachment"),_=>false}}
 impl Game{
  pub(crate) fn wm063_borrow(&self,actor:usize,c:&Card)->bool{
   c.definition==ID&&!c.face_down&&actor<self.players.len()&&c.controller<self.players.len()&&!self.players[actor].eliminated&&!self.players[c.controller].eliminated&&self.team(actor)!=self.team(c.controller)&&self.players[actor].society_zone.secrecy>0&&self.attachments.iter().any(|a|a.card==*c&&self.attachment_host_valid(a))
  }
  pub(crate) fn wm063_pay(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{
-  validate_ability(&s.card.definition,a)?;
   if *input!=(Action{card_id:Some(s.card.id.clone()),ability_id:Some(a.key.clone()),cost_selected:input.cost_selected.clone(),target_id:input.target_id.clone(),..Action::new("activate")}){return Err("黑市行动不能夹带额外载荷".into());}
   if actor!=s.card.controller&&!self.wm063_borrow(actor,&s.card){return Err("借用黑市须本人秘社有隐秘且为敌方".into());}
   let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("黑市须选择一张对应类型手牌支付")?;

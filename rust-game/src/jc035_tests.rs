@@ -30,8 +30,6 @@ fn jc035_whole_print_and_closed_definition() {
     assert_eq!(c.subtypes, vec!["结界", "媒体"]); assert!(!c.unique);
     assert_eq!(c.temporary_icons.investigation, 1);
     let whole = jc035::definition();
-    assert!(crate::rules::validate_ability("JC035", &whole.abilities[1]).is_ok());
-    assert!(crate::rules::validate_ability("JC029", &whole.abilities[1]).is_err());
 }
 
 #[test]

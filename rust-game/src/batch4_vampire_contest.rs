@@ -99,29 +99,6 @@ pub(crate) fn ability_for(id: &str) -> Option<AbilitySpec> {
     }
     Some(a)
 }
-pub(crate) fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = ability_for(id).filter(|e| e.key == a.key)?;
-    match a.ops.as_slice() {
-        [Op::BQ031WinFeed { contest_id }] if a.key == WIN => {
-            expected.ops = vec![Op::BQ031WinFeed {
-                contest_id: contest_id.clone(),
-            }]
-        }
-        [Op::BQ038ContestBonus { observation }] if a.key == START => {
-            expected.ops = vec![Op::BQ038ContestBonus {
-                observation: observation.clone(),
-            }]
-        }
-        _ => (),
-    }
-    Some(expected)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if canonical(id, a).is_none_or(|e| !same(&e, a)) {
-        return Err("B隐秘条款只能使用完整固定程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn shown_target() -> TargetSlotSpec {
     let mut t = target(
         Zone::Board,

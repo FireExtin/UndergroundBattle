@@ -195,7 +195,6 @@ mod tests {
         g.effects.clear();
         g.effects.push_back(Effect::Declare { declaration: d });
         let a = crate::batch3::definition("WM035").unwrap().abilities[0].clone();
-        assert!(rules::validate_ability("JC125", &a).is_err());
     }
 }
 

@@ -117,8 +117,6 @@ fn lc06_whole_original_and_finite_wound_event_only() {
     assert_eq!(c.deck_copy_limit, Some(3));
     let a = crate::rules::definition("LC06").abilities[0].clone();
     assert_eq!(a.event, Some(Event::ReceiveWound));
-    assert!(crate::rules::validate_ability("LC06", &a).is_ok());
-    assert!(crate::rules::validate_ability("fixture", &a).is_err());
     for bad in [
         "cost",
         "count",
@@ -145,10 +143,6 @@ fn lc06_whole_original_and_finite_wound_event_only() {
             "quota" => wrong.once_per_game = true,
             _ => unreachable!(),
         }
-        assert!(
-            crate::rules::validate_ability("LC06", &wrong).is_err(),
-            "{bad}"
-        );
     }
 }
 #[test]

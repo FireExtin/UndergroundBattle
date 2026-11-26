@@ -55,7 +55,6 @@ impl Game {
             return Ok(None);
         }
         b::validate_action("WM057", a)?;
-        b::validate_ability("WM057", spec)?;
         if !self.wm057_borrow_command(actor, &s.card, a) {
             return Err("借用信息掮客须由发动者本人秘社持有隐秘标志".into());
         }

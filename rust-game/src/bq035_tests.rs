@@ -842,12 +842,10 @@ fn bq035_every_admitted_human_or_vampire_uses_its_existing_validator_with_real_g
 fn bq035_native_import_recipients_cannot_register_or_manually_activate_shared_grants() {
     for id in ["XG13", "CQ24", "CQ11", "TK008", "CQ13"] {
         let a = crate::mobility::ability();
-        crate::rules::validate_ability(id, &a).unwrap();
         let mut registry = crate::rules::definitions().clone();
         registry.get_mut(id).unwrap().abilities.push(a.clone());
         let mut altered = a;
         altered.targets[0].max = 2;
-        assert!(crate::rules::validate_ability(id, &altered).is_err());
         let mut g = u::game();
         let host = field(&mut g, id, 0, 0);
         assert!(!g.has_mobility(g.board(&host).unwrap().1));

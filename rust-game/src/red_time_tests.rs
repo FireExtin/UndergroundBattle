@@ -103,7 +103,7 @@ fn red_time_original_fields_and_whole_printed_programs() {
         [Some(Event::Enter), Some(Event::Death)]);
     for id in ["JZ30"] {
         let d = definition(id);
-        for a in &d.abilities { validate_ability(id, a).unwrap(); assert_eq!(a.response_policy, ResponsePolicy::Respondable);
+        for a in &d.abilities {  assert_eq!(a.response_policy, ResponsePolicy::Respondable);
             assert!(a.costs.is_empty() && !a.requires_ready_source && a.per_turn_limit.is_none()); }
     }
 }

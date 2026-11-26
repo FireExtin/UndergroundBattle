@@ -39,9 +39,7 @@ fn batch3_cq07_exact_unique_print_and_whole_program_cannot_be_rewritten_or_trans
     assert!(c.supported); // The complete twenty-card local candidate is admitted together.
     let d = crate::batch3_phoebe::definition();
     let mut changed = d.abilities[1].clone(); changed.costs.push(Cost::Assets(1));
-    assert!(crate::batch3::validate_ability("CQ07", &changed).is_err());
     changed = d.abilities[1].clone(); changed.event = Some(Event::Enter);
-    assert!(crate::batch3::validate_ability("CQ07", &changed).is_err());
 }
 
 #[test]

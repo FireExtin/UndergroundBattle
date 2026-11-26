@@ -75,27 +75,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
     Some(d)
 }
-fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition(id)?
-        .abilities
-        .into_iter()
-        .find(|b| b.key == a.key)?;
-    if matches!(a.key.as_str(), MILL | SEALED) {
-        expected.ops = a.ops.clone();
-        match a.ops.as_slice() {
-            [Op::IndustryMill { .. }] if a.key == MILL => {}
-            [Op::IndustryInvestigation { .. }] if a.key == SEALED => {}
-            _ => return None,
-        }
-    }
-    Some(expected)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if canonical(id, a).is_none_or(|b| !same(a, &b)) {
-        return Err("产业能力须保留完整原费用、事件和操作".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

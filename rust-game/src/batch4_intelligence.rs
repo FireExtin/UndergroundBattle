@@ -18,19 +18,6 @@ pub(crate) fn definition() -> Definition {
         vec![Op::WM044SentinelLock], Some(Event::Enter)));
     d
 }
-fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
-    if let [Op::WM044Inspect { contest_id }] = a.ops.as_slice() {
-        if a.key == INSPECT { expected.ops = vec![Op::WM044Inspect { contest_id: contest_id.clone() }]; }
-    }
-    Some(expected)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id != "WM044" || canonical(a).is_none_or(|expected| !same(a, &expected)) {
-        return Err("情报分析中心须保留原卡完整触发程序".into());
-    }
-    Ok(())
-}
 
 impl Game {
     /// Call only when a concealed character actually enters the board. This

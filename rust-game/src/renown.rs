@@ -11,10 +11,6 @@ pub(crate) fn reward_key(key: &str) -> bool {
     matches!(key, "renown" | "jc089-combat-glory")
 }
 
-pub(crate) fn reward_related(a: &AbilitySpec) -> bool {
-    reward_key(&a.key)
-        || matches!(a.event, Some(Event::RegionConfrontationsEnded | Event::CombatWon))
-}
 
 pub(crate) fn renown_ability(region_instance: &str) -> AbilitySpec {
     AbilitySpec {

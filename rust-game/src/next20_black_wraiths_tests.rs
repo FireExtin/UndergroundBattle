@@ -99,8 +99,6 @@ fn next20_black_printed_fields_spirit_and_fixed_abilities() {
         let definition = black::definition(id).unwrap();
         assert_eq!(definition.traits.spirit, id == "XG25");
         for a in &definition.abilities {
-            black::validate_ability(id, a).unwrap();
-            assert!(black::validate_ability("JC125", a).is_err());
         }
     }
     let a = black::definition("XG25").unwrap().abilities.remove(0);

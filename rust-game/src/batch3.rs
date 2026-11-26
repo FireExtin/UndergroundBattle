@@ -134,79 +134,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
 }
 
 
-pub(crate) fn related_ability(a: &AbilitySpec) -> bool {
-    matches!(a.event, Some(Event::CQ07SpellTargeted | Event::WM035HostDeath | Event::BQ079CorpseGrave | Event::WM041PublicCharacterPlayed | Event::XQ26NamedCharacterEntered | Event::BQ037OtherVampireEntered | Event::BQ029QualifiedEntry))
-        || a.key.starts_with("batch3-")
-        || uses(&a.ops)
-        || a.modes.iter().any(|m| uses(&m.ops))
-        || a.costs.iter().any(|c| matches!(c, Cost::Batch3RemoveTime))
-        || a.targets
-            .iter()
-            .any(|t| matches!(t.predicate, Some(TargetPredicate::BQ042SocietyOrOriginalRegion | TargetPredicate::Batch3OwnGraveCharacter)))
-}
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::CQ07EnterMoon | Op::CQ07SpellTargeted { .. } | Op::JZ26Trap { .. } | Op::BQ026Attach { .. } | Op::JC062Inspect | Op::XQ22Orientation | Op::JZ25SealRandomHand | Op::XG28GraveReturn | Op::BQ089GraveEntry | Op::Batch3Prepare { .. }
-        | Op::BQ029SelfFeed { .. }
-        | Op::BQ037FeedPair { .. } | Op::BQ037RevealVampire
-        | Op::XQ26Name | Op::XQ26Wanted { .. }
-        | Op::WM041PublicPlay { .. }
-        | Op::BQ079CorpseIcons { .. }
-        | Op::WM035HostDeathDraw { .. }
-        | Op::BQ042DestroyAttachment
-        | Op::WM033ReturnSpellOrDisaster
-        | Op::XG26AttachmentBarrier => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if a.event == Some(Event::Prepare) && IMPLEMENTING.contains(&id) {
-        return crate::jc035::validate_ability(id, a);
-    }
-    if (id=="BQ029" && a.key=="raid-1" || related_ability(a)) && canonical_ability(id, a).is_none_or(|expected| !same(&expected, a)) {
-        return Err("第三批能力的来源、程序、费用或目标被修改".into());
-    }
-    Ok(())
-}
-fn canonical_ability(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition(id)?
-        .abilities
-        .into_iter()
-        .find(|printed| printed.key == a.key)?;
-    if a.key == crate::batch3_phoebe::TARGETED {
-        if let [Op::CQ07SpellTargeted { observation }] = a.ops.as_slice() { expected.ops = vec![Op::CQ07SpellTargeted { observation: observation.clone() }]; }
-    }
-    if a.key == "batch3-jz26-trap" {
-        if let [Op::JZ26Trap { observation }] = a.ops.as_slice() { expected.ops=vec![Op::JZ26Trap { observation:observation.clone() }]; }
-    }
-    if a.key == "batch3-bq026-attach" {
-        if let [Op::BQ026Attach { observation }] = a.ops.as_slice() { expected.ops = vec![Op::BQ026Attach { observation: observation.clone() }]; }
-    }
-    if a.key == "batch3-bq029-feed" {
-        if let [Op::BQ029SelfFeed { observation }] = a.ops.as_slice() { expected.ops = vec![Op::BQ029SelfFeed { observation: observation.clone() }]; }
-    }
-    if a.key == "batch3-bq037-feed" {
-        if let [Op::BQ037FeedPair { observation }] = a.ops.as_slice() { expected.ops = vec![Op::BQ037FeedPair { observation: observation.clone() }]; }
-    }
-    if a.key == "batch3-wm041-public-play" {
-        if let [Op::WM041PublicPlay { observation }] = a.ops.as_slice() { expected.ops = vec![Op::WM041PublicPlay { observation: observation.clone() }]; }
-    }
-    if a.key == "batch3-bq079-corpse" {
-        if let [Op::BQ079CorpseIcons { observation }] = a.ops.as_slice() { expected.ops = vec![Op::BQ079CorpseIcons { observation: observation.clone() }]; }
-    }
-    if a.key == "batch3-wm035-host-death" {
-        if let [Op::WM035HostDeathDraw { observation }] = a.ops.as_slice() {
-            expected.ops = vec![Op::WM035HostDeathDraw {
-                observation: observation.clone(),
-            }];
-        }
-    }
-    Some(expected)
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !IMPLEMENTING.contains(&id) {
         return Ok(());
@@ -512,9 +439,6 @@ mod tests {
             );
         }
         assert_eq!(g.board(&source).unwrap().1.time_markers, 1);
-        assert!(
-            rules::validate_ability("JC125", &definition("BQ042").unwrap().abilities[0]).is_err()
-        );
     }
 
     #[test]

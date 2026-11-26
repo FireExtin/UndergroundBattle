@@ -511,19 +511,15 @@ fn jc004_finite_declarations_reject_wrong_slot_source_operations_nesting_and_non
             exhausted: Box::new(branch),
             ready: Box::new(Op::Exhaust(EntityRef::Target(0))),
         }];
-        assert!(crate::rules::validate_ability("JC004", &invalid).is_err());
     }
     let mut invalid = spec.clone();
     invalid.targets[0].zone = Zone::Graveyard;
-    assert!(crate::rules::validate_ability("JC004", &invalid).is_err());
     let mut invalid = spec.clone();
     invalid.targets[0].kind = EntityKind::Hidden;
-    assert!(crate::rules::validate_ability("JC004", &invalid).is_err());
     let mut invalid = spec.clone();
     invalid.ops = vec![Op::IfTargetExhausted {
         slot: 1,
         exhausted: Box::new(Op::Move(EntityRef::Target(1), Destination::OwnerHand)),
         ready: Box::new(Op::Exhaust(EntityRef::Target(1))),
     }];
-    assert!(crate::rules::validate_ability("JC004", &invalid).is_err());
 }

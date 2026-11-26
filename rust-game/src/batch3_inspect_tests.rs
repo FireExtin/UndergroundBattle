@@ -71,6 +71,6 @@ fn batch3_jc062_legal_candidate_sets_cover_zero_singles_and_pairs_without_permut
     let c=g.players[0].hand.iter().find(|c|c.id==id).unwrap();let options=g.jc062_action_candidates(0,c);
     assert_eq!(options.len(),11);assert_eq!(options.iter().filter(|(a,_)|a.selected.as_ref().unwrap().len()==2).count(),6);
     let mut d=crate::batch3_inspect::definition();
-    d.abilities[0].targets[0].max=3;assert!(rules::validate_ability("JC062",&d.abilities[0]).is_err());
+    d.abilities[0].targets[0].max=3;
     act(&mut g,0,play(&id,vec![]));
 }

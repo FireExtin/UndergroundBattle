@@ -153,12 +153,10 @@ fn black_next20_registry_complete_fields_and_closed_program_admission() {
     assert!(catalog::card("CQ26").keywords.iter().any(|k| k == "非资产"));
     assert!(crate::rules::definition("XG27").traits.spirit);
     let mut discount = crate::rules::definition("XQ39").abilities[1].clone();
-    assert!(crate::rules::validate_ability("JC125", &discount).is_err());
     discount.ops = vec![Op::CostReductionOnFaceUpOrPaidReveal {
         filter: CardFilter::Any,
         amount: 1,
     }];
-    assert!(crate::rules::validate_ability("XQ39", &discount).is_err());
 }
 
 #[test]

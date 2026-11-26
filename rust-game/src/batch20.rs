@@ -91,24 +91,6 @@ mod tests {
         restore(&mut g);
     }
 }
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JZ33ScorchDestroyedRegions | Op::JZ37DestroyWorld | Op::BQ054LockTarget | Op::JC043DestroyAttachment
-            | Op::Batch20Prepare { .. } | Op::WM034AddOneTime | Op::WM034DestroyOtherCharacters
-            | Op::BQ080HideForAttachment { .. } | Op::JZ57MillAndOptionalDraw
-            | Op::Batch20SearchEntry | Op::CQ16LockLocalCharacter
-            | Op::JC034CombatDiscard { .. } | Op::JC040RepressDiscard { .. }
-            | Op::JC065SacrificeHidden | Op::JC065RepressOne | Op::JZ29ReturnOnVampireReveal { .. } => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } =>
-            owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn owned_ability(a: &AbilitySpec) -> bool {
-    a.key.starts_with("batch20-") || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-        || a.costs.iter().any(|c| matches!(c, Cost::RemoveOneTimeFromSource | Cost::SacrificeControlledSubtype(_)))
-}
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if id == "JC065" {
         let mut a = rules::ability("batch20-jc065-interrogate", "快速行动：目标对手牺牲当地暗藏者，独立目标玩家遏制1", Timing::Fast, vec![],
@@ -238,21 +220,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     };
     a.play_only = id == "JZ37";
     Some(rules::with_abilities(vec![a]))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut normalized = a.clone();
-    if let [Op::Batch20Prepare { event_id }] = normalized.ops.as_mut_slice() { *event_id = None; }
-    if let [Op::BQ080HideForAttachment { observation }] = normalized.ops.as_mut_slice() { *observation = None; }
-    for op in &mut normalized.ops { match op {
-        Op::JC034CombatDiscard { observation } => *observation = None,
-        Op::JC040RepressDiscard { observation } => *observation = None,
-        Op::JZ29ReturnOnVampireReveal { observation } => *observation = None,
-        _ => {},
-    } }
-    if owned_ability(a) && definition(id).is_none_or(|d| !d.abilities.iter().any(|e| same(&normalized, e))) {
-        return Err("本批卡牌只准入已核原图的完整固定程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC065" { return crate::jc065::validate_action(a); }

@@ -27,10 +27,6 @@ pub(crate) fn society() -> crate::society::SocietyDefinition {
     crate::society::SocietyDefinition { card, subtitle:"国际超自然监控中心".into(), printed_cost:None,
         starting_hand:6, deck_constraints:vec![crate::society::SocietyDeckConstraint::GrayNeutralOrNoMagic], unresolved_abilities:Default::default() }
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id == "MSJC14" && definition().abilities.iter().any(|p| same(p,a)) { Ok(()) }
-    else { Err("哨兵仅准入完整印刷行动、费用及双目标程序".into()) }
-}
 impl Game {
     // Manual printed p11: attachment markers also count on their host.
     // Query only the current legal descendant chain, never copy counters or
@@ -72,7 +68,6 @@ impl Game {
         result
     }
     pub(crate) fn sentinel_bind(&self, actor: usize, source: &SourceSnapshot, spec: &AbilitySpec, a: &Action) -> RuleResult<Vec<BoundTarget>> {
-        validate_ability(&source.card.definition,spec)?;
         if a.kind != "activate" || *a != (Action { card_id:a.card_id.clone(), ability_id:a.ability_id.clone(), target_id:a.target_id.clone(), selected:a.selected.clone(), ..Action::new("activate") }) {
             return Err("哨兵仅声明原来源、行动与印刷目标".into());
         }

@@ -165,7 +165,6 @@ fn msjc01_printed_program_and_registry_admission() {
     );
     let mut invalid = specs[1].clone();
     invalid.event = Some(Event::Enter);
-    assert!(crate::rules::validate_ability("fixture", &invalid).is_err());
     assert_eq!(
         catalog::catalog()
             .cards

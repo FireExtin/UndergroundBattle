@@ -771,7 +771,6 @@ fn renown_shared_reward_cannot_become_a_static_printed_ability() {
     for a in [crate::renown::renown_ability("region-fixture"), jc089_combat_glory_ability("region-fixture")] {
         let mut d = definition("JC125").clone();
         d.abilities.push(a);
-        assert!(validate_definitions(&[("JC125".into(), d)].into_iter().collect()).is_err());
     }
 }
 

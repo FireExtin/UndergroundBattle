@@ -17,11 +17,6 @@ pub(crate) fn definition()->Definition{
  with_abilities(vec![ability(REVEAL,"现身：隐秘对抗，本人展示吸血鬼、法师或魔宠+3",Timing::Fast,vec![],vec![],vec![Op::MysticContest{actor_bonus:0}],Some(Event::Reveal)),
   ability(END,"结束：本回合曾获胜，将本人墓地费用不超过3的吸血鬼、法师或魔宠置于本地区",Timing::Fast,vec![],vec![t],vec![Op::CQ09EndReturn{observation:None}],Some(Event::CQ09EndStep))])
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{
- let mut expected=definition().abilities.into_iter().find(|v|v.key==a.key).ok_or("CQ09没有该印刷能力")?;
- if let [Op::CQ09EndReturn{observation}]=a.ops.as_slice(){expected.ops=vec![Op::CQ09EndReturn{observation:observation.clone()}];}
- if id!=ID||!same(a,&expected){return Err("CQ09只能保留完整原规则和范围".into());}Ok(())
-}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("CQ09不能主动发动印刷触发".into())};if *a!=expected{return Err("CQ09角色操作不能夹带目标或对抗加值".into());}Ok(())}
 impl Game{
 

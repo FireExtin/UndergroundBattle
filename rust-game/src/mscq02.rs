@@ -13,7 +13,6 @@ pub(crate) fn society()->SocietyDefinition{
  let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"诺尔维隐修会","kind":"society","type":"秘社/秘密教派","subtypes":["秘密教派"],"color":"红","society":"诺尔维隐修会","unique":true,"supported":false,"text":"构筑仅红、中立及灾难、时间、命运牌。游戏开始设置地区后，毁灭地区三。地区上时间标志至少四则毁灭该地区。赢得已毁灭地区时抓一张牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"fast".into(),costs:a.costs.clone(),triggered:true}).collect();SocietyDefinition{card,subtitle:"时序拨动者".into(),printed_cost:None,starting_hand:5,deck_constraints:vec![SocietyDeckConstraint::RedNeutralOrPrintedDisasterTimeFate],unresolved_abilities:Default::default()}
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.into_iter().find(|b|b.key==a.key).ok_or("未知诺尔维触发")?;if let [Op::MSCQ02{observation}]=a.ops.as_slice(){expected.ops=vec![Op::MSCQ02{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("诺尔维须保留原触发时点与完整程序".into());}Ok(())}
 impl Game {
  fn mscq02_active(&self,seat:usize)->bool{self.players.get(seat).is_some_and(|p|!p.eliminated&&p.society_zone.card.as_ref().is_some_and(|c|c.definition==ID&&!c.face_down&&c.controller==seat))}
  pub(crate) fn mscq02_continuous(&mut self){if !(0..self.players.len()).any(|s|self.mscq02_active(s)){return;}let regions=(0..self.regions.len()).filter(|r|self.physical_region_time_markers(*r)>=4).collect::<Vec<_>>();for r in regions{self.regions[r].destroyed=true;}}

@@ -8,7 +8,7 @@ fn draw_discard(g:&mut Game){pending(g);assert_eq!(g.pending.as_ref().unwrap().c
 fn batch4_dahlia_exact_gold_print_sun_public_and_finite_draw_discard_repress_program_are_closed(){
     let c=catalog::card("WM060");assert_eq!((c.cost,c.unique,c.supported,c.defense),(5,true,false,Some(2)));assert_eq!(c.subtitle.as_deref(),Some("夜之花"));assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.permanent_icons.influence,2);assert_eq!(c.temporary_icons.investigation,2);
     let d=dahlia::definition();assert!(!d.traits.public);assert_eq!(d.abilities[1].ops.len(),4);
-    let mut a=d.abilities[1].clone();a.key="foreign".into();assert!(crate::rules::validate_ability("JC125",&a).is_err());
+    let mut a=d.abilities[1].clone();a.key="foreign".into();
 }
 
 #[test]

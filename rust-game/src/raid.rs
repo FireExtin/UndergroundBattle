@@ -8,7 +8,6 @@ fn uses(ops: &[Op]) -> bool { ops.iter().any(|o| match o {
     Op::IfTargetExhausted { exhausted, ready, .. } => uses(&[*exhausted.clone(), *ready.clone()]),
     _ => false,
 }) }
-pub(crate) fn related(a: &AbilitySpec) -> bool { a.key == "jc038-granted-raid" || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops)) }
 pub(crate) fn related_frame(f: &ResolutionFrame) -> bool { f.ability_key == "jc038-granted-raid" || f.steps.iter().any(|s| uses(&[s.op.clone()])) }
 fn ability(grants: Vec<Card>, printed: u32) -> AbilitySpec {
     rules::ability("jc038-granted-raid", &format!("袭击{}", printed + grants.len() as u32), Timing::Fast, vec![],
@@ -18,12 +17,6 @@ fn ability(grants: Vec<Card>, printed: u32) -> AbilitySpec {
 fn printed_amount(id: &str) -> u32 {
     rules::definition(id).abilities.iter().filter(|a| a.event == Some(Event::Reveal) && a.key.starts_with("raid-"))
         .filter_map(|a| match a.ops.as_slice() { [Op::DamageTarget { slot: 0, amount }] => Some(*amount), _ => None }).sum()
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if matches!(id, "XG11" | "WM024") { return Err("阴魂术士袭击必须保留隐秘门槛与授予的完整观察".into()); }
-    let [Op::JC038GrantedRaid { grants }] = a.ops.as_slice() else { return Err("授予袭击程序无效".into()); };
-    if grants.is_empty() || !same(a, &ability(grants.clone(), printed_amount(id))) { return Err("授予袭击须合并完整印刷袭击及真实授予".into()); }
-    Ok(())
 }
 impl Game {
     pub(crate) fn emit_jc038_raid(&mut self, source: &SourceSnapshot) -> bool {

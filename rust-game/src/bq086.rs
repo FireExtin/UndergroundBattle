@@ -14,7 +14,6 @@ pub(crate) fn definition()->Definition{
  let mut host=target(Zone::Board,EntityKind::Attachment,Relation::ControlledByActor,Range::Anywhere);host.subtype=Some("研究".into());
  let mut d=with_abilities(vec![ability(DEATH,"本方角色死亡：目标敌方玩家牺牲角色或暗藏者",Timing::Fast,vec![],vec![enemy],vec![Op::BQ086Death{observation:None}],Some(Event::BQ086Death)),ability(ENTRY,"进场：将本人墓地目标无名尸体封印在目标本方研究附属上",Timing::Fast,vec![],vec![corpse,host],vec![Op::BQ086Seal],Some(Event::Enter))]);d.traits.wound=1;d
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{let mut expected=definition().abilities.into_iter().find(|v|v.key==a.key).ok_or("BQ086没有该能力")?;if let [Op::BQ086Death{observation}]=a.ops.as_slice(){expected.ops=vec![Op::BQ086Death{observation:observation.clone()}];}if id!=ID||!same(a,&expected){return Err("BQ086必须保留完整原能力及双目标".into());}Ok(())}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"deploy"|"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind)},"reveal"=>Action{card_id:a.card_id.clone(),..Action::new("reveal")},_=>return Err("BQ086没有主动发动印刷触发的入口".into())};if *a!=expected{return Err("BQ086角色操作不能夹带目标或额外载荷".into());}Ok(())}
 impl Game{
  pub(crate) fn bq086_sources(&self)->Vec<SourceSnapshot>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.definition==ID&&!c.face_down&&!self.players[c.controller].eliminated).map(|(r,c)|self.source_snapshot(c,Some(r))).collect()}

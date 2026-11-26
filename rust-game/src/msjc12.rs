@@ -20,7 +20,6 @@ pub(crate) fn society()->SocietyDefinition {
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();
  SocietyDefinition{card,subtitle:"黑色家族".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlueNeutralOrPrintedVampireSlave],unresolved_abilities:Default::default()}
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("爱弗罗德原费用、时点、目标和程序不可改写".into());}Ok(())}
 impl Game {
  pub(crate) fn msjc12_grants_slave(&self,c:&Card)->bool {
   !c.face_down&&catalog::card(&c.definition).kind=="character"&&catalog::card(&c.definition).cost<=2
@@ -36,7 +35,6 @@ impl Game {
   for i in 0..cards.len(){for j in i+1..cards.len(){for k in j+1..cards.len(){out.push(vec![cards[i].id.clone(),cards[j].id.clone(),cards[k].id.clone()]);}}}out
  }
  pub(crate) fn msjc12_pay_trio(&mut self,actor:usize,s:&SourceSnapshot,spec:&AbilitySpec,a:&Action)->RuleResult<PaidCost> {
-  validate_ability(&s.card.definition,spec)?;
   if self.players.get(actor).and_then(|p|p.society_zone.card.as_ref()).is_none_or(|c|c.id!=s.card.id){return Err("爱弗罗德费用须来自本方真实秘社".into());}
   let ids=a.cost_selected.as_ref().filter(|ids|ids.len()==3&&ids.iter().collect::<BTreeSet<_>>().len()==3).ok_or("须横置三个不同的本方角色")?;
   let candidates=self.msjc12_candidates(actor,&spec.key);

@@ -103,15 +103,6 @@ fn expanded(pair: [u8; 2]) -> AbilitySpec {
     a.modes.clear();
     a
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id != "CQ28"
-        || (!same(a, &definition().abilities[0])
-            && !pair_keys().any(|pair| same(a, &expanded(pair))))
-    {
-        return Err("咒欲之门须保留两个完整选项并按卡面顺序结算".into());
-    }
-    Ok(())
-}
 impl Game {
     fn cq28_target_ids(
         &self,
@@ -291,7 +282,6 @@ impl Game {
         spec: &AbilitySpec,
         a: &Action,
     ) -> RuleResult<Vec<BoundTarget>> {
-        validate_ability("CQ28", spec)?;
         if *a
             != (Action {
                 card_id: a.card_id.clone(),

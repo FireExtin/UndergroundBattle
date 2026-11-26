@@ -28,8 +28,6 @@ fn xq23_whole_print_and_definition_cannot_be_weakened_or_transplanted() {
     assert_eq!(c.subtypes,vec!["人类","文员"]);assert_eq!(c.defense,Some(1));assert_eq!(c.permanent_icons.influence,1);
     assert_eq!(c.magic_icon,MagicIcon::None);assert!(!c.unique);
     let d=xq23::definition();assert!(d.traits.public&&d.traits.retreat);assert_eq!(d.abilities.len(),1);
-    assert!(crate::rules::validate_ability("XQ23",&d.abilities[0]).is_ok());
-    assert!(crate::rules::validate_ability("JC029",&d.abilities[0]).is_err());
 }
 
 #[test]

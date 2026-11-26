@@ -17,13 +17,6 @@ pub(crate) fn definition() -> Definition {
         vec![Op::BQ041BloodDemand { observation: None }], Some(Event::BQ041BloodAttached)));
     d
 }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
-    if let [Op::BQ041BloodDemand { observation }] = a.ops.as_slice() {
-        if a.key == KEY { expected.ops = vec![Op::BQ041BloodDemand { observation: observation.clone() }]; }
-    }
-    Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if a.kind != "play" || a.ability_id.as_deref().is_some_and(|k| k != "attach")
         || *a != (Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), region: a.region, ..Action::new("play") }) {

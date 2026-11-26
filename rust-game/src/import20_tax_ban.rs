@@ -96,20 +96,6 @@ pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
             .iter()
             .any(|p| matches!(p, PaidCost::Honor { .. }))
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut expected = definition(id)
-        .and_then(|d| d.abilities.into_iter().find(|b| b.key == a.key))
-        .ok_or("禁令/皮特程序只属于原卡")?;
-    if let [Op::PeteTax { observation }] = a.ops.as_slice() {
-        expected.ops = vec![Op::PeteTax {
-            observation: observation.clone(),
-        }];
-    }
-    if !same(&expected, a) {
-        return Err("禁令/皮特不能改写原时序、费用、事件或完整程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
         return Ok(());

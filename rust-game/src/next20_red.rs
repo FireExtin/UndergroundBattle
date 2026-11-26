@@ -48,21 +48,6 @@ mod host_fixture_tests {
     }
 }
 use crate::rules::same;
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JC051Badge | Op::JC055PrepareTime { .. } | Op::JC055Discount
-        | Op::JZ32Hourglass | Op::JZ34SacrificeDestroy | Op::JZ34DeathInfluence { .. }
-        | Op::JZ41DamageWound { .. } => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn related_ability(a: &AbilitySpec) -> bool {
-    a.key.starts_with("next20-red-") || matches!(a.event, Some(Event::JZ34OtherDeath | Event::JZ41HostDamage)) || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-        || a.costs.iter().any(|c| matches!(c, Cost::JC055RemoveTime))
-        || a.targets.iter().any(|t| matches!(t.predicate, Some(TargetPredicate::JC055CharacterOrAttachment | TargetPredicate::JZ34DestroyedRegion)))
-}
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let trigger = |key: &str, label: &str, ops, event| rules::ability(key, label, Timing::Fast, vec![], vec![], ops, Some(event));
     Some(match id {
@@ -95,21 +80,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         }
         _ => return None,
     })
-}
-fn canonical_ability(id: &str, a: &AbilitySpec) -> RuleResult<AbilitySpec> {
-    let mut expected = definition(id).and_then(|d| d.abilities.into_iter().find(|e| e.key == a.key)).ok_or("非准入红牌程序")?;
-    match a.ops.as_slice() {
-        [Op::JZ34DeathInfluence { observation }] if a.key == "next20-red-jz34-death" => expected.ops = vec![Op::JZ34DeathInfluence { observation: observation.clone() }],
-        [Op::JZ41DamageWound { observation }] if a.key == "next20-red-jz41-wound" => expected.ops = vec![Op::JZ41DamageWound { observation: observation.clone() }],
-        [Op::JC055PrepareTime { event_id }] if a.key == "next20-red-jc055-prepare" => expected.ops = vec![Op::JC055PrepareTime { event_id: event_id.clone() }],
-        _ => {},
-    }
-    Ok(expected)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if !related_ability(a) && !(id == "JZ41" && a.key == "attach") { return Ok(()); }
-    if !same(a, &canonical_ability(id, a)?) { return Err("红牌须保留完整固定程序、费用与目标".into()); }
-    Ok(())
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) { return Ok(()); }

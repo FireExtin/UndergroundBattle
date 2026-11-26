@@ -21,7 +21,6 @@ pub(crate) fn definition() -> Definition {
         vec![], vec![], vec![Op::WM029TurnAura], Some(Event::Death))]);
     d.traits.public = true; d
 }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> { definition().abilities.into_iter().find(|s| s.key == a.key) }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" | "conceal" => Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) },

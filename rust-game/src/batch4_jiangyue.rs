@@ -10,12 +10,6 @@ pub(crate) fn definition() -> Definition {
         vec![Op::LC16PrepareSearch { event_id: None }], Some(Event::Prepare));
     let mut d = with_abilities(vec![a]); d.traits.wound = 2; d
 }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.remove(0);
-    if a.key != KEY { return None; }
-    if let [Op::LC16PrepareSearch { event_id }] = a.ops.as_slice() { expected.ops = vec![Op::LC16PrepareSearch { event_id: event_id.clone() }]; }
-    Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" | "conceal" => Action { card_id:a.card_id.clone(),region:a.region,..Action::new(&a.kind) },

@@ -62,48 +62,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     d.traits.chaos = true;
     Some(d)
 }
-fn owns(ops: &[Op]) -> bool {
-    if crate::batch4_vampires::owns(ops) { return true; }
-    ops.iter().any(|op| match op {
-        Op::JZ56ChooseUndead | Op::LC16PrepareSearch { .. } | Op::XQ20MoveMarkers | Op::XQ21CopyMarker | Op::JZ51TopEightCorpses | Op::JZ51GraveEntry | Op::XG18RenownPlay { .. } | Op::XG16EntryTime | Op::XG16PrepareTime { .. } | Op::JZ36TimeAndDestroyTargetRegion | Op::JZ40TimeAndDestroyHost | Op::BQ053RemoveLossControl | Op::WM058Tax { .. } | Op::WM058RemoveEnemyInfluence | Op::WM029TurnAura | Op::XG11RevealRaid { .. } | Op::XG17AdvancePlan { .. } | Op::PlanPlayed { .. } | Op::PlanAdvance | Op::PlanComplete | Op::XG21RenownSearch | Op::XG14DisasterInfluence { .. } | Op::XG15DestroyOriginalRegion | Op::JZ39EnemySacrifice | Op::XG12Reattach
-            | Op::WM060RevealInfluence | Op::WM060CriminalObservation { .. } | Op::WM060RepressTwo | Op::BQ041BloodDemand { .. } | Op::JZ38RepeatDeath { .. } => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("batch4-") || matches!(a.event,Some(Event::BQ031Attachment|Event::BQ038Raid|Event::BQ038MysticStart|Event::DisasterPlayed|Event::WM060CriminalEntered|Event::BQ041BloodAttached|Event::JZ38HostDied))
-        || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-        || a.costs.iter().any(|c| matches!(c, Cost::JZ51SealThreeCorpses | Cost::JZ39SacrificeDemon | Cost::JZ36SacrificeBatch))
-        || a.targets.iter().any(|t| matches!(t.predicate, Some(TargetPredicate::XQ20MarkerCarrier | TargetPredicate::XQ21MarkedCarrier | TargetPredicate::XG16CharacterOrAttachment | TargetPredicate::Batch4DestroyedRegion | TargetPredicate::JZ40CharacterOrAttachment | TargetPredicate::JZ36CharacterOrAttachment)))
-}
-fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    if crate::batch4_vampires::CARDS.contains(&id) { return crate::batch4_vampires::canonical(id, a); }
-    if id == "LC16" { return crate::batch4_jiangyue::canonical(a); }
-    if id == "XG18" { return crate::batch4_omega::canonical(a); }
-    if id == "XG16" { return crate::batch4_timekeeper::canonical(a); }
-    if id == "JZ36" { return crate::batch4_blood::canonical(a); }
-    if id == "WM058" { return crate::batch4_chance::canonical(a); }
-    if id == "WM029" { return crate::batch4_politician::canonical(a); }
-    if id == "XG11" { return crate::batch4_spectral::canonical(a); }
-    if id == "XG17" { return crate::batch4_conference::canonical(a); }
-    if crate::batch4_plans::CARDS.contains(&id) { return crate::batch4_plans::canonical(id, a); }
-    if id == "JZ38" { return crate::batch4_statue::canonical(a); }
-    if id == "BQ041" { return crate::batch4_feast::canonical(a); }
-    if id == "WM060" { return crate::batch4_dahlia::canonical(a); }
-    let mut expected = definition(id)?.abilities.into_iter().find(|p| p.key == a.key)?;
-    if let ("XG14", [Op::XG14DisasterInfluence { observation }]) = (id, a.ops.as_slice()) {
-        expected.ops = vec![Op::XG14DisasterInfluence { observation: observation.clone() }];
-    }
-    Some(expected)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if related(a) && canonical(id, a).is_none_or(|expected| !same(a, &expected)) {
-        return Err("第四批能力程序、来源或目标被改写".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == crate::import20_carmen::ID { return crate::import20_carmen::validate_action(a); }
     if id == crate::import20_tattoo::ID { return crate::import20_tattoo::validate_action(a); }

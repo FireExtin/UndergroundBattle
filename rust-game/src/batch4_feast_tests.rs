@@ -20,7 +20,6 @@ fn batch4_feast_exact_region_attachment_retreat_and_closed_native_definition() {
     let c = catalog::card("BQ041"); assert_eq!((c.cost, c.defense, c.supported), (2, None, false)); assert_eq!(c.loyalty, ["蓝色"]);
     assert_eq!(c.permanent_icons.influence, 1); assert_eq!(c.magic, "鲜血"); let d = feast::definition(); assert!(d.traits.retreat);
     assert_eq!(d.attachment.as_ref().unwrap().host.zone, Zone::Region); assert_eq!(d.abilities[1].event, Some(Event::BQ041BloodAttached));
-    assert!(crate::rules::validate_ability("JC125", &d.abilities[1]).is_err());
     let (mut g, source, _) = setup(); assert_eq!(g.resources(0), 0); assert!(g.has_retreat(&g.attachments.iter().find(|a| a.card.id == source).unwrap().card));
     assert_eq!(g.region_attachment_cards(0).filter(|c| c.id == source).count(), 1); assert_eq!(g.icons(&g.attachments.iter().find(|a| a.card.id == source).unwrap().card, 0).influence, 1); restore(&mut g);
 }

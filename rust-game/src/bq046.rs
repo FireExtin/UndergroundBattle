@@ -15,9 +15,6 @@ pub(crate) fn definition()->Definition {
 // may dispatch this printed program once core-zone/provenance integration lands.
 #[allow(dead_code)]
 pub(crate) fn core_program()->Vec<Op> { vec![Op::Forecast{player:PlayerRef::Actor,count:3}] }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()> {
-    if id!=ID || !same(a,&definition().abilities[0]) {return Err("BQ046普通行动须保留名誉1、标准时序、每回合一次及取底程序；核心不可冒充普通行动".into());} Ok(())
-}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()> {
     if id!=ID {return Ok(());}
     if matches!(a.kind.as_str(),"deploy"|"conceal"|"reveal"|"asset") {
@@ -31,7 +28,6 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()> {
 }
 impl Game {
     pub(crate) fn bq046_pay_honor(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,n:u32)->RuleResult<PaidCost>{
-        validate_ability(&s.card.definition,a)?;
         if n!=1||actor!=s.card.controller||actor>=self.players.len()||s.card.face_down
             ||!self.board(&s.card.id).is_some_and(|(_,c)|c==&s.card) {return Err("BQ046名誉费用须来自本方实际正面在场角色".into());}
         let before=self.players[actor].honor;

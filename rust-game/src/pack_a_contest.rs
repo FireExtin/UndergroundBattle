@@ -36,33 +36,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     };
     Some(with_abilities(abilities))
 }
-pub(crate) fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    if id=="WM037" { return crate::batch4_clock_spell::definition().abilities.into_iter().find(|b|b.key==a.key); }
-    let mut expected = definition(id)?.abilities.into_iter().find(|b| b.key == a.key)?;
-    if let Some(Op::MysticWin { contest_id }) = a.ops.first() {
-        if matches!(a.key.as_str(),SHADOW_WIN|PREACHER_WIN) { expected.ops[0] = Op::MysticWin { contest_id:contest_id.clone() }; }
-    }
-    Some(expected)
-}
-fn owns(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::MysticContest { .. } | Op::MysticWin { .. } | Op::MysticDestroyedInfluence => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => owns(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => owns(std::slice::from_ref(exhausted)) || owns(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with("pack-a-") || a.event == Some(Event::MysticContestWon)
-        || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
-        || a.targets.iter().any(|t| t.predicate == Some(TargetPredicate::PackAOwnGraveCharacter))
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if related(a) && canonical(id,a).is_none_or(|expected| !same(a,&expected)) {
-        return Err("隐秘对抗能力只能保留已核对的完整原程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     let expected = match (id,a.kind.as_str()) {
         ("WM061","play") => Action { card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),..Action::new("play") },

@@ -93,20 +93,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
     Some(d)
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let mut expected = definition(id)
-        .and_then(|d| d.abilities.into_iter().find(|p| p.key == a.key))
-        .ok_or("哨兵双卡只有完整原始程序")?;
-    if let [Op::CQ18LeaveDraw { observation }] = a.ops.as_slice() {
-        expected.ops = vec![Op::CQ18LeaveDraw {
-            observation: observation.clone(),
-        }];
-    }
-    if !same(&expected, a) {
-        return Err("哨兵双卡不能改写原时序、费用、目标或完整程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(a: &AbilitySpec, x: &Action) -> RuleResult<()> {
     if x.kind != "activate" && x.kind != "play" {
         return Err("天基武器只按原结附或行动命令发动".into());

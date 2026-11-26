@@ -64,35 +64,12 @@ fn uses(ops: &[Op]) -> bool {
         _ => false,
     })
 }
-pub(crate) fn related(a: &AbilitySpec) -> bool {
-    a.key.starts_with(PREFIX)
-        || uses(&a.ops)
-        || a.modes.iter().any(|m| uses(&m.ops))
-        || a.costs
-            .iter()
-            .any(|c| matches!(c, Cost::CQ15ReturnSword(_)))
-}
 fn frame_related(f: &ResolutionFrame) -> bool {
     f.ability_key.starts_with(PREFIX)
         || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
         || f.already_paid
             .iter()
             .any(|p| matches!(p, PaidCost::CQ15Returned(_)))
-}
-pub(crate) fn validate_ability(a: &AbilitySpec) -> RuleResult<()> {
-    let [Op::CQ15DestroySearch { grant }] = a.ops.as_slice() else {
-        return Err("双剑授予能力须保留完整来源与消灭检索程序".into());
-    };
-    if grant.card.definition != "CQ15"
-        || grant.card.face_down
-        || grant.card.id.is_empty()
-        || grant.host_id.is_empty()
-        || grant.host_id == grant.card.id
-        || !same(a, &granted(grant))
-    {
-        return Err("双剑授予程序、费用或原宿主无效".into());
-    }
-    Ok(())
 }
 impl Game {
     pub(crate) fn cq15_wound(&self, c: &Card) -> u32 {
@@ -229,7 +206,6 @@ impl Game {
             return Err("双剑帧须保留完整单步消灭检索程序".into());
         };
         let a = granted(grant);
-        validate_ability(&a)?;
         let c = &f.source.card;
         if f.actor >= self.players.len()
             || c.controller != f.actor

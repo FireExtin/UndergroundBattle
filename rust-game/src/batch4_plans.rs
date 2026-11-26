@@ -31,11 +31,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
     Some(d)
 }
-pub(crate) fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition(id)?.abilities.into_iter().find(|b| b.key == a.key)?;
-    if a.key == "attach" { if let [Op::PlanPlayed { secrecy }] = a.ops.as_slice() { expected.ops = vec![Op::PlanPlayed { secrecy: secrecy.clone() }]; } }
-    Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "play" => {

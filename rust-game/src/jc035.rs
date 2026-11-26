@@ -88,13 +88,6 @@ fn program(id: &str, event_id: Option<String>) -> RuleResult<AbilitySpec> {
     a.ops = if id == "BQ095" {vec![Op::BQ095Prepare{event_id}]} else if id == "ZHWM026" {vec![Op::WM026Prepare{event_id}]} else if id == "CQ27" {vec![Op::CQ27Prepare{event_id}]} else if id == "MSJC16" {vec![Op::MSJC16Prepare{event_id}]} else if id == "BQ052" { vec![Op::BQ052Prepare { event_id }] } else if id == "WM028" { vec![Op::WM028Prepare { event_id }] } else if id == "LC16" { vec![Op::LC16PrepareSearch { event_id }] } else if id == "XG16" { vec![Op::XG16PrepareTime { event_id }] } else if matches!(id, "XG28" | "JC064" | "BQ087" | "BQ079") { vec![Op::Batch3Prepare { event_id }] } else if id == "JC035" { vec![Op::JC035PreparedInfluence { event_id }] } else if id == "BQ085" { vec![Op::BQ085Prepare { event_id }] } else if id == "JC055" { vec![Op::JC055PrepareTime { event_id }] } else if id == "CQ10" { vec![Op::CQ10Prepare { event_id }] } else if id == "CQ08" { vec![Op::CQ08Prepare { event_id }] } else { vec![Op::Batch20Prepare { event_id }] };
     Ok(a)
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if !own(a) { return Ok(()); }
-    if !preparation_card(id) || !same(a, &program(id, event(&a.ops).map(str::to_owned))?) {
-        return Err("准备触发只能使用来源对应的完整固定程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC035" && (*a != (Action {
         card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), region: a.region,
@@ -185,7 +178,6 @@ impl Game {
     }
     pub(crate) fn jc035_declaration(&self, d: &Declaration) -> RuleResult<()> {
         if d.source.card.definition != "JC035" && !own(&d.ability) { return Ok(()); }
-        validate_ability(&d.source.card.definition, &d.ability)?;
         let event_id = event(&d.ability.ops).ok_or("运行触发必须携带原准备事件")?;
         if d.actor != d.source.card.controller || self.jc035_member(&d.source, event_id)?.decision.is_some() {
             return Err("JC035触发声明已处理或行动者不符".into());

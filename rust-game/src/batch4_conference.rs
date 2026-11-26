@@ -23,11 +23,6 @@ pub(crate) fn definition() -> Definition {
     d.modifiers.push(StaticModifier::XG17RenownDefense);
     d
 }
-pub(crate) fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition().abilities.into_iter().find(|b| b.key == a.key)?;
-    if let [Op::XG17AdvancePlan { observation }] = a.ops.as_slice() { expected.ops = vec![Op::XG17AdvancePlan { observation: observation.clone() }]; }
-    Some(expected)
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" | "conceal" => Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) },

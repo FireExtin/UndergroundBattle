@@ -9,23 +9,6 @@ const PLAY: &str = "wm038-attach-human";
 const ENTRY: &str = "wm038-entry-host-time";
 const FAST: &str = "wm038-sacrifice-cultist-blood-discount";
 use crate::rules::same;
-fn has_op(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::WM038AddOneTimeToOriginalHost
-        | Op::CostReduction {
-            filter: CardFilter::WM038BloodCard,
-            ..
-        } => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => has_op(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => has_op(std::slice::from_ref(exhausted)) || has_op(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn key(k: &str) -> bool {
-    matches!(k, PLAY | ENTRY | FAST)
-}
 pub(crate) fn definition() -> Definition {
     let mut host = rules::target(
         Zone::Board,
@@ -103,14 +86,6 @@ pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     }
     Ok(())
 }
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id == "WM038" || key(&a.key) || has_op(&a.ops) || a.modes.iter().any(|m| has_op(&m.ops)) {
-        if id != "WM038" || !definition().abilities.iter().any(|x| same(a, x)) {
-            return Err("只准入完整WM038结附、原宿主时间及血脉减费程序".into());
-        }
-    }
-    Ok(())
-}
 impl Game {
     pub(crate) fn wm038_grants_cultist(&self, c: &Card) -> bool {
         // Do not call attachment_host_valid here: that queries current_subtypes itself.
@@ -137,7 +112,6 @@ impl Game {
         if source.card.definition != "WM038" || spec.key != FAST {
             return Ok(());
         }
-        validate_ability("WM038", spec)?;
         if a.region.is_some()
             || a.target_id.is_some()
             || a.option.is_some()

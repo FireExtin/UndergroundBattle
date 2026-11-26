@@ -19,7 +19,6 @@ pub(crate) fn society()->SocietyDefinition {
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();
  SocietyDefinition{card,subtitle:"不死阴魂".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlueYellowNeutralOrPrintedVampireSpecter],unresolved_abilities:Default::default()}
 }
-pub(crate) fn validate_ability(id:&str,a:&AbilitySpec)->RuleResult<()>{if id!=ID||!definition().abilities.iter().any(|b|same(a,b)){return Err("曼纽须保留原费用、时点和程序".into());}Ok(())}
 impl Game {
  pub(crate) fn mswm01_action(&self,actor:usize,a:&Action)->RuleResult<()> {
   if a.kind!="activate"||!self.players[actor].society_zone.card.as_ref().is_some_and(|c|c.definition==ID&&a.card_id.as_deref()==Some(&c.id)){return Ok(());}
@@ -28,7 +27,7 @@ impl Game {
  }
  pub(crate) fn mswm01_candidates(&self,actor:usize)->Vec<&Card>{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|!c.face_down&&!c.exhausted&&c.controller==actor&&catalog::card(&c.definition).kind=="character"&&self.current_subtypes(c).iter().any(|s|s=="阴魂")).collect()}
  pub(crate) fn mswm01_pay(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{
-  validate_ability(&s.card.definition,a)?;if a.key!=DRAW{return Err("阴魂费用仅供原抓牌能力".into());}
+  if a.key!=DRAW{return Err("阴魂费用仅供原抓牌能力".into());}
   let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("须横置一个本方阴魂角色")?;
   let c=(*self.mswm01_candidates(actor).iter().find(|c|c.id==ids[0]).ok_or("费用须为本方未横置明置阴魂角色")?).clone();
   let receipt=crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&c),card:c};self.board_mut(&ids[0]).ok_or("阴魂已离场")?.exhausted=true;Ok(PaidCost::MSWM01Specter(receipt))

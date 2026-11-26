@@ -43,12 +43,6 @@ fn uses(ops: &[Op]) -> bool {
         _ => false,
     })
 }
-pub(crate) fn related_ability(a: &AbilitySpec) -> bool {
-    a.key == "mobility"
-        || a.event == Some(Event::ConfrontationStart)
-        || uses(&a.ops)
-        || a.modes.iter().any(|m| uses(&m.ops))
-}
 pub(crate) fn canonical(a: &AbilitySpec) -> bool {
     same(a, &ability()) || crate::batch4_shape::canonical_mobility(a) || crate::bq049::canonical_mobility(a) || crate::bq058::canonical_mobility(a)
 }

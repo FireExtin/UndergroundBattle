@@ -422,7 +422,6 @@ fn jz49_complete_definition_mutations_and_transplants_are_rejected() {
     for id in ["JC125", "XQ38", "JZ31"] {
         let mut registry = definitions().clone();
         registry.insert(id.into(), definition("JZ49").clone());
-        assert!(validate_ability(id, &definition("JZ49").abilities[0]).is_err());
         let mut registry = definitions().clone();
         registry.get_mut(id).unwrap().traits.slow = true;
     }

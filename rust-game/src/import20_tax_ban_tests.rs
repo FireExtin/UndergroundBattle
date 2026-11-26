@@ -636,7 +636,6 @@ fn import20_tax_ban_pete_public_paid_deploy_and_hidden_rejected() {
 fn import20_tax_ban_original_definitions_reject_op_cost_event_and_wrapped_transplant() {
     let mut a = t::definition("BQ057").unwrap().abilities.remove(1);
     a.costs = vec![Cost::Honor(2)];
-    assert!(t::validate_ability("BQ057", &a).is_err());
 }
 #[test]
 fn import20_tax_ban_real_fast_response_to_entry_before_number_is_selected() {

@@ -967,7 +967,6 @@ impl Game {
         spec: &AbilitySpec,
         a: &Action,
     ) -> RuleResult<Vec<BoundTarget>> {
-        rules::validate_ability(&source.card.definition, spec)?;
         if source.card.definition=="BQ088"{return self.bq088_bind(actor,source,a);}
         if source.card.definition=="XG19"{return self.xg19_bind(actor,source,spec,a);}
         if source.card.definition=="BQ050" && spec.targets.len()==2 {return self.bq050_bind(actor,source,spec,a);}
@@ -1338,7 +1337,6 @@ impl Game {
         if self.bq030_declare(declaration.clone())? {
             return Ok(());
         }
-        rules::validate_ability(&declaration.source.card.definition, &declaration.ability)?;
         let actor = declaration.actor;
         let spec = &declaration.ability;
         if self.players[actor].eliminated {
@@ -1427,7 +1425,6 @@ impl Game {
         self.jc041_reject_optional(&declaration)?;
         self.jc035_reject_optional(&declaration)?;
         self.jc054_reject_optional(&declaration)?;
-        rules::validate_ability(&declaration.source.card.definition, &declaration.ability)?;
         if declaration.source.card.definition == crate::import20_carmen::ID && declaration.ability.key == crate::import20_carmen::ENTRY {
             if !matches!(stage, DeclareChoice::Target) { return Err("卡门须先声明原敌方附属".into()); }
             return self.cq24_begin_host(declaration, selected);

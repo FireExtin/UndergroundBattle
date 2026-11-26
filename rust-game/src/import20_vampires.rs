@@ -39,23 +39,6 @@ pub(crate) fn owns(ops: &[Op]) -> bool {
 pub(crate) fn related(a: &AbilitySpec) -> bool {
     matches!(a.key.as_str(), WIN | RAID) || owns(&a.ops) || a.modes.iter().any(|m| owns(&m.ops))
 }
-fn canonical(id: &str, a: &AbilitySpec) -> Option<AbilitySpec> {
-    let mut expected = definition(id)?.abilities.remove(0);
-    match (id, a.ops.as_slice()) {
-        ("WM025", [Op::WM025MysticInfluence { contest_id }]) =>
-            expected.ops = vec![Op::WM025MysticInfluence { contest_id: contest_id.clone() }],
-        ("WM024", [Op::WM024RevealRaid { observation }]) =>
-            expected.ops = vec![Op::WM024RevealRaid { observation: observation.clone() }],
-        _ => return None,
-    }
-    Some(expected)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if canonical(id, a).is_none_or(|b| !same(a, &b)) {
-        return Err("吸血鬼新卡须保留完整原卡触发、目标与程序".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" | "conceal" => Action { card_id: a.card_id.clone(), region: a.region, ..Action::new(&a.kind) },

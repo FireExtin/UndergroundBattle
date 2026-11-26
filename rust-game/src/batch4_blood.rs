@@ -27,15 +27,6 @@ pub(crate) fn definition()->Definition {
         Mode{key:"region".into(),label:"目标地区".into(),targets:vec![target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)],ops:vec![Op::JZ36TimeAndDestroyTargetRegion]}];
     with_abilities(vec![a])
 }
-pub(crate) fn canonical(a:&AbilitySpec)->Option<AbilitySpec> {
-    let base=definition().abilities.remove(0);
-    if same(a,&base) { return Some(base); }
-    for m in &base.modes {
-        let mut flat=base.clone();flat.targets=m.targets.clone();flat.ops=m.ops.clone();flat.modes.clear();
-        if same(a,&flat) { return Some(flat); }
-    }
-    None
-}
 pub(crate) fn validate_action(a:&Action)->RuleResult<()> {
     if a.kind!="play" || a.ability_id.as_deref().is_some_and(|k|k!=KEY) { return Err("血祭只有印刷标准打出程序".into()); }
     let mut expected=Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),cost_selected:a.cost_selected.clone(),..Action::new("play")};

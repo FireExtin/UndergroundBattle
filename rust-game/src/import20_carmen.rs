@@ -38,28 +38,6 @@ fn host_slot(source: SourceSnapshot) -> Option<TargetSlotSpec> {
     slot.attachment_host_condition = Some(AttachmentHostCondition::CQ24Host { attachment: Box::new(source), host: Box::new(original) });
     Some(slot)
 }
-fn canonical(a: &AbilitySpec) -> Option<AbilitySpec> {
-    let [Op::CQ24TakeAttachment { observation, attachment, reattach }] = a.ops.as_slice() else { return None; };
-    let mut result = definition().abilities.remove(0);
-    result.ops = a.ops.clone();
-    if *reattach {
-        let attachment = attachment.as_ref()?;
-        let mut source = SourceSnapshot { card: attachment.card.clone(), region: None, source_region_instance: None, attachment_host_instance: None,
-            play_source: None, death_echo: None, observed_death: None, observed_exposure: None, observed_mobility_grant: None };
-        let Some(AttachmentHostCondition::CQ24Host { attachment: frozen, .. }) = a.targets.get(1)?.attachment_host_condition.as_ref() else { return None; };
-        // The projection is for target binding, not a physical early transfer.
-        source.card.controller = frozen.card.controller;
-        source.region = frozen.region; source.source_region_instance = frozen.source_region_instance.clone();
-        source.attachment_host_instance = frozen.attachment_host_instance.clone();
-        if !same(&source, frozen) { return None; }
-        result.targets.push(host_slot(source)?);
-    }
-    if attachment.is_none() && *reattach || observation.is_none() && attachment.is_some() { return None; }
-    Some(result)
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if id != ID || canonical(a).is_none_or(|b| !same(a, &b)) { return Err("卡门只能保留完整原费用上限、进场收据及结附目标程序".into()); } Ok(())
-}
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
         "deploy" if a.option.as_deref().is_none_or(|s| s == "pay-extra-3") => Action { card_id: a.card_id.clone(), region: a.region, option: a.option.clone(), ..Action::new("deploy") },
@@ -140,7 +118,6 @@ impl Game {
         }
         let [Op::CQ24TakeAttachment { attachment, reattach, .. }] = d.ability.ops.as_mut_slice() else { unreachable!() };
         *attachment = Some(Box::new(draft.attachment)); *reattach = new_id.is_some();
-        validate_ability(ID, &d.ability)?;
         let action = if let Some(id) = new_id { Action { selected: Some(vec![original_id,id.into()]), ..Action::new("play") } }
             else { Action { target_id: Some(original_id), ..Action::new("play") } };
         let targets = self.bind_action(d.actor, &d.source, &d.ability, &action)?;
@@ -148,7 +125,6 @@ impl Game {
         self.dispatch_frame(frame, d.ability.label, None, ResponsePolicy::Respondable); Ok(())
     }
     pub(crate) fn cq24_bind(&self, actor: usize, source: &SourceSnapshot, spec: &AbilitySpec, a: &Action) -> RuleResult<Vec<BoundTarget>> {
-        validate_ability(ID,spec)?;
         let ids = a.selected.as_ref().filter(|ids| ids.len()==2).ok_or("卡门重结附须预绑定原附属和一个新宿主")?;
         let [Op::CQ24TakeAttachment { attachment:Some(att),reattach:true,.. }] = spec.ops.as_slice() else { return Err("卡门重结附缺少完整原附属程序".into()); };
         if source.card.definition!=ID || actor!=source.card.controller || ids[0]!=att.card.id || ids[0]==ids[1] || spec.targets.len()!=2 {
