@@ -6,10 +6,9 @@ pub(crate) const PREPARE:&str="cq27-prepare-bottom-walker";
 pub(crate) const GRAVE:&str="cq27-grave-return";
 const TITLE:&str="骨根灵主：将自己墓地一张角色牌置于牌库底";
 use crate::rules::same;
-pub(crate) fn immobile(c:&Card)->bool{c.definition==ID&&!c.face_down}
 pub(crate) fn definition()->Definition{
  let mut grave=ability(GRAVE,"墓地行动：牺牲三个自己操控的角色，混乱回场",Timing::Standard,vec![Cost::CQ27SacrificeThree],vec![],vec![Op::CQ27GraveReturn],None);grave.activation_only=true;
- let mut d=with_abilities(vec![ability(PREPARE,TITLE,Timing::Fast,vec![],vec![],vec![Op::CQ27Prepare{event_id:None}],Some(Event::Prepare)),grave]);d.traits.chaos=true;d
+ let mut d=with_abilities(vec![ability(PREPARE,TITLE,Timing::Fast,vec![],vec![],vec![Op::CQ27Prepare{event_id:None}],Some(Event::Prepare)),grave]);d.traits.chaos=true;d.modifiers.push(StaticModifier::CannotMove);d
 }
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}let expected=match a.kind.as_str(){"asset"|"reveal"|"deploy"=>Action{card_id:a.card_id.clone(),..Action::new(&a.kind)},"conceal"=>Action{card_id:a.card_id.clone(),region:a.region,..Action::new("conceal")},_=>return Err("骨根灵主额外行动载荷无效".into())};if *a!=expected{return Err("骨根灵主混乱进场不得预指定地区或夹带载荷".into());}Ok(())}
 impl Game{

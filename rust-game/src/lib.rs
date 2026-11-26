@@ -433,7 +433,6 @@ pub mod rules;
 pub mod effect_plan;
 mod plan_exec;
 mod search_exec;
-mod plan_wire;
 #[cfg(feature = "native")]
 pub mod service;
 pub mod society;

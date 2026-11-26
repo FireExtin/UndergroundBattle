@@ -13,6 +13,7 @@ impl CardPlan {
         let mut d = Definition::default();
         for k in &self.traits {
             match k {
+                Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
                 Keyword::Public => d.traits.public = true,
                 Keyword::Renown => d.traits.renown = true,
                 Keyword::Retreat => d.traits.retreat = true,
@@ -45,15 +46,7 @@ impl CardPlan {
                     PlanCost::ExhaustSource {} => Cost::ExhaustSource,
                 })
                 .collect();
-            let ops = a
-                .ops
-                .iter()
-                .enumerate()
-                .map(|(i, op)| match op {
-                    PlanOp::ChooseRegion { .. } => Op::ChooseRegion,
-                    PlanOp::Apply { .. } | PlanOp::Search { .. } => Op::Plan(reference(i)),
-                })
-                .collect();
+            let ops = (0..a.ops.len()).map(|i| Op::Plan(reference(i))).collect();
             let event = match a.activation {
                 Activation::Enter => Some(Event::Enter),
                 Activation::Reveal => Some(Event::Reveal),
@@ -143,6 +136,7 @@ impl PlanFilter {
                         Domain::Death => d.magic_icon == MagicIcon::Death,
                     }
             }
+            Self::Color { value } => !hidden && d.color == *value,
             Self::CostAtMost { value } => !hidden && d.cost <= *value,
             Self::Hidden {} => hidden,
             Self::ActorAsset {} => actor_asset && !hidden,
@@ -182,10 +176,7 @@ impl Game {
         match region {
             Region::CurrentSource => self.source_region_now(source),
             Region::Chosen => chosen,
-            Region::Original => source.region.filter(|&r| {
-                self.region_live(r)
-                    && Some(&self.regions[r].card.id) == source.source_region_instance.as_ref()
-            }),
+            Region::Original => self.original_region(source),
         }
     }
     pub(crate) fn plan_condition(

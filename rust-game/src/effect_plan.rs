@@ -1,3 +1,4 @@
+//! Design references: SuezKrish/Underworld and RETORETO/UnderWorldPro.
 //! Printed programs. Entity instances, controllers and original regions belong
 //! to the existing resolution frame. Only reusable rule parameters live here.
 use crate::rules::{EntityKind, Relation, Timing, Zone};
@@ -28,6 +29,7 @@ pub enum Keyword {
     Public,
     Retreat,
     Renown,
+    Immobile,
 }
 
 #[derive(Debug, Deserialize)]
@@ -73,7 +75,6 @@ pub struct PlanTarget {
     pub kind: EntityKind,
     pub relation: Relation,
     pub filter: Option<PlanFilter>,
-    pub wire: Option<String>,
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -87,6 +88,7 @@ pub enum PlanFilter {
     Id { value: String },
     Domain { value: Domain },
     CostAtMost { value: u32 },
+    Color { value: String },
     Hidden {},
     ActorAsset {},
 }
@@ -138,17 +140,9 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
-    ChooseRegion {
-        choice_meta: ChoiceMeta,
-    },
-    Apply {
-        wire: Option<String>,
-        effects: Vec<Effect>,
-    },
-    Search {
-        wire: Option<String>,
-        spec: SearchSpec,
-    },
+    ChooseRegion { choice_meta: ChoiceMeta },
+    Apply { effects: Vec<Effect> },
+    Search { spec: SearchSpec },
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -193,7 +187,6 @@ pub struct SearchSpec {
     pub fixed_max: bool,
     pub destination: SearchDestination,
     pub choice_meta: ChoiceMeta,
-    pub choice_wire: Option<String>,
     pub selection_error: String,
     pub stale_error: Option<String>,
 }

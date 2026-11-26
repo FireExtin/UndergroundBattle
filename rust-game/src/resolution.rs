@@ -8,11 +8,14 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Game {
+    fn immobile(c: &Card) -> bool {
+        !c.face_down && rules::definition(&c.definition).modifiers.iter().any(|m| matches!(m, StaticModifier::CannotMove))
+    }
     // The operation beneath authenticated movement programs. It preserves the
     // existing entity and attachments, and emits EnterRegion only. Primitive
     // unit fixtures call this operation rather than inventing a legal ability.
     pub(crate) fn move_on_board_instance(&mut self, id: &str, region: usize) {
-        if self.attached_character(id) || self.board(id).is_some_and(|(_,c)|crate::cq27::immobile(c)) { return; }
+        if self.attached_character(id) || self.board(id).is_some_and(|(_,c)|Self::immobile(c)) { return; }
         let followers = self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down).map(|a| a.card.id.clone()).collect::<Vec<_>>();
         if self.board(id).is_some_and(|(from, c)| from != region && !self.jc064_blocks_character(c, region)) {
             if let Some((_, c)) = self.remove_board(id) {
@@ -738,7 +741,7 @@ impl Game {
                         && (spec.predicate != Some(TargetPredicate::JZ34DestroyedRegion) || (source.card.definition == "JZ34" && self.regions[r].destroyed))
                         && (spec.range != Range::Mobility
                             || source.region.is_some_and(|from| {
-                                self.regions_adjacent(r, from) && !crate::cq27::immobile(&source.card) && !self.jc064_blocks_character(&source.card, r)
+                                self.regions_adjacent(r, from) && !Self::immobile(&source.card) && !self.jc064_blocks_character(&source.card, r)
                             }))
                 }),
             Zone::Board | Zone::Graveyard => {
@@ -1707,7 +1710,7 @@ impl Game {
             match step.op {
                 Op::Plan(reference) => match reference.op() {
                     crate::effect_plan::PlanOp::Apply {effects,..} => self.plan_effects(&frame, effects),
-                    crate::effect_plan::PlanOp::ChooseRegion { .. } => { self.world_region_choice(frame); return Ok(()); }
+                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title); return Ok(()); }
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
@@ -2674,7 +2677,7 @@ impl Game {
                     }
                 }
                 Op::ChooseRegion => {
-                    self.world_region_choice(frame);
+                    self.world_region_choice(frame, "target", "选择墓地角色进入的地区");
                     return Ok(());
                 }
                 Op::GraveyardEntry { player, region } => {

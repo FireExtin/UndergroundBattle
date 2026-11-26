@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.105-bq058-nontask-wip",
-  "engineVersion": "rust-v0.2.114-bq058-nontask-wip",
+  "cardPoolVersion": "limited-v2.106-effect-plan",
+  "engineVersion": "rust-v0.2.115-effect-plan",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -12489,6 +12489,47 @@
         "record": "BQ058",
         "image": "resource/ymsj-fun.github.io/cards/BQ058 控制小组.jpg",
         "imageSha256": "a90160f7ea6b25ff3daa7d8c352b8913aa80dcfa9bae5a4d19c509591f8683ea"
+      }
+    },
+    {
+      "id": "JZ62",
+      "name": "幻境之茧",
+      "kind": "character",
+      "subtypes": [
+        "梦境"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "不能移动\n进场触发 从你的牌库中寻找一张印刷费用小于或等于③的非人类紫色角色牌，将该牌封印在幻境之茧上，然后洗牌。",
+      "keywords": [
+        "不能移动"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ62",
+        "image": "resource/ymsj-fun.github.io/cards/JZ62 幻境之茧.jpg",
+        "imageSha256": "521c7f043e7c6d0ea035ed15ba9ec1bb3d05a434d735dfcaec6e45c96d1f62c7"
       }
     }
   ],

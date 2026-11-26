@@ -7,7 +7,7 @@
       "input": {"op": "noDeclaredTarget", "error": "JC050须在结算时选择地区，不能预声明地区或目标"},
       "ops": [
         {"op": "chooseRegion", "choiceMeta": {"kind": "target", "title": "选择要消灭其中角色与暗藏者的地区"}},
-        {"op": "apply", "wire": "JC050DestroyChosenRegionCharacters", "effects": [
+        {"op": "apply", "effects": [
           {"op": "destroyMatching", "region": "chosen", "filter": {"op": "any", "items": [
             {"op": "hidden"}, {"op": "kind", "value": "character"}
           ]}}
@@ -20,7 +20,7 @@
     "abilities": [{
       "key": "hidden-sweep", "label": "消灭所有暗藏者", "activation": "play", "timing": "Standard",
       "input": {"op": "noDeclaredTarget", "error": "XQ27消灭所有暗藏者，不能预声明地区或目标"},
-      "ops": [{"op": "apply", "wire": "XQ27DestroyAllHidden", "effects": [
+      "ops": [{"op": "apply", "effects": [
         {"op": "destroyMatching", "filter": {"op": "hidden"}}
       ]}]
     }]
@@ -31,7 +31,7 @@
       "key": "entry-existing-influence", "label": "进场触发：已有本方势力时再放置一个",
       "activation": "enter", "timing": "Fast",
       "condition": {"op": "regionHasInfluence", "region": "original", "minimum": 1},
-      "ops": [{"op": "apply", "wire": "XQ37EntryInfluenceIfPresent", "effects": [
+      "ops": [{"op": "apply", "effects": [
         {"op": "if", "condition": {"op": "regionHasInfluence", "region": "currentSource", "minimum": 1},
          "then": [{"op": "placeInfluence", "region": "currentSource", "amount": {"op": "const", "value": 1}}]}
       ]}]
@@ -42,7 +42,7 @@
     "abilities": [{
       "key": "entry-low-hand-influence", "label": "进场触发：若有敌方玩家手牌不超过三张，本地区放置一个本方势力标志",
       "activation": "enter", "timing": "Fast",
-      "ops": [{"op": "apply", "wire": "JZ22LowHandInfluenceInSourceRegion", "effects": [
+      "ops": [{"op": "apply", "effects": [
         {"op": "if", "condition": {"op": "enemyHandAtMost", "count": 3},
          "then": [{"op": "placeInfluence", "region": "original", "amount": {"op": "const", "value": 1}}]}
       ]}]
@@ -57,8 +57,8 @@
       "input": {"op": "singleTarget", "error": "XQ23行动只声明原来源和一个本方资产目标"},
       "costs": [{"op": "assets", "count": 2}, {"op": "exhaustSource"}],
       "targets": [{"zone": "AttachmentOrAsset", "kind": "Any", "relation": "ControlledByActor",
-                   "wire": "XQ23ActorAsset", "filter": {"op": "actorAsset"}}],
-      "ops": [{"op": "apply", "wire": "XQ23ReturnAssetThenBecomeAsset", "effects": [
+                   "filter": {"op": "actorAsset"}}],
+      "ops": [{"op": "apply", "effects": [
         {"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "ownerHand"},
          "journal": "谨慎的办事员：原资产移回其拥有者手中"},
         {"op": "if", "condition": {"op": "sourceAlive"}, "then": [
@@ -73,13 +73,12 @@
     "abilities": [{
       "key": "jz50-reveal-death-search", "label": "现身触发",
       "activation": "reveal", "timing": "Fast",
-      "ops": [{"op": "search", "wire": "JZ50SearchDeathToGraveyard", "spec": {
+      "ops": [{"op": "search", "spec": {
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "domain", "value": "death"}]},
         "min": 0,
         "max": 1,
         "destination": {"op": "ownerGrave"},
         "choiceMeta": {"kind": "jz50_death_search", "title": "检索零或一张死亡领域角色置墓并洗牌"},
-        "choiceWire": "JZ50DeathSearch",
         "selectionError": "有限检索选择数量或重复实例不符",
         "fixedMax": true,
         "staleError": "检索的牌库实例或印刷条件已失效"
@@ -91,13 +90,12 @@
     "abilities": [{
       "key": "bq104-entry-employee-search", "label": "进场触发",
       "activation": "enter", "timing": "Fast",
-      "ops": [{"op": "search", "wire": "BQ104SearchEmployeeHiddenInSourceRegion", "spec": {
+      "ops": [{"op": "search", "spec": {
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "costAtMost", "value": 3}, {"op": "subtype", "value": "雇员"}]},
         "min": 1,
         "max": 1,
         "destination": {"op": "originalRegion", "hidden": true, "reveal": true, "missing": {"op": "keepInDeck"}},
         "choiceMeta": {"kind": "bq104_employee_search", "title": "检索一张费用不超过3的雇员，展示后暗藏进场并洗牌"},
-        "choiceWire": "BQ104EmployeeSearch",
         "selectionError": "进场检索选择数量或牌库实例不符"
       }}]
     }]
@@ -107,13 +105,12 @@
     "abilities": [{
       "key": "xq48-entry-passer-search", "label": "进场触发",
       "activation": "enter", "timing": "Fast",
-      "ops": [{"op": "search", "wire": "XQ48SearchPassersIntoSourceRegion", "spec": {
+      "ops": [{"op": "search", "spec": {
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "id", "value": "JC125"}, {"op": "name", "value": "无知路人"}]},
         "min": 0,
         "max": 3,
         "destination": {"op": "originalRegion", "hidden": false, "reveal": false, "missing": {"op": "skipAndShuffle", "journal": "{actor} 的街头演说家原地区已离场，完成洗牌"}},
         "choiceMeta": {"kind": "xq48_passer_search", "title": "检索零至三张无知路人置入原地区并洗牌"},
-        "choiceWire": "XQ48PasserSearch",
         "selectionError": "进场检索选择数量或牌库实例不符"
       }}]
     }]
@@ -124,13 +121,12 @@
       "key": "xq44-dream-seal-search", "label": "检索梦境牌封印并洗牌",
       "activation": "play", "timing": "Standard",
       "targets": [{"zone": "Board", "kind": "Character", "relation": "Any"}],
-      "ops": [{"op": "search", "wire": "XQ44SearchDreamSealOnTarget", "spec": {
+      "ops": [{"op": "search", "spec": {
         "filter": {"op": "subtype", "value": "梦境"},
         "min": 1,
         "max": 1,
         "destination": {"op": "sealed", "host": {"op": "target", "slot": 0}, "missing": {"op": "cancel"}},
         "choiceMeta": {"kind": "xq44_dream_seal_search", "title": "检索一张梦境牌，封印在原目标角色上，然后洗牌"},
-        "choiceWire": "XQ44DreamSealSearch",
         "selectionError": "有符合条件的牌必须选择一张；无牌才能选择零张"
       }}]
     }]
@@ -140,13 +136,12 @@
     "abilities": [{
       "key": "jz02-space-seal-search", "label": "进场触发",
       "activation": "enter", "timing": "Fast",
-      "ops": [{"op": "search", "wire": "JZ02SearchSpaceSpellSealOnSource", "spec": {
+      "ops": [{"op": "search", "spec": {
         "filter": {"op": "all", "items": [{"op": "kind", "value": "spell"}, {"op": "subtype", "value": "空间"}, {"op": "any", "items": [{"op": "subtype", "value": "法术"}, {"op": "subtype", "value": "事务-法术"}]}]},
         "min": 1,
         "max": 1,
         "destination": {"op": "sealed", "host": {"op": "source"}, "missing": {"op": "skipAndShuffle", "journal": "西姆斯教授原实例已离场或翻暗，跳过检索并完成洗牌"}},
         "choiceMeta": {"kind": "jz02_space_seal_search", "title": "检索一张空间法术牌，封印在原西姆斯教授上，然后洗牌"},
-        "choiceWire": "JZ02SpaceSealSearch",
         "selectionError": "有符合条件的牌必须选择一张；无牌才能选择零张"
       }}]
     }]

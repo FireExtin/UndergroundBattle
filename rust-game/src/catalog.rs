@@ -3,11 +3,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
-pub const POOL_VERSION: &str = "limited-v2.105-bq058-nontask-wip";
+pub const POOL_VERSION: &str = "limited-v2.106-effect-plan";
 #[cfg(not(feature = "society-fixtures"))]
-pub const ENGINE_VERSION: &str = "rust-v0.2.114-bq058-nontask-wip";
+pub const ENGINE_VERSION: &str = "rust-v0.2.115-effect-plan";
 #[cfg(feature = "society-fixtures")]
-pub const ENGINE_VERSION: &str = "rust-v0.2.114-bq058-nontask-wip-fixture";
+pub const ENGINE_VERSION: &str = "rust-v0.2.115-effect-plan-fixture";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]
@@ -267,5 +267,5 @@ pub(crate) fn runtime_implemented(d: &CardDefinition) -> bool {
     if crate::import20_tax_ban::CARDS.contains(&d.id.as_str()) { return true; }
     if crate::import20_industry::CARDS.contains(&d.id.as_str()) { return true; }
     if d.id == crate::import20_carmen::ID || d.id == crate::import20_tattoo::ID || d.id == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&d.id.as_str()) || crate::import20_vampires::CARDS.contains(&d.id.as_str()) || crate::import20_contest::CARDS.contains(&d.id.as_str()) || crate::import20_observers::CARDS.contains(&d.id.as_str()) { return true; }
-    d.supported || matches!(d.id.as_str(), "MSJC13" | "WM043" | "WM044") || crate::batch4_vampires::CARDS.contains(&d.id.as_str()) || crate::batch3::IMPLEMENTING.contains(&d.id.as_str()) || crate::batch4::IMPLEMENTING.contains(&d.id.as_str()) || crate::pack_a_contest::CARDS.contains(&d.id.as_str())
+    d.supported || crate::effect_plan::plans().contains_key(&d.id) || matches!(d.id.as_str(), "MSJC13" | "WM043" | "WM044") || crate::batch4_vampires::CARDS.contains(&d.id.as_str()) || crate::batch3::IMPLEMENTING.contains(&d.id.as_str()) || crate::batch4::IMPLEMENTING.contains(&d.id.as_str()) || crate::pack_a_contest::CARDS.contains(&d.id.as_str())
 }

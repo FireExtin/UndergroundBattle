@@ -430,7 +430,7 @@ fn source_bindings() -> serde_json::Value {
         ("rust-game/src/xq25_tests.rs", include_bytes!("xq25_tests.rs")),
         ("rust-game/src/plan_exec.rs", include_bytes!("plan_exec.rs")),
         ("rust-game/src/xq27_tests.rs", include_bytes!("xq27_tests.rs")),
-        ("rust-game/src/plan_wire.rs", include_bytes!("plan_wire.rs")),
+        ("rust-game/build.rs", include_bytes!("../build.rs")),
         ("rust-game/src/xq37_tests.rs", include_bytes!("xq37_tests.rs")),
         ("rust-game/src/yellow_search_batch_tests.rs", include_bytes!("yellow_search_batch_tests.rs")),
         ("rust-game/src/msjc0405_tests.rs", include_bytes!("msjc0405_tests.rs")),

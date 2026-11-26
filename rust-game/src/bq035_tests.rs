@@ -364,7 +364,7 @@ fn source_bindings() -> &'static Value {
                 "rust-game/src/xq27_tests.rs",
                 include_bytes!("xq27_tests.rs"),
             ),
-            ("rust-game/src/plan_wire.rs", include_bytes!("plan_wire.rs")),
+            ("rust-game/build.rs", include_bytes!("../build.rs")),
             (
                 "rust-game/src/xq37_tests.rs",
                 include_bytes!("xq37_tests.rs"),

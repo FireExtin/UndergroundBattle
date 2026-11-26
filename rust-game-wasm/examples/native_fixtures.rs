@@ -3028,7 +3028,9 @@ fn main() {
             &output,
             json!({"catalog":catalog::catalog()}),
             [fixture("duel", "18446744073709551615"), fixture("teams", "9007199254740993"),
-             response_fixture(), pacing_fixture(false), custom_deck_fixture()].into_iter(),
+             response_fixture(), pacing_fixture(false), custom_deck_fixture(),
+             effect_pilot::scenario("JZ62", "full", "teams"), effect_pilot::scenario("JZ62", "empty", "duel"),
+             effect_pilot::scenario("JZ62", "response", "teams")].into_iter(),
         );
         return;
     }
@@ -3059,6 +3061,9 @@ fn main() {
         return;
     }
     let mut writer = FixtureWriter::new(&output);
+    for (branch, mode) in [("full","teams"), ("empty","duel"), ("response","teams")] {
+        writer.push(effect_pilot::scenario("JZ62", branch, mode));
+    }
     let rescue_forecast = rescue_forecast_fixture();
     let rescue_initial: RoomEnvelope =
         serde_json::from_str(rescue_forecast["steps"][0]["state"].as_str().unwrap()).unwrap();

@@ -43,3 +43,101 @@ fn duplicate_json_shards_share_the_provider_namespace() {
     let shard = r#"[{"id":"card","vanilla":true}]"#;
     assert!(load(&[shard, shard], &BTreeSet::from(["card"]), &BTreeSet::new()).is_err());
 }
+
+#[test]
+fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffles() {
+    use crate::{catalog, model::Action, unit_support as u};
+    let mut g = u::game();
+    u::fund(&mut g, 0, "XQ41", 3);
+    let source = u::held(&mut g, "JZ62", 0);
+    let defs = ["JC103", "XQ41", "JC032", "JZ58", "XQ44", "JC107", "JZ62"];
+    g.players[0].deck = defs.iter().map(|id| g.make_card(id, 0)).collect();
+    let options = [1, 3, 6].map(|i| g.players[0].deck[i].id.clone());
+    u::act(
+        &mut g,
+        0,
+        Action {
+            card_id: Some(source),
+            region: Some(0),
+            ..Action::new("deploy")
+        },
+    );
+    u::until_choice(&mut g, "trigger");
+    let host = g.regions[0]
+        .cards
+        .iter()
+        .find(|c| c.definition == "JZ62")
+        .unwrap()
+        .id
+        .clone();
+    u::choose(&mut g, vec!["accept".into()]);
+    u::until_choice(&mut g, "jz62_seal_search");
+    let p = g.pending.as_ref().unwrap();
+    assert_eq!(
+        p.choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(),
+        options.iter().collect::<Vec<_>>()
+    );
+    assert_eq!(
+        (p.choice.min, p.choice.max, p.choice.allow_decline),
+        (Some(1), Some(1), Some(false))
+    );
+    for seat in 1..4 {
+        assert!(g.view(seat).pending_choice.is_none());
+    }
+    let wrong = u::choice_action(&g, vec![g.players[0].deck[0].id.clone()]);
+    u::reject(&mut g, 0, wrong);
+    let mut expected = g.clone();
+    expected.players[0].deck.remove(1);
+    expected.shuffle_player(0);
+    u::choose(&mut g, vec![options[0].clone()]);
+    assert_eq!(g.random, expected.random);
+    assert_eq!(json!(g.players[0].deck), json!(expected.players[0].deck));
+    assert!(g
+        .sealed_cards
+        .iter()
+        .any(|s| s.host_id == host && s.card.definition == "XQ41"));
+    // A cost-four clone checks the comparison independently of catalog composition.
+    let mut expensive = catalog::card("XQ41").clone();
+    expensive.cost = 4;
+    assert!(!u::search_spec("JZ62")
+        .filter
+        .matches(&expensive, false, false));
+}
+
+#[test]
+fn cocoon_movement_prohibition_ends_when_hidden_and_public_construction_stays_closed() {
+    use crate::{catalog, deck, unit_support as u};
+    let mut g = u::game();
+    let id = u::field(&mut g, "JZ62", 0);
+    g.move_on_board_instance(&id, 1);
+    assert_eq!(g.board(&id).unwrap().0, 0);
+    let hidden = g.hide_in_place_successor(&id).unwrap().id;
+    g.move_on_board_instance(&hidden, 1);
+    assert_eq!(g.board(&hidden).unwrap().0, 1);
+    assert!(catalog::runtime_implemented(catalog::card("JZ62")));
+    let draft = deck::DeckDraft {
+        id: "cocoon".into(),
+        name: "test".into(),
+        description: String::new(),
+        society_id: None,
+        core_card_id: None,
+        cards: vec![
+            catalog::DeckEntry {
+                card_id: "JC125".into(),
+                count: 49,
+            },
+            catalog::DeckEntry {
+                card_id: "JZ62".into(),
+                count: 1,
+            },
+        ],
+        rules_version: catalog::RULES_VERSION.into(),
+        card_pool_version: catalog::POOL_VERSION.into(),
+        engine_version: catalog::ENGINE_VERSION.into(),
+        updated_at: String::new(),
+    };
+    assert_eq!(
+        deck::validate(draft).unwrap_err(),
+        "幻境之茧不能加入当前玩家卡组"
+    );
+}

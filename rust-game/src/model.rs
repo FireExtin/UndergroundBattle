@@ -907,8 +907,7 @@ pub enum FrameChoice {
         participants: Vec<usize>,
         committed: Vec<(usize, Option<String>)>,
     },
-    #[serde(untagged)]
-    PlanSearch(#[serde(with = "crate::plan_wire::choice")] crate::effect_plan::PlanRef),
+    PlanSearch(crate::effect_plan::PlanRef),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CostModifier {

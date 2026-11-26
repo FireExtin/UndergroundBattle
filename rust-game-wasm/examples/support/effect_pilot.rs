@@ -94,6 +94,8 @@ pub(super) fn scenario(id: &str, branch: &str, mode: &str) -> Value {
     }
     let deck = if branch == "empty" {
         vec!["JC047"; 4]
+    } else if id == "JZ62" {
+        vec!["JC103", "JZ58", "XQ44", "XQ41", "JC032", "JZ62"]
     } else {
         vec!["JC032", "XQ36", "JC125", "JC125", "JC125", "XQ45", "JC005"]
     };
@@ -127,7 +129,7 @@ pub(super) fn scenario(id: &str, branch: &str, mode: &str) -> Value {
             let kind = &p.choice.kind;
             let selected = if kind == "trigger" {
                 triggers += 1;
-                if id == "JZ02" {
+                if matches!(id, "JZ02" | "JZ62") {
                     host_id = room.regions[2]
                         .cards
                         .iter()
@@ -207,7 +209,7 @@ pub(super) fn scenario(id: &str, branch: &str, mode: &str) -> Value {
         }
     }
     assert!(room.stack.is_empty() && room.pending.is_none());
-    let search = matches!(id, "JZ50" | "BQ104" | "XQ48" | "XQ44" | "JZ02");
+    let search = matches!(id, "JZ50" | "BQ104" | "XQ48" | "XQ44" | "JZ02" | "JZ62");
     let skipped = response || id == "XQ48" && branch == "departed-region";
     assert_eq!(searches, usize::from(search && !skipped), "{id} {branch}");
     assert_eq!(responded, response);
@@ -216,6 +218,22 @@ pub(super) fn scenario(id: &str, branch: &str, mode: &str) -> Value {
         assert!(room.players[0].graveyard.iter().any(|c| c.definition == "XQ44"));
         assert_eq!(room.players[0].assets.iter().filter(|c| c.exhausted).count(), 2);
         assert!(room.sealed_cards.is_empty());
+    }
+    if id == "JZ62" {
+        let sealed = room
+            .sealed_cards
+            .iter()
+            .filter(|s| s.host_id == host_id)
+            .map(|s| s.card.definition.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            sealed,
+            if branch == "full" {
+                vec!["JZ58"]
+            } else {
+                vec![]
+            }
+        );
     }
     json!({"name":format!("p2-{id}-{branch}-{mode}"),"seed":seed.to_string(),"steps":steps,"syntheticInitialLayout":true})
 }

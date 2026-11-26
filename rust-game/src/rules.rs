@@ -204,8 +204,7 @@ pub enum TargetPredicate {
     XQ18CharacterOrAttachment,
     ClockCharacterOrAttachment,
     JZ45LockedLocalTarget,
-    #[serde(untagged)]
-    Plan(#[serde(with = "crate::plan_wire::target")] crate::effect_plan::PlanRef),
+    Plan(crate::effect_plan::PlanRef),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TargetSlotSpec {
@@ -741,8 +740,7 @@ pub enum Op {
     },
     ForEachLivingPlayer(Vec<Op>),
     ForEachLivingPlayerFromActor(Vec<Op>),
-    #[serde(untagged)]
-    Plan(#[serde(with = "crate::plan_wire::op")] crate::effect_plan::PlanRef),
+    Plan(crate::effect_plan::PlanRef),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Mode {
@@ -800,6 +798,7 @@ pub struct Traits {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum StaticModifier {
+    CannotMove,
     BQ058CoreSupport,
     BQ056LockedEnemyInvestigation,
     BQ067CoreDefense,
