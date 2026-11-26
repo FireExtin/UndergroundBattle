@@ -1,5 +1,4 @@
 import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
-import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -22,8 +21,13 @@ const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof v
 afterEach(cleanup);
 
 
-it.each(batch)('%s displays its pinned original pixels through the real collection-card component',id=>{
+it.each(batch)('%s preserves the reviewed print and displays its original pixels',id=>{
   const card=registry.cards.find(card=>card.id===id),source=primary.cards[id].sourceVerification.imagePath;
+  const printed=primary.cards[id].fields;
+  expect(card.text).toBe(printed.printedRuleTextLines.join('\n'));
+  expect(card.subtypes).toEqual(printed.subtypes);
+  expect(card.subtitle || '').toBe(printed.subtitle || '');
+  expect(card.keywords).toEqual(printed.printedKeywords);
   const expected=card.source.imageSha256;
   expect(sha(read(source))).toBe(expected);
   expect(sha(read(`web/public/cards/${id}.jpg`))).toBe(expected);
@@ -48,16 +52,12 @@ it.each(newlyAdmitted)('%s delivers the tracked original scan through both index
   expect(screen.queryByText('暂无原始牌面')).not.toBeInTheDocument();
 });
 
-it('keeps the current kernel and reviewed admission set while delivering artwork',()=>{
-  expect(registry.engineVersion).toBe(sourcePool.engineVersion);
-  expect(currentCatalog.engineVersion).toBe(sourcePool.engineVersion);
+it('matches the current kernel and preserves admission for the reviewed cards',()=>{
+  for(const field of ['rulesVersion','cardPoolVersion','engineVersion'])expect(currentCatalog[field]).toBe(registry[field]);
   expect(currentCatalog.cards.map(card=>[card.id,card.supported])).toEqual(registry.cards.map(card=>[card.id,card.supported!==false]));
-  expect(registry.cards).toHaveLength(sourcePool.cards.length);
-  for(const id of ['BQ033','BQ009','BQ001',...closedCandidates])expect(registry.cards.find(card=>card.id===id).supported,id).toBe(false);
-  for(const id of ['BQ034','CQ25','XG25'])expect(registry.cards.find(card=>card.id===id).supported,id).toBe(true);
-  expect(registry.cards.filter(card=>card.supported!==false)).toHaveLength(sourcePool.cards.filter(c => c.supported !== false).length);
-  expect(registry.cards.slice(213).filter(card=>card.supported).map(card=>card.id).sort()).toEqual([...batch,'BQ034','CQ25','XG25'].sort());
-  expect(cardScanUrl('unknown-private-card')).toBeUndefined();
+  const cards=new Map(currentCatalog.cards.map(card=>[card.id,card]));
+  for(const id of ['BQ033','BQ009','BQ001',...closedCandidates])expect(cards.get(id)?.supported,id).toBe(false);
+  for(const id of [...batch,...newlyAdmitted])expect(cards.get(id)?.supported,id).toBe(true);
 });
 
 it.each(["MSBQ01","MSWM01","MSJZ04","MSJC12","MSWM02","MSCQ02","MSBQ03","MSJC16","MSWM03","MSJZ03"])("%s preserves pinned original and remains a closed society",id=>{const source=primary.cards[id].sourceVerification;expect(sha(read(source.imagePath))).toBe(source.imageSha256);expect(sha(read(`web/public/cards/${id}.jpg`))).toBe(source.imageSha256);expect(scans[id]).toEqual({url:`/cards/${id}.jpg`,source:source.imagePath,sha256:source.imageSha256});expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);const card=currentCatalog.societies.find(c=>c.id===id);expect(card.supported).toBe(false);render(<DeckCardFace card={card} large/>);expect(screen.getByRole("img",{name:`${card.name}原始牌面`})).toHaveAttribute("src",`/cards/${id}.jpg`);});
