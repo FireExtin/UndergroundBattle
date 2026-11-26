@@ -12,6 +12,7 @@ import { digest } from '../src/service.mjs';
 import { assertPublicView, assertSessionJournal } from './assert-session-journal.mjs';
 
 const fixture=loadCurrentFixture('jc041');
+const regions=loadCurrentFixture('jc041-regions');
 const worker=path.dirname(process.env.CURRENT_CLOCK_WORKER||fileURLToPath(new URL('../dist/current-clock/worker.js',import.meta.url)));
 async function harness(t,scenario) {
   const persist=mkdtempSync(path.join(tmpdir(),'jc041-http-'));
@@ -36,7 +37,7 @@ async function harness(t,scenario) {
       headers:{Authorization:'Bearer '+tokens[seat],...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
       return {status:response.status,body:response.status===204?null:await response.json()};}};
 }
-for(const scenario of fixture.scenarios)test(`JC041 current HTTP ${scenario.name}`,async t=>{
+for(const scenario of [...fixture.scenarios,...regions.scenarios])test(`JC041 current HTTP ${scenario.name}`,async t=>{
   const h=await harness(t,scenario);let accepted=0,rejected=0,projections=0;
   const receipts=[];
   const viewAll=async views=>{for(let seat=0;seat<4;seat++){
@@ -74,7 +75,7 @@ for(const scenario of fixture.scenarios)test(`JC041 current HTTP ${scenario.name
     originalReceiptsAfterReopen:true,opaqueStatesAndJournalsEqual:true,localSyntheticDatabaseRetained:true}));
 });
 
-for(const invalid of fixture.invalid)test(`JC041 corrupted ${invalid.name} restores HTTP400 with no D1 writes`,async t=>{
+for(const invalid of [...fixture.invalid,...regions.invalid])test(`JC041 corrupted ${invalid.name} restores HTTP400 with no D1 writes`,async t=>{
  const reference=fixture.scenarios[0].initial.views;
  const scenario={name:'invalid-'+invalid.name,initial:{state:invalid.state,views:reference.map(v=>({...v,roomId:invalid.roomId,inviteCode:invalid.inviteCode,version:invalid.revision}))}};
  const h=await harness(t,scenario),before=await h.snapshot();

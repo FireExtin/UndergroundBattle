@@ -50,6 +50,18 @@ def pack_public_room(path):
                       'nativeInviteCode': view['inviteCode'], 'steps': steps})
 
 
+def pack_source_regions():
+    raw = read(RAW / 'jc041-p2/p2.json')
+    catalog = read(OUTPUT / 'jc041.json')['catalog']
+    assert raw['currentIdentity'] == catalog['engineVersion']
+    assert raw['originalState'] == raw['legal'][0]['initial']['state']
+    assert raw['originalViews'] == raw['legal'][0]['initial']['views']
+    view = raw['originalViews'][0]
+    invalid = [{**row, 'roomId': view['roomId'], 'inviteCode': view['inviteCode'], 'revision': view['version']}
+               for row in raw['cases']]
+    write('jc041-regions', {'catalog': catalog, 'scenarios': raw['legal'], 'invalid': invalid})
+
+
 def assemble():
     for group, parts in {
         'bq044': ['bq044-core', 'bq044-trigger'],
@@ -84,6 +96,7 @@ def assemble():
     for name in 'jc035 jc041 jc044 jc054 jc057 jc066 msjc0405 response-preview xq23 xq23-owner'.split():
         packet, = rows(RAW / name / 'native').values()
         write(name, packet)
+    pack_source_regions()
     for name in ['bq035', 'wm062', 'jz46']:
         scenarios = rows(RAW / name / 'native')
         invalid = rows(RAW / name / 'invalid')

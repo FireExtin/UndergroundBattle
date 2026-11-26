@@ -16,7 +16,7 @@ const invalidCommand = JSON.stringify({commandId: 'restore-probe', expectedVersi
 function invalid(row) {
   for (let seat = 0; seat < 4; seat++) {
     for (const call of [() => kernel.view(row.state, seat), () => kernel.applyRoom(row.state, seat, invalidCommand, '0'),
-      () => kernel.quoteRoom(row.state, seat, '{}')]) {
+      () => kernel.quoteRoom(row.state, seat, '{}'), () => kernel.pollRoom(row.state, seat, '0')]) {
       assert.throws(call, error => !row.roomError || String(error) === row.roomError);
     }
   }
@@ -73,7 +73,7 @@ function records(directory, check) {
 }
 if (process.argv[2] === '--generated') {
   const root = process.argv[3], raw = join(root, 'raw');
-  for (const name of ['bq035', 'jc035', 'jc037', 'jc041', 'jc044', 'jc046', 'jc054', 'jc057', 'jc060', 'jc066',
+  for (const name of ['bq035', 'jc035', 'jc037', 'jc041', 'jc041-regions', 'jc044', 'jc046', 'jc054', 'jc057', 'jc060', 'jc066',
     'jc095', 'jz46', 'msjc0405', 'response-preview', 'wm062', 'xq23', 'xq23-owner', 'core-candidate']) {
     try { packet(read(join(root, name + '.json'))); } catch (cause) { throw Error(name, {cause}); }
   }

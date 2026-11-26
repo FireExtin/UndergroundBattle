@@ -37,5 +37,5 @@ test('current retains borrowed-owner cleanup, score and original receipts after 
  for(const{row,body}of receipts){const r=await h.api('commands',row.seat,row.command);assert.equal(r.status,200);assert.deepEqual(r.body,body);assert.deepEqual(await h.snapshot(),final);}
  const game=JSON.parse(final.room.state).game;assert(game.players.flatMap(p=>p.assets).every(c=>c.owner!==2));assert.equal(game.players[2].hand.length,0);assert(game.players[3].hand.some(c=>c.definition==='XQ23'));
  assert.equal(accepted,165);assert.equal(rejected,1);assert.equal(f.steps.at(-1).views[0].players[2].score,4);assert.equal(f.steps.at(-1).views[0].players[3].score,2);
- t.diagnostic(JSON.stringify({source:'fresh current-source current',accepted,rejected,projections,reopened,allOriginalReceiptsUnchanged:true,syntheticDatabaseRetained:true}));
+ t.diagnostic(JSON.stringify({source:'current Native owner-elimination trace',accepted,rejected,projections,reopened,allOriginalReceiptsUnchanged:true,syntheticDatabaseRetained:true}));
 });
