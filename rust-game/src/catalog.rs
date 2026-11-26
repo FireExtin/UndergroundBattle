@@ -112,11 +112,15 @@ pub struct Catalog {
     pub world: Vec<DeckEntry>,
 }
 
+pub(crate) fn printed_json() -> &'static serde_json::Value {
+    static PRINTED: OnceLock<serde_json::Value> = OnceLock::new();
+    PRINTED.get_or_init(|| serde_json::from_str(include_str!("../data/cards.json")).expect("verified printed card registry JSON"))
+}
+
 pub fn catalog() -> &'static Catalog {
     static VALUE: OnceLock<Catalog> = OnceLock::new();
     VALUE.get_or_init(|| {
-        let raw: serde_json::Value = serde_json::from_str(include_str!("../data/cards.json"))
-            .expect("verified printed card registry JSON");
+        let raw = printed_json();
         let list = raw
             .as_array()
             .or_else(|| raw.get("cards").and_then(|x| x.as_array()))

@@ -3462,6 +3462,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             traits: Traits { public: true, ..Default::default() },
             ..Default::default()
         });
+        crate::effect_plan::plans(&m.keys().map(String::as_str).collect());
         m
     })
 }

@@ -438,6 +438,7 @@ pub mod room;
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod response_preview_tests;
 pub mod rules;
+pub mod effect_plan;
 #[cfg(feature = "native")]
 pub mod service;
 pub mod society;
