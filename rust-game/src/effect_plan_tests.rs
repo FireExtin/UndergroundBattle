@@ -49,23 +49,12 @@ fn duplicate_json_shards_share_the_provider_namespace() {
 
 #[test]
 fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffles() {
-    use crate::{catalog, model::Action, unit_support as u};
+    use crate::{catalog, unit_support as u};
     let mut g = u::game();
-    u::fund(&mut g, 0, "XQ41", 3);
-    let source = u::held(&mut g, "JZ62", 0);
     let defs = ["JC103", "XQ41", "JC032", "JZ58", "XQ44", "JC107", "JZ62"];
     g.players[0].deck = defs.iter().map(|id| g.make_card(id, 0)).collect();
     let options = [1, 3, 6].map(|i| g.players[0].deck[i].id.clone());
-    u::act(
-        &mut g,
-        0,
-        Action {
-            card_id: Some(source),
-            region: Some(0),
-            ..Action::new("deploy")
-        },
-    );
-    u::until_choice(&mut g, "trigger");
+    u::enter_search(&mut g, "JZ62", "jz62_seal_search");
     let host = g.regions[0]
         .cards
         .iter()
@@ -73,8 +62,6 @@ fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffl
         .unwrap()
         .id
         .clone();
-    u::choose(&mut g, vec!["accept".into()]);
-    u::until_choice(&mut g, "jz62_seal_search");
     let p = g.pending.as_ref().unwrap();
     assert_eq!(
         p.choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(),
@@ -166,4 +153,20 @@ fn mixed_plan_inserts_a_distinct_ability_at_its_printed_position() {
     row[0]["insertAt"] = json!(0);
     row[0]["abilities"][0]["key"] = json!("batch20-cq16-lock");
     assert!(parse(&row).is_err());
+}
+
+#[test]
+fn preparation_counts_only_the_controllers_face_up_named_characters() {
+    use crate::unit_support::{field, game};
+    for (controller, hidden, expected) in [(0, false, 3), (0, true, 0), (1, false, 0)] {
+        let mut g = game();
+        field(&mut g, "CQ08", 0);
+        field(&mut g, "CQ08", 0);
+        let third = field(&mut g, "CQ08", controller);
+        g.board_mut(&third).unwrap().face_down = hidden;
+        g.begin_window(crate::model::Window::End);
+        g.close_window().unwrap();
+        g.drive().unwrap();
+        assert_eq!(g.jc035_preparation.unwrap().entries.len(), expected);
+    }
 }

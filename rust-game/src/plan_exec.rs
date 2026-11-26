@@ -53,8 +53,15 @@ impl CardPlan {
                 .map(
                     |(i, op)| match op.as_search().and_then(|s| s.wire.as_ref()) {
                         Some(wire) => {
-                            let event = matches!(a.activation, Activation::Prepare)
-                                .then_some(SearchEvent::Prepare { event_id: None });
+                            let event = match a.activation {
+                                Activation::Prepare => {
+                                    Some(SearchEvent::Prepare { event_id: None })
+                                }
+                                Activation::DiscardObserved => {
+                                    Some(SearchEvent::Discard { observation: None })
+                                }
+                                _ => None,
+                            };
                             Op::PrintedSearch(SearchTag::new(wire.op, event))
                         }
                         None => Op::Plan(reference(i)),
@@ -65,9 +72,11 @@ impl CardPlan {
                 Activation::Enter => Some(Event::Enter),
                 Activation::Reveal => Some(Event::Reveal),
                 Activation::Prepare => Some(Event::Prepare),
-                Activation::Play | Activation::Activate => None,
+                Activation::DiscardObserved => Some(Event::DiscardObserved),
+                Activation::Play | Activation::Activate | Activation::Action => None,
             };
             let mut spec = rules::ability(&a.key, &a.label, a.timing, costs, targets, ops, event);
+            spec.per_turn_limit = a.per_turn_limit;
             spec.play_only = matches!(a.activation, Activation::Play);
             spec.activation_only = matches!(a.activation, Activation::Activate);
             d.abilities
@@ -78,6 +87,27 @@ impl CardPlan {
 
 pub(crate) fn ability_plan(id: &str, key: &str) -> Option<&'static AbilityPlan> {
     plans().get(id)?.abilities.iter().find(|a| a.key == key)
+}
+
+pub(crate) fn event_plan(id: &str, activation: Activation) -> Option<&'static AbilityPlan> {
+    plans()
+        .get(id)?
+        .abilities
+        .iter()
+        .find(|a| a.activation == activation)
+}
+
+pub(crate) fn observed_search(id: &str, event: Event, context: SearchEvent) -> AbilitySpec {
+    let mut ability = rules::definition(id)
+        .abilities
+        .iter()
+        .find(|a| a.event == Some(event))
+        .unwrap()
+        .clone();
+    let op = &ability_plan(id, &ability.key).unwrap().ops[0];
+    let wire = op.as_search().unwrap().wire.as_ref().unwrap();
+    ability.ops = vec![Op::PrintedSearch(SearchTag::new(wire.op, Some(context)))];
+    ability
 }
 
 pub(crate) fn character_input(id: &str, action: &Action) -> RuleResult<()> {
@@ -136,11 +166,11 @@ impl PlanFilter {
             Self::Not { item } => !test(item),
             Self::Kind { value } => {
                 !hidden
-                    && d.kind
-                        == match value {
-                            PrintedKind::Character => "character",
-                            PrintedKind::Spell => "spell",
-                        }
+                    && match value {
+                        PrintedKind::Character => d.kind == "character",
+                        PrintedKind::Spell => d.kind == "spell",
+                        PrintedKind::Attachment => crate::catalog::has_kind(d, "attachment"),
+                    }
             }
             Self::Subtype { value } => !hidden && d.subtypes.contains(value),
             Self::Name { value } => !hidden && d.name == *value,
@@ -205,6 +235,18 @@ impl Game {
             PlanCondition::EnemyHandAtMost { count } => self.players.iter().any(|p| {
                 !p.eliminated && self.team(p.seat) != self.team(actor) && p.hand.len() <= *count
             }),
+            PlanCondition::ControlAtLeast { count, filter } => {
+                self.regions
+                    .iter()
+                    .flat_map(|r| &r.cards)
+                    .filter(|c| {
+                        c.controller == actor
+                            && filter.matches(card(&c.definition), c.face_down, false)
+                    })
+                    .take(*count)
+                    .count()
+                    == *count
+            }
             PlanCondition::SourceAlive {} => self.source_region_now(source).is_some(),
         }
     }

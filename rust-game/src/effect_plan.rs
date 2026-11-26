@@ -44,6 +44,9 @@ pub struct AbilityPlan {
     pub activation: Activation,
     pub timing: Timing,
     pub condition: Option<PlanCondition>,
+    pub per_turn_limit: Option<u32>,
+    #[serde(default)]
+    pub shared_by_name: bool,
     #[serde(default)]
     pub costs: Vec<PlanCost>,
     #[serde(default)]
@@ -51,12 +54,14 @@ pub struct AbilityPlan {
     pub input: Option<InputShape>,
     pub ops: Vec<PlanOp>,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Activation {
     Play,
     Activate,
     Prepare,
+    DiscardObserved,
+    Action,
     Enter,
     Reveal,
 }
@@ -103,6 +108,7 @@ pub enum PlanFilter {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum PrintedKind {
+    Attachment,
     Character,
     Spell,
 }
@@ -118,6 +124,7 @@ pub enum PlanCondition {
     SourceReady {},
     RegionHasInfluence { region: Region, minimum: u32 },
     EnemyHandAtMost { count: usize },
+    ControlAtLeast { count: usize, filter: PlanFilter },
     SourceAlive {},
 }
 #[derive(Debug, Deserialize)]
@@ -193,6 +200,13 @@ pub struct SearchSpec {
     pub max: usize,
     #[serde(default)]
     pub fixed_max: bool,
+    pub top: Option<usize>,
+    #[serde(default)]
+    pub skip_empty_deck: bool,
+    #[serde(default)]
+    pub allow_decline: bool,
+    pub empty_description: Option<String>,
+    pub choice_input_error: Option<String>,
     pub destination: SearchDestination,
     pub choice_meta: ChoiceMeta,
     pub selection_error: String,
@@ -236,7 +250,12 @@ impl<K: Ord, T> SearchTag<K, T> {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum SearchEvent {
-    Prepare { event_id: Option<String> },
+    Prepare {
+        event_id: Option<String>,
+    },
+    Discard {
+        observation: Option<crate::batch20_observers::DiscardObservation>,
+    },
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -253,6 +272,9 @@ pub struct Inspection {
 )]
 pub enum SearchDestination {
     OwnerGrave {},
+    ActorHand {
+        reveal: String,
+    },
     OriginalRegion {
         #[serde(default)]
         target: Option<usize>,
@@ -272,6 +294,7 @@ pub enum SearchDestination {
 pub enum MissingRegion {
     KeepInDeck {},
     KeepUnrevealed {},
+    Skip { journal: String, error: String },
     SkipAndShuffle { journal: String },
 }
 #[derive(Debug, Deserialize)]
@@ -360,7 +383,8 @@ fn load(
                                     SearchDestination::OriginalRegion { target, .. } => {
                                         target.is_none_or(|slot| slot < slots)
                                     }
-                                    SearchDestination::OwnerGrave {} => true,
+                                    SearchDestination::OwnerGrave {}
+                                    | SearchDestination::ActorHand { .. } => true,
                                 }
                         }
                         PlanOp::ChooseRegion { .. } => true,

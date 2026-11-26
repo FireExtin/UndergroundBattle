@@ -209,7 +209,7 @@ pub struct Choice {
     pub description: String,
     pub player_id: String,
     pub options: Vec<ChoiceOption>,
-    // View-derived JC032 inspected cards; never a second persisted card list.
+    // Only the chooser sees the inspected cards projected from the frame.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub preview_cards: Vec<CardView>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -809,7 +809,6 @@ pub enum FrameChoice {
     MysticCommit { contest_id: String },
     MysticReward { contest_id: String },
     XQ21Marker { kinds: Vec<crate::batch4_markers::MarkerKind> },
-    JZ51TopEight { inspected_ids: Vec<String> },
     JZ51EntryRegion { regions: Vec<(usize, String)> },
     WM058Payment,
     BQ041Payment,
@@ -818,7 +817,6 @@ pub enum FrameChoice {
     WM060Repress { regions: Vec<(usize,String,u32)> },
     JZ39EnemySacrifice,
     VampireBlood,
-    BQ036TopSix { inspected_ids: Vec<String> },
     BloodFeed { state: crate::batch3_blood::BloodFeedCursor },
     BQ037Reveal,
     XQ26Name,
@@ -859,7 +857,6 @@ pub enum FrameChoice {
     LC16Search,
     XG21RenownSearch,
     HandSeal { seat: usize, host_id: String },
-    JC032TopSix { inspected_ids: Vec<String> },
     JZ24Sacrifice { remaining_players: Vec<usize> },
     RepressOne {
         seat: usize,
@@ -905,7 +902,12 @@ pub enum FrameChoice {
         participants: Vec<usize>,
         committed: Vec<(usize, Option<String>)>,
     },
-    PlanSearch(crate::effect_plan::PlanRef),
+    PlanSearch {
+        #[serde(flatten)]
+        reference: crate::effect_plan::PlanRef,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        inspected_ids: Vec<String>,
+    },
     #[serde(untagged)]
     PrintedSearch(crate::effect_plan::SearchTag<crate::effect_plan::ChoiceTag, crate::effect_plan::Inspection>),
 }

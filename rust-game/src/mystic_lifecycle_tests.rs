@@ -137,10 +137,10 @@ fn mystic_lifecycle_response_search_private_choice_finishes_before_selection() {
     act(&mut g,0,Action{card_id:Some(id),..Action::new("reveal")});
     for _ in 0..16 {if g.pending.is_some(){break;}pass(&mut g);}
     let ChoiceResolution::Declare {declaration,..}=&g.pending.as_ref().unwrap().resolution else {panic!("search declaration before contest");};
-    assert_eq!(declaration.ability.key,crate::batch4_vampires::SEARCH);
+    assert_eq!(declaration.ability.key,"batch4-bq036-search");
     choose(&mut g,vec!["accept".into()]);
     for _ in 0..16 {if g.pending.is_some(){break;}pass(&mut g);}
-    assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Frame {choice:FrameChoice::BQ036TopSix {..},..}));
+    assert_eq!(g.pending.as_ref().unwrap().choice.kind, "batch4-bq036-search");
     assert!(matches!(g.mystic_contest.as_ref().unwrap().phase,MysticPhase::BeforeSelection));
     assert!(g.players.iter().all(|p|p.hand.is_empty())); checkpoint(&g);
     let selected=g.pending.as_ref().unwrap().choice.options[0].id.clone();

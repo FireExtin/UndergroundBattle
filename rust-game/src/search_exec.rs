@@ -1,4 +1,4 @@
-//! Actor-private whole-deck choices. Read the candidates in deck order at the
+//! Actor-private deck and top-N choices. Read the candidates in deck order at the
 //! prompt and again at commitment, before moving any card or consuming RNG.
 use crate::{
     catalog::card,
@@ -11,8 +11,10 @@ use crate::{
 };
 
 impl SearchSpec {
-    fn candidates<'a>(&self, deck: &'a [Card]) -> Vec<&'a Card> {
+    fn candidates<'a>(&self, deck: &'a [Card], inspected: Option<&[String]>) -> Vec<&'a Card> {
         deck.iter()
+            .take(self.top.unwrap_or(deck.len()))
+            .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
             .filter(|c| self.filter.matches(card(&c.definition), false, false))
             .collect()
     }
@@ -54,7 +56,14 @@ impl Game {
             SearchDestination::OriginalRegion {
                 missing: MissingRegion::SkipAndShuffle { journal },
                 ..
-            } if self.blue_original_region(&frame).is_none() => Some(journal),
+            } if self.original_region(&frame.source).is_none() => Some(journal),
+            SearchDestination::OriginalRegion {
+                missing: MissingRegion::Skip { journal, .. },
+                ..
+            } if self.original_region(&frame.source).is_none() => {
+                self.note(journal.clone());
+                return self.resolve_frame(frame);
+            }
             SearchDestination::Sealed { host, missing } if !self.search_host(*host, &frame) => {
                 match missing {
                     MissingHost::Cancel {} => return self.resolve_frame(frame),
@@ -68,7 +77,23 @@ impl Game {
             self.note(journal.replace("{actor}", &self.players[actor].name));
             return self.resolve_frame(frame);
         }
-        let hits = spec.candidates(&self.players[actor].deck);
+        let deck = &self.players[actor].deck;
+        if spec.skip_empty_deck && deck.is_empty() {
+            return self.resolve_frame(frame);
+        }
+        let inspected_ids = deck
+            .iter()
+            .take(spec.top.unwrap_or(0))
+            .map(|c| c.id.clone())
+            .collect::<Vec<_>>();
+        let hits = spec.candidates(deck, None);
+        let description = if hits.is_empty() {
+            spec.empty_description
+                .as_ref()
+                .or(spec.description.as_ref())
+        } else {
+            spec.description.as_ref()
+        };
         let (min, max) = spec.bounds(hits.len());
         let options = hits
             .into_iter()
@@ -77,11 +102,12 @@ impl Game {
         let choice = match &spec.wire {
             Some(wire) => FrameChoice::PrintedSearch(SearchTag::new(
                 wire.choice,
-                wire.inspected.then(|| Inspection {
-                    inspected_ids: vec![],
-                }),
+                (wire.inspected || spec.top.is_some()).then_some(Inspection { inspected_ids }),
             )),
-            None => FrameChoice::PlanSearch(reference),
+            None => FrameChoice::PlanSearch {
+                reference,
+                inspected_ids,
+            },
         };
         self.choice(
             actor,
@@ -97,8 +123,8 @@ impl Game {
             },
         );
         let prompt = &mut self.pending.as_mut().unwrap().choice;
-        prompt.allow_decline = Some(false);
-        if let Some(description) = &spec.description {
+        prompt.allow_decline = Some(spec.allow_decline);
+        if let Some(description) = description {
             prompt.description.clone_from(description);
         }
         Ok(())
@@ -108,10 +134,30 @@ impl Game {
         &mut self,
         frame: &ResolutionFrame,
         spec: &SearchSpec,
+        inspected: &[String],
         selected: &[String],
     ) -> RuleResult<()> {
         let actor = frame.actor;
-        let hits = spec.candidates(&self.players[actor].deck);
+        let region = match &spec.destination {
+            SearchDestination::OriginalRegion {
+                target: Some(slot), ..
+            } => {
+                let target = &frame.targets[*slot];
+                target
+                    .public
+                    .region
+                    .filter(|_| self.valid_bound_target(actor, &frame.source, target))
+            }
+            SearchDestination::OriginalRegion { missing, .. } => {
+                let region = self.original_region(&frame.source);
+                if let MissingRegion::Skip { error, .. } = missing {
+                    region.ok_or_else(|| error.clone())?;
+                }
+                region
+            }
+            _ => None,
+        };
+        let hits = spec.candidates(&self.players[actor].deck, spec.top.map(|_| inspected));
         let (min, max) = spec.bounds(hits.len());
         if !(min..=max).contains(&selected.len()) {
             return Err(spec.selection_error.clone());
@@ -143,22 +189,12 @@ impl Game {
                     self.observe_black_deck_to_graveyard(actor, &[c]);
                 }
                 SearchDestination::OriginalRegion {
-                    target,
                     hidden,
                     slow,
                     reveal,
                     missing,
+                    ..
                 } => {
-                    let region = match target {
-                        Some(slot) => {
-                            let target = &frame.targets[*slot];
-                            target
-                                .public
-                                .region
-                                .filter(|_| self.valid_bound_target(actor, &frame.source, target))
-                        }
-                        None => self.original_region(&frame.source),
-                    };
                     if *reveal
                         && (region.is_some()
                             || !matches!(missing, MissingRegion::KeepUnrevealed {}))
@@ -182,6 +218,16 @@ impl Game {
                         }
                         self.regions[r].cards.push(c);
                     }
+                }
+                SearchDestination::ActorHand { reveal } => {
+                    let c = self.players[actor].deck.remove(i);
+                    self.note(
+                        reveal
+                            .replace("{card}", &card(&c.definition).name)
+                            .replace("{actor}", &self.players[actor].name),
+                    );
+                    let c = self.reset_zone_card(c);
+                    self.players[actor].hand.push(c);
                 }
                 SearchDestination::Sealed { host, .. } => {
                     let c = self.players[actor].deck.remove(i);

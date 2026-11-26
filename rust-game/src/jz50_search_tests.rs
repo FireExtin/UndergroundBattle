@@ -334,7 +334,7 @@ fn jz50_deck_to_graveyard_resets_owner_state_and_never_emits_death() {
     c.damage = 8;
     c.wounds = 4;
     c.shield = 3;
-    g.finish_search(&frame, search_spec("JZ50"), &[id]).unwrap();
+    g.finish_search(&frame, search_spec("JZ50"), &[], &[id]).unwrap();
     let c = &g.players[2].graveyard[0];
     assert_eq!((c.owner, c.controller), (2, 2));
     assert!(!c.face_down && !c.exhausted);
@@ -355,7 +355,7 @@ fn jz50_stale_candidate_and_illegal_multi_choice_reject_atomically() {
     let moved = g.players[0].deck.remove(0);
     g.players[0].hand.push(moved);
     let before = serde_json::to_string(&g).unwrap();
-    assert!(g.finish_search(&frame, search_spec("JZ50"), &[names[0].clone()]).is_err());
+    assert!(g.finish_search(&frame, search_spec("JZ50"), &[], &[names[0].clone()]).is_err());
     assert_eq!(serde_json::to_string(&g).unwrap(), before);
     let moved = g.players[0].hand.pop().unwrap();
     g.players[0].deck.push(moved);

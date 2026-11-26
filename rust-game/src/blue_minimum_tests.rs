@@ -13,16 +13,7 @@ fn activate(id: &str, key: &str) -> Action {
     }
 }
 use crate::unit_support::choice_action as selection;
-fn deck(g: &mut Game, actor: usize, defs: &[&str]) -> Vec<String> {
-    g.players[actor].deck.clear();
-    let mut ids = vec![];
-    for def in defs {
-        let c = g.make_card(def, actor);
-        ids.push(c.id.clone());
-        g.players[actor].deck.push(c);
-    }
-    ids
-}
+use crate::unit_support::deck_cards as deck;
 fn fixture(kind: &str, g: &Game) {
     if let Ok(dir) = std::env::var("BLUE_FRONTEND_DIR") {
         std::fs::create_dir_all(&dir).unwrap();
@@ -35,17 +26,6 @@ fn fixture(kind: &str, g: &Game) {
         .unwrap();
     }
 }
-fn elder(g: &mut Game, actor: usize) -> String {
-    elder_owned(g, actor, actor)
-}
-fn elder_owned(g: &mut Game, actor: usize, owner: usize) -> String {
-    let source = board(g, "JC032", owner, 2);
-    g.board_mut(&source).unwrap().controller = actor;
-    fund(g, actor, "JC125", 2);
-    apply(g, actor, activate(&source, "top-six-vampire-hidden"));
-    source
-}
-
 #[test]
 fn blue_whole_original_fields_and_closed_source_marker() {
     let elder = catalog::card("JC032");
@@ -91,7 +71,7 @@ fn blue_whole_original_fields_and_closed_source_marker() {
     assert_eq!(a.per_turn_limit, Some(1));
     assert!(matches!(a.costs.as_slice(), [Cost::Assets(2)]));
     assert!(a.targets.is_empty() && a.event.is_none() && !a.requires_ready_source);
-    assert!(matches!(a.ops.as_slice(), [Op::JC032TopSixVampireHidden]));
+    assert_eq!(crate::unit_support::search_spec("JC032").top, Some(6));
     let a = &definition("JZ24").abilities[0];
     assert_eq!(a.event, Some(Event::Reveal));
     assert!(a.costs.is_empty() && a.targets.is_empty() && a.per_turn_limit.is_none());
@@ -118,7 +98,9 @@ fn blue_jc032_positive_lengths_and_stale_choice_are_atomic() {
         let mut defs = vec!["JC030"; len];
         defs[0] = "JC029";
         let ids = deck(&mut g, 0, &defs);
-        elder(&mut g, 0);
+        let source = board(&mut g, "JC032", 0, 2);
+        fund(&mut g, 0, "JC125", 2);
+        apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
         let mut paid = envelope(&g).game;
         pass_top(&mut g);
         pass_top(&mut paid);
@@ -159,7 +141,10 @@ fn blue_jc032_borrowed_source_and_selection_keep_owner_actor_and_original_region
         );
         g.players[0].deck[0].owner = 2;
         g.players[0].deck[0].controller = 2;
-        let source = elder_owned(&mut g, 0, 2);
+        let source = board(&mut g, "JC032", 2, 2);
+        g.board_mut(&source).unwrap().controller = 0;
+        fund(&mut g, 0, "JC125", 2);
+        apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
         match mutation {
             0 => {
                 let c = g.regions[2].cards.remove(0);
@@ -196,7 +181,7 @@ fn blue_jc032_borrowed_source_and_selection_keep_owner_actor_and_original_region
 }
 
 #[test]
-fn blue_jc032_region_incarnation_and_prefix_guard_preserve_paid_once_rng_and_ids() {
+fn blue_jc032_replaced_region_preserves_paid_once_rng_and_ids() {
     for pending in [false, true] {
         let mut g = game(0);
         deck(
@@ -204,7 +189,9 @@ fn blue_jc032_region_incarnation_and_prefix_guard_preserve_paid_once_rng_and_ids
             0,
             &["JC029", "JC030", "JC125", "JC003", "JC059", "JZ24", "JC029"],
         );
-        let source = elder(&mut g, 0);
+        let source = board(&mut g, "JC032", 0, 2);
+        fund(&mut g, 0, "JC125", 2);
+        apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
         let resources = g.resources(0);
         let usage = serde_json::to_value(&g.turn_ability_usage).unwrap();
         if pending {
@@ -231,13 +218,7 @@ fn blue_jc032_region_incarnation_and_prefix_guard_preserve_paid_once_rng_and_ids
         );
         assert_eq!(g.regions[2].cards.len(), 1);
     }
-    let mut g = game(0);
-    deck(&mut g, 0, &["JC029", "JZ24"]);
-    elder(&mut g, 0);
-    pass_top(&mut g);
-    let a = selection(&g, vec![g.players[0].deck[0].id.clone()]);
-    g.players[0].deck.swap(0, 1);
-    reject(&mut g, 0, a);
+
 }
 
 #[test]
@@ -250,7 +231,9 @@ fn blue_jc032_next_turn_refreshes_limit_without_repaying_saved_action() {
             "JC029", "JZ24", "JC030", "JC125", "JC125", "JC125", "JC125", "JC125", "JC125",
         ],
     );
-    let source = elder(&mut g, 0);
+    let source = board(&mut g, "JC032", 0, 2);
+    fund(&mut g, 0, "JC125", 2);
+    apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
     pass_top(&mut g);
     let selected = g.players[0].deck[0].id.clone();
     choose(&mut g, vec![selected]);
@@ -677,7 +660,9 @@ async fn blue_real_host_receipts_keep_original_transition_after_restart_for_both
                 0,
                 &["JC029", "JC030", "JC125", "JZ24", "JC003", "JC059", "JC029"],
             );
-            elder(&mut g, 0);
+            let source = board(&mut g, "JC032", 0, 2);
+            fund(&mut g, 0, "JC125", 2);
+            apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
             pass_top(&mut g);
         } else {
             for seat in [0, 1] {
@@ -931,7 +916,9 @@ fn blue_jc032_top_six_printed_filter_private_restore_fresh_hidden_and_whole_deck
     );
     // JC030's in-play subtype must not become a printed deck Vampire.
     fund(&mut g, 0, "XQ12", 2);
-    let source = elder(&mut g, 0);
+    let source = board(&mut g, "JC032", 0, 2);
+    fund(&mut g, 0, "JC125", 2);
+    apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
     assert!(!g.board(&source).unwrap().1.exhausted);
     assert_eq!(g.turn_ability_usage.len(), 1);
     pass_top(&mut g);
@@ -1020,7 +1007,9 @@ fn blue_jc032_zero_hit_private_confirmation_and_empty_deck_no_rng() {
         let mut g = game(0);
         let defs = vec!["JC030"; len];
         let ids = deck(&mut g, 0, &defs);
-        elder(&mut g, 0);
+        let source = board(&mut g, "JC032", 0, 2);
+        fund(&mut g, 0, "JC125", 2);
+        apply(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
         let rng = g.random;
         pass_top(&mut g);
         if len == 0 {

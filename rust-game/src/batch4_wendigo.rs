@@ -4,13 +4,10 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-pub(crate) const ENTRY: &str = "batch4-jz51-top-eight";
 pub(crate) const GRAVE: &str = "batch4-jz51-grave-action";
 const PAYMENT: &str = "jz51-seal-payment";
-const SEARCH: &str = "jz51-top-eight";
 const REGION: &str = "jz51-entry-region";
 const PAYMENT_TITLE:&str="选择本人墓地三张无名尸体，封印在本方秘社区以支付";
-const SEARCH_TITLE:&str="查看顶八张，选择任意数量无名尸体放置原地区";
 const REGION_TITLE:&str="选择温迪戈放置进场的地区";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -24,8 +21,7 @@ pub(crate) fn definition() -> Definition {
     let mut grave = ability(GRAVE, "墓地行动：封印本人墓地三张无名尸体，温迪戈放置进场", Timing::Standard,
         vec![Cost::JZ51SealThreeCorpses], vec![], vec![Op::JZ51GraveEntry], None);
     grave.activation_only = true;
-    with_abilities(vec![ability(ENTRY, "进场：从顶八张寻找任意无名尸体放置本地区，其余洗回", Timing::Fast,
-        vec![], vec![], vec![Op::JZ51TopEightCorpses], Some(Event::Enter)), grave])
+    with_abilities(vec![grave])
 }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
@@ -78,32 +74,10 @@ impl Game {
         // Validate the whole batch before removing any corpse or allocating IDs.
         for id in selected {self.bq095_take_reference(&draft.source.card,id)?;}
         for c in &corpses { self.seal_card_on_valid_host(c.clone(),actor,&host_id); }
-        let a=definition().abilities.remove(1);
-        let f=self.make_frame(actor,draft.source,&a,vec![],vec![PaidCost::JZ51Corpses(CorpsePayment{turn:self.turn,host_id,corpses})],None);
+        let a=&crate::rules::definition("JZ51").abilities[1];
+        let f=self.make_frame(actor,draft.source,a,vec![],vec![PaidCost::JZ51Corpses(CorpsePayment{turn:self.turn,host_id,corpses})],None);
         self.note(format!("{} 发动温迪戈墓地行动，已封印三张无名尸体",self.players[actor].name));
-        self.dispatch_frame(f,a.label,None,ResponsePolicy::Respondable); Ok(())
-    }
-    pub(crate) fn jz51_search_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        let inspected_ids=self.players[f.actor].deck.iter().take(8).map(|c|c.id.clone()).collect::<Vec<_>>();
-        let options=self.players[f.actor].deck.iter().take(8).filter(|c|corpse(c)).map(|c|self.option(c,f.actor,None,None)).collect::<Vec<_>>();
-        let max=options.len(); self.choice(f.actor,SEARCH,SEARCH_TITLE.into(),options,0,max,None,
-            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::JZ51TopEight{inspected_ids}}); Ok(())
-    }
-    pub(crate) fn jz51_search_finish(&mut self,f:&ResolutionFrame,inspected_ids:&[String],selected:&[String])->RuleResult<()> {
-        let now=self.players[f.actor].deck.iter().take(8).map(|c|c.id.clone()).collect::<Vec<_>>();
-        if now!=inspected_ids || selected.iter().collect::<BTreeSet<_>>().len()!=selected.len()
-            || selected.iter().any(|id|!self.players[f.actor].deck.iter().take(8).any(|c|c.id==*id && corpse(c))) {return Err("温迪戈检索必须来自原顶八张且不能重复".into());}
-        let region=f.source.region.filter(|r|self.region_live(*r) && Some(&self.regions[*r].card.id)==f.source.source_region_instance.as_ref());
-        let mut entered=vec![];
-        if let Some(r)=region {for id in selected {
-            let i=self.players[f.actor].deck.iter().position(|c|c.id==*id).unwrap();
-            // FAQ physical page4: Martial Law forbids playing/moving the
-            // relevant characters, but explicitly permits direct placement.
-            let c=self.players[f.actor].deck.remove(i); let mut c=self.reset_zone_card(c);c.controller=f.actor;
-            entered.push((c.definition.clone(),c.id.clone()));self.regions[r].cards.push(c);
-        }}
-        for (definition,id) in entered {self.enter_triggers(f.actor,&definition,&id,false);}
-        self.shuffle_player(f.actor); self.note(format!("{} 完成温迪戈顶八张检索并洗牌",self.players[f.actor].name)); Ok(())
+        self.dispatch_frame(f,a.label.clone(),None,ResponsePolicy::Respondable); Ok(())
     }
     fn jz51_regions(&self,f:&ResolutionFrame)->Vec<(usize,String)> {
         if !self.bq095_reference_cards(&f.source.card).iter().any(|c|c.id==f.source.card.id && c.definition=="JZ51") {return vec![];}
@@ -121,11 +95,5 @@ impl Game {
         if selected.len()!=1 || self.jz51_regions(f)!=regions {return Err("温迪戈原墓地实体或地区快照已失效".into());}
         let (r,_)=regions.iter().find(|(r,_)|selected[0]==format!("region:{r}")).ok_or("请选择当前可进场地区")?;
         self.own_graveyard_entry(&f.source.card,f.actor,*r,&f.source.card.id)
-    }
-    pub(crate) fn jz51_private_choice(&self,p:&Pending,viewer:usize)->Choice {
-        let mut out=p.choice.clone();
-        if let ChoiceResolution::Frame{frame,choice:FrameChoice::JZ51TopEight{inspected_ids}}=&p.resolution {
-            if viewer==frame.actor {out.preview_cards=inspected_ids.iter().filter_map(|id|self.players[viewer].deck.iter().find(|c|c.id==*id)).map(|c|self.card_view(c,viewer,None,None)).collect();}
-        } out
     }
 }

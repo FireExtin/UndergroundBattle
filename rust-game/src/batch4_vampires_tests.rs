@@ -142,7 +142,7 @@ fn batch4_vampires_conditional_nonasset_requires_personal_sun() {
 
 #[test]
 fn batch4_vampires_bq036_actual_search_top_six_private_reveals_only_selected_and_shuffles() {
-    let mut g=game();let ids=deck_cards(&mut g,0,&["BQ022","JC125","XQ14","XQ15","XG12","JC020","BQ040"]);actual_reveal(&mut g,"BQ036");accept(&mut g,v::SEARCH,"accept");pass_top(&mut g);
+    let mut g=game();let ids=deck_cards(&mut g,0,&["BQ022","JC125","XQ14","XQ15","XG12","JC020","BQ040"]);actual_reveal(&mut g,"BQ036");accept(&mut g,"batch4-bq036-search","accept");pass_top(&mut g);
     assert_eq!(g.pending.as_ref().unwrap().choice.options.len(),4);assert_eq!(g.view(0).pending_choice.unwrap().preview_cards.len(),6);for s in 1..4{assert!(g.view(s).pending_choice.is_none());}
     let old_random=g.random;choose(&mut g,vec![ids[0].clone(),ids[2].clone()]);assert_eq!(g.players[0].hand.len(),2);assert_eq!(g.players[0].deck.len(),5);assert_ne!(g.random,old_random);
     assert!(g.players[0].hand.iter().all(|c|!ids.contains(&c.id)));assert!(g.players[0].deck.iter().any(|c|c.id==ids[6]));
@@ -152,14 +152,14 @@ fn batch4_vampires_bq036_actual_search_top_six_private_reveals_only_selected_and
 #[test]
 fn batch4_vampires_bq036_zero_all_short_and_empty_choices() {
     for (cards,n) in [(vec![],0),(vec!["JC125"],0),(vec!["BQ022";6],0),(vec!["BQ022";6],6)] {
-        let mut g=game();let ids=deck_cards(&mut g,0,&cards);actual_reveal(&mut g,"BQ036");accept(&mut g,v::SEARCH,"accept");pass_top(&mut g);
+        let mut g=game();let ids=deck_cards(&mut g,0,&cards);actual_reveal(&mut g,"BQ036");accept(&mut g,"batch4-bq036-search","accept");pass_top(&mut g);
         assert_eq!(g.view(0).pending_choice.unwrap().preview_cards.len(),cards.len());choose(&mut g,ids.into_iter().take(n).collect());assert_eq!(g.players[0].hand.len(),n);assert_eq!(g.players[0].deck.len(),cards.len()-n);
     }
 }
 
 #[test]
 fn batch4_vampires_bq036_wrong_seventh_duplicates_and_extra_payload_reject_atomically() {
-    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ14","JC125","JC125","JC125","JC125","JC125","BQ040"]);actual_reveal(&mut g,"BQ036");accept(&mut g,v::SEARCH,"accept");pass_top(&mut g);let p=g.pending.clone().unwrap();
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ14","JC125","JC125","JC125","JC125","JC125","BQ040"]);actual_reveal(&mut g,"BQ036");accept(&mut g,"batch4-bq036-search","accept");pass_top(&mut g);let p=g.pending.clone().unwrap();
     for selected in [vec![ids[6].clone()],vec![ids[0].clone();2],vec![ids[1].clone()]] {reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(selected),..Action::new("choose")});}
     reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec![]),region:Some(2),..Action::new("choose")});
     reject(&mut g,1,Action{choice_id:Some(p.choice.id),selected:Some(vec![]),..Action::new("choose")});
@@ -167,7 +167,7 @@ fn batch4_vampires_bq036_wrong_seventh_duplicates_and_extra_payload_reject_atomi
 
 #[test]
 fn batch4_vampires_bq036_source_departure_does_not_cancel_or_rebind_private_search() {
-    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ14"]);let source=actual_reveal(&mut g,"BQ036");accept(&mut g,v::SEARCH,"accept");g.remove_dead(&source,RemovalCause::Destroy);field(&mut g,"BQ036",1);
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ14"]);let source=actual_reveal(&mut g,"BQ036");accept(&mut g,"batch4-bq036-search","accept");g.remove_dead(&source,RemovalCause::Destroy);field(&mut g,"BQ036",1);
     pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().seat,0);choose(&mut g,ids);assert_eq!(g.players[0].hand.len(),1);assert!(g.players[1].hand.is_empty());
 }
 
@@ -306,7 +306,7 @@ fn room_step(r:&mut crate::room::RoomEnvelope,seat:usize,action:crate::room::Ses
 }
 #[test]
 fn batch4_vampires_search_room_pause_resume_replay_large_seed_and_four_private_views() {
-    use crate::room::{RoomEnvelope,SessionAction};let mut g=game();g.seed=u64::MAX-93;g.random=g.seed;let ids=deck_cards(&mut g,0,&["BQ022","JC125","XQ14"]);actual_reveal(&mut g,"BQ036");accept(&mut g,v::SEARCH,"accept");
+    use crate::room::{RoomEnvelope,SessionAction};let mut g=game();g.seed=u64::MAX-93;g.random=g.seed;let ids=deck_cards(&mut g,0,&["BQ022","JC125","XQ14"]);actual_reveal(&mut g,"BQ036");accept(&mut g,"batch4-bq036-search","accept");
     let mut r=crate::jc029_tests::envelope(&g);room_step(&mut r,1,SessionAction::PauseRoom,1000);room_step(&mut r,2,SessionAction::ResumeRoom,2000);
     for n in 0..16{if r.game.pending.is_some(){break;}let id=r.pacing.window.as_ref().unwrap().id.clone();let seat=(0..4).find(|s|r.game.legal_actions(*s).iter().any(|v|v.action.kind=="pass")).unwrap();room_step(&mut r,seat,SessionAction::PassResponse{window_id:id},3000+n);}
     let choice=r.game.pending.as_ref().unwrap().choice.id.clone();room_step(&mut r,3,SessionAction::PauseRoom,4000);room_step(&mut r,0,SessionAction::ResumeRoom,5000);

@@ -126,15 +126,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
                 vec![Op::DamageTarget { slot: 0, amount: 2 }],
                 Some(Event::Reveal),
             ),
-            rules::ability(
-                "next-bg-jz28-discard",
-                "敌方弃牌：查看顶四张，展示吸血鬼并暗藏于原地区，然后洗牌",
-                Timing::Fast,
-                vec![],
-                vec![],
-                vec![Op::JZ28DiscardSearch { observation: None }],
-                Some(Event::DiscardObserved),
-            ),
         ]),
         "XG10" => {
             let mut vampire = rules::target(
@@ -262,18 +253,6 @@ impl Game {
                 })
         })
     }
-    pub(crate) fn cq08_count(&self, actor: usize) -> usize {
-        self.regions
-            .iter()
-            .flat_map(|r| &r.cards)
-            .filter(|c| {
-                !c.face_down
-                    && c.controller == actor
-                    && catalog::card(&c.definition).kind == "character"
-                    && catalog::card(&c.definition).name == "诡异三姐妹"
-            })
-            .count()
-    }
     pub(crate) fn observe_jz23_vampire_reveal(&mut self, revealed: &SourceSnapshot) {
         let c = &revealed.card;
         if c.face_down
@@ -342,19 +321,12 @@ impl Game {
         Ok(true)
     }
     fn next_blue_gray_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
-        let limit = if f.source.card.definition == "JZ28" {
-            4
-        } else {
-            usize::MAX
-        };
         self.players[f.actor]
             .deck
             .iter()
-            .take(limit)
             .filter(|c| {
                 let d = catalog::card(&c.definition);
                 match f.source.card.definition.as_str() {
-                    "JZ28" => d.kind == "character" && d.subtypes.iter().any(|s| s == "吸血鬼"),
                     "BQ059" => f
                         .ability_key
                         .strip_prefix("next-bg-bq059-search-")
@@ -388,18 +360,6 @@ impl Game {
             .map(|c| self.option(c, f.actor, None, None))
             .collect()
     }
-    fn next_blue_gray_inspected(&self, f: &ResolutionFrame) -> Vec<String> {
-        if f.source.card.definition == "JZ28" {
-            self.players[f.actor]
-                .deck
-                .iter()
-                .take(4)
-                .map(|c| c.id.clone())
-                .collect()
-        } else {
-            vec![]
-        }
-    }
     fn next_blue_gray_title(f: &ResolutionFrame) -> String {
         format!(
             "{}：检索并置入原地区或结附原目标，然后洗牌",
@@ -410,7 +370,6 @@ impl Game {
         if self.players[f.actor].eliminated {
             return Ok(());
         }
-        let inspected_ids = self.next_blue_gray_inspected(&f);
         let options = self.next_blue_gray_options(&f);
         let n = usize::from(!options.is_empty());
         self.choice(
@@ -423,7 +382,7 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(f),
-                choice: FrameChoice::PrintedSearch(SearchTag::new(ChoiceTag::WireNextBlueGraySearch, Some(Inspection { inspected_ids }))),
+                choice: FrameChoice::PrintedSearch(SearchTag::new(ChoiceTag::WireNextBlueGraySearch, Some(Inspection { inspected_ids: vec![] }))),
             },
         );
         let p = self.pending.as_mut().unwrap();
@@ -435,14 +394,12 @@ impl Game {
         &mut self,
         f: &ResolutionFrame,
         chooser: usize,
-        inspected: &[String],
         selected: &[String],
     ) -> RuleResult<()> {
         let options = self.next_blue_gray_options(f);
         if chooser != f.actor
             || f.cursor != 1
             || !matches!(f.guard, GuardState::Accepted)
-            || inspected != self.next_blue_gray_inspected(f)
             || selected.len() != usize::from(!options.is_empty())
             || selected
                 .first()
@@ -496,9 +453,6 @@ impl Game {
                 let c = self.players[f.actor].deck.remove(index);
                 let mut c = self.reset_zone_card(c);
                 c.controller = f.actor;
-                c.face_down =
-                    f.source.card.definition == "JZ28";
-                let hidden = c.face_down;
                 let cid = c.id.clone();
                 let definition = c.definition.clone();
                 self.note(format!(
@@ -507,28 +461,10 @@ impl Game {
                     catalog::card(&definition).name
                 ));
                 self.regions[r].cards.push(c);
-                if !hidden {
-                    self.enter_triggers(f.actor, &definition, &cid, false);
-                }
+                self.enter_triggers(f.actor, &definition, &cid, false);
             }
         }
         self.shuffle_player(f.actor);
         Ok(())
-    }
-    pub(crate) fn next_blue_gray_private_choice(&self, p: &Pending, viewer: usize) -> Choice {
-        let mut c = p.choice.clone();
-        if let ChoiceResolution::Frame {
-            frame,
-            choice: FrameChoice::PrintedSearch(tag),
-        } = &p.resolution
-        {
-            if viewer == frame.actor {
-                c.preview_cards = tag.fields().into_iter().flat_map(|i| &i.inspected_ids)
-                    .filter_map(|id| self.players[viewer].deck.iter().find(|c| &c.id == id))
-                    .map(|c| self.card_view(c, viewer, None, None))
-                    .collect();
-            }
-        }
-        c
     }
 }

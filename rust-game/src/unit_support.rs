@@ -488,7 +488,15 @@ pub(crate) mod room {
     }
 }
 
+pub(crate) fn enter_search(g: &mut Game, card: &str, choice: &str) {
+    fund(g, 0, card, catalog::card(card).cost as usize);
+    let source = held(g, card, 0);
+    play_card(g, 0, &source);
+    until_choice(g, "trigger");
+    choose(g, vec!["accept".into()]);
+    until_choice(g, choice);
+}
+
 pub(crate) fn search_spec(id: &str) -> &'static crate::effect_plan::SearchSpec {
-    let crate::rules::Op::Plan(reference) = &crate::rules::definition(id).abilities[0].ops[0] else { panic!("expected search on {id}") };
-    reference.search()
+    crate::effect_plan::plans()[id].abilities[0].ops[0].as_search().unwrap()
 }

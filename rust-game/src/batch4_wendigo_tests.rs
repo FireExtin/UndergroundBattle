@@ -3,13 +3,6 @@ use crate::{batch4_wendigo as w, catalog, model::*, rules::*, unit_support::*};
 use crate::jc029_tests::pass_top;
 use crate::unit_support::grave;
 fn activate(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),ability_id:Some(w::GRAVE.into()),..Action::new("activate")});}
-fn deck(g:&mut Game,ids:&[&str])->Vec<String>{g.players[0].deck.clear();ids.iter().map(|id|{let c=g.make_card(id,0);let uid=c.id.clone();g.players[0].deck.push(c);uid}).collect()}
-fn enter(g:&mut Game)->String {
-    fund(g,0,"JZ51",5);let id=held(g,"JZ51",0);act(g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});
-    pass_top(g);let id=g.regions[0].cards.iter().find(|c|c.definition=="JZ51").unwrap().id.clone();
-    assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key==w::ENTRY));
-    choose(g,vec!["accept".into()]);pass_top(g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"jz51-top-eight");id
-}
 fn unpaid()->(Game,String,Vec<String>){let mut g=game();let source=grave(&mut g,"JZ51",0);let ids=(0..4).map(|_|grave(&mut g,"XQ46",0)).collect();(g,source,ids)}
 #[test]
 fn batch4_wendigo_source_and_complete_definition_are_closed(){
@@ -20,8 +13,8 @@ fn batch4_wendigo_source_and_complete_definition_are_closed(){
 }
 #[test]
 fn batch4_wendigo_actual_paid_entry_private_top_eight_and_zero_defense_corpses(){
-    let mut g=game();let ids=deck(&mut g,&["XQ46","JC125","XQ46","JC125","JC125","JC125","JC125","JC125","XQ46"]);
-    enter(&mut g);assert_eq!(g.resources(0),0);let p=g.pending.as_ref().unwrap();assert_eq!(p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>(),vec![ids[0].clone(),ids[2].clone()]);
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ46","JC125","XQ46","JC125","JC125","JC125","JC125","JC125","XQ46"]);
+    enter_search(&mut g,"JZ51","jz51-top-eight");assert_eq!(g.resources(0),0);let p=g.pending.as_ref().unwrap();assert_eq!(p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>(),vec![ids[0].clone(),ids[2].clone()]);
     assert_eq!(g.view(0).pending_choice.unwrap().preview_cards.len(),8);
     for s in 1..4 {assert!(g.view(s).pending_choice.is_none());}
     choose(&mut g,vec![ids[0].clone(),ids[2].clone()]);
@@ -40,26 +33,26 @@ fn batch4_wendigo_grave_cost_uses_own_three_and_optional_society_zone(){
     let f=g.stack.last().unwrap().frame.as_ref().unwrap();assert_eq!(f.ability_key,w::GRAVE);assert!(matches!(f.already_paid.as_slice(),[PaidCost::JZ51Corpses(p)] if p.corpses.len()==3));
     pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"jz51-entry-region");choose(&mut g,vec!["region:0".into()]);
     assert!(!g.players[0].graveyard.iter().any(|c|c.id==source));assert!(g.regions[0].cards.iter().any(|c|c.definition=="JZ51"&&c.id!=source));
-    assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key==w::ENTRY));
+    assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key=="batch4-jz51-top-eight"));
     choose(&mut g,vec![]);restore(&mut g);
 }
 #[test]
 fn batch4_wendigo_top_eight_accepts_zero_and_a_proper_subset(){
-    for n in [0,1] {let mut g=game();let ids=deck(&mut g,&["XQ46","JC125","XQ46","JC125"]);enter(&mut g);
+    for n in [0,1] {let mut g=game();let ids=deck_cards(&mut g,0,&["XQ46","JC125","XQ46","JC125"]);enter_search(&mut g,"JZ51","jz51-top-eight");
         choose(&mut g,ids.iter().take(n).cloned().collect());assert_eq!(g.players[0].deck.len(),4-n);
         assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="XQ46").count(),n);restore(&mut g);
     }
 }
 #[test]
 fn batch4_wendigo_empty_or_short_library_still_has_private_finite_choice(){
-    for cards in [vec![],vec!["JC125"],vec!["XQ46"]] {let mut g=game();deck(&mut g,&cards);enter(&mut g);
+    for cards in [vec![],vec!["JC125"],vec!["XQ46"]] {let mut g=game();deck_cards(&mut g,0,&cards);enter_search(&mut g,"JZ51","jz51-top-eight");
         let n=cards.len();assert_eq!(g.view(0).pending_choice.unwrap().preview_cards.len(),n);for s in 1..4{assert!(g.view(s).pending_choice.is_none());}
         choose(&mut g,vec![]);assert_eq!(g.players[0].deck.len(),n);restore(&mut g);
     }
 }
 #[test]
 fn batch4_wendigo_search_rejects_ninth_card_duplicates_and_extra_payload_atomically(){
-    let mut g=game();let ids=deck(&mut g,&["XQ46","JC125","XQ46","JC125","JC125","JC125","JC125","JC125","XQ46"]);enter(&mut g);let p=g.pending.clone().unwrap();
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ46","JC125","XQ46","JC125","JC125","JC125","JC125","JC125","XQ46"]);enter_search(&mut g,"JZ51","jz51-top-eight");let p=g.pending.clone().unwrap();
     for selected in [vec![ids[8].clone()],vec![ids[0].clone(),ids[0].clone()],vec![ids[1].clone()]] {reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(selected),..Action::new("choose")});}
     reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec![]),region:Some(4),..Action::new("choose")});
 }
@@ -90,7 +83,7 @@ fn batch4_wendigo_paid_grave_action_cannot_replay_or_charge_again(){
 }
 #[test]
 fn batch4_wendigo_replaced_original_region_does_not_receive_search_results(){
-    let mut g=game();let ids=deck(&mut g,&["XQ46","JC125"]);enter(&mut g);
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ46","JC125"]);enter_search(&mut g,"JZ51","jz51-top-eight");
     // Explicit region replacement fixture while the private choice is pending.
     // No public rule changes: this exercises the stored original-region UID.
     g.regions[0].card=g.make_card("DQJC115",0);choose(&mut g,vec![ids[0].clone()]);
@@ -100,11 +93,11 @@ fn batch4_wendigo_replaced_original_region_does_not_receive_search_results(){
 fn batch4_wendigo_normal_grave_play_via_jz52_remains_printed_cost_play(){
     let mut g=game();field(&mut g,"JZ52",0);fund(&mut g,0,"JZ51",5);let source=grave(&mut g,"JZ51",0);
     act(&mut g,0,Action{card_id:Some(source),region:Some(0),..Action::new("deploy")});assert_eq!(g.resources(0),0);assert!(g.sealed_cards.is_empty());
-    pass_top(&mut g);assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key==w::ENTRY));choose(&mut g,vec![]);restore(&mut g);
+    pass_top(&mut g);assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key=="batch4-jz51-top-eight"));choose(&mut g,vec![]);restore(&mut g);
 }
 #[test]
 fn batch4_wendigo_entry_trigger_survives_actual_rescuer_to_original_region(){
-    let mut g=game();let ids=deck(&mut g,&["XQ46","JC125"]);fund(&mut g,0,"JZ51",5);let hand=held(&mut g,"JZ51",0);
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ46","JC125"]);fund(&mut g,0,"JZ51",5);let hand=held(&mut g,"JZ51",0);
     act(&mut g,0,Action{card_id:Some(hand),region:Some(0),..Action::new("deploy")});pass_top(&mut g);
     let source=g.regions[0].cards.iter().find(|c|c.definition=="JZ51").unwrap().id.clone();choose(&mut g,vec!["accept".into()]);
     let rescuer=field(&mut g,"JC075",0);fund(&mut g,0,"JC075",2);
@@ -133,13 +126,13 @@ fn batch4_wendigo_room_pause_cost_response_replay_and_high_u64_restore(){
 }
 #[test]
 fn batch4_wendigo_any_number_all_eight_are_not_capped_at_three(){
-    let mut g=game();let ids=deck(&mut g,&["XQ46";8]);enter(&mut g);choose(&mut g,ids.clone());
+    let mut g=game();let ids=deck_cards(&mut g,0,&["XQ46";8]);enter_search(&mut g,"JZ51","jz51-top-eight");choose(&mut g,ids.clone());
     assert!(g.players[0].deck.is_empty());assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="XQ46").count(),8);
     assert!(g.players[0].graveyard.iter().all(|c|!ids.contains(&c.id)));restore(&mut g);
 }
 #[test]
 fn batch4_wendigo_paid_martial_law_allows_both_direct_placement_programs(){
-    let(mut g,source,ids)=unpaid();let inspected=deck(&mut g,&["XQ46"]);fund(&mut g,0,"JC057",2);let law=held(&mut g,"JC064",0);
+    let(mut g,source,ids)=unpaid();let inspected=deck_cards(&mut g,0,&["XQ46"]);fund(&mut g,0,"JC057",2);let law=held(&mut g,"JC064",0);
     act(&mut g,0,Action{card_id:Some(law),region:Some(0),..Action::new("play")});top(&mut g);
     assert!(g.attachments.iter().any(|a|a.card.definition=="JC064"&&a.host_id==g.regions[0].card.id));
     activate(&mut g,&source);choose(&mut g,ids[..3].to_vec());pass_top(&mut g);assert!(g.pending.as_ref().unwrap().choice.options.iter().any(|o|o.id=="region:0"));

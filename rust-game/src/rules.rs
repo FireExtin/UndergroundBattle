@@ -431,7 +431,6 @@ pub enum Op {
     BQ027FeedTarget,
     BQ031AttachmentDiscard { observation: Option<Box<crate::batch4_vampires::AttachmentObservation>> },
     BQ032RevealFeed,
-    BQ036TopSix,
     BQ038RaidFeed { observation: Option<Box<crate::batch4_vampires::RaidObservation>> },
     MysticContest { actor_bonus: u32 },
     MSWM02Clear { exposure: bool },
@@ -443,7 +442,6 @@ pub enum Op {
     XQ21CopyMarker,
     XQ20MoveMarkers,
     LC16PrepareSearch { event_id: Option<String> },
-    JZ51TopEightCorpses,
     BQ044Sacrifice { observation: Option<crate::black_next20::BlackDeathObservation>, discount: Option<u32> },
     BQ086Death { observation: Option<crate::black_next20::BlackDeathObservation> },
     BQ086Seal,
@@ -509,7 +507,6 @@ pub enum Op {
     WM033ReturnSpellOrDisaster,
     BQ042DestroyAttachment,
     JZ23RevealReward { observation: Option<crate::next20_blue_gray::LocalVampireReveal> },
-    JZ28DiscardSearch { observation: Option<crate::batch20_observers::DiscardObservation> },
     BQ059EntryShield,
     BlackDeckToGraveyard { observation: Option<crate::black_next20::DeckGraveObservation> },
     BlackDeathRecovery { observation: Option<crate::black_next20::BlackDeathObservation> },
@@ -580,7 +577,6 @@ pub enum Op {
     // JZ31 only: one influence in the frozen source region, without parameters.
     PlaceOneInfluenceInSourceRegion,
     // Two closed blue programs, with no configurable search/loop interpreter.
-    JC032TopSixVampireHidden,
     JZ24LocalSacrificeSnapshot,
     // Finite MSJC11 programs; no generic keyword or quantity interpreter.
     GrantTargetKillUntilTurnEnd {
@@ -1085,12 +1081,6 @@ fn gray_lock_definition(id: &str) -> Option<Definition> {
         _ => None,
     }
 }
-fn jc032_definition() -> Definition {
-    let mut action = ability("top-six-vampire-hidden", "顶六张吸血鬼暗藏（每回合一次）", Timing::Standard,
-        vec![Cost::Assets(2)], vec![], vec![Op::JC032TopSixVampireHidden], None);
-    action.per_turn_limit = Some(1);
-    with_abilities(vec![action])
-}
 fn jz24_definition() -> Definition {
     with_abilities(vec![ability("local-enemy-sacrifice", "敌方本地牺牲", Timing::Fast,
         vec![], vec![], vec![Op::JZ24LocalSacrificeSnapshot], Some(Event::Reveal))])
@@ -1402,7 +1392,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         for id in ["XQ40", "XQ41", "XQ45"] {
             register(id.into(), sealing_definition(id).unwrap());
         }
-        register("JC032".into(), jc032_definition());
         register("JZ24".into(), jz24_definition());
         register("JZ31".into(), jz31_definition());
         for id in ["JC045", "TK009", "JC031", "JC090"] {

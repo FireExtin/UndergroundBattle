@@ -854,7 +854,7 @@ fn deck_seal_defensive_already_selected_failure_is_owner_grave_not_pre_search_in
         };
         g.return_hand(&host);
         let replacement = board(&mut g, if dream { "LC01" } else { "JZ02" }, 2, 1);
-        g.finish_search(&frame, search_spec(if dream { "XQ44" } else { "JZ02" }), &ids[..1])
+        g.finish_search(&frame, search_spec(if dream { "XQ44" } else { "JZ02" }), &[], &ids[..1])
             .unwrap();
         assert!(g.sealed_cards.is_empty());
         assert!(g.players[3]

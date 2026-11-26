@@ -2399,7 +2399,12 @@ impl Game {
                 (Selected, "本包待选只接受当前选项集合"),
             ChoiceResolution::Frame { frame: f, .. } if crate::batch4_vampires::related_frame(f) =>
                 (Selected, "本包待选只接受当前选项集合"),
-            ChoiceResolution::JZ51Payment { .. } | ChoiceResolution::Frame { choice: FrameChoice::JZ51TopEight { .. } | FrameChoice::JZ51EntryRegion { .. }, .. } => (Selected, "温迪戈待选只接受当前选项集合"),
+            ChoiceResolution::JZ51Payment { .. } | ChoiceResolution::Frame { choice: FrameChoice::JZ51EntryRegion { .. }, .. } => (Selected, "温迪戈待选只接受当前选项集合"),
+            ChoiceResolution::Frame { frame, choice: FrameChoice::PlanSearch { .. } | FrameChoice::PrintedSearch(_) } => {
+                let error = crate::effect_plan::PlanRef::from_frame(frame).and_then(|r| r.search().choice_input_error.as_deref());
+                let Some(error) = error else { return Ok(()); };
+                (Selected, error)
+            }
             ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
             ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. } => (Selected, "幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用"),
             _ => return Ok(()),
@@ -3019,13 +3024,7 @@ impl Game {
                 .as_ref()
                 .filter(|p| p.seat == seat)
                 .map(|p| {
-                    if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::BQ036TopSix { .. }, .. }) {
-                        self.bq036_private_choice(p, seat)
-                    } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::JZ51TopEight { .. }, .. }) {
-                        self.jz51_private_choice(p, seat)
-                    } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::PrintedSearch(_), .. }) {
-                        self.next_blue_gray_private_choice(p, seat)
-                    } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::BQ028InspectAttachments { .. }, .. }) {
+                    if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::BQ028InspectAttachments { .. }, .. }) {
                         self.blue_expansion_private_choice(p, seat)
                     } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::WM044Inspection { .. } | FrameChoice::WM057Inspection { .. }, .. }) {
                         self.wm044_private_choice(p, seat)
@@ -3036,7 +3035,18 @@ impl Game {
                     } else if matches!(p.resolution, ChoiceResolution::Frame { choice: FrameChoice::JC057InspectHand { .. }, .. }) {
                         self.jc057_private_choice(p, seat)
                     } else {
-                        self.blue_private_choice(p, seat)
+                        let mut prompt = p.choice.clone();
+                        let ids = match &p.resolution {
+                            ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { inspected_ids, .. }, .. } => inspected_ids,
+                            ChoiceResolution::Frame { choice: FrameChoice::PrintedSearch(tag), .. } => {
+                                let Some(inspection) = tag.fields() else { return prompt; };
+                                &inspection.inspected_ids
+                            }
+                            _ => return prompt,
+                        };
+                        prompt.preview_cards = ids.iter().filter_map(|id| self.players[seat].deck.iter().find(|c| c.id == *id))
+                            .map(|c| self.card_view(c, seat, None, None)).collect();
+                        prompt
                     }
                 }),
             waiting_choice: self.pending.as_ref().map(|p| WaitingChoice {

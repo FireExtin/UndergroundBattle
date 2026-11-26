@@ -47,7 +47,10 @@
       }}]
     }, {
       "key": "next-bg-cq08-prepare", "label": "准备触发：操控三个三姐妹时检索独有吸血鬼，置入原地区；同名共享每回合一次",
-      "activation": "prepare", "timing": "Fast",
+      "activation": "prepare", "timing": "Fast", "sharedByName": true,
+      "condition": {"op": "controlAtLeast", "count": 3, "filter": {"op": "all", "items": [
+        {"op": "kind", "value": "character"}, {"op": "name", "value": "诡异三姐妹"}
+      ]}},
       "ops": [{"op": "search", "spec": {
         "wire": {"op": "CQ08Prepare", "choice": "NextBlueGraySearch", "inspected": true},
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "unique"}, {"op": "subtype", "value": "吸血鬼"}]},

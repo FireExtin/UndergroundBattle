@@ -1,6 +1,7 @@
 //! One frozen preparation event and controller-ordered queue for the admitted preparation cards.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
+use crate::{effect_plan::Activation, plan_exec};
 
 pub(crate) const KEY: &str = "jc035-preparation-influence";
 const ORDER_KIND: &str = "jc035-preparation-order";
@@ -67,17 +68,13 @@ pub(crate) fn definition() -> Definition {
         ..Default::default()
     }
 }
-pub(crate) fn preparation_card(id: &str) -> bool { matches!(id, "BQ095" | "ZHWM026" | "CQ27" | "MSJC16" | "BQ052" | "WM028" | "LC16" | "XG16" | "BQ079" | "BQ087" | "JC064" | "XG28" | "JC035" | "JC048" | "WM034" | "BQ091" | "JC068" | "BQ085" | "JC055" | "CQ08" | "CQ10") }
+fn native_preparation(id: &str) -> bool { matches!(id, "BQ095" | "ZHWM026" | "CQ27" | "MSJC16" | "BQ052" | "WM028" | "LC16" | "XG16" | "BQ079" | "BQ087" | "JC064" | "XG28" | "JC035" | "JC048" | "WM034" | "BQ091" | "JC068" | "BQ085" | "JC055" | "CQ10") }
 pub(crate) fn preparation_forced(id: &str) -> bool { matches!(id, "WM028" | "BQ079" | "BQ087" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
 pub(crate) fn preparation_frame(f: &ResolutionFrame) -> bool { f.ability_key == KEY || f.ability_key.starts_with("batch20-prepare-") || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op))) }
 fn program(id: &str, event_id: Option<String>) -> RuleResult<AbilitySpec> {
-    if id == "CQ08" {
-        let mut a = crate::rules::definition(id).abilities[1].clone();
-        let spec = crate::plan_exec::ability_plan(id, &a.key).unwrap();
-        let wire = spec.ops[0].as_search().unwrap().wire.as_ref().unwrap();
-        a.ops = vec![Op::PrintedSearch(crate::effect_plan::SearchTag::new(wire.op,
-            Some(crate::effect_plan::SearchEvent::Prepare { event_id })))];
-        return Ok(a);
+    if plan_exec::event_plan(id, Activation::Prepare).is_some() {
+        return Ok(plan_exec::observed_search(id, Event::Prepare,
+            crate::effect_plan::SearchEvent::Prepare { event_id }));
     }
     let mut a = if id == "BQ095" {crate::bq095::definition().abilities[2].clone()} else if id == "ZHWM026" {crate::wm026::definition(true).abilities[0].clone()} else if id == "JC035" { definition().abilities[1].clone() }
         else if id == "JC055" { crate::next20_red::definition(id).unwrap().abilities[0].clone() }
@@ -107,14 +104,19 @@ impl Game {
             seat: p.seat, count: p.hand.len(), eliminated: p.eliminated,
         }).collect::<Vec<_>>();
         let mut sources = self.in_play_cards().into_iter().chain(self.players.iter().filter_map(|p|p.society_zone.card.as_ref().filter(|c|c.definition=="MSJC16").map(|c|(None,c))))
-            .filter(|(_, c)| preparation_card(&c.definition) && !c.face_down && !self.players[c.controller].eliminated)
+            .filter(|(_, c)| !c.face_down && !self.players[c.controller].eliminated)
             .filter(|(_, c)| !matches!(c.definition.as_str(),"JC035"|"ZHWM026") || hands.iter().any(|h|
                 !h.eliminated && self.team(h.seat) != self.team(c.controller) && h.count <= 3))
             .filter(|(_,c)|c.definition!="MSJC16"||self.turn==1)
-            .filter(|(_, c)| c.definition != "CQ08" || self.cq08_count(c.controller) >= 3)
             .filter(|(_, c)| c.definition != "WM028" || self.team(c.controller) == self.first_team)
             .filter(|(_, c)| c.definition != "BQ087" || self.bq095_reference_cards(c).iter().any(|grave| grave.owner==self.bq095_reference_seat(c) && catalog::catalog().cards.iter().any(|d|d.id==grave.definition && d.kind=="character")))
-            .map(|(region, c)| self.source_snapshot(c, region)).collect::<Vec<_>>();
+            .filter_map(|(region, c)| {
+                let plan = plan_exec::event_plan(&c.definition, Activation::Prepare);
+                if plan.is_none() && !native_preparation(&c.definition) { return None; }
+                let source = self.source_snapshot(c, region);
+                plan.and_then(|a| a.condition.as_ref())
+                    .is_none_or(|cond| self.plan_condition(cond, c.controller, &source, None)).then_some(source)
+            }).collect::<Vec<_>>();
         // Seat ordering between teammates is the existing project contract;
         // each controller explicitly chooses its own simultaneous order.
         sources.sort_by_key(|s| (self.team(s.card.controller) != self.first_team, s.card.controller, s.card.id.clone()));
@@ -176,10 +178,12 @@ impl Game {
         }
         let index = ds.iter().position(|d| d.source.card.id == selected[0]).ok_or("JC035准备来源不在待选列表")?;
         let d = ds.remove(index);
-        if d.source.card.definition == "CQ08" {
-            let siblings = ds.iter().filter(|other| other.source.card.definition == "CQ08" && other.actor == d.actor).cloned().collect::<Vec<_>>();
+        if plan_exec::ability_plan(&d.source.card.definition, &d.ability.key).is_some_and(|a| a.shared_by_name) {
+            let name = &catalog::card(&d.source.card.definition).name;
+            let (siblings, remaining): (Vec<_>, _) = ds.into_iter().partition(|other|
+                other.actor == d.actor && catalog::card(&other.source.card.definition).name == *name);
             self.jc035_decline(&siblings);
-            ds.retain(|other| other.source.card.definition != "CQ08" || other.actor != d.actor);
+            ds = remaining;
         }
         if matches!(d.source.card.definition.as_str(), "CQ10" | "LC16" | "JC055" | "BQ087" | "XG16") {
             let options = self.binding_options(d.actor, &d.source, &d.ability.targets[0]);

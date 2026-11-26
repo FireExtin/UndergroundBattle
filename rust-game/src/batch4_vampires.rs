@@ -9,10 +9,8 @@ pub(crate) const CARDS: &[&str] = &["BQ027", "BQ031", "BQ032", "BQ036", "BQ038"]
 pub(crate) const FEED_TARGET: &str = "batch4-bq027-feed";
 pub(crate) const ATTACH_DISCARD: &str = "batch4-bq031-attachment";
 pub(crate) const REVEAL_FEED: &str = "batch4-bq032-feed";
-pub(crate) const SEARCH: &str = "batch4-bq036-search";
 pub(crate) const RAID_FEED: &str = "batch4-bq038-raid";
 const BLOOD_CHOICE: &str = "batch4-vampire-blood";
-const SEARCH_TITLE: &str = "菲尼克斯：查看顶六张，选择任意装备、武器或状态附属";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -66,8 +64,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         }
         "BQ032" => with_abilities(vec![raid(), ability(REVEAL_FEED, "现身：饮血2（至多两张）", Timing::Fast,
             vec![], vec![], vec![Op::BQ032RevealFeed], Some(Event::Reveal))]),
-        "BQ036" => with_abilities(vec![ability(SEARCH, "现身：顶六张寻找装备、武器或状态附属，展示入手，其余洗回", Timing::Fast,
-            vec![], vec![], vec![Op::BQ036TopSix], Some(Event::Reveal))]),
+        "BQ036" => Definition::default(),
         "BQ038" => {
             let mut d = crate::rules::attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
             d.abilities.push(ability(RAID_FEED, "本方角色袭击：可令其饮血1", Timing::Fast, vec![], vec![],
@@ -82,7 +79,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
 pub(crate) fn owns(ops: &[Op]) -> bool {
     if crate::batch4_vampire_contest::owns(ops) { return true; }
     ops.iter().any(|op| match op {
-        Op::BQ027FeedTarget | Op::BQ031AttachmentDiscard { .. } | Op::BQ032RevealFeed | Op::BQ036TopSix | Op::BQ038RaidFeed { .. } => true,
+        Op::BQ027FeedTarget | Op::BQ031AttachmentDiscard { .. } | Op::BQ032RevealFeed | Op::BQ038RaidFeed { .. } => true,
         Op::ForEachLivingPlayer(ops) | Op::ForEachLivingPlayerFromActor(ops) => owns(ops),
         Op::IfTargetExhausted { exhausted, ready, .. } => owns(&[*exhausted.clone(), *ready.clone()]),
         _ => false,
@@ -109,10 +106,6 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     };
     if *a != expected { return Err("吸血鬼程序不能附带额外目标、费用或数量".into()); }
     Ok(())
-}
-fn searchable(c: &Card) -> bool {
-    let d = catalog::card(&c.definition);
-    catalog::has_kind(d, "attachment") && d.subtypes.iter().any(|s| matches!(s.as_str(), "装备" | "武器" | "状态"))
 }
 impl Game {
     /// Read-only cost eligibility for the BQ036 action adapter. The
@@ -273,37 +266,5 @@ impl Game {
         self.choice(seat, "discard", "弃 1 张手牌".into(), options, 1, 1, None,
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::Discard { seat, redraw: false } });
         Ok(())
-    }
-    pub(crate) fn bq036_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        let inspected_ids = self.players[f.actor].deck.iter().take(6).map(|c| c.id.clone()).collect();
-        let options = self.players[f.actor].deck.iter().take(6).filter(|c| searchable(c)).map(|c| self.option(c, f.actor, None, None)).collect::<Vec<_>>();
-        let max = options.len();
-        self.choice(f.actor, SEARCH, SEARCH_TITLE.into(), options, 0, max, None,
-            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::BQ036TopSix { inspected_ids } });
-        Ok(())
-    }
-    pub(crate) fn bq036_search_finish(&mut self, f: &ResolutionFrame, inspected: &[String], selected: &[String]) -> RuleResult<()> {
-        if f.ability_key != SEARCH || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-            || self.players[f.actor].deck.iter().take(6).map(|c| c.id.clone()).collect::<Vec<_>>() != inspected
-            || selected.iter().collect::<BTreeSet<_>>().len() != selected.len()
-            || selected.iter().any(|id| !self.players[f.actor].deck.iter().take(6).any(|c| c.id == *id && searchable(c))) {
-            return Err("菲尼克斯搜寻必须来自原顶六张的合法附属".into());
-        }
-        for id in selected {
-            let i = self.players[f.actor].deck.iter().position(|c| c.id == *id).unwrap();
-            let c = self.players[f.actor].deck.remove(i);
-            self.note(format!("{} 展示菲尼克斯搜寻的 {}", self.players[f.actor].name, catalog::card(&c.definition).name));
-            let c = self.reset_zone_card(c); self.players[f.actor].hand.push(c);
-        }
-        self.shuffle_player(f.actor);
-        self.note(format!("{} 完成菲尼克斯顶六张搜寻并洗牌", self.players[f.actor].name));
-        Ok(())
-    }
-    pub(crate) fn bq036_private_choice(&self, p: &Pending, viewer: usize) -> Choice {
-        let mut out = p.choice.clone();
-        if let ChoiceResolution::Frame { frame, choice: FrameChoice::BQ036TopSix { inspected_ids } } = &p.resolution {
-            if viewer == frame.actor { out.preview_cards = inspected_ids.iter().filter_map(|id| self.players[viewer].deck.iter().find(|c| c.id == *id)).map(|c| self.card_view(c, viewer, None, None)).collect(); }
-        }
-        out
     }
 }
