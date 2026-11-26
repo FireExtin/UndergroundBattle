@@ -904,6 +904,14 @@ pub(crate) fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
 
 fn printed_program(base: &AbilitySpec, ability: &AbilitySpec) -> bool {
     if same(base, ability) { return true; }
+    // The shared simultaneous search takes its filter from the operation being run.
+    if matches!(base.ops.as_slice(), [Op::SimultaneousSearch { .. }])
+        && matches!(ability.ops.as_slice(), [Op::SimultaneousSearch { .. }])
+    {
+        let mut program = base.clone();
+        program.ops.clone_from(&ability.ops);
+        return same(&program, ability);
+    }
     base.modes.iter().any(|mode| {
         let mut selected = base.clone();
         if base.event.is_some() {
