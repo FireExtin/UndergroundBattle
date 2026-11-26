@@ -52,7 +52,8 @@
       "death_observer_normal_discard_private_choice_random_and_empty_hand",
       "death_observer_priest_exact_markers_move_control_exhaustion_and_leave_reset",
       "death_observer_contract_freezes_original_region_before_and_after_response",
-      "death_observer_contract_threshold_runs_existing_win_window_and_team_victory"
+      "death_observer_contract_threshold_runs_existing_win_window_and_team_victory",
+      "death_observer_persisted_declarations_atomic_guards_and_discard_cursor_are_closed"
     ]
   },
   "bounded-entry": {
