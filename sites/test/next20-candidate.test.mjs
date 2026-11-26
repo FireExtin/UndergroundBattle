@@ -1,6 +1,7 @@
+import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../tools/current-native-source.mjs';
 import { assertSessionJournal, assertPublicView } from './assert-session-journal.mjs';
-// JC037 continuous prepared Native93 traces through the production service and real D1.
+// JC037 continuous prepared current traces through the production service and real D1.
 // Native fixture IDs use RoomService; the ordinary HTTP suite covers routing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import { RoomStore } from '../src/store.mjs';
 import { RoomService, digest } from '../src/service.mjs';
 
 abi.initSync({ module: currentBytes });
-const fixtures = process.env.HEGEMONY_CANDIDATE_NATIVE_FIXTURES ? loadCurrentFixture('rust-game-wasm/tests/current112/next20-candidate-room.json.gz') : {catalog:JSON.parse(abi.catalog()),cases:[]};
+const fixtures = loadCurrentFixture('next20-candidate-room');
 assert.deepEqual(JSON.parse(abi.catalog()),fixtures.catalog);
 
 for (const scenario of fixtures.cases) test(`Internal closed next20 ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
@@ -97,7 +98,7 @@ test('public closed next20: real HTTP create/join rejection, original receipts a
     return {status:r.status,body:await r.json()};
   };
   const catalog=(await api('/api/catalog')).body;
-  assert.equal(catalog.cards.length,327);assert.equal(catalog.cards.filter(c=>c.supported).length,236);
+  assert.equal(catalog.cards.length,sourcePool.cards.length);assert.equal(catalog.cards.filter(c=>c.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);
   const draft=()=>({id:'next20-public',name:'Public control',description:'local synthetic entry',societyId:null,
     cards:structuredClone(catalog.decks.find(d=>d.id==='watchers').cards),rulesVersion:catalog.rulesVersion,
     cardPoolVersion:catalog.cardPoolVersion,engineVersion:catalog.engineVersion,updatedAt:'2026-10-25T00:00:00Z'});

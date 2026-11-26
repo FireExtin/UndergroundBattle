@@ -1,16 +1,18 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
 import { visibleCard } from './CardTile';
-import red from './jc052Native74Current.fixture.json';
-import black from './jc087Native74.fixture.json';
-import blue from './jc037Native74.fixture.json';
-import gray from './jc061Native74.fixture.json';
+type SelectionPacket = { cases: { name: string; beforeViews: View[] }[] };
+const red = loadCurrentFixture('jc052') as SelectionPacket;
+const black = loadCurrentFixture('jc087') as SelectionPacket;
+const blue = loadCurrentFixture('jc037') as { catalog: { cards: CardDefinition[] }; scenarios: { name: string; steps: { views: View[] }[] }[] };
+const gray = loadCurrentFixture('jc061') as SelectionPacket;
 import type { CardDefinition, View } from './types';
 
-// These checks use immutable Native74 projections. They do not replay the engine or a live room.
+// Render each faction’s current Native projection.
 const blueLeader = blue.scenarios.find(row => row.name === 'leader-replace')!.steps
-  .flatMap(step => step.views as unknown as View[]).find(view => view.pendingChoice?.kind === 'target');
+  .flatMap(step => step.views).find(view => view.pendingChoice?.kind === 'target');
 const cases = [
   { faction: 'red', view: red.cases.find(row => row.name === 'leader-sacrifice')!.beforeViews[0] },
   { faction: 'black', view: black.cases.find(row => row.name === 'move-entry')!.beforeViews[0] },

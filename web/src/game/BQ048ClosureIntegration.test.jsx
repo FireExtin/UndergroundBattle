@@ -4,7 +4,7 @@ import {kernel,catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq048-closure.json.gz');
+const fixture=loadCurrentFixture('bq048-closure');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('retains red identity, original three modes, closed admission and real fifty-plus-core input',()=>{expect(catalog.cards.find(c=>c.id==='BQ048')).toMatchObject({supported:false,color:'红',cost:1,subtypes:['命令','攻击']});expect(fixture.cases[0].construction).toMatchObject({ordinaryCards:50,separateCore:1,minimumCommandCards:12,noLayoutOrResourceMutation:true});});
 for(const c of fixture.cases.filter(c=>c.name.includes('ready'))){

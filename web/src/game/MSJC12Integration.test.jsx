@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {groupObjectActions} from './objectActions';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/msjc12.json.gz');
+const fixture=loadCurrentFixture('msjc12');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps production admission closed and uses printed vampire/slave construction in the private test registry',()=>{
  const natural=fixture.cases.find(c=>c.construction),draft=natural.construction.deck;

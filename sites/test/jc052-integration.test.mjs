@@ -1,6 +1,6 @@
 import { loadCurrentFixture } from '../../tools/current-native-source.mjs';
 import { assertSessionJournal, assertPublicView } from './assert-session-journal.mjs';
-// Prepared actual Native93 cases; local workerd/D1, not browser or online play.
+// Prepared actual current cases; local workerd/D1, not browser or online play.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
@@ -12,7 +12,7 @@ import {routeKernels} from '../src/kernel-router.mjs';
 import {RoomStore} from '../src/store.mjs';
 import {RoomService,digest} from '../src/service.mjs';
 abi.initSync({module:currentBytes});
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current112/jc052-worker.json.gz');
+const fixture=loadCurrentFixture('jc052-worker');
 assert.deepEqual(JSON.parse(abi.catalog()),fixture.catalog);
 
 for(const row of fixture.cases) test(`JC052 ${row.name}: complete Native command, D1 reopen and original HTTP receipt`,async t=>{

@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/mswm02.json.gz');
+const fixture=loadCurrentFixture('mswm02');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps grey PSC closed and validates its actual printed construction separately',()=>{const draft=fixture.cases[0].construction.deck;expect(catalog.societies.find(s=>s.id==='MSWM02')).toMatchObject({color:'灰',supported:false,startingHand:6});expect(validateDeckDraft(draft,catalog).valid).toBe(false);const candidate={...catalog,societies:catalog.societies.map(s=>s.id==='MSWM02'?{...s,supported:true}:s)};expect(validateDeckDraft(draft,candidate).valid).toBe(true);for(const card of catalog.cards.filter(c=>c.supported&&c.kind!=='region')){const probe={...draft,cards:[{cardId:'JC125',count:49},{cardId:card.id,count:1}]};const allowed=['灰','黄','中立'].includes(card.color)||card.subtypes.some(s=>['特工','媒体','互联网'].includes(s));expect(validateDeckDraft(probe,candidate).issues.some(i=>i.code==='society-agent-media')).toBe(!allowed);}});
 const steps=fixture.cases[0].steps;

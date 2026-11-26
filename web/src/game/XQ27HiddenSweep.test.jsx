@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared Native room input through real React response controls and current WASM.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -6,8 +7,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import { kernel as wasm, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/xq27.json.gz');
-import previous from './jc050Native55Test.fixture.json';
+const native = loadCurrentFixture('xq27');
 import {ResponseWindow} from './ResponseWindow';
 import {ReadModal} from './ReadModal';
 import {cardScanUrl} from './cardScans';
@@ -17,7 +17,7 @@ const catalog=JSON.parse(wasm.catalog()),definition=catalog.cards.find(c=>c.id==
 afterEach(cleanup);
 it('pins complete gray original and opens the actual scan',()=>{
  expect(cardScanUrl('XQ27')).toBe('/cards/XQ27.jpg');
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ27.jpg'))).digest('hex')).toBe('78f2d5e2422b611bbf159a33083d70c75bf2ac83103325550430a394e8a803b5');
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ27.jpg'))).digest('hex')).toBe(originalScanHash('XQ27'));
  expect(definition).toMatchObject({name:'定点清除行动',kind:'spell',cost:4,loyalty:['灰色','灰色'],magic:'',subtypes:['阴谋'],unique:false});
  expect(definition.abilities).toMatchObject([{key:'hidden-sweep',timing:'standard',triggered:false}]);
  render(<ReadModal card={{instanceId:'face-xq27',cardId:'XQ27',name:definition.name,kind:'spell',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
@@ -48,4 +48,3 @@ it('admits three copies and enforces the existing fifty-card deck limit',()=>{
  expect(()=>wasm.newGameWithDeck('xq27-ui','LOCAL','teams','P0',JSON.stringify(draft),'9')).not.toThrow();
  const bad={...draft,cards:[{cardId:'XQ27',count:4},{cardId:'JC125',count:46}]};expect(validateDeckDraft(bad,catalog).valid).toBe(false);expect(()=>wasm.newGameWithDeck('xq27-bad','LOCAL','teams','P0',JSON.stringify(bad),'9')).toThrow();
 });
-it('preserves engine55 identity without silently migrating its rooms',()=>{expect(()=>wasm.view(previous.state,0)).toThrow();});

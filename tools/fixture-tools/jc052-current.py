@@ -42,8 +42,7 @@ for p in sorted((root / 'native').glob('*.json')):
     })
 assert {c['name'] for c in cases} == {'deploy', 'entry-accept', 'entry-decline', 'leader-sacrifice'}
 assert len(cases) == 4
-suffix = version.split('-', 2)[1].removeprefix('v0.2.')
-out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(f'web/src/game/jc052Native{suffix}.fixture.json')
+out = Path(sys.argv[2])
 result = {
     'scope': 'Exact prepared Native layouts and accepted Room commands; not browser play or save migration.',
     'sourceBaseline': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),

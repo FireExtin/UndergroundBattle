@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/cq10.json.gz');
+const fixture=loadCurrentFixture('cq10');
 for(const scenario of fixture.cases)
 test(`CQ10 ${scenario.name}: real HTTP sequential draw/discard and prepare influence, receipts and cold D1 reopening`,async t=>{
  const h=await harness(t,scenario);let reopened=0;

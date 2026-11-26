@@ -1,6 +1,6 @@
 // Reused local-only HTTP/D1 harness; fixture state and receipt assertions stay in callers.
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -16,7 +16,7 @@ export async function harness(t,scenario) {
     compatibilityDate:'2026-10-02',cf:false,d1Databases:{DB:'xq23-http'}};
   let mf,db,now=0;
   const start=async()=>{mf=new Miniflare(convertV4MiniflareOptions({...options,bindings:{LOCAL_TEST_CLOCK_MS:String(now)}}));db=await mf.getD1Database('DB');};
-  await start();t.after(()=>mf.dispose()); // Preserve local synthetic D1 evidence; no cleanup.
+  await start();t.after(async()=>{try{await mf.dispose();}finally{rmSync(persist,{recursive:true,force:true});}});
   for(const f of readdirSync('drizzle').filter(f=>f.endsWith('.sql')))for(const sql of readFileSync('drizzle/'+f,'utf8').split('--> statement-breakpoint').filter(s=>s.trim()))await db.prepare(sql).run();
   const initial=scenario.initial.views[0],id=initial.roomId,tokens=Array.from({length:scenario.initial.views.length},(_,i)=>String(i+1).repeat(64));
   const store=()=>new RoomStore(db);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenario=loadCurrentFixture('rust-game-wasm/tests/current113/xq35.json.gz');
+const scenario=loadCurrentFixture('xq35');
 test('XQ35 real HTTP sealing cost, exhausted return, receipts and cold D1 reopening',async t=>{
  const h=await harness(t,scenario);let reopened=0;
  for(const step of scenario.steps){

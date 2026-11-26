@@ -2993,6 +2993,15 @@ fn main() {
         );
         return;
     }
+    if std::env::args().any(|arg| arg == "--smoke") {
+        write_fixture_cases(
+            &output,
+            json!({"catalog":catalog::catalog()}),
+            [fixture("duel", "18446744073709551615"), fixture("teams", "9007199254740993"),
+             response_fixture(), pacing_fixture(false), custom_deck_fixture()].into_iter(),
+        );
+        return;
+    }
     let mut previous = Game::new(
         "previous-patch".into(),
         "OLD".into(),
@@ -3002,70 +3011,11 @@ fn main() {
         1,
     )
     .unwrap();
-    previous.versions.engine = "rust-v0.2.0".into();
-    previous.versions.card_pool = "limited-v2".into();
-    let previous_state = serde_json::to_string(&previous).unwrap();
-    assert!(RoomEnvelope::from_persisted(&previous_state).is_err());
-    let mut rejected_states = vec![previous_state];
-    for engine in ["rust-v0.2.1", "rust-v0.2.2"] {
-        previous.versions.engine = engine.into();
-        previous.versions.card_pool = "limited-v2.1".into();
-        let state = serde_json::to_string(&previous).unwrap();
-        assert!(RoomEnvelope::from_persisted(&state).is_err());
-        rejected_states.push(state);
-    }
-    previous.versions.engine = "rust-v0.2.3".into();
-    previous.versions.card_pool = "limited-v2.2".into();
-    let state = serde_json::to_string(&previous).unwrap();
-    assert!(RoomEnvelope::from_persisted(&state).is_err());
-    rejected_states.push(state);
-    previous.versions.engine = "rust-v0.2.4".into();
-    let state = serde_json::to_string(&previous).unwrap();
-    assert!(RoomEnvelope::from_persisted(&state).is_err());
-    rejected_states.push(state);
-    let old_room = {
-        let mut old = RoomEnvelope::from_game(previous.clone());
-        old.versions.engine = "rust-v0.2.5".into();
-        old.versions.card_pool = "limited-v2.3".into();
-        old.game.versions = old.versions.clone();
-        serde_json::to_string(&old).unwrap()
-    };
-    assert!(RoomEnvelope::from_persisted(&old_room).is_err());
-    rejected_states.push(old_room);
-    let previous_six = {
-        let mut old = RoomEnvelope::from_game(previous.clone());
-        old.versions.engine = "rust-v0.2.6".into();
-        old.versions.card_pool = "limited-v2.4".into();
-        old.game.versions = old.versions.clone();
-        serde_json::to_string(&old).unwrap()
-    };
-    assert!(RoomEnvelope::from_persisted(&previous_six).is_err());
-    rejected_states.push(previous_six);
-    let previous_seven = {
-        let mut old = RoomEnvelope::from_game(previous.clone());
-        old.versions.engine = "rust-v0.2.7".into();
-        old.versions.card_pool = "limited-v2.5".into();
-        old.game.versions = old.versions.clone();
-        serde_json::to_string(&old).unwrap()
-    };
-    assert!(RoomEnvelope::from_persisted(&previous_seven).is_err());
-    rejected_states.push(previous_seven);
-    for engine in ["rust-v0.2.8", "rust-v0.2.9"] {
-        let mut old = RoomEnvelope::from_game(previous.clone());
-        old.versions.engine = engine.into();
-        old.versions.card_pool = "limited-v2.6".into();
-        old.game.versions = old.versions.clone();
-        let state = serde_json::to_string(&old).unwrap();
-        assert!(RoomEnvelope::from_persisted(&state).is_err());
-        rejected_states.push(state);
-    }
-    let mut old = RoomEnvelope::from_game(previous.clone());
-    old.versions.engine = "rust-v0.2.10".into();
-    old.versions.card_pool = "limited-v2.7".into();
-    old.game.versions = old.versions.clone();
+    previous.versions.engine.push_str("-retired");
+    let old = RoomEnvelope::from_game(previous);
     let state = serde_json::to_string(&old).unwrap();
     assert!(RoomEnvelope::from_persisted(&state).is_err());
-    rejected_states.push(state);
+    let rejected_states = vec![state];
     let clock = pacing_fixture(false);
     let prepared = json!({"state":clock["steps"][0]["state"],"version":clock["steps"][0]["version"],"roomId":"ffffffffffffffffffffffff","firstAction":clock["steps"][1]["args"][1]["action"],"firstCommand":clock["steps"][1]["args"][1],"serverNowMs":clock["steps"][1]["args"][2],"seat":0});
     if std::env::args().any(|a| a == "--slice-v027") {

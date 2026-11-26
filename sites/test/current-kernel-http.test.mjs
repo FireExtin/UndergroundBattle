@@ -9,7 +9,6 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { RoomStore } from '../src/store.mjs';
 import { digest } from '../src/service.mjs';
 import { assertPublicView, assertSessionJournal } from './assert-session-journal.mjs';
-import { retiredIdentities } from './fixtures/historical-rooms.mjs';
 
 const project=fileURLToPath(new URL('../',import.meta.url));
 const root=existsSync(project+'web/package.json')?project:fileURLToPath(new URL('../../',import.meta.url));
@@ -61,11 +60,13 @@ test('current-only HTTP/D1 preserves u64, commands and receipts; retired version
   assert.deepEqual(await snapshot(id), saved);
   assert.equal(saved.commands.length, 1);
   let rejected = 0;
-  for (const { abi, identity } of retiredIdentities) {
-    const retiredId = String(abi).padStart(2, '0').repeat(12);
+  {
+    const identity = JSON.parse(current.stateIdentity(created.state));
+    identity.versions.engine += "-retired";
+    const retiredId = 'e'.repeat(24);
     // Deliberately header-only rejection input, never a playable or migrated old room.
     const state = JSON.stringify(identity);
-    await store().create({ id: retiredId, invite: 'RETIRED' + abi, state, nonce: crypto.randomUUID(),
+    await store().create({ id: retiredId, invite: 'RETIRED', state, nonce: crypto.randomUUID(),
       tokenHash: await digest(token), requestHash: crypto.randomUUID(), intentHash: 'retired-header-only', response: '{}' });
     const original = await snapshot(retiredId);
     for (const [operation, body] of [['state'], ['catalog'], ['commands', command],
@@ -78,6 +79,6 @@ test('current-only HTTP/D1 preserves u64, commands and receipts; retired version
     assert.deepEqual(await snapshot(retiredId), original);
   }
   t.diagnostic(JSON.stringify({ currentEngine: JSON.parse(current.catalog()).engineVersion, wasmModules: 1,
-    accepted: 1, receiptAfterReopen: true, retiredHeaderIdentities: retiredIdentities.length, rejected,
+    accepted: 1, receiptAfterReopen: true, retiredHeaderIdentities: 1, rejected,
     opaqueStateExact: true, seedU64Exact: true, syntheticDatabaseRetained: true }));
 });

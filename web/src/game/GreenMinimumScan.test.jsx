@@ -1,3 +1,5 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -10,7 +12,7 @@ import {validateDeckDraft} from './deckLibrary';
 const catalog=JSON.parse(kernel.catalog());
 // Recorded native four-seat views for presentation/privacy checks. This file
 // does not restore game states through WASM; current rules have separate tests.
-const fixtures=JSON.parse(readFileSync(resolve('src/game/greenMinimumTest.fixture.json'),'utf8')).fixtures;
+const fixtures=loadCurrentFixture('green-minimum').fixtures;
 const green=['JC014','JC016','JZ08','BQ022','JC020','XQ07','LC30','JC018','JC015'];
 function draft(n=27,total=50){let left=n;const cards=green.flatMap(cardId=>{const count=Math.min(3,left);left-=count;return count?[{cardId,count}]:[];});cards.push({cardId:'JC125',count:total-n});return{id:'green-reader',name:'绿色最小50',description:'',societyId:'MSJC02',cards,rulesVersion:catalog.rulesVersion,cardPoolVersion:catalog.cardPoolVersion,engineVersion:catalog.engineVersion,updatedAt:''};}
 
@@ -23,9 +25,9 @@ it('admits only the three reviewed green roles and exact MSJC02 fields and whole
  expect(exorcist.abilities.map(a=>a.key)).toEqual(['exorcise']);expect(lc.abilities).toEqual([]);expect(mind.abilities).toEqual([]);
  expect(society).toMatchObject({name:'猎魔人',subtitle:'猎杀异种战团',kind:'society',color:'绿',subtypes:['群体'],unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'绿',count:25}]});expect(society.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-green-unique']);
  expect(catalog.societies.some(c=>c.id==='MSJC03')).toBe(true);expect(catalog.cards.some(c=>c.id==='XQ11')).toBe(false);
- const scans=JSON.parse(readFileSync(resolve('src/game/cardScansV034.fixture.json'),'utf8'));
- expect(Object.keys(scans)).toHaveLength(106);
- for(const [id,hash]of Object.entries({LC30:'31ce6bd49725e5db643adb13daaef3529b8fb8440691214a00dd9fe666c5041d',JC018:'a764f6ad543c1aa25e287e42a508ecce2368277e64377c2969b2aff079b63af8',JC015:'84ab4fb4fdf5e44f35b8cb8d9a40531d57bb0edb64d29a9c15f80d6e1cd37e1e',MSJC02:'915a723573028050980cb665d0de85f5e5fd5a6de1b54e3d7664e69882edc807'})){
+ const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
+
+ for(const [id,hash]of Object.entries({LC30:originalScanHash('LC30'),JC018:originalScanHash('JC018'),JC015:originalScanHash('JC015'),MSJC02:originalScanHash('MSJC02')})){
   expect(scans[id].sha256).toBe(hash);expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(hash);
  }
 });

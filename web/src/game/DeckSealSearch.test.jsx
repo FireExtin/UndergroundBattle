@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {afterEach,expect,it,vi} from 'vitest';
@@ -5,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import { kernel as wasm, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/deck-seal.json.gz');
+const native = loadCurrentFixture('deck-seal');
 import {Table} from './Table';
 import {ChoicePanel} from './ChoicePanel';
 import {ReadModal} from './ReadModal';
@@ -50,7 +51,7 @@ it('does not enable zero for unrelated or malformed mandatory choices',()=>{
  const view=native.states.xq44Empty.views[0];render(<ChoicePanel choice={{...view.pendingChoice,kind:'unrelated'}} action={view.legalActions.find(a=>a.kind==='choose')} definitions={defs} busy={false} onSubmit={vi.fn()}/>);
  expect(screen.getByRole('button',{name:'确认选择'})).toBeDisabled();
 });
-it.each([['XQ44','d4f41bf42958d15358bc7fcb1119967ab94bd187c758273952fd6b70475de047'],['JZ02','59546782075c26039bdc7d4da34a621bb86de1d8d34c25710a0d59d6761a19e8']])('%s original scan and printed reader match the checked source', (id,sha)=>{
+it.each([['XQ44',originalScanHash('XQ44')],['JZ02',originalScanHash('JZ02')]])('%s original scan and printed reader match the checked source', (id,sha)=>{
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
  const d=defs.get(id),card={...d,instanceId:'reader-'+id,cardId:id,owner:'p0',controller:'p0',faceDown:false,exhausted:false};
  render(<ReadModal card={card} definition={d} viewerId="p0" onClose={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:d.name+'原始牌面'})).toHaveAttribute('src',`/cards/${id}.jpg`);

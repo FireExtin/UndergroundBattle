@@ -1,10 +1,11 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
-import lifecycle from './currentLifecycle74.fixture.json';
 import { testCard, testChoice } from './testFixtures';
-import type { Choice } from './types';
+import type { Action, Choice, View } from './types';
 
+const lifecycle = loadCurrentFixture('lifecycle') as { cases: { name: string; beforeViews: View[]; seat: number; command: { action: { action: Action } } }[] };
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
 
 describe('ordered card reading', () => {

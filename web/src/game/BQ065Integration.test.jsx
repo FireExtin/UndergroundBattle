@@ -5,7 +5,7 @@ import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq065.json.gz');
+const fixture=loadCurrentFixture('bq065');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 function setup(step){const view=JSON.parse(kernel.view(step.state,step.seat)),submit=vi.fn();render(<Table catalog={catalog} view={view} busy={false} onAction={submit}/>);return {view,submit};}
 it('keeps the formal gray plan closed and retains its real natural fifty-plus-core construction',()=>{expect(catalog.cards.find(c=>c.id==='BQ065')).toMatchObject({supported:false,color:'灰',cost:1,subtypes:['策略','计划','命令']});const c=fixture.cases.find(c=>c.construction).construction;expect(c.noLayoutOrResourceMutation).toBe(true);expect(validateDeckDraft(c.deck,catalog).valid).toBe(false);});

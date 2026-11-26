@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -14,7 +15,7 @@ const fifty=cards=>({id:'msjc11-reader',name:'执行部双色50',description:'',
 it('reads the exact whole original society and finite two standard abilities',()=>{
  expect(definition).toMatchObject({name:'S.P.T.执行部',subtitle:'直属特遣队',kind:'society',subtypes:['企业','部门'],color:'绿',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'greenNeutralOrPrintedHumanCombat'}]});
  expect(definition.abilities.map(a=>a.key)).toEqual(['grant-kill','grant-region-retreat']);
- const scans=JSON.parse(readFileSync(resolve('src/game/cardScansV032.fixture.json'),'utf8'));expect(scans.MSJC11.sha256).toBe('df9964832e48bfef57bcaa0d5f4db67ce2ab9fe0e371ffecc2736c1728b1b853');expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC11.jpg'))).digest('hex')).toBe(scans.MSJC11.sha256);
+ const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));expect(scans.MSJC11.sha256).toBe(originalScanHash('MSJC11'));expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC11.jpg'))).digest('hex')).toBe(scans.MSJC11.sha256);
  render(<ReadModal card={{...definition,cardId:definition.id,instanceId:"msjc11-reader",owner:"p0",controller:"p0",faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);expect(screen.getByRole('dialog')).toHaveTextContent('直属特遣队');expect(screen.getByRole('dialog')).toHaveTextContent('起手 6 张');fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'S.P.T.执行部原始牌面'})).toHaveAttribute('src','/cards/MSJC11.jpg');
 });
 it('matches printed mixed-deck exception instead of using runtime buffs or magic',()=>{

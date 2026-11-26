@@ -9,7 +9,7 @@ import {Table} from './Table';
 import {DeckCardFace} from './DeckCardFace';
 import {cardScanUrl} from './cardScans';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/cq10.json.gz');
+const fixture=loadCurrentFixture('cq10');
 const card=catalog.cards.find(c=>c.id==='CQ10');
 afterEach(cleanup);
 it('delivers the pinned CQ10 face and full closed vampire scholar definition',()=>{

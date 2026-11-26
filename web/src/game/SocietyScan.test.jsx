@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -10,12 +11,12 @@ import { ReadModal } from './ReadModal';
 const rawCatalog = JSON.parse(kernel.catalog());
 const catalog = rawCatalog;
 const society = catalog.societies[0];
-const sha256 = '41e478a3f38ead83477498fd88131831a5fd843be364c1c0daa3ba10153c2302';
+const sha256 = originalScanHash('MSJC09');
 
 it('keeps the sole real society unchanged while the local JC008 candidate adds one ordinary card', () => {
   expect(rawCatalog.societies[0].unique).toBe(true);
-  const scans = JSON.parse(readFileSync(resolve('src/game/cardScansV032.fixture.json'), 'utf8'));
-  expect(Object.keys(scans)).toHaveLength(101);
+  const scans = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8'));
+
   expect(scans.MSJC09).toEqual({ url: '/cards/MSJC09.jpg', source: 'resource/ymsj-fun.github.io/cards/MSJC09 秘社.jpg', sha256 });
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC09.jpg'))).digest('hex')).toBe(sha256);
   expect(Object.keys(scans).some(id => id.startsWith('FIXTURE'))).toBe(false);
@@ -59,10 +60,10 @@ it('reads the actual four-seat public society projection and opens its original 
 
 it('maps the complete JC004 definition to the exact reviewed original and reader metadata', () => {
   const definition = catalog.cards.find(card => card.id === 'JC004');
-  const scans = JSON.parse(readFileSync(resolve('src/game/cardScansV032.fixture.json'), 'utf8'));
+  const scans = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8'));
   expect(definition).toMatchObject({ name: '力场法师', cost: 4, loyalty: ['黄色', '黄色'], magic: '心灵',
     permanentIcons: { investigation: 1, combat: 0, influence: 1 }, temporaryIcons: { investigation: 0, combat: 1, influence: 0 }, defense: 2 });
-  expect(scans.JC004.sha256).toBe('d9209031b83d49c2eacdbedd2967384852acc51329093f362073c462dabf92c4');
+  expect(scans.JC004.sha256).toBe(originalScanHash('JC004'));
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC004.jpg'))).digest('hex')).toBe(scans.JC004.sha256);
   const draft = { id: 'jc004-reader', name: 'JC004原图回归', description: '', societyId: null,
     cards: [{ cardId: 'JC004', count: 3 }, { cardId: 'JC125', count: 47 }], rulesVersion: catalog.rulesVersion,

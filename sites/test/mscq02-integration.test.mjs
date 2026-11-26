@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/mscq02.json.gz');
+const fixture=loadCurrentFixture('mscq02');
 for(const scenario of fixture.cases)
 test(`MSCQ02 ${scenario.name}: HTTP opening destruction, time threshold and destroyed-region win draw, receipts and cold D1 reopening`,async t=>{
  const h=await harness(t,scenario);let reopened=0;

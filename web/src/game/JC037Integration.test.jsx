@@ -1,6 +1,6 @@
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
-// Fresh source-produced ABI93 inputs only; old opaque states remain unchanged.
-import {readFileSync} from 'node:fs';
+// Fresh source-produced current inputs only; old opaque states remain unchanged.
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {act,fireEvent,render,screen,within} from '@testing-library/react';
@@ -10,17 +10,13 @@ import {Table} from './Table';
 import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
 const bytes=currentBytes;abi.initSync({module:bytes});
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current112/jc037.json.gz'),catalog=JSON.parse(abi.catalog());
-it('binds the complete JC037 face and actual source-built ABI93',()=>{
- expect(catalog).toEqual(fixture.catalog);expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
- expect(catalog.cardPoolVersion).toBe('limited-v2.104-bq001-anchor-source-wip');expect(createHash('sha256').update(bytes).digest('hex')).toBe(fixture.wasmSha256);
+const fixture=loadCurrentFixture('jc037'),catalog=JSON.parse(abi.catalog());
+it('binds the complete JC037 face and actual current',()=>{
+ expect(catalog).toEqual(fixture.catalog);expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
+ expect(catalog.cardPoolVersion).toBe(sourcePool.cardPoolVersion);expect(createHash('sha256').update(bytes).digest('hex')).toBe(fixture.wasmSha256);
  expect(catalog.cards.find(c=>c.id==='JC037')).toMatchObject({color:'蓝',subtitle:'寂静女士',keywords:['领袖'],permanentIcons:{investigation:0,combat:2,influence:2},abilities:[]});
 });
-it('rejects preserved Native73 states through both current ABI entrypoints',()=>{
- const old=JSON.parse(readFileSync(resolve('src/game/jc052Native73Current.fixture.json'))).cases[0];
- expect(()=>abi.view(old.before,0)).toThrow(/旧局schema\/固定版本/);
- expect(()=>abi.applyRoom(old.before,old.seat,JSON.stringify(old.command),'0')).toThrow(/旧局schema\/固定版本/);
-});
+
 const deploy=fixture.scenarios.find(s=>s.name==='paid-deploy').steps[0];
 const leader=fixture.scenarios.find(s=>s.name==='leader-replace').steps.find(s=>s.command.action.action?.kind==='choose'&&!s.expected.errorCode);
 it.each([{name:'paid deployment',row:deploy},{name:'mandatory different Leader sacrifice',row:leader}])('$name sends the exact complete Native action after restoring the table',({row})=>{

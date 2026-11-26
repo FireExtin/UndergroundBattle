@@ -1,8 +1,9 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { Table } from './Table';
 import { testCard, testCatalog, testView } from './testFixtures';
-import native47 from './sealedNative47Test.fixture.json';
+const native47 = loadCurrentFixture('sealed-ui');
 import type { Catalog, CardDefinition, SealedCard, View } from './types';
 
 // Deliberately populated printed fallbacks prove that the current sealed state

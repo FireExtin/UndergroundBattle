@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -38,10 +39,10 @@ it('clears stale prevention from hidden unauthorized projections and renders no 
   rendered.unmount();
 });
 for (const [id, sha, fields] of [
-  ['JC078', 'd238d2c7412349579c00fa4a5a662e9214bdad13df25b8917ae1034251f7e2b9', { cost: 1, loyalty: ['白色'], magic: '神圣', subtypes: ['法术', '能量'], abilities: [{ key: 'prevent-turn-damage', timing: 'fast' }] }],
-  ['XQ14', '0baea888495adba62a7688be1b95c95b5ffa60d689c104b7ff3a26dd2340ffb2', { cost: 1, loyalty: ['蓝色'], magic: '鲜血', kind: 'attachment', subtypes: ['状态'] }],
-  ['XQ47', '9b370fb92ad2e1c3ac6f33d3402ab2c8cbdea1898aae4c4a386f17631d654a03', { cost: 1, loyalty: [], magic: '', kind: 'attachment', subtypes: ['装备', '防具'] }],
-  ['JC112', '870b526451ed20441601cfed413a99e2e64a266d60daa698bb2066840383bd71', { cost: 1, loyalty: [], magic: '', defense: 1, permanentIcons: { investigation: 0, combat: 0, influence: 1 }, ruleTraits: { public: true, cannot_be_equipped: true } }],
+  ['JC078', originalScanHash('JC078'), { cost: 1, loyalty: ['白色'], magic: '神圣', subtypes: ['法术', '能量'], abilities: [{ key: 'prevent-turn-damage', timing: 'fast' }] }],
+  ['XQ14', originalScanHash('XQ14'), { cost: 1, loyalty: ['蓝色'], magic: '鲜血', kind: 'attachment', subtypes: ['状态'] }],
+  ['XQ47', originalScanHash('XQ47'), { cost: 1, loyalty: [], magic: '', kind: 'attachment', subtypes: ['装备', '防具'] }],
+  ['JC112', originalScanHash('JC112'), { cost: 1, loyalty: [], magic: '', defense: 1, permanentIcons: { investigation: 0, combat: 0, influence: 1 }, ruleTraits: { public: true, cannot_be_equipped: true } }],
 ]) it(`preserves ${id} original image bytes and printed field interpretation`, () => {
   const d = catalog.cards.find(c => c.id === id);
   expect(d).toMatchObject(fields);

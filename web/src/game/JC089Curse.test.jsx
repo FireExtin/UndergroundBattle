@@ -1,3 +1,4 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 // Persisted native fixture layouts; these do not claim natural browser play.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,7 +13,7 @@ import { visibleCard } from './CardTile';
 
 const catalog=JSON.parse(kernel.catalog());
 const definitions=new Map(catalog.cards.map(c=>[c.id,c]));
-const fixtures=JSON.parse(readFileSync(resolve('src/game/jc089Test.fixture.json'),'utf8')).fixtures;
+const fixtures=loadCurrentFixture('jc089').fixtures;
 const view=(kind,seat=0)=>fixtures.find(f=>f.kind===kind).views[seat];
 const host=kind=>view(kind).regions.flatMap(r=>r.characters).find(c=>c.cardId==='LC01');
 afterEach(cleanup);

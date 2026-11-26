@@ -1,9 +1,10 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
 import { testCard, testChoice } from './testFixtures';
 import { Table } from './Table';
-import native48 from './jz50Native48Test.fixture.json';
+const native48 = loadCurrentFixture('search-ui');
 import type { Catalog, View } from './types';
 
 const action = {id:'choose-search',kind:'choose',label:'完成检索',choiceId:'search-choice'};

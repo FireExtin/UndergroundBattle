@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-for(const scenario of loadCurrentFixture('rust-game-wasm/tests/current113/bq045.json.gz').cases)
+for(const scenario of loadCurrentFixture('bq045').cases)
 test(`${scenario.name}: paid hunt and core choices survive real Worker persistence`,async t=>{
  const h=await harness(t,scenario);let reopens=0,commands=0;
  for(const step of scenario.steps){assert.equal((await h.store().room(h.id)).state,step.state);const result=await h.api('commands',step.seat,step.command);assert.equal(result.status,200);assertPublicView(result.body,step.expected.view);assert.equal((await h.store().room(h.id)).state,step.expected.state);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/wm031.json.gz').cases.map(c=>{if(!c.construction)return c;const index=c.steps.findIndex(s=>s.command.action.action?.kind==='deploy');assert(index>0);return{...c,name:c.name+'-native-earned-deployment-tail',nativePreparationCommands:index,initial:{state:c.steps[index].state,views:c.steps[index-1].views},steps:c.steps.slice(index)};});
+const scenarios=loadCurrentFixture('wm031').cases.map(c=>{if(!c.construction)return c;const index=c.steps.findIndex(s=>s.command.action.action?.kind==='deploy');assert(index>0);return{...c,name:c.name+'-native-earned-deployment-tail',nativePreparationCommands:index,initial:{state:c.steps[index].state,views:c.steps[index-1].views},steps:c.steps.slice(index)};});
 for(const scenario of scenarios)
 test(`${scenario.name}: actual marker-triggered four-player wound choice survive real Worker persistence`,async t=>{
  const h=await harness(t,scenario);let reopens=0,commands=0;

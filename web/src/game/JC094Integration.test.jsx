@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -13,19 +15,19 @@ import { groupObjectActions } from './objectActions';
 
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/jc094.json.gz');
+const fixture = loadCurrentFixture('jc094');
 const catalog=JSON.parse(abi.catalog());
 const definition=catalog.cards.find(c=>c.id==='JC094');
 
 it('reads the complete original JC094 face and standard local-other-sacrifice ability',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'威达的汀巴巴迪',subtitle:'巫毒大师',color:'黑',unique:true,cost:6,
     loyalty:['黑色','黑色','黑色'],magic:'死亡',defense:3,subtypes:['人类','法师','罪犯'],
     permanentIcons:{investigation:0,combat:0,influence:2},temporaryIcons:{investigation:3,combat:0,influence:0},keywords:[]});
   expect(definition.abilities).toMatchObject([{key:'jc094-local-sacrifice-destroy',timing:'standard',triggered:false}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC094 威达的汀巴巴迪.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('5050b8e0b6d8101d6badcd0aed22f4fa75a2baa61c85e98c17bcd811a5ec72fd');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC094'));
   expect(readFileSync(resolve('public/cards/JC094.jpg')).equals(original)).toBe(true);
   expect(cardScanUrl('JC094')).toBe('/cards/JC094.jpg');
   render(<ReadModal card={{...definition,cardId:'JC094',instanceId:'read-jc094',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);

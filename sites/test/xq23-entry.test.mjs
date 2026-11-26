@@ -1,3 +1,4 @@
+import { catalog as currentKernelCatalog } from '../../rust-game-wasm/tests/current-kernel.mjs';
 // Real entry/ready/start requests, without initial state or room DB injection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +25,7 @@ for(const societyId of ['MSJC05'])test(`XQ23 in ${societyId} enters with a named
   };
   const catalog=(await api('/api/catalog')).body;for(const key of ['rulesVersion','cardPoolVersion','engineVersion'])assert.equal(catalog[key],currentCatalog[key]);
   assert.equal(catalog.cards.length,currentCatalog.cards.length);
-  assert.equal(catalog.societies.length,23);
+  assert.deepEqual(catalog.societies, currentKernelCatalog.societies);
   assert.deepEqual(catalog.societies.map(s=>s.id).sort(),currentCatalog.societies.map(s=>s.id).sort());
   const draft=(id,count=50)=>{
     const society=catalog.societies.find(c=>c.id===id);let left=count-3;const cards=[{cardId:'XQ23',count:3}];

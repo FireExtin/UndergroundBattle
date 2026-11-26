@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/cq27.json.gz').cases.map(original=>{
+const scenarios=loadCurrentFixture('cq27').cases.map(original=>{
  if(!original.construction)return original;
  // The complete natural chain is checked Native/WASM; HTTP starts from its
  // actual earned pre-payment checkpoint and checks the entire remaining tail.

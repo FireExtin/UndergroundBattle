@@ -12,7 +12,7 @@ import { RoomStore } from '../src/store.mjs';
 import { RoomService, digest } from '../src/service.mjs';
 import { passRecord } from '../src/pass-history.mjs';
 
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/jc046.json.gz');
+const native = loadCurrentFixture('jc046');
 assert.deepEqual(JSON.parse(abi.catalog()), native.catalog);
 assert.equal(native.scenarios.length, 37);
 const worker = path.dirname(process.env.CURRENT_CLOCK_WORKER || fileURLToPath(new URL('../dist/current-clock/worker.js', import.meta.url)));
@@ -47,7 +47,7 @@ const stripMetadata = entry => {
   return parsed;
 };
 
-test('all 37 current Native93 traces preserve opaque states, core views, journals and duplicate receipts while recording passes', async t => {
+test('all current traces preserve opaque states, core views, journals and duplicate receipts while recording passes', async t => {
   const h = await harness(t, 'pass-native93');
   let commands = 0, records = 0;
   for (const scenario of native.scenarios) {

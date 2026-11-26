@@ -43,10 +43,9 @@ it('public new/join reject all three closed WIP definitions while a normal Room 
   command(0,{kind:'resumeRoom'});expect(JSON.parse(kernel.view(state,0)).pause).toBeFalsy();
 });
 
-const candidateRoot=process.env.HEGEMONY_CANDIDATE_NATIVE_FIXTURES;
-const fixture=candidateRoot?loadCurrentFixture('rust-game-wasm/tests/current112/next20-candidate-room.json.gz'):null;
-describe.skipIf(!candidateRoot)('internal closed-card Native candidates, not public reachability',()=>{
-  it.each(fixture?.cases||[])('$name matches actual Room commands, restore, duplicate probes and private chooser rendering',scenario=>{
+const fixture=loadCurrentFixture('next20-candidate-room');
+describe('internal closed-card Native candidates, not public reachability',()=>{
+  it.each(fixture.cases)('$name matches actual Room commands, restore, duplicate probes and private chooser rendering',scenario=>{
     expect(fixture.publicAdmission).toBe(false);
     let state=scenario.initial.state,views=scenario.initial.views;
     for(const row of scenario.steps){

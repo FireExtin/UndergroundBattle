@@ -5,7 +5,7 @@ import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/mscq02.json.gz');
+const fixture=loadCurrentFixture('mscq02');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps red Norvi closed and checks its actual printed construction',()=>{const draft=fixture.cases[0].construction.deck;expect(catalog.societies.find(s=>s.id==='MSCQ02')).toMatchObject({color:'红',supported:false,startingHand:5});expect(validateDeckDraft(draft,catalog).valid).toBe(false);const candidate={...catalog,societies:catalog.societies.map(s=>s.id==='MSCQ02'?{...s,supported:true}:s)};expect(validateDeckDraft(draft,candidate).valid).toBe(true);for(const card of catalog.cards.filter(c=>c.supported&&c.kind!=='region')){const probe={...draft,cards:[{cardId:'JC125',count:49},{cardId:card.id,count:1}]};const allowed=['红','中立'].includes(card.color)||card.subtypes.some(s=>['灾难','时间','命运'].includes(s));expect(validateDeckDraft(probe,candidate).issues.some(i=>i.code==='society-disaster-time-fate')).toBe(!allowed);}});
 const triggerSteps=fixture.cases[0].steps.filter(s=>{const r=JSON.parse(s.state);return r.game?.pending?.resolution?.Declare?.declaration?.source?.card?.definition==='MSCQ02'&&s.command.action.action?.kind==='choose';});

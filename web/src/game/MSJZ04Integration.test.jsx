@@ -4,7 +4,7 @@ import {kernel,catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/msjz04.json.gz');
+const fixture=loadCurrentFixture('msjz04');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 function setup(step){const view=JSON.parse(kernel.view(step.state,step.seat)),submit=vi.fn();render(<Table catalog={catalog} view={view} busy={false} onAction={submit}/>);const dialog=screen.getByRole('dialog',{name:'待完成的选择'});return {view,submit,dialog,confirm:within(dialog).getByRole('button',{name:/确认/})};}
 it('keeps the original red society closed and exports a natural unmodified private construction',()=>{expect(catalog.societies.find(c=>c.id==='MSJZ04')).toMatchObject({supported:false});expect(fixture.cases[0].construction.noLayoutOrResourceMutation).toBe(true);});

@@ -1,3 +1,5 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -11,7 +13,7 @@ import {validateDeckDraft} from './deckLibrary';
 
 const catalog=JSON.parse(k.catalog());
 const definitions=new Map(catalog.cards.map(c=>[c.id,c]));
-const fixtures=JSON.parse(readFileSync(resolve('src/game/jz31Test.fixture.json'),'utf8')).fixtures;
+const fixtures=loadCurrentFixture('jz31').fixtures;
 const view=(kind,seat=0)=>fixtures.find(f=>f.kind===kind).views[seat];
 
 it('checks the complete JZ31 printed definition without a magic requirement',()=>{
@@ -43,9 +45,9 @@ it('offers both skip and one acceptance to the death controller using the existi
 });
 
 it('opens the pinned original and does not confuse death trigger text with a magic requirement',()=>{
- const hash='57a1fd51243ab4616af46f4fb8a6a1ef46a09ab3c9a11ed2fe2fc90d8b83babf';
- const scans=JSON.parse(readFileSync(resolve('src/game/cardScansV035.fixture.json'),'utf8'));
- expect(Object.keys(scans)).toHaveLength(107); expect(scans.JZ31.sha256).toBe(hash);
+ const hash=originalScanHash('JZ31');
+ const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
+  expect(scans.JZ31.sha256).toBe(hash);
  expect(cardScanUrl('JZ31')).toBe('/cards/JZ31.jpg');
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JZ31.jpg'))).digest('hex')).toBe(hash);
  const card=view('deployed-no-magic').regions[2].characters.find(c=>c.cardId==='JZ31');

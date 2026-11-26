@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -12,17 +14,17 @@ import { cardScanUrl } from './cardScans';
 import { groupObjectActions } from './objectActions';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/xq25.json.gz');
+const fixture = loadCurrentFixture('xq25');
 const catalog=JSON.parse(abi.catalog()),definition=catalog.cards.find(c=>c.id==='XQ25');
 it('reads the complete pinned XQ25 face with original temporary investigation and no invented tapping ability',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'监控探头',kind:'attachment',color:'灰',cost:2,loyalty:['灰色','灰色'],unique:false,
     subtypes:['设施'],magic:'',keywords:[],permanentIcons:{investigation:0,combat:0,influence:0},temporaryIcons:{investigation:1,combat:0,influence:0}});
   expect(definition.defense).toBeNull();expect(definition.abilities).toMatchObject([{key:'xq25-attach-region',timing:'standard',triggered:false}]);
   expect(definition.abilities).toHaveLength(1);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/XQ25 监控探头.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('c755f3d8ac0b85c3ab619b01626b92ee316f73885a5dd5a8102d53f3691306a0');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('XQ25'));
   expect(readFileSync(resolve('public/cards/XQ25.jpg')).equals(original)).toBe(true);expect(cardScanUrl('XQ25')).toBe('/cards/XQ25.jpg');
   render(<ReadModal card={{...definition,cardId:'XQ25',instanceId:'read-xq25',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   expect(screen.getByRole('dialog')).toHaveTextContent('未横置');expect(screen.getByRole('dialog')).toHaveTextContent('额外增加1');

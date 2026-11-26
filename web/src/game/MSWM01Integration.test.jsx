@@ -5,7 +5,7 @@ import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/mswm01.json.gz');
+const fixture=loadCurrentFixture('mswm01');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps the blue family closed and validates only printed off-color Vampire/Specter characters',()=>{
  const draft=fixture.cases[0].construction.deck;

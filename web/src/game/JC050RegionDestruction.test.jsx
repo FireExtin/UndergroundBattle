@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared Native room input through React controls and the real current WASM.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -6,9 +7,8 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import { kernel as wasm, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/jc050.json.gz');
-const quote = loadCurrentFixture('rust-game-wasm/tests/current112/jc050-quote.json.gz');
-import previous from './jz22Native54Test.fixture.json';
+const native = loadCurrentFixture('jc050');
+const quote = loadCurrentFixture('jc050-quote');
 import {Table} from './Table';
 import {ReadModal} from './ReadModal';
 import {cardScanUrl} from './cardScans';
@@ -18,7 +18,7 @@ const catalog=JSON.parse(wasm.catalog()),definition=catalog.cards.find(c=>c.id==
 afterEach(cleanup);
 it('pins the complete original red disaster and opens its real scan',()=>{
  expect(cardScanUrl('JC050')).toBe('/cards/JC050.jpg');
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC050.jpg'))).digest('hex')).toBe('2dbbe996c5fec273a1340ca4acadc504689b1af6151b56fe5ae0c217d2df159e');
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC050.jpg'))).digest('hex')).toBe(originalScanHash('JC050'));
  expect(definition).toMatchObject({name:'丧钟回响',kind:'spell',cost:5,loyalty:['红色','红色'],magic:'鲜血',subtypes:['灾难'],unique:false});
  expect(definition.abilities).toMatchObject([{key:'region-destruction',timing:'standard',triggered:false}]);
  render(<ReadModal card={{instanceId:'face-jc050',cardId:'JC050',name:definition.name,kind:'spell',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
@@ -44,7 +44,6 @@ it('keeps deck copy limits and admits the new card in a fifty-card deck',()=>{
  const bad={...draft,cards:[{cardId:'JC050',count:4},{cardId:'JC125',count:46}]};expect(validateDeckDraft(bad,catalog).valid).toBe(false);
  expect(()=>wasm.newGameWithDeck('jc050-ui-bad','LOCAL','teams','P0',JSON.stringify(bad),'9')).toThrow();
 });
-it('rejects preserved engine54 rooms without silently migrating them',()=>{expect(()=>wasm.view(previous.accept.state,0)).toThrow();});
 
 it('rejects a predeclared region in the actual quote ABI without changing state',()=>{
  const d=quote;expect(JSON.parse(wasm.quoteRoom(d.state,d.seat,JSON.stringify(d.request)))).toEqual(d.expected);

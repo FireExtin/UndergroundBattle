@@ -5,7 +5,7 @@ import { testCard, testChoice } from './testFixtures';
 
 // Native import20_broker.rs creates this explicit, non-declinable 0/0
 // acknowledgement after a legal inspection of the originally bound target.
-// Overseas ABI112, table 97EC1A99E58C, turn 4 reached it through normal UI.
+// Overseas current, table 97EC1A99E58C, turn 4 reached it through normal UI.
 const choice = { ...testChoice, id: 'wm057-inspection-ack',
   kind: 'wm057-inspection-confirm', title: '信息掮客：确认私密检视',
   min: 0, max: 0, allowDecline: false, options: [],

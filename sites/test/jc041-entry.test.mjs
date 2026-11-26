@@ -1,4 +1,6 @@
-// Current ABI93 ordinary entry regression; no persisted room rewriting.
+import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
+import { catalog as currentKernelCatalog } from '../../rust-game-wasm/tests/current-kernel.mjs';
+// Current current ordinary entry regression; no persisted room rewriting.
 // Real entry/ready/start requests, without initial state or room DB injection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,10 +24,10 @@ for(const societyId of ['MSJC03'])test(`JC041 in ${societyId} enters with a name
     const response=await mf.dispatchFetch('http://localhost'+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session.token}:{})},...(body?{body:JSON.stringify(body)}:{})});
     return {status:response.status,body:await response.json()};
   };
-  const catalog=(await api('/api/catalog')).body;assert.equal(catalog.engineVersion,'rust-v0.2.113-bq001-anchor-source-wip');
-  assert.equal(catalog.cards.length,327);
+  const catalog=(await api('/api/catalog')).body;assert.equal(catalog.engineVersion,sourcePool.engineVersion);
+  assert.equal(catalog.cards.length,sourcePool.cards.length);
   for(const id of ['BQ033','BQ009','BQ001'])assert.equal(catalog.cards.find(card=>card.id===id).supported,false);
-  assert.equal(catalog.cards.filter(card=>card.supported).length,236);assert.equal(catalog.societies.length,23);
+  assert.equal(catalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);assert.deepEqual(catalog.societies, currentKernelCatalog.societies);
   const draft=(id,count=50)=>{
     const society=catalog.societies.find(c=>c.id===id);let left=count-3;const cards=[{cardId:'JC041',count:3}];
     for(const card of catalog.cards.filter(c=>c.supported&&c.id!=='JC041'&&c.color===society.color&&['character','spell','attachment'].includes(c.kind))) {

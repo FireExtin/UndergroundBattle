@@ -1,3 +1,4 @@
+import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 // Prepared Native layouts through real HTTP/workerd/WASM/D1; never live user data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +12,8 @@ import { digest } from '../src/service.mjs';
 import { assertPublicView, assertSessionJournal } from './assert-session-journal.mjs';
 const project = fileURLToPath(new URL('../', import.meta.url));
 const root = existsSync(project + 'web/package.json') ? project : fileURLToPath(new URL('../../', import.meta.url));
-const { loadFixture } = await import(pathToFileURL(root + 'tools/jz46-oracle.mjs').href);
-const fixture = loadFixture();
+
+const fixture = loadCurrentFixture('jz46');
 const { catalog: currentIdentity } = await import(pathToFileURL(root + 'rust-game-wasm/tests/current-kernel.mjs').href);
 const worker=path.dirname(process.env.CURRENT_CLOCK_WORKER||fileURLToPath(new URL('../dist/current-clock/worker.js',import.meta.url)));
 async function harness(t, scenario) {
@@ -91,9 +92,9 @@ async function runScenario(t, scenario, expectedCards = fixture.catalog.cards.le
   t.diagnostic(JSON.stringify({ nativeScenario: scenario.name, expectedRoomCards: expectedCards, accepted, rejected, projections, reopened,
     completeHttpCoreViewsAndNativeJournalsEqual: true, opaqueD1StatesEqual: true, originalReceiptsAfterReopen: true }));
 }
-for (const scenario of fixture.scenarios) test(`JZ46 ABI93 HTTP ${scenario.name}`, t => runScenario(t, scenario));
+for (const scenario of fixture.scenarios) test(`JZ46 current HTTP ${scenario.name}`, t => runScenario(t, scenario));
 
-for (const name of ['pending-00', 'unknown-front', 'play-stack-exhausted']) test(`JZ46 ABI93 corrupted ${name} rejects before D1 writes and after reopening`, async t => {
+for (const name of ['pending-00', 'unknown-front', 'play-stack-exhausted']) test(`JZ46 current corrupted ${name} rejects before D1 writes and after reopening`, async t => {
   const index=fixture.negative.findIndex(row=>row.file===name+'.json');
   const invalid=index<0?undefined:fixture.invalid[index];
   // The raw Native input has a known93 tuple and an intentionally invalid

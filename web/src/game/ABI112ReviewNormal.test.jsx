@@ -1,3 +1,4 @@
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 // Actual current Native choice nodes through the real Table controls. These
 // component/remount checks are separate from browser and Worker acceptance.
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
@@ -7,8 +8,8 @@ import {kernel,catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
 
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current112/batch20-review-normal.json.gz');
-expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+const fixture=loadCurrentFixture('batch20-review-normal');
+expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
 expect(catalog).toEqual(fixture.catalog);
 const cases=fixture.cases.map(scenario=>{
   const kind=scenario.name.startsWith('cq28-')?'rumor':'batch3-entry-order';

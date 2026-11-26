@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -12,16 +14,16 @@ import { cardScanUrl } from './cardScans';
 import { groupObjectActions } from './objectActions';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/wm023.json.gz');
+const fixture = loadCurrentFixture('wm023');
 const catalog=JSON.parse(abi.catalog()),definition=catalog.cards.find(c=>c.id==='WM023');
 it('reads the complete pinned public/slow unique WM023 face and paid exhaustion ability',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'尽职的珍珠',subtitle:'庄园仆役',color:'蓝',cost:4,loyalty:['蓝色'],unique:true,defense:1,
     subtypes:['人类','奴仆'],magic:'',keywords:['公开','迟缓'],permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0}});
   expect(definition.abilities).toMatchObject([{key:'wm023-unique-hand-entry',timing:'standard',triggered:false}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/WM023 尽职的珍珠.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('b209fe484e37b930ce4d64be078bd3e72a10bdff5250bfd38ba97cb7648cee85');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('WM023'));
   expect(readFileSync(resolve('public/cards/WM023.jpg')).equals(original)).toBe(true);expect(cardScanUrl('WM023')).toBe('/cards/WM023.jpg');
   render(<ReadModal card={{...definition,cardId:'WM023',instanceId:'read-wm023',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'尽职的珍珠原始牌面'})).toHaveAttribute('src','/cards/WM023.jpg');

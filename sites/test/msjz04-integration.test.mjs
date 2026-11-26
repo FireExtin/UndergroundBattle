@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/msjz04.json.gz').cases.flatMap(original=>{
+const scenarios=loadCurrentFixture('msjz04').cases.flatMap(original=>{
  if(!original.construction)return [original];
  const index=original.steps.findIndex(s=>s.command.action.action?.abilityId==='bq049-spread');assert(index>0);
  const end=original.steps.findIndex(s=>s.command.action.action?.kind==='asset');assert(end>0);

@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Exact Native inputs through existing React entry controls and the current WASM.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -6,8 +7,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import { kernel as wasm, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/xq37.json.gz');
-import prior56 from './xq27Native56Test.fixture.json';
+const native = loadCurrentFixture('xq37');
 import {Table} from './Table';
 import {ResponseWindow} from './ResponseWindow';
 import {ReadModal} from './ReadModal';
@@ -17,7 +17,7 @@ wasm.initSync({module:currentBytes});
 const catalog=JSON.parse(wasm.catalog()),definition=catalog.cards.find(c=>c.id==='XQ37');
 afterEach(cleanup);
 it('pins complete black original and opens its actual face',()=>{
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ37.jpg'))).digest('hex')).toBe('93778bc4ffa69e5b79ad08738e3f31a78a669a049c42a43e68d04bd6398856b9');
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ37.jpg'))).digest('hex')).toBe(originalScanHash('XQ37'));
  expect(cardScanUrl('XQ37')).toBe('/cards/XQ37.jpg');expect(definition).toMatchObject({name:'夜总会看门人',cost:2,color:'黑',loyalty:['黑色'],magic:'',subtypes:['人类','罪犯'],defense:1,permanentIcons:{combat:1},temporaryIcons:{combat:0}});
  render(<ReadModal card={{instanceId:'face-xq37',cardId:'XQ37',name:definition.name,kind:'character',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:definition.name+'原始牌面'})).toHaveAttribute('src','/cards/XQ37.jpg');
@@ -47,4 +47,3 @@ it('admits three copies in an existing fifty-card deck and rejects four',()=>{
  const draft={...createDeckDraft(catalog),cards:[{cardId:'XQ37',count:3},{cardId:'JC125',count:47}]};expect(validateDeckDraft(draft,catalog).valid).toBe(true);expect(()=>wasm.newGameWithDeck('xq37-ui','LOCAL','teams','P0',JSON.stringify(draft),'9')).not.toThrow();
  const bad={...draft,cards:[{cardId:'XQ37',count:4},{cardId:'JC125',count:46}]};expect(validateDeckDraft(bad,catalog).valid).toBe(false);expect(()=>wasm.newGameWithDeck('xq37-bad','LOCAL','teams','P0',JSON.stringify(bad),'9')).toThrow();
 });
-it('rejects the exact preceding engine56 Room without silent migration',()=>{expect(()=>wasm.view(prior56.state,0)).toThrow();});

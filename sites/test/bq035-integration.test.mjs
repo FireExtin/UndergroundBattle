@@ -1,3 +1,4 @@
+import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 // Prepared Native layouts through real HTTP/workerd/WASM/D1; never live user data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +12,8 @@ import { digest } from '../src/service.mjs';
 import { assertPublicView, assertSessionJournal } from './assert-session-journal.mjs';
 const project = fileURLToPath(new URL('../', import.meta.url));
 const root = existsSync(project + 'web/package.json') ? project : fileURLToPath(new URL('../../', import.meta.url));
-const { loadBq035Fixture } = await import(pathToFileURL(root + 'tools/bq035-oracle.mjs').href);
-const fixture = loadBq035Fixture();
+
+const fixture = loadCurrentFixture('bq035');
 const worker=path.dirname(process.env.CURRENT_CLOCK_WORKER||fileURLToPath(new URL('../dist/current-clock/worker.js',import.meta.url)));
 async function harness(t, scenario) {
   const persist = mkdtempSync(path.join(tmpdir(), 'bq035-http-'));
@@ -90,4 +91,4 @@ async function runScenario(t, scenario) {
   t.diagnostic(JSON.stringify({ nativeScenario: scenario.name, currentAbi: 93, accepted, rejected, projections, reopened,
     completeHttpCoreViewsAndNativeJournalsEqual: true, opaqueD1StatesEqual: true, originalReceiptsAfterReopen: true }));
 }
-for (const scenario of fixture.scenarios) test(`BQ035 ABI93 HTTP ${scenario.name}`, t => runScenario(t, scenario));
+for (const scenario of fixture.scenarios) test(`BQ035 current HTTP ${scenario.name}`, t => runScenario(t, scenario));

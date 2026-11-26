@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/msbq02-entry.json.gz').cases.map(c=>{
+const scenarios=loadCurrentFixture('msbq02-entry').cases.map(c=>{
  if(!c.construction)return c;
  const first=c.steps.findIndex(s=>s.command.action.action?.kind==='deploy');assert(first>0);
  // Actual Native natural preparation is covered by Native/WASM in full. Replay only

@@ -10,7 +10,7 @@ import {DeckCardFace} from './DeckCardFace';
 import {cardScanUrl} from './cardScans';
 import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/core-candidate.json.gz');
+const fixture=loadCurrentFixture('core-candidate');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it.each(['BQ046','BQ055','BQ048','BQ056'])('%s preserves original, public scan, index and closed current definition',id=>{
  const spec=JSON.parse(readFileSync(resolve('../docs/factions/card-specifications.json'))).cards[id];

@@ -1,6 +1,6 @@
 import { loadCurrentFixture } from '../../tools/current-native-source.mjs';
 import { assertSessionJournal, assertPublicView } from './assert-session-journal.mjs';
-// JC060 continuous prepared Native93 traces through the production service and real D1.
+// JC060 continuous prepared current traces through the production service and real D1.
 // Native fixture IDs use RoomService; the ordinary HTTP suite covers routing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,10 +14,10 @@ import { RoomStore } from '../src/store.mjs';
 import { RoomService, digest } from '../src/service.mjs';
 
 abi.initSync({ module: currentBytes });
-const fixtures = loadCurrentFixture('rust-game-wasm/tests/current112/jc060.json.gz');
+const fixtures = loadCurrentFixture('jc060');
 assert.deepEqual(JSON.parse(abi.catalog()),fixtures.catalog);
 
-for (const scenario of fixtures.scenarios) test(`JC060 ABI93 ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
+for (const scenario of fixtures.scenarios) test(`JC060 current ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
   const persist = mkdtempSync(join(tmpdir(), 'jc060-75-d1-'));
   const options = convertV4MiniflareOptions({ name: 'jc060-75', resourcePersistencePath: persist, modules: [
     { type: 'ESModule', path: resolve('dist/server/index.js') },

@@ -1,6 +1,7 @@
+import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../tools/current-native-source.mjs';
 import { assertSessionJournal, assertPublicView } from './assert-session-journal.mjs';
-// JC046 continuous prepared Native93 traces through the production service and real D1.
+// JC046 continuous prepared current traces through the production service and real D1.
 // Native fixture IDs use RoomService; the ordinary HTTP suite covers routing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,12 +15,12 @@ import { RoomStore } from '../src/store.mjs';
 import { RoomService, digest } from '../src/service.mjs';
 
 abi.initSync({ module: currentBytes });
-const fixtures = loadCurrentFixture('rust-game-wasm/tests/current112/jc046.json.gz');
+const fixtures = loadCurrentFixture('jc046');
 const catalog=JSON.parse(abi.catalog());
 assert.deepEqual(catalog,fixtures.catalog);
-assert.equal(catalog.engineVersion,'rust-v0.2.113-bq001-anchor-source-wip');
-assert.equal(catalog.cardPoolVersion,'limited-v2.104-bq001-anchor-source-wip');
-assert.equal(catalog.cards.length,327);assert.equal(catalog.cards.filter(card=>card.supported).length,236);for(const id of ['BQ033','BQ009','BQ001'])assert.equal(catalog.cards.find(card=>card.id===id).supported,false);
+assert.equal(catalog.engineVersion,sourcePool.engineVersion);
+assert.equal(catalog.cardPoolVersion,sourcePool.cardPoolVersion);
+assert.equal(catalog.cards.length,sourcePool.cards.length);assert.equal(catalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);for(const id of ['BQ033','BQ009','BQ001'])assert.equal(catalog.cards.find(card=>card.id===id).supported,false);
 assert.equal(fixtures.scenarios.length,37);
 assert.equal(new Set(fixtures.scenarios.map(s=>s.name)).size,37);
 
@@ -29,7 +30,7 @@ function reopenCheckpoint(view) {
     : view.stack.length ? 'stack' : null;
 }
 
-for (const scenario of fixtures.scenarios) test(`JC046 ABI93 ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
+for (const scenario of fixtures.scenarios) test(`JC046 current ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
   const persist = mkdtempSync(join(tmpdir(), 'jc046-77-d1-'));
   const options = convertV4MiniflareOptions({ name: 'jc046-77', resourcePersistencePath: persist, modules: [
     { type: 'ESModule', path: resolve('dist/server/index.js') },

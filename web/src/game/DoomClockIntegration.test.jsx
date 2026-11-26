@@ -5,7 +5,7 @@ import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
 import {catalog,kernel} from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/doom-clock.json.gz');
+const fixture=loadCurrentFixture('doom-clock');
 const natural=fixture.cases.find(c=>c.construction);
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('retains closed original cost and token identity with an actual conversion chain',()=>{expect(catalog.cards.find(c=>c.id==='JZ42')).toMatchObject({cost:19,supported:false});expect(catalog.cards.find(c=>c.id==='JZ42').loyalty).toHaveLength(5);expect(catalog.cards.find(c=>c.id==='TK009')).toMatchObject({cost:0,defense:2,supported:false});expect(catalog.societies.find(c=>c.id==='MSJZ03').supported).toBe(false);expect(natural.construction.noLayoutOrResourceMutation).toBe(true);expect(natural.steps.some(s=>s.command.action.action?.abilityId==='msjz03-priest')).toBe(true);});

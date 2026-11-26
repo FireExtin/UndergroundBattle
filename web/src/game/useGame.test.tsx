@@ -131,7 +131,7 @@ describe('room lifecycle and reconciliation', () => {
   });
   it('shows the persisted room catalog and reloads the current catalog after returning to the lobby', async () => {
     saveSession(session);
-    const oldCatalog = { ...testCatalog, engineVersion: 'rust-v0.2.1' };
+    const oldCatalog = { ...testCatalog, engineVersion: testCatalog.engineVersion + '-retired' };
     const calls: { url: string; authorization?: string }[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, authorization: (init?.headers as Record<string, string> | undefined)?.Authorization });

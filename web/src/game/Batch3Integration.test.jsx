@@ -1,3 +1,4 @@
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import {fireEvent,render,screen,within} from '@testing-library/react';
 import {expect,it,vi} from 'vitest';
 import {CardTile,visibleCard} from './CardTile';
@@ -10,11 +11,11 @@ const definition=(id)=>testCatalog.cards.find(c=>c.id===id);
 it('admits the complete twenty-card local candidate and excludes deferred cards',()=>{
   // Recheck the third cohort against the sole current kernel; later private
   // definitions and the new20 admissions are checked independently.
-  expect(testCatalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
-  expect(testCatalog.cards.filter(c=>c.supported===false)).toHaveLength(91);
+  expect(testCatalog.engineVersion).toBe(sourcePool.engineVersion);
+  expect(testCatalog.cards.filter(c=>c.supported===false)).toHaveLength(sourcePool.cards.filter(c => c.supported === false).length);
   for(const id of ['BQ033','BQ009','BQ001'])expect(definition(id).supported,id).toBe(false);
   for(const id of ['BQ034','CQ25','XG25'])expect(definition(id).supported,id).toBe(true);
-  expect(testCatalog.cards.filter(c=>c.supported!==false)).toHaveLength(236);
+  expect(testCatalog.cards.filter(c=>c.supported!==false)).toHaveLength(sourcePool.cards.filter(c => c.supported !== false).length);
   expect(definition('CQ07').supported).toBe(true);
   for(const id of ['CQ11','TK008'])expect(definition(id).supported,id).toBe(false);
   expect(definition('BQ026').additionalKinds).toEqual(['attachment']);

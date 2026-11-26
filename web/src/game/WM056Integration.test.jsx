@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -11,18 +13,18 @@ import { ReadModal } from './ReadModal';
 import { cardScanUrl } from './cardScans';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/wm056.json.gz');
+const fixture = loadCurrentFixture('wm056');
 const catalog=JSON.parse(abi.catalog()),definition=catalog.cards.find(c=>c.id==='WM056');
 it('reads the original WM056 and complete once-per-turn paid standard action',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'赃物贩子',color:'黑',cost:1,loyalty:['黑色'],defense:1,
     subtypes:['人类','罪犯','商人'],magic:'',unique:false,keywords:[],permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0}});
   expect(definition.abilities).toMatchObject([{key:'wm056-adjacent-influence',timing:'standard',triggered:false}]);
   expect(definition.abilities[0].label).toContain('每回合一次');
   expect(definition.text).toBe('行动②：将相邻地区上的一个本方势力标志移动至本地区。该能力每回合只能发动一次。');
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/WM056 赃物贩子.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('35c67bb88ff9547e63932fd51d1581e77aaf649e1124eef706e4d63a8f20b497');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('WM056'));
   expect(readFileSync(resolve('public/cards/WM056.jpg')).equals(original)).toBe(true);expect(cardScanUrl('WM056')).toBe('/cards/WM056.jpg');
   render(<ReadModal card={{...definition,cardId:'WM056',instanceId:'read-wm056',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'赃物贩子原始牌面'})).toHaveAttribute('src','/cards/WM056.jpg');

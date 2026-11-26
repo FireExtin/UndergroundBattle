@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -11,18 +13,18 @@ import { ReadModal } from './ReadModal';
 import { cardScanUrl } from './cardScans';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/jc087.json.gz');
+const fixture = loadCurrentFixture('jc087');
 const catalog=JSON.parse(abi.catalog());
 const definition=catalog.cards.find(c=>c.id==='JC087');
 
 it('exposes the original JC087 card face and complete conditional self-hide/influence/retreat definition',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'格鲁尼的走私客',color:'黑',cost:4,loyalty:['黑色','黑色'],defense:2,
     subtypes:['人类','罪犯'],permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:1,combat:1,influence:0},keywords:['撤回']});
   expect(definition.abilities).toMatchObject([{key:'jc087-enter-region-hide-influence',costs:[],triggered:true}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC087 格鲁尼的走私客.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('cbd39806bd8126021edff506a65dad651485c6661f181d6e8d8ff9d16911ce00');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC087'));
   expect(readFileSync(resolve('public/cards/JC087.jpg')).equals(original)).toBe(true);
   expect(cardScanUrl('JC087')).toBe('/cards/JC087.jpg');
   render(<ReadModal card={{...definition,cardId:'JC087',instanceId:'read-jc087',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);

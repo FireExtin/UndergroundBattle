@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const cases=['bq052','tentacle'].flatMap(id=>loadCurrentFixture(`rust-game-wasm/tests/current113/${id}.json.gz`).cases);
+const cases=['bq052','tentacle'].flatMap(id=>loadCurrentFixture(`${id}`).cases);
 for(const scenario of cases)
 test(`${scenario.name}: actual Native generation/lifecycle, receipts and cold reopening`,async t=>{
  const h=await harness(t,scenario);let reopened=0,rejectedPaidReveal=0;

@@ -9,7 +9,7 @@ import {Table} from './Table';
 import {DeckCardFace} from './DeckCardFace';
 import {cardScanUrl} from './cardScans';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq084.json.gz');
+const fixture=loadCurrentFixture('bq084');
 const card=catalog.cards.find(c=>c.id==='BQ084');
 afterEach(cleanup);
 it('delivers the pinned BQ084 face and full closed spirit definition',()=>{

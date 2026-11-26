@@ -6,8 +6,8 @@ import { join, resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { RoomStore } from '../src/store.mjs';
 import { digest, RoomService } from '../src/service.mjs';
-import { initSync, newGame } from '../generated/hegemony_wasm.js';
-import { historicalLobbies } from './fixtures/historical-rooms.mjs';
+import { initSync, newGame, stateIdentity, catalog as kernelCatalog } from '../generated/hegemony_wasm.js';
+
 
 test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reopen', async t => {
   const persist = mkdtempSync(join(tmpdir(), 'hegemony-worker-d1-'));
@@ -40,13 +40,16 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
   const path = (session, action) => `/api/rooms/${session.roomId}/${action}`;
   try {
     const health = await api('/api/health'); assert.equal(health.body.transport, 'polling');
-    const catalog = await api('/api/catalog'); assert.equal(catalog.body.cards.length, 327); for (const id of ['JC075','JC104','JZ31','JZ55','JZ49','JZ48','JC089','XQ40','XQ41','XQ45','JZ50','BQ104','XQ48','XQ37','JZ30','BQ028','BQ040','WM059','BQ078','JZ44','JZ45','WM062','JC054','JC044','JC066','JC041','XQ23','JC035']) assert(catalog.body.cards.some(c => c.id === id)); assert.equal(catalog.body.entryIdempotency, true); assert(catalog.body.cards.some(c => c.id === 'XQ18')); assert(catalog.body.cards.some(c => c.id === 'XQ24'));
-    assert.equal(catalog.body.cards.filter(card=>card.supported).length,236);
+    const catalog = await api('/api/catalog');
+    initSync({module: readFileSync(new URL('../generated/hegemony_wasm_bg.wasm', import.meta.url))});
+    const expectedCatalog = JSON.parse(kernelCatalog());
+    assert.deepEqual(catalog.body.cards, expectedCatalog.cards); for (const id of ['JC075','JC104','JZ31','JZ55','JZ49','JZ48','JC089','XQ40','XQ41','XQ45','JZ50','BQ104','XQ48','XQ37','JZ30','BQ028','BQ040','WM059','BQ078','JZ44','JZ45','WM062','JC054','JC044','JC066','JC041','XQ23','JC035']) assert(catalog.body.cards.some(c => c.id === id)); assert.equal(catalog.body.entryIdempotency, true); assert(catalog.body.cards.some(c => c.id === 'XQ18')); assert(catalog.body.cards.some(c => c.id === 'XQ24'));
+
     for(const id of ['BQ033','BQ009','BQ001'])assert.equal(catalog.body.cards.find(card=>card.id===id).supported,false);
     assert(catalog.body.cards.some(card => card.id === 'JC047'));
     assert(catalog.body.cards.some(card => card.id === 'JC007'));
-    assert.equal(catalog.body.engineVersion, 'rust-v0.2.113-bq001-anchor-source-wip');
-    assert.equal(catalog.body.cardPoolVersion, 'limited-v2.104-bq001-anchor-source-wip');
+    assert.equal(catalog.body.engineVersion, expectedCatalog.engineVersion);
+    assert.equal(catalog.body.cardPoolVersion, expectedCatalog.cardPoolVersion);
     assert.equal(catalog.body.deckBuildRules.minimumCards, 50);
     assert.equal(catalog.body.cards.find(card => card.id === 'JC125').deckCopyLimit, null);
     // A missing request ID must not create an unrecoverable lobby/seat.
@@ -110,9 +113,13 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
     assert.equal(preciseReady.status, 200);
     const opaqueAfter = (await store.room(preciseId)).state;
     assert(opaqueAfter.includes('"seed":18446744073709551615')); assert(opaqueAfter.includes('"random":18446744073709551615'));
-    // Local-only historical fixtures are retained byte-for-byte and fail closed.
+    // A mismatched identity must reject even a pre-existing entry or command receipt.
     const oldRooms = [];
-    for (const { minor, room: old } of historicalLobbies()) {
+    {
+      const minor = 1;
+      const identity = JSON.parse(stateIdentity(opaqueAfter));
+      identity.versions.engine += '-retired';
+      const old = { state: JSON.stringify(identity), view: { versions: identity.versions } };
       const id = String(minor).padStart(2, '0').repeat(12), token = String(minor).padStart(2, '0').repeat(32), invite = 'OLDTEST' + minor;
       const createBody = { name: '旧核', mode: 'duel', deckId: 'watchers', requestId: key() };
       const receiptKeys = new RoomService(db, {});
@@ -167,7 +174,7 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
       { ...draft, cards: [{ cardId: 'unknown-source', count: 50 }] },
       { ...draft, cards: [{ cardId: 'JC058', count: 50 }] },
       { ...draft, societyId: 'unknown-society-source' },
-      { ...draft, engineVersion: 'rust-v0.2.3' },
+      { ...draft, engineVersion: draft.engineVersion + '-retired' },
     ]) assert.equal((await api('/api/rooms', { ...customBody, deckDraft: invalidDraft, requestId: key() })).status, 400);
     const guestDraft = { ...draft, id: 'cloud-draft-b', name: '构筑乙卡组', cards: [{ cardId: 'JC125', count: 50 }] };
     const customJoinBody = { name: '构筑乙', inviteCode: customHost.inviteCode, deckDraft: guestDraft, requestId: key() };

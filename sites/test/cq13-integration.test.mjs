@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/cq13.json.gz').cases;
+const scenarios=loadCurrentFixture('cq13').cases;
 for(const c of scenarios){assert(c.nativePreparationCommands>0);assert.equal(c.construction.conversionDeclarationStep,0);assert.equal(c.steps[0].command.action.action.kind,'play');}
 for(const scenario of scenarios)
 test(`${scenario.name}: JZ42 conversion, CQ13 entry/contest/blink/leave survive real Worker persistence`,async t=>{

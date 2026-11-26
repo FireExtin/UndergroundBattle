@@ -9,7 +9,7 @@ import {Table} from './Table';
 import {DeckCardFace} from './DeckCardFace';
 import {cardScanUrl} from './cardScans';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/cq09.json.gz');
+const fixture=loadCurrentFixture('cq09');
 const card=catalog.cards.find(c=>c.id==='CQ09');
 afterEach(cleanup);
 it('delivers the pinned CQ09 face and full closed vampire mage definition',()=>{

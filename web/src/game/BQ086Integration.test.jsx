@@ -9,7 +9,7 @@ import {Table} from './Table';
 import {DeckCardFace} from './DeckCardFace';
 import {cardScanUrl} from './cardScans';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq086.json.gz');
+const fixture=loadCurrentFixture('bq086');
 const card=catalog.cards.find(c=>c.id==='BQ086');
 afterEach(cleanup);
 it('delivers the pinned BQ086 face and full closed human mage criminal definition',()=>{

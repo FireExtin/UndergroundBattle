@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -11,8 +12,8 @@ import {readLobbySelection} from './deckWorkspace';
 import {saveSession} from './api';
 
 const specs=[
-  {id:'MSJC04',name:'鸣钟教派',color:'红',subtype:'秘密教派',subtitle:'末日钟的侍奉者',sha256:'a6ba66c7fb73acdbe4cab001e6330d0f339c46e12b6d3e714307196e9fd23cf3'},
-  {id:'MSJC05',name:'国家机构',color:'灰',subtype:'机构',subtitle:'政府权力',sha256:'d71e7c3df37a7c857cfb74c9988261ad722c5f3012ca49c75151fd407dab59f3'},
+  {id:'MSJC04',name:'鸣钟教派',color:'红',subtype:'秘密教派',subtitle:'末日钟的侍奉者',sha256:originalScanHash('MSJC04')},
+  {id:'MSJC05',name:'国家机构',color:'灰',subtype:'机构',subtitle:'政府权力',sha256:originalScanHash('MSJC05')},
 ];
 function draft(spec,count=25) {
   let left=count;const cards=[];

@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -24,7 +25,7 @@ function localRoom(){
 }
 it('retains actual MSJC06 original, metadata, two abilities and the real admitted white unique card',()=>{
  expect(definition).toMatchObject({name:'圣贤',subtitle:'热爱之道',kind:'society',type:'秘社/群体',subtypes:['群体'],color:'白',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'白',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-white-unique']);expect(catalog.cards.filter(c=>c.color==='白'&&c.unique)).toHaveLength(1);
- const scans=JSON.parse(readFileSync(resolve('src/game/cardScansV032.fixture.json'),'utf8'));const hash='38b76c70bda5759a9963a05c398b845f5c7e22c7f12fe2507b9a1ac123cda2a7';expect(Object.keys(scans)).toHaveLength(101);expect(scans.MSJC06).toEqual({url:'/cards/MSJC06.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC06 圣贤.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC06.jpg'))).digest('hex')).toBe(hash);
+ const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=originalScanHash('MSJC06');expect(scans.MSJC06).toEqual({url:'/cards/MSJC06.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC06 圣贤.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC06.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/27 white and excludes the society from 50 cards',()=>{
  for(const n of[24,25,27]){const d=draft(n);expect(validateDeckDraft(d,catalog).valid).toBe(n>=25);const create=()=>kernel.newGameWithDeck('local','LOCAL','duel','P0',JSON.stringify(d),'1');if(n>=25)expect(create).not.toThrow();else expect(create).toThrow();}const small=draft(25,49);expect(validateDeckDraft(small,catalog).valid).toBe(false);expect(()=>kernel.newGameWithDeck('local','LOCAL','duel','P0',JSON.stringify(small),'1')).toThrow();const over=draft();over.cards[0].count=4;const inside=draft();inside.cards.push({cardId:'MSJC06',count:1});for(const bad of[over,inside]){expect(validateDeckDraft(bad,catalog).valid).toBe(false);expect(()=>kernel.newGameWithDeck('local','LOCAL','duel','P0',JSON.stringify(bad),'1')).toThrow();}

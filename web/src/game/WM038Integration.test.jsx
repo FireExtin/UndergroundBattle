@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -12,15 +14,15 @@ import { cardScanUrl } from './cardScans';
 import { groupObjectActions } from './objectActions';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/wm038.json.gz');
+const fixture = loadCurrentFixture('wm038');
 const catalog=JSON.parse(abi.catalog()),definition=catalog.cards.find(c=>c.id==='WM038');
 it('reads all four rules of the complete pinned WM038 face and its Blood identity',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'信徒烙印',kind:'attachment',color:'红',cost:1,loyalty:['红色'],unique:false,subtypes:['纹身'],magic:'鲜血',keywords:[],permanentIcons:{investigation:0,combat:0,influence:0},temporaryIcons:{investigation:0,combat:0,influence:0}});
   expect(definition.defense).toBeNull();expect(definition.abilities).toHaveLength(3);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/WM038 信徒烙印.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('847dabd861d6350ae21df04ac548a975e99a7cfd4814f213444409d4c42d7acd');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('WM038'));
   expect(readFileSync(resolve('public/cards/WM038.jpg')).equals(original)).toBe(true);expect(cardScanUrl('WM038')).toBe('/cards/WM038.jpg');
   render(<ReadModal card={{...definition,cardId:'WM038',instanceId:'read-wm038',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   expect(screen.getByRole('dialog')).toHaveTextContent('邪教徒');expect(screen.getByRole('dialog')).toHaveTextContent('血脉领域');expect(screen.getByRole('dialog')).toHaveTextContent('时间标志');

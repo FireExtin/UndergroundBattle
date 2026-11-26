@@ -1,5 +1,6 @@
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
-// Requires newly generated Native93 inputs and the matching production ABI.
+// Requires newly generated current inputs and the matching production ABI.
 // Intentionally has no fallback to Native71 or synthetic state expectations.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,10 +13,10 @@ import { actionForRoom } from './api';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
 const catalog=JSON.parse(abi.catalog());
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/jz35.json.gz');
-it('uses the newly built JZ35 catalog and the exact matching Native93 ABI hash',()=>{
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
-  expect(catalog.cardPoolVersion).toBe('limited-v2.104-bq001-anchor-source-wip');
+const fixture = loadCurrentFixture('jz35');
+it('uses the newly built JZ35 catalog and the exact matching current ABI hash',()=>{
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
+  expect(catalog.cardPoolVersion).toBe(sourcePool.cardPoolVersion);
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
   expect(catalog.cards.find(c=>c.id==='JZ35').abilities).toMatchObject([{key:'jz35-sacrifice-return-controlled-hosts',timing:'standard',triggered:false,costs:[]}]);
 });

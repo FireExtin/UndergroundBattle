@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {groupObjectActions} from './objectActions';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq045.json.gz');
+const fixture=loadCurrentFixture('bq045');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('retains closed public admission and the actual private 50+1 natural input',()=>{
  const scenario=fixture.cases.find(c=>c.construction);expect(scenario.construction).toMatchObject({ordinaryCards:50,separateCore:1,minimumCommandCards:12,privateRegistryOnly:true,noLayoutOrResourceMutation:true});

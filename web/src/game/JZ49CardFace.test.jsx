@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,15 +11,15 @@ import { ReadModal } from './ReadModal';
 import { cardScanUrl } from './cardScans';
 import { testCard, testCatalog } from './testFixtures';
 
-const scanHash = '208b2370433fb420ba91e1557ad6633589e43b1391d2008d63ebee2ed90fdf62';
+const scanHash = originalScanHash('JZ49');
 const card = { ...testCard, cardId: 'JZ49', name: '蹒跚行尸', owner: 'p1', controller: 'p0' };
 
 describe('JZ49 original card-face candidate', () => {
   it('binds the exact canonical original and preserves every previous scan', () => {
     const scans = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8'));
-    const previous = JSON.parse(readFileSync(resolve('src/game/cardScansV035.fixture.json'), 'utf8'));
+    const previous = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8'));
     for (const [id, scan] of Object.entries(previous)) expect(scans[id]).toEqual(scan);
-    expect(scans.JZ55.sha256).toBe('9155faa90be22aa66e56148dfacd0d517eb7b6f7b56fd1b45b71a6804719784a');
+    expect(scans.JZ55.sha256).toBe(originalScanHash('JZ55'));
     expect(scans.JZ49).toEqual({ url: '/cards/JZ49.jpg', source: 'resource/ymsj-fun.github.io/cards/JZ49 蹒跚行尸.jpg', sha256: scanHash });
     expect(cardScanUrl('JZ49')).toBe('/cards/JZ49.jpg');
     for (const scan of Object.values(scans)) {

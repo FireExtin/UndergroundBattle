@@ -1,3 +1,5 @@
+import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
+import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 // Prepared Native layouts through real HTTP/workerd/WASM/D1; never live user data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +13,8 @@ import { digest } from '../src/service.mjs';
 import { assertPublicView, assertSessionJournal } from './assert-session-journal.mjs';
 const project = fileURLToPath(new URL('../', import.meta.url));
 const root = existsSync(project + 'web/package.json') ? project : fileURLToPath(new URL('../../', import.meta.url));
-const { loadFixture } = await import(pathToFileURL(root + 'tools/jc054-oracle.mjs').href);
-const fixture = loadFixture();
+
+const fixture = loadCurrentFixture('jc054');
 const worker=path.dirname(process.env.CURRENT_CLOCK_WORKER||fileURLToPath(new URL('../dist/current-clock/worker.js',import.meta.url)));
 async function harness(t, scenario) {
   const persist = mkdtempSync(path.join(tmpdir(), 'jc054-http-'));
@@ -46,7 +48,7 @@ async function runScenario(t, scenario, expectedCards = fixture.catalog.cards.le
   assert.equal(roomCatalog.status, 200);
   assert.equal(roomCatalog.body.engineVersion, scenario.initial.views[0].versions.engine);
   assert.equal(roomCatalog.body.cards.length, expectedCards);
-  assert.equal((await h.globalCatalog()).engineVersion, 'rust-v0.2.113-bq001-anchor-source-wip');
+  assert.equal((await h.globalCatalog()).engineVersion, sourcePool.engineVersion);
   let accepted = 0, rejected = 0, reopened = 0, projections = 0;
   const checkpoints = new Set();
   let firstAccepted, lastAccepted, firstReceipt, lastReceipt;
@@ -87,10 +89,10 @@ async function runScenario(t, scenario, expectedCards = fixture.catalog.cards.le
     const conflict = await h.api('commands', step.seat, { ...step.command, expectedVersion: step.command.expectedVersion + 1 });
     assert.equal(conflict.status, 409); assert.deepEqual(await h.store().room(h.id), saved);
   }
-  t.diagnostic(JSON.stringify({ scenarioName: scenario.name, reference: scenario.reference || 'compiler-bound Native93', expectedRoomCards: expectedCards, accepted, rejected, projections, reopened,
+  t.diagnostic(JSON.stringify({ scenarioName: scenario.name, reference: scenario.reference || 'compiler-bound current', expectedRoomCards: expectedCards, accepted, rejected, projections, reopened,
     completeHttpCoreViewsAndReferenceJournalsEqual: true, opaqueD1StatesEqual: true, originalReceiptsAfterReopen: true }));
 }
-for (const scenario of fixture.scenarios) test(`JC054 ABI93 HTTP ${scenario.name}`, t => runScenario(t, scenario));
+for (const scenario of fixture.scenarios) test(`JC054 current HTTP ${scenario.name}`, t => runScenario(t, scenario));
 
 
 for (const name of ['frame-00','order-00',...fixture.invalid.map(row=>row.name).filter(name=>name.startsWith('paid-stack-')||name.startsWith('successor-'))]) test(`JC054 corrupted ${name} fails before local D1 writes`, async t=>{

@@ -1,14 +1,15 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
-import native74 from './boundedEntryNative74Test.fixture.json';
+const native74 = loadCurrentFixture('bounded-entry');
 import { testCard, testChoice } from './testFixtures';
 import type { Choice } from './types';
 
 const action = { id: 'choose-candidate', kind: 'choose', label: '确认选择', choiceId: testChoice.id };
 
 describe('stable choice candidate identities', () => {
-  it('distinguishes the five same-name Native74 search instances without exposing their internal IDs', () => {
+  it('distinguishes the five same-name Native search instances without exposing their internal IDs', () => {
     const view = native74.states.passers.views[0];
     const choice = view.pendingChoice as Choice;
     const read = vi.fn(), submit = vi.fn();

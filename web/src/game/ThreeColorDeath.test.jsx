@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared native layouts, rendered React controls and actual WASM transitions.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -6,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import { kernel as wasm, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/three-color-death.json.gz');
+const native = loadCurrentFixture('three-color-death');
 import {Table} from './Table';
 import {CardContent,CardTile} from './CardTile';
 import {ReadModal} from './ReadModal';
@@ -15,9 +16,9 @@ wasm.initSync({module:currentBytes});
 const catalog=JSON.parse(wasm.catalog()),defs=new Map(catalog.cards.map(c=>[c.id,c]));
 afterEach(cleanup);
 it.each([
- ['JC045','7b79668cee2cab604341a79f86decb03587046b31f3c5586123bcc95561d3d60'],
- ['JC031','c5d64c9392c3627659b405bc422a49535d35368b5aef5cc50cfc85f2123e6436'],
- ['JC090','7734b37f8e222307c2958461e6d20a66400011707bc77413a4101e096f40ef0c'],
+ ['JC045',originalScanHash('JC045')],
+ ['JC031',originalScanHash('JC031')],
+ ['JC090',originalScanHash('JC090')],
 ])('%s has the exact pinned original and readable face', (id,hash)=>{
  expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(hash);

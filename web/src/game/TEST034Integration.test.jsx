@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -10,13 +11,13 @@ import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
 import {validateDeckDraft} from './deckLibrary';
 import {cardScanUrl} from './cardScans';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/test034.json.gz');
+const fixture=loadCurrentFixture('test034');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('pins the blue TEST image without granting formal admission',()=>{
  const definition=catalog.cards.find(c=>c.id==='TEST034');
  expect(definition).toMatchObject({name:'兽性直觉',kind:'attachment',color:'蓝',cost:1,loyalty:['蓝色'],magic:'心灵',unique:false,supported:false,subtypes:['状态','超能力'],keywords:['非资产']});
  const source='resource/ymsj-fun.github.io/cards/TEST034 兽性直觉.jpg',original=readFileSync(resolve('..',source));
- const sha256='51b211a96598671a2fc92dd3192dac1fb146a1bdfdde2e219febe8e7754b0ee5';
+ const sha256=originalScanHash('TEST034');
  expect(createHash('sha256').update(original).digest('hex')).toBe(sha256);
  expect(readFileSync(resolve('public/cards/TEST034.jpg')).equals(original)).toBe(true);
  expect(JSON.parse(readFileSync(resolve('public/card-scans.json'))).TEST034).toEqual({url:'/cards/TEST034.jpg',source,sha256});

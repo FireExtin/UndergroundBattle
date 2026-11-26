@@ -1,5 +1,7 @@
+import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
+import { catalog as currentKernelCatalog } from '../../rust-game-wasm/tests/current-kernel.mjs';
 import { assertPublicView } from './assert-session-journal.mjs';
-// Fresh current Native93 layouts through current Worker HTTP and the same WASM.
+// Fresh current layouts through current Worker HTTP and the same WASM.
 // The injected service clock provides exact Native parity; HTTP uses its real clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +18,7 @@ const project=fileURLToPath(new URL('../',import.meta.url));
 const root=existsSync(project+'web/package.json')?project:fileURLToPath(new URL('../../',import.meta.url));
 const {kernel:abi,catalog}=await import(pathToFileURL(root+'rust-game-wasm/tests/current-kernel.mjs').href);
 const {loadCurrentFixture}=await import(pathToFileURL(root+'tools/current-native-source.mjs').href);
-const fixtures=loadCurrentFixture('rust-game-wasm/tests/current112/seven-card.json.gz');
+const fixtures=loadCurrentFixture('seven-card');
 for (const fixture of fixtures) test(`seven93 BQ028 attachment=${fixture.attachment} discard=${fixture.discard} seat=${fixture.targetSeat}: private HTTP, exact Native state and reopened receipt`, async t => {
   const persist = mkdtempSync(join(tmpdir(), 'seven93-d1-'));
   const options = convertV4MiniflareOptions({ name: 'seven93-test', resourcePersistencePath: persist, modules: [
@@ -39,7 +41,7 @@ for (const fixture of fixtures) test(`seven93 BQ028 attachment=${fixture.attachm
   assert.equal(health.engineVersion,catalog.engineVersion);
   const roomCatalog = await (await mf.dispatchFetch(`http://localhost/api/rooms/${id}/catalog`, { headers: { Authorization: 'Bearer ' + tokens[0] } })).json();
   assert.deepEqual(roomCatalog,{...catalog,transport:'polling',entryIdempotency:true});
-  assert.equal(roomCatalog.cards.length,327);assert.equal(roomCatalog.cards.filter(card=>card.supported).length,236);for(const id of ['BQ033','BQ009','BQ001'])assert.equal(roomCatalog.cards.find(card=>card.id===id).supported,false);assert.equal(roomCatalog.societies.length,23);
+  assert.equal(roomCatalog.cards.length,sourcePool.cards.length);assert.equal(roomCatalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);for(const id of ['BQ033','BQ009','BQ001'])assert.equal(roomCatalog.cards.find(card=>card.id===id).supported,false);assert.deepEqual(roomCatalog.societies, currentKernelCatalog.societies);
   assert(roomCatalog.cards.some(card=>card.id==='BQ035'));
   const httpViews = async expected => {
     for (let seat = 0; seat < 4; seat++) {

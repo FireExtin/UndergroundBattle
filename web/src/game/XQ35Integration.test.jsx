@@ -9,7 +9,7 @@ import {Table} from './Table';
 import {DeckCardFace} from './DeckCardFace';
 import {cardScanUrl} from './cardScans';
 import {actionForRoom} from './api';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/xq35.json.gz');
+const fixture=loadCurrentFixture('xq35');
 const card=catalog.cards.find(c=>c.id==='XQ35');
 it('accepts the actual BQ030 attachment observation after grave return',()=>{
  const step=fixture.steps.find(s=>s.command.action.action?.kind==='choose');

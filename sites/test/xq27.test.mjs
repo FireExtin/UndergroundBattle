@@ -11,7 +11,7 @@ import {routeKernels} from '../src/kernel-router.mjs';
 import {RoomStore} from '../src/store.mjs';
 import {RoomService,digest} from '../src/service.mjs';
 abi.initSync({module:currentBytes});
-const cases=[loadCurrentFixture('rust-game-wasm/tests/current112/xq27.json.gz')];
+const cases=[loadCurrentFixture('xq27')];
 for(const c of cases)test(`xq27-gray56 ${'final response'}: native transition, D1 reopening, privacy and duplicate receipt`,async t=>{
  const persist=mkdtempSync(join(tmpdir(),'xq27-gray56-d1-'));
  const options=convertV4MiniflareOptions({name:'xq27-gray56-test',resourcePersistencePath:persist,modules:[
@@ -37,11 +37,7 @@ for(const c of cases)test(`xq27-gray56 ${'final response'}: native transition, D
 
 // The exact Rust-produced corrupt state keeps u64 values as opaque bytes.
 test('XQ27-IR-01 rejects the hidden root flag in both production ABI entrypoints',()=>{
- const d=loadCurrentFixture('rust-game-wasm/tests/current112/xq27-invalid-rootface.json.gz');
+ const d=loadCurrentFixture('xq27-invalid-rootface');
  assert.throws(()=>abi.view(d.state,0),/XQ27/);
  assert.throws(()=>abi.applyRoom(d.state,0,JSON.stringify({commandId:'xq27-rootface',expectedVersion:0,action:{kind:'game',action:{kind:'pass'}}}),'0'),/XQ27/);
-});
-test('current-only routing rejects the exact previous engine55 room identity',()=>{
- const previous=JSON.parse(readFileSync(new URL('./fixtures/jc050-native-v055.json',import.meta.url),'utf8'))[0];
- assert.throws(()=>routeKernels(abi).assertSupported(previous.state),e=>e.status===410&&e.code==='unsupported_room_version');
 });

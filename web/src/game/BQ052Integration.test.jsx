@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {CardContent} from './CardTile';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq052.json.gz');
+const fixture=loadCurrentFixture('bq052');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps book and generated token closed while retaining the real 50+1 input',()=>{
  const scenario=fixture.cases[0],draft=scenario.construction.deck;
@@ -54,14 +54,14 @@ it('shows a generated tentacle as absent printed cost, never a printed zero',()=
 });
 
 it('omits ordinary reveal and rejects a direct command using the real Native negative case',()=>{
- const c=loadCurrentFixture('rust-game-wasm/tests/current113/tentacle.json.gz').cases[0].paidRevealRejection;
+ const c=loadCurrentFixture('tentacle').cases[0].paidRevealRejection;
  const view=JSON.parse(abi.view(c.state,c.seat));
  expect(view.legalActions.some(a=>a.kind==='reveal'&&a.cardId===c.command.action.action.cardId)).toBe(false);
  expect(JSON.parse(abi.applyRoom(c.state,c.seat,JSON.stringify(c.command),c.serverNowMs))).toEqual(c.expected);
 });
 
 it('shows sealed tentacle disappearance instead of the ordinary return-to-hand hint',()=>{
- const scenario=loadCurrentFixture('rust-game-wasm/tests/current113/tentacle.json.gz').cases.find(c=>c.name==='tentacle-prepared-seal-and-host-hide');
+ const scenario=loadCurrentFixture('tentacle').cases.find(c=>c.name==='tentacle-prepared-seal-and-host-hide');
  const view=scenario.steps.map(s=>JSON.parse(abi.view(s.expected.state,0))).find(v=>(v.sealedCards??[]).some(s=>s.cardId==='TK010'));
  const card=view.sealedCards.find(s=>s.cardId==='TK010');
  render(<CardContent card={card} definition={catalog.cards.find(c=>c.id==='TK010')}/>);

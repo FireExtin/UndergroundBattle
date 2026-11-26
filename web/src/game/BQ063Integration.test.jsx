@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -9,11 +10,11 @@ import {Table} from './Table';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
 import {cardScanUrl} from './cardScans';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq063.json.gz');
+const fixture=loadCurrentFixture('bq063');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps the formal gray command closed and delivers its exact original image',()=>{
  const definition=catalog.cards.find(c=>c.id==='BQ063');expect(definition).toMatchObject({name:'神话威严',kind:'spell',color:'灰',cost:3,loyalty:['灰色'],subtypes:['命令','精神'],supported:false});
- const source='resource/ymsj-fun.github.io/cards/BQ063 神话威严.jpg',original=readFileSync(resolve('..',source)),sha256='1d9702f3d600ce4c7c1f50776a3a008c15b7b5d34706be8bd8ac2bef42246c98';
+ const source='resource/ymsj-fun.github.io/cards/BQ063 神话威严.jpg',original=readFileSync(resolve('..',source)),sha256=originalScanHash('BQ063');
  expect(createHash('sha256').update(original).digest('hex')).toBe(sha256);expect(readFileSync(resolve('public/cards/BQ063.jpg')).equals(original)).toBe(true);expect(JSON.parse(readFileSync(resolve('public/card-scans.json'))).BQ063).toEqual({url:'/cards/BQ063.jpg',source,sha256});expect(cardScanUrl('BQ063')).toBe('/cards/BQ063.jpg');
  const draft=fixture.cases[0].construction.deck;expect(validateDeckDraft(draft,catalog).valid).toBe(false);const candidate={...catalog,cards:catalog.cards.map(c=>['BQ046','BQ048','BQ050','BQ063'].includes(c.id)?{...c,supported:true}:c),societies:catalog.societies.map(s=>s.id==='MSBQ02'?{...s,supported:true}:s)};expect(validateDeckDraft(draft,candidate).valid).toBe(true);expect(draft.cards.reduce((n,e)=>n+e.count,0)).toBe(50);expect(draft.coreCardId).toBe('BQ046');
 });

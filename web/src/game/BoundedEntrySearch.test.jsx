@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -5,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { kernel as wasm, moduleBytes as currentBytes } from '../../../rust-game-wasm/tests/current-kernel.mjs';
-const native = loadCurrentFixture('rust-game-wasm/tests/current112/bounded-entry.json.gz');
+const native = loadCurrentFixture('bounded-entry');
 import { ChoicePanel } from './ChoicePanel';
 import { Table } from './Table';
 import { ReadModal } from './ReadModal';
@@ -62,7 +63,7 @@ describe('fixed printed entry searches; actual Native layouts and current WASM',
   expect(screen.getByRole('button',{name:'确认选择'})).toBeDisabled();
  });
  it('original card scans match full source bytes and collector identity is independent of file ID',()=>{
-  for(const [id,sha] of Object.entries({BQ104:'dbee5b3829cf0c46b2820beccefda28708c3c8e87c589dbefce1e975faa916eb',XQ48:'0cd31207bda681093839e86e5bb87cee624a3c0a657c70b60fa765f439089746'})) {
+  for(const [id,sha] of Object.entries({BQ104:originalScanHash('BQ104'),XQ48:originalScanHash('XQ48')})) {
    const bytes=readFileSync(resolve(`public/cards/${id}.jpg`));expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha);
    expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
    const c=catalog.cards.find(c=>c.id===id);expect(c).toMatchObject({color:'中立',loyalty:[],magic:'',defense:1,permanentIcons:{influence:1},temporaryIcons:{investigation:0,combat:0,influence:0}});

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/msbq01.json.gz').cases;
+const scenarios=loadCurrentFixture('msbq01').cases;
 for(const scenario of scenarios)
 test(`${scenario.name}: actual blood opening and departure survive real Worker persistence`,async t=>{
  const h=await harness(t,scenario);let reopens=0,commands=0;

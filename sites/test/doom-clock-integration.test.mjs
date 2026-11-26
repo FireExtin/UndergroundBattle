@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/doom-clock.json.gz').cases.map(c=>{
+const scenarios=loadCurrentFixture('doom-clock').cases.map(c=>{
  const start=c.construction.conversionDeclarationStep;assert(Number.isSafeInteger(start)&&start>0&&start<c.steps.length);assert.equal(c.steps[start].command.action.action.kind,'play');
  // Replay the conversion and all following actions. The preceding real Native
  // construction/draw/asset prefix is verified by Native/WASM, not this Worker.

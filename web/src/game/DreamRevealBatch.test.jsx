@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -9,8 +10,8 @@ import { CardTile, visibleCard } from './CardTile';
 import { Table } from './Table';
 import { testView } from './testFixtures';
 for(const[id,sha,fields]of[
- ['JZ58','4cb1892b435cc14fd3f9d8310b428a16eaf5cc5afe1c870760a3dcc457d4dd95',{name:'噩梦残像',cost:0,loyalty:['紫色'],color:'紫',magic:'星辰',kind:'character',subtypes:['梦魔'],unique:false,defense:1,permanentIcons:{investigation:0,combat:0,influence:0},temporaryIcons:{investigation:0,combat:0,influence:1},keywords:['灵体'],ruleTraits:{spirit:true},abilities:[{key:'reveal-repress',costs:[],triggered:true,timing:'fast'}]}],
- ['JZ61','5da40b475c306d3a295a6582576b9b720c8707050bdedfea3005b92578e4e37f',{name:'暗夜访客',cost:2,loyalty:['紫色'],color:'紫',magic:'',kind:'character',subtypes:['人类','宿主'],unique:false,defense:1,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'death-find-nightmare',costs:[],triggered:true,timing:'fast'}]}],
+ ['JZ58',originalScanHash('JZ58'),{name:'噩梦残像',cost:0,loyalty:['紫色'],color:'紫',magic:'星辰',kind:'character',subtypes:['梦魔'],unique:false,defense:1,permanentIcons:{investigation:0,combat:0,influence:0},temporaryIcons:{investigation:0,combat:0,influence:1},keywords:['灵体'],ruleTraits:{spirit:true},abilities:[{key:'reveal-repress',costs:[],triggered:true,timing:'fast'}]}],
+ ['JZ61',originalScanHash('JZ61'),{name:'暗夜访客',cost:2,loyalty:['紫色'],color:'紫',magic:'',kind:'character',subtypes:['人类','宿主'],unique:false,defense:1,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'death-find-nightmare',costs:[],triggered:true,timing:'fast'}]}],
 ])it(`reads ${id} unchanged original and actual compiled fields`,()=>{
  const d=catalog.cards.find(c=>c.id===id);expect(d).toMatchObject(fields);expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);
  const m=render(<ReadModal card={{...d,cardId:id,instanceId:id,owner:'p0',controller:'p0',exhausted:false,faceDown:false}} definition={d} viewerId="p0" onClose={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:`${d.name}原始牌面`})).toHaveAttribute('src',`/cards/${id}.jpg`);m.unmount();

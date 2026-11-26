@@ -5,7 +5,7 @@ import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/msbq01.json.gz');
+const fixture=loadCurrentFixture('msbq01');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 function show(step){const view=JSON.parse(kernel.view(step.state,step.seat)),submit=vi.fn();render(<Table catalog={catalog} view={view} busy={false} onAction={submit}/>);const dialog=screen.getByRole('dialog',{name:'待完成的选择'});return{view,submit,dialog,confirm:within(dialog).getByRole('button',{name:/确认/})};}
 it('keeps blue society closed while private natural construction enforces colors and blood copies',()=>{expect(catalog.societies.find(s=>s.id==='MSBQ01')).toMatchObject({supported:false});const d=fixture.cases[0].construction.deck;expect(validateDeckDraft(d,catalog).valid).toBe(false);const c=structuredClone(catalog);c.societies.find(s=>s.id==='MSBQ01').supported=true;expect(validateDeckDraft(d,c).valid).toBe(true);const wrong=structuredClone(d);wrong.cards.find(e=>e.cardId==='JC029').cardId='JC001';expect(validateDeckDraft(wrong,c).valid).toBe(false);expect(fixture.cases[0].construction.noLayoutOrResourceMutation).toBe(true);});

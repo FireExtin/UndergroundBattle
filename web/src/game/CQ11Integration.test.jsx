@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {groupObjectActions} from './objectActions';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/cq11.json.gz');
+const fixture=loadCurrentFixture('cq11');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps generation out of deck admission and the real fifty-card candidate private',()=>{const draft=fixture.cases[0].construction.deck;const forged={...draft,cards:[{cardId:'JC125',count:49},{cardId:'TK008',count:1}]};expect(validateDeckDraft(forged,{...catalog,cards:catalog.cards.map(c=>c.id==='TK008'?{...c,supported:true}:c)}).issues.some(i=>i.code==='generated')).toBe(true);expect(validateDeckDraft(draft,catalog).valid).toBe(false);expect(catalog.cards.find(c=>c.id==='TK008')).toMatchObject({cost:0,costAppearance:'absent',supported:false});expect(validateDeckDraft(draft,{...catalog,cards:catalog.cards.map(c=>c.id==='CQ11'?{...c,supported:true}:c)}).valid).toBe(true);});
 const selected=fixture.cases.flatMap(c=>c.steps).filter(s=>s.command.action.action?.abilityId==='tk008-sacrifice-three-destroy'||s.command.action.action?.kind==='reveal');

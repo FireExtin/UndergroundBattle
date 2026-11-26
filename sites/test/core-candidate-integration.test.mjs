@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/core-candidate.json.gz');
+const fixture=loadCurrentFixture('core-candidate');
 for(const scenario of fixture.cases)
 test(`BQ046/BQ048/BQ055/BQ056 ${scenario.name}: HTTP core choice, bottom move and contest, receipts and cold D1 reopening`,async t=>{
  const h=await harness(t,scenario);let reopened=0;

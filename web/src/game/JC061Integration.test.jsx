@@ -1,3 +1,5 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -11,19 +13,19 @@ import { ReadModal } from './ReadModal';
 import { cardScanUrl } from './cardScans';
 const wasm=currentBytes;
 abi.initSync({module:wasm});
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/jc061.json.gz');
+const fixture = loadCurrentFixture('jc061');
 const catalog=JSON.parse(abi.catalog());
 const definition=catalog.cards.find(c=>c.id==='JC061');
 
 it('exposes the original JC061 card face and complete paid-entry/mobility definition',()=>{
   expect(createHash('sha256').update(wasm).digest('hex')).toBe(fixture.wasmSha256);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(definition).toMatchObject({name:'危机处理特派小组',color:'灰',cost:5,loyalty:['灰色','灰色'],defense:2,
     subtypes:['人类','特工'],permanentIcons:{investigation:1,combat:2,influence:1},keywords:['机动']});
   expect(definition.abilities).toMatchObject([{key:'enter-region-paid-hidden-destroy',costs:[{Assets:1}],triggered:true},
     {key:'mobility',triggered:true}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC061 危机处理特派小组.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe('132918615db6a2233eed3f2d2d045c368c65348e43c52f101f17e4c4ecd756f6');
+  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC061'));
   expect(readFileSync(resolve('public/cards/JC061.jpg')).equals(original)).toBe(true);
   expect(cardScanUrl('JC061')).toBe('/cards/JC061.jpg');
   render(<ReadModal card={{...definition,cardId:'JC061',instanceId:'read-jc061',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);

@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {groupObjectActions} from './objectActions';
 import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq044.json.gz');
+const fixture=loadCurrentFixture('bq044');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 function submit(step){const view=JSON.parse(kernel.view(step.state,step.seat)),wanted=step.command.action.action,send=vi.fn();let ui=render(<Table catalog={catalog} view={view} busy={false} onAction={send}/>);for(const id of wanted.selected)fireEvent.click(ui.container.querySelector(`[data-choice-option="${id}"]`));ui.unmount();render(<Table catalog={catalog} view={JSON.parse(kernel.view(step.state,step.seat))} busy={false} onAction={send}/>);fireEvent.click(screen.getByRole('button',{name:'确认选择'}));expect(actionForRoom(view,send.mock.calls[0][0])).toEqual(step.command.action);expect(JSON.parse(kernel.applyRoom(step.state,step.seat,JSON.stringify(step.command),'0'))).toEqual(step.expected);expect(JSON.parse(kernel.applyRoom(step.expected.state,step.seat,JSON.stringify(step.command),'0'))).toEqual(step.duplicate);cleanup();sessionStorage.clear();}
 it('keeps public BQ044/MSBQ02 closed but validates the real private 50+1 input',()=>{expect(catalog.cards.find(c=>c.id==='BQ044').supported).toBe(false);const d=fixture.cases[0].construction.deck;expect(validateDeckDraft(d,catalog).valid).toBe(false);const c=structuredClone(catalog);for(const id of ['BQ044','BQ048','BQ050','BQ063'])c.cards.find(c=>c.id===id).supported=true;c.societies.find(c=>c.id==='MSBQ02').supported=true;expect(validateDeckDraft(d,c).valid).toBe(true);expect(fixture.cases[0].construction.noLayoutOrResourceMutation).toBe(true);});

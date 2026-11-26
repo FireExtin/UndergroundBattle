@@ -6,7 +6,7 @@ import {Table} from './Table';
 import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
 import {validateDeckDraft} from './deckLibrary';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/msbq03.json.gz');
+const fixture=loadCurrentFixture('msbq03');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('keeps formal black Scarab closed and applies exact colors and corpse-only unlimited copies',()=>{const draft=fixture.cases[0].construction.deck;expect(catalog.societies.find(s=>s.id==='MSBQ03')).toMatchObject({color:'黑',supported:false,startingHand:6});expect(validateDeckDraft(draft,catalog).valid).toBe(false);const candidate={...catalog,societies:catalog.societies.map(s=>s.id==='MSBQ03'?{...s,supported:true}:s)};expect(validateDeckDraft(draft,candidate).valid).toBe(true);expect(validateDeckDraft({...draft,societyId:null},candidate).issues.some(i=>i.code==='copies')).toBe(true);for(const card of catalog.cards.filter(c=>c.supported&&c.kind!=='region')){const probe={...draft,cards:[{cardId:'JC125',count:49},{cardId:card.id,count:1}]};expect(validateDeckDraft(probe,candidate).issues.some(i=>i.code==='society-scarab')).toBe(!['黑','白','中立'].includes(card.color));}expect(validateDeckDraft({...draft,cards:[{cardId:'BQ091',count:4},{cardId:'XQ46',count:46}]},candidate).issues.some(i=>i.code==='copies')).toBe(true);});
 const steps=fixture.cases[0].steps;

@@ -5,7 +5,7 @@ import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {Table} from './Table';
 import {actionForRoom} from './api';
 import {groupObjectActions} from './objectActions';
-const fixture=loadCurrentFixture('rust-game-wasm/tests/current113/bq095.json.gz');
+const fixture=loadCurrentFixture('bq095');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it.each([0,1,2,3])('seat%s sees headquarters as a distinct public zone with original card kinds',seat=>{
  const c=fixture.cases[0],view=JSON.parse(kernel.view(c.steps.at(-1).expected.state,seat)),send=vi.fn();

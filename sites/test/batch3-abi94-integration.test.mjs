@@ -13,12 +13,12 @@ import {RoomService,digest} from '../src/service.mjs';
 import {routeKernels} from '../src/kernel-router.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
 for(const [label,fixture] of [
-  ['inspections and random traps','batch3-inspections.json.gz'],
-  ['attached-character atomic cleanup','batch3-cleanup.json.gz'],
-  ['Phoebe targeted-spell rewards','batch3-cq07.json.gz']
+  ['inspections and random traps','batch3-inspections.json'],
+  ['attached-character atomic cleanup','batch3-cleanup.json'],
+  ['Phoebe targeted-spell rewards','batch3-cq07.json']
 ]){
-const native=loadCurrentFixture('rust-game-wasm/tests/current112/'+fixture);
-test(`current ABI111 ${label} and four private views survive D1 reopen and identical receipts`,async t=>{
+const native=loadCurrentFixture(fixture.replace(/\.json$/, ''));
+test(`current ${label} and four private views survive D1 reopen and identical receipts`,async t=>{
   const persist=mkdtempSync(join(tmpdir(),'batch3-abi94-d1-'));
   const options=convertV4MiniflareOptions({name:'batch3-abi94',resourcePersistencePath:persist,cf:false,
     modules:[{type:'ESModule',path:resolve('dist/server/index.js')},...readdirSync('dist/server').filter(n=>n.endsWith('.wasm')).map(n=>({type:'CompiledWasm',path:resolve('dist/server',n)}))],compatibilityDate:'2026-10-02',d1Databases:{DB:'batch3-abi94'}});

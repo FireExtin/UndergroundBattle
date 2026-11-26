@@ -1,3 +1,4 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 // Native rule fixtures rendered through the production UI; not a natural match.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,7 +11,7 @@ import { createDeckDraft, validateDeckDraft } from './deckLibrary';
 
 const catalog = JSON.parse(kernel.catalog());
 const definitions = new Map(catalog.cards.map(c => [c.id, c]));
-const fixtures = JSON.parse(readFileSync(resolve('src/game/jz49Test.fixture.json'), 'utf8')).fixtures;
+const fixtures = loadCurrentFixture('jz49').fixtures;
 const view = (kind, seat = 0) => fixtures.find(f => f.kind === kind).views[seat];
 afterEach(cleanup);
 

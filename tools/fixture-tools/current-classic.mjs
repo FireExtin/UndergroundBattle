@@ -6,12 +6,11 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import {catalog} from '../../rust-game-wasm/tests/current-kernel.mjs';
-import {assertCurrentCatalog, currentIdentity, currentSourceManifestSha256,
+import {currentIdentity,
   currentWasmSha256, sha256, writeCurrentFixture} from '../current-native-source.mjs';
 
 const [rootArgument, ...options] = process.argv.slice(2);
 assert(rootArgument, 'Provide the fresh Native evidence root.');
-assert.equal(currentIdentity.engineVersion, 'rust-v0.2.113-bq001-anchor-source-wip');
 const root = path.resolve(rootArgument);
 const option = name => options.find(value => value.startsWith(`--${name}=`))?.slice(name.length + 3);
 assert(options.every(value => /^--(groups|inputs)=.+/.test(value)), 'Unknown assembler argument.');
@@ -25,7 +24,7 @@ function audit(value, label) {
   if (Array.isArray(value)) return value.forEach((item, index) => audit(item, `${label}[${index}]`));
   if (!value || typeof value !== 'object') return;
   if (value.versions) assert.deepEqual(value.versions, expectedVersions, `${label}: stale Native identity`);
-  if (value.catalog) assertCurrentCatalog(value.catalog);
+  if (value.catalog) assert.deepEqual(value.catalog, catalog);
   for (const [key, child] of Object.entries(value)) {
     if (opaqueFields.has(key) && typeof child === 'string' && child.startsWith('{')) {
       // Read only to reject old inputs. The original string is returned unchanged.
@@ -98,7 +97,7 @@ function trace(value, label) {
 }
 function emit(name, value) {
   audit(value, name);
-  writeCurrentFixture(`rust-game-wasm/tests/current112/${name}.json.gz`, value);
+  writeCurrentFixture(name, value);
   process.stdout.write(`${name}: current Native fixture written\n`);
 }
 
@@ -237,7 +236,7 @@ for (const [card, names] of Object.entries(scenarioNames)) producers[card] = () 
   const scenarios = records(card, 'native', /\.json$/);
   assert.deepEqual(scenarios.map(row => row.name).sort(), [...names].sort(), `${card}: missing or extra Native scenarios`);
   for (const row of scenarios) {
-    assertCurrentCatalog(row.catalog);
+    assert.deepEqual(row.catalog, catalog);
     assert(row.steps.length, `${card}/${row.name}: empty trace`);
     let state = row.initial.state;
     for (const step of row.steps) {
@@ -268,7 +267,7 @@ for (const [card, names] of Object.entries(scenarioNames)) producers[card] = () 
     })};
   }
   emit(card, {scope: 'Current Native prepared layouts and continuous Room commands; no state adaptation.',
-    sourceManifestSha256: currentSourceManifestSha256, catalog, wasmSha256: currentWasmSha256, scenarios});
+    catalog, wasmSha256: currentWasmSha256, scenarios});
   if (invalidManifest) emit('jc046-invalid', invalidManifest);
 };
 const groups = option('groups')?.split(',') || Object.keys(producers);

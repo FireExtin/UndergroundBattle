@@ -1,3 +1,5 @@
+import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -12,7 +14,7 @@ import {createDeckDraft,validateDeckDraft,saveDeckLibrary,readDeckLibrary,DECK_L
 
 const catalog=JSON.parse(k.catalog());
 const definitions=new Map(catalog.cards.map(c=>[c.id,c]));
-const fixtures=JSON.parse(readFileSync(resolve('src/game/jz55Test.fixture.json'),'utf8')).fixtures;
+const fixtures=loadCurrentFixture('jz55').fixtures;
 const view=(kind,seat=0)=>fixtures.find(f=>f.kind===kind).views[seat];
 afterEach(()=>{cleanup();localStorage.removeItem(DECK_LIBRARY_STORAGE_KEY);});
 
@@ -31,7 +33,7 @@ it('checks recorded immediate composition and subsequent death-trigger views',()
 });
 
 it('opens the exact original and displays cannot respond without inventing a magic requirement',()=>{
- const hash='9155faa90be22aa66e56148dfacd0d517eb7b6f7b56fd1b45b71a6804719784a';
+ const hash=originalScanHash('JZ55');
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
  expect(scans.JZ55.sha256).toBe(hash);expect(cardScanUrl('JZ55')).toBe('/cards/JZ55.jpg');
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JZ55.jpg'))).digest('hex')).toBe(hash);

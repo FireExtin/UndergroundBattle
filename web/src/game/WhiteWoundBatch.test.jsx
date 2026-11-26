@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,7 +13,7 @@ const definition = catalog.cards.find(c => c.id === 'LC06');
 const card = { ...definition, instanceId: 'lc06-controller2', cardId: 'LC06', owner: 'p3', controller: 'p2', region: 0, faceDown: false, exhausted: true, wounds: 1, damage: 0, defense: 1 };
 it('reads the actual full LC06 fields including its printed holy domain and exact original bytes', () => {
   expect(definition).toMatchObject({ name: '瓦尔德修士', subtitle: '苦行先知', color: '白', kind: 'character', cost: 3, loyalty: ['白色', '白色'], magic: '神圣', unique: true, subtypes: ['人类', '僧侣'], defense: 2, permanentIcons: { investigation: 1, combat: 0, influence: 1 }, temporaryIcons: { investigation: 0, combat: 0, influence: 0 }, keywords: [], deckCopyLimit: 3, abilities: [{ key: 'wound-draw-two', timing: 'fast', costs: [], triggered: true }] });
-  const hash = '46bcfd890d040fc0b9e558ba601867f402bcc1443851e0ccf7f7a9e1579154b6';
+  const hash = originalScanHash('LC06');
   const scan = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8')).LC06;
   expect(scan).toEqual({ url: '/cards/LC06.jpg', source: 'resource/ymsj-fun.github.io/cards/LC06 瓦尔德修士.jpg', sha256: hash });
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/LC06.jpg'))).digest('hex')).toBe(hash);

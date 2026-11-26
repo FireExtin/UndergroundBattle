@@ -19,9 +19,7 @@ if(ownOutput){
  execFileSync(process.execPath,[join(root,'tools/build-current-local-worker.mjs'),join(project,'node_modules'),join(root,'rust-game-wasm/pkg'),worker]);
  after(()=>rmSync(ownOutput,{recursive:true,force:true}));
 }
-const scenarios=process.env.SENTINEL_WORKER_WITNESSES
- ?process.env.SENTINEL_WORKER_WITNESSES.split(':').flatMap(p=>JSON.parse(readFileSync(p,'utf8')))
- :loadCurrentFixture('rust-game-wasm/tests/current112/sentinel-worker.json.gz');
+const scenarios=[...loadCurrentFixture('sentinel-worker'), ...loadCurrentFixture('sentinel-platform')];
 async function harness(t){
  const persist=mkdtempSync(join(tmpdir(),'sentinel-worker-'));
  const options=convertV4MiniflareOptions({name:'sentinel-local',resourcePersistencePath:persist,modulesRoot:worker,modules:[{type:'ESModule',path:join(worker,'worker.js')},{type:'CompiledWasm',path:join(worker,'candidate.wasm')}],compatibilityDate:'2026-10-02',cf:false,d1Databases:{DB:'sentinel-local'}});

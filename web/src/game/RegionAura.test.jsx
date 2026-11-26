@@ -1,3 +1,4 @@
+import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Presentation boundary fixtures; rule computation stays in the actual WASM kernel.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ it('reads the complete real XQ43 program and byte-identical original scan', () =
   expect(definition).toMatchObject({ name: '具现化', kind: 'attachment', cost: 2, loyalty: ['紫色'], color: '紫', magic: '星辰', subtypes: ['结界'], unique: true, defense: null, permanentIcons: { investigation: 0, combat: 0, influence: 0 }, temporaryIcons: { investigation: 0, combat: 0, influence: 0 }, keywords: [] });
   expect(definition.abilities).toEqual([{ key: 'attach-region', label: '结附地区', timing: 'standard', costs: [], triggered: false }]);
   const scans = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8'));
-  const hash = '6e950624afff514a9ffed208fe51dc4137e5114b3f67a24bb0e694be0c935c93';
+  const hash = originalScanHash('XQ43');
   expect(scans.XQ43).toEqual({ url: '/cards/XQ43.jpg', source: 'resource/ymsj-fun.github.io/cards/XQ43 具现化.jpg', sha256: hash });
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ43.jpg'))).digest('hex')).toBe(hash);
   const m = render(<ReadModal card={aura} definition={definition} viewerId="p0" onClose={vi.fn()} />);

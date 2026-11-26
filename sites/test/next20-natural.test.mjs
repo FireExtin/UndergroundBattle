@@ -25,7 +25,7 @@ async function harness(t,worker,seed){
   api:async(path,body,session)=>{const r=await mf.dispatchFetch('http://localhost'+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session.token}:{})},...(body?{body:JSON.stringify(body)}:{})});return{status:r.status,body:r.status===204?null:await r.json()};}};
 }
 for(const name of names){test(`public next20 ${name}: HTTP create/join/start, every command receipt and cold restore`,async t=>{
- const s=loadCurrentFixture(`rust-game-wasm/tests/current112/${name}.json.gz`);assert.equal(s.publicAdmission,true);assert.deepEqual(s.candidateConstructionOnly,[]);
+ const s=loadCurrentFixture(`${name}`);assert.equal(s.publicAdmission,true);assert.deepEqual(s.candidateConstructionOnly,[]);
  assert.deepEqual(JSON.parse(abi.catalog()),s.catalog);
  for(const id of ['BQ034','CQ25','XG25'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,true);
  for(const id of ['BQ009','BQ033'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,false);
@@ -64,7 +64,7 @@ for(const name of names){test(`public next20 ${name}: HTTP create/join/start, ev
  t.diagnostic(JSON.stringify({seed:s.seedDecimal,publicAdmission:true,candidateOverride:false,D1StateInjection:false,HTTPCreateJoinStart:true,commands:s.steps.length,everyReceiptAndTwoSeatRefresh:true,reopens,identityNormalizationOnly:['roomId','inviteCode']}));
 });}
 test('unwrapped production Worker admits all three cards through public create join start and resumes after cold reopen',async t=>{
- const a=loadCurrentFixture('rust-game-wasm/tests/current112/cq25-xg25-natural-seal-move-search.json.gz'),b=loadCurrentFixture('rust-game-wasm/tests/current112/bq034-natural-two-unique-sacrifice.json.gz');
+ const a=loadCurrentFixture('cq25-xg25-natural-seal-move-search'),b=loadCurrentFixture('bq034-natural-two-unique-sacrifice');
  const h=await harness(t,resolve('dist/server/index.js'),0),api=h.api;
  const host=await api('/api/rooms',{requestId:key(),name:'Production P0',mode:'duel',deckDraft:a.decks[0]});assert.equal(host.status,200);
  const guest=await api('/api/rooms/join',{requestId:key(),name:'Production P1',inviteCode:host.body.inviteCode,deckDraft:b.decks[0]});assert.equal(guest.status,200);

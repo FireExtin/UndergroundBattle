@@ -5,7 +5,7 @@ import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
 const selectedNames=['bq058-granted-mobility','bq058-win-accept-false','bq058-win-accept-true'];
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/bq058.json.gz').cases.filter(original=>selectedNames.includes(original.name));
+const scenarios=loadCurrentFixture('bq058').cases.filter(original=>selectedNames.includes(original.name));
 assert.equal(scenarios.length,3);
 assert.deepEqual(scenarios.map(scenario=>scenario.name).sort(),selectedNames);
 for(const scenario of scenarios)

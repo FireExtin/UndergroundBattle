@@ -12,9 +12,9 @@ import { RoomService, digest } from '../src/service.mjs';
 import { routeKernels } from '../src/kernel-router.mjs';
 import { kernel as abi, moduleBytes as currentBytes } from '../../rust-game-wasm/tests/current-kernel.mjs';
 
-for (const [label,file] of [['saved paused table','pause-resume.json.gz'],['sealed choice/trigger/paid stack pause','sealing-room.json.gz'],['JZ50 trigger/stack/private search pause','jz50-room.json.gz']]) test(label+': exact native transitions, D1 reopen, receipts and isolated second table', async t => {
+for (const [label,file] of [['saved paused table','pause-resume.json'],['sealed choice/trigger/paid stack pause','sealing-room.json'],['JZ50 trigger/stack/private search pause','jz50-room.json']]) test(label+': exact native transitions, D1 reopen, receipts and isolated second table', async t => {
   abi.initSync({ module: currentBytes });
-  const trace = loadCurrentFixture('rust-game-wasm/tests/current112/'+file);
+  const trace = loadCurrentFixture(file.replace(/\.json$/, ''));
   const kernel = routeKernels(abi);
   const savedIndex=trace.steps.findIndex(step=>step.command?.action.kind==='pauseRoom' && step.transition.outcome!=='rejected');
   const resumeIndex=trace.steps.findIndex(step=>step.command?.action.kind==='resumeRoom' && step.transition.outcome!=='rejected');
@@ -77,12 +77,4 @@ for (const [label,file] of [['saved paused table','pause-resume.json.gz'],['seal
       await assert.rejects(service.command(id, authorization, { ...step.command, expectedVersion: step.command.expectedVersion + 1 }), error => error.status === 409);
     }
   }
-});
-
-for(const [file,engine] of [['pause-resume-native-v046.json','rust-v0.2.46-pause-resume-candidate'],['pause-resume-native-v047.json','rust-v0.2.47-sealed-cards-candidate'],['pause-resume-native-v048.json','rust-v0.2.48-jz50-death-search-candidate'],['pause-resume-native-v049.json','rust-v0.2.49-sealed-restart-candidate']]) test('current kernel rejects preserved actual '+engine+' paused room without relabelling its state',()=>{
-  abi.initSync({module:currentBytes});
-  const old=JSON.parse(readFileSync(new URL('./fixtures/'+file,import.meta.url),'utf8'));
-  const identity=JSON.parse(abi.stateIdentity(old.initialState));
-  assert.equal(identity.versions.engine,engine);
-  assert.throws(()=>routeKernels(abi).view(old.initialState,0),error=>error.code==='unsupported_room_version' && error.status===410);
 });

@@ -1,5 +1,6 @@
+import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
-// Current source-built ABI93 only. Prepared Native layouts are not live gameplay.
+// Current current only. Prepared Native layouts are not live gameplay.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,7 +13,7 @@ import { Table } from './Table';
 const bytes = currentBytes;
 abi.initSync({ module: bytes });
 const catalog = JSON.parse(abi.catalog());
-const fixture = loadCurrentFixture('rust-game-wasm/tests/current112/jc046.json.gz');
+const fixture = loadCurrentFixture('jc046');
 const props = { catalog, busy: false, connection: 'online' };
 const scenario = name => fixture.scenarios.find(row => row.name === name);
 const acceptedChoices = name => scenario(name).steps.filter(step =>
@@ -21,10 +22,10 @@ const acceptedChoices = name => scenario(name).steps.filter(step =>
 beforeEach(() => sessionStorage.clear());
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
 
-it('binds the integrated chooser to the exact source-built JC046 ABI93 and unchanged Native traces', () => {
+it('binds the integrated chooser to the exact source-built JC046 current and unchanged Native traces', () => {
   expect(catalog).toEqual(fixture.catalog);
-  expect(catalog.engineVersion).toBe('rust-v0.2.113-bq001-anchor-source-wip');
-  expect(catalog.cardPoolVersion).toBe('limited-v2.104-bq001-anchor-source-wip');
+  expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
+  expect(catalog.cardPoolVersion).toBe(sourcePool.cardPoolVersion);
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(fixture.wasmSha256);
   expect(fixture.scenarios).toHaveLength(37);
 });

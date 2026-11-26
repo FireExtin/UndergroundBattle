@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
 import {harness} from './xq23-http-harness.mjs';
 import {assertPublicView,assertSessionJournal} from './assert-session-journal.mjs';
-const scenarios=loadCurrentFixture('rust-game-wasm/tests/current113/cq-pair.json.gz').cases;
+const scenarios=loadCurrentFixture('cq-pair').cases;
 for(const c of scenarios){assert(c.nativePreparationCommands>0);assert.equal(c.construction.firstMechanismStep,0);assert.equal(c.steps[0].command.action.action.kind,'activate');}
 for(const scenario of scenarios)
 test(`${scenario.name}: CQ12 omen/sacrifice and CQ14 hand/grave replay survive real Worker persistence`,async t=>{
