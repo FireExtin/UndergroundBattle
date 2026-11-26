@@ -8,7 +8,6 @@ const TITLE: &str = "精准打击：可以在目标角色或暗藏者上放置�
 fn post_config(id:&str)->Option<(&'static str,&'static str,&'static str)>{match id{
     "WM043"=>Some((SHOWN,CHOICE,TITLE)),
     "CQ18"=>Some((crate::import20_sentinel::SHOWN,"import20-cq18-shown-target","任秋雨：可以在目标角色或暗藏者上放置一个锁定标志")),_=>None}}
-use crate::rules::same;
 pub(crate) fn lock_target() -> TargetSlotSpec {
     target(Zone::Board, EntityKind::CharacterOrHidden, Relation::Any, Range::Anywhere)
 }
@@ -53,25 +52,7 @@ impl Game {
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::WM043ShownTarget });
         Ok(())
     }
-    pub(crate) fn validate_wm043_post(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step { context, op: Op::WM043ShownLock { contest_id, index } }] = f.steps.as_slice()
-            else { return Err("精准打击后置须保留原展示收据".into()); };
-        let state = self.mystic_states().find(|s| s.contest_id == *contest_id).ok_or("精准打击缺少原对抗层")?;
-        let MysticPhase::After { outcome, next_shown, post_frame } = &state.phase
-            else { return Err("精准打击后置阶段不符".into()); };
-        let shown = outcome.shown.get(*index).ok_or("精准打击原展示索引不符")?;
-        let Some((key,_,_))=post_config(&shown.card.definition)else{return Err("展示后锁定来源不是原印刷卡".into());};
-        if f.ability_key != key || f.actor != shown.seat
-            || *context != f.actor || *next_shown != index + 1 || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted) || !f.targets.is_empty() || !f.already_paid.is_empty()
-            || f.chosen_region.is_some() || !same(&f.source, &self.source_snapshot(&shown.card, None))
-            || post_frame.as_ref().is_none_or(|p| !same(p.as_ref(), f)) {
-            return Err("精准打击只能消费同次本人展示的唯一后置选择".into());
-        }
-        Ok(())
-    }
     pub(crate) fn wm043_choose_shown(&mut self, f: &ResolutionFrame, chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
-        self.validate_wm043_post(f)?;
         if chooser != f.actor || selected.len() > 1 || !self.wm044_has_sentinel(chooser)
             || *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
             return Err("精准打击后置只由原哨兵玩家选择一次或放弃".into());

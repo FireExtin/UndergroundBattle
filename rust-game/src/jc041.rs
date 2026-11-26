@@ -5,7 +5,6 @@ use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 pub(crate) const HIDDEN: &str = "jc041-water-hidden-reveal";
 pub(crate) const REVEAL: &str = "jc041-reveal-each-discard";
 pub(crate) const DISCARD_TITLE: &str = "禁婆：弃 1 张手牌";
-use crate::rules::same;
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
         Op::JC041RevealOriginalHidden => true,
@@ -14,9 +13,6 @@ fn uses(ops: &[Op]) -> bool {
             uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
         _ => false,
     })
-}
-fn own(a: &AbilitySpec) -> bool {
-    matches!(a.key.as_str(), HIDDEN | REVEAL) || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
 }
 fn related(f: &ResolutionFrame) -> bool {
     f.source.card.definition == "JC041" || matches!(f.ability_key.as_str(), HIDDEN | REVEAL)
@@ -51,54 +47,7 @@ impl Game {
         }
         Ok(())
     }
-    fn jc041_source(&self, s: &SourceSnapshot, actor: usize) -> RuleResult<()> {
-        if s.card.definition != "JC041" || s.card.id.is_empty() || actor >= self.players.len()
-            || s.card.owner >= self.players.len() || s.card.controller != actor
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_none_or(|v| v.is_empty() || *v == s.card.id)
-            || s.observed_death.is_some() || s.observed_mobility_grant.is_some() || s.attachment_host_instance.is_some() {
-            return Err("JC041冻结来源、行动者或原地区身份无效".into());
-        }
-        let region_uid = s.source_region_instance.as_deref().unwrap();
-        if self.regions.iter().enumerate().any(|(index,r)| r.card.id == region_uid && Some(index) != s.region) {
-            return Err("JC041原地区UID仍可辨认但位于错误地区槽".into());
-        }
-        let cards = self.regions.iter().flat_map(|r| std::iter::once(&r.card).chain(&r.cards))
-            .chain(self.players.iter().flat_map(|p| p.hand.iter().chain(&p.deck).chain(&p.assets).chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards)).chain(&p.score_cards).chain(p.society_zone.card.iter())))
-            .chain(&self.world).chain(self.attachments.iter().map(|a| &a.card))
-            .chain(self.sealed_cards.iter().map(|s| &s.card)).chain(self.stack.iter().filter_map(|s| s.card.as_ref()));
-        for c in cards {
-            if c.id == region_uid && catalog::card(&c.definition).kind != "region" {
-                return Err("JC041原地区UID与可辨认的非地区实体冲突".into());
-            }
-            if c.id == s.card.id && (c.definition != s.card.definition || c.owner != s.card.owner || c.face_down != s.card.face_down) {
-                return Err("JC041冻结UID与既有实体的定义、拥有者或明暗不符".into());
-            }
-        }
-        Ok(())
-    }
-    fn jc041_trigger(&self, key: &str, s: &SourceSnapshot) -> RuleResult<AbilitySpec> {
-        match key {
-            REVEAL => Ok(definition().abilities[1].clone()),
-            "renown" | "jc089-combat-glory" => {
-                let r = s.source_region_instance.as_deref().filter(|s| !s.is_empty()).ok_or("JC041获授奖励缺少原地区身份")?;
-                Ok(if key == "renown" { crate::renown::renown_ability(r) } else { rules::jc089_combat_glory_ability(r) })
-            }
-            _ => Err("JC041未知触发程序".into()),
-        }
-    }
-    fn jc041_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if d.source.card.definition != "JC041" && !own(&d.ability) { return Ok(()); }
-        self.jc041_source(&d.source, d.actor)?;
-        if d.source.card.face_down || d.source.play_source.is_some()
-            || !same(&d.ability, &self.jc041_trigger(&d.ability.key, &d.source)?) {
-            return Err("JC041现身强制声明或获授奖励不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc041_declare(&mut self, d: Declaration) -> RuleResult<bool> {
-        self.jc041_declaration(&d)?;
         if d.ability.key != REVEAL { return Ok(false); }
         if self.players[d.actor].eliminated { return Ok(true); }
         let label = format!("{}：{}", catalog::card("JC041").name, d.ability.label);
@@ -107,7 +56,6 @@ impl Game {
         Ok(true)
     }
     pub(crate) fn jc041_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        self.jc041_declaration(d)?;
         if d.ability.key == REVEAL { return Err("JC041现身强制触发不能可选或放弃".into()); }
         Ok(())
     }

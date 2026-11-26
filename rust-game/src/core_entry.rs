@@ -10,7 +10,6 @@ impl Game {
  }
  fn core_entry_options(&self,regions:&[(usize,String)])->Vec<ChoiceOption>{regions.iter().map(|(r,_)|ChoiceOption{id:format!("region:{r}"),label:format!("进入地区{}",r+1),card:None}).collect()}
  pub(crate) fn begin_core_entry_region(&mut self,item:StackItem)->RuleResult<()> {
-  self.validate_core_play(&item)?;
   if !self.core_entry_needs_region(&item)||self.pending.is_some(){return Err("核心补选不能替换原派遣或覆盖待选".into());}
   let regions=self.core_entry_regions(&item);
   if regions.is_empty(){self.effects.push_front(Effect::Bury{card:item.card.ok_or("核心补选缺实体")?});return Ok(());}

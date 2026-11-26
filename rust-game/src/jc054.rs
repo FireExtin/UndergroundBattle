@@ -135,30 +135,6 @@ impl Game {
         }
         Ok(())
     }
-    fn jc054_validate_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if self.validated_cross_card_declaration(d)? { return Ok(()); }
-        if !own_ability(&d.ability) && d.source.card.definition != "JC054" { return Ok(()); }
-        if !own_ability(&d.ability) {
-            self.jc054_source(&d.source, d.actor)?;
-            if d.source.card.face_down || d.source.play_source.is_some() {
-                return Err("JC054获授奖励必须来自当时明置的在场角色".into());
-            }
-            let expected = self.jc054_granted(&d.ability.key, &d.source)?;
-            if !same(&expected, &d.ability) { return Err("JC054获授触发被改写".into()); }
-            return Ok(());
-        }
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        let [op] = d.ability.ops.as_slice() else { return Err("JC054强制触发程序数量无效".into()); };
-        self.jc054_operation(&d.source, d.actor, &d.ability.key, op)
-    }
-    fn jc054_granted(&self, ability_key: &str, source: &SourceSnapshot) -> RuleResult<AbilitySpec> {
-        let region = source.source_region_instance.as_deref().ok_or("JC054获授奖励缺少地区身份")?;
-        match ability_key {
-            "renown" => Ok(crate::renown::renown_ability(region)),
-            "jc089-combat-glory" => Ok(rules::jc089_combat_glory_ability(region)),
-            _ => Err("JC054未知获授程序".into()),
-        }
-    }
     pub(crate) fn jc054_observe_hide(&mut self, source: SourceSnapshot, successor: Card,
         baseline: Option<ControlBaseline>, baseline_eliminated: bool, event: Option<&str>) {
         let event_id = event.map(str::to_owned).unwrap_or_else(|| self.id());
@@ -217,7 +193,6 @@ impl Game {
         self.pending.as_mut().unwrap().choice.description = ORDER_DESCRIPTION.into();
     }
     pub(crate) fn jc054_declare(&mut self, d: Declaration) -> RuleResult<bool> {
-        self.jc054_validate_declaration(&d)?;
         if !own_ability(&d.ability) { return Ok(false); }
         if self.players[d.actor].eliminated { return Ok(true); }
         let mut ds = vec![d];
@@ -225,7 +200,7 @@ impl Game {
             if next.actor == ds[0].actor && next.ability.key == ds[0].ability.key
                 && declaration_event(next) == declaration_event(&ds[0]))) {
             if let Some(Effect::Declare { declaration: next }) = self.effects.pop_front() {
-                self.jc054_validate_declaration(&next)?; ds.push(next);
+ ds.push(next);
             }
         }
         if ds.len() > 1 { self.jc054_offer_order(ds); } else { self.jc054_push_trigger(ds.remove(0)); }
@@ -244,7 +219,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jc054_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        self.jc054_validate_declaration(d)?;
         if own_ability(&d.ability) { return Err("JC054强制触发不可改为可选发动".into()); }
         Ok(())
     }

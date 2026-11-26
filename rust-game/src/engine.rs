@@ -1342,25 +1342,7 @@ impl Game {
     }
     pub(crate) fn resolve_stack_with_core_region(&mut self, mut item: StackItem, core_region:Option<usize>) -> RuleResult<()> {
         self.validate_tentacle_play(&item)?;
-        self.validate_core_play(&item)?;
-        self.validate_bq048_play(&item)?;
-        self.validate_cq27_play(&item)?;self.validate_cq13_play(&item)?;
-        self.validate_bq088_play(&item)?;self.validate_bq088_token_play(&item)?;
-        self.validate_xg19_play(&item)?;self.validate_xg19_token_play(&item)?;
-        self.validate_cq11_play(&item)?;self.msjz03_token_play(&item)?;
-        self.validate_bq095_play(&item)?;
-        self.wm063_play(&item)?;
-        self.validate_bq052_play(&item)?;
-        self.validate_bq049_play(&item)?;
-        self.validate_bq061_play(&item)?;
-        self.validate_bq063_play(&item)?;
-        self.validate_bq_command_play(&item)?;
-        self.validate_bq086_play(&item)?;
-        self.validate_jz53_play(&item)?;
-        self.validate_jc097_play(&item)?;
-        self.validate_jc028_play(&item)?;
-        self.validate_cq09_play(&item)?;
-        self.validate_cq10_play(&item)?;
+
         if item.card.as_ref().is_some_and(|c| c.definition == crate::xq35::ID) {
             return Err("白骨仆人不能正面打出或付费现身".into());
         }

@@ -325,4 +325,3 @@ fn import20_xg13_cost_paid_before_response_and_source_departure_preserves_discou
     destruction_response(&mut g, &source); pass_top(&mut g);
     assert_eq!(g.modifiers.len(), 1); assert_eq!(g.modifiers[0].uses, 1); restore(&mut g);
 }
-

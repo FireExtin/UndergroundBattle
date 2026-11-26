@@ -7,7 +7,6 @@ pub(crate) const DRAW:&str="jc053-draw";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InfluenceRemoval{pub event_id:String,pub turn:u32,pub region:usize,pub region_instance:String,pub team:usize,pub amount:u32}
-use crate::rules::same;
 pub(crate) fn definition()->Definition{let mut d=attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere));for mut a in [ability(DISCOUNT,"快速行动、横置：下一张鸣钟教派牌正面打出或付费翻面减1",Timing::Fast,vec![Cost::ExhaustSource],vec![],vec![Op::CostReductionOnFaceUpOrPaidReveal{filter:CardFilter::PrintedSociety("鸣钟教派".into()),amount:1}],None),ability(DRAW,"快速行动2、横置：本回合敌方势力曾被移除，可以抓一张",Timing::Fast,vec![Cost::Assets(2),Cost::ExhaustSource],vec![],vec![Op::JC053Draw],None)]{a.activation_only=true;d.abilities.push(a);}d}
 impl Game{
  pub(crate) fn remove_influence_recorded(&mut self,region:usize,team:usize,amount:u32){let n=amount.min(self.regions[region].influence[team]);if n==0{return;}self.record_influence_removal(region,team,n);self.regions[region].influence[team]-=n;}

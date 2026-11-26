@@ -236,7 +236,20 @@ impl Game {
             _ => Err("不是准入饮血程序".into()),
         }
     }
+    fn cancel_stale_shown_feed(&mut self, frame: &ResolutionFrame) -> bool {
+        if frame.ability_key != crate::batch4_vampire_contest::SHOWN ||
+            frame.targets.iter().all(|t| self.valid_bound_target(frame.actor, &frame.source, t)) {
+            return false;
+        }
+        if let Some(crate::mystic_contest::MysticContest {
+            phase: crate::mystic_contest::MysticPhase::After { post_frame, .. }, ..
+        }) = &mut self.mystic_contest {
+            *post_frame = None;
+        }
+        true
+    }
     pub(crate) fn vampire_feed_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+        if self.cancel_stale_shown_feed(&f) { return Ok(()); }
         let (recipient, amount, optional) = self.vampire_feed_spec(&f)?;
         // Project ruling 2026-10-22: BQ038 may observe any personal character's
         // raid, but an ineligible non-vampire moves no blood from either zone.
@@ -250,6 +263,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn vampire_feed_finish(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
+        if self.cancel_stale_shown_feed(f) { return Ok(()); }
         let (host, amount, optional) = self.vampire_feed_spec(f)?;
         let c = self.blood_drinker(&host).ok_or("原饮血角色已失效")?;
         let options = self.blood_options(c.controller); let max = amount.min(options.len());

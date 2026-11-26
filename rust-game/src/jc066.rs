@@ -2,7 +2,6 @@
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 
 pub(crate) const KEY: &str = "jc066-entry-local-seal";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     Definition {
         abilities: vec![ability(KEY, "进场触发：封印本地区的目标角色或暗藏者", Timing::Fast,

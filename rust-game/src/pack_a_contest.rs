@@ -123,20 +123,4 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn pack_a_transaction_matches(&self, f: &ResolutionFrame, c: &Card) -> bool {
-        let mut expected = f.source.card.clone();
-        // Mirror existing fresh() card fields without allocating identities or
-        // changing payment, RNG, modifiers, or the transaction itself.
-        expected.id = c.id.clone(); expected.face_down = false;
-        expected.advancement_markers = 0; expected.named_character = None; expected.chosen_number = None; expected.chosen_subtype = None;
-        expected.time_markers = 0; expected.charge_markers = 0; expected.permanent_combat_markers = 0; expected.permanent_investigation_markers = 0;
-        expected.permanent_defense_markers = 0; expected.lock_markers = 0;
-        // fresh() allocates the transaction after its original source, and
-        // push_stack() allocates the immediately following frame UID. Checking
-        // only the interval would still admit a retired UID after the source.
-        self.mystic_instance_number(&f.source.card.id).zip(self.mystic_instance_number(&c.id))
-            .zip(self.mystic_instance_number(&f.frame_id))
-            .is_some_and(|((source, transaction), frame)| source < transaction && transaction.checked_add(1) == Some(frame))
-            && *c == expected
-    }
 }

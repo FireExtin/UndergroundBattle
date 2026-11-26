@@ -1,6 +1,5 @@
 //! BQ086: existing death waves, complete pre-response targets, real sacrifice/sealing.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,black_next20::BlackDeathObservation};
-use std::collections::BTreeSet;
 pub(crate) const ID:&str="BQ086";
 pub(crate) const DEATH:&str="bq086-friendly-death";
 pub(crate) const ENTRY:&str="bq086-entry-seal-corpse";
@@ -31,17 +30,5 @@ impl Game{
  pub(crate) fn bq086_sacrifice(&mut self,f:ResolutionFrame)->RuleResult<()>{let seat=self.bq086_enemy(&f)?;let options=self.bq086_sacrifice_options(seat);if !options.is_empty(){self.choice(seat,SACRIFICE,"选择自己操控的一个角色或暗藏者牺牲".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ086Sacrifice});}Ok(())}
  pub(crate) fn bq086_finish_sacrifice(&mut self,f:ResolutionFrame,seat:usize,ids:&[String])->RuleResult<()>{if f.ability_key!=DEATH||f.cursor!=1||seat!=self.bq086_enemy(&f)?||ids.len()!=1||!self.bq086_sacrifice_options(seat).iter().any(|o|o.id==ids[0]){return Err("BQ086只能由原敌方玩家牺牲自己的实际角色或暗藏者".into());}self.remove_dead(&ids[0],RemovalCause::Sacrifice);Ok(())}
  pub(crate) fn bq086_seal(&mut self,f:&ResolutionFrame)->RuleResult<()>{let corpse=&f.targets[0];let host=&f.targets[1];if !self.valid_bound_target(f.actor,&f.source,corpse)||!self.valid_bound_target(f.actor,&f.source,host)||!self.seal_host_valid(&host.id){return Ok(());}let c=self.bq095_take_reference(&f.source.card,&corpse.id)?;self.seal_card_on_valid_host(c,f.actor,&host.id);Ok(())}
- pub(crate) fn validate_bq086_play(&self,item:&StackItem)->RuleResult<()>{
-  if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&matches!(f.ability_key.as_str(),"deploy"|"reveal")){return Ok(());}
-  let f=item.frame.as_ref().ok_or("BQ086角色事务缺少原帧")?;let c=&f.source.card;
-  if c.definition!=ID||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)
-   ||f.source.region.is_none_or(|r|r>=self.regions.len())||f.source.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))
-   ||f.source.attachment_host_instance.is_some()||f.source.death_echo.is_some()||f.source.observed_death.is_some()||f.source.observed_exposure.is_some()||f.source.observed_mobility_grant.is_some()
-   ||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||!f.targets.is_empty()||f.chosen_region!=f.source.region
-   ||!matches!(f.ability_key.as_str(),"deploy"|"reveal")||f.ability_key=="deploy"&&(c.face_down||!f.source.valid_character_play())||f.ability_key=="reveal"&&(!c.face_down||f.source.play_source.is_some())
-   ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=6&&ids.iter().all(|id|self.mystic_instance_valid(id)&&*id!=c.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-   ||item.id!=f.frame_id||item.controller!=f.actor||item.target.is_some()||item.reveal!=(f.ability_key=="reveal")||item.deploy_region!=f.source.region
-   ||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("BQ086角色事务、原帧或实际牌面不符".into());}self.mobility_immutable_identity(c)
- }
 
 }

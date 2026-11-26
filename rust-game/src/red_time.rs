@@ -2,29 +2,11 @@
 //! user ruling; zone/reset ownership stays in the
 //! shared engine; no generic marker interpreter or configurable X is admitted.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
-use std::{collections::BTreeSet, sync::OnceLock};
 
 const XQ18_KEY: &str = "reveal-time-marker";
 const XQ18_CARRIER_TITLE: &str = "选择移除时间标志的载体";
 const JZ30_ENTRY: &str = "entry-one-time";
 const JZ30_DEATH: &str = "death-frozen-time-forecast";
-
-
-fn admitted_card(c: &Card) -> RuleResult<()> {
-    static IDS: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
-    let ids = IDS.get_or_init(|| catalog::catalog().cards.iter().map(|d| d.id.as_str())
-        .chain(catalog::catalog().societies.iter().map(|d| d.card.id.as_str())).chain(std::iter::once(crate::jc028::FORM)).collect());
-    if !ids.contains(c.definition.as_str()) {
-        return Err("时间程序投影前发现非准入卡牌定义".into());
-    }
-    Ok(())
-}
-
-fn admitted_source(source: &SourceSnapshot) -> RuleResult<()> {
-    admitted_card(&source.card)?;
-    if let Some(dead) = &source.observed_death { admitted_card(&dead.card)?; }
-    Ok(())
-}
 
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     match id {
@@ -55,36 +37,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
     }
 }
 
-// The shared declaration reducer flattens a selected mode before target choice.
-// Admit exactly its resulting shape as well as the original printed program.
-
 impl Game {
-    // from_persisted deserializes first. Check definitions before binding_options
-    // or option can call catalog::card while projecting attacker-supplied state.
-    fn validate_red_time_catalogue(&self) -> RuleResult<()> {
-        for c in self.regions.iter().flat_map(|r| &r.cards).chain(self.regions.iter().map(|r| &r.card))
-            .chain(&self.world).chain(self.players.iter().flat_map(|p| p.hand.iter().chain(&p.deck)
-                .chain(&p.assets).chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards)).chain(&p.score_cards).chain(p.society_zone.card.iter())))
-            .chain(self.attachments.iter().map(|a| &a.card)).chain(self.sealed_cards.iter().map(|s| &s.card))
-            .chain(self.stack.iter().filter_map(|s| s.card.as_ref())) { admitted_card(c)?; }
-        for item in &self.stack { if let Some(f) = &item.frame { admitted_source(&f.source)?; } }
-        for e in &self.effects {
-            match e {
-                Effect::Bury { card } => admitted_card(card)?,
-                Effect::Declare { declaration: d } => admitted_source(&d.source)?,
-                Effect::Frame { frame: f } => admitted_source(&f.source)?,
-                _ => {}
-            }
-        }
-        if let Some(p) = &self.pending {
-            match &p.resolution {
-                ChoiceResolution::Declare { declaration: d, .. } => admitted_source(&d.source)?,
-                ChoiceResolution::Frame { frame: f, .. } => admitted_source(&f.source)?,
-                _ => {}
-            }
-        }
-        Ok(())
-    }
 
     pub(crate) fn effective_time_markers(&self, c: &Card) -> u32 {
         self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Time)
@@ -115,7 +68,6 @@ impl Game {
 
 
     fn xq18_carrier_options(&self, target_instance: &str) -> RuleResult<Vec<ChoiceOption>> {
-        self.validate_red_time_catalogue()?;
         let (_, target) = self.in_play(target_instance).ok_or("计时人的原目标已离场")?;
         let mut carriers = vec![];
         if (!target.face_down || crate::batch4_plans::secret(target)) && target.time_markers > 0 {
@@ -162,7 +114,6 @@ impl Game {
     // Returning true means the original frame is paused in the existing Forecast
     // continuation; returning false means X=0 or an empty deck completed at once.
     pub(crate) fn jz30_forecast_frozen_time(&mut self, f: &ResolutionFrame) -> RuleResult<bool> {
-        self.validate_red_time_catalogue()?;
         let seat = f.actor;
         let count = f.source.card.time_markers as usize;
         let options = self.players[seat].deck.iter().take(count)

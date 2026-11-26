@@ -13,17 +13,11 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{retur
  let mode=a.option.as_deref().ok_or("BQ048须明确选择模式")?;
  if !matches!(mode,"core"|"damage"|"ready")||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),target_id:if mode=="damage"{a.target_id.clone()}else{None},..Action::new("play")})||a.ability_id.as_deref().is_some_and(|k|k!=KEY)||mode=="damage"&&a.target_id.is_none(){return Err("BQ048模式或目标载荷无效".into());}Ok(())
 }
-fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.targets.iter().any(|t|t.spec.predicate==Some(TargetPredicate::BQ048CoreOrTentacleRegion))||f.ability_key.starts_with("bq048-")||f.steps.iter().any(|s|matches!(s.op,Op::BQ048InvokeCore|Op::BQ048ReadyCore))}
 impl Game {
  pub(crate) fn bq048_region_target(&self,actor:usize,source:&SourceSnapshot,target_id:&str)->bool {
   if source.card.definition!=ID{return false;}
   let Some((Some(region),_))=self.in_play(target_id) else{return false;};
   self.region_characters(region).any(|c| !c.face_down&&c.controller==actor&&(crate::tentacle::character(c)||self.core_zones.iter().any(|z|z.owner==actor&&z.card.is_none()&&z.definition==c.definition&&c.owner==actor)))
- }
- pub(crate) fn validate_bq048_play(&self,item:&StackItem)->RuleResult<()> {
-  if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(frame_related){return Ok(());}
-  let f=item.frame.as_ref().ok_or("BQ048真实事务缺帧")?;
-  if f.source.card.definition!=ID||f.cursor!=0||item.id!=f.frame_id||item.controller!=f.actor||item.reveal||item.target.as_deref()!=f.targets.first().map(|t|t.id.as_str())||item.deploy_region.is_some()||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("BQ048实际事务与来源帧不符".into());}Ok(())
  }
  pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame)->RuleResult<()> {
   if f.cursor!=1||!matches!(f.steps.as_slice(),[Step{op:Op::BQ048ReadyCore,..}]){return Err("核心重置须由原已付命令程序结算".into());}

@@ -1,7 +1,7 @@
 //! Five complete red prints. Choices use the native declaration/frame protocol.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub(crate) const CARDS: &[&str] = &["JC051", "JC055", "JZ32", "JZ34", "JZ41"];
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -164,23 +164,7 @@ impl Game {
         let f = self.make_frame(actor, source, &spec, vec![], vec![PaidCost::JC055Time(payments)], None);
         self.dispatch_frame(f, spec.label, None, ResponsePolicy::Respondable); Ok(())
     }
-    fn validate_jc055_paid(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [PaidCost::JC055Time(ps)] = f.already_paid.as_slice() else { return Err("JC055缺少时间支付收据".into()) };
-        let mut ids = BTreeSet::new();
-        for p in ps {
-            let c = &p.carrier;
-            if c.id.is_empty() || !ids.insert(&c.id) || c.face_down || c.controller != f.actor || c.owner >= self.players.len()
-                || p.remaining >= c.time_markers || p.region.is_some_and(|r| r >= self.regions.len())
-                || !matches!(catalog::card(&c.definition).kind.as_str(), "character" | "attachment")
-                || (c.definition != "BQ026" && (catalog::card(&c.definition).kind == "attachment") != p.attachment_host.is_some())
-                || p.attachment_host.as_ref().is_some_and(|h| h.is_empty() || h == &c.id)
-                || (c.id == f.source.card.id && (!same(c, &f.source.card) || p.region != f.source.region))
-                || self.in_play(&c.id).is_some_and(|(_, now)| now.definition != c.definition || now.owner != c.owner) { return Err("JC055时间费用载体或数量错误".into()); }
-        }
-        Ok(())
-    }
     pub(crate) fn jc055_discount(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        self.validate_jc055_paid(f)?;
         let [PaidCost::JC055Time(ps)] = f.already_paid.as_slice() else { unreachable!() };
         let amount = ps.iter().try_fold(0u32, |n, p| n.checked_add(p.carrier.time_markers - p.remaining)).ok_or("时间费用数量溢出")?;
         if amount > 0 { self.modifiers.push(CostModifier { actor: f.actor, filter: CardFilter::JC055Disaster, amount, expires_turn: self.turn, uses: 1, paid_reveal: false }); }

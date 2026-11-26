@@ -247,65 +247,6 @@ impl Game {
             });
         }
     }
-    fn cq25_validate_search(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step {
-            op:
-                Op::Next20Wraith(WraithProgram::TigerSearch {
-                    observation: Some(o),
-                }),
-            context,
-        }] = f.steps.as_slice()
-        else {
-            return Err("伥虎缺少实际死亡观察".into());
-        };
-        if f.source.card.definition != "CQ25"
-            || f.source.card.face_down
-            || f.source.card.controller != f.actor
-            || f.actor >= self.players.len()
-            || !self.mystic_instance_valid(&f.source.card.id)
-            || f.source.card.owner >= self.players.len()
-            || f.source.play_source.is_some()
-            || f.source.attachment_host_instance.is_some()
-            || f.source.death_echo.is_some()
-            || f.source.observed_death.is_some()
-            || f.source.observed_exposure.is_some()
-            || f.source.observed_mobility_grant.is_some()
-            || f.ability_key != SEARCH
-            || *context != f.actor
-            || o.turn != self.turn
-            || !self
-                .mystic_instance_number(&o.dead.card.id)
-                .zip(self.mystic_instance_number(&o.event_id))
-                .is_some_and(|(d, e)| d < e)
-            || o.dead.card.owner >= self.players.len()
-            || o.dead.card.controller >= self.players.len()
-            || o.dead.card.face_down
-            || !catalog::catalog()
-                .cards
-                .iter()
-                .any(|d| d.id == o.dead.card.definition && d.kind == "character")
-            || !self.is_enemy(f.actor, &o.dead.card)
-            || f.source.region.is_none_or(|r| r >= self.regions.len())
-            || f.source.region != o.dead.region
-            || f.source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || f.source.source_region_instance != o.dead.source_region_instance
-            || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty()
-            || !f.targets.is_empty()
-            || f.chosen_region.is_some()
-            || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("伥虎只观察原地区敌方角色的实际死亡".into());
-        }
-        self.mobility_immutable_identity(&f.source.card)?;
-        self.mobility_immutable_identity(&o.dead.card)?;
-        Ok(())
-    }
     fn cq25_search_options(&self, actor: usize, source:&Card) -> Vec<ChoiceOption> {
         let matches = |c: &&Card| {
             catalog::card(&c.definition).name == "伥鬼"
@@ -340,7 +281,6 @@ impl Game {
         options
     }
     pub(crate) fn cq25_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        self.cq25_validate_search(&f)?;
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
             return Err("伥虎搜索尚未通过原帧守卫".into());
         }
@@ -368,7 +308,6 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.cq25_validate_search(f)?;
         if f.cursor != 1
             || !matches!(f.guard, GuardState::Accepted)
             || chooser != f.actor

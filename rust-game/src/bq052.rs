@@ -52,20 +52,8 @@ impl Game {
         let wave=victims.iter().map(|s|(s.card.id.clone(),RemovalCause::Sacrifice,s.clone())).collect();
         self.destroy_wave_as(actor,wave);Ok(PaidCost::BQ052Sacrificed(victims))
     }
-    fn bq052_frame(&self,f:&ResolutionFrame)->RuleResult<()> {
-        let relevant=f.ability_key==PLACE||f.steps.iter().any(|s|matches!(s.op,Op::BQ052PlaceCore))||f.already_paid.iter().any(|p|matches!(p,PaidCost::BQ052Sacrificed(_)));
-        if !relevant{return Ok(());}
-        let s=&f.source;let c=&s.card;
-        if c.definition!=ID||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||c.face_down||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||s.attachment_host_instance.as_deref()!=Some(format!("society:p{}",f.actor).as_str())
-            ||!self.mystic_instance_number(&c.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(c,f)|c<f)||f.ability_key!=PLACE||!f.targets.is_empty()||f.chosen_region.is_some()||!f.resource_payments.is_empty()||!same(&f.steps,&vec![Step{context:f.actor,op:Op::BQ052PlaceCore}])||f.cursor>1||f.cursor==0&&!matches!(f.guard,GuardState::Unchecked)||f.cursor==1&&!matches!(f.guard,GuardState::Accepted){return Err("BQ052原牺牲帧来源、程序或宿主损坏".into());}
-        self.mobility_immutable_identity(c)?;
-        let [PaidCost::BQ052Sacrificed(victims)]=f.already_paid.as_slice()else{return Err("BQ052缺少原三牺牲回执".into());};
-        if victims.len()!=3||victims.iter().map(|s|&s.card.id).collect::<BTreeSet<_>>().len()!=3{return Err("BQ052牺牲数量或实例重复".into());}
-        for s in victims {let c=&s.card;if c.owner>=self.players.len()||c.controller!=f.actor||!crate::tentacle::character(c)||!self.mystic_instance_number(&c.id).zip(self.mystic_instance_number(&f.frame_id)).is_some_and(|(c,f)|c<f)||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||s.attachment_host_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("BQ052三触手回执身份损坏".into());}self.mobility_immutable_identity(c)?;}
-        Ok(())
-    }
     pub(crate) fn bq052_place_core(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-        self.bq052_frame(f)?;if f.cursor!=1{return Err("BQ052须执行原单步结算".into());}
+if f.cursor!=1{return Err("BQ052须执行原单步结算".into());}
         if self.players[f.actor].eliminated{return Ok(());}
         let Some(index)=self.core_zones.iter().position(|z|z.owner==f.actor&&z.card.is_some())else{return Ok(());};
         let regions=(0..self.regions.len()).filter(|r|self.region_live(*r)).collect::<Vec<_>>();if regions.is_empty(){return Ok(());}
@@ -73,16 +61,5 @@ impl Game {
         self.regions[region].cards.push(c);
         // The printed effect already chose its random region; chaos must not reroll it.
         self.enter_triggers_with_extra(f.actor,&definition,&id,false,None,None,true);Ok(())
-    }
-    pub(crate) fn validate_bq052_play(&self,item:&StackItem)->RuleResult<()> {
-        if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
-        let f=item.frame.as_ref().ok_or("BQ052结附事务不能缺原帧")?;let s=&f.source;let c=&s.card;
-        let [t]=f.targets.as_slice()else{return Err("BQ052须有唯一原本方秘社目标".into());};
-        if c.definition!=ID||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||c.face_down||s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()
-            ||f.ability_key!="attach"||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||f.chosen_region.is_some()||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)
-            ||t.id!=format!("society:p{}",f.actor)||!same(&t.spec,&definition().abilities[0].targets[0])||t.public.instance_id!=t.id||t.public.kind!="society"||t.region_instance.is_some()||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some()
-            ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=2&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()&&ids.iter().all(|id|self.mystic_instance_valid(id)))
-            ||item.id!=f.frame_id||item.controller!=f.actor||item.target.as_deref()!=Some(t.id.as_str())||item.reveal||item.deploy_region.is_some()||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("BQ052结附实际事务、原宿主或程序损坏".into());}
-        self.mobility_immutable_identity(c)
     }
 }

@@ -4,7 +4,6 @@ use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
-use std::sync::atomic::AtomicUsize;
 
 
 use crate::unit_support::game_without_influence as initial;

@@ -13,8 +13,6 @@ pub(crate) fn definition() -> Definition {
     ];
     with_abilities(vec![a])
 }
-fn op_related(o: &Op) -> bool { matches!(o, Op::BQ063Sweep { .. } | Op::BQ063InvokeCore | Op::BQ063Repress) }
-fn frame_related(f: &ResolutionFrame) -> bool { f.source.card.definition == ID || f.ability_key.starts_with("bq063-") || f.steps.iter().any(|s| op_related(&s.op)) }
 impl Game {
     pub(crate) fn bq063_action(&self, actor: usize, c: &Card, a: &Action) -> RuleResult<()> {
         if c.definition != ID { return Ok(()); }
@@ -74,11 +72,5 @@ impl Game {
     pub(crate) fn bq063_finish(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()> {
         if f.cursor!=f.steps.len()||chooser!=seat||seat>=self.players.len()||self.team(seat)==self.team(f.actor)||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!same(&regions.to_vec(),&self.batch20_repress_regions(seat))||!self.batch20_repress_options(regions,1).iter().any(|o|o.id==selected[0]) {return Err("神话威严遏制确认无效".into());}
         self.wm040_repress_complete(seat,regions,selected)
-    }
-    pub(crate) fn validate_bq063_play(&self,i:&StackItem)->RuleResult<()> {
-        if i.card.as_ref().is_some_and(|c|c.definition==ID)||i.frame.as_ref().is_some_and(frame_related) {
-            let f=i.frame.as_ref().ok_or("神话威严实际事务缺帧")?;
-            if f.source.card.definition!=ID||f.cursor!=0||i.id!=f.frame_id||i.controller!=f.actor||i.reveal||i.deploy_region.is_some()||i.target.is_some()||i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("神话威严实际事务与原帧不符".into());}
-        } Ok(())
     }
 }

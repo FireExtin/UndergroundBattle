@@ -5,7 +5,6 @@ use crate::jc029_tests::{
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
 use std::collections::BTreeMap;
-use std::sync::atomic::AtomicUsize;
 
 use crate::unit_support::held;
 fn city(g: &mut Game, region: usize) {

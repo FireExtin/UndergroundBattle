@@ -7,22 +7,6 @@ const KEY: &str = "wm062-hide-then-adjacent-move";
 const CHOICE: &str = "wm062-adjacent-move";
 const TITLE: &str = "跑路：是否移动刚潜伏的暗藏者";
 const DESCRIPTION: &str = "潜伏已经完成。可选择一个相邻地区移动，或不选择地区并确认，留在原地区。";
-use crate::rules::same;
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::WM062HideCriminalThenOptionalAdjacentMove => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "WM062"
-        || f.ability_key == KEY
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-}
 pub(crate) fn definition() -> Definition {
     let mut victim = target(
         Zone::Board,
@@ -131,96 +115,17 @@ impl Game {
         self.pending.as_mut().unwrap().choice.description = DESCRIPTION.into();
         Ok(())
     }
-    fn wm062_receipt(
-        &self,
-        f: &ResolutionFrame,
-        before: &Card,
-        hidden: &Card,
-        baseline: Option<&ControlBaseline>,
-        region: usize,
-        region_instance: &str,
-        destinations: &[(usize, String)],
-    ) -> RuleResult<()> {
-        let admitted = catalog::catalog().cards.iter().any(|d| {
-            d.id == before.definition
-                && catalog::runtime_implemented(d)
-                && d.kind == "character"
-                && d.subtypes.iter().any(|s| s == "罪犯")
-        });
-        if !related(f)
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-            || before.id != f.targets[0].id
-            || before.face_down
-            || !admitted
-            || before.controller != f.actor
-            || before.owner >= self.players.len()
-            || f.targets[0].public.owner != Some(player_id(before.owner))
-            || self.board(&before.id).is_some()
-            || before.id == hidden.id
-            || hidden.id.is_empty()
-            || hidden.id == f.source.card.id
-            || hidden.id == f.frame_id
-            || !self.region_live(region)
-            || self.regions[region].card.id != region_instance
-            || self
-                .board(&hidden.id)
-                .is_none_or(|(r, c)| r != region || !same(c, hidden))
-            || self
-                .in_play_cards()
-                .iter()
-                .filter(|(_, c)| c.id == hidden.id)
-                .count()
-                != 1
-            || baseline.is_some_and(|b| {
-                b.target_instance != before.id || b.controller >= self.players.len()
-            })
-            || destinations.is_empty()
-            || destinations != self.wm062_destinations(region).as_slice()
-        {
-            return Err("WM062潜伏前后实体、原地区或相邻地区见证无效".into());
-        }
-        let control = baseline.map_or(before.controller, |b| b.controller);
-        let mut expected = before.clone();
-        expected.id = hidden.id.clone();
-        expected.controller = if self.players[control].eliminated {
-            before.owner
-        } else {
-            control
-        };
-        expected.face_down = true;
-        expected.time_markers = 0; expected.charge_markers = 0;
-        expected.lock_markers = 0;
-        expected.damage = 0;
-        expected.wounds = 0;
-        expected.shield = 0;
-        if !same(&expected, hidden) {
-            return Err("WM062所得暗藏者不等于原潜伏产生的新实体".into());
-        }
-        Ok(())
-    }
     pub(crate) fn wm062_complete(
         &mut self,
         f: &ResolutionFrame,
         chooser: usize,
         a: &Action,
         selected: &[String],
-        before: &Card,
         hidden: &Card,
-        baseline: Option<&ControlBaseline>,
         region: usize,
         region_instance: &str,
         destinations: &[(usize, String)],
     ) -> RuleResult<()> {
-        self.wm062_receipt(
-            f,
-            before,
-            hidden,
-            baseline,
-            region,
-            region_instance,
-            destinations,
-        )?;
         if chooser != f.actor
             || selected.len() > 1
             || a.card_id.is_some()
@@ -236,12 +141,17 @@ impl Game {
         {
             return Err("WM062移动选择者或续结算参数无效".into());
         }
+        if !self.region_live(region) || self.regions[region].card.id != region_instance
+            || !self.board(&hidden.id).is_some_and(|(r, c)| r == region && c.face_down) {
+            return Ok(());
+        }
         if let Some(id) = selected.first() {
             let dest = destinations
                 .iter()
                 .find(|(r, _)| id == &format!("region:{r}"))
-                .ok_or("WM062只能选择一个有效相邻地区")?
-                .0;
+                .ok_or("WM062只能选择一个有效相邻地区")?;
+            if !self.wm062_destinations(region).contains(dest) { return Ok(()); }
+            let dest = dest.0;
             self.move_on_board_instance(&hidden.id, dest);
             self.note(format!(
                 "跑路：暗藏者从地区{}移至地区{}",

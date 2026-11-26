@@ -1,6 +1,5 @@
 //! Third-batch black attributes and the source-bound attachment barrier action.
 use crate::{engine::RuleResult, model::*, rules};
-use std::collections::BTreeSet;
 
 impl Game {
     pub(crate) fn current_guard(&self, c: &Card) -> u32 {

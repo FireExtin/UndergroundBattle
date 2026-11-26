@@ -5,6 +5,25 @@ fn enter(g:&mut Game,seat:usize)->String{let id=field(g,"JC029",seat);g.enter_tr
 fn accept_pair(g:&mut Game){pending(g);assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare{declaration,..} if declaration.ability.key=="batch3-bq037-feed"));choose(g,vec!["accept".into()]);}
 fn clear_optional(g:&mut Game){for _ in 0..24{if let Some(p)=&g.pending{let ids=if matches!(&p.resolution,ChoiceResolution::Batch3EntryOrder{..}){vec![p.choice.options[0].id.clone()]}else{vec![]};choose(g,ids);}else if !g.stack.is_empty(){pass(g);}else if !g.effects.is_empty(){g.drive().unwrap();}else{return;}}panic!("optional events must finish");}
 fn reveal_action(source:&str,target:&str)->Action{Action{card_id:Some(source.into()),ability_id:Some("batch3-bq037-reveal".into()),target_id:Some(target.into()),..Action::new("activate")}}
+#[test]
+fn bq037_departed_drinker_skips_to_next_recipient() {
+    let mut g = game();
+    let source = field(&mut g, "BQ037", 0);
+    let blood = grave(&mut g, "XQ14", 0);
+    let incoming = enter(&mut g, 0);
+    accept_pair(&mut g);
+    crate::jc029_tests::pass_top(&mut g);
+    let pending = g.pending.as_ref().unwrap();
+    let ChoiceResolution::Frame { choice: FrameChoice::BloodFeed { state }, .. } = &pending.resolution else { panic!() };
+    let first = state.recipients[0].clone();
+    let second = if source == first { incoming } else { source };
+    g.return_hand(&first);
+    choose(&mut g, vec![blood.clone()]);
+    assert!(g.players[0].graveyard.iter().any(|c| c.id == blood));
+    choose(&mut g, vec![blood]);
+    assert!(g.attachments.iter().any(|a| a.host_id == second));
+}
+
 #[test]fn batch3_bq037_real_paid_deploy_is_not_its_own_vampire_entry_trigger(){
     let mut g=game();fund(&mut g,0,"JC029",7);let id=held(&mut g,"BQ037",0);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});top(&mut g);assert!(g.pending.is_none());let c=&g.regions[0].cards[0];assert_eq!(g.current_icons(c,0),Icons{investigation:1,combat:3,influence:3});assert_eq!(g.defense(c,0),3);assert!(g.players[0].assets.iter().all(|c|c.exhausted));restore(&mut g);
 }

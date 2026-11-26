@@ -3,7 +3,6 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 
 pub(crate) const ENTRY: &str = "jc044-entry-one-time";
 pub(crate) const ACTIVATE: &str = "jc044-repress-one";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![
         ability(ENTRY, "时间标志1：进场放置一个时间标志", Timing::Fast,

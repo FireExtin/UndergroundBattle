@@ -377,7 +377,7 @@ impl Game {
             }
         }
         match &c.kind {
-            DeathCallerKind::BQ044Core{state}=>{self.bq044_core_state(f,state)?;let crate::bq044_core::Phase::After{victim}=&state.phase else{return Err("BQ044核心死亡续体阶段不符".into())};if !c.waits.iter().all(|w|w.source.card.id==victim.card.id||w.blood.as_ref().is_some_and(|b|b.host.card.id==victim.card.id)){return Err("BQ044核心不得等待无关死亡".into())}}
+            DeathCallerKind::BQ044Core{state}=>{let crate::bq044_core::Phase::After{victim}=&state.phase else{return Err("BQ044核心死亡续体阶段不符".into())};if !c.waits.iter().all(|w|w.source.card.id==victim.card.id||w.blood.as_ref().is_some_and(|b|b.host.card.id==victim.card.id)){return Err("BQ044核心不得等待无关死亡".into())}}
             DeathCallerKind::Frame => {
                 let canonical = definition(&f.source.card.definition)
                     .abilities

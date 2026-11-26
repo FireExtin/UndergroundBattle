@@ -29,12 +29,6 @@ impl Game{
   let c=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&cost_card(&a.key,c)).ok_or("黑市弃牌类型不符")?.clone();
   let secrecy=self.players[actor].society_zone.secrecy;self.discard_hand_card(actor,&c.id)?;Ok(PaidCost::WM063Discard{card:c,secrecy})
  }
- pub(crate) fn wm063_play(&self,item:&StackItem)->RuleResult<()>{
-  if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
-  let f=item.frame.as_ref().ok_or("黑市结附缺原事务帧")?;let s=&f.source;let c=&s.card;
-  let [t]=f.targets.as_slice()else{return Err("黑市须唯一原本方秘社宿主")?;};
-  if c.definition!=ID||f.actor>=self.players.len()||c.controller!=f.actor||c.owner>=self.players.len()||c.face_down||s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||f.ability_key!="attach"||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||f.chosen_region.is_some()||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)||t.id!=format!("society:p{}",f.actor)||!same(&t.spec,&definition().abilities[0].targets[0])||t.public.instance_id!=t.id||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some()||t.region_instance.is_some()||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)]if f.money_units(0)<=2&&ids.iter().all(|id|self.mystic_instance_valid(id))&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())||item.id!=f.frame_id||item.controller!=f.actor||item.target.as_deref()!=Some(t.id.as_str())||item.reveal||item.deploy_region.is_some()||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("黑市结附事务身份损坏".into());}self.mobility_immutable_identity(c)
- }
  fn wm063_players(&self)->Vec<ChoiceOption>{self.players.iter().filter(|p|!p.eliminated).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()}
  pub(crate) fn wm063_resolve(&mut self,f:ResolutionFrame)->RuleResult<()>{
 if f.source.card.definition!=ID||f.cursor!=1{return Err("黑市须消费原第一步")?;}

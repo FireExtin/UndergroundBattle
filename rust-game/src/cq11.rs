@@ -21,18 +21,3 @@ impl Game {
  let wave=victims.iter().map(|v|(v.source.card.id.clone(),RemovalCause::Sacrifice,v.source.clone())).collect();self.destroy_wave_as(actor,wave);Ok(PaidCost::TK008Sacrificed(victims))}
  pub(crate) fn cq11_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("CQ11/TK008须经原结算守卫".into());}if self.players[f.actor].eliminated{return Ok(());}if f.ability_key==ENTRY{if let Some(r)=self.original_region(&f.source){let c=self.make_generated(crate::generated::GeneratedKind::Cultist,f.actor)?;let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,TOKEN,&id,false);}}else if self.valid_bound_target(f.actor,&f.source,&f.targets[0]){let r=f.chosen_region.unwrap();self.regions[r].destroyed=true;}Ok(())}
 }
-
-impl Game {
- pub(crate) fn validate_cq11_play(&self,item:&StackItem)->RuleResult<()>{
-  if !item.card.as_ref().is_some_and(|c|matches!(c.definition.as_str(),ID|TOKEN))&&!item.frame.as_ref().is_some_and(|f|matches!(f.source.card.definition.as_str(),ID|TOKEN)&&matches!(f.ability_key.as_str(),"deploy"|"reveal")){return Ok(());}
-  let f=item.frame.as_ref().ok_or("CQ11/TK008角色事务缺少原帧")?;let c=&f.source.card;
-  if !matches!(c.definition.as_str(),ID|TOKEN)||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)
-   ||f.source.region.is_none_or(|r|r>=self.regions.len())||f.source.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))
-   ||f.source.attachment_host_instance.is_some()||f.source.death_echo.is_some()||f.source.observed_death.is_some()||f.source.observed_exposure.is_some()||f.source.observed_mobility_grant.is_some()
-   ||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||!f.targets.is_empty()||f.chosen_region!=f.source.region
-   ||!matches!(f.ability_key.as_str(),"deploy"|"reveal")||f.ability_key=="deploy"&&(c.face_down||!f.source.valid_character_play())||f.ability_key=="reveal"&&(!c.face_down||f.source.play_source.is_some())
-   ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=8&&ids.iter().all(|id|self.mystic_instance_valid(id)&&*id!=c.id)&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len())
-   ||item.id!=f.frame_id||item.controller!=f.actor||item.target.is_some()||item.reveal!=(f.ability_key=="reveal")||item.deploy_region!=f.source.region
-   ||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("CQ11/TK008角色事务、原帧或实际牌面不符".into());}if c.definition==TOKEN && (f.ability_key!="reveal" || f.money_units(0)!=0 || !f.resource_payments.is_empty() || !matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if ids.is_empty())) {return Err("邪教徒只接受真实零费现身事务".into());} self.validate_generated_identity(c)?;self.mobility_immutable_identity(c)
- }
-}

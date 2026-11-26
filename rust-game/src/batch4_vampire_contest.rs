@@ -334,7 +334,6 @@ impl Game {
             return Err("血畜不是展示后置阶段".into());
         };
         *post_frame = Some(Box::new(f.clone()));
-        self.bq027_validate_post(&f)?;
         let options = self.binding_options(f.actor, &f.source, &shown_target());
         if options.is_empty() || self.players[f.actor].eliminated {
             return Ok(());
@@ -352,62 +351,6 @@ impl Game {
                 choice: FrameChoice::BQ027ShownTarget,
             },
         );
-        Ok(())
-    }
-    fn bq027_validate_post(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        let Some(state) = &self.mystic_contest else {
-            return Err("血畜后置缺少原对抗".into());
-        };
-        let MysticPhase::After {
-            outcome,
-            next_shown,
-            post_frame,
-        } = &state.phase
-        else {
-            return Err("血畜后置不是原展示阶段".into());
-        };
-        let [Step {
-            op: Op::BQ027ShownFeed { contest_id, index },
-            ..
-        }] = f.steps.as_slice()
-        else {
-            return Err("血畜后置缺少原展示收据".into());
-        };
-        let shown = outcome.shown.get(*index).ok_or("血畜展示索引无效")?;
-        if shown.card.definition != "BQ027"
-            || f.ability_key != SHOWN
-            || *contest_id != outcome.contest_id
-            || *next_shown != index + 1
-            || f.actor != shown.seat
-            || !same(&f.source, &self.source_snapshot(&shown.card, None))
-            || !f.already_paid.is_empty()
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-            || f.targets.len() > 1
-            || post_frame.as_ref().is_none_or(|p| !same(p.as_ref(), f))
-        {
-            return Err("血畜后置必须绑定同次本人展示与唯一后置帧".into());
-        }
-        if let Some(t) = f.targets.first() {
-            if !same(&t.spec, &shown_target())
-                || !self.mystic_instance_valid(&t.id)
-                || t.id != t.public.instance_id
-                || t.region_instance.is_some()
-                || t.public.kind != "character"
-                || t.public.controller.as_deref() != Some(&player_id(f.actor))
-                || t.public.region.is_none_or(|r| r >= self.regions.len())
-                || !t.public.valid
-                || t.public.status != "valid"
-                || t.public.invalid_reason.is_some()
-                || !self.valid_binding(f.actor, &f.source, &t.spec, &t.id)
-                || !same(
-                    &t.public,
-                    &self.public_target(f.actor, &f.source, &t.spec, &t.id),
-                )
-            {
-                return Err("血畜展示后目标必须保留原个人吸血鬼绑定".into());
-            }
-        }
         Ok(())
     }
     pub(crate) fn bq027_choose_shown_target(

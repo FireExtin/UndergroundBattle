@@ -7,8 +7,6 @@ const TITLE:&str="吞噬蔓延：牺牲一个本方角色，获得4名誉";
 use crate::rules::same;
 fn region_slot()->TargetSlotSpec{target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)}
 pub(crate) fn definition()->Definition{let mut a=ability(KEY,"吞噬蔓延：选择一项",Timing::Fast,vec![],vec![],vec![],None);a.play_only=true;a.modes=vec![Mode{key:"sacrifice".into(),label:TITLE.into(),targets:vec![],ops:vec![Op::BQ049Sacrifice]},Mode{key:"mobility".into(),label:"本方核心和触手获得本回合机动，获得1名誉".into(),targets:vec![],ops:vec![Op::BQ049Grant]},Mode{key:"generate".into(),label:"目标地区生成触手；本方任务地区放置1势力".into(),targets:vec![region_slot()],ops:vec![Op::BQ049Generate]}];with_abilities(vec![a])}
-fn op_related(o:&Op)->bool{matches!(o,Op::BQ049Sacrifice|Op::BQ049Grant|Op::BQ049Generate)}
-fn frame_related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||f.ability_key.starts_with("bq049-")||f.steps.iter().any(|s|op_related(&s.op))}
 pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition!=ID{return Ok(());}if *a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}let generate=a.option.as_deref()==Some("generate");if !matches!(a.option.as_deref(),Some("sacrifice"|"mobility"|"generate"))||a.ability_id.as_deref().is_some_and(|k|k!=KEY)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),option:a.option.clone(),region:if generate{a.region}else{None},..Action::new("play")}){return Err("吞噬蔓延只接受原模式及其地区目标".into());}Ok(())}
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,5 +25,4 @@ impl Game{
  pub(crate) fn bq049_mobility(&self,c:&Card)->Option<Grant>{if c.face_down||self.board(&c.id).is_none(){return None;}self.bq049_grants.iter().find(|g|g.turn==self.turn&&g.recipient.id==c.id).cloned()}
  pub(crate) fn bq049_event_ability(&self,actor:usize,s:&SourceSnapshot)->Option<AbilitySpec>{if self.validate_mobility_source(actor,s).is_ok()||self.xg12_event_ability(actor,s).is_some(){return None;}self.bq049_mobility(&s.card).map(mobility_ability)}
  pub(crate) fn validate_bq049_mobility_source(&self,actor:usize,s:&SourceSnapshot,g:&Grant)->RuleResult<()>{self.validate_mobility_recipient(actor,s)?;self.validate_bq049_grant(g)?;if s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||s.card.id!=g.recipient.id||s.card.definition!=g.recipient.definition||s.card.owner!=g.recipient.owner||s.card.generated!=g.recipient.generated{return Err("吞噬蔓延机动不能移植接收者".into());}Ok(())}
- pub(crate) fn validate_bq049_play(&self,i:&StackItem)->RuleResult<()>{if i.card.as_ref().is_some_and(|c|c.definition==ID)||i.frame.as_ref().is_some_and(frame_related){let f=i.frame.as_ref().ok_or("吞噬蔓延实际事务缺帧")?;if f.source.card.definition!=ID||f.cursor!=0||i.id!=f.frame_id||i.controller!=f.actor||i.reveal||i.deploy_region.is_some()||i.target.as_deref()!=f.targets.first().map(|t|t.id.as_str())||i.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("吞噬蔓延实际事务外壳损坏".into());}}Ok(())}
 }

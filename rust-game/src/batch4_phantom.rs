@@ -7,13 +7,6 @@ const KIND: &str = "xg21-renown-search";
 const TITLE: &str = "检索印刷费用小于原计划推进数的声望角色，置于地区一并洗牌";
 
 impl Game {
-    fn phantom_search_frame(&self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.source.card.definition != "XG21" || f.ability_key != KEY || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted) {
-            return Err("幻影英雄检索须保留已支付、已接受的完整原程序".into());
-        }
-        Ok(())
-    }
     pub(crate) fn phantom_validate_activation(&self, source: &SourceSnapshot) -> RuleResult<()> {
         self.phantom_supported_library(source.card.controller, source.card.advancement_markers)
     }
@@ -36,7 +29,6 @@ impl Game {
         }).map(|c| self.option(c, f.actor, None, None)).collect())
     }
     pub(crate) fn phantom_search_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
-        self.phantom_search_frame(&frame)?;
         if self.players[frame.actor].eliminated { return Ok(()); }
         let options = self.phantom_candidates(&frame)?;
         let count = usize::from(!options.is_empty());
@@ -48,7 +40,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn phantom_search_complete(&mut self, f: &ResolutionFrame, selected: &[String]) -> RuleResult<()> {
-        self.phantom_search_frame(f)?;
         if self.players[f.actor].eliminated { return Err("幻影英雄检索行动者已退出".into()); }
         let options = self.phantom_candidates(f)?;
         let count = usize::from(!options.is_empty());

@@ -581,6 +581,32 @@ fn wm062_paid_move_preserves_actual_successor_and_does_not_trigger_hidden_front_
     }
 }
 #[test]
+fn wm062_departed_successor_or_replaced_destination_skips_only_the_move() {
+    for replace_destination in [false, true] {
+        let (g, held, target) = prepared(0, "JC087");
+        let mut trace = Trace::new("stale-move", g);
+        play(&mut trace, 0, &held, &target);
+        trace.finish();
+        let hidden = successor(&trace).id.clone();
+        let g = &mut trace.room.game;
+        let option = g.pending.as_ref().unwrap().choice.options[0].id.clone();
+        let destination = option.strip_prefix("region:").unwrap().parse::<usize>().unwrap();
+        let paid = g.resources(0);
+        if replace_destination {
+            let new_region = g.world.pop().unwrap();
+            let previous = std::mem::replace(&mut g.regions[destination].card, new_region);
+            g.world.push(previous);
+        } else {
+            g.return_hand(&hidden);
+        }
+        crate::unit_support::choose(g, vec![option]);
+        assert!(g.board(&hidden).is_none_or(|(r, _)| r != destination));
+        assert_eq!(g.resources(0), paid);
+        assert!(g.pending.is_none());
+    }
+}
+
+#[test]
 fn wm062_decline_keeps_conceal_and_cleans_attachments_seals_markers_without_repaying() {
     let (mut g, held, target) = prepared(0, "JC094");
     let c = g.board_mut(&target).unwrap();

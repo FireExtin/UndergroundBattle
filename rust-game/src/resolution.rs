@@ -2821,8 +2821,8 @@ impl Game {
             FrameChoice::Batch20SearchEntry => return self.batch20_search_complete(&frame, chooser, &selected),
             FrameChoice::Batch20OptionalDraw => return self.batch20_optional_draw(&frame, chooser, &selected),
             FrameChoice::JC068Upkeep => return self.jc068_upkeep_complete(&frame, chooser, &selected),
-            FrameChoice::WM062AdjacentMove { before, hidden, baseline, region, region_instance, destinations } => {
-                self.wm062_complete(&frame, chooser, &a, &selected, &before, &hidden, baseline.as_ref(), region, &region_instance, &destinations)?;
+            FrameChoice::WM062AdjacentMove { hidden, region, region_instance, destinations, .. } => {
+                self.wm062_complete(&frame, chooser, &a, &selected, &hidden, region, &region_instance, &destinations)?;
             }
             FrameChoice::WM023HandEntry => self.wm023_complete(&frame, chooser, &selected)?,
             FrameChoice::XQ18TimeCarrier { target_instance } => {

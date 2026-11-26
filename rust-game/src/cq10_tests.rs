@@ -1,5 +1,5 @@
 use crate::{cq10,catalog,model::*,unit_support::*};
-use crate::jc029_tests::{pass_top,envelope};
+use crate::jc029_tests::pass_top;
 #[test]
 fn cq10_real_rumor_replacement_pauses_before_next_draw_and_restores(){
  let mut g=declared(1,1);g.players[1].hand.clear();let rumor=held(&mut g,"WM042",1);let ordinary=held(&mut g,"JC001",1);let host=field(&mut g,"JC125",1);

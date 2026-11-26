@@ -38,7 +38,6 @@ impl Game {
         if item.card.as_ref().is_some_and(|c|c.definition==ID) {
             return Err("生成触手不能作为普通打出或付费现身事务".into());
         }
-        if let Some(f) = &item.frame {  }
         Ok(())
     }
 }

@@ -546,6 +546,23 @@ fn b_contest_shown_bq027_adds_two_after_shuffle_targets_only_personal_vampire_an
     checkpoint(&g);
 }
 #[test]
+fn bq027_shown_vampire_leaves_before_blood_selection() {
+    let mut g = layout();
+    let target = field(&mut g, "JC029", 0);
+    let blood = grave(&mut g, "XQ14", 0);
+    held(&mut g, "BQ027", 0);
+    start(&mut g);
+    commit(&mut g, ["BQ027", "JC125", "JC125", "JC125"]);
+    rewards(&mut g);
+    choose(&mut g, vec![target.clone()]);
+    g.return_hand(&target);
+    choose(&mut g, vec![blood.clone()]);
+    assert!(g.players[0].graveyard.iter().any(|c| c.id == blood));
+    assert!(g.mystic_contest.is_none());
+    assert_eq!(g.mystic_history.len(), 1);
+}
+
+#[test]
 fn b_contest_shown_bq027_no_target_or_no_blood_finishes_and_two_shown_keep_cursor() {
     for blood_available in [false, true] {
         let mut g = layout();

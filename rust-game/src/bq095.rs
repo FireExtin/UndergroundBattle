@@ -269,19 +269,6 @@ impl Game {
     }
 }
 
-impl Game {
-    pub(crate) fn validate_bq095_play(&self,item:&StackItem)->RuleResult<()> {
-        if !item.card.as_ref().is_some_and(|c|c.definition==ID)&&!item.frame.as_ref().is_some_and(|f|f.source.card.definition==ID&&f.ability_key=="attach"){return Ok(());}
-        let f=item.frame.as_ref().ok_or("BQ095结附事务不能缺原帧")?;let s=&f.source;let c=&s.card;
-        let [t]=f.targets.as_slice()else{return Err("BQ095须有唯一原本方秘社目标".into());};
-        if c.definition!=ID||f.actor>=self.players.len()||c.owner>=self.players.len()||c.controller!=f.actor||c.face_down||s.region.is_some()||s.source_region_instance.is_some()||s.attachment_host_instance.is_some()||s.play_source.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()
-            ||f.ability_key!="attach"||f.cursor!=0||!matches!(f.guard,GuardState::Unchecked)||!f.steps.is_empty()||f.chosen_region.is_some()||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&f.frame_id)
-            ||t.id!=format!("society:p{}",f.actor)||!same(&t.spec,&definition().abilities[0].targets[0])||t.public.instance_id!=t.id||t.public.kind!="society"||t.region_instance.is_some()||!t.public.valid||t.public.status!="valid"||t.public.invalid_reason.is_some()
-            ||!matches!(f.already_paid.as_slice(),[PaidCost::Assets(ids)] if f.money_units(0)<=6&&ids.iter().collect::<BTreeSet<_>>().len()==ids.len()&&ids.iter().all(|id|self.mystic_instance_valid(id)))
-            ||item.id!=f.frame_id||item.controller!=f.actor||item.target.as_deref()!=Some(t.id.as_str())||item.reveal||item.deploy_region.is_some()||item.card.as_ref().is_none_or(|c|!self.pack_a_transaction_matches(f,c)){return Err("BQ095结附实际事务、原宿主或程序损坏".into());}
-        self.mobility_immutable_identity(c)
-    }
-}
 
 impl Game {
     fn bq095_entry_source(&self,s:&SourceSnapshot,actor:usize)->RuleResult<()> {
