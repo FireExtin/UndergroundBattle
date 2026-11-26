@@ -58,7 +58,7 @@ function scenario(entry) {
   count.scenarios++;
 }
 function packet(data) {
-  assert.deepEqual(data.catalog, catalog);
+  if (data.catalog) assert.deepEqual(data.catalog, catalog);
   for (const entry of data.scenarios ?? data.cases ?? [data]) scenario(entry);
   for (const row of data.invalid ?? []) invalid(row);
   for (const row of data.legalRestores ?? []) {

@@ -141,6 +141,12 @@ if __name__ == '__main__':
     os.chdir(ROOT)
     if sys.argv[1:] == ['workspace']:
         workspace()
+    elif sys.argv[1:] == ['equivalence']:
+        subprocess.run(['cargo', 'test', '--locked', '-j', '12', '-p', 'hegemony-server', '--lib', '--',
+                        '--exact', 'bq058_tests::bq058_native_bounded_room_export',
+                        'msbq01_tests::msbq01_real_room_nested_bounce_restore_and_duplicate'],
+                       env={**os.environ, 'BQ058_NATIVE_OUT': str(OUTPUT / 'bq058.json'),
+                            'MSBQ01_NATIVE_OUT': str(OUTPUT / 'death.json')}, check=True)
     elif sys.argv[1:] == ['selectors']:
         selected_inputs()
         projected_inputs()

@@ -2744,7 +2744,29 @@ fn write_fixture_cases(output: &str, metadata: Value, cases: impl IntoIterator<I
     writer.finish(metadata);
 }
 
+#[path = "support/equivalence.rs"]
+mod equivalence;
+
 fn main() {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [flag, directory] = args.as_slice() {
+        if flag == "--replay" {
+            equivalence::replay_directory(std::path::Path::new(directory));
+            return;
+        }
+        if flag == "--record-equivalence" {
+            let mut writer = FixtureWriter::new(&format!("{directory}/commands.json"));
+            writer.push(fixture("duel", "18446744073709551615"));
+            writer.push(fixture("teams", "9007199254740993"));
+            writer.push(response_fixture());
+            writer.push(detective_fixture(false));
+            writer.push(attachment_fixture(true));
+            writer.push(rescue_forecast_fixture());
+            writer.push(pacing_fixture(true));
+            writer.finish(json!({"catalog":catalog::catalog()}));
+            return;
+        }
+    }
     #[cfg(not(feature = "society-fixtures"))]
     if std::env::args().any(|a| a == "--white-wound-natural-search") {
         white_wound::find_natural_seed();
