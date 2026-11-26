@@ -608,6 +608,8 @@ pub struct StackItem {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SourceSnapshot {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub search_event: Option<Box<SearchEvent>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub death_echo: Option<Box<crate::batch4_statue::EchoProof>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -627,6 +629,12 @@ pub struct SourceSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub play_source: Option<PlaySource>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum SearchEvent {
+    Prepare(String),
+    Discard(crate::batch20_observers::DiscardObservation),
+}
+
 /// Captured before any member of a death batch leaves, including subtype grants.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ObservedCharacterDeath {
@@ -907,9 +915,9 @@ pub enum FrameChoice {
         reference: crate::effect_plan::PlanRef,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         inspected_ids: Vec<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        event: Option<Box<SearchEvent>>,
     },
-    #[serde(untagged)]
-    PrintedSearch(crate::effect_plan::SearchTag<crate::effect_plan::ChoiceTag, crate::effect_plan::Inspection>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CostModifier {

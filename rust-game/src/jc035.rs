@@ -71,21 +71,16 @@ pub(crate) fn definition() -> Definition {
 fn native_preparation(id: &str) -> bool { matches!(id, "BQ095" | "ZHWM026" | "CQ27" | "MSJC16" | "BQ052" | "WM028" | "LC16" | "XG16" | "BQ079" | "BQ087" | "JC064" | "XG28" | "JC035" | "JC048" | "WM034" | "BQ091" | "JC068" | "BQ085" | "JC055" | "CQ10") }
 pub(crate) fn preparation_forced(id: &str) -> bool { matches!(id, "WM028" | "BQ079" | "BQ087" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
 pub(crate) fn preparation_frame(f: &ResolutionFrame) -> bool { f.ability_key == KEY || f.ability_key.starts_with("batch20-prepare-") || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op))) }
-fn program(id: &str, event_id: Option<String>) -> RuleResult<AbilitySpec> {
-    if plan_exec::event_plan(id, Activation::Prepare).is_some() {
-        return Ok(plan_exec::observed_search(id, Event::Prepare,
-            crate::effect_plan::SearchEvent::Prepare { event_id }));
+fn program(source: &mut SourceSnapshot, event_id: Option<String>) -> AbilitySpec {
+    let id = source.card.definition.as_str();
+    let mut a = crate::rules::definition(id).abilities.iter()
+        .find(|a| a.event == Some(Event::Prepare)).unwrap().clone();
+    if matches!(a.ops[0], Op::Plan(_)) {
+        source.search_event = Some(Box::new(SearchEvent::Prepare(event_id.unwrap())));
+        return a;
     }
-    let mut a = if id == "BQ095" {crate::bq095::definition().abilities[2].clone()} else if id == "ZHWM026" {crate::wm026::definition(true).abilities[0].clone()} else if id == "JC035" { definition().abilities[1].clone() }
-        else if id == "JC055" { crate::next20_red::definition(id).unwrap().abilities[0].clone() }
-        else if id == "MSJC16" { crate::msjc16::definition().abilities[0].clone() }
-        else if id == "BQ052" { crate::bq052::definition().abilities[1].clone() }
-        else if id == "CQ27" { crate::cq27::definition().abilities[0].clone() }
-        else if id == "CQ10" { crate::cq10::definition().abilities[1].clone() }
-        else { crate::batch20::definition(id).or_else(|| crate::black_next20::definition(id)).or_else(|| crate::batch3::definition(id)).or_else(|| crate::batch4::definition(id)).or_else(|| crate::import20_observers::definition(id)).and_then(|d| d.abilities.into_iter().find(|a| a.event == Some(Event::Prepare)))
-            .ok_or("非准入准备来源")? };
     a.ops = if id == "BQ095" {vec![Op::BQ095Prepare{event_id}]} else if id == "ZHWM026" {vec![Op::WM026Prepare{event_id}]} else if id == "CQ27" {vec![Op::CQ27Prepare{event_id}]} else if id == "MSJC16" {vec![Op::MSJC16Prepare{event_id}]} else if id == "BQ052" { vec![Op::BQ052Prepare { event_id }] } else if id == "WM028" { vec![Op::WM028Prepare { event_id }] } else if id == "LC16" { vec![Op::LC16PrepareSearch { event_id }] } else if id == "XG16" { vec![Op::XG16PrepareTime { event_id }] } else if matches!(id, "XG28" | "JC064" | "BQ087" | "BQ079") { vec![Op::Batch3Prepare { event_id }] } else if id == "JC035" { vec![Op::JC035PreparedInfluence { event_id }] } else if id == "BQ085" { vec![Op::BQ085Prepare { event_id }] } else if id == "JC055" { vec![Op::JC055PrepareTime { event_id }] } else if id == "CQ10" { vec![Op::CQ10Prepare { event_id }] } else { vec![Op::Batch20Prepare { event_id }] };
-    Ok(a)
+    a
 }
 pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC035" && (*a != (Action {
@@ -125,8 +120,8 @@ impl Game {
             turn: self.turn, first_team: self.first_team, event_id: event_id.clone(), hands,
             entries: sources.iter().cloned().map(|source| PreparationEntry { source, decision: None }).collect(),
         });
-        for source in sources {
-            let ability = program(&source.card.definition, event_id.clone()).expect("admitted preparation source");
+        for mut source in sources {
+            let ability = program(&mut source, event_id.clone());
             self.effects.push_back(Effect::Declare { declaration: Declaration {
                 actor: source.card.controller, source, ability,
             }});

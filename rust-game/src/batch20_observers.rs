@@ -71,16 +71,15 @@ impl Game {
     pub(crate) fn emit_discard_observed(&mut self, holder: usize, cards: Vec<Card>, observers: Vec<SourceSnapshot>) {
         if cards.is_empty() || observers.is_empty() { return; }
         let observation = DiscardObservation { event_id: self.id(), turn: self.turn, holder, cards };
-        for source in observers {
-            let ability = if source.card.definition == "JC040" {
+        for mut source in observers {
+            if source.card.definition == "JC040" {
                 let mut ability = batch20::definition("JC040").unwrap().abilities.remove(0);
                 ability.ops = vec![Op::JC040RepressDiscard { observation: Some(observation.clone()) }];
-                ability
+                self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability } });
             } else {
-                crate::plan_exec::observed_search(&source.card.definition, Event::DiscardObserved,
-                    crate::effect_plan::SearchEvent::Discard { observation: Some(observation.clone()) })
-            };
-            self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability } });
+                source.search_event = Some(Box::new(SearchEvent::Discard(observation.clone())));
+                self.emit_event(source.card.controller, source, Event::DiscardObserved);
+            }
         }
     }
     pub(crate) fn batch20_combat_discard_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {

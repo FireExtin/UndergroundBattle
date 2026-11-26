@@ -2,20 +2,30 @@
 //! prompt and again at commitment, before moving any card or consuming RNG.
 use crate::{
     catalog::card,
-    effect_plan::{
-        Entity, Inspection, MissingHost, MissingRegion, PlanRef, SearchDestination, SearchSpec,
-        SearchTag,
-    },
+    effect_plan::{Entity, MissingHost, MissingRegion, PlanRef, SearchDestination, SearchSpec},
     engine::RuleResult,
     model::*,
 };
 
 impl SearchSpec {
-    fn candidates<'a>(&self, deck: &'a [Card], inspected: Option<&[String]>) -> Vec<&'a Card> {
+    fn candidates<'a>(
+        &self,
+        game: &'a Game,
+        frame: &ResolutionFrame,
+        inspected: Option<&[String]>,
+    ) -> Vec<&'a Card> {
+        let deck = &game.players[frame.actor].deck;
         deck.iter()
             .take(self.top.unwrap_or(deck.len()))
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
             .filter(|c| self.filter.matches(card(&c.definition), false, false))
+            .filter(|c| match self.destination {
+                SearchDestination::Attach { target } => game.attachment_host_valid(&Attachment {
+                    card: (*c).clone(),
+                    host_id: frame.targets[target].id.clone(),
+                }),
+                _ => true,
+            })
             .collect()
     }
     fn bounds(&self, hits: usize) -> (usize, usize) {
@@ -44,11 +54,15 @@ impl Game {
 
     pub(crate) fn start_search(
         &mut self,
-        frame: ResolutionFrame,
+        mut frame: ResolutionFrame,
         reference: PlanRef,
         spec: &SearchSpec,
     ) -> RuleResult<()> {
         let actor = frame.actor;
+        let event = frame.source.search_event.take();
+        if matches!(event.as_deref(), Some(SearchEvent::Prepare(_))) {
+            self.mark_preparation_resolved(&frame);
+        }
         if self.players[actor].eliminated {
             return self.resolve_frame(frame);
         }
@@ -86,7 +100,7 @@ impl Game {
             .take(spec.top.unwrap_or(0))
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
-        let hits = spec.candidates(deck, None);
+        let hits = spec.candidates(self, &frame, None);
         let description = if hits.is_empty() {
             spec.empty_description
                 .as_ref()
@@ -99,16 +113,6 @@ impl Game {
             .into_iter()
             .map(|c| self.option(c, actor, None, None))
             .collect();
-        let choice = match &spec.wire {
-            Some(wire) => FrameChoice::PrintedSearch(SearchTag::new(
-                wire.choice,
-                (wire.inspected || spec.top.is_some()).then_some(Inspection { inspected_ids }),
-            )),
-            None => FrameChoice::PlanSearch {
-                reference,
-                inspected_ids,
-            },
-        };
         self.choice(
             actor,
             &spec.choice_meta.kind,
@@ -119,7 +123,11 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice,
+                choice: FrameChoice::PlanSearch {
+                    reference,
+                    inspected_ids,
+                    event,
+                },
             },
         );
         let prompt = &mut self.pending.as_mut().unwrap().choice;
@@ -157,17 +165,13 @@ impl Game {
             }
             _ => None,
         };
-        let hits = spec.candidates(&self.players[actor].deck, spec.top.map(|_| inspected));
+        let hits = spec.candidates(self, frame, spec.top.map(|_| inspected));
         let (min, max) = spec.bounds(hits.len());
         if !(min..=max).contains(&selected.len()) {
-            return Err(spec.selection_error.clone());
+            return Err("请选择提示数量的牌".into());
         }
         if !selected.iter().all(|id| hits.iter().any(|c| c.id == *id)) {
-            return Err(spec
-                .stale_error
-                .as_ref()
-                .unwrap_or(&spec.selection_error)
-                .clone());
+            return Err("请选择当前可检索的牌".into());
         }
         let mut entered = Vec::new();
         for id in selected {
@@ -218,6 +222,17 @@ impl Game {
                         }
                         self.regions[r].cards.push(c);
                     }
+                }
+                SearchDestination::Attach { target } => {
+                    let c = self.players[actor].deck.remove(i);
+                    let mut c = self.reset_zone_card(c);
+                    c.controller = actor;
+                    self.note(format!(
+                        "{} 展示并结附检索的 {}",
+                        self.players[actor].name,
+                        card(&c.definition).name
+                    ));
+                    self.attach_card(c, &frame.targets[*target].id);
                 }
                 SearchDestination::ActorHand { reveal } => {
                     let c = self.players[actor].deck.remove(i);

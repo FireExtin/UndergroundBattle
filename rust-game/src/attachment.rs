@@ -7,6 +7,31 @@ use crate::{
 };
 
 impl Game {
+    pub(crate) fn attach_card(&mut self, c: Card, host_id: &str) {
+        let actor = c.controller;
+        let id = c.id.clone();
+        let definition = c.definition.clone();
+        self.attachments.push(Attachment {
+            card: c,
+            host_id: host_id.to_owned(),
+        });
+        if let Some(spec) = rules::definition(&definition)
+            .attachment
+            .as_ref()
+            .filter(|s| s.controls_host)
+        {
+            self.add_control(
+                host_id,
+                actor,
+                ControlLifetime::Attached {
+                    source_instance: id.clone(),
+                },
+                spec.host_subtype_change.clone(),
+            );
+        }
+        self.enter_triggers(actor, &definition, &id, false);
+    }
+
     // Printed icons belong to the live attachment, independently of its host's icons.
     pub(crate) fn region_attachment_cards(&self, region: usize) -> impl Iterator<Item = &Card> {
         self.attachments.iter().filter(move |a| !a.card.face_down

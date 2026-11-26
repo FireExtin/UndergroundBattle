@@ -496,7 +496,3 @@ pub(crate) fn enter_search(g: &mut Game, card: &str, choice: &str) {
     choose(g, vec!["accept".into()]);
     until_choice(g, choice);
 }
-
-pub(crate) fn search_spec(id: &str) -> &'static crate::effect_plan::SearchSpec {
-    crate::effect_plan::plans()[id].abilities[0].ops[0].as_search().unwrap()
-}

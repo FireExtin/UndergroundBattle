@@ -29,7 +29,7 @@ fn no_leak(g: &Game, seat: usize, ids: &[String]) {
     }
 }
 #[test]
-fn next20_blue_gray_complete_definitions_reject_cost_or_program_transplants() {
+fn next20_blue_gray_has_all_printed_definitions() {
     for id in bg::CARDS {
         assert!(catalog::card(id).supported);
         assert!(definitions().contains_key(*id));
@@ -37,13 +37,6 @@ fn next20_blue_gray_complete_definitions_reject_cost_or_program_transplants() {
     for id in ["JC039", "JZ28", "CQ17"] {
         assert!(catalog::card(id).unique);
     }
-    let mut a = bg::definition("BQ059")
-        .unwrap()
-        .abilities
-        .last()
-        .unwrap()
-        .clone();
-    a.costs[0] = Cost::Assets(6);
 }
 #[test]
 fn next20_blue_gray_jc039_public_attach_and_both_discount_channels() {
@@ -248,6 +241,26 @@ fn next20_blue_gray_bq059_shield_is_entry_trigger_and_x_is_exact_bounded() {
     choose(&mut g, vec![]);
 }
 #[test]
+fn bq059_search_matches_each_declared_x() {
+    for x in 0..=5 {
+        let mut g = game();
+        fund(&mut g, 0, "CQ17", 5);
+        let source = field(&mut g, "BQ059", 0);
+        let ids = deck_cards(&mut g, 0, &["BQ054", "JC057", "LC22", "JC125"]);
+        activate(&mut g, 0, &source, &format!("next-bg-bq059-search-{x}"), None);
+        search(&mut g);
+        assert_eq!(resources(&g, 0), 5 - x);
+        let expected = match x {
+            1..=3 => vec![ids[x - 1].clone()],
+            _ => vec![],
+        };
+        let options = &g.pending.as_ref().unwrap().choice.options;
+        assert_eq!(options.iter().map(|o| o.id.clone()).collect::<Vec<_>>(), expected);
+        choose(&mut g, expected);
+    }
+}
+
+#[test]
 fn next20_blue_gray_cq17_exact_cost_aura_is_local_other_own_gray() {
     let mut g = game();
     fund(&mut g, 0, "CQ17", 3);
@@ -322,6 +335,11 @@ fn next20_blue_gray_cq08_reveal_search_and_shared_preparation_original_region() 
         1
     );
     search(&mut g);
+    restore(&mut g);
+    let ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { event, .. }, .. } =
+        &g.pending.as_ref().unwrap().resolution else { panic!("expected a preparation search") };
+    assert!(matches!(event.as_deref(), Some(SearchEvent::Prepare(id))
+        if Some(id) == g.jc035_preparation.as_ref().unwrap().event_id.as_ref()));
     assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), 1);
     choose(&mut g, vec![ids[0].clone()]);
     drain(&mut g);
@@ -415,13 +433,18 @@ fn next20_blue_gray_jz28_actual_discard_top_four_private_not_mill() {
     until_choice(&mut g, "trigger");
     choose(&mut g, vec!["p2".into()]);
     until_choice(&mut g, "discard");
-    choose(&mut g, vec![discarded]);
+    choose(&mut g, vec![discarded.clone()]);
     until_choice(&mut g, "trigger");
     assert!(
         matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Declare {declaration,..} if declaration.source.card.id==source)
     );
     choose(&mut g, vec!["accept".into()]);
     search(&mut g);
+    restore(&mut g);
+    let ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { event, .. }, .. } =
+        &g.pending.as_ref().unwrap().resolution else { panic!("expected a discard search") };
+    assert!(matches!(event.as_deref(), Some(SearchEvent::Discard(o))
+        if o.holder == 2 && o.turn == g.turn && o.cards.len() == 1 && o.cards[0].id == discarded));
     // The fifth card is not offered even though it is another vampire.
     assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), 1);
     let preview = &g.view(0).pending_choice.unwrap().preview_cards;

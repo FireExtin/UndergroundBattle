@@ -1372,35 +1372,11 @@ impl Game {
             } else if card(&c.definition).kind == "attachment" {
                 if self.accept_frame_guard(&mut frame) {
                     let target = frame.targets.first().ok_or("附属缺少宿主目标")?;
-                    let host_id = target
-                        .region_instance
-                        .as_ref()
-                        .unwrap_or(&target.id)
-                        .clone();
+                    let host_id = target.region_instance.as_ref().unwrap_or(&target.id);
                     let mut c = self.fresh(c);
                     c.face_down = crate::batch4_plans::secret(&c);
                     c.controller = item.controller;
-                    let id = c.id.clone();
-                    let definition = c.definition.clone();
-                    self.attachments.push(Attachment {
-                        card: c,
-                        host_id: host_id.clone(),
-                    });
-                    if let Some(spec) = rules::definition(&definition)
-                        .attachment
-                        .as_ref()
-                        .filter(|s| s.controls_host)
-                    {
-                        self.add_control(
-                            &host_id,
-                            item.controller,
-                            ControlLifetime::Attached {
-                                source_instance: id.clone(),
-                            },
-                            spec.host_subtype_change.clone(),
-                        );
-                    }
-                    self.enter_triggers(item.controller, &definition, &id, false);
+                    self.attach_card(c, host_id);
                 } else {
                     self.effects.push_front(Effect::Bury { card: c });
                 }
@@ -2400,9 +2376,8 @@ impl Game {
             ChoiceResolution::Frame { frame: f, .. } if crate::batch4_vampires::related_frame(f) =>
                 (Selected, "本包待选只接受当前选项集合"),
             ChoiceResolution::JZ51Payment { .. } | ChoiceResolution::Frame { choice: FrameChoice::JZ51EntryRegion { .. }, .. } => (Selected, "温迪戈待选只接受当前选项集合"),
-            ChoiceResolution::Frame { frame, choice: FrameChoice::PlanSearch { .. } | FrameChoice::PrintedSearch(_) } => {
-                let error = crate::effect_plan::PlanRef::from_frame(frame).and_then(|r| r.search().choice_input_error.as_deref());
-                let Some(error) = error else { return Ok(()); };
+            ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { reference, .. }, .. } => {
+                let Some(error) = reference.search().choice_input_error.as_deref() else { return Ok(()); };
                 (Selected, error)
             }
             ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
@@ -3036,16 +3011,10 @@ impl Game {
                         self.jc057_private_choice(p, seat)
                     } else {
                         let mut prompt = p.choice.clone();
-                        let ids = match &p.resolution {
-                            ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { inspected_ids, .. }, .. } => inspected_ids,
-                            ChoiceResolution::Frame { choice: FrameChoice::PrintedSearch(tag), .. } => {
-                                let Some(inspection) = tag.fields() else { return prompt; };
-                                &inspection.inspected_ids
-                            }
-                            _ => return prompt,
-                        };
-                        prompt.preview_cards = ids.iter().filter_map(|id| self.players[seat].deck.iter().find(|c| c.id == *id))
-                            .map(|c| self.card_view(c, seat, None, None)).collect();
+                        if let ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { inspected_ids, .. }, .. } = &p.resolution {
+                            prompt.preview_cards = inspected_ids.iter().filter_map(|id| self.players[seat].deck.iter().find(|c| c.id == *id))
+                                .map(|c| self.card_view(c, seat, None, None)).collect();
+                        }
                         prompt
                     }
                 }),

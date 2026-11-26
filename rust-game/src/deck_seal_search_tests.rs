@@ -1,6 +1,5 @@
 //! Explicit offline layouts followed by real paid plays, optional declarations,
 //! private choices and original receipt restoration. Not natural browser evidence.
-use crate::unit_support::search_spec;
 use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
@@ -92,12 +91,16 @@ fn deck_seal_printed_registry_and_finite_programs() {
     assert!(definition("XQ44").abilities[0].play_only);
     assert_eq!(definition("JZ02").abilities[0].event, Some(Event::Enter));
     assert!(definition("JZ02").abilities[0].targets.is_empty());
-    assert!(search_spec("XQ44").filter.matches(catalog::card("XQ41"), false, false) && search_spec("XQ44").filter.matches(catalog::card("XQ45"), false, false));
+    let [dream, space] = ["XQ44", "JZ02"].map(|id| {
+        let [Op::Plan(plan)] = definition(id).abilities[0].ops.as_slice() else { panic!("expected {id} search") };
+        &plan.search().filter
+    });
+    assert!(dream.matches(catalog::card("XQ41"), false, false) && dream.matches(catalog::card("XQ45"), false, false));
     for id in ["JC005", "JC132", "XQ03"] {
-        assert!(search_spec("JZ02").filter.matches(catalog::card(id), false, false));
+        assert!(space.matches(catalog::card(id), false, false));
     }
     for id in ["JZ02", "XQ44", "XQ41", "JC125"] {
-        assert!(!search_spec("JZ02").filter.matches(catalog::card(id), false, false));
+        assert!(!space.matches(catalog::card(id), false, false));
     }
 }
 #[test]
@@ -849,12 +852,12 @@ fn deck_seal_defensive_already_selected_failure_is_owner_grave_not_pre_search_in
         g.players[0].deck[0].owner = 3;
         g.players[0].deck[0].controller = 3;
         let host = search(&mut g, 0, dream);
-        let ChoiceResolution::Frame { frame, .. } = g.pending.take().unwrap().resolution else {
+        let ChoiceResolution::Frame { frame, choice: FrameChoice::PlanSearch { reference, inspected_ids, .. } } = g.pending.take().unwrap().resolution else {
             panic!()
         };
         g.return_hand(&host);
         let replacement = board(&mut g, if dream { "LC01" } else { "JZ02" }, 2, 1);
-        g.finish_search(&frame, search_spec(if dream { "XQ44" } else { "JZ02" }), &[], &ids[..1])
+        g.finish_search(&frame, reference.search(), &inspected_ids, &ids[..1])
             .unwrap();
         assert!(g.sealed_cards.is_empty());
         assert!(g.players[3]

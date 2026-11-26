@@ -71,7 +71,8 @@ fn blue_whole_original_fields_and_closed_source_marker() {
     assert_eq!(a.per_turn_limit, Some(1));
     assert!(matches!(a.costs.as_slice(), [Cost::Assets(2)]));
     assert!(a.targets.is_empty() && a.event.is_none() && !a.requires_ready_source);
-    assert_eq!(crate::unit_support::search_spec("JC032").top, Some(6));
+    let [Op::Plan(plan)] = a.ops.as_slice() else { panic!("expected JC032 search") };
+    assert_eq!(plan.search().top, Some(6));
     let a = &definition("JZ24").abilities[0];
     assert_eq!(a.event, Some(Event::Reveal));
     assert!(a.costs.is_empty() && a.targets.is_empty() && a.per_turn_limit.is_none());

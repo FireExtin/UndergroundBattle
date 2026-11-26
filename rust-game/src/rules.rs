@@ -734,8 +734,6 @@ pub enum Op {
     ForEachLivingPlayer(Vec<Op>),
     ForEachLivingPlayerFromActor(Vec<Op>),
     Plan(crate::effect_plan::PlanRef),
-    #[serde(untagged)]
-    PrintedSearch(crate::effect_plan::SearchTag<crate::effect_plan::StepTag, crate::effect_plan::SearchEvent>),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Mode {

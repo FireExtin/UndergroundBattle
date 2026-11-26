@@ -30,6 +30,7 @@ impl CardPlan {
                 .enumerate()
                 .map(|(i, t)| {
                     let mut s = rules::target(t.zone, t.kind, t.relation, Range::Anywhere);
+                    s.subtype.clone_from(&t.subtype);
                     s.predicate = t
                         .filter
                         .as_ref()
@@ -46,28 +47,7 @@ impl CardPlan {
                     PlanCost::SacrificeSource {} => Cost::SacrificeSource,
                 })
                 .collect();
-            let ops = a
-                .ops
-                .iter()
-                .enumerate()
-                .map(
-                    |(i, op)| match op.as_search().and_then(|s| s.wire.as_ref()) {
-                        Some(wire) => {
-                            let event = match a.activation {
-                                Activation::Prepare => {
-                                    Some(SearchEvent::Prepare { event_id: None })
-                                }
-                                Activation::DiscardObserved => {
-                                    Some(SearchEvent::Discard { observation: None })
-                                }
-                                _ => None,
-                            };
-                            Op::PrintedSearch(SearchTag::new(wire.op, event))
-                        }
-                        None => Op::Plan(reference(i)),
-                    },
-                )
-                .collect();
+            let ops = (0..a.ops.len()).map(|i| Op::Plan(reference(i))).collect();
             let event = match a.activation {
                 Activation::Enter => Some(Event::Enter),
                 Activation::Reveal => Some(Event::Reveal),
@@ -95,19 +75,6 @@ pub(crate) fn event_plan(id: &str, activation: Activation) -> Option<&'static Ab
         .abilities
         .iter()
         .find(|a| a.activation == activation)
-}
-
-pub(crate) fn observed_search(id: &str, event: Event, context: SearchEvent) -> AbilitySpec {
-    let mut ability = rules::definition(id)
-        .abilities
-        .iter()
-        .find(|a| a.event == Some(event))
-        .unwrap()
-        .clone();
-    let op = &ability_plan(id, &ability.key).unwrap().ops[0];
-    let wire = op.as_search().unwrap().wire.as_ref().unwrap();
-    ability.ops = vec![Op::PrintedSearch(SearchTag::new(wire.op, Some(context)))];
-    ability
 }
 
 pub(crate) fn character_input(id: &str, action: &Action) -> RuleResult<()> {

@@ -2,7 +2,6 @@
 use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
-use crate::unit_support::search_spec;
 use crate::{
     catalog,
     model::*,
@@ -33,13 +32,9 @@ fn trigger(g: &mut Game, def: &str, owner: usize, actor: usize) -> String {
     checkpoint(g);
     id
 }
-fn accept(g: &mut Game) -> ResolutionFrame {
+fn accept(g: &mut Game) {
     choose(g, vec!["accept".into()]);
     pass_top(g);
-    let ChoiceResolution::Frame { frame, .. } = &g.pending.as_ref().unwrap().resolution else {
-        panic!()
-    };
-    (**frame).clone()
 }
 use crate::unit_support::choice_action as selection;
 fn fixture(kind: &str, g: &Game) {
@@ -91,19 +86,21 @@ fn jz50_original_remains_unchanged_after_entry_search_admission() {
 
 #[test]
 fn search_filters_use_exact_printed_domain_kind_cost_subtype_and_name() {
+    let [Op::Plan(plan)] = definition("JZ50").abilities[0].ops.as_slice() else { panic!("expected JZ50 search") };
+    let filter = &plan.search().filter;
     for id in ["JC032", "JC085", "BQ083", "JZ24", "JZ49"] {
-        assert!(search_spec("JZ50").filter.matches(catalog::card(id), false, false));
+        assert!(filter.matches(catalog::card(id), false, false));
     }
     for id in ["JC092", "JC093", "JC018", "JC125", "LC01", "JC089"] {
-        assert!(!search_spec("JZ50").filter.matches(catalog::card(id), false, false));
+        assert!(!filter.matches(catalog::card(id), false, false));
     }
     let mut d = catalog::card("JC032").clone();
     d.magic_icon = MagicIcon::Other("死亡".into());
-    assert!(!search_spec("JZ50").filter.matches(&d, false, false));
+    assert!(!filter.matches(&d, false, false));
     d.magic_icon = MagicIcon::None;
     d.permanent_icons.combat = 50;
     d.temporary_icons.combat = 50;
-    assert!(!search_spec("JZ50").filter.matches(&d, false, false));
+    assert!(!filter.matches(&d, false, false));
 }
 
 #[test]
@@ -324,7 +321,7 @@ fn jz50_deck_to_graveyard_resets_owner_state_and_never_emits_death() {
     let mut g = game(0);
     let id = library(&mut g, 0, &["BQ083", "JC125"])[0].clone();
     trigger(&mut g, "JZ50", 0, 0);
-    let frame = accept(&mut g);
+    accept(&mut g);
     // Explicit borrowed/dirty zone card input to exercise the existing mill reset.
     let c = &mut g.players[0].deck[0];
     c.owner = 2;
@@ -334,7 +331,8 @@ fn jz50_deck_to_graveyard_resets_owner_state_and_never_emits_death() {
     c.damage = 8;
     c.wounds = 4;
     c.shield = 3;
-    g.finish_search(&frame, search_spec("JZ50"), &[], &[id]).unwrap();
+    let ChoiceResolution::Frame { frame, choice: FrameChoice::PlanSearch { reference, inspected_ids, .. } } = g.pending.take().unwrap().resolution else { panic!("expected JZ50 search") };
+    g.finish_search(&frame, reference.search(), &inspected_ids, &[id]).unwrap();
     let c = &g.players[2].graveyard[0];
     assert_eq!((c.owner, c.controller), (2, 2));
     assert!(!c.face_down && !c.exhausted);
@@ -347,16 +345,15 @@ fn jz50_stale_candidate_and_illegal_multi_choice_reject_atomically() {
     let mut g = game(0);
     let names = library(&mut g, 0, &["JC032", "JC032", "JC125"]);
     trigger(&mut g, "JZ50", 0, 0);
-    let frame = accept(&mut g);
+    accept(&mut g);
     let action = selection(&g, vec![names[0].clone(), names[1].clone()]);
     reject(&mut g, 0, action);
     let action = selection(&g, vec![names[2].clone()]);
     reject(&mut g, 0, action);
     let moved = g.players[0].deck.remove(0);
     g.players[0].hand.push(moved);
-    let before = serde_json::to_string(&g).unwrap();
-    assert!(g.finish_search(&frame, search_spec("JZ50"), &[], &[names[0].clone()]).is_err());
-    assert_eq!(serde_json::to_string(&g).unwrap(), before);
+    let action = selection(&g, vec![names[0].clone()]);
+    reject(&mut g, 0, action);
     let moved = g.players[0].hand.pop().unwrap();
     g.players[0].deck.push(moved);
     choose(&mut g, vec![names[1].clone()]);

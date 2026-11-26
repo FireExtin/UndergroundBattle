@@ -5,15 +5,13 @@
       "key": "top-six-vampire-hidden", "label": "顶六张吸血鬼暗藏（每回合一次）",
       "activation": "action", "timing": "Standard", "perTurnLimit": 1, "costs": [{"op": "assets", "count": 2}],
       "ops": [{"op": "search", "spec": {
-        "wire": {"op": "JC032TopSixVampireHidden", "choice": "JC032TopSix"},
         "top": 6, "skipEmptyDeck": true, "min": 1, "max": 1,
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼"}]},
         "destination": {"op": "originalRegion", "hidden": true, "slow": true, "reveal": true,
           "missing": {"op": "skip", "journal": "血族长老：原地区已替换，局部效果不执行；费用与次数保留", "error": "原地区实例已失效"}},
         "choiceMeta": {"kind": "jc032_top_six", "title": "查看顶六张并选择吸血鬼暗藏"},
         "description": "必须选择一张符合的吸血鬼角色，展示后暗藏于原地区，再将剩余牌库洗牌。",
-        "emptyDescription": "没有符合的吸血鬼角色。查看后确认，将剩余牌库洗牌。",
-        "selectionError": "有符合牌时必须选择一张，无符合牌时选择零张", "staleError": "必须选择原顶六张内的吸血鬼角色"
+        "emptyDescription": "没有符合的吸血鬼角色。查看后确认，将剩余牌库洗牌。"
       }}]
     }]
   },
@@ -23,13 +21,11 @@
       "key": "next-bg-jz28-discard", "label": "敌方弃牌：查看顶四张，展示吸血鬼并暗藏于原地区，然后洗牌",
       "activation": "discardObserved", "timing": "Fast",
       "ops": [{"op": "search", "spec": {
-        "wire": {"op": "JZ28DiscardSearch", "choice": "NextBlueGraySearch"},
         "top": 4, "min": 1, "max": 1,
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼"}]},
         "destination": {"op": "originalRegion", "hidden": true, "reveal": true, "missing": {"op": "keepUnrevealed"}},
         "choiceMeta": {"kind": "next-blue-gray-search", "title": "霍瓦特·爱弗罗德：检索并置入原地区或结附原目标，然后洗牌"},
-        "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。",
-        "selectionError": "检索续体的选择者、原牌库或选项不符"
+        "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。"
       }}]
     }]
   },
@@ -39,12 +35,11 @@
       "key": "batch4-jz51-top-eight", "label": "进场：从顶八张寻找任意无名尸体放置本地区，其余洗回",
       "activation": "enter", "timing": "Fast",
       "ops": [{"op": "search", "spec": {
-        "wire": {"op": "JZ51TopEightCorpses", "choice": "JZ51TopEight"},
         "top": 8, "min": 0, "max": 8, "allowDecline": true,
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "name", "value": "无名尸体"}]},
         "destination": {"op": "originalRegion", "hidden": false, "reveal": false, "missing": {"op": "keepInDeck"}},
         "choiceMeta": {"kind": "jz51-top-eight", "title": "查看顶八张，选择任意数量无名尸体放置原地区"},
-        "choiceInputError": "温迪戈待选只接受当前选项集合", "selectionError": "温迪戈检索必须来自原顶八张且不能重复",
+        "choiceInputError": "温迪戈待选只接受当前选项集合",
         "completionJournal": "{actor} 完成温迪戈顶八张检索并洗牌"
       }}]
     }]
@@ -55,14 +50,13 @@
       "key": "batch4-bq036-search", "label": "现身：顶六张寻找装备、武器或状态附属，展示入手，其余洗回",
       "activation": "reveal", "timing": "Fast",
       "ops": [{"op": "search", "spec": {
-        "wire": {"op": "BQ036TopSix", "choice": "BQ036TopSix"},
         "top": 6, "min": 0, "max": 6, "allowDecline": true,
         "filter": {"op": "all", "items": [{"op": "kind", "value": "attachment"}, {"op": "any", "items": [
           {"op": "subtype", "value": "装备"}, {"op": "subtype", "value": "武器"}, {"op": "subtype", "value": "状态"}
         ]}]},
         "destination": {"op": "actorHand", "reveal": "{actor} 展示菲尼克斯搜寻的 {card}"},
         "choiceMeta": {"kind": "batch4-bq036-search", "title": "菲尼克斯：查看顶六张，选择任意装备、武器或状态附属"},
-        "selectionError": "菲尼克斯搜寻必须来自原顶六张的合法附属", "completionJournal": "{actor} 完成菲尼克斯顶六张搜寻并洗牌"
+        "completionJournal": "{actor} 完成菲尼克斯顶六张搜寻并洗牌"
       }}]
     }]
   }

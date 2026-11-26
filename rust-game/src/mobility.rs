@@ -65,6 +65,7 @@ impl Game {
     }
     pub(crate) fn mobility_source(&self, c: &Card, region: usize) -> SourceSnapshot {
         SourceSnapshot {
+            search_event: None,
             death_echo: None,
             observed_exposure: (matches!(c.definition.as_str(), "WM040" | "XG18") && self.society_exposure(c.controller) > 0).then(|| self.society_exposure(c.controller)),
             observed_death: None,

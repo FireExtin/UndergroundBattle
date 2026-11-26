@@ -1,11 +1,8 @@
 //! Design references: SuezKrish/Underworld and RETORETO/UnderWorldPro.
 //! Printed programs. Entity instances, controllers and original regions belong
 //! to the existing resolution frame. Only reusable rule parameters live here.
-use crate::{
-    model::ResolutionFrame,
-    rules::{Definition, EntityKind, Relation, Timing, Zone},
-};
-use serde::{Deserialize, Serialize};
+use crate::rules::{Definition, EntityKind, Relation, Timing, Zone};
+use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::OnceLock,
@@ -85,6 +82,7 @@ pub struct PlanTarget {
     pub zone: Zone,
     pub kind: EntityKind,
     pub relation: Relation,
+    pub subtype: Option<String>,
     pub filter: Option<PlanFilter>,
 }
 #[derive(Debug, Deserialize)]
@@ -209,58 +207,8 @@ pub struct SearchSpec {
     pub choice_input_error: Option<String>,
     pub destination: SearchDestination,
     pub choice_meta: ChoiceMeta,
-    pub selection_error: String,
-    pub stale_error: Option<String>,
     pub description: Option<String>,
     pub completion_journal: Option<String>,
-    pub wire: Option<SearchWire>,
-}
-// The current Room ABI uses shared tags. The enclosing frame names the ability.
-include!(concat!(env!("OUT_DIR"), "/search_tags.rs"));
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SearchWire {
-    pub op: StepTag,
-    pub choice: ChoiceTag,
-    #[serde(default)]
-    pub inspected: bool,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SearchTag<K: Ord, T> {
-    Name(K),
-    Fields(BTreeMap<K, T>),
-}
-impl<K: Ord, T> SearchTag<K, T> {
-    pub(crate) fn new(name: K, fields: Option<T>) -> Self {
-        match fields {
-            Some(fields) => Self::Fields(BTreeMap::from([(name, fields)])),
-            None => Self::Name(name),
-        }
-    }
-    pub(crate) fn fields(&self) -> Option<&T> {
-        match self {
-            Self::Name(_) => None,
-            Self::Fields(fields) => fields.values().next(),
-        }
-    }
-}
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum SearchEvent {
-    Prepare {
-        event_id: Option<String>,
-    },
-    Discard {
-        observation: Option<crate::batch20_observers::DiscardObservation>,
-    },
-}
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Inspection {
-    pub inspected_ids: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -272,6 +220,7 @@ pub struct Inspection {
 )]
 pub enum SearchDestination {
     OwnerGrave {},
+    Attach { target: usize },
     ActorHand {
         reveal: String,
     },
@@ -380,6 +329,7 @@ fn load(
                             spec.min <= spec.max
                                 && match spec.destination {
                                     SearchDestination::Sealed { host, .. } => host.fits(slots),
+                                    SearchDestination::Attach { target } => target < slots,
                                     SearchDestination::OriginalRegion { target, .. } => {
                                         target.is_none_or(|slot| slot < slots)
                                     }
@@ -422,19 +372,6 @@ pub struct PlanRef {
 }
 
 impl PlanRef {
-    pub(crate) fn from_frame(f: &ResolutionFrame) -> Option<Self> {
-        let card = &f.source.card.definition;
-        let ability = plans()
-            .get(card)?
-            .abilities
-            .iter()
-            .position(|a| a.key == f.ability_key)?;
-        Some(Self {
-            card: card.clone(),
-            ability,
-            slot: f.cursor - 1,
-        })
-    }
     pub(crate) fn ability(&self) -> &'static AbilityPlan {
         &plans()[&self.card].abilities[self.ability]
     }

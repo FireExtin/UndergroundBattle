@@ -16,10 +16,7 @@ use crate::{
     rules::{self, *},
 };
 use serde::{Deserialize, Serialize};
-use crate::effect_plan::{ChoiceTag, Inspection, SearchTag, StepTag};
 pub(crate) const CARDS: &[&str] = &["JC039", "JZ23", "JZ28", "XG10", "CQ08", "BQ059", "CQ17"];
-const SEARCH: &str = "next-blue-gray-search";
-const DESCRIPTION: &str = "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalVampireReveal {
@@ -27,25 +24,6 @@ pub struct LocalVampireReveal {
     pub turn: u32,
     pub revealed: SourceSnapshot,
     pub vampire: bool,
-}
-fn activation(
-    key: &str,
-    label: &str,
-    timing: Timing,
-    cost: u32,
-    targets: Vec<TargetSlotSpec>,
-) -> AbilitySpec {
-    let mut a = rules::ability(
-        key,
-        label,
-        timing,
-        vec![Cost::Assets(cost), Cost::ExhaustSource],
-        targets,
-        vec![Op::PrintedSearch(SearchTag::Name(StepTag::WireNextBlueGraySearch))],
-        None,
-    );
-    a.activation_only = true;
-    a
 }
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     let d = match id {
@@ -127,40 +105,8 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
                 Some(Event::Reveal),
             ),
         ]),
-        "XG10" => {
-            let mut vampire = rules::target(
-                Zone::Board,
-                EntityKind::Character,
-                Relation::Any,
-                Range::Anywhere,
-            );
-            vampire.subtype = Some("吸血鬼".into());
-            let mut human = rules::target(
-                Zone::Board,
-                EntityKind::Character,
-                Relation::Any,
-                Range::Anywhere,
-            );
-            human.subtype = Some("人类".into());
-            rules::with_abilities(vec![
-                activation(
-                    "next-bg-xg10-blood",
-                    "行动1、横置：检索鲜血结附目标吸血鬼，然后洗牌",
-                    Timing::Standard,
-                    1,
-                    vec![vampire],
-                ),
-                activation(
-                    "next-bg-xg10-embrace",
-                    "行动5、横置：检索初拥结附目标人类，然后洗牌",
-                    Timing::Standard,
-                    5,
-                    vec![human],
-                ),
-            ])
-        }
         "BQ059" => {
-            let mut abilities = vec![rules::ability(
+            let mut d = rules::with_abilities(vec![rules::ability(
                 "next-bg-bq059-shield",
                 "护盾2：进场强制触发放置两个护盾标志",
                 Timing::Fast,
@@ -168,11 +114,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
                 vec![],
                 vec![Op::BQ059EntryShield],
                 Some(Event::Enter),
-            )];
-            for x in 0..=5 {
-                abilities.push(activation(&format!("next-bg-bq059-search-{x}"), &format!("快速行动X={x}、横置：检索印刷费用{x}的士兵、工程师或机械，置入原地区并洗牌"), Timing::Fast, x, vec![]));
-            }
-            let mut d = rules::with_abilities(abilities);
+            )]);
             d.traits.public = true;
             d.traits.kill = 4;
             d.traits.guard = 4;
@@ -319,152 +261,5 @@ impl Game {
             );
         }
         Ok(true)
-    }
-    fn next_blue_gray_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
-        self.players[f.actor]
-            .deck
-            .iter()
-            .filter(|c| {
-                let d = catalog::card(&c.definition);
-                match f.source.card.definition.as_str() {
-                    "BQ059" => f
-                        .ability_key
-                        .strip_prefix("next-bg-bq059-search-")
-                        .and_then(|x| x.parse::<u32>().ok())
-                        .is_some_and(|x| {
-                            x <= 5
-                                && d.kind == "character"
-                                && d.cost == x
-                                && d.subtypes
-                                    .iter()
-                                    .any(|s| ["士兵", "工程师", "机械"].contains(&s.as_str()))
-                        }),
-                    "XG10" => {
-                        d.kind == "attachment"
-                            && d.name
-                                == if f.ability_key == "next-bg-xg10-blood" {
-                                    "鲜血"
-                                } else {
-                                    "初拥"
-                                }
-                            && f.targets.first().is_some_and(|t| {
-                                self.attachment_host_valid(&Attachment {
-                                    card: (*c).clone(),
-                                    host_id: t.id.clone(),
-                                })
-                            })
-                    }
-                    _ => false,
-                }
-            })
-            .map(|c| self.option(c, f.actor, None, None))
-            .collect()
-    }
-    fn next_blue_gray_title(f: &ResolutionFrame) -> String {
-        format!(
-            "{}：检索并置入原地区或结附原目标，然后洗牌",
-            catalog::card(&f.source.card.definition).name
-        )
-    }
-    pub(crate) fn next_blue_gray_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if self.players[f.actor].eliminated {
-            return Ok(());
-        }
-        let options = self.next_blue_gray_options(&f);
-        let n = usize::from(!options.is_empty());
-        self.choice(
-            f.actor,
-            SEARCH,
-            Self::next_blue_gray_title(&f),
-            options,
-            n,
-            n,
-            None,
-            ChoiceResolution::Frame {
-                frame: Box::new(f),
-                choice: FrameChoice::PrintedSearch(SearchTag::new(ChoiceTag::WireNextBlueGraySearch, Some(Inspection { inspected_ids: vec![] }))),
-            },
-        );
-        let p = self.pending.as_mut().unwrap();
-        p.choice.description = DESCRIPTION.into();
-        p.choice.allow_decline = Some(false);
-        Ok(())
-    }
-    pub(crate) fn next_blue_gray_search_complete(
-        &mut self,
-        f: &ResolutionFrame,
-        chooser: usize,
-        selected: &[String],
-    ) -> RuleResult<()> {
-        let options = self.next_blue_gray_options(f);
-        if chooser != f.actor
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-            || selected.len() != usize::from(!options.is_empty())
-            || selected
-                .first()
-                .is_some_and(|s| !options.iter().any(|o| &o.id == s))
-        {
-            return Err("检索续体的选择者、原牌库或选项不符".into());
-        }
-        if let Some(id) = selected.first() {
-            if f.source.card.definition == "XG10" {
-                let host = f.targets[0].id.clone();
-                let index = self.players[f.actor]
-                    .deck
-                    .iter()
-                    .position(|c| &c.id == id)
-                    .ok_or("检索牌已离开牌库")?;
-                let c = self.players[f.actor].deck.remove(index);
-                let mut c = self.reset_zone_card(c);
-                c.controller = f.actor;
-                let cid = c.id.clone();
-                let definition = c.definition.clone();
-                self.note(format!(
-                    "{} 展示并结附检索的 {}",
-                    self.players[f.actor].name,
-                    catalog::card(&definition).name
-                ));
-                self.attachments.push(Attachment {
-                    card: c,
-                    host_id: host.clone(),
-                });
-                if let Some(spec) = rules::definition(&definition)
-                    .attachment
-                    .as_ref()
-                    .filter(|s| s.controls_host)
-                {
-                    self.add_control(
-                        &host,
-                        f.actor,
-                        ControlLifetime::Attached {
-                            source_instance: cid.clone(),
-                        },
-                        spec.host_subtype_change.clone(),
-                    );
-                }
-                self.enter_triggers(f.actor, &definition, &cid, false);
-            } else if let Some(r) = self.original_region(&f.source) {
-                let index = self.players[f.actor]
-                    .deck
-                    .iter()
-                    .position(|c| &c.id == id)
-                    .ok_or("检索牌已离开牌库")?;
-                let c = self.players[f.actor].deck.remove(index);
-                let mut c = self.reset_zone_card(c);
-                c.controller = f.actor;
-                let cid = c.id.clone();
-                let definition = c.definition.clone();
-                self.note(format!(
-                    "{} 展示检索的 {}",
-                    self.players[f.actor].name,
-                    catalog::card(&definition).name
-                ));
-                self.regions[r].cards.push(c);
-                self.enter_triggers(f.actor, &definition, &cid, false);
-            }
-        }
-        self.shuffle_player(f.actor);
-        Ok(())
     }
 }

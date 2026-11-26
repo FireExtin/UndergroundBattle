@@ -446,6 +446,7 @@ fn prepared_shuffle(accept: bool) -> Value {
     let mut g = initial("prepared-shuffle");
     let c = g.make_card("JZ67", 0);
     let source = SourceSnapshot {
+        search_event: None,
         death_echo: None,
         observed_exposure: None,
         observed_death: None,

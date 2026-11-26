@@ -42,6 +42,17 @@ fn nested_references_require_declared_slots() {
 }
 
 #[test]
+fn attachment_search_needs_a_declared_host_slot() {
+    let mut row = ability(json!({"op":"search","spec":{
+        "filter":{"op":"kind","value":"attachment"}, "min":1, "max":1,
+        "destination":{"op":"attach","target":0}, "choiceMeta":{"kind":"search","title":"host"}
+    }}));
+    assert!(read(row.clone(), &[]).is_err());
+    row[0]["abilities"][0]["targets"] = json!([{"zone":"Board","kind":"Character","relation":"Any"}]);
+    assert!(read(row, &[]).is_ok());
+}
+
+#[test]
 fn duplicate_json_shards_share_the_provider_namespace() {
     let shard = r#"[{"id":"card","vanilla":true}]"#;
     assert!(load(&[shard, shard], &BTreeSet::from(["card"]), &BTreeMap::new()).is_err());
@@ -49,7 +60,7 @@ fn duplicate_json_shards_share_the_provider_namespace() {
 
 #[test]
 fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffles() {
-    use crate::{catalog, unit_support as u};
+    use crate::{catalog, model::{ChoiceResolution, FrameChoice}, unit_support as u};
     let mut g = u::game();
     let defs = ["JC103", "XQ41", "JC032", "JZ58", "XQ44", "JC107", "JZ62"];
     g.players[0].deck = defs.iter().map(|id| g.make_card(id, 0)).collect();
@@ -63,6 +74,9 @@ fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffl
         .id
         .clone();
     let p = g.pending.as_ref().unwrap();
+    let ChoiceResolution::Frame { choice: FrameChoice::PlanSearch { reference, .. }, .. } =
+        &p.resolution else { panic!("expected cocoon search") };
+    let filter = &reference.search().filter;
     assert_eq!(
         p.choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(),
         options.iter().collect::<Vec<_>>()
@@ -89,9 +103,7 @@ fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffl
     // A cost-four clone checks the comparison independently of catalog composition.
     let mut expensive = catalog::card("XQ41").clone();
     expensive.cost = 4;
-    assert!(!u::search_spec("JZ62")
-        .filter
-        .matches(&expensive, false, false));
+    assert!(!filter.matches(&expensive, false, false));
 }
 
 #[test]

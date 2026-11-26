@@ -12,8 +12,7 @@
         "destination": {"op": "sealed", "host": {"op": "source"},
           "missing": {"op": "skipAndShuffle", "journal": "幻境之茧原实例已离场或翻暗，跳过检索并完成洗牌"}},
         "choiceMeta": {"kind": "jz62_seal_search", "title": "检索一张印刷费用不超过3的非人类紫色角色，封印在幻境之茧上，然后洗牌"},
-        "completionJournal": "{actor} 完成{source}检索并洗牌",
-        "selectionError": "有符合条件的牌必须选择一张；无牌才能选择零张"
+        "completionJournal": "{actor} 完成{source}检索并洗牌"
       }}]
     }]
   }
