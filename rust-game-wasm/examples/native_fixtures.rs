@@ -2748,6 +2748,10 @@ fn write_fixture_cases(output: &str, metadata: Value, cases: impl IntoIterator<I
     writer.finish(metadata);
 }
 
+#[cfg(not(feature = "society-fixtures"))]
+#[path = "support/search_family.rs"]
+mod search_family;
+
 #[path = "support/effect_pilot.rs"]
 mod effect_pilot;
 
@@ -2771,6 +2775,8 @@ fn main() {
             writer.push(rescue_forecast_fixture());
             writer.push(pacing_fixture(true));
             effect_pilot::record(&mut writer);
+            #[cfg(not(feature = "society-fixtures"))]
+            search_family::record(&mut writer);
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;
         }

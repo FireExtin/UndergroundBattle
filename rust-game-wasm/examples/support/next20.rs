@@ -14,19 +14,19 @@ fn layout(name: &str) -> Game {
     }
     g
 }
-fn fund(g: &mut Game, seat: usize, definition: &str, n: usize) {
+pub(super) fn fund(g: &mut Game, seat: usize, definition: &str, n: usize) {
     for _ in 0..n {
         let c = g.make_card(definition, seat);
         g.players[seat].assets.push(c);
     }
 }
-fn held(g: &mut Game, definition: &str, seat: usize) -> String {
+pub(super) fn held(g: &mut Game, definition: &str, seat: usize) -> String {
     let c = g.make_card(definition, seat);
     let id = c.id.clone();
     g.players[seat].hand.push(c);
     id
 }
-fn field(g: &mut Game, definition: &str, seat: usize, region: usize) -> String {
+pub(super) fn field(g: &mut Game, definition: &str, seat: usize, region: usize) -> String {
     let c = g.make_card(definition, seat);
     let id = c.id.clone();
     g.regions[region].cards.push(c);
@@ -38,7 +38,7 @@ fn grave(g: &mut Game, definition: &str, seat: usize) -> String {
     g.players[seat].graveyard.push(c);
     id
 }
-fn deck(g: &mut Game, seat: usize, definitions: &[&str]) -> Vec<String> {
+pub(super) fn deck(g: &mut Game, seat: usize, definitions: &[&str]) -> Vec<String> {
     let cards = definitions
         .iter()
         .map(|d| g.make_card(d, seat))
@@ -60,7 +60,7 @@ fn ready(r: &RoomEnvelope, seat: usize) -> usize {
         .filter(|c| !c.exhausted)
         .count()
 }
-fn initial(g: Game) -> (RoomEnvelope, Vec<Value>) {
+pub(super) fn initial(g: Game) -> (RoomEnvelope, Vec<Value>) {
     let r = RoomEnvelope::from_game(g);
     let state = serde_json::to_string(&r).unwrap();
     let r = RoomEnvelope::from_persisted(&state).unwrap();
@@ -72,7 +72,7 @@ fn result(name: &str, steps: Vec<Value>, cards: &[&str]) -> Value {
         "syntheticInitialLayout":true,"syntheticCardRegistry":false,"publicNaturalUiAcceptance":false,
         "postInitialStateInjection":false,"effectCards":cards})
 }
-fn pass(r: &mut RoomEnvelope, steps: &mut Vec<Value>) {
+pub(super) fn pass(r: &mut RoomEnvelope, steps: &mut Vec<Value>) {
     let (seat, a) = (0..r.players.len())
         .find_map(|s| {
             r.game
@@ -84,7 +84,7 @@ fn pass(r: &mut RoomEnvelope, steps: &mut Vec<Value>) {
         .expect("legal pass");
     apply_game(r, steps, seat, a);
 }
-fn until(r: &mut RoomEnvelope, steps: &mut Vec<Value>, kind: &str) {
+pub(super) fn until(r: &mut RoomEnvelope, steps: &mut Vec<Value>, kind: &str) {
     for _ in 0..80 {
         if let Some(p) = &r.pending {
             assert_eq!(p.choice.kind, kind);
@@ -94,7 +94,7 @@ fn until(r: &mut RoomEnvelope, steps: &mut Vec<Value>, kind: &str) {
     }
     panic!("missing {kind}");
 }
-fn choose(r: &mut RoomEnvelope, steps: &mut Vec<Value>, selected: Vec<String>) {
+pub(super) fn choose(r: &mut RoomEnvelope, steps: &mut Vec<Value>, selected: Vec<String>) {
     let p = r.pending.clone().expect("choice");
     apply_game(
         r,
@@ -107,7 +107,7 @@ fn choose(r: &mut RoomEnvelope, steps: &mut Vec<Value>, selected: Vec<String>) {
         },
     );
 }
-fn settle(r: &mut RoomEnvelope, steps: &mut Vec<Value>) {
+pub(super) fn settle(r: &mut RoomEnvelope, steps: &mut Vec<Value>) {
     for _ in 0..80 {
         if let Some(p) = &r.pending {
             if p.choice.kind == "trigger" && p.choice.min == Some(0) {
@@ -146,7 +146,7 @@ fn activate(
         .action;
     apply_game(r, steps, seat, a);
 }
-fn reject(r: &mut RoomEnvelope, steps: &mut Vec<Value>, seat: usize, action: Action) {
+pub(super) fn reject(r: &mut RoomEnvelope, steps: &mut Vec<Value>, seat: usize, action: Action) {
     let command = RoomCommand {
         command_id: format!("next20:reject:{}", steps.len()),
         expected_version: r.revision,
@@ -180,7 +180,7 @@ fn repeat_last(r: &mut RoomEnvelope, steps: &mut Vec<Value>) {
         t,
     );
 }
-fn private(r: &RoomEnvelope, seat: usize, ids: &[String]) {
+pub(super) fn private(r: &RoomEnvelope, seat: usize, ids: &[String]) {
     for viewer in 0..r.players.len() {
         if viewer != seat {
             let v = r.view(viewer, r.pacing.last_server_now_ms);
