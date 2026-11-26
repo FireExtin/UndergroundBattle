@@ -4,7 +4,6 @@ use crate::jc029_tests::pass_top;
 fn cq10_real_rumor_replacement_pauses_before_next_draw_and_restores(){
  let mut g=declared(1,1);g.players[1].hand.clear();let rumor=held(&mut g,"WM042",1);let ordinary=held(&mut g,"JC001",1);let host=field(&mut g,"JC125",1);
  pass_top(&mut g);assert_eq!(g.players[0].hand.len(),1);choose(&mut g,vec![rumor]);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"rumor");assert_eq!(g.players[0].hand.len(),1);restore(&mut g);
- let mut duplicate=g.clone();let next=duplicate.effects.iter().find(|e|matches!(e,Effect::Frame{frame} if frame.ability_key==cq10::ENTRY)).unwrap().clone();
  choose(&mut g,vec![host]);assert_eq!(g.players[0].hand.len(),2);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"cq10-discard");choose(&mut g,vec![ordinary]);assert_eq!(g.players[1].graveyard.len(),1);assert!(g.cq10_continuations.is_empty());restore(&mut g);
 }
 #[test]

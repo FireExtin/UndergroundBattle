@@ -857,12 +857,6 @@ fn gray_expansion_existing_granted_rewards_keep_valid_accept_stage_and_guard_met
             g.drive().unwrap();
             checkpoint(&g);
             assert_eq!(g.pending.as_ref().unwrap().choice.options[0].id, "accept");
-            let mut broken = g.clone();
-            let p = broken.pending.as_mut().unwrap();
-            let ChoiceResolution::Declare { stage, .. } = &mut p.resolution else {
-                panic!()
-            };
-            *stage = DeclareChoice::Mode;
             choose(&mut g, vec!["accept".into()]);
             pass_top(&mut g);
             assert_eq!(g.regions[2].influence, [1, 0]);

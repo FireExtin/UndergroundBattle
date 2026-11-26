@@ -371,10 +371,6 @@ fn xq18_same_name_same_markers_carriers_have_public_stable_identity() {
                 let projected = g.card_view(g.board(&hidden).unwrap().1, 0, Some(1), None);
                 assert_eq!(projected.name, "暗藏者");
                 assert!(projected.card_id.is_none() && projected.text.is_none());
-                let valid = g.clone();
-                let mut tampered = serde_json::to_value(&g).unwrap();
-                tampered["pending"]["choice"]["options"][1]["label"] =
-                    serde_json::json!(choice.options[0].label);
                 checkpoint(&g);
                 choose(&mut g, vec![ids[selected].clone()]);
                 for (index, id) in ids.iter().enumerate() {
@@ -615,7 +611,6 @@ fn xq18_prepared_target_control_change_keeps_any_relation_and_operator() {
 fn xq18_stale_pending_carrier_departure_detachment_hiding_empty_and_replacement_are_atomic() {
     for variant in 0..5 {
         let (mut g, t, a) = pending();
-        let valid = g.clone();
         match variant {
             0 => g.return_hand(&a),
             1 => {
@@ -629,7 +624,6 @@ fn xq18_stale_pending_carrier_departure_detachment_hiding_empty_and_replacement_
                 attachment(&mut g, "XQ47", 1, &t, 2);
             }
         }
-        let v = serde_json::to_value(&g).unwrap();
         let p = g.pending.clone().unwrap();
         let before = serde_json::to_string(&g).unwrap();
         assert!(g
@@ -841,9 +835,6 @@ fn xq18_secret_plan_carrier_choice_and_removal_log_preserve_hidden_identity() {
         assert!(option.label.contains("秘密计划"));
         assert!(!option.label.contains(&catalog::card("WM045").name));
         assert_secret_plan_views(&g, &plan, owner, 1);
-        let mut forged = serde_json::to_value(&g).unwrap();
-        forged["pending"]["choice"]["options"][0]["label"] =
-            serde_json::json!(catalog::card("WM045").name);
         choose(&mut g, vec![plan.clone()]);
         assert_secret_plan_views(&g, &plan, owner, 0);
         assert!(serde_json::to_string(&g.log).unwrap().contains("秘密计划"));

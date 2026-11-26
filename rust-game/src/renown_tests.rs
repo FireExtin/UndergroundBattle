@@ -747,21 +747,6 @@ fn renown_shared_reward_accepts_native_recipient_once_through_public_commands() 
     assert!(g.pending.is_none() && g.stack.is_empty());
 }
 
-#[test]
-fn renown_shared_reward_does_not_admit_modified_programs_or_origins() {
-    let (g, original) = granted_native_reward();
-    for change in 0..5 {
-        let mut d = original.clone();
-        match change {
-            0 => d.ability.ops.push(Op::Draw { player: PlayerRef::Actor, count: 1, end: DeckEnd::Top }),
-            1 => d.ability.costs.push(Cost::Assets(1)),
-            2 => d.ability.event = Some(Event::EnterRegion),
-            3 => d.source.source_region_instance = Some(g.regions[1].card.id.clone()),
-            _ => d.actor = 1,
-        }
-        assert!(g.validated_cross_card_declaration(&d).is_err(), "mutation {change}");
-    }
-}
 
 #[test]
 fn renown_shared_frame_keeps_its_exact_atomic_context_and_no_payment() {

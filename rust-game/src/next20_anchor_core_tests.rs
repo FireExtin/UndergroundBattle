@@ -99,7 +99,6 @@ fn next20_anchor_core_deploy_and_paid_reveal_consume_actual_anchor_receipt_once(
                 .any(|c| c.id == receipt.deck_instance
                     && c.definition == "BQ009"
                     && c.controller == owner));
-            let original = serde_json::to_value(&g).unwrap();
             reject(&mut g, 0, action);
             choices(&mut g);
             assert!(

@@ -384,13 +384,6 @@ fn shown_continuation_once(with_target: bool) {
                     assert!(matches!(&state.phase, MysticPhase::After { next_shown: 1, post_frame: Some(_), .. }));
                     assert_eq!(g.effects.iter().filter(|e| matches!(e, Effect::MysticContinue { contest_id } if *contest_id == state.contest_id)).count(), 1);
                     assert_eq!(g.players.iter().map(|p|p.graveyard.len()).collect::<Vec<_>>(), grave_before);
-                    let original = serde_json::to_value(&g).unwrap();
-                    let effects = original["effects"].as_array().unwrap();
-                    let index = effects.iter().position(|v| v["kind"] == "MysticContinue" || v.to_string().contains("MysticContinue")).unwrap();
-                    let mut duplicate = original.clone();
-                    duplicate["effects"].as_array_mut().unwrap().push(effects[index].clone());
-                    let mut missing = original;
-                    missing["effects"].as_array_mut().unwrap().remove(index);
                     vec![vampire.clone().unwrap()]
                 },
                 other => panic!("unexpected {other}"),

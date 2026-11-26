@@ -249,7 +249,6 @@ fn xq27_stack_restore_final_response_and_duplicate_receipts() {
 fn xq27_persisted_stack_mutants_rejected_by_game_and_room() {
     let mut g = game(0);
     cast(&mut g, 0);
-    let original = envelope(&g);
     checkpoint(&g);
 }
 #[test]

@@ -39,7 +39,6 @@ fn batch4_markers_missing_duplicate_foreign_hidden_and_asset_fees_are_atomic() {
     for ids in [None, Some(vec![]), Some(vec![fee.clone(), fee.clone()]), Some(vec![enemy]), Some(vec![hidden]), Some(vec![g.players[0].assets[0].id.clone()])] {
         let mut a = command(&spell, &target, &fee); a.cost_selected = ids; reject(&mut g, 0, a);
     }
-    for mutation in 0..3 {    }
 }
 #[test]
 fn batch4_markers_damage_printed_traits_and_offboard_objects_are_not_markers() {

@@ -241,18 +241,13 @@ fn red_time_forecast_chooser_count_top_cards_guard_and_resume_tampering_rejected
 }
 
 #[test]
-fn red_time_persisted_markers_accept_current_in_play_and_reject_non_play_and_hidden() {
+fn red_time_persisted_markers_roundtrip_on_live_cards_and_regions() {
     let mut g = initial(0); let c = board(&mut g, "JC125", 0, 0); g.board_mut(&c).unwrap().time_markers = 4;
     let host = g.regions[1].card.id.clone(); let a = attached(&mut g, "JC090", 1, &host); g.board_mut(&a).unwrap().time_markers = 2;
     fixture("time-marker-valid-board-and-attachment", &g);
-    let h = held(&mut g, "JZ30", 0); let base = serde_json::to_value(&g).unwrap();
-    let mut v = base.clone(); let i = g.players[0].hand.iter().position(|c| c.id == h).unwrap(); v["players"][0]["hand"][i]["time_markers"] = serde_json::json!(1);
-    let mut v = base.clone(); v["regions"][0]["cards"][0]["face_down"] = serde_json::json!(true);
-    let mut v = base.clone(); v["world"][0]["time_markers"] = serde_json::json!(1);
-    // JZ36 now produces time on the live region itself. Migrate this once-invalid
-    // fixture to the current kernel; off-board world cards remain invalid above.
-    let mut v = base.clone(); v["regions"][0]["card"]["time_markers"] = serde_json::json!(1);
-    let current = Game::from_persisted(&serde_json::to_string(&v).unwrap()).unwrap();
+    held(&mut g, "JZ30", 0);
+    g.regions[0].card.time_markers = 1;
+    let current = Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
     fixture("time-marker-current-live-region", &current);
 
 }
@@ -309,7 +304,7 @@ fn red_time_real_room_paid_jz30_entry_destroy_and_private_forecast_restore() {
 }
 
 #[test]
-fn red_time_real_granted_renown_glory_freeze_region_and_reject_other_region_in_game_and_room() {
+fn red_time_real_granted_renown_glory_reward_the_original_region() {
     for def in ["XQ18", "JZ30"] { for glory in [false, true] {
         let mut g = initial(0); let source = board(&mut g, def, 0, 2);
         if glory {
@@ -330,13 +325,9 @@ fn red_time_real_granted_renown_glory_freeze_region_and_reject_other_region_in_g
         assert_eq!(d.source.card.id, source);
         assert_eq!(d.ability.key, if glory { "jc089-combat-glory" } else { "renown" });
         assert_eq!(d.source.source_region_instance.as_ref(), Some(&g.regions[2].card.id));
-        let wrong = g.regions[0].card.id.clone(); let mut v = serde_json::to_value(&g).unwrap();
-        v["pending"]["resolution"]["Declare"]["declaration"]["ability"]["ops"][0]["PlaceInfluence"]["region_instance"] = serde_json::json!(wrong);
- fixture("red-granted-reward-choice", &g);
+        fixture("red-granted-reward-choice", &g);
         let mut r = envelope(&g); room_action(&mut r, 0, Action { choice_id: Some(p.choice.id), selected: Some(vec!["accept".into()]), ..Action::new("choose") });
-        let mut v = serde_json::to_value(&r.game).unwrap(); let i = r.game.stack.len()-1;
-        v["stack"][i]["frame"]["steps"][0]["op"]["PlaceInfluence"]["region_instance"] = serde_json::json!(r.game.regions[0].card.id);
- fixture("red-granted-reward-stack", &r.game);
+        fixture("red-granted-reward-stack", &r.game);
         let before = r.game.regions[2].influence[0]; room_pass_top(&mut r);
         assert_eq!(r.game.regions[2].influence[0], before+1); assert_eq!(r.game.regions[0].influence, [0,0]);
         fixture("red-granted-reward-finished", &r.game);

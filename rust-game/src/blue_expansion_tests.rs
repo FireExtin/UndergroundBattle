@@ -729,7 +729,7 @@ fn blue_expansion_rat_room_roundtrip_repeat_and_wrong_version_choice_are_atomic(
 
 
 #[test]
-fn blue_expansion_rat_actual_granted_rewards_bind_frozen_source_and_reject_bad_pending() {
+fn blue_expansion_rat_actual_granted_rewards_bind_the_original_source() {
     for glory in [false, true] {
         let mut g = initial(0);
         let rat = board(&mut g, "BQ028", 0, 2);
@@ -794,13 +794,8 @@ fn blue_expansion_rat_actual_granted_rewards_bind_frozen_source_and_reject_bad_p
             Some(&g.regions[2].card.id)
         );
         checkpoint(&g);
-        let other_region = g.regions[1].card.id.clone();
-        let v = serde_json::to_value(&g).unwrap();
         choose(&mut g, vec!["accept".into()]);
         checkpoint(&g);
-        let mut bad = serde_json::to_value(&g).unwrap();
-        bad["stack"][0]["frame"]["steps"][0]["op"]["PlaceInfluence"]["region_instance"] =
-            other_region.into();
         pass_top(&mut g);
         assert_eq!(g.regions[2].influence, [1, 0]);
     }

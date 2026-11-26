@@ -191,12 +191,9 @@ fn batch4_night_room_commands_choice_restore_four_views_and_duplicate_receipt() 
 }
 
 #[test]
-fn batch4_night_finite_program_and_choice_cannot_be_transplanted() {
+fn batch4_night_finite_program_cannot_be_transplanted() {
     let d=n::definition();
     let a=d.abilities[1].clone();assert!(crate::batch4::validate_ability("JC125",&a).is_err());
-    let mut g=game();play(&mut g,0);
-    let mut raw=serde_json::to_value(&g).unwrap();raw["attachments"][0]["card"]["chosen_subtype"]=serde_json::json!("vampire");
-    let mut room=serde_json::to_value(crate::jc029_tests::envelope(&g)).unwrap();room["game"]=raw.clone();
 }
 
 // Independent review of 64420e55. Explicit layouts, production commands and
@@ -494,7 +491,6 @@ mod p2_close {
         let mut queued = g.clone(); let p = queued.pending.take().unwrap();
         if let ChoiceResolution::Declare { declaration, .. } = p.resolution { queued.effects.push_front(Effect::Declare { declaration }); } else { panic!("entry declaration"); }
         checkpoint(&queued); choose(&mut g, vec!["accept".into()]); let stack = g.clone(); pass_top(&mut g);
-        let frame = match &g.pending.as_ref().unwrap().resolution { ChoiceResolution::Frame { frame, .. } => frame.as_ref().clone(), _ => panic!("entry choice") };
         for good in [queued, declaration, stack, g.clone()] {
             checkpoint(&good);
         }

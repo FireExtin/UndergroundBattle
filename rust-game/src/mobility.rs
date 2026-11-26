@@ -219,17 +219,6 @@ impl Game {
             self.validate_xg12_mobility_source(d.actor,&d.source,p)
         } else { self.validate_mobility_source(d.actor,&d.source) }
     }
-    pub(crate) fn validated_mobility_declaration(&self, d: &Declaration) -> RuleResult<bool> {
-        if !related_ability(&d.ability) && d.source.observed_mobility_grant.is_none() && d.source.observed_exposure.is_none() {
-            return Ok(false);
-        }
-        if !canonical(&d.ability) {
-            return Err("机动只准入完整原始事件、费用、目标和自身移动程序".into());
-        }
-        self.validate_mobility_event_source(d)?;
-        self.validate_mobility_capture(&d.source.card.id)?;
-        Ok(true)
-    }
     pub(crate) fn validated_mobility_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
         if !related_frame(f) {
             return Ok(false);

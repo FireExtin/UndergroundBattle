@@ -285,9 +285,9 @@ fn death_observer_contract_threshold_runs_existing_win_window_and_team_victory()
 #[test]
 fn death_observer_persisted_declarations_atomic_guards_and_discard_cursor_are_closed() {
     for id in ["JC045","JC031","JC090"] {let mut g=initial(0);if id=="JC090"{contract(&mut g,0,1);}else{board(&mut g,id,0,2);}
-        let d=board(&mut g,"JC125",0,0);held(&mut g,"LC19",1);die(&mut g,&d,RemovalCause::Destroy);let v=serde_json::to_value(&g).unwrap();
-        choose(&mut g,vec![if id=="JC031"{"p1"}else{"accept"}.into()]);checkpoint(&g);let v=serde_json::to_value(&g).unwrap();
-        if id=="JC031" {pass_top(&mut g);fixture("casterDiscardGuard",&g);let v=serde_json::to_value(&g).unwrap();
+        let d=board(&mut g,"JC125",0,0);held(&mut g,"LC19",1);die(&mut g,&d,RemovalCause::Destroy);
+        choose(&mut g,vec![if id=="JC031"{"p1"}else{"accept"}.into()]);checkpoint(&g);
+        if id=="JC031" {pass_top(&mut g);fixture("casterDiscardGuard",&g);
             let selected=g.pending.as_ref().unwrap().choice.options[0].id.clone();choose(&mut g,vec![selected]);assert!(g.players[1].hand.is_empty());
         }
     }
@@ -302,7 +302,7 @@ fn death_observer_duplicate_command_is_exact_and_illegal_markers_rejected() {
     let duplicate=next.transition(0,Some(command),0).unwrap();assert_eq!(duplicate.state,result.state);assert_eq!(duplicate.outcome,"rejected");assert_eq!(duplicate.error_code.as_deref(),Some("version_conflict"));
     let mut marked=g.clone();marked.regions[2].cards[0].time_markers=1;checkpoint(&marked);
 
-    let h=held(&mut g,"JC045",0);let i=g.players[0].hand.iter().position(|c|c.id==h).unwrap();
+    held(&mut g,"JC045",0);
 
     // WM037 uses time on a live region; this is a legal current-kernel sample.
     let mut region_marked=g.clone();region_marked.regions[0].card.time_markers=1;checkpoint(&region_marked);

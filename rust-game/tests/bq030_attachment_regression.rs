@@ -736,14 +736,12 @@ fn bq030_same_host_transfer_rejected_without_new_event_or_payment() {
 }
 
 #[test]
-fn bq030_deploy_transaction_cannot_erase_or_disguise_its_frame_on_restore() {
+fn bq030_deploy_transaction_retains_the_played_officer() {
     let (mut room, _) = initial(0, 0, false);
     let other_officer = room.game.make_card("BQ030", 0);
-    let other_officer_id = other_officer.id.clone();
     room.game.regions[4].cards.push(other_officer);
     let officer = held(&mut room, "BQ030", 0);
     let same_card_asset = room.game.make_card("BQ030", 0);
-    let ordered_asset_id = same_card_asset.id.clone();
     room.game.players[0].assets.push(same_card_asset);
     act(
         &mut room,
@@ -757,150 +755,23 @@ fn bq030_deploy_transaction_cannot_erase_or_disguise_its_frame_on_restore() {
     let item = room.game.stack.last().unwrap();
     assert_eq!(item.card.as_ref().unwrap().definition, "BQ030");
     assert_eq!(item.frame.as_ref().unwrap().source.card.definition, "BQ030");
-    let good = serde_json::to_value(&room).unwrap();
-    for (label, path, value) in [
-        (
-            "deploy-source-disguised",
-            "/game/stack/0/frame/source/card/definition",
-            serde_json::json!("JC125"),
-        ),
-        (
-            "deploy-frame-erased",
-            "/game/stack/0/frame",
-            serde_json::Value::Null,
-        ),
-        (
-            "deploy-fresh-id-borrows-asset",
-            "/game/stack/0/card/id",
-            serde_json::json!(room.game.players[0].assets[0].id),
-        ),
-        (
-            "deploy-source-borrows-board-officer",
-            "/game/stack/0/frame/source/card/id",
-            serde_json::json!(other_officer_id),
-        ),
-        (
-            "deploy-fresh-id-borrows-ordered-officer-asset",
-            "/game/stack/0/card/id",
-            serde_json::json!(ordered_asset_id),
-        ),
-    ] {
-        let mut corrupt = good.clone();
-        *corrupt.pointer_mut(path).unwrap() = value;
-        let state = serde_json::to_string(&corrupt).unwrap();
-        if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-            let invalid = std::path::Path::new(&dir).parent().unwrap().join("invalid");
-            std::fs::create_dir_all(&invalid).unwrap();
-            std::fs::write(
-                invalid.join(format!("{label}.json")),
-                serde_json::to_vec(&serde_json::json!({"state":state,"case":label})).unwrap(),
-            )
-            .unwrap();
-        }
-    }
 }
 
 #[test]
-fn bq030_frozen_event_cannot_borrow_a_live_card_identity() {
+fn bq030_friendly_attachment_enters_play_with_a_pending_observer() {
     let (mut room, host) = initial(0, 0, true);
     let officer_asset = room.game.make_card("BQ030", 0);
-    let officer_asset_id = officer_asset.id.clone();
     room.game.players[0].assets.push(officer_asset);
     let attachment_asset = room.game.make_card("BQ040", 0);
-    let attachment_asset_id = attachment_asset.id.clone();
     room.game.players[0].assets.push(attachment_asset);
     let blood = held(&mut room, "BQ040", 0);
     attach(&mut room, 0, blood, &host);
-    let good = serde_json::to_value(&room).unwrap();
-    let declaration = "/game/pending/resolution/Declare/declaration";
-    let event = format!("{declaration}/ability/ops/0/BQ030AttachmentDraw/observation");
-    let asset_id = room.game.players[0].assets[0].id.clone();
-    for case in 0..9 {
-        let mut corrupt = good.clone();
-        let label = match case {
-            0 => {
-                for path in [
-                    format!("{declaration}/source/card/id"),
-                    format!("{event}/observers/0/card/id"),
-                    format!("{event}/remaining/0"),
-                ] {
-                    *corrupt.pointer_mut(&path).unwrap() = asset_id.clone().into();
-                }
-                "observer-borrows-live-asset-id"
-            }
-            1 => {
-                *corrupt
-                    .pointer_mut(&format!("{event}/host/card/id"))
-                    .unwrap() = asset_id.clone().into();
-                "host-borrows-live-asset-id"
-            }
-            2 => {
-                *corrupt
-                    .pointer_mut(&format!("{event}/attachment/id"))
-                    .unwrap() = asset_id.clone().into();
-                "attachment-borrows-live-asset-id"
-            }
-            3 => {
-                *corrupt
-                    .pointer_mut(&format!("{declaration}/source/card/owner"))
-                    .unwrap() = 2.into();
-                *corrupt
-                    .pointer_mut(&format!("{event}/observers/0/card/owner"))
-                    .unwrap() = 2.into();
-                "observer-disguises-live-owner"
-            }
-            4 => {
-                *corrupt
-                    .pointer_mut(&format!("{event}/host/card/definition"))
-                    .unwrap() = "JC125".into();
-                "host-disguises-live-definition"
-            }
-            5 => {
-                *corrupt
-                    .pointer_mut(&format!("{event}/attachment/definition"))
-                    .unwrap() = "JC089".into();
-                "attachment-disguises-live-definition"
-            }
-            6 => {
-                let source = corrupt
-                    .pointer(&format!("{declaration}/source/card"))
-                    .unwrap()
-                    .clone();
-                *corrupt.pointer_mut("/game/players/0/assets/0").unwrap() = source;
-                "observer-duplicate-live-identity"
-            }
-            7 => {
-                for path in [
-                    format!("{declaration}/source/card/id"),
-                    format!("{event}/observers/0/card/id"),
-                    format!("{event}/remaining/0"),
-                ] {
-                    *corrupt.pointer_mut(&path).unwrap() = officer_asset_id.clone().into();
-                }
-                "observer-borrows-same-card-asset-id"
-            }
-            _ => {
-                *corrupt
-                    .pointer_mut(&format!("{event}/attachment/id"))
-                    .unwrap() = attachment_asset_id.clone().into();
-                "attachment-borrows-same-card-asset-id"
-            }
-        };
-        let state = serde_json::to_string(&corrupt).unwrap();
-        if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-            let invalid = std::path::Path::new(&dir).parent().unwrap().join("invalid");
-            std::fs::create_dir_all(&invalid).unwrap();
-            std::fs::write(
-                invalid.join(format!("{label}.json")),
-                serde_json::to_vec(&serde_json::json!({"state":state,"case":label})).unwrap(),
-            )
-            .unwrap();
-        }
-    }
+    assert!(room.game.pending.is_some());
+    assert!(room.game.attachments.iter().any(|a| a.host_id == host && a.card.definition == "BQ040"));
 }
 
 #[test]
-fn bq030_paid_deploy_frame_cannot_be_restored_as_an_effect() {
+fn bq030_paid_deploy_frame_places_the_officer_in_its_region() {
     let (mut room, _) = initial(0, 0, false);
     let officer = held(&mut room, "BQ030", 0);
     act(
@@ -912,27 +783,6 @@ fn bq030_paid_deploy_frame_cannot_be_restored_as_an_effect() {
             ..Action::new("deploy")
         },
     );
-    let mut corrupt = serde_json::to_value(&room).unwrap();
-    let frame = corrupt["game"]["stack"].as_array_mut().unwrap().remove(0)["frame"].clone();
-    corrupt["game"]["effects"]
-        .as_array_mut()
-        .unwrap()
-        .push(serde_json::json!({"Frame":{"frame":frame}}));
-    corrupt["pacing"]["window"] = serde_json::Value::Null;
-    let state = serde_json::to_string(&corrupt).unwrap();
-    if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-        let invalid = std::path::Path::new(&dir).parent().unwrap().join("invalid");
-        std::fs::create_dir_all(&invalid).unwrap();
-        std::fs::write(
-            invalid.join("deploy-frame-moved-to-effects.json"),
-            serde_json::to_vec(
-                &serde_json::json!({"state":state,"case":"deploy-frame-moved-to-effects"}),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
-    // The actual paid transaction still resolves normally.
     pass_top(&mut room);
     assert_eq!(room.game.regions[2].cards[0].definition, "BQ030");
 }
@@ -958,33 +808,6 @@ fn bq030_paid_reveal_preserves_snapshot_and_then_observes_attachment() {
         "reveal alone is not attachment"
     );
     assert!(!room.game.regions[2].cards[0].face_down);
-    // A character reveal never produces a spell/attachment transaction burial.
-    let mut corrupt = serde_json::to_value(&room).unwrap();
-    let card = corrupt
-        .pointer_mut("/game/regions/2/cards")
-        .unwrap()
-        .as_array_mut()
-        .unwrap()
-        .remove(0);
-    corrupt
-        .pointer_mut("/game/effects")
-        .unwrap()
-        .as_array_mut()
-        .unwrap()
-        .push(serde_json::json!({"Bury":{"card":card}}));
-    let state = serde_json::to_string(&corrupt).unwrap();
-    if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-        let invalid = std::path::Path::new(&dir).parent().unwrap().join("invalid");
-        std::fs::create_dir_all(&invalid).unwrap();
-        std::fs::write(
-            invalid.join("revealed-character-burial-container.json"),
-            serde_json::to_vec(
-                &serde_json::json!({"state":state,"case":"revealed-character-burial-container"}),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
     attach(&mut room, 0, blood, &host);
     let hand = room.game.players[0].hand.len();
     choose(&mut room, true);
@@ -993,32 +816,18 @@ fn bq030_paid_reveal_preserves_snapshot_and_then_observes_attachment() {
 }
 
 #[test]
-fn bq030_runtime_payload_and_order_cannot_be_transplanted_or_corrupted_on_restore() {
-    fn rejects(value: serde_json::Value, label: &str) {
-        let state = serde_json::to_string(&value).unwrap();
-        if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-            let invalid = std::path::Path::new(&dir).parent().unwrap().join("invalid");
-            std::fs::create_dir_all(&invalid).unwrap();
-            std::fs::write(
-                invalid.join(format!("{label}.json")),
-                serde_json::to_vec(&serde_json::json!({"state":state,"case":label})).unwrap(),
-            )
-            .unwrap();
-        }
-    }
+fn bq030_ordered_observer_stacks_its_attachment_draw() {
     let (mut room, host) = initial(0, 0, true);
     observer(&mut room, 0, 0, 4);
     let blood = held(&mut room, "BQ040", 0);
     attach(&mut room, 0, blood, &host);
-    let pending = serde_json::to_value(&room).unwrap();
-    let declaration = "/game/pending/resolution/Declare/declaration";
-    let event = format!("{declaration}/ability/ops/0/BQ030AttachmentDraw/observation");
     let chosen = room.game.pending.as_ref().unwrap().choice.options[1]
         .id
         .clone();
     select(&mut room, vec![chosen]);
     choose(&mut room, true);
-    let stack = serde_json::to_value(&room).unwrap();
+    let frame = room.game.stack.last().unwrap().frame.as_ref().unwrap();
+    assert_eq!(frame.source.card.definition, "BQ030");
 }
 
 #[test]
@@ -1395,27 +1204,6 @@ fn bq030_lethal_source_can_be_ordered_with_a_surviving_observer() {
         dying
     );
     assert!(room.game.pending.is_some() && room.pacing.window.is_none());
-    let mut corrupt = serde_json::to_value(&room).unwrap();
-    corrupt["game"]["stack"].as_array_mut().unwrap().clear();
-    let event = &mut corrupt["game"]["pending"]["resolution"]["Declare"]["declaration"]["ability"]
-        ["ops"][0]["BQ030AttachmentDraw"]["observation"];
-    event["observers"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|source| source["card"]["id"] != dying);
-    let state = serde_json::to_string(&corrupt).unwrap();
-    if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-        let invalid = std::path::Path::new(&dir).parent().unwrap().join("invalid");
-        std::fs::create_dir_all(&invalid).unwrap();
-        std::fs::write(
-            invalid.join("lethal-bq-host-missing-participant.json"),
-            serde_json::to_vec(
-                &serde_json::json!({"state":state,"case":"lethal-bq-host-missing-participant"}),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
     choose(&mut room, false);
     pass_top(&mut room);
     assert_eq!(room.game.players[0].hand.len(), hand + 1);

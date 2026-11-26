@@ -80,7 +80,7 @@ fn batch4_politician_renown_denial_keeps_existing_enemy_alpha_precedence(){
 
 #[test]
 fn batch4_politician_rejects_wrong_actor_extra_payload_duplicate_consumption_and_forged_auras(){
- let mut g=game();let id=field(&mut g,"WM029",0);kill(&mut g,&id);let p=g.pending.clone().unwrap();let a=Action{choice_id:Some(p.choice.id),selected:Some(vec!["accept".into()]),..Action::new("choose")};reject(&mut g,1,a.clone());let mut extra=a.clone();extra.cost_selected=Some(vec![]);reject(&mut g,0,extra);act(&mut g,0,a.clone());reject(&mut g,0,a);let original=g.stack.last().unwrap().clone();top(&mut g);assert_eq!(g.politician_auras.len(),1);
+ let mut g=game();let id=field(&mut g,"WM029",0);kill(&mut g,&id);let p=g.pending.clone().unwrap();let a=Action{choice_id:Some(p.choice.id),selected:Some(vec!["accept".into()]),..Action::new("choose")};reject(&mut g,1,a.clone());let mut extra=a.clone();extra.cost_selected=Some(vec![]);reject(&mut g,0,extra);act(&mut g,0,a.clone());reject(&mut g,0,a);top(&mut g);assert_eq!(g.politician_auras.len(),1);
 restore(&mut g);
 }
 

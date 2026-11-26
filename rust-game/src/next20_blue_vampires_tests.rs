@@ -107,8 +107,6 @@ fn next20_blue_definitions_reject_transplant_missing_trigger_and_extra_program()
             blue::validate_ability(id, a).unwrap();
             assert!(blue::validate_ability("JC125", a).is_err());
         }
-        let mut bad = d.clone();
-        bad.abilities.clear();
         let mut bad = d.abilities[0].clone();
         bad.event = None;
         assert!(blue::validate_ability(id, &bad).is_err());

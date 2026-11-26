@@ -122,8 +122,6 @@ fn exposure_immediate_cancellation_dynamic_hand_limit_and_public_views() {
             (1, 4)
         );
     }
-    let mut changed = g.clone();
-    changed.players[1].society_zone.secrecy = 1;
     g.add_society_markers(3, 10, 0);
     assert_eq!(g.hand_limit(3), 0);
 }
@@ -227,14 +225,6 @@ fn exposure_commissioner_actual_removal_repress_pending_restore_and_heal_wounds(
     assert_eq!((p.seat, p.choice.min), (2, Some(3)));
     assert!(g.players.iter().all(|p| p.society_zone.exposure == 0));
     assert_eq!(g.players[3].society_zone.secrecy, 2);
-    let mut changed = g.clone();
-    if let ChoiceResolution::Frame {
-        choice: FrameChoice::WM040Repress { removed, .. },
-        ..
-    } = &mut changed.pending.as_mut().unwrap().resolution
-    {
-        removed[0].1 = 0;
-    }
     let ids = p
         .choice
         .options
@@ -287,12 +277,6 @@ fn exposure_rumor_mill_owner_choice_before_grave_return_and_tamper_rejection() {
         ..Action::new("choose")
     };
     reject(&mut g, 1, stale.clone());
-    let mut changed = g.clone();
-    changed.pending.as_mut().unwrap().seat = 1;
-    let mut changed = g.clone();
-    if let ChoiceResolution::Rumor { batch } = &mut changed.pending.as_mut().unwrap().resolution {
-        batch.cursor = 1;
-    }
     choose(&mut g, vec![host.clone()]);
     assert!(g.players[2].graveyard.is_empty());
     assert_eq!(g.players[1].graveyard.len(), 1);
@@ -422,12 +406,6 @@ fn exposure_condition_mobility_capture_survives_response_marker_removal() {
     };
     assert_eq!(declaration.ability.key, "mobility");
     assert_eq!(declaration.source.observed_exposure, Some(1));
-    let mut changed = g.clone();
-    if let ChoiceResolution::Declare { declaration, .. } =
-        &mut changed.pending.as_mut().unwrap().resolution
-    {
-        declaration.source.observed_exposure = Some(0);
-    }
     choose(&mut g, vec!["region:1".into()]);
     let actor = (0..4).find(|s| g.team(*s) == g.priority_team).unwrap();
     news(&mut g, actor, "cover");
@@ -664,10 +642,6 @@ fn exposure_rumor_jz57_optional_draw_follows_restored_replacement() {
     pass_top(&mut g);
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
     assert!(g.players[0].hand.is_empty());
-    let mut changed = g.clone();
-    changed
-        .effects
-        .retain(|e| !matches!(e, Effect::JZ57AfterMill { .. }));
     choose(&mut g, vec![host]);
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "trigger");
     choose(&mut g, vec!["draw".into()]);
@@ -753,18 +727,7 @@ fn exposure_granted_reward_case(definition: &str, glory: bool) {
     };
     assert_eq!(declaration.source.card.id, host);
     assert_eq!(declaration.ability.key, key);
-    let mut changed = g.clone();
-    if let ChoiceResolution::Declare { declaration, .. } =
-        &mut changed.pending.as_mut().unwrap().resolution
-    {
-        declaration.source.source_region_instance = Some("foreign-region".into());
-    }
     choose(&mut g, vec!["accept".into()]);
-    let mut changed = g.clone();
-    let f = changed.stack.last_mut().unwrap().frame.as_mut().unwrap();
-    if let Op::PlaceInfluence { amount, .. } = &mut f.steps[0].op {
-        *amount = 2;
-    }
     let before = g.regions[2].influence[0];
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence[0], before + 1);
@@ -881,20 +844,6 @@ fn exposure_rumor_jc031_random_and_selected_discards_preserve_real_death_receipt
             choose(&mut g, vec![rumor]);
         }
         assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
-        let mut changed = g.clone();
-        if let ChoiceResolution::Rumor { batch } = &mut changed.pending.as_mut().unwrap().resolution
-        {
-            batch
-                .cause
-                .as_mut()
-                .unwrap()
-                .source
-                .observed_death
-                .as_mut()
-                .unwrap()
-                .card
-                .definition = "WM042".into();
-        }
         choose(&mut g, vec![host]);
         assert!(g.players[3].graveyard.is_empty());
         assert_eq!(g.sealed_cards.len(), 1);

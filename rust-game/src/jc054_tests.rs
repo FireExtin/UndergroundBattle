@@ -94,10 +94,10 @@ fn jc054_complete_print_and_closed_definitions() {
     assert_eq!(d.abilities.len(), 2);
     assert_eq!((d.abilities[0].event, d.abilities[1].event), (Some(Event::Hide), Some(Event::EndStep)));
     for a in &d.abilities {
-        jc054::validate_ability("JC054", a).unwrap();
-        assert!(jc054::validate_ability("JC125", a).is_err());
+        crate::rules::validate_ability("JC054", a).unwrap();
+        assert!(crate::rules::validate_ability("JC125", a).is_err());
         let mut bad = a.clone(); bad.response_policy = ResponsePolicy::Immediate;
-        assert!(jc054::validate_ability("JC054", &bad).is_err());
+        assert!(crate::rules::validate_ability("JC054", &bad).is_err());
     }
 
 }

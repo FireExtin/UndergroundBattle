@@ -36,8 +36,6 @@ fn next20_blue_gray_complete_definitions_reject_cost_or_program_transplants() {
         for a in &d.abilities {
             bg::validate_ability(id, a).unwrap();
         }
-        let mut bad = d.clone();
-        bad.traits.retreat = !bad.traits.retreat;
     }
     for id in ["JC039", "JZ28", "CQ17"] {
         assert!(catalog::card(id).unique);

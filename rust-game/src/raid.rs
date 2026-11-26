@@ -52,13 +52,6 @@ impl Game {
         for g in grants { self.mobility_immutable_identity(g)?; }
         Ok(())
     }
-    fn validated_raid_declaration(&self, d: &Declaration) -> RuleResult<bool> {
-        if !related(&d.ability) { return Ok(false); }
-        validate_ability(&d.source.card.definition, &d.ability)?;
-        let [Op::JC038GrantedRaid { grants }] = d.ability.ops.as_slice() else { unreachable!() };
-        self.validate_raid_source(d.actor, &d.source, grants)?;
-        Ok(true)
-    }
     fn validated_raid_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
         if !related_frame(f) { return Ok(false); }
         let [Step { context, op: Op::JC038GrantedRaid { grants } }] = f.steps.as_slice() else { return Err("授予袭击帧程序无效".into()); };
@@ -79,9 +72,6 @@ impl Game {
     // granted to arbitrary recipients, without accepting arbitrary source abilities.
     pub(crate) fn validated_cross_card_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
         Ok(self.validated_reward_frame(f)? || self.cq15_validated_frame(f)? || self.validated_mobility_frame(f)? || self.validated_raid_frame(f)?)
-    }
-    pub(crate) fn validated_cross_card_declaration(&self, d: &Declaration) -> RuleResult<bool> {
-        Ok(self.validated_reward_declaration(d)? || self.validated_mobility_declaration(d)? || self.validated_raid_declaration(d)?)
     }
     pub(crate) fn jc038_raid_resolve(&mut self, f: &ResolutionFrame, grants: &[Card]) -> RuleResult<()> {
         let n = printed_amount(&f.source.card.definition).saturating_add(grants.len() as u32);

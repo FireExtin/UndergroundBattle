@@ -98,23 +98,8 @@ mod tests {
             matches!(&d.ability.ops[0], Op::WM035HostDeathDraw { observation: Some(o) }
             if o.dead.owner == 2 && o.dead.controller == 0 && o.subtypes.iter().any(|s| s == "宿主"))
         );
-        let mut duplicate = g.clone();
-        duplicate.effects.push_back(Effect::Declare {
-            declaration: d.clone(),
-        });
-        let mut changed = g.clone();
-        if let Effect::Declare { declaration } = changed.effects.front_mut().unwrap() {
-            if let Op::WM035HostDeathDraw {
-                observation: Some(o),
-            } = &mut declaration.ability.ops[0]
-            {
-                o.subtypes.retain(|s| s != "宿主");
-            }
-        }
         g.drive().unwrap();
         restore(&mut g);
-        let mut changed = g.clone();
-        changed.pending.as_mut().unwrap().choice.min = Some(1);
         choose(&mut g, vec!["accept".into()]);
         g.board_mut(&source).unwrap().controller = 2;
         top(&mut g);

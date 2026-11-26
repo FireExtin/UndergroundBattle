@@ -47,19 +47,6 @@ pub(crate) fn definition() -> Definition {
             vec![], vec![], vec![Op::JC054EndHide { observation: None }], Some(Event::EndStep)),
     ])
 }
-pub(crate) fn validate_ability(id: &str, ability: &AbilitySpec) -> RuleResult<()> {
-    if !own_ability(ability) { return Ok(()); }
-    let mut normalized = ability.clone();
-    match normalized.ops.as_mut_slice() {
-        [Op::JC054ConcealBurst { observation }] => *observation = None,
-        [Op::JC054EndHide { observation }] => *observation = None,
-        _ => return Err("JC054只准入两条完整印刷强制触发".into()),
-    }
-    if id != "JC054" || !definition().abilities.iter().any(|a| same(a, &normalized)) {
-        return Err("JC054完整强制触发不能改写或移植".into());
-    }
-    Ok(())
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC054" && (a.target_id.is_some() || a.ability_id.is_some() || a.option.is_some()
         || a.choice_id.is_some() || a.selected.is_some() || a.top.is_some() || a.bottom.is_some()

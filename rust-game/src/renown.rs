@@ -76,15 +76,6 @@ impl Game {
         self.mobility_immutable_identity(c)
     }
 
-    pub(crate) fn validated_reward_declaration(&self, d: &Declaration) -> RuleResult<bool> {
-        if !reward_related(&d.ability) { return Ok(false); }
-        if !crate::jz22::runtime_ability_is_admitted(&d.ability) {
-            return Err(format!("{}：声望/威名只允许完整无费用的原地区一个势力奖励", d.source.card.definition));
-        }
-        let [Op::PlaceInfluence { region_instance, .. }] = d.ability.ops.as_slice() else { unreachable!() };
-        self.validate_reward_source(d.actor, &d.source, region_instance)?;
-        Ok(true)
-    }
 
     pub(crate) fn validated_reward_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
         if !reward_key(&f.ability_key) { return Ok(false); }
