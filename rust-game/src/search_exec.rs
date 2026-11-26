@@ -96,9 +96,6 @@ impl Game {
         selected: &[String],
     ) -> RuleResult<()> {
         let actor = frame.actor;
-        if self.players[actor].eliminated {
-            return Err("检索行动者已退出".into());
-        }
         let hits = spec.candidates(&self.players[actor].deck);
         let (min, max) = spec.bounds(hits.len());
         if !(min..=max).contains(&selected.len())
