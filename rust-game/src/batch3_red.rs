@@ -97,8 +97,6 @@ mod tests {
         let mut polluted = choice.clone();
         polluted.cost_selected = Some(vec![source.clone()]);
         reject(&mut g, 0, polluted);
-        let mut forged = g.clone();
-        forged.pending.as_mut().unwrap().choice.min = Some(0);
         act(&mut g, 0, choice);
         let returned = g.players[0]
             .hand
@@ -169,8 +167,6 @@ mod tests {
         let p = g.pending.as_ref().unwrap();
         assert_eq!(p.choice.kind, "rumor");
         assert_eq!(p.choice.title, "钟楼怪客：可改为封印在目标角色上");
-        let mut forged = g.clone();
-        forged.players[0].society_zone.secrecy = 0;
         choose(&mut g, vec![host]);
         assert_eq!(g.players[0].deck.len(), 1);
         assert_eq!(g.players[0].deck[0].definition, "JC125");

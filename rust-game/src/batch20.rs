@@ -32,8 +32,6 @@ mod tests {
         fund(&mut g, 0, "JC047", 1);
         act(&mut g, 0, action);
         assert_eq!(resources(&g, 0), 1);
-        let mut bad = g.clone();
-        bad.stack[0].frame.as_mut().unwrap().steps.push(Step { context: 0, op: Op::JZ37DestroyWorld });
     }
 
     #[test]

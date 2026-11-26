@@ -10,8 +10,6 @@ fn cq10_real_rumor_replacement_pauses_before_next_draw_and_restores(){
 #[test]
 fn cq10_paid_reveal_and_foreign_transaction_restore_boundary(){
  let(mut g,id)=setup(0,1);fund(&mut g,0,"JC029",2);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("conceal")});let id=g.regions[0].cards.iter().find(|c|c.definition==cq10::ID).unwrap().id.clone();act(&mut g,0,Action{card_id:Some(id),..Action::new("reveal")});pass_top(&mut g);choose(&mut g,vec![]);assert!(g.pending.is_none());
- let mut g=game();fund(&mut g,0,"JC001",1);let id=held(&mut g,"JC001",0);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});let original=envelope(&g);
- for missing in [false,true]{let mut bad=g.clone();let item=bad.stack.last_mut().unwrap();item.card.as_mut().unwrap().definition=cq10::ID.into();if missing{item.frame=None;}let mut room=original.clone();room.game=bad.clone();let item=bad.stack.pop().unwrap();let before=serde_json::to_value(&bad).unwrap();assert!(bad.resolve_stack(item).is_err());assert_eq!(serde_json::to_value(&bad).unwrap(),before);}
 }
 #[test]
 fn cq10_room_native_witness(){

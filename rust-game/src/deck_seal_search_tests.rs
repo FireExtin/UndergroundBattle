@@ -727,9 +727,6 @@ fn deck_seal_same_name_instances_both_teams_and_cascading_events_stay_separate()
     assert!(g.players[2].hand.iter().any(|c| c.definition == "XQ45"));
     checkpoint(&g);
 }
-#[test]
-fn deck_seal_pending_mutations_are_rejected_at_read_and_before_any_mutation() {
-}
 
 #[test]
 fn deck_seal_real_response_hiding_or_lethal_cancels_xq44_but_jz02_only_shuffles() {

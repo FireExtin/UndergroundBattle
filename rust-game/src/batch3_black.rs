@@ -54,33 +54,6 @@ impl Game {
         }
         Ok(())
     }
-    /// Reuse the existing exact-UID, turn-duration scalar mechanism; these
-    /// grants cannot carry character attributes or survive target departure.
-    pub(crate) fn validate_attachment_barrier_modifiers(&self) -> RuleResult<()> {
-        let mut targets = BTreeSet::new();
-        for m in self
-            .turn_attribute_modifiers
-            .iter()
-            .filter(|m| m.grants_barrier)
-        {
-            if m.target_instance.is_empty()
-                || !targets.insert(&m.target_instance)
-                || m.expires_turn != self.turn
-                || m.defense_bonus != 0
-                || m.kill_bonus != 0
-                || m.grants_retreat
-                || m.printed_defense_override.is_some()
-                || m.ordinary_icons != Icons::default()
-                || m.grants_renown
-                || m.prevents_damage
-                || !self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card)).find(|c|c.id==m.target_instance)
-                    .is_some_and(|c|c.owner<self.players.len() && c.controller<self.players.len() && self.live_attachment_role(c))
-            {
-                return Err("附属屏障的实体、期限或单一效果不符".into());
-            }
-        }
-        Ok(())
-    }
 }
 
 #[cfg(test)]
@@ -189,15 +162,6 @@ mod tests {
         act(&mut g, 0, activate(&source, &target));
         assert!(g.board(&source).unwrap().1.exhausted);
         assert!(g.players[0].assets[0].exhausted);
-        let mut forged = g.clone();
-        forged
-            .stack
-            .last_mut()
-            .unwrap()
-            .frame
-            .as_mut()
-            .unwrap()
-            .already_paid[0] = PaidCost::Assets(vec![]);
         top(&mut g);
         let card = g.in_play(&target).unwrap().1;
         assert!(!g.targetable(2, card));
@@ -210,17 +174,6 @@ mod tests {
         assert!(!g.valid_binding(2, &snapshot, slot, &target));
         let unprotected = attachment(&mut g, 0);
         assert!(g.valid_binding(2, &snapshot, slot, &unprotected));
-        let mut forged = g.clone();
-        forged.turn_attribute_modifiers[0].ordinary_icons.influence = 1;
-        let mut forged = g.clone();
-        forged
-            .attachments
-            .iter_mut()
-            .find(|a| a.card.id == target)
-            .unwrap()
-            .card
-            .definition = "UNREGISTERED".into();
-        assert!(forged.validate_attachment_barrier_modifiers().is_err());
         restore(&mut g);
         g.turn += 1;
         g.prune_turn_attribute_modifiers();

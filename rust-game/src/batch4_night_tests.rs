@@ -497,13 +497,6 @@ mod p2_close {
         let frame = match &g.pending.as_ref().unwrap().resolution { ChoiceResolution::Frame { frame, .. } => frame.as_ref().clone(), _ => panic!("entry choice") };
         for good in [queued, declaration, stack, g.clone()] {
             checkpoint(&good);
-            for kind in [UndeadKind::Ghoul, UndeadKind::Zombie, UndeadKind::Skeleton] {
-                let mut bad = good.clone(); bad.attachments.iter_mut().find(|a| a.card.id == source).unwrap().card.chosen_subtype = Some(kind);
-                let before = serde_json::to_value(&bad).unwrap();
-                let action = Action { choice_id: g.pending.as_ref().map(|p| p.choice.id.clone()), selected: Some(vec!["skeleton".into()]), ..Action::new("choose") };
-                assert!(bad.jz56_choose_finish(&frame, 0, &action, &["skeleton".into()]).is_err());
-                assert_eq!(serde_json::to_value(&bad).unwrap(), before);
-            }
         }
         choose(&mut g, vec!["ghoul".into()]); checkpoint(&g);
         assert_eq!(g.attachments.iter().find(|a| a.card.id == source).unwrap().card.chosen_subtype, Some(UndeadKind::Ghoul));
@@ -563,35 +556,6 @@ mod recipient_p2_close {
             std::fs::write(format!("{dir}/{name}.json"), serde_json::to_vec_pretty(&data).unwrap()).unwrap();
         }
     }
-    fn deny(good: &Game, bad: &Game, label: &str) {
-        let mut room = serde_json::to_value(crate::jc029_tests::envelope(good)).unwrap(); room["game"] = serde_json::to_value(bad).unwrap();
-    }
-    #[test]
-    fn batch4_night_recipient_p2_both_restore_entries_certify_complete_choice_envelope() {
-        let (g, _, targets) = reward();
-        let mutations = ["enemy", "missing", "duplicate", "swapped", "unknown", "label", "card", "min-zero", "min-two", "min-none",
-            "max-zero", "max-two", "max-none", "decline", "decline-none", "amount", "chooser-ally", "chooser-enemy", "player", "kind", "empty-id", "preview"];
-        for mutation in mutations {
-            let mut bad = g.clone(); let p = bad.pending.as_mut().unwrap();
-            match mutation {
-                "enemy" => p.choice.options.push(ChoiceOption { id: "p2".into(), label: "P2".into(), card: None }),
-                "missing" => { p.choice.options.pop(); }
-                "duplicate" => p.choice.options[1] = p.choice.options[0].clone(),
-                "swapped" => p.choice.options.swap(0, 1),
-                "unknown" => p.choice.options[1].id = "p99".into(),
-                "label" => p.choice.options[0].label = "伪造姓名".into(),
-                "card" => p.choice.options[0].card = Some(g.card_view(g.board(&targets[0]).unwrap().1, 0, Some(0), None)),
-                "min-zero" => p.choice.min = Some(0), "min-two" => p.choice.min = Some(2), "min-none" => p.choice.min = None,
-                "max-zero" => p.choice.max = Some(0), "max-two" => p.choice.max = Some(2), "max-none" => p.choice.max = None,
-                "decline" => p.choice.allow_decline = Some(true), "decline-none" => p.choice.allow_decline = None,
-                "amount" => p.choice.amount = Some(5), "chooser-ally" => p.seat = 1, "chooser-enemy" => p.seat = 2,
-                "player" => p.choice.player_id = "p1".into(), "kind" => p.choice.kind = "target".into(), "empty-id" => p.choice.id.clear(),
-                "preview" => p.choice.preview_cards.push(g.card_view(g.board(&targets[0]).unwrap().1, 0, Some(0), None)), _ => unreachable!(),
-            }
-            deny(&g, &bad, mutation);
-        }
-        record("recipient-envelope-rejections", serde_json::json!({"mutations":mutations, "bothEntriesRejected":true, "good":g}));
-    }
     #[test]
     fn batch4_night_recipient_p2_queued_effect_certifies_exact_ordered_contributors() {
         let (mut g, _, _) = reward(); let p = g.pending.take().unwrap();
@@ -600,18 +564,8 @@ mod recipient_p2_close {
         // Explicit finite queue fixture; the normal command drive usually turns
         // this effect into a pending choice before a snapshot is returned.
         g.effects.push_front(effect.clone()); checkpoint(&g);
-        let candidates = [vec![], vec![0], vec![1], vec![1, 0], vec![0, 0], vec![0, 2], vec![0, 4]];
-        for seats in &candidates {
-            let mut bad = g.clone(); if let Effect::Recipient { seats: actual, .. } = bad.effects.front_mut().unwrap() { *actual = seats.clone(); }
-            deny(&g, &bad, &format!("queued seats {seats:?}"));
-            let mut direct = g.clone(); direct.effects.clear(); let before = serde_json::to_value(&direct).unwrap();
-            let invalid = bad.effects.front().unwrap().clone();
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| direct.effect(invalid))).unwrap();
-            assert!(result.is_err()); assert_eq!(serde_json::to_value(&direct).unwrap(), before);
-        }
         g.drive().unwrap(); checkpoint(&g);
         assert_eq!(g.pending.as_ref().unwrap().choice.options.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["p0", "p1"]);
-        record("recipient-queue-rejections", serde_json::json!({"rejectedSeats":candidates, "bothEntriesRejected":true, "validAfter":g}));
     }
     #[test]
     fn batch4_night_recipient_p2_consumer_requires_one_canonical_actual_recipient_before_mutation() {

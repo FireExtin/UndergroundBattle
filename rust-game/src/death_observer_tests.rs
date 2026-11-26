@@ -3,7 +3,6 @@
 use crate::jc029_tests::{apply, board, checkpoint, choose, envelope, fund, pass_top, reject};
 use crate::{catalog, model::*, room::*, rules::*};
 use std::{collections::BTreeMap, sync::atomic::AtomicUsize};
-static BAD: AtomicUsize = AtomicUsize::new(0);
 use crate::unit_support::game_without_influence as initial;
 use crate::unit_support::held;
 fn contract(g: &mut Game, seat: usize, region: usize) -> String {

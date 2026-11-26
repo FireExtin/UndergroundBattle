@@ -6,7 +6,6 @@ use crate::jc029_tests::{
 use crate::{catalog, deck, model::*, room::*, rules::*};
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
-static INVALID_SEQ: AtomicUsize = AtomicUsize::new(0);
 static ROOM_SEQ: AtomicUsize = AtomicUsize::new(0);
 
 use crate::unit_support::held;
@@ -288,8 +287,6 @@ fn xq24_hide_clears_markers_returns_seals_and_uses_existing_attachment_cleanup()
         .all(|p| !p.graveyard.iter().any(|c| c.definition == "JC059")));
     checkpoint(&g);
 }
-
-
 
 #[test]
 fn xq24_response_source_moved_fixture_still_uses_the_original_real_region() {

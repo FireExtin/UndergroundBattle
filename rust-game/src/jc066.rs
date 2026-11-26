@@ -3,17 +3,6 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 
 pub(crate) const KEY: &str = "jc066-entry-local-seal";
 use crate::rules::same;
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JC066SealLocalTargetOnSource => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn own(a: &AbilitySpec) -> bool {
-    a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
 pub(crate) fn definition() -> Definition {
     Definition {
         abilities: vec![ability(KEY, "进场触发：封印本地区的目标角色或暗藏者", Timing::Fast,
@@ -22,12 +11,6 @@ pub(crate) fn definition() -> Definition {
         modifiers: vec![StaticModifier::JC066SealedPrintedIcons],
         ..Default::default()
     }
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    if own(a) && (id != "JC066" || !same(a, &definition().abilities[0])) {
-        return Err("JC066只准入完整的可选本地区封印程序".into());
-    }
-    Ok(())
 }
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC066" && (a.target_id.is_some() || a.ability_id.is_some() || a.option.is_some()

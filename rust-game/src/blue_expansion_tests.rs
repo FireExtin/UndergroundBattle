@@ -6,7 +6,6 @@ use crate::jc029_tests::{
 use crate::{catalog, deck, model::*, room::*, rules::*};
 use std::sync::atomic::AtomicUsize;
 
-static INVALID_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 
 use crate::unit_support::game_without_influence as initial;
 use crate::unit_support::held;

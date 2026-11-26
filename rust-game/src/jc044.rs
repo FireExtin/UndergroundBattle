@@ -4,19 +4,6 @@ use crate::{catalog, engine::RuleResult, model::*, rules::*};
 pub(crate) const ENTRY: &str = "jc044-entry-one-time";
 pub(crate) const ACTIVATE: &str = "jc044-repress-one";
 use crate::rules::same;
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JC044AddOneTimeToOriginalSource => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn own(a: &AbilitySpec) -> bool {
-    matches!(a.key.as_str(), ENTRY | ACTIVATE)
-        || a.costs.iter().any(|c| matches!(c, Cost::RemoveOneTimeFromSelectedControlledCard))
-        || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
-}
 pub(crate) fn definition() -> Definition {
     with_abilities(vec![
         ability(ENTRY, "时间标志1：进场放置一个时间标志", Timing::Fast,
@@ -26,13 +13,6 @@ pub(crate) fn definition() -> Definition {
             vec![target(Zone::Player, EntityKind::Any, Relation::Any, Range::Anywhere)],
             vec![Op::RepressOpponentOne { slot: 0 }], None),
     ])
-}
-pub(crate) fn validate_ability(id: &str, a: &AbilitySpec) -> RuleResult<()> {
-    let repress = id == "JC044" && a.ops.iter().any(|op| matches!(op, Op::RepressOpponentOne { .. }));
-    if (own(a) || repress) && (id != "JC044" || !definition().abilities.iter().any(|c| same(c, a))) {
-        return Err("JC044只准入完整时间标志进场和标准遏制程序".into());
-    }
-    Ok(())
 }
 impl Game {
     /// Actual marked carriers, never an effective host-plus-attachments total.

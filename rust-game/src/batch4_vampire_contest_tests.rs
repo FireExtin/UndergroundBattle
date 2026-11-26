@@ -708,12 +708,6 @@ fn b_contest_bq038_decline_and_zero_are_distinct_and_bonus_tampering_is_rejected
         assert_eq!(state.bonuses.len(), usize::from(accept));
         if accept {
             assert_eq!(state.bonuses[0].amount, 0);
-            let mut bad = g.clone();
-            bad.mystic_contest.as_mut().unwrap().bonuses[0].amount = 1;
-            let mut bad = g.clone();
-            let mut extra = bad.mystic_contest.as_ref().unwrap().bonuses[0].clone();
-            extra.frame.frame_id = bad.id();
-            bad.mystic_contest.as_mut().unwrap().bonuses.push(extra);
         }
         commit(&mut g, ["JC125"; 4]);
         assert!(g.mystic_contest.is_none());

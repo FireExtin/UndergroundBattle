@@ -475,18 +475,6 @@ mod tests {
             matches!(f.already_paid.as_slice(), [PaidCost::Batch3RemovedTime(p)] if p.carrier.id == source && p.remaining == 0)
         );
         assert_eq!(f.targets[0].public.kind, "attachment");
-        let mut forged = g.clone();
-        if let PaidCost::Batch3RemovedTime(p) = &mut forged
-            .stack
-            .last_mut()
-            .unwrap()
-            .frame
-            .as_mut()
-            .unwrap()
-            .already_paid[0]
-        {
-            p.remaining = 1;
-        }
         top(&mut g);
         assert!(!g.attachments.iter().any(|a| a.card.id == target));
         g.board_mut(&source).unwrap().time_markers = 1;
@@ -558,18 +546,6 @@ mod tests {
             },
         );
         assert_eq!(g.board_mut(&carrier).unwrap().time_markers, 0);
-        let mut forged = g.clone();
-        if let PaidCost::Batch3RemovedTime(p) = &mut forged
-            .stack
-            .last_mut()
-            .unwrap()
-            .frame
-            .as_mut()
-            .unwrap()
-            .already_paid[0]
-        {
-            p.carrier.definition = "UNREGISTERED".into();
-        }
         let mut transplanted = g.clone();
         transplanted
             .stack

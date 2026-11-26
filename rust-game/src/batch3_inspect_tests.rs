@@ -30,7 +30,7 @@ fn batch3_jc062_one_and_two_targets_are_private_until_confirmation_then_draw_exa
             for target in &selected {let c=view.regions[0].characters.iter().find(|c|c.instance_id==*target).unwrap();
                 if c.controller!=player_id(seat) {assert!(c.card_id.is_none());} assert!(c.face_down);}
         }
-        let mut bad=g.clone();if let ChoiceResolution::Frame{choice:FrameChoice::JC062Inspection{inspected},..}=&mut bad.pending.as_mut().unwrap().resolution{inspected[0].definition="JC029".into();}
+
         reject(&mut g,1,Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec![]),..Action::new("choose")});
         reject(&mut g,0,Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec![]),target_id:Some(selected[0].clone()),..Action::new("choose")});
         choose(&mut g,vec![]);assert_eq!(g.players[0].hand.len(),hand);assert_eq!(g.players[0].deck.len(),deck-1);

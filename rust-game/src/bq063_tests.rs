@@ -32,15 +32,6 @@ fn prepared(mode:&str,index:usize)->serde_json::Value{use crate::abi112_review_p
 fn bq063_natural_fifty_plus_core_and_prepared_modes_export(){let cases=vec![natural(),prepared("hide",671),prepared("return",672)];if let Ok(path)=std::env::var("BQ063_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":source_bindings(),"cases":cases})).unwrap()).unwrap();}}
 fn source_bindings()->serde_json::Value{use sha2::{Digest,Sha256};let mut b=crate::shoggoth_tests::shoggoth_source_bindings();for(n,bytes)in[("rust-game/src/bq063.rs",include_bytes!("bq063.rs").as_slice()),("rust-game/src/bq063_tests.rs",include_bytes!("bq063_tests.rs").as_slice())]{b["files"].as_object_mut().unwrap().insert(n.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}b}
 
-#[test]
-fn bq063_first_core_forecast_cannot_resume_as_second(){
- let(mut g,id,_)=setup(true);act(&mut g,0,play(&id,"core"));crate::jc029_tests::pass_top(&mut g);
- let mut bad=g.clone();
- if let Some(Pending{resolution:ChoiceResolution::Frame{frame,..},..})=&mut bad.pending {frame.cursor=2;}
- else {let f=bad.effects.iter_mut().find_map(|e|if let Effect::Frame{frame}=e{Some(frame)}else{None}).unwrap();assert_eq!(f.cursor,1);f.cursor=2;}
- let mut detached=g.clone();let p=detached.pending.as_mut().unwrap();
- let ChoiceResolution::Frame{frame,..}=&p.resolution else{panic!("missing current bound forecast");};let frame=frame.clone();p.resolution=ChoiceResolution::Forecast{draw:false};detached.effects.push_front(Effect::Frame{frame});
-}
 
 #[test]
 fn bq063_forecast_partition_second_fresh_top_and_empty_deck_boundary(){

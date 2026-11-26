@@ -63,46 +63,6 @@ impl Game {
         Some(MarkerRenown { attachments: self.wm029_marker_attachments(c), aura: if c.definition == "WM029" { None }
             else { self.politician_auras.iter().find(|a| a.expires_turn == self.turn).cloned().map(Box::new) } })
     }
-    fn wm029_instance(&self, id: &str) -> Option<u64> {
-        id.strip_prefix('i').and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
-    }
-    fn wm029_aura_valid(&self, a: &PoliticianAura) -> RuleResult<()> {
-        let f = ResolutionFrame { resource_payments: vec![], frame_id: a.frame_id.clone(), actor: a.actor, source: a.source.clone(), ability_key: KEY.into(),
-            targets: vec![], already_paid: vec![], chosen_region: None, steps: vec![Step { context: a.actor, op: Op::WM029TurnAura }], cursor: 1, guard: GuardState::Accepted };
-        if a.expires_turn != self.turn { return Err("政要全场持续效果只能保留当前回合".into()); } Ok(())
-    }
-    pub(crate) fn validate_marker_renown(&self, c: &Card, witness: &MarkerRenown) -> RuleResult<()> {
-        let mut ids = BTreeSet::new();
-        if marker_count(c) == 0 && !witness.attachments.iter().any(|a| marker_count(&a.card) > 0) { return Err("声望进场缺少实际指示物标志".into()); }
-        for a in &witness.attachments {
-            let ac = &a.card;
-            if ac.face_down || self.wm029_instance(&ac.id).is_none() || ac.id == c.id
-                || ac.owner >= self.players.len() || ac.controller >= self.players.len() || !ids.insert(&ac.id)
-                || self.batch3_physical_cards().any(|live| live.id == ac.id) && !self.attachments.iter().any(|live| live.card.id == ac.id)
-                || !catalog::known_card(&ac.definition).is_some_and(|d|catalog::runtime_implemented(d) && (d.kind == "attachment" || d.id == "BQ026")) {
-                return Err("附属指示物声望须保留原宿主及实际标志来源".into());
-            } self.mobility_immutable_identity(ac)?;
-        }
-        for a in &witness.attachments {
-            let mut current = a; let mut visited = BTreeSet::new();
-            let spec = crate::rules::definition(&a.card.definition).attachment.as_ref().ok_or("标志宿主链缺少实际附属定义")?;
-            let host = if a.host_id == c.id { c } else { &witness.attachments.iter().find(|other| other.card.id == a.host_id).ok_or("标志宿主链缺少中间角色")?.card };
-            let relation = match spec.host.relation { Relation::Any => true, Relation::ControlledByActor => host.controller == a.card.controller,
-                Relation::OwnedByActor => host.owner == a.card.controller, Relation::FriendlyTeam => self.team(host.controller) == self.team(a.card.controller), Relation::EnemyTeam => self.team(host.controller) != self.team(a.card.controller) };
-            if spec.host.zone != Zone::Board || spec.host.kind != EntityKind::Character || host.face_down || catalog::card(&host.definition).kind != "character" || !relation {
-                return Err("指示物只能沿原角色附属宿主关系继承".into());
-            }
-            while current.host_id != c.id {
-                if !visited.insert(&current.card.id) { return Err("附属标志继承不能循环".into()); }
-                current = witness.attachments.iter().find(|other| other.card.id == current.host_id).ok_or("附属标志声望缺少通向原角色的完整宿主链")?;
-            }
-        }
-        match &witness.aura {
-            None if c.definition == "WM029" => Ok(()),
-            Some(a) => self.wm029_aura_valid(a),
-            _ => Err("其他带标志角色缺少已结算政要死亡效果".into()),
-        }
-    }
     pub(crate) fn wm029_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || self.politician_auras.iter().any(|a| a.frame_id == f.frame_id) { return Err("政要死亡效果只能消费一次原完整帧".into()); }
         self.politician_auras.push(PoliticianAura { source: f.source.clone(), actor: f.actor, frame_id: f.frame_id.clone(), expires_turn: self.turn }); Ok(())

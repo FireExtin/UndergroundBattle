@@ -505,9 +505,6 @@ fn bq104_hidden_public_employee_has_no_entry_trigger_until_real_paid_reveal() {
     checkpoint(&g);
 }
 #[test]
-fn entry_search_saved_choice_rejects_changed_program_bounds_payloads_and_deck() {
-}
-#[test]
 fn entry_search_definitions_reject_direct_nested_modes_and_partial_transplants() {
     for id in ["BQ104", "XQ48"] {
         let d = definition(id).clone();
