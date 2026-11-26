@@ -1,4 +1,5 @@
 """Run the workspace tests and collect Native inputs for the JS test suites."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -60,6 +61,19 @@ def workspace():
         folder.mkdir(parents=True, exist_ok=True)
         env[variable] = str(folder)
     subprocess.run(['cargo', 'test', '--locked', '--workspace', '-j', '12'], env=env, check=True)
+    # Rust embeds digests of the sources used to produce these traces.
+    digests = {}
+    for name in PACKETS:
+        packet = json.loads((OUTPUT / (name + '.json')).read_bytes())
+        binding = packet.get('sourceBindings') if isinstance(packet, dict) else None
+        if not binding:
+            continue
+        assert binding['algorithm'] == 'sha256' and binding['files'], name
+        for filename, expected in binding['files'].items():
+            if filename not in digests:
+                digests[filename] = hashlib.sha256((ROOT / filename).read_bytes()).hexdigest()
+            assert expected == digests[filename], f'{name}: Native was compiled with a different {filename}'
+    print(f'Checked compiler-bound hashes against {len(digests)} current files.', flush=True)
 
 
 def native_tests(module, paths, tests=(), integration=None):
