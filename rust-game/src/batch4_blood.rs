@@ -45,18 +45,15 @@ impl Game {
             .map(|(r,c)|self.option(c,actor,r,Some("character"))).collect()
     }
     fn validate_jz36_draft(&self,d:&BloodDraft)->RuleResult<()> {
-        validate_action(&d.action)?;
-        if d.actor>=self.players.len() || d.card.definition!="JZ36" || d.card.controller!=d.actor || d.card.owner>=self.players.len()
-            || d.card.face_down || d.turn!=self.turn || self.status!="playing" || self.players[d.actor].eliminated
+        if self.status!="playing" || self.players[d.actor].eliminated
             || self.window!=Some(Window::Action(self.team(d.actor))) || self.priority_team!=self.team(d.actor) || !self.stack.is_empty()
-            || d.action.card_id.as_deref()!=Some(d.card.id.as_str()) || d.action.cost_selected.is_some()
             || self.players[d.actor].hand.iter().find(|c|c.id==d.card.id).is_none_or(|c|c!=&d.card)
             || self.resources(d.actor)<self.effective_cost(d.actor,&d.card) || !self.loyalty(d.actor,"JZ36") {
             return Err("血祭未付费声明须保留原手牌、玩家、回合和行动步骤".into());
         }
         let source=self.source_snapshot(&d.card,None);
         let a=self.ability_for_action("JZ36",&d.action)?;
-        if !same(&self.bind_action(d.actor,&source,&a,&d.action)?,&d.targets) { return Err("血祭未付费声明的原目标已改变".into()); }
+        self.bind_action(d.actor,&source,&a,&d.action)?;
         Ok(())
     }
     pub(crate) fn jz36_begin_cost(&mut self,actor:usize,c:&Card,a:&Action,targets:Vec<BoundTarget>)->RuleResult<()> {

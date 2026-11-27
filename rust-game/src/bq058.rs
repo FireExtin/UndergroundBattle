@@ -170,8 +170,7 @@ impl Game {
         let Some(Step { op: Op::BQ058Evacuate { win: Some(w) }, .. }) = f.steps.first() else {
             return Err("BQ058缺少原赢区观察".into());
         };
-        if f.cursor != 1
-            || seat != f.actor
+        if seat != f.actor
             || ids.len() > 1
             || *a
                 != (Action {

@@ -19,18 +19,16 @@ impl Game {
   let Some((Some(region),_))=self.in_play(target_id) else{return false;};
   self.region_characters(region).any(|c| !c.face_down&&c.controller==actor&&(crate::tentacle::character(c)||self.core_zones.iter().any(|z|z.owner==actor&&z.card.is_none()&&z.definition==c.definition&&c.owner==actor)))
  }
- pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-  if f.cursor!=1||!matches!(f.steps.as_slice(),[Step{op:Op::BQ048ReadyCore,..}]){return Err("核心重置须由原已付命令程序结算".into());}
-  let Ok(source)=self.selected_core_source(f.actor) else{return Ok(());};
+ pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame) {
+  let Ok(source)=self.selected_core_source(f.actor) else{return;};
   if source.region.is_some(){
-   let c=self.board_mut(&source.card.id).ok_or("本方核心已离场")?;c.exhausted=false;
+   let c=self.board_mut(&source.card.id).unwrap();c.exhausted=false;
    self.place_board_markers(&source.card.id,crate::batch4_markers::MarkerKind::PermanentCombat,1);
   }else{
    // Explicit BQ048-only off-board exception; fresh()/zone departures still clear markers.
-   let c=self.core_zones.iter_mut().find(|z|z.owner==f.actor).and_then(|z|z.card.as_mut()).ok_or("核心区对象已离开")?;
+   let c=self.core_zones.iter_mut().find(|z|z.owner==f.actor).and_then(|z|z.card.as_mut()).unwrap();
    c.exhausted=false;c.permanent_combat_markers=c.permanent_combat_markers.saturating_add(1);
   }
-  Ok(())
  }
  pub(crate) fn bq048_invoke(&mut self,f:&ResolutionFrame)->RuleResult<()> {
   if self.selected_core_source(f.actor).is_ok(){self.resolve_selected_bq046_core(f.actor)?;}

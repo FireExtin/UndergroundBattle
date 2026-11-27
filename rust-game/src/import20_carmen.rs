@@ -69,23 +69,6 @@ impl Game {
         ability.ops = vec![Op::CQ24TakeAttachment { observation: Some(Box::new(observation)), attachment: None, reattach: false }];
         self.effects.push_back(Effect::Declare { declaration: Declaration { actor, source, ability } });
     }
-    fn cq24_observation<'a>(&self, actor: usize, ops: &'a [Op]) -> RuleResult<&'a CarmenEntry> {
-        let [Op::CQ24TakeAttachment { observation: Some(o), .. }] = ops else { return Err("卡门缺少实际合格进场收据".into()); };
-        let mut seats = BTreeSet::new();
-        if o.turn != self.turn || !self.mystic_instance_valid(&o.event_id) || o.enemies.is_empty()
-            || o.enemies.iter().any(|(s, _)| *s >= self.players.len() || self.team(*s) == self.team(actor) || !seats.insert(*s))
-            || self.players.iter().any(|p| !p.eliminated && self.team(p.seat) != self.team(actor) && !seats.contains(&p.seat)) {
-            return Err("卡门的原回合、敌方席位或事件无效".into());
-        }
-        if let Some(p) = &o.extra {
-            if !self.mystic_instance_valid(&p.play_instance) || !self.mystic_instance_valid(&p.play_frame) || p.play_instance == p.play_frame
-                || p.assets.len() + p.credits.len() != 3 || p.assets.iter().any(|id| !self.mystic_instance_valid(id) || *id == p.play_instance)
-                || p.assets.iter().collect::<BTreeSet<_>>().len() != p.assets.len()
-                || p.credits.iter().map(|c| &c.id).collect::<BTreeSet<_>>().len() != p.credits.len() { return Err("卡门额外3须为实际不同资产与原出牌".into()); }
-            for c in &p.credits { self.validate_step_credit(c)?; if c.actor != actor { return Err("卡门额外费用不能借用其他玩家步骤费用".into()); } }
-        } else if !o.enemies.iter().all(|(_, n)| o.secrecy > *n) { return Err("未额外支付的卡门须在进场时高于每个敌方玩家的隐秘等级".into()); }
-        Ok(o)
-    }
     fn cq24_host_source(&self, actor: usize, a: &CarmenAttachment) -> SourceSnapshot {
         let mut s = self.source_snapshot(&a.card, self.in_play(&a.card.id).and_then(|(r,_)| r)); s.card.controller = actor; s
     }
@@ -140,8 +123,7 @@ impl Game {
         }).collect()
     }
     fn validate_cq24_draft(&self, d: &CarmenDraft) -> RuleResult<()> {
-        if !same(&d.target.spec, &definition().abilities[0].targets[0]) || d.target.id != d.attachment.card.id
-            || !self.valid_bound_target(d.declaration.actor, &d.declaration.source, &d.target)
+        if !self.valid_bound_target(d.declaration.actor, &d.declaration.source, &d.target)
             || self.cq24_current_attachment(&d.target.id).is_none_or(|a| !same(&a, &d.attachment)) { return Err("卡门重结附草稿必须保留原敌方附属和原绑定".into()); }
         Ok(())
     }
@@ -150,17 +132,14 @@ impl Game {
             return Err("卡门重结附只接受原玩家的一个新宿主或保留原宿主".into());
         } self.cq24_finish_declaration(draft, selected.first().map(String::as_str))
     }
-    pub(crate) fn cq24_take_attachment(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-        let o = self.cq24_observation(f.actor, &ops)?;
+    pub(crate) fn cq24_take_attachment(&mut self, f: &ResolutionFrame, o: &CarmenEntry) {
         let lifetime = ControlLifetime::CQ24Attachment { source_instance: f.source.card.id.clone(), event_id: o.event_id.clone(), turn: o.turn };
         let id = f.targets[0].id.clone();
-        if self.cq24_current_attachment(&id).is_none() { return Ok(()); }
+        if self.cq24_current_attachment(&id).is_none() { return; }
         self.add_control(&id, f.actor, lifetime, SubtypeChange::None);
         if let Some(host) = f.targets.get(1) {
             let host = host.region_instance.as_deref().unwrap_or(&host.id).to_string();
             self.reattach_source(&id, &host);
         } else { self.settle_deaths(); }
-        Ok(())
     }
 }

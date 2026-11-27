@@ -101,19 +101,16 @@ impl Game {
         self.dispatch_frame(f, spec.label, None, spec.response_policy);
         Ok(())
     }
-    pub(crate) fn xq19_place_hand(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.ability_key != HAND || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("熵力化身必须经过正常响应堆叠".into());
-        }
+    pub(crate) fn xq19_place_hand(&mut self, f: &ResolutionFrame) {
         if self.players[f.actor].eliminated || !self.region_live(0) {
-            return Ok(());
+            return;
         }
         let Some(i) = self.players[f.actor]
             .hand
             .iter()
             .position(|c| c.id == f.source.card.id && c.definition == "XQ19")
         else {
-            return Ok(());
+            return;
         };
         let c = self.players[f.actor].hand.remove(i);
         let mut c = self.reset_zone_card(c);
@@ -121,6 +118,5 @@ impl Game {
         let id = c.id.clone();
         self.regions[0].cards.push(c);
         self.enter_triggers(f.actor, "XQ19", &id, false);
-        Ok(())
     }
 }

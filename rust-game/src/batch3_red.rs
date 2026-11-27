@@ -232,10 +232,7 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        if f.source.card.definition != "WM033"
-            || f.ability_key != WM033_KEY
-            || f.cursor != 1
-            || chooser != f.actor
+        if chooser != f.actor
             || selected.len() != 1
             || !self.wm033_options(f).iter().any(|o| o.id == selected[0])
             || *a

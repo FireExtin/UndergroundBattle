@@ -32,16 +32,13 @@ impl Game {
             .filter_map(|s| catalog::catalog().cards.iter().find(|d| d.id == s.card.definition && d.kind == "character"))
             .fold((Icons::default(), Icons::default()), |(p,t), d| (p.add(d.permanent_icons), t.add(d.temporary_icons)))
     }
-    pub(crate) fn jc066_seal_local_target(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("JC066封印必须经过已接受的响应堆栈".into());
-        }
-        if !self.seal_host_valid(&f.source.card.id) { return Ok(()); }
+    pub(crate) fn jc066_seal_local_target(&mut self, f: &ResolutionFrame) {
+        if !self.seal_host_valid(&f.source.card.id) { return; }
         let t = &f.targets[0];
-        if !self.valid_bound_target(f.actor, &f.source, t) { return Ok(()); }
-        let Some((_, original)) = self.board(&t.id) else { return Ok(()); };
+        if !self.valid_bound_target(f.actor, &f.source, t) { return; }
+        let Some((_, original)) = self.board(&t.id) else { return; };
         let sealing_actor = original.controller;
-        let Some((_, c)) = self.leave_board(&t.id) else { return Ok(()); };
+        let Some((_, c)) = self.leave_board(&t.id) else { return; };
         if !self.seal_host_valid(&f.source.card.id) {
             // P15: the sealed card is outside play, so its departing self-host
             // releases it immediately. No invalid self-host checkpoint is saved.
@@ -53,6 +50,5 @@ impl Game {
         } else {
             self.seal_card_on_valid_host(c, sealing_actor, &f.source.card.id);
         }
-        Ok(())
     }
 }

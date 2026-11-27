@@ -101,9 +101,6 @@ impl Game {
 
 
     pub(crate) fn bq028_inspect_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
-        if frame.cursor != 1 || !matches!(frame.guard, GuardState::Accepted) {
-            return Err("密探检视必须从已通过守卫的完整程序开始".into());
-        }
         let seat = self.bq028_frame_target(&frame)?;
         if self.players[seat].eliminated {
             return Ok(());
@@ -144,11 +141,7 @@ impl Game {
         selected: &[String],
     ) -> RuleResult<()> {
         self.bq028_validate_inspected_hand(&inspected)?;
-        if frame.cursor != 1
-            || !matches!(frame.guard, GuardState::Accepted)
-            || self.bq028_frame_target(frame)? != seat
-            || self.players[seat].eliminated
-            || !same(&inspected, &self.players[seat].hand)
+        if self.players[seat].eliminated
             || selected.len() > 1
         {
             return Err("密探检视续体或原手牌实例已失效".into());

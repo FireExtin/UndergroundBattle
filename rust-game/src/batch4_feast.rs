@@ -46,17 +46,14 @@ impl Game {
         }
         count
     }
-    fn bq041_enemy(&self, f: &ResolutionFrame) -> RuleResult<usize> {
-        if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) { return Err("欢宴支付只可来自原触发结算".into()); }
-        f.targets[0].id.strip_prefix('p').and_then(|s| s.parse().ok()).ok_or("欢宴目标不存在".into())
-    }
+    fn bq041_enemy(&self, f: &ResolutionFrame) -> usize { f.targets[0].id.strip_prefix('p').unwrap().parse().unwrap() }
     fn bq041_pay_options(&self, seat: usize) -> Vec<ChoiceOption> {
         let mut options = vec![];
         if self.resources(seat) >= 2 { options.push(ChoiceOption { id: "pay".into(), label: "支付2".into(), card: None }); }
         options.push(ChoiceOption { id: "decline".into(), label: "不支付，弃一张手牌".into(), card: None }); options
     }
     fn bq041_discard_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        let seat = self.bq041_enemy(&f)?;
+        let seat = self.bq041_enemy(&f);
         if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() {
             let options = self.players[seat].hand.iter().map(|c| self.option(c, seat, None, None)).collect();
             self.choice(seat, "discard", "弃 1 张手牌".into(), options, 1, 1, None,
@@ -65,7 +62,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq041_demand(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        let seat = self.bq041_enemy(&f)?;
+        let seat = self.bq041_enemy(&f);
         if self.players[seat].eliminated { return Ok(()); }
         if self.resources(seat) < 2 { return self.bq041_discard_start(f); }
         self.choice(seat, "bq041-payment", PAY_TITLE.into(), self.bq041_pay_options(seat), 1, 1, None,
@@ -73,7 +70,7 @@ impl Game {
     }
     pub(crate) fn bq041_choice_payload(&self, f: &ResolutionFrame, chooser: usize, a: &Action) -> RuleResult<()> {
         if f.source.card.definition != "BQ041" { return Ok(()); }
-        if chooser != self.bq041_enemy(f)? || *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
+        if chooser != self.bq041_enemy(f) || *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
             return Err("欢宴支付或私有弃牌须由原敌方玩家提交原选项".into());
         }
         Ok(())

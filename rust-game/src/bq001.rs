@@ -113,8 +113,6 @@ impl Game {
         selected: &[String],
     ) -> RuleResult<()> {
         if seat != frame.actor
-            || frame.cursor != 1
-            || !matches!(frame.guard, GuardState::Accepted)
             || selected.len() != 1
             || *a
                 != (Action {

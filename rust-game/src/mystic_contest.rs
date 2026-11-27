@@ -189,7 +189,6 @@ impl Game {
         if !matches!(s.phase,MysticPhase::BeforeSelection) || !s.participants.contains(&frame.actor)
             || s.bonuses.iter().any(|b| b.frame.frame_id == frame.frame_id) { return Err("隐秘加值仅能在原对抗开始阶段消费一次".into()); }
         let bonus = MysticBonus { contest_id: s.contest_id.clone(), frame: Box::new(frame), amount };
-        self.mystic_validate_bonus(&bonus)?;
         self.mystic_contest.as_mut().unwrap().bonuses.push(bonus); Ok(())
     }
     pub(crate) fn mystic_contest_resume(&mut self, id: &str) -> RuleResult<()> {

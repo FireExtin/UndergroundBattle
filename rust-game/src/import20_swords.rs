@@ -226,15 +226,15 @@ impl Game {
         ) {
             return Ok(());
         }
-        self.cq15_search_after_death(f, search)
+        Ok(self.cq15_search_after_death(f, search))
     }
     pub(crate) fn cq15_search_after_death(
         &mut self,
         f: ResolutionFrame,
         mut search: SwordSearch,
-    ) -> RuleResult<()> {
+    ) {
         if self.players[f.actor].eliminated || self.players[search.controller].eliminated {
-            return Ok(());
+            return;
         }
         search.offered = self.cq15_search_ids(&search);
         let opts = self.cq15_search_options(f.actor, &search);
@@ -252,7 +252,6 @@ impl Game {
                 choice: FrameChoice::CQ15Search { search },
             },
         );
-        Ok(())
     }
     pub(crate) fn cq15_search_finish(
         &mut self,
@@ -263,10 +262,7 @@ impl Game {
         selected: &[String],
     ) -> RuleResult<()> {
         if chooser != f.actor
-            || f.cursor != 1
-            || s.controller >= self.players.len()
             || selected.len() > 3
-            || s.offered != self.cq15_search_ids(s)
             || selected.iter().any(|id| !s.offered.contains(id))
             || selected.iter().collect::<BTreeSet<_>>().len() != selected.len()
             || *a

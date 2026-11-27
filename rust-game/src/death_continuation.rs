@@ -89,7 +89,7 @@ impl Game {
     /// after payment has created its original caller and any earlier sibling
     /// declarations. No card-specific receipt exception or second stack is used.
     pub(crate) fn record_pregrave_choice(&mut self) -> RuleResult<()> {
-        self.record_msbq01_choice()?;
+        self.record_msbq01_choice();
         let Some((source, choice)) = self.pending.as_ref().and_then(|p| match &p.resolution {
             ChoiceResolution::Declare { declaration, .. }
                 if declaration.ability.key == crate::next20_black_wraiths::SEAL =>
@@ -105,25 +105,22 @@ impl Game {
             .death_replacements
             .iter_mut()
             .find(|d| d.source.card.id == source)
-            .ok_or("死亡待选缺少原离场")?;
-        if d.declaration_choice.is_some() {
-            return Err("同次死亡不能重复声明替代能力".into());
-        }
+            .unwrap();
         d.baseline_stack = baseline;
         d.declaration_choice = Some(choice);
         Ok(())
     }
     pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) -> RuleResult<()> {
-        if let Some(id)=crate::msbq01::declaration_id(d){return self.commit_pregrave_fallback(id);}
+        if let Some(id)=crate::msbq01::declaration_id(d){return Ok(self.commit_pregrave_fallback(id));}
         if d.ability.key == crate::next20_black_wraiths::SEAL {
-            self.commit_pregrave_fallback(&d.source.card.id)?;
+            self.commit_pregrave_fallback(&d.source.card.id);
         }
         Ok(())
     }
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if let Some(id)=crate::msbq01::frame_id(f){return self.commit_pregrave_fallback(id);}
+        if let Some(id)=crate::msbq01::frame_id(f){return Ok(self.commit_pregrave_fallback(id));}
         if f.ability_key == crate::next20_black_wraiths::SEAL {
-            self.commit_pregrave_fallback(&f.source.card.id)?;
+            self.commit_pregrave_fallback(&f.source.card.id);
         }
         Ok(())
     }
@@ -182,16 +179,16 @@ impl Game {
                 host: host.clone(),
             });
         } else {
-            self.commit_pregrave_fallback(&f.source.card.id)?;
+            self.commit_pregrave_fallback(&f.source.card.id);
         }
         Ok(())
     }
-    pub(crate) fn commit_pregrave_fallback(&mut self, id: &str) -> RuleResult<()> {
+    pub(crate) fn commit_pregrave_fallback(&mut self, id: &str) {
         let index = self
             .death_replacements
             .iter()
             .position(|d| d.source.card.id == id)
-            .ok_or("待定死亡回退缺少原实例")?;
+            .unwrap();
         if let Some(c) = self.death_replacements[index].card.take() {
             let owner = c.owner;
             let instance = c.id.clone();
@@ -203,22 +200,18 @@ impl Game {
             };
             self.death_replacements[index].destination = Some(destination);
         }
-        Ok(())
     }
     pub(crate) fn finish_pregrave_death(&mut self, id: &str) -> RuleResult<()> {
-        if self.death_boundary_waits(id) {
-            return Err("死亡去向须等待原响应链结束".into());
-        }
         // Decline, no candidate, cancelled/terminated frame, or lost target all
         // use the same real fallback. No exception is used as a continuation.
-        self.commit_pregrave_fallback(id)?;
+        self.commit_pregrave_fallback(id);
         let index = self
             .death_replacements
             .iter()
             .position(|d| d.source.card.id == id)
-            .ok_or("死亡去向不可重复收束")?;
+            .unwrap();
         let completed = self.death_replacements.remove(index);
-        let result = completed.destination.ok_or("死亡缺少最终去向")?;
+        let result = completed.destination.unwrap();
         for e in &mut self.effects {
             if let Effect::DeathCaller { caller } = e {
                 for w in &mut caller.waits {
@@ -248,9 +241,9 @@ impl Game {
         match c.kind {
             DeathCallerKind::BQ044Core{state}=>self.bq044_core_after(*c.frame,state),
             DeathCallerKind::Frame => self.resolve_frame(*c.frame),
-            DeathCallerKind::CQ15Search { search } => self.cq15_search_after_death(*c.frame, search),
+            DeathCallerKind::CQ15Search { search } => Ok(self.cq15_search_after_death(*c.frame, search)),
             DeathCallerKind::JZ24 { remaining_players } => {
-                self.jz24_next(*c.frame, remaining_players)
+                Ok(self.jz24_next(*c.frame, remaining_players))
             }
             DeathCallerKind::JZ35 { returns } => self.jz35_return_hosts(&returns),
         }

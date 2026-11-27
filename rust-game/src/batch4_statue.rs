@@ -72,7 +72,6 @@ impl Game {
     }
     pub(crate) fn statue_repeat_death(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let [Step { op:Op::JZ38RepeatDeath{observation:Some(o)},.. }]=f.steps.as_slice()else{return Err("雕像结算缺少死亡观察".into());};
-        if f.cursor!=1||!matches!(f.guard,GuardState::Accepted){return Err("雕像只能执行一次完整死亡触发".into());}
         let Some(a)=death_ability(&o.dead.card.definition)?else{return Ok(());};
         let mut source=o.dead.clone();source.death_echo=Some(Box::new(o.proof.clone()));
         let d=Declaration{actor:f.actor,source,ability:a};

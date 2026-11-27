@@ -30,7 +30,7 @@ impl Game{
    id=a.host_id.clone();chain.push(a);
   }
  }
- pub(crate) fn wm031_forced(&mut self,d:&Declaration)->RuleResult<bool>{if !related(&d.ability){return Ok(false)}if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}Ok(true)}
+ pub(crate) fn wm031_forced(&mut self,d:&Declaration) -> bool {if !related(&d.ability){return false}if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true}
  fn wm031_options(&self,seat:usize)->Vec<ChoiceOption>{self.in_play_cards().into_iter().filter(|(_,c)|!c.face_down&&c.controller==seat&&catalog::card(&c.definition).kind=="character").map(|(r,c)|ChoiceOption{id:c.id.clone(),label:catalog::card(&c.definition).name.clone(),card:Some(self.card_view(c,seat,r,None))}).collect()}
  pub(crate) fn wm031_continue(&mut self,f:ResolutionFrame,mut v:Victims)->RuleResult<()>{while v.seat<self.players.len(){let seat=v.seat;let options=self.wm031_options(seat);if !self.players[seat].eliminated&&!options.is_empty(){self.choice(seat,KIND,TITLE.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM031Victims(v)});self.pending.as_mut().unwrap().choice.allow_decline=Some(false);return Ok(())}v.seat+=1;}
   self.place_wounds(v.selected.into_iter().map(|(_,id)|(id,1)).collect::<BTreeMap<_,_>>())?;self.settle_deaths();Ok(())

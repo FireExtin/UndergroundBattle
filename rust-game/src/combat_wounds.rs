@@ -25,40 +25,12 @@ impl Game {
         }
         Ok(recipient)
     }
-    pub(crate) fn combat_recipient_seats(&self, team: usize, region: usize, amount: u32, sources: &[String]) -> RuleResult<Vec<usize>> {
-        self.validate_combat_wound_reward(region, team, amount, sources, None)?;
-        let seats = self.reward_recipient_seats(team, region, 1)?;
-        let counts = self.contest_counts(region, 1);
-        if self.window != Some(Window::After(region, 1)) || counts[team] <= counts[1 - team] || seats.len() < 2 {
-            return Err("战斗奖励领取续体须保留获胜方的实际参战玩家".into());
-        }
-        Ok(seats)
-    }
-    /// Frozen instance IDs travel through recipient selection and allocation.
-    /// Neither pause allows game actions, so restores can verify the exact live
-    /// participants without rebinding a replacement of the same printed card.
     pub(crate) fn combat_wound_sources(&self, region: usize, team: usize, seat: Option<usize>) -> Vec<String> {
         if !self.region_live(region) { return vec![]; }
         self.region_characters(region).filter(|c| c.controller < self.players.len()
             && self.team(c.controller) == team && seat.is_none_or(|s| c.controller == s)
             && !c.face_down && !c.exhausted && self.icons(c, region).combat > 0
             && self.effective_wound(c) > 0).map(|c| c.id.clone()).collect()
-    }
-    fn validate_combat_wound_reward(&self, region: usize, team: usize, amount: u32, sources: &[String], seat: Option<usize>) -> RuleResult<()> {
-        if sources != self.combat_wound_sources(region, team, seat) {
-            return Err("战斗创伤须保留实际参战玩家与原角色实例".into());
-        }
-        if !sources.is_empty() {
-            if self.window != Some(Window::After(region, 1)) { return Err("创伤替代只能用于已获胜的战斗奖励".into()); }
-            let counts = self.contest_counts(region, 1);
-            let kill = self.region_characters(region).filter(|c| self.team(c.controller) == team
-                && !c.face_down && !c.exhausted && self.icons(c, region).combat > 0)
-                .map(|c| self.effective_kill(c)).sum::<u32>();
-            if team > 1 || counts[team] <= counts[1 - team] || amount != counts[team] - counts[1 - team] + kill {
-                return Err("创伤不额外增加或改写战斗伤害总数".into());
-            }
-        }
-        Ok(())
     }
     /// Apply every marker before checking lethal defense, preserving real
     /// ReceiveWound events (including lethal recipients) and avoiding Damage

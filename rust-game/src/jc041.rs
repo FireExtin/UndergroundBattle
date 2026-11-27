@@ -60,9 +60,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jc041_reveal_hidden(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.ability_key != HIDDEN || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("JC041暗藏者现身必须经过已支付的响应堆栈".into());
-        }
         let id = &f.source.card.id;
         if !self.board(id).is_some_and(|(r,c)| self.region_live(r) && c.face_down && c.definition == "JC041") { return Ok(()); }
         // Water is an activation condition, not a resolution target predicate.
@@ -76,16 +73,8 @@ impl Game {
         self.enter_triggers(controller, "JC041", &next, true);
         Ok(())
     }
-    fn jc041_continuation(&self, f: &ResolutionFrame, choice: &FrameChoice, seat: usize) -> RuleResult<()> {
-        if f.ability_key != REVEAL || f.cursor == 0 || f.cursor > f.steps.len() || !matches!(f.guard, GuardState::Accepted)
-            || !matches!(choice, FrameChoice::Discard { seat: s, redraw: false } if *s == seat && *s == f.steps[f.cursor-1].context) {
-            return Err("JC041弃牌续体的选择者、游标或程序不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn validate_jc041_choice(&self, f: &ResolutionFrame, choice: &FrameChoice, seat: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         if !related(f) { return Ok(()); }
-        self.jc041_continuation(f, choice, seat)?;
         if *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") })
             || selected.len() != 1 || !self.players[seat].hand.iter().any(|c| c.id == selected[0]) {
             return Err("JC041必须选择自己的一张当前手牌弃掉".into());

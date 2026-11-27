@@ -192,7 +192,6 @@ impl Game {
     ) -> RuleResult<()> {
         if actor != f.actor
             || a.amount.is_none()
-            || f.cursor != 1
             || *a
                 != (Action {
                     choice_id: a.choice_id.clone(),

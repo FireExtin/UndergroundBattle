@@ -8,7 +8,7 @@ pub(crate) fn validate_action(c:&Card,a:&Action)->RuleResult<()>{if c.definition
 impl Game{
 
  pub(crate) fn bq060_action(&self,actor:usize,c:&Card,a:&Action)->RuleResult<()>{validate_action(c,a)?;if c.definition==ID&&a.kind!="asset"&&!self.has_shoggoth(actor){return Err("裂变仅限修格斯秘社".into());}Ok(())}
- pub(crate) fn bq060_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("裂变须经原结算步骤".into());}if self.players[f.actor].eliminated{return Ok(());}match f.steps[0].op{
+ pub(crate) fn bq060_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if self.players[f.actor].eliminated{return Ok(());}match f.steps[0].op{
  Op::BQ060Shield=>{let ids=self.regions.iter().flat_map(|r|&r.cards).filter(|c|!c.face_down&&c.owner==f.actor&&c.controller==f.actor&&self.selected_core_card(c)).map(|c|c.id.clone()).collect::<Vec<_>>();for id in ids{let c=self.board_mut(&id).unwrap();let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}},
  Op::BQ060Generate=>{let t=&f.targets[0];if !self.valid_bound_target(f.actor,&f.source,t){return Ok(());}let r=t.id.strip_prefix("region:").and_then(|v|v.parse::<usize>().ok()).ok_or("裂变地区目标无效")?;let c=self.make_generated(crate::generated::GeneratedKind::Tentacle,f.actor);let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,crate::tentacle::ID,&id,false);},_=>return Err("未知裂变步骤".into())}Ok(())}
 }

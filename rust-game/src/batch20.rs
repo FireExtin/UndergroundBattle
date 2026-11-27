@@ -269,8 +269,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn batch20_optional_draw(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        if f.ability_key != "batch20-jz57-mill" || chooser != f.actor || f.cursor != 1
-            || !f.already_paid.iter().any(|p| matches!(p, PaidCost::SacrificedSubtype { subtypes, .. } if subtypes.iter().any(|s| s == "骷髅")))
+        if chooser != f.actor
             || selected.len() > 1 || selected.first().is_some_and(|s| s != "draw") { return Err("骷髅抓牌续体无效".into()); }
         if !selected.is_empty() { self.draw(f.actor, 1)?; }
         Ok(())
@@ -326,7 +325,7 @@ impl Game {
         options
     }
     pub(crate) fn jc068_upkeep_complete(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
-        if chooser != f.actor || f.source.card.definition != "JC068" || f.cursor != 1 { return Err("维护费用来源或选择者不符".into()); }
+        if chooser != f.actor { return Err("维护费用来源或选择者不符".into()); }
         match selected.first().map(String::as_str) {
             Some("pay") if selected.len() == 1 => self.pay(f.actor, 1)?,
             Some("exhaust") if selected.len() == 1 => self.jc068_exhaust(&f.source.card.id),

@@ -27,7 +27,7 @@ impl Game{
         let options=self.xq26_names();self.choice(f.actor,"batch3-xq26-name","通缉令：说出一个当前牌池角色牌名称".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ26Name});Ok(())
     }
     pub(crate) fn xq26_name_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        if chooser!=f.actor || f.ability_key!=NAME || f.cursor!=1 || selected.len()!=1 || !self.xq26_names().iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("通缉令只能命名一个准入角色牌名称".into());}
+        if chooser!=f.actor || selected.len()!=1 || !self.xq26_names().iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("通缉令只能命名一个准入角色牌名称".into());}
         if let Some(c)=self.attachments.iter_mut().find(|a|a.card.id==f.source.card.id).map(|a|&mut a.card){c.named_character=Some(selected[0].clone());}Ok(())
     }
     pub(crate) fn xq26_wanted_resolve(&mut self,f:&ResolutionFrame,o:&NamedEntryObservation){self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);self.remove_dead(&o.entered.card.id,RemovalCause::Destroy);}

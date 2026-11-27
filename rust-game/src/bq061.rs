@@ -20,15 +20,13 @@ impl Game {
             .is_some_and(|d|d.subtypes.iter().any(|s|matches!(s.as_str(),"计划"|"任务"|"命令"))))
             .map(|c|self.option(c,f.actor,None,None)).collect()
     }
-    pub(crate) fn bq061_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        if f.cursor!=1 {return Err("钻研故纸堆回收阶段无效".into());}
-        if self.players[f.actor].eliminated {return Ok(());}
+    pub(crate) fn bq061_start(&mut self,f:ResolutionFrame) {
+        if self.players[f.actor].eliminated {return;}
         let options=self.bq061_options(&f);
         if !options.is_empty() {self.choice(f.actor,"graveyard",TITLE.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ061Recover});}
-        Ok(())
     }
     pub(crate) fn bq061_finish(&mut self,f:&ResolutionFrame,seat:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        if f.cursor!=1 || seat!=f.actor || self.players[f.actor].eliminated || selected.len()!=1
+        if seat!=f.actor || self.players[f.actor].eliminated || selected.len()!=1
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:Some(selected.to_vec()),..Action::new("choose")})
             || !self.bq061_options(f).iter().any(|o|o.id==selected[0]) {return Err("钻研故纸堆须选择自己墓地中的一张合法牌".into());}
         let c=self.bq095_take_reference(&f.source.card,&selected[0])?;let c=self.reset_zone_card(c);self.players[f.actor].hand.push(c);Ok(())

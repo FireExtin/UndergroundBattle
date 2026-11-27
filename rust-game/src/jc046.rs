@@ -93,25 +93,6 @@ impl Game {
             .map(|(r, c)| self.option(c, seat, Some(r), None))
             .collect()
     }
-    fn validate_jc046_continuation(
-        &self,
-        f: &ResolutionFrame,
-        choice: &FrameChoice,
-        chooser: usize,
-    ) -> RuleResult<()> {
-        if !related(f) {
-            return Ok(());
-        }
-        if f.ability_key != KEY
-            || !matches!(f.guard, GuardState::Accepted)
-            || f.cursor == 0
-            || f.cursor > f.steps.len()
-            || !matches!(choice, FrameChoice::Sacrifice { seat } if *seat == chooser && *seat == f.steps[f.cursor - 1].context)
-        {
-            return Err("JC046牺牲续体、选择者或游标不符".into());
-        }
-        Ok(())
-    }
     pub(crate) fn validate_jc046_choice(
         &self,
         f: &ResolutionFrame,
@@ -123,7 +104,6 @@ impl Game {
         if !related(f) {
             return Ok(());
         }
-        self.validate_jc046_continuation(f, choice, chooser)?;
         if a.kind != "choose"
             || a.card_id.is_some()
             || a.target_id.is_some()

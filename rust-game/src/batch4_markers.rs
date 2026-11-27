@@ -81,7 +81,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn xq21_marker_finish(&mut self, f: &ResolutionFrame, kinds: &[MarkerKind], selected: &[String]) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || kinds != self.xq21_marker_kinds(&f.targets[0].id) || selected.len() != 1 {
+        if kinds != self.xq21_marker_kinds(&f.targets[0].id) || selected.len() != 1 {
             return Err("标志复制只能继续原待选程序一次".into());
         }
         let kind = kinds.iter().copied().find(|k| k.id() == selected[0]).ok_or("请选择原目标当前已有的标志类别")?;

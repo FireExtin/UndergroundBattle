@@ -5,7 +5,6 @@
 #![allow(dead_code)]
 use crate::{engine::RuleResult, model::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const ID: &str = "BQ095";
 
@@ -25,54 +24,20 @@ pub(crate) enum Destination {
 }
 
 impl Headquarters {
-    /// Caller must dispatch the actual resolved BQ095 entry. This primitive
-    /// only implements the first-created zone;
-    /// it makes no ruling about repeated entries creating same-named zones.
     pub(crate) fn first_entry(
         game: &mut Game,
         source: &Card,
-        host: &str,
-    ) -> RuleResult<Self> {
-        if source.definition != ID
-            || source.face_down
-            || host != format!("society:p{}", source.controller)
-            || source.id.is_empty()
-            || source.controller >= game.players.len()
-        {
-            return Err("BQ095总部创建须有实际正面来源、本方秘社与独立区域身份".into());
+    ) -> Self {
+        let id = game.id();
+        let mut cards = vec![];
+        while !game.players[source.controller].graveyard.is_empty() {
+            cards.push(game.take_grave_observed(source.controller, 0));
         }
-        let mut zone = Self {
-            // Replaced by a fresh engine identity after all input validation.
-            id: String::new(),
-            seat: source.controller,
-            source_instance: source.id.clone(),
-            cards: vec![],
-        };
-        // Validate before moving anything: failure must leave the grave intact.
-        zone.validate_cards(&game.players[source.controller].graveyard)?;
-        zone.id = game.id();
-        let mut cards=vec![];while !game.players[source.controller].graveyard.is_empty(){cards.push(game.take_grave_observed(source.controller,0));}
-        zone.cards = cards.into_iter().map(|c| game.reset_zone_card(c)).collect();
-        Ok(zone)
+        let cards = cards.into_iter().map(|c| game.reset_zone_card(c)).collect();
+        Self { id, seat: source.controller, source_instance: source.id.clone(), cards }
     }
 
-    pub(crate) fn validate(&self) -> RuleResult<()> {
-        if self.id.is_empty() || self.source_instance.is_empty() || self.id == self.source_instance {
-            return Err("BQ095总部缺少独立区域或原来源身份".into());
-        }
-        self.validate_cards(&self.cards)
-    }
 
-    fn validate_cards(&self, cards: &[Card]) -> RuleResult<()> {
-        let mut ids = BTreeSet::new();
-        if cards.iter().any(|c| {
-            c.owner != self.seat || c.id.is_empty() || c.id == self.id
-                || c.id == self.source_instance || !ids.insert(&c.id)
-        }) {
-            return Err("BQ095总部迁移须保持原墓地牌的拥有者和唯一实体".into());
-        }
-        Ok(())
-    }
 
     /// Only an owned card's printed *own graveyard* reference is rewritten.
     /// Controller changes cannot transfer ownership of the lasting modifier.
@@ -102,14 +67,8 @@ impl Headquarters {
 
     /// Receive a card after the existing caller has applied its zone reset.
     /// This never copies a card into a second container or changes its identity.
-    pub(crate) fn receive(&mut self, card: Card) -> RuleResult<()> {
-        self.validate()?;
-        self.validate_cards(std::slice::from_ref(&card))?;
-        if self.cards.iter().any(|old| old.id == card.id) {
-            return Err("BQ095总部不能重复接收同一实体".into());
-        }
+    pub(crate) fn receive(&mut self, card: Card) {
         self.cards.push(card);
-        Ok(())
     }
 
     /// The caller still checks the printed target's kind/subtype/cost and any
@@ -119,7 +78,6 @@ impl Headquarters {
         source: &Card,
         id: &str,
     ) -> RuleResult<Card> {
-        self.validate()?;
         if self.own_printed_reference(source) != Destination::Headquarters(self.id.clone()) {
             return Err("非本方拥有的牌不能借墓地引用访问集团总部".into());
         }
@@ -139,33 +97,15 @@ pub struct HeadquartersView {
 }
 
 impl Game {
-    /// Internal resolved-entry primitive, not a public action. Until the full
-    /// printed-reference integration lands, no card dispatch invokes it.
     /// Project ruling: repeated entry reuses this society's one lasting zone.
-    pub(crate) fn bq095_create_or_reuse(&mut self, source: &Card, host: &str) -> RuleResult<String> {
-        if source.definition != ID || source.face_down || source.controller >= self.players.len()
-            || host != format!("society:p{}",source.controller)
-            || !self.mystic_instance_valid(&source.id) {
-            return Err("总部进场来源或本方秘社无效".into());
+    pub(crate) fn bq095_create_or_reuse(&mut self, source: &Card) -> String {
+        if let Some(zone) = self.bq095_headquarters.iter().find(|z| z.seat == source.controller) {
+            return zone.id.clone();
         }
-
-        if let Some(zone)=self.bq095_headquarters.iter().find(|z|z.seat==source.controller) {
-            // Destination replacement will keep the physical grave empty.
-            // Never destroy/merge unexplained physical contents on re-entry.
-            if !self.players[source.controller].graveyard.is_empty() {
-                return Err("已有总部仍存在物理墓地牌，不能重进场掩盖损坏".into());
-            }
-            return Ok(zone.id.clone());
-        }
-        if self.players[source.controller].graveyard.iter().any(|c|
-            self.batch3_physical_cards().filter(|live|live.id==c.id).count()!=1) {
-            return Err("总部迁移前实体已重复，不能用新实例掩盖原损坏".into());
-        }
-        let mut next=self.clone();
-        let zone=Headquarters::first_entry(&mut next,source,host)?;
-        let id=zone.id.clone();next.bq095_headquarters.push(zone);
-
-        *self=next;Ok(id)
+        let zone = Headquarters::first_entry(self, source);
+        let id = zone.id.clone();
+        self.bq095_headquarters.push(zone);
+        id
     }
 
     /// Resolve owned printed "own graveyard" independently of generic/enemy
@@ -250,17 +190,10 @@ pub(crate) fn definition()->Definition {
 }
 pub(crate) fn related(a:&AbilitySpec)->bool {a.key.starts_with("bq095-")||a.ops.iter().any(|op|matches!(op,Op::BQ095Entry|Op::BQ095Prepare{..}))}
 impl Game {
-    pub(crate) fn bq095_entry(&mut self,f:&crate::model::ResolutionFrame)->RuleResult<()> {
+    pub(crate) fn bq095_entry(&mut self,f:&crate::model::ResolutionFrame) {
         let s=&f.source;
-        if s.card.definition!=ID||s.card.face_down||f.actor!=s.card.controller||s.play_source.is_some()
-            ||f.ability_key!="bq095-entry"||f.cursor!=1||!matches!(f.guard,crate::model::GuardState::Accepted)
-            ||!f.targets.is_empty()||!f.already_paid.is_empty()||!f.resource_payments.is_empty()
-            ||!same(&f.steps,&vec![crate::model::Step{context:f.actor,op:Op::BQ095Entry}]) {
-            return Err("总部进场须沿原触发帧".into());
-        }
-        if self.players[f.actor].eliminated{return Ok(());}
-        let host=s.attachment_host_instance.as_deref().ok_or("总部进场缺原秘社宿主")?;
-        self.bq095_create_or_reuse(&s.card,host)?;Ok(())
+        if self.players[f.actor].eliminated{return;}
+        self.bq095_create_or_reuse(&s.card);
     }
 }
 

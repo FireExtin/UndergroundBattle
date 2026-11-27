@@ -24,7 +24,7 @@ impl Game{
         self.choice(f.actor,"xq22-orientation",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ22Orientation});Ok(())
     }
     pub(crate) fn xq22_orientation_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
-        if f.cursor!=1 || chooser!=f.actor || selected.len()!=1 || !matches!(selected[0].as_str(),"exhaust"|"ready")
+        if chooser!=f.actor || selected.len()!=1 || !matches!(selected[0].as_str(),"exhaust"|"ready")
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("州议员只接受原付款者的横置或重置选择".into());}
         if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|c.definition=="XQ22" && !c.face_down){c.exhausted=selected[0]=="exhaust";}
         Ok(())

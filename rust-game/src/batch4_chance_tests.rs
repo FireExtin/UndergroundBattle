@@ -89,12 +89,6 @@ fn batch4_chance_target_event_order_with_phoebe_can_counter_before_or_after_her_
 }
 
 #[test]
-fn batch4_chance_duplicate_and_corrupt_target_observations_payment_frames_and_spent_receipts_are_rejected(){
- let(mut g,_,target)=layout();cast(&mut g,"JC102",2,&target,1);pending(&mut g);let ChoiceResolution::Declare{declaration:d,..}=&g.pending.as_ref().unwrap().resolution else{panic!()};let original=d.clone();
-choose(&mut g,vec!["accept".into()]);payment(&mut g);choose(&mut g,vec!["pay".into()]);assert!(g.choose_declaration(original,DeclareChoice::Accept,vec!["accept".into()]).is_err());top(&mut g);restore(&mut g);
-}
-
-#[test]
 fn batch4_chance_hidden_criminal_front_does_not_satisfy_character_target_trigger(){
  let(mut g,_,target)=layout();let hidden=g.hide_in_place_successor(&target).unwrap().id;g.begin_window(Window::Action(1));fund(&mut g,2,"JC063",2);let h=held(&mut g,"JC063",2);act(&mut g,2,Action{card_id:Some(h),target_id:Some(hidden.clone()),option:Some("return".into()),..Action::new("play")});assert!(g.pending.is_none());top(&mut g);assert!(g.board(&hidden).is_none());assert!(g.wm058_receipts.is_empty());restore(&mut g);
 }

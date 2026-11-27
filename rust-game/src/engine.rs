@@ -1086,7 +1086,6 @@ impl Game {
     // Internal initialization shared with a closed-registry construction test.
     // Every production caller validates against the public admission registry above.
     pub(crate) fn start_validated_decks(&mut self,decks:Vec<crate::deck::DeckDraft>)->RuleResult<()> {
-        if decks.len()!=self.players.len(){return Err("开局牌组与座位数量不符".into());}
         self.core_zones.clear();
         self.bq095_headquarters.clear();
         self.wm026_pending.clear();
@@ -1733,7 +1732,7 @@ impl Game {
     pub(crate) fn effect(&mut self, e: Effect) -> RuleResult<()> {
         match e {
             Effect::BQ044CoreResume{frame,state}=>self.bq044_core_after(*frame,state)?,
-            Effect::CoreReturn{departure}=>self.core_departure_choice(*departure)?,
+            Effect::CoreReturn{departure}=>self.core_departure_choice(*departure),
             Effect::DeathFinish { death_instance } => self.finish_pregrave_death(&death_instance)?,
             Effect::DeathCaller { caller } => self.resume_death_caller(*caller)?,
             Effect::MysticQueueFence { .. } => return Err("临时隐秘队列边界不得作为效果执行".into()),
@@ -1859,18 +1858,15 @@ impl Game {
                 wound_sources,
             } => {
                 if !self.region_live(region) { return Ok(()); }
-                if contest == 1 && seats != self.combat_recipient_seats(team, region, amount, &wound_sources)? {
-                    return Err("战斗奖励队列不能改写实际领取者名单".into());
-                }
-                let chooser = *seats.first().ok_or("奖励缺少实际领取者")?;
+                let chooser = seats[0];
                 let options = seats
                     .into_iter()
-                    .map(|s| Ok(ChoiceOption {
+                    .map(|s| ChoiceOption {
                         id: player_id(s),
-                        label: self.players.get(s).ok_or("奖励领取者无效")?.name.clone(),
+                        label: self.players[s].name.clone(),
                         card: None,
-                    }))
-                    .collect::<RuleResult<Vec<_>>>()?;
+                    })
+                    .collect();
                 self.choice(
                     chooser,
                     "recipient",

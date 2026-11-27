@@ -1328,8 +1328,7 @@ impl Game {
     }
     pub(crate) fn declare_trigger_ordered(&mut self, mut declaration: Declaration) -> RuleResult<()> {
         self.bq044_prepare(&mut declaration)?;
-        self.wm058_check_unused_tax(&declaration)?;
-        if self.lc04_forced(&declaration)? || self.cq13_declare(&declaration)? || self.bq047_forced(&declaration)? || self.wm026_forced(&declaration)? || self.wm031_forced(&declaration)? || self.bq045_forced(&declaration)? || self.msbq02_forced(&declaration)? || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration)? || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration)? || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
+        if self.lc04_forced(&declaration) || self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration)? || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration)? || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
         if self.jc054_declare(declaration.clone())? { return Ok(()); }
         if self.jc041_declare(declaration.clone())? { return Ok(()); }
         if self.jc035_declare(declaration.clone())? { return Ok(()); }
@@ -1418,7 +1417,6 @@ impl Game {
         stage: DeclareChoice,
         selected: Vec<String>,
     ) -> RuleResult<()> {
-        self.wm058_check_unused_tax(&declaration)?;
         self.batch3_reject_optional(&declaration)?;
         self.omega_reject_optional(&declaration)?;
         self.batch20_reject_optional(&declaration)?;
@@ -1710,7 +1708,7 @@ impl Game {
 
         if !self.accept_frame_guard(&mut frame) {
             self.cancel_pregrave_frame(&frame)?;
-            self.jc035_cancel_guarded_frame(&frame)?;
+            self.jc035_cancel_guarded_frame(&frame);
             return Ok(());
         }
         while frame.cursor < frame.steps.len() && self.status == "playing" {
@@ -1724,8 +1722,8 @@ impl Game {
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
-                    crate::next20_black_wraiths::WraithProgram::TigerSearch { .. } => return self.cq25_search_start(frame),
-                    crate::next20_black_wraiths::WraithProgram::GhostMove { .. } => self.xg25_move(&frame)?,
+                    crate::next20_black_wraiths::WraithProgram::TigerSearch { .. } => return Ok(self.cq25_search_start(frame)),
+                    crate::next20_black_wraiths::WraithProgram::GhostMove { .. } => self.xg25_move(&frame),
                     crate::next20_black_wraiths::WraithProgram::GhostSeal => self.resolve_xg25_death(&frame)?,
                 },
                 Op::Next20Blue(program) => match program {
@@ -1734,43 +1732,43 @@ impl Game {
                     crate::next20_blue_vampires::BlueProgram::Counter { .. } => return self.bq034_counter_start(frame),
                     crate::next20_blue_vampires::BlueProgram::ShownFeed { .. } => return Err("展示后饮血须沿原对抗后置续体".into()),
                 },
-                Op::XQ19FromHand { .. } => self.xq19_place_hand(&frame)?,
+                Op::XQ19FromHand { .. } => self.xq19_place_hand(&frame),
                 Op::BQ056Lock{..}=>self.bq056_lock(&frame)?,
                 Op::BQ058Evacuate { win } => return self.bq058_evacuate(frame, win.as_deref().ok_or("BQ058缺少原赢区观察")?),
-                Op::BQ056Repress=>return self.bq056_repress(frame),
-                Op::MSBQ02TaskWin{..}=>self.msbq02_task_win(&frame)?,
-                Op::MSBQ02Loss{..}=>self.msbq02_loss(&frame)?,
-                Op::BQ051Sweep=>self.bq051_sweep(&frame)?,
+                Op::BQ056Repress=>return Ok(self.bq056_repress(frame)),
+                Op::MSBQ02TaskWin{..}=>self.msbq02_task_win(&frame),
+                Op::MSBQ02Loss{..}=>self.msbq02_loss(&frame),
+                Op::BQ051Sweep=>self.bq051_sweep(&frame),
                 Op::BQ045Shield|Op::BQ045Honor=>self.bq045_step(&frame)?,
                 Op::BQ048InvokeCore if self.selected_core_source(frame.actor).is_ok_and(|s|s.card.definition==crate::bq044::ID)=>return self.bq044_core_start(frame),
                 Op::BQ048InvokeCore if self.selected_core_source(frame.actor).is_ok_and(|s|s.card.definition==crate::bq045::ID)=>return self.bq045_core_start(frame),
-                Op::BQ048ReadyCore=>self.bq048_ready(&frame)?,
+                Op::BQ048ReadyCore=>self.bq048_ready(&frame),
                 Op::BQ048InvokeCore=>self.bq048_invoke(&frame)?,
-                Op::MSJZ04Release{..}=>return self.msjz04_release(frame),
-                Op::BQ049Sacrifice=>return self.bq049_sacrifice(frame),
+                Op::MSJZ04Release{..}=>return Ok(self.msjz04_release(frame)),
+                Op::BQ049Sacrifice=>return Ok(self.bq049_sacrifice(frame)),
                 Op::BQ049Grant=>self.bq049_grant(&frame)?,
                 Op::BQ049Generate=>self.bq049_generate(&frame)?,
-                Op::BQ061Recover=>return self.bq061_start(frame),
-                Op::BQ063Sweep{hide}=>self.bq063_sweep(&frame,hide)?,
+                Op::BQ061Recover=>return Ok(self.bq061_start(frame)),
+                Op::BQ063Sweep{hide}=>self.bq063_sweep(&frame,hide),
                 Op::BQ063InvokeCore=>return self.bq063_invoke(frame),
                 Op::MSJC16Prepare { .. } | Op::BQ052Prepare { .. } => self.jc035_resolve(&frame)?,
-                Op::BQ062Investigation=>return self.bq062_start(frame),
+                Op::BQ062Investigation=>return Ok(self.bq062_start(frame)),
                 Op::BQ062Lock=>self.bq062_lock(&frame)?,
                 Op::BQ060Shield | Op::BQ060Generate => self.bq060_step(&frame)?,
-                Op::BQ067Barrier => self.bq067_grant(&frame)?,
+                Op::BQ067Barrier => self.bq067_grant(&frame),
                 Op::CQ27Prepare{..}=>self.jc035_resolve(&frame)?,
                 Op::CQ27GraveReturn=>self.cq27_return(&frame)?,
                 Op::BQ088(crate::bq088::Program::Start{..})=>return self.bq088_start(frame),
                 Op::BQ088(crate::bq088::Program::Mill|crate::bq088::Program::Generate)=>self.bq088_step(&frame)?,
                 Op::BQ088(crate::bq088::Program::Seal|crate::bq088::Program::Repeat)=>return self.bq088_wait(frame),
-                Op::XG19Resolve{..} => self.xg19_step(&frame)?,
-                Op::CQ11Generate | Op::TK008Destroy => self.cq11_step(&frame)?,
-                Op::BQ052PlaceCore => self.bq052_place_core(&frame)?,
-                Op::BQ063Repress=>return self.bq063_repress(frame),
+                Op::XG19Resolve{mode,..} => self.xg19_step(&frame, mode),
+                Op::CQ11Generate | Op::TK008Destroy => self.cq11_step(&frame),
+                Op::BQ052PlaceCore => self.bq052_place_core(&frame),
+                Op::BQ063Repress=>return Ok(self.bq063_repress(frame)),
                 Op::CQ28Mode {mode,slot} => self.cq28_resolve_mode(&frame,mode,slot)?,
                 Op::CQ15DestroySearch { .. } => return self.cq15_destroy_search(frame),
                 Op::BQ039BattleDiscard { .. } => return self.batch20_combat_discard_start(frame),
-                Op::CQ24TakeAttachment { .. } => self.cq24_take_attachment(&frame)?,
+                Op::CQ24TakeAttachment { observation, .. } => self.cq24_take_attachment(&frame, &observation.unwrap()),
                 Op::WM064RevealCriminal => self.wm064_reveal_criminal(&frame)?,
                 Op::XG20ChooseNumber => return self.xg20_number_start(frame),
                 Op::PeteTax { .. } => return self.pete_tax_start(frame),
@@ -1789,30 +1787,30 @@ impl Game {
                     let n = &mut self.players[frame.actor].society_zone.loss_control;
                     *n = n.saturating_sub(1);
                 },
-                Op::WM029TurnAura => self.wm029_resolve(&frame)?,
+                Op::WM029TurnAura => self.wm029_resolve(&frame),
                 Op::JZ56ChooseUndead => self.jz56_choose_start(frame.clone())?,
                 Op::WM058Tax { .. } => { self.wm058_demand(frame)?; return Ok(()); },
                 Op::WM058RemoveEnemyInfluence => self.wm058_reveal(&frame),
                 Op::XG17AdvancePlan { .. } => self.xg17_advance_target(&frame),
-                Op::XG18RenownPlay { .. } => self.omega_resolve(&frame)?,
+                Op::XG18RenownPlay { .. } => self.omega_resolve(&frame),
                 Op::XG16EntryTime => self.xg16_entry_time(&frame),
                 Op::XG16PrepareTime { .. } => self.jc035_resolve(&frame)?,
                 Op::BQ038ContestBonus { .. } => return self.bq038_resolve_bonus(frame),
                 Op::BQ027ShownFeed { .. } | Op::BQ031WinFeed { .. } | Op::BQ027FeedTarget | Op::BQ032RevealFeed | Op::BQ038RaidFeed { .. } => return self.vampire_feed_start(frame),
                 Op::BQ031AttachmentDiscard { .. } => return self.bq031_discard(frame),
-                Op::MSCQ02 { .. } => self.mscq02_resolve(&frame)?,
+                Op::MSCQ02 { observation } => self.mscq02_resolve(&frame, observation.unwrap())?,
                 Op::MSJC16Mill|Op::MSJC16Revive => self.msjc16_resolve(&frame)?,
                 Op::WM026Prepare{..} => self.jc035_resolve(&frame)?,
-                Op::BQ095Entry => self.bq095_entry(&frame)?,
+                Op::BQ095Entry => self.bq095_entry(&frame),
                 Op::BQ095Prepare{..} => self.jc035_resolve(&frame)?,
-                Op::WM026Transform => self.wm026_transform(&frame)?,
+                Op::WM026Transform => self.wm026_transform(&frame),
                 Op::WM031Wound { .. } => return self.wm031_continue(frame,crate::wm031::Victims{seat:0,selected:vec![]}),
                 Op::MSWM01 { grant } => self.mswm01_resolve(&frame,grant)?,
-                Op::MSBQ03 { search } => return self.msbq03_resolve(frame,search),
-                Op::MSWM02Clear { exposure } => self.mswm02_clear(&frame,exposure)?,
+                Op::MSBQ03 { search } => return Ok(self.msbq03_resolve(frame,search)),
+                Op::MSWM02Clear { exposure } => self.mswm02_clear(&frame,exposure),
                 Op::MysticContest { actor_bonus } => {
                     if frame.source.card.definition==crate::mswm02::ID{return self.mswm02_start(frame);}
-                    if frame.source.card.definition=="WM037" {return self.wm037_offer_contest(frame);}
+                    if frame.source.card.definition=="WM037" {return Ok(self.wm037_offer_contest(frame));}
                     return self.mystic_contest_start(frame,actor_bonus);
                 },
                 Op::WM037ShownTime { .. } => return Err("戴森展示后置只能经原对抗待选执行".into()),
@@ -1831,10 +1829,10 @@ impl Game {
                 Op::BQ086Death { .. } => return self.bq086_sacrifice(frame),
                 Op::BQ086Seal => self.bq086_seal(&frame)?,
                 Op::MSBQ01Seal{..}=>self.resolve_msbq01_seal(&frame)?,
-                Op::JC053Draw=>return self.jc053_draw_start(frame),
+                Op::JC053Draw=>return Ok(self.jc053_draw_start(frame)),
                 Op::JC028Blood => self.jc028_blood(&frame)?,
-                Op::JC097Raid { .. } => self.jc097_raid(&frame)?,
-                Op::JZ53Generate { .. } => self.jz53_generate(&frame)?,
+                Op::JC097Raid { observation } => self.jc097_raid(&frame, observation.unwrap())?,
+                Op::JZ53Generate { .. } => self.jz53_generate(&frame),
                 Op::CQ09EndReturn { .. } => self.cq09_return(&frame)?,
                 Op::CQ10Entry { .. } => return self.cq10_run(frame),
                 Op::CQ10Repeat => return self.cq10_repeat(frame),
@@ -1885,7 +1883,7 @@ impl Game {
                 }
                 Op::JZ26Trap { .. } => self.jz26_resolve(&frame)?,
                 Op::BQ026Attach { .. } => self.bq026_attach(&frame),
-                Op::BQ029SelfFeed { .. } => return self.bq029_feed_start(frame),
+                Op::BQ029SelfFeed { observation } => return self.bq029_feed_start(frame, observation.unwrap().extra.is_some()),
                 Op::BQ037FeedPair { .. } => return self.bq037_feed_start(frame),
                 Op::BQ037RevealVampire => return self.bq037_reveal_start(frame),
                 Op::XQ26Name => return self.xq26_name_start(frame),
@@ -1896,13 +1894,13 @@ impl Game {
                 Op::BQ041BloodDemand { .. } => return self.bq041_demand(frame),
                 Op::WM060RevealInfluence => self.wm060_reveal_influence(&frame),
                 Op::WM060CriminalObservation { .. } => {},
-                Op::CQ13Entry{influence} => self.cq13_step(&frame,Some(influence))?,
-                Op::LC04Sacrifices => return self.lc04_offer(frame,crate::lc04::Picks{chosen:vec![]}),
-                Op::CQ14Summon{..} => self.cq14_step(&frame)?,
-                Op::CQ12Omen{..} => self.cq12_step(&frame)?,
-                Op::CQ13Leave => self.cq13_step(&frame,None)?,
+                Op::CQ13Entry{influence} => self.cq13_step(&frame,Some(influence)),
+                Op::LC04Sacrifices => return Ok(self.lc04_offer(frame,crate::lc04::Picks{chosen:vec![]})),
+                Op::CQ14Summon{counts,..} => self.cq14_step(&frame, &counts),
+                Op::CQ12Omen{witness} => self.cq12_step(&frame, witness.unwrap()),
+                Op::CQ13Leave => self.cq13_step(&frame,None),
                 Op::MSJZ03Time | Op::MSJZ03Generate => self.msjz03_step(&frame)?,
-                Op::JZ42Convert => self.jz42_convert(&frame)?,
+                Op::JZ42Convert => self.jz42_convert(&frame),
                 Op::BQ047Entry => return self.bq047_resolve(frame),
                 Op::MSWM03Resolve => return self.mswm03_resolve(frame),
                 Op::WM063Resolve => return self.wm063_resolve(frame),
@@ -1941,7 +1939,7 @@ impl Game {
                 Op::JC095ConvertEnemyInfluenceInOriginalRegion => self.jc095_convert_enemy_influence(&frame),
                 Op::JZ35SacrificeReturnControlledHosts => self.jz35_resolve(&frame)?,
                 Op::WM038AddOneTimeToOriginalHost => self.wm038_add_time(&frame),
-                Op::WM023PutUniqueMageOrVampireFromHand => return self.wm023_start(frame),
+                Op::WM023PutUniqueMageOrVampireFromHand => return Ok(self.wm023_start(frame)),
                 Op::WM056MoveOneAdjacentInfluence => return self.wm056_start(frame),
                 Op::WM062HideCriminalThenOptionalAdjacentMove => return self.wm062_start(frame),
                 ref op @ (Op::JC054ConcealBurst { .. } | Op::JC054EndHide { .. }) => self.jc054_resolve(&frame, op)?,
@@ -1956,7 +1954,7 @@ impl Game {
                 Op::BQ028InspectTargetHandAttachments => return self.bq028_inspect_start(frame),
                 Op::JZ46InspectHiddenCriminal => return self.jz46_inspect_start(frame),
                 Op::JC057InspectTargetHand => return self.jc057_inspect_start(frame),
-                Op::JC066SealLocalTargetOnSource => self.jc066_seal_local_target(&frame)?,
+                Op::JC066SealLocalTargetOnSource => self.jc066_seal_local_target(&frame),
                 Op::WM028Prepare { .. } | Op::JC035PreparedInfluence { .. } | Op::Batch20Prepare { .. } | Op::JC055PrepareTime { .. } | Op::BQ085Prepare { .. } => {
                     self.jc035_resolve(&frame)?;
                     if frame.source.card.definition == "WM028" { return self.mystic_contest_start(frame, 0); }
@@ -2039,7 +2037,7 @@ impl Game {
                         self.grant_execution_traits(id, 0, true);
                     }
                 }
-                Op::JC044AddOneTimeToOriginalSource => self.jc044_add_time(&frame)?,
+                Op::JC044AddOneTimeToOriginalSource => self.jc044_add_time(&frame),
                 Op::RepressOpponentOne { slot } => {
                     let seat = self.frame_player(&frame, step.context, PlayerRef::Target(slot))?;
                     let team = self.team(seat);

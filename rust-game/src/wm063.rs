@@ -29,10 +29,9 @@ impl Game{
  }
  fn wm063_players(&self)->Vec<ChoiceOption>{self.players.iter().filter(|p|!p.eliminated).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()}
  pub(crate) fn wm063_resolve(&mut self,f:ResolutionFrame)->RuleResult<()>{
-if f.source.card.definition!=ID||f.cursor!=1{return Err("黑市须消费原第一步")?;}
   match f.ability_key.as_str(){DRAW=>{self.draw(f.actor,1)?;},MARK=>{if self.valid_bound_target(f.actor,&f.source,&f.targets[0]){self.place_board_markers(&f.targets[0].id,crate::batch4_markers::MarkerKind::PermanentCombat,1);}},REPRESS=>{let options=self.wm063_players();if !options.is_empty(){self.choice(f.actor,"wm063-player","黑市：选择遏制玩家".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM063Player});}},_=>unreachable!()}Ok(())
  }
- fn wm063_choice(&self,f:&ResolutionFrame,chooser:usize,a:&Action,seat:usize)->RuleResult<()>{if f.ability_key!=REPRESS||f.cursor!=1||chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("黑市待选只能由原指定玩家提交选择".into());}Ok(())}
+ fn wm063_choice(&self,f:&ResolutionFrame,chooser:usize,a:&Action,seat:usize)->RuleResult<()>{if chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("黑市待选只能由原指定玩家提交选择".into());}Ok(())}
  pub(crate) fn wm063_player(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
   self.wm063_choice(f,chooser,a,f.actor)?;if selected.len()!=1||!self.wm063_players().iter().any(|o|o.id==selected[0]){return Err("请选择一名实际玩家".into());}let seat=selected[0][1..].parse::<usize>().map_err(|_|"玩家无效")?;let regions=self.batch20_repress_regions(seat);let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());
   if n>0{self.choice(seat,"wm063-repress",format!("黑市：移除{n}个本方势力"),self.batch20_repress_options(&regions,n),n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::WM063Repress{seat,regions}});}Ok(())

@@ -43,16 +43,13 @@ impl Game {
             .map(|c| self.option(c, f.actor, None, None))
             .collect()
     }
-    pub(crate) fn wm023_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("WM023手牌选择续体尚未通过守卫".into());
-        }
+    pub(crate) fn wm023_start(&mut self, f: ResolutionFrame) {
         if !self.valid_bound_target(f.actor, &f.source, &f.targets[0]) {
-            return Ok(());
+            return;
         }
         let options = self.wm023_options(&f);
         if options.is_empty() {
-            return Ok(());
+            return;
         }
         self.choice(
             f.actor,
@@ -67,7 +64,6 @@ impl Game {
                 choice: FrameChoice::WM023HandEntry,
             },
         );
-        Ok(())
     }
     pub(crate) fn wm023_complete(
         &mut self,
@@ -77,8 +73,6 @@ impl Game {
     ) -> RuleResult<()> {
         if chooser != f.actor
             || selected.len() != 1
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
             || !self.valid_bound_target(f.actor, &f.source, &f.targets[0])
             || !self.wm023_options(f).iter().any(|o| o.id == selected[0])
         {

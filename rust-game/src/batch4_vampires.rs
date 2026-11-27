@@ -220,7 +220,7 @@ impl Game {
         let (host, amount, optional) = self.vampire_feed_spec(f)?;
         let c = self.blood_drinker(&host).ok_or("原饮血角色已失效")?;
         let options = self.blood_options(c.controller); let max = amount.min(options.len());
-        if chooser != c.controller || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || selected.len() > max || !optional && selected.len() != max
+        if chooser != c.controller || selected.len() > max || !optional && selected.len() != max
             || selected.iter().collect::<BTreeSet<_>>().len() != selected.len() || selected.iter().any(|id| !options.iter().any(|o| o.id == *id)) { return Err("饮血选择必须来自当前操控者墓地或本人秘社封印".into()); }
         // Insert the full selected batch before normal entry observations fire.
         let mut entered = vec![];

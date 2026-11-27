@@ -49,7 +49,7 @@ impl Game {
         Ok(true)
     }
     pub(crate) fn jc062_inspect_complete(&self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],inspected:&[Card])->RuleResult<()> {
-        if chooser!=f.actor || f.cursor!=1 || inspected.len()!=f.targets.len() || !selected.is_empty()
+        if chooser!=f.actor || !selected.is_empty()
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {
             return Err("调查档案只能由原玩家确认私密检视".into());
         }

@@ -86,13 +86,7 @@ impl Game {
     pub(crate) fn omega_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
         if d.ability.event == Some(Event::XG18RenownPlayed) { return Err("欧米伽的打出声望奖励是强制触发".into()); } Ok(())
     }
-    pub(crate) fn omega_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-            || !matches!(f.steps.as_slice(), [Step { context, op: Op::XG18RenownPlay { .. } }] if *context == f.actor)
-            || !f.targets.is_empty() || !f.already_paid.is_empty() || f.chosen_region.is_some() {
-            return Err("欧米伽奖励必须经过原响应帧且只能执行一次固定程序".into());
-        }
+    pub(crate) fn omega_resolve(&mut self, f: &ResolutionFrame) {
         for seat in 0..self.players.len() { if !self.players[seat].eliminated { self.add_society_markers(seat, 1, 0); } }
-        Ok(())
     }
 }

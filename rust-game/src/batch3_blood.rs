@@ -31,10 +31,9 @@ impl Game{
         let Some((r,c))=self.board(id).filter(|(_,c)|c.definition=="BQ029" && !c.face_down)else{return;};let actor=c.controller;let moon=self.players[actor].society_zone.secrecy;if extra.is_none() && moon==0{return;}
         let source=self.source_snapshot(c,Some(r));let observation=BQ029EntryObservation{event_id:self.id(),turn:self.turn,moon_at_entry:moon,extra};let mut a=bq029_definition().abilities.remove(1);a.ops=vec![Op::BQ029SelfFeed{observation:Some(observation)}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor,source,ability:a}});
     }
-    pub(crate) fn bq029_feed_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        let [Step{op:Op::BQ029SelfFeed{observation:Some(o)},..}]=f.steps.as_slice()else{return Err("赤鳞近卫饮血程序不符".into());};
-        if o.extra.is_none() && self.players[f.actor].society_zone.secrecy==0{return Ok(());}
-        let recipients=self.blood_recipients(&f)?;self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})
+    pub(crate) fn bq029_feed_start(&mut self,f:ResolutionFrame,extra:bool)->RuleResult<()> {
+        if !extra && self.players[f.actor].society_zone.secrecy==0{return Ok(());}
+        let recipients=vec![f.source.card.id.clone()];self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})
     }
     pub(crate) fn bq037_observe_entry(&mut self,id:&str){
         let Some((r,c))=self.board(id).filter(|(_,c)|!c.face_down && catalog::card(&c.definition).kind=="character")else{return;};
@@ -61,7 +60,7 @@ let host=state.recipients.get(state.cursor).ok_or("饮血续体越界")?.clone()
             state.cursor += 1;
             return self.blood_feed_start(f.clone(), state);
         };
-        if f.cursor!=1 || !matches!(f.guard,GuardState::Accepted) || chooser!=c.controller || selected.len()!=1 || !self.blood_options(chooser).iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("饮血确认来源、操控者或鲜血选择不符".into());}
+        if chooser!=c.controller || selected.len()!=1 || !self.blood_options(chooser).iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("饮血确认来源、操控者或鲜血选择不符".into());}
         let (definition,id)=self.attach_selected_blood(chooser,&host,&selected[0])?;
         self.enter_triggers(chooser,&definition,&id,false);state.completed.push(BloodFeedStep{recipient:host,attached:Some(id)});state.cursor+=1;self.blood_feed_start(f.clone(),state)
     }
@@ -74,6 +73,6 @@ let host=state.recipients.get(state.cursor).ok_or("饮血续体越界")?.clone()
     fn bq037_reveal_options(&self,f:&ResolutionFrame)->Vec<ChoiceOption>{f.targets.first().and_then(|t|self.board(&t.id)).map(|(r,c)|vec![self.option(c,f.actor,Some(r),Some("令该吸血鬼现身"))]).unwrap_or_default()}
     pub(crate) fn bq037_reveal_start(&mut self,f:ResolutionFrame)->RuleResult<()> {if self.bq037_front_vampire(&f){let options=self.bq037_reveal_options(&f);self.choice(f.actor,"batch3-bq037-reveal","穿刺公：可以令目标吸血鬼现身".into(),options,0,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ037Reveal});}Ok(())}
     pub(crate) fn bq037_reveal_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-if chooser!=f.actor || f.ability_key!="batch3-bq037-reveal" || f.cursor!=1 || selected.len()>1 || !self.bq037_front_vampire(f) || selected.first().is_some_and(|id|Some(id)!=f.targets.first().map(|t|&t.id)) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("穿刺公现身确认含无关目标或费用".into());}if let Some(id)=selected.first(){self.world_reveal(chooser,id,false)?;}Ok(())
+if chooser!=f.actor || selected.len()>1 || !self.bq037_front_vampire(f) || selected.first().is_some_and(|id|Some(id)!=f.targets.first().map(|t|&t.id)) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("穿刺公现身确认含无关目标或费用".into());}if let Some(id)=selected.first(){self.world_reveal(chooser,id,false)?;}Ok(())
     }
 }

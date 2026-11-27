@@ -32,7 +32,6 @@ impl Game {
   let receipt=crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&c),card:c};self.board_mut(&ids[0]).ok_or("阴魂已离场")?.exhausted=true;Ok(PaidCost::MSWM01Specter(receipt))
  }
  pub(crate) fn mswm01_resolve(&mut self,f:&ResolutionFrame,grant:bool)->RuleResult<()> {
-if f.source.card.definition!=ID||f.cursor!=1||!matches!(f.steps[0].op,Op::MSWM01{grant:g}if g==grant){return Err("曼纽只消费原第一步".into());}
   if grant {if !self.mswm01_grants.iter().any(|v|v.actor==f.actor){self.mswm01_grants.push(f.clone());}}
   else if self.players[f.actor].society_zone.card.is_some()&&self.players[f.actor].society_zone.exposure==0 {self.draw(f.actor,1)?;}
   Ok(())

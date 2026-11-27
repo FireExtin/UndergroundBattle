@@ -33,7 +33,7 @@ impl Game {
         self.pending.as_mut().unwrap().choice.allow_decline=Some(false); Ok(())
     }
     pub(crate) fn lc16_search_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        if chooser!=f.actor || f.source.card.definition!="LC16" || f.cursor!=1 || !matches!(f.guard,GuardState::Accepted)
+        if chooser!=f.actor
             || selected.len()>1 || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {
             return Err("江月只能继续原准备检索一次".into());
         }

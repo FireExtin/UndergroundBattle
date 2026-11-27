@@ -265,10 +265,7 @@ impl Game {
         }
         options
     }
-    pub(crate) fn cq25_search_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("伥虎搜索尚未通过原帧守卫".into());
-        }
+    pub(crate) fn cq25_search_start(&mut self, f: ResolutionFrame) {
         // An empty confirmation remains necessary: searching the deck and
         // failing to find still shuffles. Choosing only the graveyard does not.
         let options = self.cq25_search_choices(f.actor,&f.source.card);
@@ -285,7 +282,6 @@ impl Game {
                 choice: FrameChoice::Next20Wraith(WraithChoice::TigerSearch),
             },
         );
-        Ok(())
     }
     pub(crate) fn cq25_search_finish(
         &mut self,
@@ -293,9 +289,7 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        if f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-            || chooser != f.actor
+        if chooser != f.actor
             || selected.len() != 1
         {
             return Err("伥虎只能寻找一张本人伥鬼，或确认搜索牌库未找到".into());
@@ -404,14 +398,10 @@ impl Game {
         };
         self.regions_adjacent(r, target_region) && self.targetable(actor, target)
     }
-    pub(crate) fn xg25_move(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("伥鬼移动尚未通过原目标守卫".into());
-        }
+    pub(crate) fn xg25_move(&mut self, f: &ResolutionFrame) {
         if self.xg25_move_eligible(f) {
             self.move_on_board_instance(&f.targets[0].id, f.source.region.unwrap());
         }
-        Ok(())
     }
     /// Resolution-time condition query, not a death-time declaration gate.
     /// The shared pre-grave continuation holds the real departed card until

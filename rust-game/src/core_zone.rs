@@ -64,9 +64,9 @@ impl Game {
  pub(crate) fn defer_core_departure(&mut self,source:SourceSnapshot,card:Card,destination:Destination){
   self.effects.push_back(Effect::CoreReturn{departure:Box::new(Departure{source,card,destination,turn:self.turn})});
  }
- pub(crate) fn core_departure_choice(&mut self,d:Departure)->RuleResult<()> {
-  if self.players[d.card.owner].eliminated {return Ok(());}
-  self.choice(d.card.owner,"core-return","核心离场：选择去向".into(),options(),1,1,None,ChoiceResolution::CoreReturn{departure:Box::new(d)});Ok(())
+ pub(crate) fn core_departure_choice(&mut self,d:Departure) {
+  if self.players[d.card.owner].eliminated {return;}
+  self.choice(d.card.owner,"core-return","核心离场：选择去向".into(),options(),1,1,None,ChoiceResolution::CoreReturn{departure:Box::new(d)});
  }
  pub(crate) fn finish_core_departure(&mut self,d:Departure,a:&Action,selected:&[String])->RuleResult<()> {
   if *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1{return Err("核心离场选择载荷无效".into());}

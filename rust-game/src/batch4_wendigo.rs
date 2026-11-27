@@ -38,8 +38,7 @@ impl Game {
     }
     fn validate_jz51_draft(&self,d:&GraveDraft)->RuleResult<()> {
         let actor=d.source.card.controller;
-        if d.turn!=self.turn || d.source.region.is_some() || d.source.source_region_instance.is_some() || d.source.card.owner!=actor
-            || self.status!="playing" || self.players[actor].eliminated || !self.stack.is_empty()
+        if self.status!="playing" || self.players[actor].eliminated || !self.stack.is_empty()
             || self.priority_team!=self.team(actor) || self.window!=Some(Window::Action(self.team(actor)))
             || !self.bq095_reference_cards(&d.source.card).iter().any(|c|c.id==d.source.card.id && same(c,&d.source.card))
             || self.jz51_payment_options(actor,&d.source.card).len()<3 || !self.seal_host_valid(&format!("society:p{actor}")) {

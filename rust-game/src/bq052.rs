@@ -23,14 +23,14 @@ impl Game {
         if !active{return 0;}
         self.attachments.iter().filter(|a|a.card.definition==ID&&!a.card.face_down&&a.card.controller==actor&&a.host_id==format!("society:p{actor}")&&self.attachment_host_valid(a)).count() as u32
     }
-    pub(crate) fn bq052_generate(&mut self,actor:usize)->RuleResult<()> {
-        if self.players.get(actor).is_none_or(|p|p.eliminated){return Ok(());}
+    pub(crate) fn bq052_generate(&mut self,actor:usize) {
+        if self.players.get(actor).is_none_or(|p|p.eliminated){return;}
         let regions=(0..self.regions.len()).filter(|r|self.region_live(*r)).collect::<Vec<_>>();
-        if regions.is_empty(){return Ok(());}
+        if regions.is_empty(){return;}
         let region=regions[self.random_below(regions.len())];
         let c=self.make_generated(crate::generated::GeneratedKind::Tentacle,actor);let id=c.id.clone();
         self.regions[region].cards.push(c);
-        self.enter_triggers(actor,crate::tentacle::ID,&id,false);Ok(())
+        self.enter_triggers(actor,crate::tentacle::ID,&id,false);
     }
     pub(crate) fn bq052_trios(&self,actor:usize)->Vec<Vec<String>> {
         let ids=self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|c.controller==actor&&crate::tentacle::character(c)).map(|c|c.id.clone()).collect::<Vec<_>>();
@@ -45,14 +45,13 @@ impl Game {
         let wave=victims.iter().map(|s|(s.card.id.clone(),RemovalCause::Sacrifice,s.clone())).collect();
         self.destroy_wave_as(actor,wave);Ok(PaidCost::BQ052Sacrificed(victims))
     }
-    pub(crate) fn bq052_place_core(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-if f.cursor!=1{return Err("BQ052须执行原单步结算".into());}
-        if self.players[f.actor].eliminated{return Ok(());}
-        let Some(index)=self.core_zones.iter().position(|z|z.owner==f.actor&&z.card.is_some())else{return Ok(());};
-        let regions=(0..self.regions.len()).filter(|r|self.region_live(*r)).collect::<Vec<_>>();if regions.is_empty(){return Ok(());}
+    pub(crate) fn bq052_place_core(&mut self,f:&ResolutionFrame) {
+        if self.players[f.actor].eliminated{return;}
+        let Some(index)=self.core_zones.iter().position(|z|z.owner==f.actor&&z.card.is_some())else{return;};
+        let regions=(0..self.regions.len()).filter(|r|self.region_live(*r)).collect::<Vec<_>>();if regions.is_empty(){return;}
         let region=regions[self.random_below(regions.len())];let c=self.core_zones[index].card.take().unwrap();let c=self.reset_zone_card(c);let id=c.id.clone();let definition=c.definition.clone();
         self.regions[region].cards.push(c);
         // The printed effect already chose its random region; chaos must not reroll it.
-        self.enter_triggers_with_extra(f.actor,&definition,&id,false,None,None,true);Ok(())
+        self.enter_triggers_with_extra(f.actor,&definition,&id,false,None,None,true);
     }
 }

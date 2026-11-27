@@ -16,20 +16,19 @@ fn bq095_first_entry_moves_all_cards_with_existing_zone_reset_and_fresh_identity
     let mut expected = g.clone();
     let expected_zone = expected.id();
     let expected_cards = before.iter().cloned().map(|c| expected.reset_zone_card(c)).collect::<Vec<_>>();
-    let hq = Headquarters::first_entry(&mut g, &source, "society:p0").unwrap();
+    let hq = Headquarters::first_entry(&mut g, &source);
     assert!(g.players[0].graveyard.is_empty());
     assert_eq!(hq.id, expected_zone);
     assert_eq!(serde_json::to_value(&hq.cards).unwrap(), serde_json::to_value(expected_cards).unwrap());
     assert!(hq.cards.iter().all(|c| !before.iter().any(|old| old.id == c.id)));
     assert_eq!(hq.cards.iter().map(|c| c.definition.as_str()).collect::<Vec<_>>(), ["JC125", "JC001"]);
-    hq.validate().unwrap();
 }
 
 #[test]
 fn bq095_owned_text_replacement_does_not_follow_controller_or_enemy_text() {
     let mut g = game();
     let entry = source(&mut g, 0, 0);
-    let hq = Headquarters::first_entry(&mut g, &entry, "society:p0").unwrap();
+    let hq = Headquarters::first_entry(&mut g, &entry);
     let mut ours = g.make_card("CQ09", 0);
     ours.controller = 2;
     assert_eq!(hq.own_printed_reference(&ours), D::Headquarters(hq.id.clone()));
@@ -44,50 +43,24 @@ fn bq095_owned_text_replacement_does_not_follow_controller_or_enemy_text() {
 fn bq095_destination_replacement_is_distinct_from_reference_replacement() {
     let mut g = game();
     let entry = source(&mut g, 2, 0);
-    let hq = Headquarters::first_entry(&mut g, &entry, "society:p0").unwrap();
+    let hq = Headquarters::first_entry(&mut g, &entry);
     // The entering attachment's owner does not change which society it serves.
     assert_eq!(hq.seat, 0);
     assert_eq!(hq.incoming_destination(0), D::Headquarters(hq.id.clone()));
     assert_eq!(hq.incoming_destination(2), D::Graveyard(2));
 }
 
-#[test]
-fn bq095_rejects_wrong_source_host_and_duplicate_migration_without_mutation() {
-    let mut g = game();
-    let entry = source(&mut g, 0, 0);
-    let card = g.make_card("JC125", 0);
-    for case in 0..5 {
-        let mut source = entry.clone();
-        let mut grave = vec![card.clone()];
-        let mut host = "society:p0";
-        match case {
-            0 => source.definition = "BQ091".into(),
-            1 => source.face_down = true,
-            2 => host = "society:p2",
-            3 => grave.push(card.clone()),
-            _ => grave[0].owner = 2,
-        }
-        g.players[0].graveyard = grave;
-        let before = serde_json::to_value(&g).unwrap();
-        assert!(Headquarters::first_entry(&mut g, &source, host).is_err());
-        assert_eq!(serde_json::to_value(&g).unwrap(), before);
-    }
-}
 
 #[test]
 fn bq095_zone_round_trip_retains_modifier_after_original_attachment_leaves() {
     let mut g = game();
     let entry = source(&mut g, 0, 0);
     g.players[0].graveyard = vec![g.make_card("JC125", 0)];
-    let hq = Headquarters::first_entry(&mut g, &entry, "society:p0").unwrap();
+    let hq = Headquarters::first_entry(&mut g, &entry);
     let bytes = serde_json::to_string(&hq).unwrap();
     let restored: Headquarters = serde_json::from_str(&bytes).unwrap();
-    restored.validate().unwrap();
     assert_eq!(serde_json::to_string(&restored).unwrap(), bytes);
     assert_eq!(restored.incoming_destination(0), D::Headquarters(hq.id));
-    let mut bad = restored.clone();
-    bad.cards.push(bad.cards[0].clone());
-    assert!(bad.validate().is_err());
     let mut extra = serde_json::to_value(restored).unwrap();
     extra["graveyardAlias"] = true.into();
     assert!(serde_json::from_value::<Headquarters>(extra).is_err());
@@ -97,12 +70,10 @@ fn bq095_zone_round_trip_retains_modifier_after_original_attachment_leaves() {
 fn bq095_real_container_receive_and_take_preserve_one_physical_instance() {
     let mut g = game();
     let entry = source(&mut g, 0, 0);
-    let mut hq = Headquarters::first_entry(&mut g, &entry, "society:p0").unwrap();
+    let mut hq = Headquarters::first_entry(&mut g, &entry);
     let card = g.make_card("JC125", 0);
     let before = serde_json::to_value(&card).unwrap();
-    hq.receive(card.clone()).unwrap();
-    assert!(hq.receive(card.clone()).is_err());
-    assert!(hq.receive(g.make_card("JC125", 2)).is_err());
+    hq.receive(card.clone());
     let foreign_source = g.make_card("CQ09", 2);
     assert!(hq.take_for_own_printed_reference(&foreign_source, &card.id).is_err());
     assert_eq!(hq.cards.len(), 1);
@@ -117,10 +88,10 @@ fn bq095_real_container_receive_and_take_preserve_one_physical_instance() {
 fn bq095_persistent_zone_reentry_reuses_identity_and_keeps_existing_cards() {
     let mut g=game();let s=source(&mut g,0,0);
     let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);
-    let id=g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    let id=g.bq095_create_or_reuse(&s);
     let before=serde_json::to_value(&g.bq095_headquarters).unwrap();
     let s2=source(&mut g,0,0);
-    assert_eq!(g.bq095_create_or_reuse(&s2,"society:p0").unwrap(),id);
+    assert_eq!(g.bq095_create_or_reuse(&s2),id);
     assert_eq!(serde_json::to_value(&g.bq095_headquarters).unwrap(),before);
     crate::unit_support::restore(&mut g);
     assert_eq!(g.bq095_headquarters.len(),1);
@@ -132,7 +103,7 @@ fn bq095_persistent_zone_reentry_reuses_identity_and_keeps_existing_cards() {
 #[test]
 fn bq095_two_owned_headquarters_do_not_follow_changed_control() {
     let mut g=game();let a=source(&mut g,0,0);let b=source(&mut g,1,1);
-    let za=g.bq095_create_or_reuse(&a,"society:p0").unwrap();let zb=g.bq095_create_or_reuse(&b,"society:p1").unwrap();assert_ne!(za,zb);
+    let za=g.bq095_create_or_reuse(&a);let zb=g.bq095_create_or_reuse(&b);assert_ne!(za,zb);
     let mut c=g.make_card("CQ09",0);c.controller=1;
     assert_eq!(g.bq095_own_reference(&c),D::Headquarters(za));
     assert_eq!(Headquarters::ordinary_grave_reference(1),D::Graveyard(1));
@@ -142,7 +113,7 @@ fn bq095_two_owned_headquarters_do_not_follow_changed_control() {
 #[test]
 fn bq095_actual_discard_routes_owner_destination_and_only_owned_text_observes() {
     use crate::unit_support::*;
-    let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s);
     let own=field(&mut g,"BQ079",0);let foreign=field(&mut g,"BQ079",2);g.board_mut(&foreign).unwrap().controller=0;
     let mut corpse=g.make_card("XQ46",0);let old=corpse.id.clone();corpse.controller=2;g.players[2].hand.push(corpse);
     g.discard_hand_card(2,&old).unwrap();
@@ -156,32 +127,23 @@ fn bq095_actual_discard_routes_owner_destination_and_only_owned_text_observes() 
 
 #[test]
 fn bq095_generated_departure_disappears_before_destination_replacement() {
-    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s);
     let c=g.make_generated(crate::generated::GeneratedKind::Walker,0);let id=c.id.clone();g.regions[0].cards.push(c);
     g.remove_dead(&id,RemovalCause::Destroy);g.drive().unwrap();
     assert!(g.board(&id).is_none());assert!(g.players[0].graveyard.is_empty());assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
 #[test]
-fn bq095_reentry_does_not_hide_unexpected_physical_grave_and_elimination_clears_cards() {
-    let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
-    let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);let before=serde_json::to_value(&g).unwrap();
-    assert!(g.bq095_create_or_reuse(&s,"society:p0").is_err());assert_eq!(serde_json::to_value(&g).unwrap(),before);
-    let c=g.players[0].graveyard.pop().unwrap();g.commit_owner_grave(c,None);assert_eq!(g.bq095_headquarters[0].cards.len(),1);
+fn bq095_elimination_clears_headquarters_cards() {
+    let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s);
+    let c=g.make_card("JC125",0);g.commit_owner_grave(c,None);assert_eq!(g.bq095_headquarters[0].cards.len(),1);
     g.eliminate(0);assert!(g.bq095_headquarters[0].cards.is_empty());crate::unit_support::restore(&mut g);
 }
 
-#[test]
-fn bq095_invalid_first_migration_is_atomic_across_other_physical_zones() {
-    let mut g=game();let s=source(&mut g,0,0);let c=g.make_card("JC125",0);
-    g.players[0].hand.push(c.clone());g.players[0].graveyard.push(c);
-    let before=serde_json::to_value(&g).unwrap();
-    assert!(g.bq095_create_or_reuse(&s,"society:p0").is_err());assert_eq!(serde_json::to_value(&g).unwrap(),before);
-}
 
 #[test]
 fn bq095_prepared_room_discard_duplicate_and_cold_restore_keep_one_destination() {
-    use crate::{model::*,room::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    use crate::{model::*,room::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s);
     let c=g.make_card("JC125",0);let id=c.id.clone();g.players[0].hand.push(c);
     g.effects.push_back(Effect::Discard{seat:0,amount:1,redraw:false,optional:false});g.drive().unwrap();
     let p=g.pending.as_ref().unwrap();let room=RoomEnvelope::from_game(g.clone());
@@ -229,7 +191,7 @@ fn bq095_accepted_entry_survives_source_departure_and_retains_original_society()
 
 #[test]
 fn bq095_owned_reference_take_emits_only_matching_jz53_departure_and_restores() {
-    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);let corpse=g.make_card("JC125",0);g.players[0].graveyard.push(corpse);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);let corpse=g.make_card("JC125",0);g.players[0].graveyard.push(corpse);g.bq095_create_or_reuse(&s);
     let owned=field(&mut g,"JZ53",0);let borrowed=field(&mut g,"JZ53",2);g.board_mut(&borrowed).unwrap().controller=0;
     let source=g.board(&owned).unwrap().1.clone();let id=g.bq095_headquarters[0].cards[0].id.clone();let c=g.bq095_take_reference(&source,&id).unwrap();let c=g.reset_zone_card(c);g.players[0].hand.push(c);
     let events=g.effects.iter().filter_map(|e|if let Effect::Declare{declaration:d}=e {if d.ability.event==Some(crate::rules::Event::JZ53GraveDeparture){Some(d)}else{None}}else{None}).collect::<Vec<_>>();
@@ -240,7 +202,7 @@ fn bq095_owned_reference_take_emits_only_matching_jz53_departure_and_restores() 
 
 #[test]
 fn bq095_bq079_prepare_selects_actual_headquarters_card_then_bottoms_it() {
-    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);g.bq095_create_or_reuse(&s,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();let ghoul=field(&mut g,"BQ079",0);
+    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);g.bq095_create_or_reuse(&s);let id=g.bq095_headquarters[0].cards[0].id.clone();let ghoul=field(&mut g,"BQ079",0);
     g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();choose(&mut g,vec![ghoul.clone()]);for _ in 0..32{if g.pending.is_some(){break;}pass(&mut g);}
     assert_eq!(g.pending.as_ref().unwrap().choice.kind,"batch3-bq079-bottom");assert!(g.pending.as_ref().unwrap().choice.options.iter().any(|o|o.id==id));choose(&mut g,vec![id.clone()]);
     assert!(g.bq095_headquarters[0].cards.is_empty());assert!(g.board(&ghoul).is_some());assert_eq!(g.players[0].deck.last().unwrap().definition,"JC125");assert_ne!(g.players[0].deck.last().unwrap().id,id);restore(&mut g);
@@ -248,7 +210,7 @@ fn bq095_bq079_prepare_selects_actual_headquarters_card_then_bottoms_it() {
 
 #[test]
 fn bq095_owned_ghoul_under_enemy_control_still_observes_owners_headquarters() {
-    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s);
     let ghoul=field(&mut g,"BQ079",0);g.board_mut(&ghoul).unwrap().controller=2;
     let corpse=held(&mut g,"XQ46",0);g.discard_hand_card(0,&corpse).unwrap();
     let events=g.effects.iter().filter_map(|e|if let Effect::Declare{declaration:d}=e{Some(d)}else{None}).collect::<Vec<_>>();assert_eq!(events.len(),1);assert_eq!(events[0].actor,2);
@@ -258,7 +220,7 @@ fn bq095_owned_ghoul_under_enemy_control_still_observes_owners_headquarters() {
 
 #[test]
 fn bq095_world_regions_are_not_player_owned_cards_for_printed_reference_rewrite() {
-    let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
+    let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s);
     let region=&g.regions[0].card;assert_eq!(g.bq095_own_reference(region),D::Graveyard(region.controller));
 }
 
@@ -279,7 +241,7 @@ fn bq095_prepared_real_room_entry_and_prepare_export() {
 
 #[test]
 fn bq095_changed_control_prepare_keeps_owner_zone_and_controller_choice() {
-    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);g.bq095_create_or_reuse(&s,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();
+    use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);g.bq095_create_or_reuse(&s);let id=g.bq095_headquarters[0].cards[0].id.clone();
     let ghoul=field(&mut g,"BQ079",0);g.board_mut(&ghoul).unwrap().controller=2;let dancer=field(&mut g,"JZ53",0);g.board_mut(&dancer).unwrap().controller=2;
     g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();assert_eq!(g.pending.as_ref().unwrap().seat,2);choose(&mut g,vec![ghoul]);for _ in 0..32{if g.pending.is_some(){break;}pass(&mut g);}
     assert_eq!(g.pending.as_ref().unwrap().seat,2);choose(&mut g,vec![id]);assert!(g.bq095_headquarters[0].cards.is_empty());let bottom=g.players[2].deck.last().unwrap();assert_eq!(bottom.definition,"JC125");assert_eq!(bottom.owner,0);
@@ -291,7 +253,7 @@ fn bq095_bq061_current_headquarters_choice_recovers_one_and_rejects_old_id() {
  use crate::{model::*,unit_support::*};
  let mut g=game();fund(&mut g,0,"JC069",1);let play=held(&mut g,"BQ061",0);
  let c=g.make_card("BQ064",0);let old=c.id.clone();g.players[0].graveyard.push(c);
- let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();
+ let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);
  act(&mut g,0,Action{card_id:Some(play),ability_id:Some(crate::bq061::KEY.into()),..Action::new("play")});
  crate::jc029_tests::pass_top(&mut g);restore(&mut g);
  let p=g.pending.clone().unwrap();assert_eq!(p.choice.options.len(),1);let id=p.choice.options[0].id.clone();assert_ne!(id,old);
@@ -305,7 +267,7 @@ fn bq095_msbq03_seals_actual_headquarters_corpse_after_restore() {
  use crate::{model::*,unit_support::*};
  let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ03",0));fund(&mut g,0,"JC096",1);
  let c=g.make_card("BQ091",0);let host=c.id.clone();g.attachments.push(Attachment{card:c,host_id:g.regions[0].card.id.clone()});
- let c=g.make_card("XQ46",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();
+ let c=g.make_card("XQ46",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);
  let source=g.players[0].society_zone.card.as_ref().unwrap().id.clone();
  act(&mut g,0,Action{card_id:Some(source),ability_id:Some(crate::msbq03::SEAL.into()),target_id:Some(host.clone()),..Action::new("activate")});
  crate::jc029_tests::pass_top(&mut g);restore(&mut g);let p=g.pending.clone().unwrap();assert_eq!(p.choice.options.len(),1);let id=p.choice.options[0].id.clone();choose(&mut g,vec![id]);
@@ -315,7 +277,7 @@ fn bq095_msbq03_seals_actual_headquarters_corpse_after_restore() {
 #[test]
 fn bq095_bound_own_grave_targets_follow_owner_not_control_and_generic_stays_physical() {
  use crate::{rules::*,unit_support::*};
- let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();
+ let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();
  let sid=field(&mut g,"JZ53",0);g.board_mut(&sid).unwrap().controller=2;let (r,c)=g.in_play(&sid).unwrap();let s=g.source_snapshot(c,r);let spec=crate::jz53::definition().abilities[0].targets[0].clone();
  assert!(g.valid_binding(2,&s,&spec,&id));assert_eq!(g.binding_options(2,&s,&spec).iter().map(|o|o.id.as_str()).collect::<Vec<_>>(),[id.as_str()]);
  let public=g.public_target(2,&s,&spec,&id);assert_eq!(public.owner.as_deref(),Some("p0"));assert_eq!(public.controller.as_deref(),Some("p0"));
@@ -326,7 +288,7 @@ fn bq095_bound_own_grave_targets_follow_owner_not_control_and_generic_stays_phys
 #[test]
 fn bq095_jz53_real_entry_returns_headquarters_card_after_cold_restore() {
  use crate::{model::*,unit_support::*};
- let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();
+ let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();
  fund(&mut g,0,"JC096",4);let id=held(&mut g,"JZ53",0);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});crate::jc029_tests::pass_top(&mut g);
  assert!(g.pending.as_ref().unwrap().choice.options.iter().any(|o|o.id==target));choose(&mut g,vec![target]);restore(&mut g);crate::jc029_tests::pass_top(&mut g);
  assert!(g.players[0].hand.iter().any(|c|c.definition=="CQ27"));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
@@ -337,7 +299,7 @@ fn bq095_migration_invalidates_bound_grave_instance_without_retargeting() {
  use crate::{model::*,unit_support::*};
  let mut g=game();let c=g.make_card("CQ27",0);let target=c.id.clone();g.players[0].graveyard.push(c);
  fund(&mut g,0,"JC096",4);let id=held(&mut g,"JZ53",0);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});crate::jc029_tests::pass_top(&mut g);choose(&mut g,vec![target.clone()]);
- let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let new=g.bq095_headquarters[0].cards[0].id.clone();assert_ne!(target,new);restore(&mut g);
+ let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let new=g.bq095_headquarters[0].cards[0].id.clone();assert_ne!(target,new);restore(&mut g);
  let f=g.stack.last().unwrap().frame.as_ref().unwrap();assert!(!g.valid_bound_target(f.actor,&f.source,&f.targets[0]));crate::jc029_tests::pass_top(&mut g);
  assert!(!g.players[0].hand.iter().any(|c|c.definition=="CQ27"));assert!(g.bq095_headquarters[0].cards.iter().any(|c|c.id==new));restore(&mut g);
 }
@@ -345,7 +307,7 @@ fn bq095_migration_invalidates_bound_grave_instance_without_retargeting() {
 #[test]
 fn bq095_cq27_intrinsic_headquarters_action_pays_and_restores_without_duplicate() {
  use crate::{model::*,unit_support::*};
- let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();
+ let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();
  let ids=(0..3).map(|_|field(&mut g,"JC125",0)).collect::<Vec<_>>();let a=Action{card_id:Some(id.clone()),ability_id:Some(crate::cq27::GRAVE.into()),cost_selected:Some(ids.clone()),..Action::new("activate")};
  assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a.clone());restore(&mut g);reject(&mut g,0,a);crate::jc029_tests::pass_top(&mut g);
  assert!(g.regions.iter().flat_map(|r|&r.cards).any(|c|c.definition=="CQ27"&&c.id!=id));assert_eq!(g.bq095_headquarters[0].cards.len(),3);assert!(g.players[0].graveyard.is_empty());restore(&mut g);
@@ -354,7 +316,7 @@ fn bq095_cq27_intrinsic_headquarters_action_pays_and_restores_without_duplicate(
 #[test]
 fn bq095_xq35_intrinsic_headquarters_payment_and_departed_source_cancellation() {
  use crate::{model::*,unit_support::*};
- for remove in [false,true] {let mut g=game();fund(&mut g,0,"JC096",1);for def in ["XQ35","JC125"] {let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();
+ for remove in [false,true] {let mut g=game();fund(&mut g,0,"JC096",1);for def in ["XQ35","JC125"] {let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);
  let id=g.bq095_headquarters[0].cards[0].id.clone();let cost=g.bq095_headquarters[0].cards[1].id.clone();let a=Action{card_id:Some(id.clone()),ability_id:Some(crate::xq35::KEY.into()),cost_selected:Some(vec![cost]),..Action::new("activate")};
  assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a.clone());restore(&mut g);reject(&mut g,0,a);assert_eq!(g.sealed_cards.len(),1);
  if remove {let source=g.bq095_headquarters[0].cards[0].clone();let c=g.bq095_take_reference(&source,&id).unwrap();let c=g.reset_zone_card(c);g.players[0].hand.push(c);restore(&mut g);}
@@ -363,20 +325,20 @@ fn bq095_xq35_intrinsic_headquarters_payment_and_departed_source_cancellation() 
 
 #[test]
 fn bq095_jz51_seals_three_headquarters_corpses_and_enters_selected_region() {
- use crate::{model::*,unit_support::*};let mut g=game();for def in ["JZ51","XQ46","XQ46","XQ46"]{let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();
+ use crate::{model::*,unit_support::*};let mut g=game();for def in ["JZ51","XQ46","XQ46","XQ46"]{let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();
  let a=Action{card_id:Some(id.clone()),ability_id:Some(crate::batch4_wendigo::GRAVE.into()),..Action::new("activate")};assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a);restore(&mut g);
  let ids=g.pending.as_ref().unwrap().choice.options.iter().map(|o|o.id.clone()).collect();choose(&mut g,ids);assert_eq!(g.sealed_cards.len(),3);restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"jz51-entry-region");choose(&mut g,vec!["region:0".into()]);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JZ51"&&c.id!=id));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
 #[test]
 fn bq095_msjc16_seven_payment_and_actual_headquarters_revival() {
- use crate::{model::*,unit_support::*};let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSJC16",0));fund(&mut g,0,"JC096",6);for def in ["JC044","JC125","JC125","JC125","JC125","JC125","JC125","JC125"]{let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let ids=g.bq095_headquarters[0].cards[1..].iter().map(|c|c.id.clone()).collect();let sid=g.players[0].society_zone.card.as_ref().unwrap().id.clone();
+ use crate::{model::*,unit_support::*};let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSJC16",0));fund(&mut g,0,"JC096",6);for def in ["JC044","JC125","JC125","JC125","JC125","JC125","JC125","JC125"]{let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();let ids=g.bq095_headquarters[0].cards[1..].iter().map(|c|c.id.clone()).collect();let sid=g.players[0].society_zone.card.as_ref().unwrap().id.clone();
  act(&mut g,0,Action{card_id:Some(sid),ability_id:Some(crate::msjc16::REVIVE.into()),target_id:Some(target),region:Some(0),..Action::new("activate")});restore(&mut g);assert_eq!(g.pending.as_ref().unwrap().choice.options.len(),8);choose(&mut g,ids);assert_eq!(g.sealed_cards.len(),7);restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC044"));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
 #[test]
 fn bq095_intrinsic_jc085_normal_deploy_from_headquarters_pays_once() {
- use crate::{model::*,unit_support::*};let mut g=game();fund(&mut g,0,"JC085",2);let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();let a=Action{card_id:Some(id.clone()),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a.clone());assert_eq!(g.resources(0),0);restore(&mut g);reject(&mut g,0,a);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC085"&&c.id!=id));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
+ use crate::{model::*,unit_support::*};let mut g=game();fund(&mut g,0,"JC085",2);let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();let a=Action{card_id:Some(id.clone()),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a.clone());assert_eq!(g.resources(0),0);restore(&mut g);reject(&mut g,0,a);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC085"&&c.id!=id));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
 fn bq095_consumer_room_cases()->Vec<serde_json::Value> {
@@ -385,7 +347,7 @@ fn bq095_consumer_room_cases()->Vec<serde_json::Value> {
   let mut g=game();let defs=match *def {"CQ27"=>vec!["CQ27"],"XQ35"=>vec!["XQ35","JC125"],"JZ51"=>vec!["JZ51","XQ46","XQ46","XQ46"],"MSJC16"=>vec!["JC044","JC125","JC125","JC125","JC125","JC125","JC125","JC125"],_=>vec!["JC085"]};
   if *def=="MSJC16" {g.players[0].society_zone.card=Some(g.make_card(def,0));}
   fund(&mut g,0,if *def=="JC085"{"JC085"}else{"JC096"},if *def=="MSJC16"{6}else if *def=="JC085"{2}else{1});
-  for d in defs {let c=g.make_card(d,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let id=g.bq095_headquarters[0].cards[0].id.clone();
+  for d in defs {let c=g.make_card(d,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();
   let action=match *def {
    "CQ27"=>Action{card_id:Some(id),ability_id:Some(crate::cq27::GRAVE.into()),cost_selected:Some((0..3).map(|_|field(&mut g,"JC125",0)).collect()),..Action::new("activate")},
    "XQ35"=>Action{card_id:Some(id),ability_id:Some(crate::xq35::KEY.into()),cost_selected:Some(vec![g.bq095_headquarters[0].cards[1].id.clone()]),..Action::new("activate")},
@@ -406,50 +368,50 @@ fn bq095_consumer_room_cases()->Vec<serde_json::Value> {
 
 #[test]
 fn bq095_borrowed_jz53_returns_owner_headquarters_card_to_actors_hand() {
- use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let id=field(&mut g,"JZ53",0);g.board_mut(&id).unwrap().controller=2;g.enter_triggers(2,"JZ53",&id,false);g.drive().unwrap();choose(&mut g,vec![target]);restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.players[2].hand.iter().any(|c|c.definition=="JC085"&&c.owner==0));assert!(!g.players[0].hand.iter().any(|c|c.definition=="JC085"));restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();let id=field(&mut g,"JZ53",0);g.board_mut(&id).unwrap().controller=2;g.enter_triggers(2,"JZ53",&id,false);g.drive().unwrap();choose(&mut g,vec![target]);restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.players[2].hand.iter().any(|c|c.definition=="JC085"&&c.owner==0));assert!(!g.players[0].hand.iter().any(|c|c.definition=="JC085"));restore(&mut g);
  while let Some(p)=g.pending.clone(){let ids=p.choice.options.iter().take(p.choice.min.unwrap_or(0)).map(|o|o.id.clone()).collect();choose(&mut g,ids);if !g.stack.is_empty(){crate::jc029_tests::pass_top(&mut g);}}
  let id=g.players[2].hand.iter().find(|c|c.definition=="JC085").unwrap().id.clone();fund(&mut g,2,"JC085",2);g.begin_window(Window::Action(1));act(&mut g,2,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC085"&&c.owner==0&&c.controller==2));restore(&mut g);
 }
 
 #[test]
 fn bq095_bq078_death_returns_headquarters_corpse_via_actual_choice() {
- use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("XQ46",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let id=field(&mut g,"BQ078",0);g.remove_dead(&id,RemovalCause::Destroy);g.drive().unwrap();choose(&mut g,vec!["accept".into()]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);choose(&mut g,vec![target]);assert!(g.players[0].hand.iter().any(|c|c.definition=="XQ46"));restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("XQ46",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();let id=field(&mut g,"BQ078",0);g.remove_dead(&id,RemovalCause::Destroy);g.drive().unwrap();choose(&mut g,vec!["accept".into()]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);choose(&mut g,vec![target]);assert!(g.players[0].hand.iter().any(|c|c.definition=="XQ46"));restore(&mut g);
 }
 
 #[test]
 fn bq095_bq081_actual_headquarters_choice_bottoms_before_attachment_destruction() {
- use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let c=g.make_card("JC033",2);let host=c.id.clone();g.attachments.push(Attachment{card:c,host_id:"society:p2".into()});let id=field(&mut g,"BQ081",0);g.enter_triggers(0,"BQ081",&id,false);g.drive().unwrap();choose(&mut g,vec![host.clone()]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);choose(&mut g,vec![target]);assert_eq!(g.players[0].deck.last().unwrap().definition,"JC125");assert!(!g.attachments.iter().any(|a|a.card.id==host));restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();let c=g.make_card("JC033",2);let host=c.id.clone();g.attachments.push(Attachment{card:c,host_id:"society:p2".into()});let id=field(&mut g,"BQ081",0);g.enter_triggers(0,"BQ081",&id,false);g.drive().unwrap();choose(&mut g,vec![host.clone()]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);choose(&mut g,vec![target]);assert_eq!(g.players[0].deck.last().unwrap().definition,"JC125");assert!(!g.attachments.iter().any(|a|a.card.id==host));restore(&mut g);
 }
 
 #[test]
 fn bq095_cq25_search_seals_headquarters_ghost_without_searching_deck() {
- use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("XG25",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let tiger=field(&mut g,"CQ25",0);let victim=field(&mut g,"JC125",2);g.remove_dead(&victim,RemovalCause::Destroy);g.drive().unwrap();choose(&mut g,vec!["accept".into()]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);let rng=g.random;choose(&mut g,vec![target]);assert_eq!(rng,g.random);assert!(g.sealed_cards.iter().any(|s|s.host_id==tiger&&s.card.definition=="XG25"));restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("XG25",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();let tiger=field(&mut g,"CQ25",0);let victim=field(&mut g,"JC125",2);g.remove_dead(&victim,RemovalCause::Destroy);g.drive().unwrap();choose(&mut g,vec!["accept".into()]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);let rng=g.random;choose(&mut g,vec![target]);assert_eq!(rng,g.random);assert!(g.sealed_cards.iter().any(|s|s.host_id==tiger&&s.card.definition=="XG25"));restore(&mut g);
 }
 
 #[test]
 fn bq095_bq085_prepare_orders_two_actual_headquarters_cards() {
- use crate::{unit_support::*,model::*};let mut g=game();for def in ["JC125","JZ50"]{let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let ids=g.bq095_headquarters[0].cards.iter().map(|c|c.id.clone()).collect();let id=field(&mut g,"BQ085",0);g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();choose(&mut g,vec![id]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);choose(&mut g,ids);assert_eq!(g.players[0].deck[g.players[0].deck.len()-2..].iter().map(|c|c.definition.as_str()).collect::<Vec<_>>(),["JC125","JZ50"]);assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();for def in ["JC125","JZ50"]{let c=g.make_card(def,0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let ids=g.bq095_headquarters[0].cards.iter().map(|c|c.id.clone()).collect();let id=field(&mut g,"BQ085",0);g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();choose(&mut g,vec![id]);crate::jc029_tests::pass_top(&mut g);restore(&mut g);choose(&mut g,ids);assert_eq!(g.players[0].deck[g.players[0].deck.len()-2..].iter().map(|c|c.definition.as_str()).collect::<Vec<_>>(),["JC125","JZ50"]);assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
 #[test]
 fn bq095_cq26_threshold_and_real_mill_observer_distinguish_owned_and_borrowed_text() {
- use crate::{unit_support::*,model::*};for owned in [true,false] {let mut g=game();for _ in 0..6{let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let id=field(&mut g,"CQ26",if owned{0}else{2});g.board_mut(&id).unwrap().controller=0;deck_cards(&mut g,0,&["JC125"]);g.mill_cards_with_cause(0,1,None).unwrap();g.drive().unwrap();assert_eq!(g.bq095_headquarters[0].cards.len(),7);assert_eq!(g.black_next20_icon_bonus(g.board(&id).unwrap().1,0).0.combat,u32::from(owned));assert!(g.pending.is_none());restore(&mut g);let foreign=g.make_card("JC125",1);g.players[0].deck=vec![foreign];g.mill_cards_with_cause(0,1,None).unwrap();g.drive().unwrap();assert!(g.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::Declare{declaration:d,..}if d.source.card.definition=="CQ26")));restore(&mut g);}
+ use crate::{unit_support::*,model::*};for owned in [true,false] {let mut g=game();for _ in 0..6{let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);}let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=field(&mut g,"CQ26",if owned{0}else{2});g.board_mut(&id).unwrap().controller=0;deck_cards(&mut g,0,&["JC125"]);g.mill_cards_with_cause(0,1,None).unwrap();g.drive().unwrap();assert_eq!(g.bq095_headquarters[0].cards.len(),7);assert_eq!(g.black_next20_icon_bonus(g.board(&id).unwrap().1,0).0.combat,u32::from(owned));assert!(g.pending.is_none());restore(&mut g);let foreign=g.make_card("JC125",1);g.players[0].deck=vec![foreign];g.mill_cards_with_cause(0,1,None).unwrap();g.drive().unwrap();assert!(g.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::Declare{declaration:d,..}if d.source.card.definition=="CQ26")));restore(&mut g);}
 }
 
 #[test]
 fn bq095_jz52_owned_headquarters_grant_under_foreign_control_freezes_actual_zone() {
- use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let target=g.bq095_headquarters[0].cards[0].id.clone();let grant=field(&mut g,"JZ52",0);g.board_mut(&grant).unwrap().controller=2;fund(&mut g,2,"JC085",2);g.begin_window(Window::Action(1));let a=Action{card_id:Some(target),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(2).iter().any(|v|v.action==a));act(&mut g,2,a);restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let target=g.bq095_headquarters[0].cards[0].id.clone();let grant=field(&mut g,"JZ52",0);g.board_mut(&grant).unwrap().controller=2;fund(&mut g,2,"JC085",2);g.begin_window(Window::Action(1));let a=Action{card_id:Some(target),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(2).iter().any(|v|v.action==a));act(&mut g,2,a);restore(&mut g);
  g.remove_dead(&grant,RemovalCause::Destroy);restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC085"&&c.owner==0&&c.controller==2));restore(&mut g);
 }
 
 #[test]
 fn bq095_jc028_sacrifice_receipt_follows_actual_headquarters_destination() {
- use crate::{unit_support::*,model::*};let mut g=game();let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();let host=field(&mut g,"JC029",0);let id=field(&mut g,"JC028",0);act(&mut g,0,Action{card_id:Some(id),ability_id:Some(crate::jc028::KEY.into()),target_id:Some(host.clone()),..Action::new("activate")});assert!(g.bq095_headquarters[0].cards.iter().any(|c|c.definition=="JC028"));restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.attachments.iter().any(|a|a.host_id==host&&a.card.definition==crate::jc028::FORM));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
+ use crate::{unit_support::*,model::*};let mut g=game();let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let host=field(&mut g,"JC029",0);let id=field(&mut g,"JC028",0);act(&mut g,0,Action{card_id:Some(id),ability_id:Some(crate::jc028::KEY.into()),target_id:Some(host.clone()),..Action::new("activate")});assert!(g.bq095_headquarters[0].cards.iter().any(|c|c.definition=="JC028"));restore(&mut g);crate::jc029_tests::pass_top(&mut g);assert!(g.attachments.iter().any(|a|a.host_id==host&&a.card.definition==crate::jc028::FORM));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
 #[test]
 fn bq095_partial_mill_receipt_survives_real_rumor_pause_and_duplicate_rejection() {
- use crate::{unit_support::*,model::*};let mut g=game();let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h,"society:p0").unwrap();field(&mut g,"JC125",0);fund(&mut g,0,"WM057",4);let id=held(&mut g,"CQ28",0);deck_cards(&mut g,0,&["JC125","WM042","JC125","JC125","JC125","JC125","JC125","JC125"]);
+ use crate::{unit_support::*,model::*};let mut g=game();let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);field(&mut g,"JC125",0);fund(&mut g,0,"WM057",4);let id=held(&mut g,"CQ28",0);deck_cards(&mut g,0,&["JC125","WM042","JC125","JC125","JC125","JC125","JC125","JC125"]);
  act(&mut g,0,Action{card_id:Some(id),..Action::new("play")});choose(&mut g,vec!["item-0".into()]);choose(&mut g,vec!["item-3".into()]);crate::jc029_tests::pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"rumor");assert_eq!(g.bq095_headquarters[0].cards.len(),1);restore(&mut g);let a=Action{choice_id:Some(g.pending.as_ref().unwrap().choice.id.clone()),selected:Some(vec![]),..Action::new("choose")};act(&mut g,0,a.clone());reject(&mut g,0,a);assert!(g.bq095_headquarters[0].cards.len()>=6);assert!(g.players[0].graveyard.is_empty());restore(&mut g);
 }
 

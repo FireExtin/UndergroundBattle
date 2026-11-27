@@ -29,7 +29,7 @@ let options=self.bq084_options(f.actor);
   self.choice(f.actor,CHOICE,TITLE.into(),options,0,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ084Anchor});Ok(())
  }
  pub(crate) fn bq084_finish(&mut self,f:ResolutionFrame,seat:usize,a:&Action,selected:&[String])->RuleResult<()>{
-  if seat!=f.actor||f.cursor!=1||!matches!(f.guard,GuardState::Accepted)||selected.len()>1||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("战栗凶灵只能放弃或选择一张真实锚点".into());}
+  if seat!=f.actor||selected.len()>1||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("战栗凶灵只能放弃或选择一张真实锚点".into());}
   if let Some(id)=selected.first(){
    // Reuse the real unseal/reset/owner-deck/shuffle primitive. Its receipt is
    // deliberately NOT appended to already_paid: this is an optional effect.

@@ -62,8 +62,7 @@ impl Game {
         Some(MarkerRenown { attachments: self.wm029_marker_attachments(c), aura: if c.definition == "WM029" { None }
             else { self.politician_auras.iter().find(|a| a.expires_turn == self.turn).cloned().map(Box::new) } })
     }
-    pub(crate) fn wm029_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) || self.politician_auras.iter().any(|a| a.frame_id == f.frame_id) { return Err("政要死亡效果只能消费一次原完整帧".into()); }
-        self.politician_auras.push(PoliticianAura { source: f.source.clone(), actor: f.actor, frame_id: f.frame_id.clone(), expires_turn: self.turn }); Ok(())
+    pub(crate) fn wm029_resolve(&mut self, f: &ResolutionFrame) {
+        self.politician_auras.push(PoliticianAura { source: f.source.clone(), actor: f.actor, frame_id: f.frame_id.clone(), expires_turn: self.turn });
     }
 }

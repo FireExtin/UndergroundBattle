@@ -71,7 +71,7 @@ impl Game {
     pub(crate) fn jz39_finish_sacrifice(&mut self, f: &ResolutionFrame, chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         let seat = self.jz39_enemy(f)?;
         let expected = Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") };
-        if *a != expected || chooser != seat || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
+        if *a != expected || chooser != seat
             || selected.len() != 1 || !self.jz39_victims(seat).iter().any(|o| o.id == selected[0]) {
             return Err("目标敌方玩家须自行牺牲一个当前角色".into());
         }

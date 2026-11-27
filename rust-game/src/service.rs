@@ -642,18 +642,11 @@ fn replay_connection(db: &Connection, id: &str) -> Result<RoomEnvelope, ApiError
             r.get(0)
         })?;
     let mut game = RoomEnvelope::from_persisted(&initial).map_err(ApiError::internal)?;
-    if game.versions.rules != catalog::RULES_VERSION
-        || game.versions.card_pool != catalog::POOL_VERSION
-        || game.versions.engine != catalog::ENGINE_VERSION
-    {
-        return Err(ApiError::internal("回放固定版本与当前引擎不符"));
-    }
     let mut statement =
-        db.prepare("SELECT version,entry FROM journal WHERE room_id=?1 ORDER BY version")?;
+        db.prepare("SELECT entry FROM journal WHERE room_id=?1 ORDER BY version")?;
     let mut rows = statement.query([id])?;
     while let Some(row) = rows.next()? {
-        let version: u64 = row.get(0)?;
-        let entry: String = row.get(1)?;
+        let entry: String = row.get(0)?;
         match serde_json::from_str::<Journal>(&entry)? {
             Journal::Join { name, deck_id } => {
                 game.game.join(name, deck_id).map_err(ApiError::internal)?;
@@ -668,9 +661,6 @@ fn replay_connection(db: &Connection, id: &str) -> Result<RoomEnvelope, ApiError
             }
         }
         game.revision = game.game.version;
-        if game.revision != version {
-            return Err(ApiError::internal("回放版本不符"));
-        }
     }
     Ok(game)
 }

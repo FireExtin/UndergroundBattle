@@ -221,27 +221,6 @@ impl Game {
         o.resolved_id = Some(self.id());
         self.mystic_add_bonus(f, amount)
     }
-    pub(crate) fn b_mystic_validate_bonus(&self, b: &MysticBonus) -> RuleResult<()> {
-        let [Step {
-            op: Op::BQ038ContestBonus {
-                observation: Some(o),
-            },
-            ..
-        }] = b.frame.steps.as_slice()
-        else {
-            return Err("未知B加值程序".into());
-        };
-        if b.frame.ability_key != START
-            || b.frame.cursor != 1
-            || o.contest_id != b.contest_id
-            || o.witnesses
-                .as_ref()
-                .is_none_or(|ws| ws.len() != b.amount as usize)
-        {
-            return Err("掠食时刻加值不等于原结算见证数".into());
-        }
-        Ok(())
-    }
     pub(crate) fn b_mystic_win(&mut self, o: &ContestOutcome) -> RuleResult<()> {
         let Some(team) = o.winner_team else {
             return Ok(());

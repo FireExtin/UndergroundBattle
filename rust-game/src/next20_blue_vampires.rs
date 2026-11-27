@@ -231,9 +231,6 @@ impl Game {
         Ok(receipt)
     }
     pub(crate) fn bq033_random_discard(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("随机弃牌尚未通过原帧守卫".into());
-        }
         let id = f.targets.first().ok_or("热夜之梦缺少目标玩家")?.id.clone();
         let seat = id
             .strip_prefix('p')
@@ -314,16 +311,16 @@ impl Game {
             _ => None,
         }).unwrap()
     }
-    fn bq034_sacrifice_options(&self, f: &ResolutionFrame) -> RuleResult<Vec<ChoiceOption>> {
+    fn bq034_sacrifice_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
         let o = self.bq034_counter_observation(f);
         if !self
             .stack
             .iter()
             .any(|s| s.id == o.transaction.frame_id && s.card.is_some())
         {
-            return Ok(vec![]);
+            return vec![];
         }
-        Ok(self
+        self
             .attachments
             .iter()
             .filter(|a| {
@@ -333,13 +330,10 @@ impl Game {
                     && self.attachment_host_valid(a)
             })
             .map(|a| self.option(&a.card, f.actor, None, None))
-            .collect())
+            .collect()
     }
     pub(crate) fn bq034_counter_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("终止程序尚未通过原帧守卫".into());
-        }
-        let options = self.bq034_sacrifice_options(&f)?;
+        let options = self.bq034_sacrifice_options(&f);
         if !options.is_empty() {
             self.choice(
                 f.actor,
@@ -363,15 +357,11 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("终止选择阶段无效".into());
-        }
         if chooser != f.actor
             || selected.len() > 1
             || selected.iter().any(|id| {
                 !self
                     .bq034_sacrifice_options(f)
-                    .unwrap_or_default()
                     .iter()
                     .any(|o| &o.id == id)
             })
@@ -408,9 +398,6 @@ impl Game {
         f: ResolutionFrame,
         recipient: String,
     ) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("饮血尚未通过原帧守卫".into());
-        }
         if self.bq034_skip_stale_shown_target(&f) {
             return Ok(());
         }
@@ -459,9 +446,6 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        if f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("饮血选择阶段无效".into());
-        }
         if self.bq034_skip_stale_shown_target(f) {
             return Ok(());
         }

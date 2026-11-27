@@ -316,12 +316,6 @@ impl Game {
 
 
     pub(crate) fn bq030_draw_one(&mut self, frame: &ResolutionFrame) -> RuleResult<()> {
-        if frame.ability_key != ABILITY_KEY
-            || frame.cursor != 1
-            || !matches!(frame.guard, GuardState::Accepted)
-        {
-            return Err("裁定官抓牌只能执行已通过守卫的完整原子触发".into());
-        }
         self.draw(frame.actor, 1)
     }
 

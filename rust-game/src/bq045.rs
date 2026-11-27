@@ -4,7 +4,6 @@ use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="BQ045";
 pub(crate) const HUNT:&str="bq045-locked-hunt";
 pub(crate) const SHIELD:&str="bq045-entry-shield";
-use crate::rules::same;
 fn target_slot(locked:bool)->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere);if locked{t.predicate=Some(TargetPredicate::BQ045Locked);}t}
 pub(crate) fn definition()->Definition{
  let shield=ability(SHIELD,"护盾1：进场强制触发放置一个护盾",Timing::Fast,vec![],vec![],vec![Op::BQ045Shield],Some(Event::Enter));
@@ -25,10 +24,10 @@ impl Game{
   let(r,c)=self.board(&ids[0]).unwrap();let mut paid=self.source_snapshot(c,Some(r));paid.source_region_instance=Some(self.regions[r].card.id.clone());
   self.board_mut(&ids[0]).unwrap().exhausted=true;Ok(PaidCost::BQ045Exhausted(Box::new(paid)))
  }
- pub(crate) fn bq045_forced(&mut self,d:&Declaration)->RuleResult<bool>{if d.source.card.definition!=ID&&!related(&d.ability){return Ok(false);}if d.ability.key!=SHIELD{return Err("赫卡忒付费行动不能伪装进场触发".into());}
-  if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}Ok(true)
+ pub(crate) fn bq045_forced(&mut self,d:&Declaration) -> bool {if d.source.card.definition!=ID&&!related(&d.ability){return false;}
+  if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true
  }
- pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{match(f.ability_key.as_str(),f.cursor){(SHIELD,1)=>{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}},(HUNT,2)=>self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?,_=>return Err("赫卡忒固定程序阶段不符".into())}Ok(())}
+ pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.ability_key==SHIELD{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}}else{self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?;}Ok(())}
 }
 
 #[derive(Clone,Debug,Serialize,Deserialize)]
@@ -38,18 +37,19 @@ pub struct CoreChoice{pub core:Box<SourceSnapshot>,pub phase:CorePhase}
 pub enum CorePhase{Target,Opponent{locked:Box<Card>},Repress{locked:Box<Card>,seat:usize,regions:Vec<(usize,String,u32)>}}
 impl Game{
  fn bq045_opponents(&self,actor:usize)->Vec<ChoiceOption>{self.players.iter().filter(|p|!p.eliminated&&self.team(p.seat)!=self.team(actor)).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()}
- fn bq045_core_options(&self,f:&ResolutionFrame,c:&CoreChoice)->RuleResult<(usize,String,String,Option<u32>,Vec<ChoiceOption>)>{
-let actual=self.selected_core_source(f.actor)?;let s=&c.core;
-  if s.card.definition!=ID||s.card.owner!=f.actor||s.card.controller!=f.actor||s.card.face_down||s.card.id!=actual.card.id||s.region!=actual.region||s.source_region_instance!=actual.source_region_instance||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("赫卡忒核心待选失去原核心身份或位置".into());}
-  let check_locked=|card:&Card|->RuleResult<()>{if card.lock_markers==0||!self.board(&card.id).is_some_and(|(_,v)|same(v,card)){return Err("核心遏制须保留实际放锁后的原对象".into());}Ok(())};
-  Ok(match &c.phase{CorePhase::Target=>(f.actor,"bq045-core-target".into(),"赫卡忒核心：选择角色或暗藏者放置锁定".into(),None,self.binding_options(f.actor,s,&target_slot(false))),CorePhase::Opponent{locked}=>{check_locked(locked)?;(f.actor,"bq045-core-opponent".into(),"赫卡忒核心：选择遏制的敌方玩家".into(),None,self.bq045_opponents(f.actor))},CorePhase::Repress{locked,seat,regions}=>{check_locked(locked)?;if *seat>=self.players.len()||self.team(*seat)==self.team(f.actor)||regions.is_empty()||!same(regions,&self.batch20_repress_regions(*seat)){return Err("核心遏制须保留敌方实际势力地区".into());}(*seat,"bq045-core-repress".into(),"赫卡忒核心：移除1个本方势力".into(),Some(1),self.batch20_repress_options(regions,1))}})
+ fn bq045_core_options(&self,f:&ResolutionFrame,c:&CoreChoice)->(usize,String,String,Option<u32>,Vec<ChoiceOption>){
+  match &c.phase {
+   CorePhase::Target => (f.actor,"bq045-core-target".into(),"赫卡忒核心：选择角色或暗藏者放置锁定".into(),None,self.binding_options(f.actor,&c.core,&target_slot(false))),
+   CorePhase::Opponent{..} => (f.actor,"bq045-core-opponent".into(),"赫卡忒核心：选择遏制的敌方玩家".into(),None,self.bq045_opponents(f.actor)),
+   CorePhase::Repress{seat,regions,..} => (*seat,"bq045-core-repress".into(),"赫卡忒核心：移除1个本方势力".into(),Some(1),self.batch20_repress_options(regions,1)),
+  }
  }
- fn bq045_core_offer(&mut self,f:ResolutionFrame,c:CoreChoice)->RuleResult<()>{let(seat,kind,title,amount,options)=self.bq045_core_options(&f,&c)?;
-  if options.is_empty(){self.effects.push_front(Effect::Frame{frame:Box::new(f)});}else{self.choice(seat,&kind,title,options,1,1,amount,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ045Core(c)});}Ok(())
+ fn bq045_core_offer(&mut self,f:ResolutionFrame,c:CoreChoice) {let(seat,kind,title,amount,options)=self.bq045_core_options(&f,&c);
+  if options.is_empty(){self.effects.push_front(Effect::Frame{frame:Box::new(f)});}else{self.choice(seat,&kind,title,options,1,1,amount,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ045Core(c)});}
  }
- pub(crate) fn bq045_core_start(&mut self,f:ResolutionFrame)->RuleResult<()>{let core=Box::new(self.selected_core_source(f.actor)?);self.bq045_core_offer(f,CoreChoice{core,phase:CorePhase::Target})}
- pub(crate) fn bq045_core_choose(&mut self,f:ResolutionFrame,mut c:CoreChoice,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{let(seat,_,_,_,options)=self.bq045_core_options(&f,&c)?;
+ pub(crate) fn bq045_core_start(&mut self,f:ResolutionFrame)->RuleResult<()>{let core=Box::new(self.selected_core_source(f.actor)?);Ok(self.bq045_core_offer(f,CoreChoice{core,phase:CorePhase::Target}))}
+ pub(crate) fn bq045_core_choose(&mut self,f:ResolutionFrame,mut c:CoreChoice,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{let(seat,_,_,_,options)=self.bq045_core_options(&f,&c);
   if chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!options.iter().any(|o|o.id==selected[0]){return Err("赫卡忒核心选择必须来自原待选".into());}
-  match c.phase{CorePhase::Target=>{if self.shield_stops(f.actor,&selected[0]){self.effects.push_front(Effect::Frame{frame:Box::new(f)});return Ok(());}let card=self.board_mut(&selected[0]).ok_or("核心原目标已离场")?;let placement_before = card.lock_markers; let placement_id = card.id.clone(); card.lock_markers=card.lock_markers.checked_add(1).ok_or("锁定溢出")?; let locked=Box::new(card.clone());self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before);c.phase=CorePhase::Opponent{locked};self.bq045_core_offer(f,c)},CorePhase::Opponent{locked}=>{let seat=selected[0].strip_prefix('p').and_then(|s|s.parse().ok()).ok_or("敌方席位无效")?;let regions=self.batch20_repress_regions(seat);if regions.is_empty(){self.effects.push_front(Effect::Frame{frame:Box::new(f)});Ok(())}else{c.phase=CorePhase::Repress{locked,seat,regions};self.bq045_core_offer(f,c)}},CorePhase::Repress{seat,regions,..}=>{self.wm040_repress_complete(seat,&regions,selected)?;self.effects.push_front(Effect::Frame{frame:Box::new(f)});Ok(())}}
+  match c.phase{CorePhase::Target=>{if self.shield_stops(f.actor,&selected[0]){self.effects.push_front(Effect::Frame{frame:Box::new(f)});return Ok(());}let card=self.board_mut(&selected[0]).unwrap();let placement_before = card.lock_markers; let placement_id = card.id.clone(); card.lock_markers=card.lock_markers.checked_add(1).ok_or("锁定溢出")?; let locked=Box::new(card.clone());self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before);c.phase=CorePhase::Opponent{locked};Ok(self.bq045_core_offer(f,c))},CorePhase::Opponent{locked}=>{let seat=selected[0].strip_prefix('p').and_then(|s|s.parse().ok()).ok_or("敌方席位无效")?;let regions=self.batch20_repress_regions(seat);if regions.is_empty(){self.effects.push_front(Effect::Frame{frame:Box::new(f)});Ok(())}else{c.phase=CorePhase::Repress{locked,seat,regions};Ok(self.bq045_core_offer(f,c))}},CorePhase::Repress{seat,regions,..}=>{self.wm040_repress_complete(seat,&regions,selected)?;self.effects.push_front(Effect::Frame{frame:Box::new(f)});Ok(())}}
  }
 }

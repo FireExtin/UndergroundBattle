@@ -150,7 +150,7 @@ fn next20_death_core_decline_and_no_target_both_finish_to_owner_grave() {
 }
 #[test]
 fn next20_death_core_actual_jz24_caller_waits_before_next_player_and_resumes_once() {
-    for lose_moon in [false, true] {
+    for (lose_moon, replace_region) in [(false, false), (true, false), (false, true)] {
         let mut g = game();
         let source = field(&mut g, "JZ24", 0);
         g.board_mut(&source).unwrap().face_down = true;
@@ -182,6 +182,14 @@ fn next20_death_core_actual_jz24_caller_waits_before_next_player_and_resumes_onc
             .id
             .clone();
         choose(&mut g, vec![live_source]);
+        if replace_region {
+            g.effect(Effect::Score { seat: 0, region: 0 }).unwrap();
+            let replacement = field(&mut g, "JC125", 3);
+            drain(&mut g);
+            assert!(g.board(&replacement).is_some());
+            assert!(g.pending.is_none() && g.death_replacements.is_empty());
+            continue;
+        }
         if lose_moon {
             g.add_society_markers(2, 1, 0);
         }

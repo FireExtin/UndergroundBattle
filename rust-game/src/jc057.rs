@@ -52,9 +52,6 @@ impl Game {
         Ok(seat)
     }
     pub(crate) fn jc057_inspect_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted) {
-            return Err("JC057检视必须来自已通过守卫的现身帧".into());
-        }
         let seat = self.jc057_player(&f)?;
         if self.players[seat].eliminated { return Ok(()); }
         let inspected = self.players[seat].hand.clone();
@@ -66,9 +63,7 @@ impl Game {
     }
     pub(crate) fn jc057_inspect_complete(&self, f: &ResolutionFrame, seat: usize, inspected: &[Card], chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         self.jc057_inspected_hand(inspected)?;
-        if f.ability_key != KEY || f.cursor != 1 || !matches!(f.guard, GuardState::Accepted)
-            || chooser != f.actor || self.jc057_player(f)? != seat
-            || !same(&self.players[seat].hand, &inspected.to_vec()) || !selected.is_empty()
+        if chooser != f.actor || !selected.is_empty()
             || a.kind != "choose" || a.card_id.is_some() || a.region.is_some() || a.target_id.is_some()
             || a.ability_id.is_some() || a.option.is_some() || a.top.is_some() || a.bottom.is_some()
             || a.allocations.is_some() || a.cost_selected.is_some() || a.deck_draft.is_some() {

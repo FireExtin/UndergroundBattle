@@ -160,7 +160,7 @@ fn next20_black_cq25_grave_search_seals_on_original_instance_without_shuffle() {
     let ghost = grave(&mut g, "XG25", 0);
     let f = search(&mut g, &tiger, &victim);
     let rng = g.random;
-    g.cq25_search_start(f.clone()).unwrap();
+    g.cq25_search_start(f.clone());
     assert!(g
         .pending
         .as_ref()
@@ -202,7 +202,7 @@ fn next20_black_cq25_failed_deck_search_still_shuffles_and_requires_confirmation
     let tiger = field(&mut g, "CQ25", 0);
     let victim = field(&mut g, "JC125", 2);
     let f = search(&mut g, &tiger, &victim);
-    g.cq25_search_start(f.clone()).unwrap();
+    g.cq25_search_start(f.clone());
     let p = g.pending.as_ref().unwrap();
     assert_eq!((p.choice.min, p.choice.max), (Some(1), Some(1)));
     let before = g.random;
@@ -275,7 +275,7 @@ fn next20_black_xg25_moves_adjacent_enemy_with_attachments_and_one_fee() {
     fund(&mut g, 0, "JC084", 2);
     let f = move_frame(&mut g, &ghost, &victim, false);
     assert_eq!(g.resources(0), 1);
-    g.xg25_move(&f).unwrap();
+    g.xg25_move(&f);
     assert_eq!(g.board(&victim).unwrap().0, 0);
     assert!(g
         .attachments
@@ -323,7 +323,7 @@ fn next20_black_xg25_original_region_is_frozen_and_replacement_region_does_not_r
     fund(&mut g, 0, "JC084", 1);
     let f = move_frame(&mut g, &ghost, &victim, false);
     g.regions[0].card = g.make_card("DQJC115", 0);
-    g.xg25_move(&f).unwrap();
+    g.xg25_move(&f);
     assert_eq!(g.board(&victim).unwrap().0, 1);
     assert_eq!(g.resources(0), 0);
 }
@@ -337,7 +337,7 @@ fn next20_black_xg25_sealed_on_character_can_pay_and_move_without_granting_other
     let victim = at(&mut g, "JC125", 2, 1);
     fund(&mut g, 0, "JC084", 1);
     let f = move_frame(&mut g, &ghost, &victim, true);
-    g.xg25_move(&f).unwrap();
+    g.xg25_move(&f);
     assert_eq!(g.board(&victim).unwrap().0, 0);
     assert!(g.board(&ghost).is_none());
     assert!(g.sealed_cards.iter().any(|s| s.card.id == ghost));
@@ -428,7 +428,7 @@ fn next20_black_search_pending_roundtrip_and_corruption_checks() {
     let victim = field(&mut g, "JC125", 2);
     grave(&mut g, "XG25", 0);
     let f = search(&mut g, &tiger, &victim);
-    g.cq25_search_start(f).unwrap();
+    g.cq25_search_start(f);
     let p = g.pending.as_ref().unwrap().clone();
     let saved = serde_json::to_string(&p).unwrap();
     let restored: Pending = serde_json::from_str(&saved).unwrap();

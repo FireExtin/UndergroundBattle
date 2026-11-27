@@ -165,20 +165,4 @@ impl Game {
         self.step_resources
             .retain(|c| c.turn == turn && step.as_ref() == Some(&c.step));
     }
-    pub(crate) fn validate_step_credit(&self, c: &StepCredit) -> RuleResult<()> {
-        if c.actor >= self.players.len()
-            || c.turn != self.turn
-            || !self.mystic_instance_valid(&c.id)
-            || c.id == c.source.frame_id
-            || self.resource_step().as_ref() != Some(&c.step)
-            || c.source.actor != c.actor
-            || c.source.cursor != 1
-            || !matches!(c.source.guard, GuardState::Accepted)
-            || c.source.ability_key != crate::import20_industry::FUND
-            || !c.source.resource_payments.is_empty()
-        {
-            return Err("步骤费用须保留本步骤实际产业支付来源".into());
-        }
-        Ok(())
-    }
 }

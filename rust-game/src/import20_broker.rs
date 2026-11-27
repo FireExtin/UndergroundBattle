@@ -71,7 +71,7 @@ impl Game{
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ081GraveCharacter});Ok(())
     }
     pub(crate) fn bq081_entry_complete(&mut self,f:&ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        if actor!=f.actor||f.cursor!=1||selected.len()!=1
+        if actor!=f.actor||selected.len()!=1
             ||!self.bq081_grave_options(actor,&f.source.card).iter().any(|o|o.id==selected[0]){return Err("凋零食腐怪须选择本人墓地的一张角色".into());}
         let c=self.bq095_take_reference(&f.source.card,&selected[0])?;let name=catalog::card(&c.definition).name.clone();let c=self.reset_zone_card(c);
         self.players[actor].deck.push(c);self.note(format!("{} 将墓地的 {} 置于牌库底",self.players[actor].name,name));
@@ -101,7 +101,7 @@ let options=self.wm057_opponents(f.actor);if options.is_empty(){return Ok(());}
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057Opponent});Ok(())
     }
     pub(crate) fn wm057_repress_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        if actor!=f.actor||f.cursor!=2||selected.len()!=1||!self.wm057_opponents(actor).iter().any(|o|o.id==selected[0]){return Err("信息掮客须指定一名敌方玩家遏制".into());}
+        if actor!=f.actor||selected.len()!=1||!self.wm057_opponents(actor).iter().any(|o|o.id==selected[0]){return Err("信息掮客须指定一名敌方玩家遏制".into());}
         let seat=self.players.iter().find(|p|player_id(p.seat)==selected[0]).ok_or("遏制玩家不存在")?.seat;
         let regions=self.wm057_repress_regions(seat);if regions.is_empty(){return self.resolve_frame(f);}
         let options=self.wm057_repress_options(seat,&regions);
@@ -119,7 +119,7 @@ let options=self.wm057_peek_options(&f);if options.is_empty(){return Ok(());}
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057InspectMay});Ok(())
     }
     pub(crate) fn wm057_inspect_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        if actor!=f.actor||f.cursor!=3||selected.len()>1||selected.first().is_some_and(|s|s!="inspect"){return Err("信息掮客仅本人可决定是否检视原目标".into());}
+        if actor!=f.actor||selected.len()>1||selected.first().is_some_and(|s|s!="inspect"){return Err("信息掮客仅本人可决定是否检视原目标".into());}
         if selected.is_empty(){return Ok(());}
         let t=f.targets.first().ok_or("检视缺少原目标")?;
         if !self.valid_bound_target(actor,&f.source,t){return Ok(());}
@@ -130,6 +130,6 @@ let options=self.wm057_peek_options(&f);if options.is_empty(){return Ok(());}
         self.pending.as_mut().unwrap().choice.allow_decline=Some(false);Ok(())
     }
     pub(crate) fn wm057_inspect_complete(&self,f:&ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
-        if actor!=f.actor||f.cursor!=3||!selected.is_empty(){return Err("信息掮客只接受本人确认检视".into());}Ok(())
+        if actor!=f.actor||!selected.is_empty(){return Err("信息掮客只接受本人确认检视".into());}Ok(())
     }
 }

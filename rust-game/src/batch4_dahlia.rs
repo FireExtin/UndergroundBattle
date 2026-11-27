@@ -52,7 +52,7 @@ if self.players[f.actor].eliminated{return Ok(());}
     pub(crate) fn wm060_repress_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,regions:&[(usize,String,u32)],selected:&[String])->RuleResult<()> {
 let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());let options=self.batch20_repress_options(regions,n);
         self.wm060_choice_payload(f,chooser,a)?;
-        if f.ability_key!=ENTRY||f.cursor!=4||!matches!(f.guard,GuardState::Accepted)||!same(&regions.to_vec(),&self.batch20_repress_regions(f.actor))||n==0
+        if n==0
             ||selected.len()!=n||selected.iter().collect::<BTreeSet<_>>().len()!=n||selected.iter().any(|id|!options.iter().any(|o|o.id==*id)){return Err("达莉娅遏制须选择原地区上的指定数量不同标志".into());}
         self.wm040_repress_complete(f.actor,regions,selected)
     }

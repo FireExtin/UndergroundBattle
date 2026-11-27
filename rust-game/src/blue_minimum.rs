@@ -18,16 +18,14 @@ impl Game {
                     && self.players[*s].hand.len() <= 3
             })
             .collect();
-        self.jz24_next(frame, remaining_players)
+        Ok(self.jz24_next(frame, remaining_players))
     }
     pub(crate) fn jz24_next(
         &mut self,
         frame: ResolutionFrame,
         mut remaining_players: Vec<usize>,
-    ) -> RuleResult<()> {
-        let r = self
-            .original_region(&frame.source)
-            .ok_or("原地区实例已失效")?;
+    ) {
+        let Some(r) = self.original_region(&frame.source) else { return; };
         while !remaining_players.is_empty() {
             let seat = remaining_players.remove(0);
             let options: Vec<_> = self.region_characters(r)
@@ -52,14 +50,13 @@ impl Game {
                     choice: FrameChoice::JZ24Sacrifice { remaining_players },
                 },
             );
-            return Ok(());
+            return;
         }
         // Continue this frame before Death declarations already queued by
         // remove_dead, matching existing frame-choice continuation ordering.
         self.effects.push_front(Effect::Frame {
             frame: Box::new(frame),
         });
-        Ok(())
     }
     pub(crate) fn jz24_complete(
         &mut self,
@@ -90,6 +87,6 @@ impl Game {
         let before_deaths = self.death_instances();
         self.remove_dead(id, RemovalCause::Sacrifice);
         if self.defer_death_caller(frame.clone(), crate::death_continuation::DeathCallerKind::JZ24 { remaining_players: remaining_players.clone() }, &before_deaths) { return Ok(()); }
-        self.jz24_next(frame, remaining_players)
+        Ok(self.jz24_next(frame, remaining_players))
     }
 }

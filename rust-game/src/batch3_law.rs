@@ -18,7 +18,7 @@ impl Game{
         else{self.choice(f.actor,"jc064-upkeep",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::JC064Upkeep});}Ok(())
     }
     pub(crate) fn jc064_upkeep_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
-        if chooser!=f.actor || f.source.card.definition!="JC064" || f.cursor!=1 || selected.len()!=1
+        if chooser!=f.actor || selected.len()!=1
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("戒严维护确认来源或付款者不符".into());}
         match selected[0].as_str(){"pay"=>self.pay(f.actor,1)?,"sacrifice"=>self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice),_=>return Err("须支付1或牺牲戒严".into())}Ok(())
     }

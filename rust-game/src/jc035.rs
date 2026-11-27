@@ -222,12 +222,10 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn jc035_cancel_guarded_frame(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-        if !preparation_frame(f) { return Ok(()); }
-        if f.cursor!=0 || !matches!(f.guard,GuardState::Cancelled) { return Err("准备取消必须来自原目标守卫".into()); }
-        let entry=self.jc035_preparation.as_mut().and_then(|o|o.entries.iter_mut().find(|e|e.source.card.id==f.source.card.id)).ok_or("取消缺少原准备来源")?;
-        if !matches!(&entry.decision,Some(PreparationDecision::Accepted{frame_id}) if frame_id==&f.frame_id) { return Err("取消不能改写其他准备收据".into()); }
-        entry.decision=Some(PreparationDecision::Cancelled{frame_id:f.frame_id.clone()});Ok(())
+    pub(crate) fn jc035_cancel_guarded_frame(&mut self,f:&ResolutionFrame) {
+        if !preparation_frame(f) { return; }
+        let entry=self.jc035_preparation.as_mut().and_then(|o|o.entries.iter_mut().find(|e|e.source.card.id==f.source.card.id)).unwrap();
+        entry.decision=Some(PreparationDecision::Cancelled{frame_id:f.frame_id.clone()});
     }
     pub(crate) fn mark_preparation_resolved(&mut self, f: &ResolutionFrame) {
         let entry = self.jc035_preparation.as_mut().unwrap().entries.iter_mut()
@@ -241,9 +239,9 @@ impl Game {
         if f.source.card.definition == "ZHWM026" {return self.wm026_prepare_resolve(f);}
         if f.source.card.definition == "CQ27" {return self.cq27_prepare(f);}
         if f.source.card.definition == "BQ095" {self.effects.push_front(Effect::Discard{seat:f.actor,amount:1,redraw:false,optional:false});self.effects.push_front(Effect::Draw{seat:f.actor,count:2});return Ok(());}
-        if f.source.card.definition == "BQ052" { return self.bq052_generate(f.actor); }
+        if f.source.card.definition == "BQ052" { return Ok(self.bq052_generate(f.actor)); }
         if f.source.card.definition == "LC16" { return self.lc16_search_start(f); }
-        if f.source.card.definition == "CQ10" { return self.cq10_prepare(f); }
+        if f.source.card.definition == "CQ10" { return Ok(self.cq10_prepare(f)); }
         if f.source.card.definition == "XG28" { return self.mill_cards_with_cause(f.actor, 1, Some(f)); }
         if f.source.card.definition == "JC064" { return self.jc064_upkeep_start(f); }
         if f.source.card.definition == "BQ079" { return self.bq079_upkeep_start(f); }

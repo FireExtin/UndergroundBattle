@@ -55,7 +55,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jz56_choose_finish(&mut self, f: &ResolutionFrame, chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
-        if chooser != f.actor || f.ability_key != KEY || f.cursor != 1 || selected.len() != 1
+        if chooser != f.actor || selected.len() != 1
             || *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
             return Err("亡者之夜只能选择一个原不死类别".into());
         }

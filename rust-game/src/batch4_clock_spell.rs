@@ -27,14 +27,13 @@ impl Game {
             .chain(self.players.iter().filter(|p|!p.eliminated).filter_map(|p|p.society_zone.card.as_ref()).map(|c|u64::from(c.time_markers)))
             .sum::<u64>()>=4
     }
-    pub(crate) fn wm037_offer_contest(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        if f.cursor!=3 {return Err("戴森的计谋只能在弃牌及牌库底入手后询问对抗".into());}
-        if !self.wm037_has_four_time()||self.players[f.actor].eliminated {return Ok(());}
+    pub(crate) fn wm037_offer_contest(&mut self,f:ResolutionFrame) {
+        if !self.wm037_has_four_time()||self.players[f.actor].eliminated {return;}
         self.choice(f.actor,MAY_KIND,MAY_TITLE.into(),vec![ChoiceOption{id:"contest".into(),label:"进行一次隐秘对抗".into(),card:None}],0,1,None,
-            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM037Contest});Ok(())
+            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM037Contest});
     }
     pub(crate) fn wm037_choose_contest(&mut self,f:ResolutionFrame,seat:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        if seat!=f.actor||f.cursor!=3||!self.wm037_has_four_time()||selected.len()>1
+        if seat!=f.actor||!self.wm037_has_four_time()||selected.len()>1
             || selected.first().is_some_and(|s|s!="contest")
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {
             return Err("戴森的计谋只能由原玩家决定此次可选对抗".into());
