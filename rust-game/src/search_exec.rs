@@ -18,7 +18,7 @@ impl SearchSpec {
         deck.iter()
             .take(self.top.unwrap_or(deck.len()))
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
-            .filter(|c| self.filter.matches(game, &frame.source.card, c, false))
+            .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
             .filter(|c| match self.destination {
                 SearchDestination::Attach { target } => game.attachment_host_valid(&Attachment {
                     card: (*c).clone(),

@@ -305,7 +305,7 @@ fn import20_sentinel_cq18_original_gray_unique_exact_body_and_closed_pool() {
             .iter()
             .filter(|d| d.supported)
             .count(),
-        236
+        240
     );
 }
 #[test]

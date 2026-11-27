@@ -416,6 +416,15 @@ pub struct Card {
     #[serde(default, skip_serializing_if = "is_zero")]
     pub lock_markers: u32,
 }
+impl Card {
+    pub(crate) fn revealed_face(&self) -> std::borrow::Cow<'_, Self> {
+        if self.face_down {
+            std::borrow::Cow::Owned(Self { face_down: false, ..self.clone() })
+        } else {
+            std::borrow::Cow::Borrowed(self)
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Attachment {

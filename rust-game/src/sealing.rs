@@ -83,7 +83,7 @@ impl Game {
 
     pub(crate) fn emit_card_sealed(&mut self, mut source: SourceSnapshot, actor: usize, host_id: &str) {
         // 封印公开牌面。本方按原主体的操控席判断，发动封印的席位可以是敌人。
-        self.observe_plan_event(crate::effect_plan::ObservedEvent::Sealed, &Card { face_down: false, ..source.card.clone() });
+        self.observe_plan_event(crate::effect_plan::ObservedEvent::Sealed, &source.card.revealed_face());
         source.card.controller = actor;
         self.observe_industry_sealed(&source.card,host_id);
         if source.card.definition == crate::next20_anchor::ID {
