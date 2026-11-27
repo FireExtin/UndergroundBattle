@@ -1339,7 +1339,6 @@ impl Game {
         self.resolve_stack_with_core_region(item,None)
     }
     pub(crate) fn resolve_stack_with_core_region(&mut self, mut item: StackItem, core_region:Option<usize>) -> RuleResult<()> {
-        self.validate_tentacle_play(&item)?;
 
         if item.card.as_ref().is_some_and(|c| c.definition == crate::xq35::ID) {
             return Err("白骨仆人不能正面打出或付费现身".into());

@@ -63,7 +63,6 @@ impl Game {
         let c = player.hand.iter().find(|c| Some(c.id.as_str()) == a.card_id.as_deref()
             && c.definition == id && !c.face_down && c.controller == actor)
             .ok_or("神秘学博弈须弃置本人的原能力手牌")?;
-        self.mobility_immutable_identity(c)?;
         let source = self.source_snapshot(c, None);
         let spec = hand_ability(id).unwrap();
         self.check_timing(actor, &spec)?;

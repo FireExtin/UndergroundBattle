@@ -265,7 +265,7 @@ impl Game {
             match effect {
                 Effect::Generate { token, region } => {
                     if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
-                        let c = self.make_generated(*token, f.actor).unwrap();
+                        let c = self.make_generated(*token, f.actor);
                         let id = c.id.clone();
                         self.regions[r].cards.push(c);
                         self.enter_triggers(f.actor, token.definition(), &id, false);

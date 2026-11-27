@@ -385,11 +385,11 @@ fn source_bindings() -> &'static Value {
 fn field(g: &mut Game, def: &str, seat: usize, r: usize) -> String {
     use crate::generated::GeneratedKind;
     let c = match def {
-        "TK008"=>g.make_generated(GeneratedKind::Cultist,seat).unwrap(),
-        "TK003"=>g.make_generated(GeneratedKind::Police,seat).unwrap(),
-        "TK001"=>g.make_generated(GeneratedKind::Walker,seat).unwrap(),
-        "TK010"=>g.make_generated(GeneratedKind::Tentacle,seat).unwrap(),
-        "TK009"=>g.make_generated(GeneratedKind::PendulumPriest,seat).unwrap(),
+        "TK008"=>g.make_generated(GeneratedKind::Cultist,seat),
+        "TK003"=>g.make_generated(GeneratedKind::Police,seat),
+        "TK001"=>g.make_generated(GeneratedKind::Walker,seat),
+        "TK010"=>g.make_generated(GeneratedKind::Tentacle,seat),
+        "TK009"=>g.make_generated(GeneratedKind::PendulumPriest,seat),
         _=>g.make_card(def,seat),
     };
     let id = c.id.clone();

@@ -64,22 +64,11 @@ impl Game {
  pub(crate) fn defer_core_departure(&mut self,source:SourceSnapshot,card:Card,destination:Destination){
   self.effects.push_back(Effect::CoreReturn{departure:Box::new(Departure{source,card,destination,turn:self.turn})});
  }
- fn check_core_departure(&self,d:&Departure)->RuleResult<()> {
-  let c=&d.card;let s=&d.source;
-  if !self.selected_core_card(c)||d.turn!=self.turn||c.owner>=self.players.len()||s.card.owner!=c.owner||s.card.definition!=c.definition
-   ||c.controller!=c.owner||c.face_down||c.exhausted||c.damage!=0||c.wounds!=0||c.shield!=0
-   ||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&s.card.id)||c.id==s.card.id
-   ||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))
-   ||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("核心离场选择须保留实际原角色和唯一暂存新实体".into());}
-  self.mobility_immutable_identity(c)?;self.mobility_immutable_identity(&s.card)
- }
  pub(crate) fn core_departure_choice(&mut self,d:Departure)->RuleResult<()> {
-  self.check_core_departure(&d)?;
   if self.players[d.card.owner].eliminated {return Ok(());}
   self.choice(d.card.owner,"core-return","核心离场：选择去向".into(),options(),1,1,None,ChoiceResolution::CoreReturn{departure:Box::new(d)});Ok(())
  }
  pub(crate) fn finish_core_departure(&mut self,d:Departure,a:&Action,selected:&[String])->RuleResult<()> {
-  self.check_core_departure(&d)?;
   if *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1{return Err("核心离场选择载荷无效".into());}
   let owner=d.card.owner;
   match selected[0].as_str(){

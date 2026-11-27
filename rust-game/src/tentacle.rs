@@ -1,5 +1,5 @@
 //! TK010 printed abilities and TK010-only fee ruling; lifecycle lives in generated.rs.
-use crate::{catalog, engine::RuleResult, model::*};
+use crate::{catalog,  model::*};
 
 pub(crate) const ID: &str = "TK010";
 
@@ -8,7 +8,6 @@ pub(crate) fn definition() -> crate::rules::Definition {
     d.modifiers.push(crate::rules::StaticModifier::TentacleCoreSupport);
     d
 }
-
 
 pub(crate) fn generated(c: &Card) -> bool { c.generated.as_ref().is_some_and(|o|o.kind==crate::generated::GeneratedKind::Tentacle) }
 
@@ -32,12 +31,4 @@ impl Game {
             && core.controller == c.controller && core.owner == c.controller && self.selected_core_card(core)) { 2 } else { 0 }
     }
 
-    pub(crate) fn validate_tentacle_play(&self, item: &StackItem) -> RuleResult<()> {
-        // Effect-driven free flipping stays on the board; it is not a paid
-        // character transaction. Inspect the actual card before trusting frame.
-        if item.card.as_ref().is_some_and(|c|c.definition==ID) {
-            return Err("生成触手不能作为普通打出或付费现身事务".into());
-        }
-        Ok(())
-    }
 }

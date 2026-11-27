@@ -54,23 +54,6 @@ pub(crate) fn granted(g: &Attachment) -> AbilitySpec {
     a.activation_only = true;
     a
 }
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::CQ15DestroySearch { .. } => true,
-        Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => uses(b),
-        Op::IfTargetExhausted {
-            exhausted, ready, ..
-        } => uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn frame_related(f: &ResolutionFrame) -> bool {
-    f.ability_key.starts_with(PREFIX)
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-        || f.already_paid
-            .iter()
-            .any(|p| matches!(p, PaidCost::CQ15Returned(_)))
-}
 impl Game {
     pub(crate) fn cq15_wound(&self, c: &Card) -> u32 {
         if !c.face_down
@@ -194,84 +177,6 @@ impl Game {
             returned,
         })))
     }
-    pub(crate) fn cq15_validated_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
-        if !frame_related(f) {
-            return Ok(false);
-        }
-        let [Step {
-            context,
-            op: Op::CQ15DestroySearch { grant },
-        }] = f.steps.as_slice()
-        else {
-            return Err("双剑帧须保留完整单步消灭检索程序".into());
-        };
-        let a = granted(grant);
-        let c = &f.source.card;
-        if f.actor >= self.players.len()
-            || c.controller != f.actor
-            || c.owner >= self.players.len()
-            || c.face_down
-            || c.exhausted
-            || c.id != grant.host_id
-            || *context != f.actor
-            || f.ability_key != a.key
-            || f.frame_id.is_empty()
-            || f.cursor > 1
-            || f.chosen_region.is_some()
-            || f.source.play_source.is_some()
-            || !catalog::catalog()
-                .cards
-                .iter()
-                .any(|d| d.id == c.definition && d.kind == "character")
-            || f.targets.len() != 1
-            || !same(&f.targets[0].spec, &a.targets[0])
-            || f.targets[0].id.is_empty()
-            || f.targets[0].public.instance_id != f.targets[0].id
-            || f.targets[0].public.kind != "character"
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("双剑帧宿主、目标或结算阶段无效".into());
-        }
-        let [PaidCost::Exhausted(id), PaidCost::CQ15Returned(p)] = f.already_paid.as_slice() else {
-            return Err("双剑帧须保留宿主横置和双剑退回费用".into());
-        };
-        let mut expected = grant.card.clone();
-        expected.id = p.returned.id.clone();
-        expected.controller = expected.owner;
-        expected.face_down = false;
-        expected.exhausted = false;
-        expected.damage = 0;
-        expected.wounds = 0;
-        expected.shield = 0;
-        expected.advancement_markers = 0;
-        expected.named_character = None;
-        expected.chosen_number = None;
-        expected.chosen_subtype = None;
-        expected.time_markers = 0;
-        expected.charge_markers = 0;
-        expected.permanent_combat_markers = 0; expected.permanent_investigation_markers = 0;
-        expected.permanent_defense_markers = 0;
-        expected.lock_markers = 0;
-        if !same(&p.returned, &expected)
-            || id != &c.id
-            || !same(&p.grant, grant)
-            || p.returned.id.is_empty()
-            || p.returned.id == grant.card.id
-            || p.returned.definition != "CQ15"
-            || p.returned.owner != grant.card.owner
-            || p.returned.controller != p.returned.owner
-            || p.returned.face_down
-            || p.returned.exhausted
-            || p.returned.damage != 0
-            || p.returned.wounds != 0
-            || p.returned.shield != 0
-            || !f.resource_payments.is_empty()
-        {
-            return Err("双剑退回凭据与原附属不符".into());
-        }
-        Ok(true)
-    }
     fn cq15_search_ids(&self, s: &SwordSearch) -> Vec<String> {
         let p = &self.players[s.controller];
         p.deck
@@ -300,12 +205,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn cq15_destroy_search(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if !self.cq15_validated_frame(&f)?
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-        {
-            return Err("双剑须通过正常响应与目标守卫".into());
-        }
         let Some((_, c)) = self.in_play(&f.targets[0].id) else {
             return Ok(());
         };
@@ -334,14 +233,6 @@ impl Game {
         f: ResolutionFrame,
         mut search: SwordSearch,
     ) -> RuleResult<()> {
-        if !self.cq15_validated_frame(&f)?
-            || f.cursor != 1
-            || !matches!(f.guard, GuardState::Accepted)
-            || search.controller >= self.players.len()
-            || !search.offered.is_empty()
-        {
-            return Err("双剑死亡后检索须保留原已付费用及未生成的选项".into());
-        }
         if self.players[f.actor].eliminated || self.players[search.controller].eliminated {
             return Ok(());
         }
@@ -371,9 +262,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        if !self.cq15_validated_frame(f)? {
-            return Err("双剑检索不能引用其他程序".into());
-        }
         if chooser != f.actor
             || f.cursor != 1
             || s.controller >= self.players.len()

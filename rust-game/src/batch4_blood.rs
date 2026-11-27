@@ -54,7 +54,6 @@ impl Game {
             || self.resources(d.actor)<self.effective_cost(d.actor,&d.card) || !self.loyalty(d.actor,"JZ36") {
             return Err("血祭未付费声明须保留原手牌、玩家、回合和行动步骤".into());
         }
-        self.mobility_immutable_identity(&d.card)?;
         let source=self.source_snapshot(&d.card,None);
         let a=self.ability_for_action("JZ36",&d.action)?;
         if !same(&self.bind_action(d.actor,&source,&a,&d.action)?,&d.targets) { return Err("血祭未付费声明的原目标已改变".into()); }
@@ -86,27 +85,11 @@ impl Game {
         self.destroy_wave_as(actor,deaths);
         Ok(PaidCost::JZ36Sacrificed(victims))
     }
-    fn jz36_paid<'a>(&self,f:&'a ResolutionFrame)->RuleResult<&'a Vec<SourceSnapshot>> {
-        let [PaidCost::Assets(assets),PaidCost::JZ36Sacrificed(victims)]=f.already_paid.as_slice() else {return Err("血祭须保留印刷费和完整批量牺牲收据".into());};
-        if assets.len()>1 || assets.iter().any(|id|id.is_empty() || *id==f.source.card.id) || assets.iter().collect::<BTreeSet<_>>().len()!=assets.len()
-            || victims.len()>u32::MAX as usize { return Err("血祭费用数量或资产收据无效".into()); }
-        let mut ids=BTreeSet::new();
-        for s in victims {
-            let c=&s.card;let valid=catalog::catalog().cards.iter().any(|d|d.id==c.definition && d.kind=="character" && catalog::runtime_implemented(d));
-            if !valid || c.id.is_empty() || !ids.insert(&c.id) || c.id==f.source.card.id || c.id==f.frame_id || c.face_down
-                || c.controller!=f.actor || c.owner>=self.players.len() || s.play_source.is_some() || s.death_echo.is_some()
-                || s.observed_death.is_some() || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some()
-                || s.region.is_none_or(|r|r>=self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|id|id.is_empty())
-                || s.attachment_host_instance.is_some() && c.definition!="BQ026"
-                || s.attachment_host_instance.as_ref().is_some_and(|id|id.is_empty() || *id==c.id)
-                || s.region.zip(s.source_region_instance.as_ref()).is_some_and(|(r,id)|self.regions.iter().enumerate().any(|(other,live)|live.card.id==*id && other!=r))
-                || self.batch3_physical_cards().any(|live|live.id==c.id) { return Err("血祭批量牺牲收据身份或原地区无效".into()); }
-            self.mobility_immutable_identity(c)?;
-        }
-        Ok(victims)
-    }
     pub(crate) fn jz36_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-        let n=self.jz36_paid(f)?.len() as u32;let t=&f.targets[0];
+        let n=f.already_paid.iter().find_map(|p| match p {
+            PaidCost::JZ36Sacrificed(victims) => Some(victims.len() as u32),
+            _ => None,
+        }).unwrap();let t=&f.targets[0];
         let region=if t.spec.zone==Zone::Region {
             let r=t.public.region.ok_or("血祭缺少地区")?;
             self.regions[r].card.time_markers=self.regions[r].card.time_markers.saturating_add(n);Some(r)

@@ -90,24 +90,6 @@ impl Game {
     }
 }
 
-impl SourceSnapshot {
-    /// Frozen permission remains valid if the granting character leaves during responses.
-    pub(crate) fn valid_character_play(&self) -> bool {
-        match &self.play_source {
-            Some(PlaySource::CoreZone{..})=>crate::core_zone::is_core(&self.card.definition)&&self.card.owner==self.card.controller&&!self.card.face_down,
-            Some(PlaySource::Hand) => true,
-            Some(PlaySource::AssetByXG18(grant)) => crate::batch4_omega::valid_asset_play(self, grant),
-            Some(PlaySource::Graveyard) => rules::definition(&self.card.definition).graveyard_face_up,
-            Some(PlaySource::GraveyardByJZ52(grant)) => grant.definition == "JZ52" && !grant.face_down
-                && !grant.id.is_empty() && grant.id != self.card.id && grant.controller == self.card.controller
-                && self.card.owner == self.card.controller && card(&self.card.definition).kind == "character"
-                && card(&self.card.definition).magic_icon == rules::MagicIcon::Death,
-            Some(PlaySource::HeadquartersByJZ52{zone,grant}) => grant.definition=="JZ52" && !grant.face_down && !grant.id.is_empty() && grant.id!=self.card.id && grant.controller==self.card.controller && grant.owner==self.card.owner && card(&self.card.definition).kind=="character" && card(&self.card.definition).magic_icon==rules::MagicIcon::Death && zone.strip_prefix('i').and_then(|v|v.parse::<u64>().ok()).is_some_and(|n|n>0) && zone!=&grant.id && zone!=&self.card.id,
-            None => false,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

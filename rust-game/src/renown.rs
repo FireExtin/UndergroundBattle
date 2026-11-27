@@ -2,15 +2,9 @@
 //! optional reward. Hegemony win-before-renown ordering preserves the old flow.
 use crate::{
     catalog::card,
-    engine::RuleResult,
     model::*,
     rules::{self, AbilitySpec, Event, Op, ResponsePolicy, Timing},
 };
-
-pub(crate) fn reward_key(key: &str) -> bool {
-    matches!(key, "renown" | "jc089-combat-glory")
-}
-
 
 pub(crate) fn renown_ability(region_instance: &str) -> AbilitySpec {
     AbilitySpec {
@@ -36,60 +30,6 @@ pub(crate) fn renown_ability(region_instance: &str) -> AbilitySpec {
 }
 
 impl Game {
-    // These two rewards belong to the observed keyword event, independently of
-    // the recipient's printed abilities. Keep their complete one-influence
-    // program and original region closed rather than bypassing per-card checks
-    // on a key string alone. A later response may remove the source or grant.
-    fn validate_reward_source(
-        &self,
-        actor: usize,
-        source: &SourceSnapshot,
-        region_instance: &str,
-    ) -> RuleResult<()> {
-        let c = &source.card;
-        if actor >= self.players.len()
-            || c.controller != actor
-            || c.owner >= self.players.len()
-            || c.id.is_empty()
-            || c.face_down
-            || !crate::catalog::catalog().cards.iter().any(|d|
-                d.id == c.definition && crate::catalog::has_kind(d, "character"))
-            || source.region.is_none_or(|r| r >= self.regions.len())
-            || region_instance.is_empty()
-            || region_instance == c.id
-            || source.source_region_instance.as_deref() != Some(region_instance)
-            || source.play_source.is_some()
-            || source.death_echo.is_some()
-            || source.observed_death.is_some()
-            || source.observed_exposure.is_some()
-            || source.observed_mobility_grant.is_some()
-            || source.attachment_host_instance.as_ref().is_some_and(|host|
-                c.definition != "BQ026" || host.is_empty() || *host == c.id)
-            || self.regions.iter().enumerate().any(|(i,r)|
-                r.card.id == region_instance && Some(i) != source.region)
-        {
-            return Err(format!("{}：声望/威名奖励须保留实际角色、行动者和冻结的原地区", c.definition));
-        }
-        self.mobility_immutable_identity(c)
-    }
-
-
-    pub(crate) fn validated_reward_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
-        if !reward_key(&f.ability_key) { return Ok(false); }
-        let [Step { context, op: Op::PlaceInfluence { region_instance, amount: 1 } }] = f.steps.as_slice()
-            else { return Err(format!("{}：声望/威名帧必须保留一个原地区势力奖励", f.source.card.definition)); };
-        self.validate_reward_source(f.actor, &f.source, region_instance)?;
-        if f.frame_id.is_empty() || *context != f.actor || f.cursor > 1
-            || f.cursor == 0 && !matches!(f.guard, GuardState::Unchecked)
-            || f.cursor == 1 && !matches!(f.guard, GuardState::Accepted)
-            || !f.targets.is_empty() || !f.already_paid.is_empty()
-            || !f.resource_payments.is_empty() || f.chosen_region.is_some()
-        {
-            return Err(format!("{}：声望/威名帧的上下文、费用、目标或执行位置不符", f.source.card.definition));
-        }
-        Ok(true)
-    }
-
 
     pub(crate) fn jc089_combat_glory(&self, team: usize, region: usize) -> Option<Declaration> {
         // Only the fully admitted JC018 print and real JC089 host grant qualify.

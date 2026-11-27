@@ -157,7 +157,7 @@ fn bq095_actual_discard_routes_owner_destination_and_only_owned_text_observes() 
 #[test]
 fn bq095_generated_departure_disappears_before_destination_replacement() {
     use crate::{model::*,unit_support::*};let mut g=game();let s=source(&mut g,0,0);g.bq095_create_or_reuse(&s,"society:p0").unwrap();
-    let c=g.make_generated(crate::generated::GeneratedKind::Walker,0).unwrap();let id=c.id.clone();g.regions[0].cards.push(c);
+    let c=g.make_generated(crate::generated::GeneratedKind::Walker,0);let id=c.id.clone();g.regions[0].cards.push(c);
     g.remove_dead(&id,RemovalCause::Destroy);g.drive().unwrap();
     assert!(g.board(&id).is_none());assert!(g.players[0].graveyard.is_empty());assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }

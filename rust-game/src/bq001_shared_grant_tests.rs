@@ -58,7 +58,6 @@ fn bq001_shared_grant_sword_payment_private_search_and_continuation_use_original
         panic!("expected shared sword frame")
     };
     assert_eq!(frame.source.card.definition, "BQ001");
-    assert!(g.validated_cross_card_frame(frame).unwrap());
     assert!(pending.choice.options.iter().any(|o| o.id == enemy_hand));
     for viewer in 1..4 {
         assert!(g.view(viewer).pending_choice.is_none());

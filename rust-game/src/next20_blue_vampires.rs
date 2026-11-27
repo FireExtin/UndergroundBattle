@@ -54,7 +54,6 @@ pub enum BlueChoice {
     Blood { recipient: String },
     SacrificeAttachment,
 }
-use crate::rules::same;
 fn op(p: BlueProgram) -> Op {
     Op::Next20Blue(p)
 }
@@ -309,100 +308,14 @@ impl Game {
             }
         }
     }
-    fn bq034_counter_observation<'a>(
-        &self,
-        f: &'a ResolutionFrame,
-    ) -> RuleResult<&'a VampireTargeted> {
-        let [Step {
-            op:
-                Op::Next20Blue(BlueProgram::Counter {
-                    observation: Some(o),
-                }),
-            ..
-        }] = f.steps.as_slice()
-        else {
-            return Err("雾羽弥生缺少原卡牌指定目标观察".into());
-        };
-        let t = &o.target.card;
-        let tx = &o.transaction;
-        let printed = catalog::catalog()
-            .cards
-            .iter()
-            .find(|d| d.id == tx.source.card.definition)
-            .ok_or("雾羽目标事件含未登记卡牌")?;
-        let target_print = catalog::catalog()
-            .cards
-            .iter()
-            .find(|d| d.id == t.definition && d.kind == "character")
-            .ok_or("雾羽目标事件含未登记角色")?;
-        if !(target_print
-            .subtypes
-            .iter()
-            .any(|s| matches!(s.as_str(), "吸血鬼" | "人类"))
-            || t.definition == "JC030")
-            || o.subtypes.iter().collect::<BTreeSet<_>>().len() != o.subtypes.len()
-            || o.subtypes.iter().any(|s| {
-                !target_print.subtypes.contains(s)
-                    && !matches!(
-                        s.as_str(),
-                        "吸血鬼"
-                            | "奴仆"
-                            | "邪教徒"
-                            | "宿主"
-                            | "不死生物"
-                            | "骷髅"
-                            | "蝙蝠"
-                            | "恶魔"
-                            | "罪犯"
-                    )
-            })
-        {
-            return Err("雾羽观察含不可能的吸血鬼类别快照".into());
-        }
-        if f.source.card.definition != "BQ034"
-            || f.ability_key != COUNTER
-            || o.turn != self.turn
-            || t.face_down
-            || t.owner >= self.players.len()
-            || t.controller != f.actor
-            || tx.actor >= self.players.len()
-            || tx.source.card.owner >= self.players.len()
-            || tx.source.card.controller != tx.actor
-            || tx.source.card.face_down
-            || !self.is_enemy(tx.actor, t)
-            || !o.subtypes.iter().any(|s| s == "吸血鬼")
-            || !tx
-                .targets
-                .iter()
-                .any(|bound| bound.id == t.id && bound.spec.zone == Zone::Board)
-            || !(printed.kind == "spell" || catalog::has_kind(printed, "attachment"))
-            || !crate::rules::definition(&tx.source.card.definition)
-                .abilities
-                .iter()
-                .any(|a| {
-                    a.key == tx.ability_key
-                        && a.event.is_none()
-                        && !a.activation_only
-                        && (printed.kind == "spell" || a.key == "attach")
-                })
-            || self.mystic_instance_number(&tx.frame_id).is_none()
-            || self.stack.iter().any(|item| {
-                item.id == tx.frame_id
-                    && (item.card.is_none()
-                        || item
-                            .frame
-                            .as_ref()
-                            .is_none_or(|live| !same(live, tx.as_ref())))
-            })
-        {
-            return Err("雾羽弥生只能回应原敌方卡牌实际指定的本人吸血鬼".into());
-        }
-        self.mobility_immutable_identity(&tx.source.card)?;
-        self.mobility_immutable_identity(t)?;
-        Ok(o)
+    fn bq034_counter_observation<'a>(&self, f: &'a ResolutionFrame) -> &'a VampireTargeted {
+        f.steps.iter().find_map(|s| match &s.op {
+            Op::Next20Blue(BlueProgram::Counter { observation }) => observation.as_deref(),
+            _ => None,
+        }).unwrap()
     }
     fn bq034_sacrifice_options(&self, f: &ResolutionFrame) -> RuleResult<Vec<ChoiceOption>> {
-        let o = self.bq034_counter_observation(f)?;
+        let o = self.bq034_counter_observation(f);
         if !self
             .stack
             .iter()
@@ -469,7 +382,7 @@ impl Game {
             return Ok(());
         };
         let tx = self
-            .bq034_counter_observation(f)?
+            .bq034_counter_observation(f)
             .transaction
             .frame_id
             .clone();

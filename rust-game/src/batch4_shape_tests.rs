@@ -77,7 +77,7 @@ fn batch4_shape_transfer_target_hide_or_original_source_leave_never_retargets_or
 fn batch4_shape_mobility_frozen_grant_survives_secrecy_and_attachment_loss_and_moves_once() {
     let (mut g,host,source)=setup(0);g.players[0].society_zone.secrecy=1;g.seed=u64::MAX-937;g.random=g.seed;
     mobility(&mut g,&host);let ChoiceResolution::Declare {declaration:d,..}=&g.pending.as_ref().unwrap().resolution else {panic!()};
-    assert!(shape::mobility_proof(&d.ability).is_some());let (id,r)=destination(&g);
+    assert!(matches!(d.ability.ops.as_slice(), [Op::XG12GrantedMobility { .. }]));let (id,r)=destination(&g);
     g.players[0].society_zone.secrecy=0;g.remove_dead(&source,RemovalCause::Destroy);g.drive().unwrap();restore(&mut g);
     choose(&mut g,vec![id]);top(&mut g);assert_eq!(g.board(&host).unwrap().0,r);assert_eq!(g.seed,u64::MAX-937);
     let s=g.mobility_source(g.board(&host).unwrap().1,r);g.emit_event(0,s,Event::ConfrontationStart);g.drive().unwrap();assert!(g.pending.is_none());restore(&mut g);

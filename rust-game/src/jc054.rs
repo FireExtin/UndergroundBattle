@@ -25,7 +25,6 @@ pub struct EndStepObservation {
     pub event_id: String,
     pub turn: u32,
 }
-use crate::rules::same;
 fn key(key: &str) -> bool { matches!(key, BURST | END) }
 fn uses(ops: &[Op]) -> bool {
     ops.iter().any(|op| match op {
@@ -68,59 +67,6 @@ fn declaration_event(d: &Declaration) -> Option<&str> {
 }
 
 impl Game {
-    fn jc054_physical_cards(&self) -> impl Iterator<Item = &Card> {
-        self.regions.iter().flat_map(|r| std::iter::once(&r.card).chain(&r.cards))
-            .chain(self.players.iter().flat_map(|p| p.hand.iter().chain(&p.deck).chain(&p.assets)
-                .chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards)).chain(&p.score_cards).chain(p.society_zone.card.iter())))
-            .chain(&self.world).chain(self.attachments.iter().map(|a| &a.card))
-            .chain(self.sealed_cards.iter().map(|c| &c.card))
-            .chain(self.stack.iter().filter_map(|s| s.card.as_ref()))
-            .chain(self.effects.iter().filter_map(|e| if let Effect::Bury { card } = e { Some(card) } else { None }))
-    }
-    fn jc054_source(&self, source: &SourceSnapshot, actor: usize) -> RuleResult<()> {
-        if source.card.definition != "JC054" || source.card.id.is_empty()
-            || actor >= self.players.len() || source.card.owner >= self.players.len() || source.card.controller != actor
-            || source.region.is_none_or(|r| r >= self.regions.len())
-            || source.source_region_instance.as_ref().is_none_or(|id| id.is_empty())
-            || source.attachment_host_instance.is_some() || source.observed_death.is_some()
-            || source.observed_mobility_grant.is_some()
-            || self.jc054_physical_cards().any(|c| c.id == source.card.id
-                && (c.definition != source.card.definition || c.owner != source.card.owner)) {
-            return Err("JC054冻结来源、座位、拥有者或地区身份不符".into());
-        }
-        Ok(())
-    }
-    fn jc054_operation(&self, source: &SourceSnapshot, actor: usize, ability_key: &str, op: &Op) -> RuleResult<()> {
-        self.jc054_source(source, actor)?;
-        if source.card.face_down || source.play_source.is_some() {
-            return Err("JC054强制触发必须来自当时明置的角色".into());
-        }
-        let (event_id, turn) = observation(op).ok_or("JC054运行触发缺少真实有限事件")?;
-        match op {
-            Op::JC054ConcealBurst { observation: Some(o) } if ability_key == BURST => {
-                let baseline = o.baseline.as_ref().map_or(source.card.controller, |b| b.controller);
-                if baseline >= self.players.len() || o.baseline.as_ref().is_some_and(|b| b.target_instance != source.card.id)
-                    || o.baseline_eliminated && !self.players[baseline].eliminated {
-                    return Err("JC054潜伏前的操控基线无效".into());
-                }
-                let mut expected = source.card.clone();
-                expected.id = o.successor.id.clone(); expected.face_down = true;
-                expected.time_markers = 0; expected.charge_markers = 0; expected.lock_markers = 0;
-                expected.damage = 0; expected.wounds = 0; expected.shield = 0;
-                expected.controller = if o.baseline_eliminated { source.card.owner } else { baseline };
-                let successor_still_hidden = self.regions.iter().any(|r| !r.vacant
-                    && r.cards.iter().any(|c| c.id == o.successor.id && c.face_down));
-                if expected.id.is_empty() || expected.id == source.card.id || !same(&expected, &o.successor)
-                    || self.jc054_physical_cards().any(|c| c.id == source.card.id
-                        || c.id == o.successor.id && (c.owner != o.successor.owner || c.definition != "JC054" || !successor_still_hidden)) {
-                    return Err("JC054潜伏必须保留朝向、清理旧实体并生成真实暗藏者".into());
-                }
-            }
-            Op::JC054EndHide { .. } if ability_key == END && self.jc054_end_step_turn == Some(turn) => {}
-            _ => return Err("JC054触发键和有限程序或结束时机不符".into()),
-        }
-        Ok(())
-    }
     pub(crate) fn jc054_observe_hide(&mut self, source: SourceSnapshot, successor: Card,
         baseline: Option<ControlBaseline>, baseline_eliminated: bool, event: Option<&str>) {
         let event_id = event.map(str::to_owned).unwrap_or_else(|| self.id());
@@ -209,7 +155,6 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jc054_resolve(&mut self, f: &ResolutionFrame, op: &Op) -> RuleResult<()> {
-        self.jc054_operation(&f.source, f.actor, &f.ability_key, op)?;
         match op {
             Op::JC054ConcealBurst { .. } => {
                 if let Some(region) = f.source.region.filter(|r| self.regions.get(*r).is_some_and(|reg|

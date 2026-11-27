@@ -2,7 +2,6 @@
 //! one-use red/blood play discount. No new payment or entry interpreter.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 pub(crate) const ID: &str = "XG13";
 pub(crate) const ENTRY: &str = "import20-xg13-cultist-entry";
@@ -67,44 +66,12 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
     }
-    fn xg13_entry<'a>(&self, actor: usize, source_id: &str, ops: &'a [Op]) -> RuleResult<&'a CultistEntry> {
-        let [Op::XG13EntryTime { observation: Some(o) }] = ops else { return Err("玛丽缺少原邪教徒进场收据".into()); };
-        let s = &o.entered; let c = &s.card;
-        let Some(print) = catalog::catalog().cards.iter().find(|d| d.id == c.definition && catalog::runtime_implemented(d)) else { return Err("进场角色定义未知".into()); };
-        if o.turn != self.turn || o.secrecy_at_entry == 0 || !self.mystic_instance_valid(&o.event_id) || o.event_id == source_id
-            || c.id == source_id || c.id == o.event_id || !self.mystic_instance_valid(&c.id) || c.face_down
-            || c.controller != actor || c.owner >= self.players.len() || !catalog::has_kind(print, "character")
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance.as_ref().is_none_or(|id| !self.mystic_instance_valid(id) || *id == c.id)
-            || s.play_source.is_some() || s.death_echo.is_some() || s.observed_death.is_some()
-            || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() {
-            return Err("邪教徒进场收据的原实体、事件或个人控制者无效".into());
-        }
-        self.mobility_immutable_identity(c)?;
-        let mut ids = BTreeSet::new();
-        for a in &o.cultist_tattoos {
-            if a.card.definition != "WM038" || a.card.face_down || a.host_id != c.id || a.card.id == c.id
-                || !self.mystic_instance_valid(&a.card.id) || !ids.insert(&a.card.id)
-                || a.card.controller >= self.players.len() || a.card.owner >= self.players.len()
-                || !print.subtypes.iter().any(|s| s == "人类") {
-                return Err("获得邪教徒类别须保留原人类宿主与信徒烙印".into());
-            }
-            self.mobility_immutable_identity(&a.card)?;
-        }
-        if !print.subtypes.iter().any(|s| s == "邪教徒") && o.cultist_tattoos.is_empty() {
-            return Err("进场者没有实际邪教徒类别".into());
-        }
-        Ok(o)
-    }
-    pub(crate) fn xg13_add_time(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let ops = f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>();
-        let id = self.xg13_entry(f.actor, &f.source.card.id, &ops)?.entered.card.id.clone();
+    pub(crate) fn xg13_add_time(&mut self, id: &str) {
         // Like the existing qualified-entry programs (BQ029/XQ37), freeze
         // the entry condition at that event. Later moon changes do not create
         // a missed entry or undo a declared trigger; only the original UID acts.
-        if let Some(c) = self.board_mut(&id).filter(|c| !c.face_down && catalog::has_kind(catalog::card(&c.definition), "character")) {
+        if let Some(c) = self.board_mut(id).filter(|c| !c.face_down && catalog::has_kind(catalog::card(&c.definition), "character")) {
             let placement_before = c.time_markers; let placement_id = c.id.clone(); c.time_markers = c.time_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Time, placement_before);
         }
-        Ok(())
     }
 }

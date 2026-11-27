@@ -1049,7 +1049,7 @@ impl Game {
                 Cost::BQ045ExhaustTentacle => paid.push(self.bq045_pay(actor,source,spec,a)?),
                 Cost::JC028Sacrifice => paid.push(self.jc028_pay(actor,source,a)?),
                 Cost::CQ27SacrificeThree => paid.push(self.cq27_pay(actor,source,a)?),
-                Cost::TK008SacrificeThree => paid.push(self.cq11_pay(actor,source,spec,a)?),
+                Cost::TK008SacrificeThree => paid.push(self.cq11_pay(actor,a)?),
                 Cost::BQ052SacrificeThree => paid.push(self.bq052_pay(actor,source,spec,a)?),
                 Cost::MSWM01ExhaustSpecter => paid.push(self.mswm01_pay(actor,source,spec,a)?),
                 Cost::MSJC12ExhaustTrio => paid.push(self.msjc12_pay_trio(actor,source,spec,a)?),
@@ -1261,24 +1261,27 @@ impl Game {
             self.observe_plan_event(crate::effect_plan::ObservedEvent::Enter, &source.card);
         }
         if event == Event::ConfrontationStart {
-            let ability = self.bq058_event_ability(actor,&source).or_else(||self.bq049_event_ability(actor,&source)).or_else(||self.xg12_event_ability(actor,&source)).unwrap_or_else(crate::mobility::ability);
-            let declaration = Declaration { actor, source, ability };
-            if self.validate_mobility_event_source(&declaration).is_ok()
-                && !self.turn_ability_usage.iter().any(|u| u.ability_key == "mobility"
-                    && u.source_instance == declaration.source.card.id && u.turn == self.turn)
-                && !self.effects.iter().any(|e| matches!(e, Effect::Declare { declaration: d }
-                    if d.ability.key == "mobility" && d.source.card.id == declaration.source.card.id))
-                && !self.stack.iter().any(|s| s.frame.as_ref().is_some_and(|f|
-                    f.ability_key == "mobility" && f.source.card.id == declaration.source.card.id))
-                && !self.pending.as_ref().is_some_and(|p| matches!(&p.resolution,
-                    ChoiceResolution::Declare { declaration: d, .. }
-                    if d.ability.key == "mobility" && d.source.card.id == declaration.source.card.id)) {
-                self.turn_ability_usage.push(TurnAbilityUsage {
-                    source_instance: declaration.source.card.id.clone(), ability_key: "mobility".into(),
-                    turn: self.turn, uses: 1,
-                });
-                self.effects.push_back(Effect::Declare { declaration });
+            if source.card.exhausted || !self.has_mobility(&source.card)
+                || self.turn_ability_usage.iter().any(|u| u.ability_key == "mobility"
+                    && u.source_instance == source.card.id && u.turn == self.turn) {
+                return;
             }
+            let ability = if crate::mobility::printed(&source.card.definition)
+                || source.observed_exposure.is_some() || source.observed_mobility_grant.is_some() {
+                crate::mobility::ability()
+            } else if let Some(grant) = self.xg12_mobility_grant(&source.card) {
+                crate::batch4_shape::mobility_ability(grant)
+            } else if let Some(grant) = self.bq049_mobility(&source.card) {
+                crate::bq049::mobility_ability(grant)
+            } else {
+                crate::bq058::mobility_ability(self.bq058_mobility(&source.card).unwrap())
+            };
+            let declaration = Declaration { actor, source, ability };
+            self.turn_ability_usage.push(TurnAbilityUsage {
+                source_instance: declaration.source.card.id.clone(), ability_key: "mobility".into(),
+                turn: self.turn, uses: 1,
+            });
+            self.effects.push_back(Effect::Declare { declaration });
             return;
         }
         // User ruling: freeze successful attachment facts before death cleanup.
@@ -1325,7 +1328,6 @@ impl Game {
     }
     pub(crate) fn declare_trigger_ordered(&mut self, mut declaration: Declaration) -> RuleResult<()> {
         self.bq044_prepare(&mut declaration)?;
-        self.validate_msbq01_declaration(&declaration)?;
         self.wm058_check_unused_tax(&declaration)?;
         if self.lc04_forced(&declaration)? || self.cq13_declare(&declaration)? || self.bq047_forced(&declaration)? || self.wm026_forced(&declaration)? || self.wm031_forced(&declaration)? || self.bq045_forced(&declaration)? || self.msbq02_forced(&declaration)? || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration)? || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration)? || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
         if self.jc054_declare(declaration.clone())? { return Ok(()); }
@@ -1416,7 +1418,6 @@ impl Game {
         stage: DeclareChoice,
         selected: Vec<String>,
     ) -> RuleResult<()> {
-        self.validate_msbq01_declaration(&declaration)?;
         self.wm058_check_unused_tax(&declaration)?;
         self.batch3_reject_optional(&declaration)?;
         self.omega_reject_optional(&declaration)?;
@@ -1781,7 +1782,7 @@ impl Game {
                 Op::IndustryStepResource => self.industry_gain_resource(&frame)?,
                 Op::IndustryMill { .. } => {self.mill_cards_with_cause(frame.actor,1,Some(&frame))?;},
                 Op::IndustryInvestigation { .. } => self.industry_resolve_bonus(&frame)?,
-                Op::XG13EntryTime { .. } => self.xg13_add_time(&frame)?,
+                Op::XG13EntryTime { observation } => self.xg13_add_time(&observation.unwrap().entered.card.id),
                 Op::BQ064TakeSamples => self.import20_take_samples(frame.actor)?,
                 Op::XG11RevealRaid { .. } => self.xg11_raid_resolve(&frame)?,
                 Op::BQ053RemoveLossControl => {

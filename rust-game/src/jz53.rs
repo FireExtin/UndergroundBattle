@@ -25,5 +25,5 @@ impl Game{
  }
 
  pub(crate) fn jz53_grave_target(&self,actor:usize,source:&SourceSnapshot,c:&Card)->bool{source.card.definition==ID&&c.owner==self.bq095_reference_seat(&source.card)&&!c.face_down&&catalog::card(&c.definition).kind=="character"&&catalog::card(&c.definition).magic_icon==MagicIcon::Death&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)}
- pub(crate) fn jz53_generate(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("尸舞生成须经原目标守卫".into());}if !self.players[f.actor].eliminated&&self.valid_bound_target(f.actor,&f.source,&f.targets[0]){let r=f.targets[0].public.region.unwrap();let c=self.make_generated(crate::generated::GeneratedKind::Walker,f.actor)?;let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,"TK001",&id,false);}Ok(())}
+ pub(crate) fn jz53_generate(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("尸舞生成须经原目标守卫".into());}if !self.players[f.actor].eliminated&&self.valid_bound_target(f.actor,&f.source,&f.targets[0]){let r=f.targets[0].public.region.unwrap();let c=self.make_generated(crate::generated::GeneratedKind::Walker,f.actor);let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,"TK001",&id,false);}Ok(())}
 }

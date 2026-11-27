@@ -264,19 +264,6 @@ impl Game {
     }
 }
 
-
-impl Game {
-    fn bq095_entry_source(&self,s:&SourceSnapshot,actor:usize)->RuleResult<()> {
-        if actor>=self.players.len()||s.card.owner>=self.players.len()||s.card.controller!=actor||s.card.definition!=ID||s.card.face_down
-            ||!self.mystic_instance_valid(&s.card.id)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()
-            ||s.attachment_host_instance.as_deref()!=Some(format!("society:p{actor}").as_str())
-            ||s.observed_death.is_some()||s.death_echo.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some() {
-            return Err("总部触发原来源或秘社宿主损坏".into());
-        }
-        self.mobility_immutable_identity(&s.card)
-    }
-}
-
 impl Game {
     pub(crate) fn bq095_take_reference(&mut self,source:&Card,id:&str)->RuleResult<Card> {
         match self.bq095_own_reference(source) {

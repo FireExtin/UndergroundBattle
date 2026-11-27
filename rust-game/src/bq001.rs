@@ -2,7 +2,6 @@
 //! The purple +X is the hidden-contest value symbol, not a regional influence icon.
 use crate::{catalog, engine::RuleResult, model::*, mystic_contest::MysticShown, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "BQ001";
 pub(crate) const KEY: &str = "bq001-reveal-star-seal-draw";
 pub(crate) const CHOICE: &str = "bq001-star-hand";
@@ -73,28 +72,6 @@ pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
         || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
 }
 impl Game {
-    fn bq001_source(&self, seat: usize, s: &SourceSnapshot, play: bool) -> RuleResult<()> {
-        let c = &s.card;
-        if c.definition != ID
-            || seat >= self.players.len()
-            || c.owner >= self.players.len()
-            || c.controller != seat
-            || !self.mystic_instance_valid(&c.id)
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id) || id == c.id)
-            || (!play && (c.face_down || s.play_source.is_some()))
-            || s.death_echo.is_some()
-            || s.observed_death.is_some()
-            || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some()
-            || s.attachment_host_instance.is_some()
-        {
-            return Err("BQ001冻结来源、执行者或原地区无效".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     fn bq001_options(&self, seat: usize) -> Vec<ChoiceOption> {
         self.players
             .get(seat)
@@ -182,43 +159,6 @@ impl Game {
         let Some(w) = &shown.anchor_witness else {
             return Ok(0);
         };
-        if w.sources.is_empty() {
-            return Err("BQ001展示加值必须有原正面操控来源".into());
-        }
-        let mut ids = BTreeSet::new();
-        for s in &w.sources {
-            self.bq001_source(shown.seat, s, false)?;
-            if !ids.insert(&s.card.id) {
-                return Err("BQ001展示来源重复".into());
-            }
-        }
-        for s in &w.anchors {
-            let c = &s.card;
-            if s.host_id != format!("society:p{}", shown.seat)
-                || catalog::card(&c.definition).name != "精神锚点"
-                || !self.mystic_instance_valid(&c.id)
-                || !ids.insert(&c.id)
-                || c.owner >= self.players.len()
-                || c.controller != c.owner
-                || c.face_down
-                || c.exhausted
-                || c.damage != 0
-                || c.wounds != 0
-                || c.shield != 0
-                || c.time_markers != 0
-                || c.charge_markers != 0
-                || c.advancement_markers != 0
-                || c.lock_markers != 0
-                || (c.permanent_combat_markers != 0 || c.permanent_investigation_markers != 0)
-                || c.permanent_defense_markers != 0
-                || c.named_character.is_some()
-                || c.chosen_number.is_some()
-                || c.chosen_subtype.is_some()
-            {
-                return Err("BQ001计数须保留原本人秘社实际锚点".into());
-            }
-            self.mobility_immutable_identity(c)?;
-        }
         u32::try_from(w.sources.len())
             .ok()
             .zip(u32::try_from(w.anchors.len()).ok())

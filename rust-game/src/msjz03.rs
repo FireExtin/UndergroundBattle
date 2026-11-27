@@ -34,7 +34,7 @@ pub(crate) fn action(a:&Action)->RuleResult<()>{let mut e=Action{card_id:a.card_
 impl Game{
  pub(crate) fn msjz03_carrier(&self,c:&Card)->bool{(!c.face_down&&catalog::card(&c.definition).kind=="character")||self.attachments.iter().any(|a|a.card.id==c.id&&self.attachment_host_valid(a)&&(!c.face_down||crate::batch4_plans::secret(c))&&catalog::has_kind(&catalog::card(&c.definition),"attachment"))}
  pub(crate) fn msjz03_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("末日钟必须消费原步骤".into())}let t=&f.targets[0];if !self.valid_bound_target(f.actor,&f.source,t){return Ok(())}
-  if f.ability_key==GENERATE{let r=f.chosen_region.ok_or("生成缺少目标地区")?;let c=self.make_generated(crate::generated::GeneratedKind::PendulumPriest,f.actor)?;let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,"TK009",&id,false);}
+  if f.ability_key==GENERATE{let r=f.chosen_region.ok_or("生成缺少目标地区")?;let c=self.make_generated(crate::generated::GeneratedKind::PendulumPriest,f.actor);let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,"TK009",&id,false);}
   else{let r=if t.spec.zone==Zone::Region{let r=f.chosen_region.ok_or("时间缺少目标地区")?;self.regions[r].card.time_markers=self.regions[r].card.time_markers.saturating_add(1);Some(r)}else{let r=self.in_play(&t.id).and_then(|(r,_)|r);self.place_board_markers(&t.id,crate::batch4_markers::MarkerKind::Time,1);r};if let Some(r)=r.filter(|r|self.region_live(*r)){if self.physical_region_time_markers(r)>=4{self.regions[r].destroyed=true;}}}Ok(())
  }
 }

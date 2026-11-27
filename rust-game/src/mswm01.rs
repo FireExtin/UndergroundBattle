@@ -1,6 +1,6 @@
 //! Closed Manniu family: owner-bound whole-game type grant, live reveal bonus,
 //! and a paid Specter action whose exposure condition is checked on resolution.
-use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint},mystic_contest::MysticShown};
+use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="MSWM01";
 pub(crate) const GRANT:&str="mswm01-specter-grant";
@@ -31,7 +31,6 @@ impl Game {
   let c=(*self.mswm01_candidates(actor).iter().find(|c|c.id==ids[0]).ok_or("费用须为本方未横置明置阴魂角色")?).clone();
   let receipt=crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&c),card:c};self.board_mut(&ids[0]).ok_or("阴魂已离场")?.exhausted=true;Ok(PaidCost::MSWM01Specter(receipt))
  }
- fn mswm01_grant_receipt(&self,f:&ResolutionFrame)->RuleResult<()> {if f.source.card.definition!=ID||f.ability_key!=GRANT||f.cursor!=1||!matches!(f.guard,GuardState::Accepted){return Err("整局授予须保留已结算的原四费行动".into());}Ok(())}
  pub(crate) fn mswm01_resolve(&mut self,f:&ResolutionFrame,grant:bool)->RuleResult<()> {
 if f.source.card.definition!=ID||f.cursor!=1||!matches!(f.steps[0].op,Op::MSWM01{grant:g}if g==grant){return Err("曼纽只消费原第一步".into());}
   if grant {if !self.mswm01_grants.iter().any(|v|v.actor==f.actor){self.mswm01_grants.push(f.clone());}}
@@ -43,12 +42,5 @@ if f.source.card.definition!=ID||f.cursor!=1||!matches!(f.steps[0].op,Op::MSWM01
   if !self.current_subtypes(c).iter().any(|s|s=="阴魂"){return None;}
   let grant=if catalog::card(&c.definition).subtypes.iter().any(|s|s=="阴魂"){None}else{Some(Box::new(self.mswm01_grants.iter().find(|f|f.actor==c.owner)?.clone()))};
   Some(ShownWitness{society:society.clone(),grant})
- }
- pub(crate) fn mswm01_shown_bonus(&self,s:&MysticShown)->RuleResult<u32>{
-  let Some(w)=&s.mswm01 else{return Ok(0);};let c=&w.society;
-  if c.definition!=ID||c.owner!=s.seat||c.controller!=s.seat||c.face_down||!self.mystic_instance_valid(&c.id){return Err("阴魂加值须保留展示时本方明置曼纽秘社".into());}self.mobility_immutable_identity(c)?;
-  let d=catalog::card(&s.card.definition);let printed=d.subtypes.iter().any(|s|s=="阴魂");
-  if let Some(f)=&w.grant {self.mswm01_grant_receipt(f)?;if printed||f.actor!=s.card.owner||d.kind!="character"||!(d.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"法师"))||s.manor.is_some()&&d.subtypes.iter().any(|s|s=="人类")){return Err("展示阴魂授予须符合原拥有者及吸血鬼或法师类别".into());}}
-  else if !printed{return Err("非印刷阴魂展示缺整局授予凭据".into());}Ok(1)
  }
 }

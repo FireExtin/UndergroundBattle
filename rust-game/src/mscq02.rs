@@ -21,7 +21,7 @@ impl Game {
  fn mscq02_source(&self,actor:usize,s:&SourceSnapshot,key:&str,ops:&[Op])->RuleResult<Observation>{
   let c=&s.card;let [Op::MSCQ02{observation:Some(o)}]=ops else{return Err("诺尔维触发缺实际事件观察".into());};
   if c.definition!=ID||actor>=self.players.len()||c.owner!=actor||c.controller!=actor||c.face_down||!self.mystic_instance_valid(&c.id)||!self.mystic_instance_valid(&o.instance)||s.region.is_some()||s.source_region_instance.is_some()||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some()||key!=if o.opening{START}else{WIN}||!self.players[actor].society_zone.mscq02_observed.contains(&mark(o)){return Err("诺尔维原秘社、事件或观察收据不符".into());}
-  if !o.opening&&(!self.players[actor].score_cards.iter().any(|c|c.id==o.instance)||self.players[actor].destruction_markers==0){return Err("诺尔维赢区缺原已计分地区及毁灭标志".into());}self.mobility_immutable_identity(c)?;Ok(o.clone())
+  if !o.opening&&(!self.players[actor].score_cards.iter().any(|c|c.id==o.instance)||self.players[actor].destruction_markers==0){return Err("诺尔维赢区缺原已计分地区及毁灭标志".into());}Ok(o.clone())
  }
  pub(crate) fn mscq02_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.cursor!=1{return Err("诺尔维须先消费原步骤".into());}let o=self.mscq02_source(f.actor,&f.source,&f.ability_key,&f.steps.iter().map(|s|s.op.clone()).collect::<Vec<_>>())?;if o.opening{if let Some(r)=self.regions.get_mut(2).filter(|r|!r.vacant&&r.card.id==o.instance){r.destroyed=true;}}else{self.draw(f.actor,1)?;}Ok(())}
 }

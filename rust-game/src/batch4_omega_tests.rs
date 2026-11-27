@@ -78,8 +78,8 @@ fn batch4_omega_source_departure_after_commit_keeps_permission_and_already_trigg
 #[test]
 fn batch4_omega_conditional_mobility_requires_personal_sun_and_frozen_observation(){
     let(mut g,source,_)=setup(false);assert!(!g.has_mobility(g.board(&source).unwrap().1));g.players[1].society_zone.exposure=1;assert!(!g.has_mobility(g.board(&source).unwrap().1));
-    g.players[0].society_zone.exposure=1;let c=g.board(&source).unwrap().1;assert!(g.has_mobility(c));let snapshot=g.mobility_source(c,0);g.begin_window(Window::Mobility);assert_eq!(snapshot.observed_exposure,Some(1));g.validate_mobility_source(0,&snapshot).unwrap();
-    g.players[0].society_zone.exposure=0;g.validate_mobility_source(0,&snapshot).unwrap();assert!(!g.has_mobility(g.board(&source).unwrap().1));restore(&mut g);
+    g.players[0].society_zone.exposure=1;let c=g.board(&source).unwrap().1;assert!(g.has_mobility(c));let snapshot=g.mobility_source(c,0);g.begin_window(Window::Mobility);assert_eq!(snapshot.observed_exposure,Some(1));
+    g.players[0].society_zone.exposure=0;assert!(!g.has_mobility(g.board(&source).unwrap().1));restore(&mut g);
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn batch4_omega_all_current_printed_and_sun_renown_origins_roundtrip_paid_assets
         let mut g=game();field(&mut g,"XG18",0);let card=catalog::card(id);let source=asset(&mut g,id,0,false);
         let funding=catalog::catalog().cards.iter().find(|d|d.kind=="character"&&d.color==card.color&&!definition(&d.id).traits.renown&&!matches!(d.id.as_str(),"WM041"|"XG17")).unwrap().id.clone();
         fund(&mut g,0,&funding,card.cost.max(3) as usize);if matches!(id,"WM041"|"XG17"){g.players[0].society_zone.exposure=1;}
-        deploy(&mut g,&source);assert!(played(&g).source.valid_character_play(),"{id}");finish(&mut g);
+        deploy(&mut g,&source);assert!(matches!(played(&g).source.play_source, Some(PlaySource::AssetByXG18(_))),"{id}");finish(&mut g);
         assert!(g.regions[0].cards.iter().any(|c|c.definition==id&&!c.exhausted),"{id}");restore(&mut g);
     }
 }

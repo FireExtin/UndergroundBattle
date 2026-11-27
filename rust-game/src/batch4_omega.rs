@@ -1,10 +1,9 @@
 //! XG18 shares ordinary character payment/entry; its asset origin is a frozen
 //! permission, not an alternative deploy interpreter or client-supplied flag.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const KEY: &str = "batch4-xg18-renown-play";
-use crate::rules::same;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum PlayedRenown { Printed, Exposure { count: u32 } }
@@ -26,27 +25,7 @@ pub struct RenownPlay {
     pub played: SourceSnapshot,
     pub qualification: PlayedRenown,
 }
-fn qualification_valid(c: &Card, q: &PlayedRenown) -> bool {
-    let Some(d) = catalog::catalog().cards.iter().find(|d| d.id == c.definition && d.kind == "character" && catalog::runtime_implemented(d)) else { return false; };
-    match q {
-        PlayedRenown::Printed => definition_of_renown(&d.id),
-        PlayedRenown::Exposure { count } => *count > 0 && matches!(d.id.as_str(), "WM041" | "XG17"),
-    }
-}
 fn definition_of_renown(id: &str) -> bool { crate::rules::definition(id).traits.renown }
-pub(crate) fn valid_asset_play(s: &SourceSnapshot, g: &OmegaAssetPlay) -> bool {
-    let c = &s.card; let source = &g.source;
-    let mut hand_like = g.original_asset.clone(); hand_like.face_down = false; hand_like.exhausted = false;
-    source.definition == "XG18" && !source.face_down && !source.id.is_empty() && source.id != c.id
-        && source.controller == c.controller && source.owner < 4 && source.controller < 4
-        && g.source_region < 5 && !g.source_region_instance.is_empty()
-        && g.source_region_instance != source.id && g.source_region_instance != c.id && g.turn > 0
-        && c.owner == c.controller && c.owner < 4 && !c.face_down && !c.exhausted && !c.id.is_empty()
-        && c == &hand_like && c.damage == 0 && c.wounds == 0 && c.shield == 0 && c.lock_markers == 0
-        && c.time_markers == 0 && c.advancement_markers == 0 && c.permanent_combat_markers == 0 && c.permanent_investigation_markers == 0
-        && c.permanent_defense_markers == 0 && c.named_character.is_none()
-        && qualification_valid(c, &g.qualification)
-}
 pub(crate) fn definition() -> Definition {
     let mut d = with_abilities(vec![ability(KEY, "强制：打出声望角色，双方秘社各放置暴露1", Timing::Fast,
         vec![], vec![], vec![Op::XG18RenownPlay { observation: None }], Some(Event::XG18RenownPlayed)),
@@ -84,16 +63,6 @@ impl Game {
             source_region_instance: self.regions[region].card.id.clone(), original_asset: c.clone(), qualification, turn: self.turn };
         Some((hand_like, PlaySource::AssetByXG18(Box::new(grant))))
     }
-    pub(crate) fn validate_omega_play_source(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        let Some(PlaySource::AssetByXG18(g)) = &s.play_source else { return Ok(()); };
-        if actor >= self.players.len() || s.card.controller != actor || !valid_asset_play(s, g)
-            || g.source.owner >= self.players.len() || g.source_region >= self.regions.len() || g.turn != self.turn
-            || self.regions.iter().enumerate().any(|(r, live)| live.card.id == g.source_region_instance && r != g.source_region)
-            || self.batch3_physical_cards().any(|c| c.id == s.card.id) {
-            return Err("欧米伽资产出牌须保留原资产、原授予者与声望许可".into());
-        }
-        self.mobility_immutable_identity(&g.source)?; self.mobility_immutable_identity(&s.card)
-    }
     pub(crate) fn omega_observe_last_play(&mut self) {
         let Some(f) = self.stack.last().and_then(|item| item.frame.as_ref()) else { return; };
         if f.ability_key != "deploy" { return; }
@@ -105,19 +74,6 @@ impl Game {
             let mut a = definition().abilities.remove(0); a.ops = vec![Op::XG18RenownPlay { observation: Some(o.clone()) }];
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
-    }
-    fn omega_observation(&self, actor: usize, ops: &[Op]) -> RuleResult<()> {
-        let [Op::XG18RenownPlay { observation: Some(o) }] = ops else { return Err("欧米伽缺少实际打出声望角色观察".into()); };
-        let p = &o.played; let c = &p.card;
-        if actor >= self.players.len() || o.turn != self.turn || c.controller != actor || c.owner >= self.players.len()
-            || c.id.is_empty() || c.face_down || !p.valid_character_play() || !qualification_valid(c, &o.qualification)
-            || p.region.is_none_or(|r| r >= self.regions.len()) || p.attachment_host_instance.is_some()
-            || p.death_echo.is_some() || p.observed_death.is_some() || p.observed_exposure.is_some() || p.observed_mobility_grant.is_some()
-            || o.event_id == c.id || o.event_id.strip_prefix('i').and_then(|v| v.parse::<u64>().ok()).is_none_or(|n| n == 0 || n > self.sequence)
-            || self.stack.iter().any(|item| item.id == o.event_id && item.frame.as_ref().is_none_or(|f| f.ability_key != "deploy" || f.actor != actor || !same(&f.source, p))) {
-            return Err("欧米伽观察须绑定原出牌玩家、声望条件和实际事务".into());
-        }
-        self.validate_omega_play_source(actor, p)?; self.mobility_immutable_identity(c)
     }
     pub(crate) fn omega_forced_declare(&mut self, d: &Declaration) -> RuleResult<bool> {
         if d.ability.event != Some(Event::XG18RenownPlayed) { return Ok(false); }
@@ -136,7 +92,6 @@ impl Game {
             || !f.targets.is_empty() || !f.already_paid.is_empty() || f.chosen_region.is_some() {
             return Err("欧米伽奖励必须经过原响应帧且只能执行一次固定程序".into());
         }
-        self.omega_observation(f.actor, &f.steps.iter().map(|s| s.op.clone()).collect::<Vec<_>>())?;
         for seat in 0..self.players.len() { if !self.players[seat].eliminated { self.add_society_markers(seat, 1, 0); } }
         Ok(())
     }

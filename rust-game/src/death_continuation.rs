@@ -1,6 +1,6 @@
 //! Finite pre-grave departure continuation. Death observation is unchanged;
 //! only an XG25's destination awaits its ordinary optional trigger/responses.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -55,7 +55,6 @@ pub struct DeathCaller {
     pub waits: Vec<DeathWait>,
     pub kind: DeathCallerKind,
 }
-use crate::rules::same;
 impl Game {
     pub(crate) fn death_instances(&self) -> BTreeSet<String> {
         self.death_replacements
@@ -115,9 +114,8 @@ impl Game {
         Ok(())
     }
     pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) -> RuleResult<()> {
-        if let Some(id)=crate::msbq01::declaration_id(d){self.validate_msbq01_declaration(d)?;return self.commit_pregrave_fallback(id);}
+        if let Some(id)=crate::msbq01::declaration_id(d){return self.commit_pregrave_fallback(id);}
         if d.ability.key == crate::next20_black_wraiths::SEAL {
-            self.validate_xg25_death_source(d.actor, &d.source)?;
             self.commit_pregrave_fallback(&d.source.card.id)?;
         }
         Ok(())
@@ -125,7 +123,6 @@ impl Game {
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         if let Some(id)=crate::msbq01::frame_id(f){return self.commit_pregrave_fallback(id);}
         if f.ability_key == crate::next20_black_wraiths::SEAL {
-            self.validate_xg25_death_source(f.actor, &f.source)?;
             self.commit_pregrave_fallback(&f.source.card.id)?;
         }
         Ok(())
@@ -163,51 +160,6 @@ impl Game {
             },
         );
         true
-    }
-    fn pregrave_source(&self, s: &SourceSnapshot) -> RuleResult<()> {
-        if crate::msbq01::blood(&s.card) { return self.validate_msbq01_attachment_source(s); }
-        let c = &s.card;
-        if c.definition != "XG25"
-            || c.face_down
-            || c.owner >= self.players.len()
-            || c.controller >= self.players.len()
-            || !self.mystic_instance_valid(&c.id)
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || s.play_source.is_some()
-            || s.attachment_host_instance.is_some()
-            || s.death_echo.is_some()
-            || s.observed_death.is_some()
-            || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some()
-            || self.batch3_physical_cards().any(|live| live.id == c.id)
-        {
-            return Err("待定死亡必须属于已离场的原正面伥鬼及其原地区".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
-    pub(crate) fn validate_xg25_death_source(
-        &self,
-        actor: usize,
-        s: &SourceSnapshot,
-    ) -> RuleResult<()> {
-        self.pregrave_source(s)?;
-        let d = self
-            .death_replacements
-            .iter()
-            .find(|d| d.source.card.id == s.card.id)
-            .ok_or("伥鬼死亡触发缺少真实待定离场")?;
-        if actor != s.card.controller
-            || d.turn != self.turn
-            || !same(&d.source, s)
-            || d.card.is_none()
-            || d.destination.is_some()
-        {
-            return Err("伥鬼死亡触发更换了原操控者、来源或去向阶段".into());
-        }
-        Ok(())
     }
     pub(crate) fn resolve_xg25_death(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let host = &f.targets[0].id;
@@ -289,199 +241,7 @@ impl Game {
         }
         Ok(())
     }
-    fn validate_destination(
-        &self,
-        s: &SourceSnapshot,
-        d: &DeathDestination,
-        transition: Option<&str>,
-    ) -> RuleResult<()> {
-        let id = match d {
-            DeathDestination::Grave { instance } => {
-                if transition.is_some_and(|id| id != instance) {
-                    return Err("入墓去向必须保留原换号实例".into());
-                }
-                instance
-            }
-            DeathDestination::Sealed { instance, host } => {
-                if !self.mystic_instance_valid(host)
-                    || transition.is_some_and(|id| {
-                        !self
-                            .mystic_instance_number(id)
-                            .zip(self.mystic_instance_number(instance))
-                            .is_some_and(|(a, b)| a < b)
-                    })
-                {
-                    return Err("封印去向载体或实例无效".into());
-                }
-                instance
-            }
-            DeathDestination::Removed => {
-                return if self.players[s.card.owner].eliminated {
-                    Ok(())
-                } else {
-                    Err("尚存玩家的死亡牌不能无故移除".into())
-                }
-            }
-        };
-        if !self
-            .mystic_instance_number(&s.card.id)
-            .zip(self.mystic_instance_number(id))
-            .is_some_and(|(a, b)| a < b)
-            || self
-                .batch3_physical_cards()
-                .any(|c| c.id == *id && (c.definition != crate::msbq01::departed_definition(&s.card) || c.owner != s.card.owner))
-        {
-            return Err("死亡最终去向更换了原牌身份或拥有者".into());
-        }
-        Ok(())
-    }
-    pub(crate) fn validate_death_caller(&self, c: &DeathCaller) -> RuleResult<()> {
-        let f = &c.frame;
-        if c.waits.is_empty()
-            || f.actor >= self.players.len()
-            || !matches!(f.guard, GuardState::Accepted)
-            || f.cursor == 0
-            || f.cursor > f.steps.len()
-        {
-            return Err("死亡原调用方缺少已执行游标及原去向收据".into());
-        }
-        if f.source.card.controller != f.actor
-            || f.source.card.owner >= self.players.len()
-            || !self
-                .mystic_instance_number(&f.source.card.id)
-                .zip(self.mystic_instance_number(&f.frame_id))
-                .is_some_and(|(a, b)| a < b)
-        {
-            return Err("死亡原调用方更换了原来源、操控者或响应实例".into());
-        }
-        self.mobility_immutable_identity(&f.source.card)?;
-        let mut proof = (**f).clone();
-        proof.cursor = 0;
-        proof.guard = GuardState::Unchecked;
-        let mut ids = BTreeSet::new();
-        for w in &c.waits {
-            self.validate_msbq01_wait(w)?;
-            self.pregrave_source(&w.source)?;
-            if !ids.insert(&w.source.card.id) {
-                return Err("原调用方重复等待同次死亡".into());
-            }
-            if let Some(result) = &w.destination {
-                self.validate_destination(&w.source, result, None)?;
-            } else if self
-                .death_replacements
-                .iter()
-                .find(|d| d.source.card.id == w.source.card.id)
-                .is_none_or(|d| !same(&d.source, &w.source))
-            {
-                return Err("原调用方等待了不存在或异源的死亡".into());
-            }
-        }
-        match &c.kind {
-            DeathCallerKind::BQ044Core{state}=>{let crate::bq044_core::Phase::After{victim}=&state.phase else{return Err("BQ044核心死亡续体阶段不符".into())};if !c.waits.iter().all(|w|w.source.card.id==victim.card.id||w.blood.as_ref().is_some_and(|b|b.host.card.id==victim.card.id)){return Err("BQ044核心不得等待无关死亡".into())}}
-            DeathCallerKind::Frame => {
-                let canonical = definition(&f.source.card.definition)
-                    .abilities
-                    .iter()
-                    .any(|a| {
-                        a.key == f.ability_key
-                            && same(
-                                &self
-                                    .make_frame(
-                                        f.actor,
-                                        f.source.clone(),
-                                        a,
-                                        f.targets.clone(),
-                                        f.already_paid.clone(),
-                                        f.chosen_region,
-                                    )
-                                    .steps,
-                                &f.steps,
-                            )
-                            && a.targets.len() == f.targets.len()
-                            && a.targets
-                                .iter()
-                                .zip(&f.targets)
-                                .all(|(a, t)| same(a, &t.spec))
-                    });
-                if f.cursor >= f.steps.len() || !canonical {
-                    return Err("死亡续帧须保留完整原程序及尚未执行的操作".into());
-                }
-            }
-            DeathCallerKind::CQ15Search { search } => {
-                if !self.cq15_validated_frame(f)? || f.cursor != 1 {
-                    return Err("双剑死亡后检索须引用完整原授予程序".into());
-                }
-                let killed = c.waits.iter().find_map(|w| if w.source.card.id == f.targets[0].id {Some(&w.source)} else {w.blood.as_ref().filter(|b|b.host.card.id==f.targets[0].id).map(|b|&b.host)})
-                    .ok_or("双剑死亡后检索缺少原消灭目标的去向收据")?;
-                if search.controller != killed.card.controller
-                    || search.name != catalog::card(&killed.card.definition).name
-                    || !search.offered.is_empty()
-                {
-                    return Err("双剑死亡后不得更换原目标操控者、同名条件或预置检索选项".into());
-                }
-            }
-            DeathCallerKind::JZ24 { remaining_players } => {
-                if f.source.card.definition != "JZ24"
-                    || f.ability_key != "local-enemy-sacrifice"
-                    || f.cursor != 1
-                    || f.steps.len() != 1
-                    || !matches!(f.steps[0].op, Op::JZ24LocalSacrificeSnapshot)
-                    || !f.already_paid.is_empty()
-                    || !f.targets.is_empty()
-                    || remaining_players
-                        .iter()
-                        .any(|s| *s >= self.players.len() || self.team(*s) == self.team(f.actor))
-                    || remaining_players.iter().collect::<BTreeSet<_>>().len()
-                        != remaining_players.len()
-                {
-                    return Err("卡迪纳追迹人死亡后须续接原敌方名单".into());
-                }
-            }
-            DeathCallerKind::JZ35 { returns } => {
-                if f.cursor != 1
-                    || returns
-                        .iter()
-                        .map(|r| &r.death.old_instance)
-                        .collect::<BTreeSet<_>>()
-                        .len()
-                        != returns.len()
-                {
-                    return Err("JZ35死亡后返回名单重复".into());
-                }
-                for r in returns {
-                    if r.death.owner >= self.players.len()
-                        || r.region >= self.regions.len()
-                        || !self.mystic_instance_valid(&r.region_instance)
-                        || !self.mystic_instance_valid(&r.death.old_instance)
-                        || !catalog::catalog()
-                            .cards
-                            .iter()
-                            .any(|d| d.id == r.definition && d.kind == "character")
-                    {
-                        return Err("JZ35原返回实体、拥有者或地区无效".into());
-                    }
-                    if let Some(id) = &r.death.deferred_death {
-                        if !r.death.grave_instance.is_empty()
-                            || !c.waits.iter().any(|w| {
-                                w.source.card.id == *id
-                                    && w.destination.is_none()
-                                    && w.source.card.owner == r.death.owner
-                                    && w.source.card.definition == r.definition
-                            })
-                        {
-                            return Err("JZ35不得以虚构墓地实例跳过待定死亡".into());
-                        }
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
     pub(crate) fn resume_death_caller(&mut self, c: DeathCaller) -> RuleResult<()> {
-        self.validate_death_caller(&c)?;
-        if c.waits.iter().any(|w| w.destination.is_none()) {
-            return Err("原死亡去向未决，不能恢复调用方".into());
-        }
         if self.players[c.frame.actor].eliminated {
             return Ok(());
         }

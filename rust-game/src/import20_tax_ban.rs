@@ -1,6 +1,6 @@
 //! Printed-cost ban and Pete's actual played-attachment tax. The shared
 //! paid frame, response stack, Pending choice and entry path remain authoritative.
-use crate::{catalog, engine::RuleResult, model::*, mystic_contest::MysticShown, rules::*};
+use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 pub(crate) const CARDS: &[&str] = &["XG20", "BQ057"];
 pub(crate) const NUMBER: &str = "import20-xg20-number";
@@ -148,24 +148,6 @@ impl Game {
             return Err(format!(
                 "禁令禁止敌方正面打出或付费现身印刷费用为{cost}的牌"
             ));
-        }
-        Ok(())
-    }
-    pub(crate) fn xg20_shown_witness(&self, s: &MysticShown) -> RuleResult<()> {
-        if let Some(a) = &s.politician_asset {
-            if s.card.definition != "XG20"
-                || a.controller != s.seat
-                || a.owner >= self.players.len()
-                || a.id == s.card.id
-                || !self.mystic_instance_valid(&a.id)
-                || !catalog::catalog()
-                    .cards
-                    .iter()
-                    .any(|d| d.id == a.definition && d.subtypes.iter().any(|s| s == "政治家"))
-            {
-                return Err("禁令隐秘加值须保留展示当时的本方政治家资产见证".into());
-            }
-            self.mobility_immutable_identity(a)?;
         }
         Ok(())
     }

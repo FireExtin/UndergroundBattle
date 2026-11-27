@@ -1,14 +1,5 @@
 //! JC038's additive, event-time raid grant reuses the reveal/target/response flow.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
-use std::collections::BTreeSet;
-use crate::rules::same;
-fn uses(ops: &[Op]) -> bool { ops.iter().any(|o| match o {
-    Op::JC038GrantedRaid { .. } => true,
-    Op::ForEachLivingPlayer(b) | Op::ForEachLivingPlayerFromActor(b) => uses(b),
-    Op::IfTargetExhausted { exhausted, ready, .. } => uses(&[*exhausted.clone(), *ready.clone()]),
-    _ => false,
-}) }
-pub(crate) fn related_frame(f: &ResolutionFrame) -> bool { f.ability_key == "jc038-granted-raid" || f.steps.iter().any(|s| uses(&[s.op.clone()])) }
 fn ability(grants: Vec<Card>, printed: u32) -> AbilitySpec {
     rules::ability("jc038-granted-raid", &format!("袭击{}", printed + grants.len() as u32), Timing::Fast, vec![],
         vec![rules::target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)],
@@ -31,40 +22,6 @@ impl Game {
         self.effects.push_back(Effect::Declare { declaration: Declaration { actor: c.controller, source,
             ability: ability(grants, printed_amount(&c.definition)) } });
         true
-    }
-    fn validate_raid_source(&self, actor: usize, s: &SourceSnapshot, grants: &[Card]) -> RuleResult<()> {
-        let c = &s.card; let mut seen = BTreeSet::new();
-        if matches!(c.definition.as_str(), "XG11" | "WM024") || actor >= self.players.len() || c.controller != actor || c.owner >= self.players.len() || c.id.is_empty()
-            || c.face_down || catalog::card(&c.definition).kind != "character" || catalog::card(&c.definition).color != "蓝"
-            || s.region.is_none_or(|r| r >= self.regions.len()) || s.source_region_instance.as_ref().is_none_or(|s| s.is_empty())
-            || s.observed_death.is_some() || s.observed_mobility_grant.is_some() || s.attachment_host_instance.is_some() || s.play_source.is_some()
-            || grants.is_empty() || grants.iter().any(|g| g.definition != "JC038" || g.face_down || g.id.is_empty() || g.id == c.id
-                || !seen.insert(&g.id) || g.owner >= self.players.len() || g.controller >= self.players.len()
-                || self.team(g.controller) != self.team(actor)) { return Err("袭击来源、原地区或友方授予观察无效".into()); }
-        self.mobility_immutable_identity(c)?;
-        for g in grants { self.mobility_immutable_identity(g)?; }
-        Ok(())
-    }
-    fn validated_raid_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
-        if !related_frame(f) { return Ok(false); }
-        let [Step { context, op: Op::JC038GrantedRaid { grants } }] = f.steps.as_slice() else { return Err("授予袭击帧程序无效".into()); };
-        self.validate_raid_source(f.actor, &f.source, grants)?;
-        if f.frame_id.is_empty() || f.ability_key != "jc038-granted-raid" || *context != f.actor || f.cursor != 0
-            || !matches!(f.guard, GuardState::Unchecked) || !f.already_paid.is_empty() || f.chosen_region.is_some() || f.targets.len() != 1 {
-            return Err("授予袭击帧身份、游标、费用或目标数量无效".into());
-        }
-        let t = &f.targets[0];
-        if !same(&t.spec, &ability(grants.clone(), printed_amount(&f.source.card.definition)).targets[0])
-            || t.id.is_empty() || t.region_instance.is_some() || t.public.instance_id != t.id || !t.public.valid || t.public.status != "valid"
-            || t.public.invalid_reason.is_some() || t.public.kind != "character" || t.public.region != f.source.region {
-            return Err("授予袭击原地区目标摘要无效".into());
-        }
-        Ok(true)
-    }
-    // Existing per-card validators must admit independently validated programs
-    // granted to arbitrary recipients, without accepting arbitrary source abilities.
-    pub(crate) fn validated_cross_card_frame(&self, f: &ResolutionFrame) -> RuleResult<bool> {
-        Ok(self.validated_reward_frame(f)? || self.cq15_validated_frame(f)? || self.validated_mobility_frame(f)? || self.validated_raid_frame(f)?)
     }
     pub(crate) fn jc038_raid_resolve(&mut self, f: &ResolutionFrame, grants: &[Card]) -> RuleResult<()> {
         let n = printed_amount(&f.source.card.definition).saturating_add(grants.len() as u32);

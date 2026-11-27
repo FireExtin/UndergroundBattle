@@ -269,7 +269,6 @@ impl Game {
     }
     fn mystic_value(&self, shown: &MysticShown, actor: usize, actor_bonus: u32, bonuses: &[MysticBonus], origin: &SourceSnapshot, key: &str) -> RuleResult<u32> {
         let printed = catalog::catalog().cards.iter().find(|c| c.id == shown.card.definition).ok_or("展示牌未登记")?;
-        self.xg20_shown_witness(shown)?;
         let vampire = printed.subtypes.iter().any(|s| s == "吸血鬼")
             || shown.manor.is_some() && printed.kind == "character" && printed.subtypes.iter().any(|s| s == "人类");
         if !vampire && !shown.vampire_observers.is_empty() { return Err("非吸血鬼展示牌不能使用秘闻记录官加值".into()); }
@@ -278,7 +277,7 @@ impl Game {
             .and_then(|n| n.checked_add(self.mystic_extra_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(self.bq001_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(self.bq055_shown_bonus(shown).ok()?))
-            .and_then(|n| n.checked_add(self.mswm01_shown_bonus(shown).ok()?))
+            .and_then(|n| n.checked_add(u32::from(shown.mswm01.is_some())))
             .and_then(|n| n.checked_add(added))
             .and_then(|n| n.checked_add(self.cq25_contest_bonus(origin,key,actor,shown.seat,&shown.card)))
             .and_then(|n| n.checked_add(self.cq09_bonus(origin,key,actor,shown.seat,&shown.card,vampire)))

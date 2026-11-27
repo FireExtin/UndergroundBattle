@@ -33,20 +33,11 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if *a != expected { return Err("温迪戈不能追加费用、目标或数量载荷".into()); } Ok(())
 }
 impl Game {
-    fn jz51_source(&self, actor:usize, s:&SourceSnapshot) -> RuleResult<()> {
-        let c=&s.card;
-        if actor>=self.players.len() || c.definition!="JZ51" || c.controller!=actor || c.owner>=self.players.len()
-            || c.face_down || c.id.is_empty() || s.play_source.is_some() || s.death_echo.is_some() || s.observed_death.is_some()
-            || s.observed_exposure.is_some() || s.observed_mobility_grant.is_some() || s.attachment_host_instance.is_some() {
-            return Err("温迪戈能力必须保留完整来源与个人操控者".into());
-        }
-        self.mobility_immutable_identity(c)
-    }
     fn jz51_payment_options(&self, actor:usize,source:&Card)->Vec<ChoiceOption> {
         self.bq095_reference_cards(source).iter().filter(|c|corpse(c)).map(|c|self.option(c,actor,None,None)).collect()
     }
     fn validate_jz51_draft(&self,d:&GraveDraft)->RuleResult<()> {
-        let actor=d.source.card.controller; self.jz51_source(actor,&d.source)?;
+        let actor=d.source.card.controller;
         if d.turn!=self.turn || d.source.region.is_some() || d.source.source_region_instance.is_some() || d.source.card.owner!=actor
             || self.status!="playing" || self.players[actor].eliminated || !self.stack.is_empty()
             || self.priority_team!=self.team(actor) || self.window!=Some(Window::Action(self.team(actor)))

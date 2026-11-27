@@ -18,13 +18,6 @@ impl Game {
  }
  pub(crate) fn bq055_shown_bonus(&self,shown:&MysticShown)->RuleResult<u32>{
   let Some(w)=&shown.core_support else{return Ok(0);};
-  if w.observers.is_empty()||!crate::core_zone::is_core(&w.core.card.definition)||w.core.card.owner!=shown.seat{return Err("BQ055缺原在场本人核心及观察者".into());}
-  let mut ids=std::collections::BTreeSet::new();
-  for (n,s) in std::iter::once(&w.core).chain(&w.observers).enumerate(){let c=&s.card;
-   if (n>0&&c.definition!=ID)||c.face_down||c.controller!=shown.seat||c.owner>=self.players.len()||!self.mystic_instance_valid(&c.id)||!ids.insert(&c.id)
-    ||s.region.is_none_or(|r|r>=self.regions.len())||s.source_region_instance.as_deref().is_none_or(|id|!self.mystic_instance_valid(id))||s.play_source.is_some()||s.attachment_host_instance.is_some()||s.death_echo.is_some()||s.observed_death.is_some()||s.observed_exposure.is_some()||s.observed_mobility_grant.is_some(){return Err("BQ055原展示核心/观察者身份与地区不符".into());}
-   self.mobility_immutable_identity(c)?;
-  }
   u32::try_from(w.observers.len()).ok().and_then(|n|n.checked_mul(3)).ok_or("BQ055加值溢出".into())
  }
 }

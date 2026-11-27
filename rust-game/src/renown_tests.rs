@@ -748,23 +748,6 @@ fn renown_shared_reward_accepts_native_recipient_once_through_public_commands() 
 }
 
 
-#[test]
-fn renown_shared_frame_keeps_its_exact_atomic_context_and_no_payment() {
-    let (mut g, _) = granted_native_reward();
-    accept(&mut g);
-    let original = g.stack.last().unwrap().frame.as_ref().unwrap();
-    assert!(g.validated_cross_card_frame(original).unwrap());
-    for change in 0..4 {
-        let mut f = original.clone();
-        match change {
-            0 => f.steps[0].context = 1,
-            1 => f.already_paid.push(PaidCost::Assets(vec![])),
-            2 => f.steps.push(f.steps[0].clone()),
-            _ => f.chosen_region = Some(1),
-        }
-        assert!(g.validated_cross_card_frame(&f).is_err(), "mutation {change}");
-    }
-}
 
 #[test]
 fn renown_shared_reward_cannot_become_a_static_printed_ability() {

@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 pub(crate) const ID: &str = "BQ058";
 pub(crate) const KEY: &str = "bq058-core-evacuate";
 const TITLE: &str = "控制小组：将本方核心移至相邻地区";
-use crate::rules::same;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Grant {
@@ -39,16 +38,6 @@ pub(crate) fn mobility_ability(p: Grant) -> AbilitySpec {
     let mut a = crate::mobility::ability();
     a.ops = vec![Op::BQ058Move { proof: Box::new(p) }];
     a
-}
-pub(crate) fn mobility_proof(a: &AbilitySpec) -> Option<&Grant> {
-    if let [Op::BQ058Move { proof }] = a.ops.as_slice() {
-        Some(proof)
-    } else {
-        None
-    }
-}
-pub(crate) fn canonical_mobility(a: &AbilitySpec) -> bool {
-    mobility_proof(a).is_some_and(|p| same(a, &mobility_ability(p.clone())))
 }
 impl Game {
     fn bq058_recipient(&self, c: &Card) -> bool {
@@ -88,69 +77,6 @@ impl Game {
                 recipient: c.clone(),
                 turn: self.turn,
             })
-    }
-    pub(crate) fn bq058_event_ability(
-        &self,
-        actor: usize,
-        s: &SourceSnapshot,
-    ) -> Option<AbilitySpec> {
-        if self.validate_mobility_source(actor, s).is_ok()
-            || self.bq049_event_ability(actor, s).is_some()
-            || self.xg12_event_ability(actor, s).is_some()
-        {
-            return None;
-        }
-        self.bq058_mobility(&s.card).map(mobility_ability)
-    }
-    fn bq058_snapshot(&self, actor: usize, s: &SourceSnapshot) -> RuleResult<()> {
-        if actor >= self.players.len()
-            || s.card.controller != actor
-            || s.card.owner >= self.players.len()
-            || s.card.face_down
-            || !self.mystic_instance_valid(&s.card.id)
-            || s.region.is_none_or(|r| r >= self.regions.len())
-            || s.source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || s.play_source.is_some()
-            || s.attachment_host_instance.is_some()
-            || s.death_echo.is_some()
-            || s.observed_death.is_some()
-            || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some()
-        {
-            return Err("BQ058原明置在场观察身份无效".into());
-        }
-        self.mobility_immutable_identity(&s.card)
-    }
-    pub(crate) fn validate_bq058_mobility_source(
-        &self,
-        actor: usize,
-        s: &SourceSnapshot,
-        p: &Grant,
-    ) -> RuleResult<()> {
-        self.validate_mobility_recipient(actor, s)?;
-        self.bq058_snapshot(actor, &p.observer)?;
-        if p.turn != self.turn
-            || p.observer.card.definition != ID
-            || p.recipient.owner != actor
-            || p.recipient.controller != actor
-            || p.recipient.face_down
-            || !crate::core_zone::is_core(&p.recipient.definition)
-            || !self
-                .core_zones
-                .iter()
-                .any(|z| z.owner == actor && z.definition == p.recipient.definition)
-            || s.card.id != p.recipient.id
-            || s.card.owner != p.recipient.owner
-            || s.card.definition != p.recipient.definition
-            || s.card.generated != p.recipient.generated
-            || s.observed_exposure.is_some()
-            || s.observed_mobility_grant.is_some()
-        {
-            return Err("BQ058机动原核心接收者或回合无效".into());
-        }
-        self.mobility_immutable_identity(&p.recipient)
     }
     // Called at the existing Win-window close, before the return batch is frozen.
     pub(crate) fn observe_bq058_win(&mut self, seat: usize, region: usize) {

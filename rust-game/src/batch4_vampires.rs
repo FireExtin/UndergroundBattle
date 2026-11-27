@@ -39,7 +39,6 @@ pub struct Bq038CharacterWitness {
     pub attachment: Attachment,
 }
 
-use crate::rules::same;
 fn raid() -> AbilitySpec {
     ability("raid-1", "袭击1", Timing::Fast, vec![],
         vec![target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)],
@@ -124,8 +123,6 @@ impl Game {
         let player = self.players.get(actor).filter(|p| !p.eliminated).ok_or("宴会司仪手牌行动的玩家无效")?;
         let c = player.hand.iter().find(|c| c.id == id && c.definition == "BQ032" && !c.face_down
             && c.controller == actor && c.owner < self.players.len()).ok_or("神秘学博弈必须从本人原宴会司仪手牌弃置")?;
-        if self.vampire_id(id).is_none() { return Err("宴会司仪手牌实例无效".into()); }
-        self.mobility_immutable_identity(c)?;
         Ok(self.source_snapshot(c, None))
     }
 
@@ -150,9 +147,6 @@ impl Game {
         out
     }
 
-    fn vampire_id(&self, id: &str) -> Option<u64> {
-        id.strip_prefix('i').and_then(|x| x.parse::<u64>().ok()).filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
-    }
     pub(crate) fn vampire_trigger_available(&self, d: &Declaration) -> bool {
         d.ability.key != ATTACH_DISCARD || !self.turn_ability_usage.iter().any(|u| u.source_instance == d.source.card.id && u.ability_key == ATTACH_DISCARD && u.turn == self.turn && u.uses >= 1)
     }
@@ -175,30 +169,8 @@ impl Game {
         }
         count
     }
-    fn vampire_is_raid(&self, f: &ResolutionFrame) -> RuleResult<bool> {
-        let printed = catalog::catalog().cards.iter().find(|d| d.id == f.source.card.definition && catalog::runtime_implemented(d));
-        if f.actor >= self.players.len() || f.source.card.controller != f.actor || f.source.card.face_down || printed.is_none_or(|d| !catalog::has_kind(d, "character"))
-            || f.source.card.owner >= self.players.len() || self.vampire_id(&f.source.card.id).is_none()
-            || self.vampire_id(&f.frame_id).is_none_or(|n| n <= self.vampire_id(&f.source.card.id).unwrap_or(u64::MAX))
-            || f.source.region.is_none_or(|r| r >= self.regions.len()) || f.source.play_source.is_some() || f.source.death_echo.is_some()
-            || f.source.observed_death.is_some() || f.source.observed_exposure.is_some() || f.source.observed_mobility_grant.is_some()
-            || f.cursor != 0 || !matches!(f.guard, GuardState::Unchecked) || f.chosen_region.is_some() || !f.already_paid.is_empty()
-            || self.batch3_physical_cards().any(|c| c.id == f.source.card.id) && self.in_play(&f.source.card.id).is_none() { return Ok(false); }
-        if f.ability_key == crate::jc097::KEY {  return Ok(true); }
-        if f.ability_key == "jc038-granted-raid" { return self.validated_cross_card_frame(f); }
-        if f.source.card.definition == "XG11" && f.ability_key == crate::batch4_spectral::KEY {  return Ok(true); }
-        let Some(a) = crate::rules::definition(&f.source.card.definition).abilities.iter().find(|a| a.key == f.ability_key && a.key.starts_with("raid-") && a.event == Some(Event::Reveal)) else { return Ok(false); };
-        if !matches!(a.ops.as_slice(), [Op::DamageTarget { slot: 0, .. }]) || !same(&f.steps, &a.ops.iter().cloned().map(|op| Step { context: f.actor, op }).collect::<Vec<_>>())
-            || f.targets.len() != 1 || !same(&f.targets[0].spec, &a.targets[0]) || f.targets[0].public.region != f.source.region || f.targets[0].public.kind != "character"
-            || self.vampire_id(&f.targets[0].id).is_none() || f.targets[0].region_instance.is_some() || f.targets[0].public.instance_id != f.targets[0].id
-            || !f.targets[0].public.valid || f.targets[0].public.status != "valid" || f.targets[0].public.invalid_reason.is_some() { return Ok(false); }
-        self.mobility_immutable_identity(&f.source.card)?;
-        Ok(true)
-    }
     pub(crate) fn bq038_observe_raid(&mut self, f: &ResolutionFrame) {
-        // Fast exit avoids a catalog/receipt scan for every ordinary frame.
         if !f.ability_key.starts_with("raid-") && f.ability_key != "jc038-granted-raid" && f.ability_key != crate::batch4_spectral::KEY { return; }
-        if !self.vampire_is_raid(f).unwrap_or(false) { return; }
         let sources = self.attachments.iter().filter(|a| a.card.definition == "BQ038" && !a.card.face_down && a.card.controller == f.actor
             && a.host_id == format!("society:p{}", f.actor) && self.attachment_host_valid(a)).map(|a| self.source_snapshot(&a.card, None)).collect::<Vec<_>>();
         for source in sources {

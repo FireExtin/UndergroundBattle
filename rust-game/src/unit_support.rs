@@ -58,7 +58,7 @@ pub(crate) fn assert_current_serial_catalog() {
     }
 }
 pub(crate) fn field(g: &mut Game, id: &str, seat: usize) -> String {
-    let c = if id==crate::tentacle::ID {g.make_generated(crate::generated::GeneratedKind::Tentacle,seat).unwrap()}else{g.make_card(id, seat)};
+    let c = if id==crate::tentacle::ID {g.make_generated(crate::generated::GeneratedKind::Tentacle,seat)}else{g.make_card(id, seat)};
     let id = c.id.clone();
     g.regions[0].cards.push(c);
     id
