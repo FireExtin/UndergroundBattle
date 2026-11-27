@@ -124,6 +124,7 @@
       ],
       "SearchDestination": [
         "OwnerGrave",
+        "Attach",
         "ActorHand",
         "OriginalRegion",
         "Sealed"
