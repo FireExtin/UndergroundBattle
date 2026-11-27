@@ -8,9 +8,9 @@
     "underworldProCommit": "0d60c78b68697867697f20f0c171e41445735cc4",
     "specificationCount": 683,
     "statusCounts": {
-      "已实现": 247,
+      "已实现": 251,
       "部分实现": 105,
-      "未实现": 331
+      "未实现": 327
     },
     "underworldCatalogSize": 738,
     "underworldManifests": {
@@ -62,16 +62,35 @@
         "Public",
         "Retreat",
         "Renown",
-        "Immobile"
+        "Immobile",
+        "NonAsset",
+        "Spirit",
+        "SecrecyBarrier",
+        "MysticBonus"
+      ],
+      "Prohibition": [
+        "PaidReveal"
+      ],
+      "Affected": [
+        "EnemyHidden"
+      ],
+      "Exception": [
+        "EnemyActionStep"
       ],
       "Activation": [
         "Play",
         "Activate",
         "Prepare",
         "DiscardObserved",
+        "Death",
+        "Observed",
         "Action",
         "Enter",
         "Reveal"
+      ],
+      "ObservedEvent": [
+        "Enter",
+        "Sealed"
       ],
       "PlanCost": [
         "Assets",
@@ -92,7 +111,10 @@
         "Unique",
         "Color",
         "Hidden",
-        "ActorAsset"
+        "ActorAsset",
+        "Controlled",
+        "Other",
+        "Spirit"
       ],
       "PrintedKind": [
         "Attachment",
@@ -113,6 +135,8 @@
         "Search"
       ],
       "Effect": [
+        "Generate",
+        "BottomToHand",
         "If",
         "DestroyMatching",
         "PlaceInfluence",
@@ -226,7 +250,7 @@
         "family": "批量触发",
         "tier": "需新原语",
         "parameters": "事件与时点、事件主体/地区、强制或可选、触发顺序、次数及后续动作",
-        "existingMechanism": "rules.rs · Event；death_observers.rs、batch20_observers.rs；IR 已有 enter/reveal/prepare/discardObserved"
+        "existingMechanism": "rules.rs · Event；death_observers.rs、batch20_observers.rs；IR 已有 enter/reveal/prepare/discardObserved、death 与按主体筛选的 observed(enter/sealed)"
       },
       "逐席": {
         "family": "批量触发",
@@ -781,7 +805,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "隐秘",
         "封印",
         "抓弃"
       ],
@@ -799,7 +822,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值",
+        "观察本方进场"
+      ]
     },
     {
       "id": "BQ005",
@@ -887,8 +914,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "横置翻面",
-        "关键词"
+        "横置翻面"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -904,7 +930,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "在场角色观察封印"
+      ]
     },
     {
       "id": "BQ006",
@@ -1131,6 +1161,9 @@
       "specificationQuestions": [
         "shieldEntryOptionality",
         "mysticWashReplacement"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -1247,7 +1280,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体",
+        "观察本方进场"
+      ]
     },
     {
       "id": "BQ009",
@@ -1480,7 +1517,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "BQ011",
@@ -1900,8 +1940,7 @@
       "missingPrimitives": [
         "抓弃",
         "封印",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -1918,7 +1957,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ015",
@@ -2032,7 +2074,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ016",
@@ -2346,7 +2391,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体",
+        "灵体角色筛选"
+      ]
     },
     {
       "id": "BQ019",
@@ -2437,8 +2486,7 @@
       "missingPrimitives": [
         "持续",
         "隐秘",
-        "场外发动",
-        "关键词"
+        "场外发动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -2454,7 +2502,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ020",
@@ -2656,14 +2707,11 @@
         "隐秘",
         "关键词"
       ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "隐秘",
-        "关键词"
-      ],
-      "irNote": null,
+      "directlyExpressible": true,
+      "missingPrimitives": [],
+      "irNote": "无条件非资产、自身展示+3；Search 可按装备／武器／状态三者择一展示到手并洗牌。",
       "longTailMechanics": [],
-      "tier": "需新原语",
+      "tier": "纯 JSON",
       "has2v2Terms": true,
       "terms2v2": [
         "你／本方"
@@ -2673,7 +2721,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "BQ023",
@@ -3110,7 +3162,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "BQ031",
@@ -3439,8 +3494,7 @@
       "missingPrimitives": [
         "抓弃",
         "封印",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -3461,7 +3515,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "BQ036",
@@ -4240,7 +4297,6 @@
       "missingPrimitives": [
         "修格斯",
         "预测",
-        "牌序",
         "费用"
       ],
       "irNote": null,
@@ -4258,7 +4314,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "牌库底置入手中"
+      ]
     },
     {
       "id": "BQ047",
@@ -4359,7 +4418,6 @@
       "missingPrimitives": [
         "逐席",
         "事件",
-        "隐秘",
         "标志",
         "关键词"
       ],
@@ -4380,7 +4438,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "BQ048",
@@ -4767,10 +4828,9 @@
         "模式",
         "费用",
         "伤害",
-        "消灭",
-        "关键词"
+        "消灭"
       ],
-      "irNote": null,
+      "irNote": "原图在“非资产”前没有日形；Underworld 的 exposed 条件不采用。核心减费与多模式仍需翻译。",
       "longTailMechanics": [
         "修格斯",
         "模式",
@@ -4799,7 +4859,10 @@
         ]
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ051",
@@ -5373,7 +5436,10 @@
         ]
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "观察本方进场"
+      ]
     },
     {
       "id": "BQ058",
@@ -5706,8 +5772,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "移动",
-        "隐秘"
+        "移动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -5725,6 +5790,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "BQ061RecoveryQuantity"
+      ],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
       ]
     },
     {
@@ -6653,8 +6721,7 @@
       "missingPrimitives": [
         "封印",
         "横置翻面",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -6675,7 +6742,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "BQ071",
@@ -7564,8 +7634,7 @@
       "missingPrimitives": [
         "封印",
         "移动",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -7586,7 +7655,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "印刷灵体"
+      ]
     },
     {
       "id": "BQ086",
@@ -8167,7 +8240,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ098",
@@ -8387,7 +8463,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ100",
@@ -8474,8 +8553,7 @@
       "missingPrimitives": [
         "场外发动",
         "封印",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -8494,7 +8572,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "BQ101",
@@ -8593,7 +8674,6 @@
       "missingPrimitives": [
         "角色结附",
         "事件",
-        "隐秘",
         "移动"
       ],
       "irNote": null,
@@ -8610,7 +8690,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "BQ102",
@@ -8727,7 +8810,10 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "BQ103",
@@ -8815,7 +8901,7 @@
       "missingPrimitives": [
         "关键词"
       ],
-      "irNote": "检索同名牌并展示到手可直接表达。未覆盖非资产、月形机动及不能被装备结附。",
+      "irNote": "检索同名牌并展示到手可直接表达。非资产已有；月形机动及不能被装备结附仍缺。",
       "longTailMechanics": [],
       "tier": "补参数",
       "has2v2Terms": true,
@@ -8831,7 +8917,10 @@
         "anchor": "CQ02",
         "reason": "顶牌检索与每席搜索/禁止搜索"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ105",
@@ -8914,8 +9003,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -8945,7 +9033,10 @@
         "anchor": "BQ095",
         "reason": "研究设施结附、设施减费与总部"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ106",
@@ -9055,7 +9146,10 @@
         "anchor": "XG01",
         "reason": "打出法术或赢得对抗后产生的并列触发"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "BQ107",
@@ -10872,7 +10966,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "CQ05",
@@ -10954,8 +11051,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "复制",
-        "隐秘"
+        "复制"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -10969,7 +11065,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "CQ06",
@@ -11082,7 +11181,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "CQ09",
@@ -11379,15 +11481,13 @@
       "primitives": [
         "生成"
       ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "生成"
-      ],
-      "irNote": null,
+      "directlyExpressible": true,
+      "missingPrimitives": [],
+      "irNote": "进场保存原地区，generate 可直接用现有 Cultist（TK008）。邪教徒本身的能力归 TK008。",
       "longTailMechanics": [
         "生成"
       ],
-      "tier": "需新原语",
+      "tier": "纯 JSON",
       "has2v2Terms": false,
       "terms2v2": [],
       "dependencies": {
@@ -11397,7 +11497,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "原地区生成已登记指示物"
+      ]
     },
     {
       "id": "CQ12",
@@ -11872,7 +11975,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "CQ21",
@@ -11987,7 +12093,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身死亡时点"
+      ]
     },
     {
       "id": "CQ22",
@@ -12322,7 +12431,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "场外发动",
-        "生成",
         "移动",
         "牌序",
         "费用",
@@ -12347,7 +12455,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "原地区生成已登记指示物"
+      ]
     },
     {
       "id": "CQ29",
@@ -12458,120 +12569,9 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
-    },
-    {
-      "id": "CQ30",
-      "name": "疯狂之影刹奇拉",
-      "faction": "梦境行者",
-      "color": "紫",
-      "type": "角色",
-      "subtypes": [
-        "梦魔",
-        "梦境"
-      ],
-      "status": "未实现",
-      "printedText": "隐秘+2\n非资产；灵体；隐秘〔月形〕屏障\n持续 除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。",
-      "sources": {
-        "ours": {
-          "specification": true,
-          "image": {
-            "path": "resource/ymsj-fun.github.io/cards/CQ30 疯狂之影刹奇拉.jpg",
-            "present": true,
-            "sha256": "e255b51c689db72c81cf4b8968918e5e149fb181409b70f7d41099fa7795b42d"
-          },
-          "inCatalog": false,
-          "effectPlan": null
-        },
-        "underworld": {
-          "exists": true,
-          "id": "CQ30",
-          "name": "疯狂之影刹奇拉",
-          "type": "角色-梦魇/梦境",
-          "text": "隐秘：+2。\n非资产 灵体 【隐秘】屏障\n持续：除**非是**敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。",
-          "faq": "",
-          "manifest": "automation",
-          "implemented": true
-        },
-        "underworldPro": {
-          "exists": true,
-          "id": "CQ030",
-          "name": "疯狂之影刹奇拉",
-          "text": "隐秘：+2。 非资产 灵体 【隐秘】屏障 持续：除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。",
-          "faq": "",
-          "dataFile": "Cards/Data/PlayerCards/CQ/CQ030_fengkuangzhiyingshaqila.tres",
-          "playerEffect": null,
-          "councilScript": null,
-          "subtypes": [
-            "梦魇",
-            "梦境"
-          ],
-          "effectIds": [],
-          "actionVerbs": []
-        }
-      },
-      "textDifference": "规则差异",
-      "differenceNote": "依原图保留“梦魔”，外库“梦魇”映射为同一类别，具名指示物以 TK005 对齐。",
-      "printedFieldDifferences": {},
-      "comparisonScope": "规格／原图与可用外库正文",
-      "underworldEffects": [],
-      "underworldOperations": [],
-      "underworldKinds": [
-        "point-modifier"
-      ],
-      "underworldStatics": [
-        "enemy-paid-reveal-action-only"
-      ],
-      "underworldPlanFields": [
-        "conditionalKeywords",
-        "hidden",
-        "keywords",
-        "kind",
-        "static"
-      ],
-      "underworldKeywords": [
-        "非资产",
-        "灵体"
-      ],
-      "underworldConditionalKeywords": {
-        "hidden": [
-          "屏障"
-        ]
-      },
-      "underworldEngineFiles": [
-        "core.mjs",
-        "entropy-effects.mjs",
-        "match.mjs",
-        "veil-tools-rules.mjs"
-      ],
-      "family": "关键词/静态/白板",
-      "primaryPrimitive": "持续",
-      "primitives": [
-        "持续",
-        "关键词",
-        "隐秘"
-      ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "持续",
-        "关键词",
-        "隐秘"
-      ],
-      "irNote": null,
-      "longTailMechanics": [],
-      "tier": "需新原语",
-      "has2v2Terms": true,
-      "terms2v2": [
-        "对手／对方／敌方",
-        "行动步骤"
-      ],
-      "dependencies": {
-        "cardIds": [],
-        "groups": []
-      },
-      "firstUse": null,
-      "specificationQuestions": [
-        "martialLawRedCostRing"
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "观察本方进场"
       ]
     },
     {
@@ -13047,7 +13047,10 @@
         "anchor": "BQ010",
         "reason": "检视秘密计划并对特定席弃牌"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "CQ35",
@@ -13136,8 +13139,7 @@
       "missingPrimitives": [
         "模式",
         "图标",
-        "持续",
-        "关键词"
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -13155,7 +13157,10 @@
         "anchor": "CQ01",
         "reason": "工程师、设施和可变能力图标"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "CQ36",
@@ -13525,7 +13530,10 @@
         "anchor": "JC019",
         "reason": "武器授予的伤害、攻击参与及禁用"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "CQ39",
@@ -16093,7 +16101,7 @@
         "消灭",
         "关键词"
       ],
-      "irNote": "快速横置来源已有费用入口；还缺以单个已横置角色为声明目标的消灭，以及领袖、灵体。",
+      "irNote": "快速横置来源已有费用入口；还缺以单个已横置角色为声明目标的消灭，以及领袖。灵体已有。",
       "longTailMechanics": [
         "消灭"
       ],
@@ -16105,7 +16113,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC011",
@@ -16448,7 +16459,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC017",
@@ -16883,8 +16897,7 @@
       "missingPrimitives": [
         "事件",
         "地区对抗",
-        "抓弃",
-        "关键词"
+        "抓弃"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -16902,6 +16915,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "spiritCombatParticipationPrint"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -17858,8 +17874,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "替代",
-        "伤害",
-        "关键词"
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -17877,6 +17892,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "damageRedirectionTiming"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -18195,7 +18213,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC082",
@@ -18740,8 +18761,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "封印",
-        "持续",
-        "关键词"
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -18758,7 +18778,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC100",
@@ -18857,8 +18880,7 @@
         "事件",
         "封印",
         "图标",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -18877,6 +18899,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "sealedTransitionAbility"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -19100,6 +19125,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "deathSealTransition"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -19399,11 +19427,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "检索扩展",
         "图标",
         "事件"
       ],
-      "irNote": "过滤灵体关键词、结束步骤检索、按自身封印数持续提供黑刀，超出现有按类别／子类检索。",
+      "irNote": "灵体角色及封印检索目的地已有；结束步骤入口及按自身封印数持续提供黑刀仍缺。",
       "longTailMechanics": [],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -19415,7 +19442,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "灵体角色筛选"
+      ]
     },
     {
       "id": "JC110",
@@ -19517,8 +19547,7 @@
         "封印",
         "事件",
         "横置翻面",
-        "模式",
-        "关键词"
+        "模式"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -19537,7 +19566,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC111",
@@ -19644,7 +19676,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC113",
@@ -19729,8 +19764,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "逐席",
-        "关键词"
+        "逐席"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -19748,7 +19782,10 @@
         "anchor": "JC017",
         "reason": "每席牺牲附属及目标角色上的附属移除"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC115",
@@ -20095,7 +20132,10 @@
         "anchor": "BQ100",
         "reason": "同一封印角色的打出权限与每回合限次"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身死亡时点"
+      ]
     },
     {
       "id": "JC120",
@@ -20306,8 +20346,7 @@
       "missingPrimitives": [
         "角色结附",
         "替代",
-        "伤害",
-        "关键词"
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -20327,7 +20366,10 @@
         "anchor": "JC077",
         "reason": "隐匿伤害、创伤、防止与改向"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JC122",
@@ -22254,8 +22296,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "标志",
-        "关键词"
+        "标志"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -22269,7 +22310,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JZ13",
@@ -22598,7 +22642,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JZ16",
@@ -22710,7 +22757,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "JZ17",
@@ -23856,7 +23906,7 @@
       "missingPrimitives": [
         "关键词"
       ],
-      "irNote": "公开可直接表达；机动、屏障、非资产及禁止附属结附需要词条入口。",
+      "irNote": "公开、非资产已有；机动、无条件屏障及禁止附属结附还需入口。",
       "longTailMechanics": [],
       "tier": "补参数",
       "has2v2Terms": false,
@@ -23866,7 +23916,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "JZ51",
@@ -24196,106 +24249,6 @@
       "specificationQuestions": []
     },
     {
-      "id": "JZ60",
-      "name": "失控宿主",
-      "faction": "梦境行者",
-      "color": "紫",
-      "type": "角色",
-      "subtypes": [
-        "人类",
-        "宿主"
-      ],
-      "status": "未实现",
-      "printedText": "死亡触发 在本地区生成一个梦魔角色指示物。",
-      "sources": {
-        "ours": {
-          "specification": true,
-          "image": {
-            "path": "resource/ymsj-fun.github.io/cards/JZ60 失控宿主.jpg",
-            "present": true,
-            "sha256": "dc5550dc5778cbb38abb11594315045447eb07162b01626b11cd751b649c558b"
-          },
-          "inCatalog": false,
-          "effectPlan": null
-        },
-        "underworld": {
-          "exists": true,
-          "id": "JZ60",
-          "name": "失控宿主",
-          "type": "角色-人类/宿主",
-          "text": "**死亡触发**：在本地区生成一个梦魇角色指示物。",
-          "faq": "",
-          "manifest": "automation",
-          "implemented": true
-        },
-        "underworldPro": {
-          "exists": true,
-          "id": "JZ060",
-          "name": "失控宿主",
-          "text": "死亡触发：在本地区生成一个梦魇角色指示物。",
-          "faq": "",
-          "dataFile": "Cards/Data/PlayerCards/JZ/JZ060_shikongsuzhu.tres",
-          "playerEffect": null,
-          "councilScript": null,
-          "subtypes": [
-            "人类",
-            "宿主"
-          ],
-          "effectIds": [],
-          "actionVerbs": []
-        }
-      },
-      "textDifference": "规则差异",
-      "differenceNote": "依原图保留“梦魔”，外库“梦魇”映射为同一类别，具名指示物以 TK005 对齐。",
-      "printedFieldDifferences": {},
-      "comparisonScope": "规格／原图与可用外库正文",
-      "underworldEffects": [
-        "spawn-token"
-      ],
-      "underworldOperations": [],
-      "underworldKinds": [],
-      "underworldStatics": [],
-      "underworldPlanFields": [
-        "death",
-        "kind"
-      ],
-      "underworldKeywords": [],
-      "underworldConditionalKeywords": {},
-      "underworldEngineFiles": [
-        "automation.mjs",
-        "environment.mjs",
-        "stack-response-information.mjs"
-      ],
-      "family": "批量触发",
-      "primaryPrimitive": "事件",
-      "primitives": [
-        "事件",
-        "生成"
-      ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "事件",
-        "生成"
-      ],
-      "irNote": null,
-      "longTailMechanics": [
-        "生成"
-      ],
-      "tier": "需新原语",
-      "has2v2Terms": false,
-      "terms2v2": [],
-      "dependencies": {
-        "cardIds": [
-          "TK005"
-        ],
-        "groups": [
-          "梦魔／梦魇类别（含 TK005）"
-        ]
-      },
-      "firstUse": null,
-      "specificationQuestions": []
-    },
-    {
       "id": "JZ62",
       "name": "幻境之茧",
       "faction": "梦境行者",
@@ -24487,106 +24440,6 @@
         "场外发动",
         "横置翻面"
       ],
-      "tier": "需新原语",
-      "has2v2Terms": true,
-      "terms2v2": [
-        "你／本方"
-      ],
-      "dependencies": {
-        "cardIds": [],
-        "groups": []
-      },
-      "firstUse": null,
-      "specificationQuestions": []
-    },
-    {
-      "id": "JZ64",
-      "name": "幽灵鲸",
-      "faction": "梦境行者",
-      "color": "紫",
-      "type": "角色",
-      "subtypes": [
-        "幽灵",
-        "鲸鱼"
-      ],
-      "status": "未实现",
-      "printedText": "灵体\n触发 当另一个本方灵体角色进场或一张本方灵体角色牌被封印时，将你牌库底的一张牌置于手中。",
-      "sources": {
-        "ours": {
-          "specification": true,
-          "image": {
-            "path": "resource/ymsj-fun.github.io/cards/JZ64 幽灵鲸.jpg",
-            "present": true,
-            "sha256": "a536293861600b6a7fe2cedff38cca737270f69ac78131328c54f5d7c8a3f126"
-          },
-          "inCatalog": false,
-          "effectPlan": null
-        },
-        "underworld": {
-          "exists": true,
-          "id": "JZ64",
-          "name": "幽灵鲸",
-          "type": "角色-幽灵/鲸鱼",
-          "text": "灵体\n触发：当另一个本方灵体角色进场或一张本方灵体角色牌被封印时，将你牌库底的一张牌置于手中。",
-          "faq": "",
-          "manifest": "automation",
-          "implemented": true
-        },
-        "underworldPro": {
-          "exists": true,
-          "id": "JZ064",
-          "name": "幽灵鲸",
-          "text": "灵体 触发：当另一个本方灵体角色进场或一张本方灵体角色牌被封印时，将你牌库底的一张牌置于手中。",
-          "faq": "",
-          "dataFile": "Cards/Data/PlayerCards/JZ/JZ064_youlingjing.tres",
-          "playerEffect": null,
-          "councilScript": null,
-          "subtypes": [
-            "幽灵",
-            "鲸鱼"
-          ],
-          "effectIds": [],
-          "actionVerbs": []
-        }
-      },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
-      "printedFieldDifferences": {},
-      "comparisonScope": "规格／原图与可用外库正文",
-      "underworldEffects": [
-        "bottom-to-hand"
-      ],
-      "underworldOperations": [],
-      "underworldKinds": [],
-      "underworldStatics": [],
-      "underworldPlanFields": [
-        "keywords",
-        "kind",
-        "watch"
-      ],
-      "underworldKeywords": [
-        "灵体"
-      ],
-      "underworldConditionalKeywords": {},
-      "underworldEngineFiles": [
-        "automation.mjs",
-        "stack-response-information.mjs"
-      ],
-      "family": "批量触发",
-      "primaryPrimitive": "事件",
-      "primitives": [
-        "事件",
-        "牌序",
-        "关键词"
-      ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "事件",
-        "牌序",
-        "关键词"
-      ],
-      "irNote": null,
-      "longTailMechanics": [],
       "tier": "需新原语",
       "has2v2Terms": true,
       "terms2v2": [
@@ -24925,6 +24778,9 @@
       },
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "s2aCoverage": [
+        "印刷非资产"
       ]
     },
     {
@@ -25009,8 +24865,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "牌序",
-        "关键词"
+        "牌序"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -25026,7 +24881,10 @@
         "anchor": "WM013",
         "reason": "费用与地区行动、弃置和资产支付"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "JZ70",
@@ -25251,7 +25109,10 @@
         "anchor": "LC15",
         "reason": "阴牌与法术、封印和神社地区"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "观察本方进场"
+      ]
     },
     {
       "id": "JZ72",
@@ -26236,7 +26097,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "LC08",
@@ -26892,7 +26756,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "LC15",
@@ -27350,7 +27217,6 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
         "构筑",
         "伤害",
         "持续",
@@ -27376,6 +27242,9 @@
       },
       "specificationQuestions": [
         "crisisColorEmblemMismatch"
+      ],
+      "s2aCoverage": [
+        "自身死亡时点"
       ]
     },
     {
@@ -27688,8 +27557,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "伤害",
-        "关键词"
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -27707,7 +27575,10 @@
         "anchor": "JC077",
         "reason": "隐匿伤害、创伤、防止与改向"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "LC28",
@@ -27801,8 +27672,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "消灭",
-        "堆叠",
-        "关键词"
+        "堆叠"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -27821,7 +27691,10 @@
         "anchor": "WM008",
         "reason": "不可响应、终止及现身时支付"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "LC29",
@@ -31123,7 +30996,7 @@
         "横置翻面",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "原图灵体之前有月形，尚不能用无条件 spirit。",
       "longTailMechanics": [
         "横置翻面"
       ],
@@ -31210,8 +31083,7 @@
         "角色结附",
         "图标",
         "隐秘",
-        "场外发动",
-        "关键词"
+        "场外发动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -31227,7 +31099,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "TEST042",
@@ -31298,8 +31173,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "地区结附",
-        "场外发动",
-        "隐秘"
+        "场外发动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -31320,7 +31194,10 @@
         "anchor": "BQ100",
         "reason": "同一封印角色的打出权限与每回合限次"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "TEST043",
@@ -31894,95 +31771,6 @@
       "specificationQuestions": []
     },
     {
-      "id": "TK005",
-      "name": "梦魔",
-      "faction": "梦境行者",
-      "color": "紫",
-      "type": "指示物角色",
-      "subtypes": [
-        "梦魔"
-      ],
-      "status": "未实现",
-      "printedText": "灵体",
-      "sources": {
-        "ours": {
-          "specification": true,
-          "image": {
-            "path": "resource/ymsj-fun.github.io/cards/TK005 梦魇.jpg",
-            "present": true,
-            "sha256": "2913fbdcc624957442c80a4fbc987c9f17f70b151368897b6e1416c3a12647e5"
-          },
-          "inCatalog": false,
-          "effectPlan": null
-        },
-        "underworld": {
-          "exists": true,
-          "id": "TK005",
-          "name": "梦魇",
-          "type": "指示物角色-梦魇",
-          "text": "灵体",
-          "faq": "",
-          "manifest": "automation",
-          "implemented": true
-        },
-        "underworldPro": {
-          "exists": true,
-          "id": "TK005",
-          "name": "梦魇",
-          "text": "灵体",
-          "faq": "",
-          "dataFile": "Cards/Data/PlayerCards/TK/TK005_mengyan.tres",
-          "playerEffect": null,
-          "councilScript": null,
-          "subtypes": [
-            "梦魇"
-          ],
-          "effectIds": [],
-          "actionVerbs": []
-        }
-      },
-      "textDifference": "规则差异",
-      "differenceNote": "依原图保留“梦魔”，外库“梦魇”映射为同一类别，具名指示物以 TK005 对齐。",
-      "printedFieldDifferences": {},
-      "comparisonScope": "规格／原图与可用外库正文",
-      "underworldEffects": [],
-      "underworldOperations": [],
-      "underworldKinds": [],
-      "underworldStatics": [],
-      "underworldPlanFields": [
-        "keywords",
-        "kind",
-        "token"
-      ],
-      "underworldKeywords": [
-        "灵体"
-      ],
-      "underworldConditionalKeywords": {},
-      "underworldEngineFiles": [],
-      "family": "关键词/静态/白板",
-      "primaryPrimitive": "关键词",
-      "primitives": [
-        "关键词"
-      ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "关键词"
-      ],
-      "irNote": "需要灵体词条，并按本人当前队伍在本地区的领域数比较伤害防止。",
-      "longTailMechanics": [],
-      "tier": "补参数",
-      "has2v2Terms": false,
-      "terms2v2": [],
-      "dependencies": {
-        "cardIds": [],
-        "groups": []
-      },
-      "firstUse": null,
-      "specificationQuestions": [
-        "generatedTokenLifecycle"
-      ]
-    },
-    {
       "id": "TK006",
       "name": "仙灵斗士",
       "faction": "猎魔人",
@@ -32503,7 +32291,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM002",
@@ -33062,7 +32853,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM008",
@@ -33158,8 +32952,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "堆叠",
-        "关键词"
+        "堆叠"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -33175,7 +32968,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM009",
@@ -33269,8 +33065,7 @@
       "missingPrimitives": [
         "消灭",
         "隐秘",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -33288,7 +33083,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM010",
@@ -33409,7 +33207,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM011",
@@ -34217,8 +34018,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "秘社结附",
-        "持续",
-        "隐秘"
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -34232,7 +34032,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM019",
@@ -34542,7 +34345,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM022",
@@ -34948,7 +34754,6 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
         "持续"
       ],
       "irNote": null,
@@ -34961,7 +34766,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身死亡时点"
+      ]
     },
     {
       "id": "WM031",
@@ -35280,8 +35088,7 @@
       "missingPrimitives": [
         "逐席",
         "隐秘",
-        "标志",
-        "关键词"
+        "标志"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -35303,6 +35110,10 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
       ]
     },
     {
@@ -35396,7 +35207,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "抓弃",
-        "牌序",
         "隐秘",
         "标志"
       ],
@@ -35417,7 +35227,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值",
+        "牌库底置入手中"
+      ]
     },
     {
       "id": "WM043",
@@ -35531,7 +35345,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM044",
@@ -36403,8 +36220,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "封印",
-        "关键词"
+        "封印"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -36421,7 +36237,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM052",
@@ -36613,8 +36432,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "抓弃",
-        "隐秘",
-        "关键词"
+        "隐秘"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -36628,7 +36446,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM054",
@@ -37082,7 +36903,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "观察本方进场"
+      ]
     },
     {
       "id": "WM061",
@@ -37180,8 +37004,7 @@
       "missingPrimitives": [
         "逐席",
         "牌序",
-        "隐秘",
-        "关键词"
+        "隐秘"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -37197,7 +37020,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM063",
@@ -37518,7 +37345,7 @@
         "生成",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "在场可观察另一张牌被封印；还须识别原宿主、自己被封印、紫资产、绑定目标地区。两项关键词都有月形。",
       "longTailMechanics": [
         "封印",
         "生成"
@@ -37537,7 +37364,10 @@
         ]
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "在场角色观察封印"
+      ]
     },
     {
       "id": "WM067",
@@ -37756,7 +37586,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "在场角色观察封印"
+      ]
     },
     {
       "id": "WM069",
@@ -37855,8 +37688,7 @@
         "封印",
         "事件",
         "持续",
-        "图标",
-        "关键词"
+        "图标"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -37874,7 +37706,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM070",
@@ -38190,7 +38026,8 @@
       "family": "其他长尾",
       "primaryPrimitive": "标志",
       "primitives": [
-        "标志"
+        "标志",
+        "关键词"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
@@ -38212,7 +38049,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM073",
@@ -38429,7 +38269,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "地区结附",
-        "隐秘",
         "持续",
         "预测",
         "标志"
@@ -38448,7 +38287,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM075",
@@ -38551,7 +38393,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "角色结附",
-        "隐秘",
         "图标",
         "关键词"
       ],
@@ -38565,7 +38406,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM076",
@@ -39210,8 +39055,7 @@
         "场外发动",
         "移动",
         "费用",
-        "伤害",
-        "关键词"
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -39238,6 +39082,9 @@
       },
       "specificationQuestions": [
         "WM081SelfReferenceMismatch"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -39450,10 +39297,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
-        "关键词"
+        "隐秘"
       ],
-      "irNote": null,
+      "irNote": "非资产和自身展示+4均已有；行动需要发起隐秘对抗。",
       "longTailMechanics": [],
       "tier": "需新原语",
       "has2v2Terms": false,
@@ -39467,7 +39313,11 @@
         "anchor": "CQ32",
         "reason": "主动发起隐秘对抗，核对展示加值和胜后控制权"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM084",
@@ -39671,8 +39521,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "费用",
-        "隐秘"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -39692,7 +39541,10 @@
         "anchor": "CQ27",
         "reason": "牺牲多个角色后的从库进场"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM086",
@@ -39895,8 +39747,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "移动",
-        "关键词"
+        "移动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -39917,7 +39768,10 @@
         "anchor": "BQ071",
         "reason": "死亡后回到原地区及延迟返场"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM088",
@@ -40002,8 +39856,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "抓弃",
-        "标志",
-        "关键词"
+        "标志"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -40023,7 +39876,10 @@
         "anchor": "JC080",
         "reason": "按实际抓牌数量触发、势力与秘社标志"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "WM089",
@@ -40154,7 +40010,11 @@
         "anchor": "WM071",
         "reason": "封印或打出后的传闻、洗回与展示窗口"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM090",
@@ -40251,9 +40111,7 @@
       "missingPrimitives": [
         "牌序",
         "预测",
-        "隐秘",
-        "模式",
-        "关键词"
+        "模式"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -40273,7 +40131,11 @@
         "anchor": "JC111",
         "reason": "目标玩家检视与私有牌序"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "WM091",
@@ -41496,8 +41358,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "移动",
-        "堆叠",
-        "关键词"
+        "堆叠"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -41514,7 +41375,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "XG04",
@@ -41603,8 +41467,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "隐秘",
-        "堆叠",
-        "关键词"
+        "堆叠"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -41623,7 +41486,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "XG05",
@@ -41725,8 +41591,7 @@
         "秘社结附",
         "检索扩展",
         "替代",
-        "费用",
-        "隐秘"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -41747,6 +41612,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
       ]
     },
     {
@@ -41964,7 +41832,6 @@
         "替代",
         "事件",
         "抓弃",
-        "隐秘",
         "标志"
       ],
       "irNote": null,
@@ -41981,7 +41848,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "XG08",
@@ -42859,7 +42729,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "观察本方进场"
+      ]
     },
     {
       "id": "XG18",
@@ -43065,8 +42938,7 @@
       "missingPrimitives": [
         "模式",
         "消灭",
-        "生成",
-        "关键词"
+        "生成"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -43087,7 +42959,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产"
+      ]
     },
     {
       "id": "XG21",
@@ -43631,8 +43506,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "封印",
-        "伤害",
-        "关键词"
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -43651,7 +43525,10 @@
         ]
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "XG30",
@@ -43762,6 +43639,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "s2aCoverage": [
+        "在场角色观察封印"
       ]
     },
     {
@@ -43877,6 +43757,9 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "s2aCoverage": [
+        "印刷灵体"
       ]
     },
     {
@@ -44410,9 +44293,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "图标",
-        "隐秘",
-        "关键词"
+        "图标"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -44428,7 +44309,11 @@
         "anchor": "WM050",
         "reason": "印刷/获得图标与结附牌的修正"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "XG37",
@@ -44511,14 +44396,11 @@
         "隐秘",
         "关键词"
       ],
-      "directlyExpressible": false,
-      "missingPrimitives": [
-        "隐秘",
-        "关键词"
-      ],
-      "irNote": null,
+      "directlyExpressible": true,
+      "missingPrimitives": [],
+      "irNote": "非资产、自身展示+3，唯一沿用按印刷同名的构筑规则。无其他印刷能力。",
       "longTailMechanics": [],
-      "tier": "需新原语",
+      "tier": "纯 JSON",
       "has2v2Terms": false,
       "terms2v2": [],
       "dependencies": {
@@ -44532,6 +44414,10 @@
       },
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "s2aCoverage": [
+        "印刷非资产",
+        "自身展示的固定隐秘加值"
       ]
     },
     {
@@ -44648,7 +44534,10 @@
         "anchor": "WM050",
         "reason": "印刷/获得图标与结附牌的修正"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "XG39",
@@ -45627,8 +45516,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "地区结附",
-        "持续",
-        "隐秘"
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -45644,7 +45532,10 @@
         "anchor": "JC019",
         "reason": "武器授予的伤害、攻击参与及禁用"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "自身展示的固定隐秘加值"
+      ]
     },
     {
       "id": "XG48",
@@ -46161,7 +46052,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "观察本方进场"
+      ]
     },
     {
       "id": "XQ06",
@@ -46269,7 +46163,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "XQ08",
@@ -48544,8 +48441,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "转变",
-        "关键词"
+        "转变"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -48563,7 +48459,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "s2aCoverage": [
+        "印刷灵体"
+      ]
     },
     {
       "id": "ZHWM048",

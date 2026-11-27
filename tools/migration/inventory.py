@@ -271,7 +271,7 @@ def dependencies(k, body, fields, uw, reverse, spec):
 
 def ir_vocabulary():
     source = (ROOT / "rust-game/src/effect_plan.rs").read_text()
-    enums = ("Keyword", "Activation", "PlanCost", "PlanFilter", "PrintedKind", "PlanCondition",
+    enums = ("Keyword", "Prohibition", "Affected", "Exception", "Activation", "ObservedEvent", "PlanCost", "PlanFilter", "PrintedKind", "PlanCondition",
              "PlanOp", "Effect", "MoveDestination", "SearchDestination")
     return {enum: re.findall(r"^    ([A-Z]\w*)\b", re.search(
         rf"pub enum {enum} \{{(.*?)^\}}", source, re.S | re.M)[1], re.M) for enum in enums}
@@ -325,7 +325,7 @@ def make_inventory(ref):
             continue
         prims = classification[k]
         family = review.PRIMITIVES[prims[0]][0]
-        missing = [p for p in prims if review.PRIMITIVES[p][1]]
+        missing = [p for p in prims if review.PRIMITIVES[p][1] and k not in review.S2A_CLOSED.get(p, ())]
         plan = uw.get("plan") or {}
         effects = plan_values(plan, {"effect"})
         kinds = plan_values({key: child for key, child in plan.items() if key != 'kind'}, {'kind'})
@@ -356,10 +356,13 @@ def make_inventory(ref):
             family=family, primaryPrimitive=prims[0], primitives=prims,
             directlyExpressible=not missing, missingPrimitives=missing,
             irNote=review.IR_NOTES.get(k), longTailMechanics=[p for p in prims if review.PRIMITIVES[p][0] == review.OTHER],
-            tier=review.TIERS[max(review.PRIMITIVES[p][1] for p in prims)],
+            tier=review.TIERS[max((review.PRIMITIVES[p][1] for p in missing), default=0)],
             has2v2Terms=bool(terms), terms2v2=terms, dependencies=dependencies(k, body, f, uw, reverse, spec),
             firstUse=neutral.get(k), specificationQuestions=c.get("openQuestionIds", []),
         )
+        covered = [part for part, ids in review.S2A_PARTS.items() if k in ids]
+        if covered:
+            record["s2aCoverage"] = covered
         records.append(record)
     player_plans = [u['plan'] for u in uwcards.values() if u['manifest'] == 'automation']
     all_effects = Counter(e for plan in player_plans for e in plan_values(plan, {'effect'}))
@@ -412,7 +415,7 @@ def schedule(records):
             continue
         if k not in review.FIRST_BATCH:
             by_faction[r["faction"]].append(sorted(at[k]) + [k])
-    batches = [("梦境行者", review.FIRST_BATCH)]
+    batches = [("梦境行者", [k for k in review.FIRST_BATCH if k in by_id])]
     tail = []
     for i, faction in enumerate(list(FACTIONS.values())[:8]):
         cards = by_faction[faction]
@@ -471,7 +474,7 @@ def readme(meta, records, batches):
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
            f"人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。"
-           "当前检索基线是 P2b 的 SearchSpec、PlanFilter 和 SearchDestination。"
+           "当前基线含 P2b 检索与 P3 阶段 2a 的关键词、持续禁止、自身死亡及进场／封印观察。"
            "整批公开之前仍须经过路线图的行为等价和阵营验收。",
            credited(meta), "## 来源对账",
            table(["对齐范围", "未实现", "部分实现", "合计"],
@@ -527,7 +530,7 @@ def readme(meta, records, batches):
            "当前 IR 的操作为 " + "、".join(meta["irVocabulary"]["PlanOp"]) + "，apply 的效果为 "
            + "、".join(meta["irVocabulary"]["Effect"]) + "。完整枚举快照见 JSON 的 irVocabulary。"
            "检索的顶 N／全库、声明宿主、原地区、公开展示和剩余洗牌均有实例。",
-           "首轮代表牌可用 TK003／JZ47 对比已有与待补关键词，JZ62／XQ28 对比封印与洗后置顶，"
+           "阶段 2a 的 TK005、CQ30、JZ60、JZ64 已开放。逐卡 s2aCoverage 标记可复用的具体片段，missingPrimitives 保留同类中尚缺的条件或动作。后续可用 TK003／JZ47 对比已有与待补关键词，JZ62／XQ28 对比封印与洗后置顶，"
            "JC106／BQ098 对比场上图标与逐人展示值，JC101／XQ42 对比角色与地区宿主，"
            "JZ60／CQ33 对比单次死亡与全席封印，JZ65／WM071 对比翻面和跨区洗回。",
            "### 留给 Claude 的设计选择",

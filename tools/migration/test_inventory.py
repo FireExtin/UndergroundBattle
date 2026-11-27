@@ -63,6 +63,13 @@ class InventoryTests(unittest.TestCase):
         self.assertIn("TK011", self.by_id["MSBQ02"]["dependencies"]["cardIds"])
         self.assertIn("JC078", self.by_id["XG22"]["dependencies"]["cardIds"])
 
+    def test_keyword_event_reuse_respects_printed_conditions(self):
+        translated = [r["id"] for r in self.records if r.get("s2aCoverage") and r["directlyExpressible"]]
+        self.assertEqual(translated, ["BQ021", "CQ11", "XG37"])
+        self.assertNotIn("s2aCoverage", self.by_id["BQ006"])
+        self.assertIn("隐秘", self.by_id["WM083"]["missingPrimitives"])
+        self.assertEqual(self.by_id["WM066"]["s2aCoverage"], ["在场角色观察封印"])
+
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
         self.assertEqual(cost, {'specification': 5, 'underworld': 6, 'underworldPro': 6})
@@ -74,13 +81,17 @@ class InventoryTests(unittest.TestCase):
         indices = {k: n for n, (_, batch) in enumerate(batches) for k in batch}
         self.assertEqual(Counter(k for _, batch in batches for k in batch), Counter(self.by_id.keys()))
         self.assertTrue(all(15 <= len(batch) <= 20 for _, batch in batches))
-        self.assertEqual(batches[0][1], review.FIRST_BATCH)
+        self.assertEqual(batches[0][1], [k for k in review.FIRST_BATCH if k in self.by_id])
         order = list(inv.FACTIONS.values())
         for r in self.records:
             use = r["firstUse"]
             if use:
-                self.assertEqual(indices[r["id"]], indices[use["anchor"]])
-                self.assertEqual(use["faction"], self.by_id[use["anchor"]]["faction"])
+                anchor = use["anchor"]
+                if anchor in self.by_id:
+                    self.assertEqual(indices[r["id"]], indices[anchor])
+                    self.assertEqual(use["faction"], self.by_id[anchor]["faction"])
+                else:
+                    self.assertEqual(inv.roster()[anchor], "已实现")
             faction = (use or r)["faction"]
             for k in r["dependencies"]["cardIds"]:
                 dependency = self.by_id.get(k, {}).get("firstUse")
