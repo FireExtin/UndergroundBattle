@@ -13,7 +13,7 @@ pub(crate) fn validate_action(a:&Action)->RuleResult<()>{if *a!=(Action{card_id:
 pub(crate) fn related(f:&ResolutionFrame)->bool{f.source.card.definition==ID||matches!(f.ability_key.as_str(),PLAY|SHOWN)}
 impl Game{
  fn wm036_options(&self,seat:usize)->Vec<ChoiceOption>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.controller==seat&&!c.face_down&&catalog::card(&c.definition).kind=="character").map(|(r,c)|self.option(c,seat,Some(r),None)).collect()}
- pub(crate) fn validate_wm036_choice(&self,f:&ResolutionFrame,choice:&FrameChoice,seat:usize,a:&Action,selected:&[String])->RuleResult<()>{
+ pub(crate) fn validate_wm036_choice(&self,f:&ResolutionFrame,seat:usize,a:&Action,selected:&[String])->RuleResult<()>{
   if !related(f)||f.ability_key==SHOWN{return Ok(())}
   if *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!self.wm036_options(seat).iter().any(|o|o.id==selected[0]){return Err("烬归烬须由当前玩家选择其实际操控的一个明置角色".into())}Ok(())
  }

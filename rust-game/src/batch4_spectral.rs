@@ -27,8 +27,7 @@ impl Game {
         let o = RevealRaid { event_id: self.id(), turn: self.turn, secrecy, grants };
         let mut a = definition().abilities.remove(0); a.label = format!("袭击{}", amount(&o)); a.ops = vec![Op::XG11RevealRaid { observation: Some(o) }]; Some(a)
     }
-    pub(crate) fn xg11_raid_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step { op: Op::XG11RevealRaid { observation: Some(o) }, .. }] = f.steps.as_slice() else { return Err("阴魂术士袭击结算缺少原观察".into()); };
-        self.damage([(f.targets[0].id.clone(), amount(o))].into_iter().collect())
+    pub(crate) fn xg11_raid_resolve(&mut self, f: &ResolutionFrame, o: &RevealRaid) -> RuleResult<()> {
+                self.damage([(f.targets[0].id.clone(), amount(o))].into_iter().collect())
     }
 }

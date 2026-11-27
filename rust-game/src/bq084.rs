@@ -17,7 +17,7 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
  if *a!=expected{return Err("战栗凶灵角色操作不能夹带锚点费用或额外载荷".into());}Ok(())
 }
 impl Game{
- pub(crate) fn bq084_grave_target(&self,actor:usize,source:&SourceSnapshot,c:&Card)->bool{
+ pub(crate) fn bq084_grave_target(&self,source:&SourceSnapshot,c:&Card)->bool{
   source.card.definition==ID&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)&&c.owner==self.bq095_reference_seat(&source.card)&&!c.face_down&&catalog::card(&c.definition).kind=="character"
  }
  fn bq084_options(&self,actor:usize)->Vec<ChoiceOption>{

@@ -1,6 +1,7 @@
 //! Closed BQ088: bounded, optional repetitions of the original targeted process.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
+#[cfg(test)]
 pub(crate) const ID:&str="BQ088";
 pub(crate) const TOKEN:&str="TK001";
 pub(crate) const KEY:&str="bq088-leak";

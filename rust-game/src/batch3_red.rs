@@ -2,7 +2,6 @@
 //! resolving, without introducing a target absent from the printed text.
 use crate::{catalog, engine::RuleResult, model::*};
 
-const WM033_KEY: &str = "batch3-wm033-return";
 const WM033_TITLE: &str = "钟楼怪客：选择一张法术或灾难牌移回手中";
 
 
@@ -202,13 +201,13 @@ impl Game {
             .map(|c| self.option(c, f.actor, None, None))
             .collect()
     }
-    pub(crate) fn wm033_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn wm033_start(&mut self, f: ResolutionFrame) {
         if self.players[f.actor].eliminated {
-            return Ok(());
+            return;
         }
         let options = self.wm033_options(&f);
         if options.is_empty() {
-            return Ok(());
+            return;
         }
         self.choice(
             f.actor,
@@ -223,7 +222,6 @@ impl Game {
                 choice: FrameChoice::WM033GraveSpell,
             },
         );
-        Ok(())
     }
     pub(crate) fn wm033_finish(
         &mut self,

@@ -4,7 +4,6 @@ pub(crate) const ID:&str="CQ13";
 pub(crate) const ENTRY:&str="cq13-clock-entry";
 pub(crate) const CONTEST:&str="cq13-contest-blink";
 pub(crate) const LEAVE:&str="cq13-leave-destroy";
-use crate::rules::same;
 fn region(destroyed:bool)->TargetSlotSpec{let mut t=target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere);if destroyed{t.predicate=Some(TargetPredicate::CQ13DestroyedRegion);}t}
 pub(crate) fn definition()->Definition{
  let mut e=ability(ENTRY,"进场：本方末日钟时毁灭地区或在已毁灭地区放势力",Timing::Fast,vec![],vec![],vec![],Some(Event::Enter));

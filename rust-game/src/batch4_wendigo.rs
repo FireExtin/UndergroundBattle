@@ -76,10 +76,10 @@ impl Game {
     fn jz51_region_options(&self,regions:&[(usize,String)])->Vec<ChoiceOption> {
         regions.iter().map(|(r,_)|ChoiceOption{id:format!("region:{r}"),label:format!("地区{}：{}",r+1,catalog::card(&self.regions[*r].card.definition).name),card:None}).collect()
     }
-    pub(crate) fn jz51_grave_entry(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        let regions=self.jz51_regions(&f);if regions.is_empty(){return Ok(());}
+    pub(crate) fn jz51_grave_entry(&mut self,f:ResolutionFrame) {
+        let regions=self.jz51_regions(&f);if regions.is_empty(){return;}
         let options=self.jz51_region_options(&regions);
-        self.choice(f.actor,REGION,REGION_TITLE.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::JZ51EntryRegion{regions}}); Ok(())
+        self.choice(f.actor,REGION,REGION_TITLE.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::JZ51EntryRegion{regions}});
     }
     pub(crate) fn jz51_region_finish(&mut self,f:&ResolutionFrame,regions:&[(usize,String)],selected:&[String])->RuleResult<()> {
         if selected.len()!=1 || self.jz51_regions(f)!=regions {return Err("温迪戈原墓地实体或地区快照已失效".into());}

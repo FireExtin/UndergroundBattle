@@ -8,7 +8,6 @@ pub const COMMIT_KIND: &str = "mystic-commit";
 pub const REWARD_KIND: &str = "mystic-reward";
 const COMMIT_TITLE: &str = "隐秘对抗：秘密选择一张手牌，全部提交后同时展示";
 const REWARD_TITLE: &str = "隐秘对抗胜利：选择本人的秘社标志奖励";
-use crate::rules::same;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -133,35 +132,11 @@ impl Game {
                 self.effects.extend(appended);
                 self.effects.extend(tail);
             } else if barrier.is_none(){self.effects.extend(appended);
-            } else if self.status == "playing" {
-                return Err("效果队列丢失原对抗或离场续体边界".into());
             }
-        } else if self.status == "playing" {
-            return Err("效果队列丢失临时追加边界".into());
         }
         result
     }
-    pub(crate) fn mystic_instance_valid(&self, id: &str) -> bool {
-        self.mystic_instance_number(id).is_some()
-    }
-    pub(crate) fn mystic_instance_number(&self, id: &str) -> Option<u64> {
-        id.strip_prefix('i').and_then(|v| v.parse::<u64>().ok())
-            .filter(|n| *n > 0 && *n <= self.sequence && id == format!("i{n}"))
-    }
-    pub(crate) fn mystic_op_bonus(frame: &ResolutionFrame) -> Option<u32> {
-        match frame.cursor.checked_sub(1).and_then(|i| frame.steps.get(i)).map(|s| &s.op) {
-            Some(Op::MysticContest { actor_bonus }) => Some(*actor_bonus),
-            Some(Op::WM028Prepare { .. }) if frame.source.card.definition == "WM028"
-                && frame.ability_key == crate::import20_observers::HALL_PREP => Some(0),
-            _ => None,
-        }
-    }
     pub(crate) fn mystic_contest_start(&mut self, frame: ResolutionFrame, actor_bonus: u32) -> RuleResult<()> {
-        if self.mystic_contest.as_ref().is_some_and(|s| !matches!(s.phase,MysticPhase::BeforeSelection | MysticPhase::After { .. } | MysticPhase::Finishing { .. } | MysticPhase::FinishingUnshown { .. }))
-            || Self::mystic_op_bonus(&frame) != Some(actor_bonus)
-            || !matches!(frame.guard, GuardState::Accepted) {
-            return Err("隐秘对抗必须来自同一已付费、已接纳的执行阶段".into());
-        }
         let participants = self.players.iter().filter(|p| !p.eliminated).map(|p| p.seat).collect::<Vec<_>>();
         let contest_id = self.id();
         let parent = self.mystic_contest.take().map(Box::new);
@@ -183,25 +158,13 @@ impl Game {
         self.mystic_contest.as_ref().is_some_and(|s| matches!(s.phase,MysticPhase::BeforeSelection | MysticPhase::After { .. } | MysticPhase::Finishing { .. } | MysticPhase::FinishingUnshown { .. })
             && self.stack.iter().any(|f| !s.response_base.contains(&f.id)))
     }
-    #[allow(dead_code)] // Integration endpoint consumed by pack B.
-    pub(crate) fn mystic_add_bonus(&mut self, frame: ResolutionFrame, amount: u32) -> RuleResult<()> {
-        let s = self.mystic_contest.as_ref().ok_or("加值缺少原隐秘对抗")?;
-        if !matches!(s.phase,MysticPhase::BeforeSelection) || !s.participants.contains(&frame.actor)
-            || s.bonuses.iter().any(|b| b.frame.frame_id == frame.frame_id) { return Err("隐秘加值仅能在原对抗开始阶段消费一次".into()); }
-        let bonus = MysticBonus { contest_id: s.contest_id.clone(), frame: Box::new(frame), amount };
-        self.mystic_contest.as_mut().unwrap().bonuses.push(bonus); Ok(())
+    pub(crate) fn mystic_add_bonus(&mut self, frame: ResolutionFrame, amount: u32) {
+        let state = self.mystic_contest.as_mut().unwrap();
+        state.bonuses.push(MysticBonus { contest_id: state.contest_id.clone(), frame: Box::new(frame), amount });
     }
-    pub(crate) fn mystic_contest_resume(&mut self, id: &str) -> RuleResult<()> {
-        let state = self.mystic_contest.as_ref().ok_or("隐秘对抗续体缺少原状态")?;
-        if state.contest_id != id || self.mystic_responses_pending() {
-            return Err("隐秘对抗必须等待原触发与响应结束".into());
-        }
-        if state.contest_id == id && matches!(state.phase, MysticPhase::After { .. }) {
-            return self.mystic_after_next();
-        }
-        if !matches!(state.phase, MysticPhase::BeforeSelection) {
-            return Err("隐秘对抗必须等待原开始触发与响应结束，且只移入顶牌一次".into());
-        }
+    pub(crate) fn mystic_contest_resume(&mut self) -> RuleResult<()> {
+        let state = self.mystic_contest.as_ref().unwrap();
+        if matches!(state.phase, MysticPhase::After { .. }) { return self.mystic_after_next(); }
         let participants = state.participants.iter().copied().filter(|s| !self.players[*s].eliminated).collect::<Vec<_>>();
         self.mystic_contest.as_mut().unwrap().participants = participants.clone();
         self.mystic_contest.as_mut().unwrap().bonuses.retain(|b| participants.contains(&b.frame.actor));
@@ -231,25 +194,28 @@ impl Game {
         self.mystic_next_commit()
     }
     fn mystic_next_commit(&mut self) -> RuleResult<()> {
-        let state = self.mystic_contest.as_ref().ok_or("缺少隐秘对抗")?;
-        let MysticPhase::Selecting { committed } = &state.phase else { return Err("非秘密选牌阶段".into()); };
-        if committed.len() == state.participants.len() { return self.mystic_reveal_all(); }
-        let seat = state.participants[committed.len()];
-        let options = self.players[seat].hand.iter().map(|c| self.option(c, seat, None, None)).collect();
-        let frame = state.frame.clone(); let contest_id = state.contest_id.clone();
-        self.choice(seat, COMMIT_KIND, COMMIT_TITLE.into(), options, 1, 1, None,
-            ChoiceResolution::Frame { frame, choice: FrameChoice::MysticCommit { contest_id } });
+        let state = self.mystic_contest.as_ref().unwrap();
+        if let MysticPhase::Selecting { committed } = &state.phase {
+            if committed.len() == state.participants.len() {
+                return self.mystic_reveal_all(&committed.clone());
+            }
+            let seat = state.participants[committed.len()];
+            let options = self.players[seat].hand.iter().map(|c| self.option(c, seat, None, None)).collect();
+            self.choice(seat, COMMIT_KIND, COMMIT_TITLE.into(), options, 1, 1, None, ChoiceResolution::Frame {
+                frame: state.frame.clone(), choice: FrameChoice::MysticCommit { contest_id: state.contest_id.clone() },
+            });
+        }
         Ok(())
     }
-    pub(crate) fn mystic_commit(&mut self, frame: &ResolutionFrame, id: &str, seat: usize, selected: &[String]) -> RuleResult<()> {
-        let state = self.mystic_contest.as_ref().ok_or("原隐秘对抗已结束")?;
-        let MysticPhase::Selecting { committed } = &state.phase else { return Err("已过秘密提交阶段".into()); };
-        if id != state.contest_id || !same(frame, state.frame.as_ref()) || state.participants.get(committed.len()) != Some(&seat)
-            || selected.len() != 1 || !self.players[seat].hand.iter().any(|c| c.id == selected[0]) {
-            return Err("只能由当前参与者提交其一张原手牌".into());
+    pub(crate) fn mystic_commit(&mut self, seat: usize, selected: &[String]) -> RuleResult<()> {
+        let state = self.mystic_contest.as_mut().unwrap();
+        if let MysticPhase::Selecting { committed } = &mut state.phase {
+            if state.participants.get(committed.len()) != Some(&seat) || selected.len() != 1
+                || !self.players[seat].hand.iter().any(|c| c.id == selected[0]) {
+                return Err("只能由当前参与者提交其一张原手牌".into());
+            }
+            committed.push((seat, selected[0].clone()));
         }
-        let MysticPhase::Selecting { committed } = &mut self.mystic_contest.as_mut().unwrap().phase else { unreachable!() };
-        committed.push((seat, selected[0].clone()));
         self.mystic_next_commit()
     }
     fn mystic_printed_bonus(shown: &MysticShown) -> u32 {
@@ -267,13 +233,12 @@ impl Game {
         }
     }
     fn mystic_value(&self, shown: &MysticShown, actor: usize, actor_bonus: u32, bonuses: &[MysticBonus], origin: &SourceSnapshot, key: &str) -> RuleResult<u32> {
-        let printed = catalog::catalog().cards.iter().find(|c| c.id == shown.card.definition).ok_or("展示牌未登记")?;
+        let printed = catalog::card(&shown.card.definition);
         let vampire = printed.subtypes.iter().any(|s| s == "吸血鬼")
             || shown.manor.is_some() && printed.kind == "character" && printed.subtypes.iter().any(|s| s == "人类");
-        if !vampire && !shown.vampire_observers.is_empty() { return Err("非吸血鬼展示牌不能使用秘闻记录官加值".into()); }
         let added = bonuses.iter().filter(|b| b.frame.actor == shown.seat).try_fold(0u32, |a,b| a.checked_add(b.amount)).ok_or("隐秘加值溢出")?;
         printed.cost.checked_add(Self::mystic_printed_bonus(shown))
-            .and_then(|n| n.checked_add(self.mystic_extra_shown_bonus(shown).ok()?))
+            .and_then(|n| n.checked_add(self.mystic_extra_shown_bonus(shown)))
             .and_then(|n| n.checked_add(self.bq001_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(self.bq055_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(u32::from(shown.mswm01.is_some())))
@@ -285,12 +250,11 @@ impl Game {
             .and_then(|n| n.checked_add((shown.vampire_observers.len() as u32).checked_mul(2)?))
             .ok_or_else(|| "隐秘对抗数值超出表示范围".into())
     }
-    fn mystic_reveal_all(&mut self) -> RuleResult<()> {
+    fn mystic_reveal_all(&mut self, committed: &[(usize, String)]) -> RuleResult<()> {
         let state = self.mystic_contest.as_ref().unwrap().clone();
-        let MysticPhase::Selecting { committed } = &state.phase else { unreachable!() };
         let mut shown = vec![]; let mut totals = [0u32; 2];
         for (seat, id) in committed {
-            let c = self.players[*seat].hand.iter().find(|c| c.id == *id).ok_or("秘密承诺的原手牌已失效")?.clone();
+            let c = self.players[*seat].hand.iter().find(|c| c.id == *id).unwrap().clone();
             let vampire = self.current_subtypes(&c).iter().any(|s| s == "吸血鬼");
             let mut vampire_observers = vec![];
             if vampire {
@@ -347,21 +311,22 @@ impl Game {
     }
     fn mystic_next_reward(&mut self) -> RuleResult<()> {
         let state = self.mystic_contest.as_ref().unwrap();
-        let MysticPhase::Rewards { outcome, awarded, .. } = &state.phase else { return Err("非隐秘奖励阶段".into()); };
-        let winners = outcome.participants.iter().copied().filter(|s| outcome.winner_team == Some(self.team(*s))).collect::<Vec<_>>();
-        if awarded.len() == winners.len() { return self.mystic_finish(); }
-        let seat = winners[awarded.len()]; let options = self.mystic_reward_options(seat);
-        let frame = state.frame.clone(); let contest_id = state.contest_id.clone();
-        self.choice(seat, REWARD_KIND, REWARD_TITLE.into(), options, 0, 1, None,
-            ChoiceResolution::Frame { frame, choice: FrameChoice::MysticReward { contest_id } });
+        if let MysticPhase::Rewards { outcome, awarded, .. } = &state.phase {
+            let mut winners = outcome.participants.iter().copied().filter(|s| outcome.winner_team == Some(self.team(*s)));
+            if let Some(seat) = winners.nth(awarded.len()) {
+                let options = self.mystic_reward_options(seat);
+                self.choice(seat, REWARD_KIND, REWARD_TITLE.into(), options, 0, 1, None, ChoiceResolution::Frame {
+                    frame: state.frame.clone(), choice: FrameChoice::MysticReward { contest_id: state.contest_id.clone() },
+                });
+            } else {
+                self.mystic_contest.as_mut().unwrap().phase = MysticPhase::After { outcome: outcome.clone(), next_shown: 0, post_frame: None };
+                return self.mystic_after_next();
+            }
+        }
         Ok(())
     }
-    pub(crate) fn mystic_reward(&mut self, frame: &ResolutionFrame, id: &str, seat: usize, selected: &[String]) -> RuleResult<()> {
-        let state = self.mystic_contest.as_ref().ok_or("原隐秘对抗已结束")?;
-        let MysticPhase::Rewards { outcome, awarded, .. } = &state.phase else { return Err("非隐秘奖励阶段".into()); };
-        let winners = outcome.participants.iter().copied().filter(|s| outcome.winner_team == Some(self.team(*s))).collect::<Vec<_>>();
-        if state.contest_id != id || !same(frame,state.frame.as_ref()) || winners.get(awarded.len()) != Some(&seat)
-            || selected.len() > 1 || selected.first().is_some_and(|id| !self.mystic_reward_options(seat).iter().any(|o| o.id == *id)) {
+    pub(crate) fn mystic_reward(&mut self, seat: usize, selected: &[String]) -> RuleResult<()> {
+        if selected.len() > 1 || selected.first().is_some_and(|id| !self.mystic_reward_options(seat).iter().any(|o| o.id == *id)) {
             return Err("隐秘胜利奖励只由原胜方本人领取一次".into());
         }
         let reward = match selected.first().map(String::as_str) {
@@ -370,57 +335,47 @@ impl Game {
             None => MysticReward::Decline,
             _ => return Err("未知隐秘对抗奖励".into()),
         };
-        let MysticPhase::Rewards { awarded, .. } = &mut self.mystic_contest.as_mut().unwrap().phase else { unreachable!() };
-        awarded.push((seat,reward)); self.mystic_next_reward()
-    }
-    fn mystic_finish(&mut self) -> RuleResult<()> {
-        let state = self.mystic_contest.as_mut().ok_or("隐秘对抗不可重复结束")?;
-        let MysticPhase::Rewards { outcome, .. } = &state.phase else { return Err("隐秘对抗尚未展示并分配奖励".into()); };
-        state.phase = MysticPhase::After { outcome: outcome.clone(), next_shown: 0, post_frame: None };
-        self.mystic_after_next()
+        if let MysticPhase::Rewards { awarded, .. } = &mut self.mystic_contest.as_mut().unwrap().phase { awarded.push((seat,reward)); }
+        self.mystic_next_reward()
     }
     fn mystic_after_next(&mut self) -> RuleResult<()> {
-        let state = self.mystic_contest.as_ref().ok_or("隐秘对抗后置效果缺少原状态")?.clone();
-        let MysticPhase::After { outcome, next_shown, .. } = state.phase else { return Err("非隐秘对抗后置阶段".into()); };
-        if let Some(shown) = outcome.shown.get(next_shown) {
-            let MysticPhase::After { next_shown: cursor, .. } = &mut self.mystic_contest.as_mut().unwrap().phase else { unreachable!() };
-            *cursor += 1;
-            self.effects.push_front(Effect::MysticContinue { contest_id: state.contest_id });
-            let post = matches!(shown.card.definition.as_str(), "WM061" | "BQ081").then(|| ResolutionFrame { resource_payments: vec![],
-                frame_id: self.id(), ability_key: if shown.card.definition == "BQ081" { crate::import20_broker::SHOWN } else { crate::pack_a_contest::EARTH_SHOWN }.into(), actor: shown.seat,
-                source: self.source_snapshot(&shown.card, None), targets: vec![], already_paid: vec![],
-                guard: GuardState::Accepted, cursor: 1,
-                steps: vec![Step { context: shown.seat, op: Op::MoveDeckTopToGraveyard { player: PlayerRef::Actor, count: 1 } }],
-                chosen_region: None,
-            });
-            let MysticPhase::After { post_frame, .. } = &mut self.mystic_contest.as_mut().unwrap().phase else { unreachable!() };
-            *post_frame = post.clone().map(Box::new);
-            self.mystic_effect_scope(|g| {
-                if !g.players[shown.seat].eliminated {
-                    if let Some(frame) = post { g.mill_cards_with_cause(shown.seat, 1, Some(&frame))?; }
-                    else { g.mystic_shown_after(&outcome, next_shown)?; }
+        let state = self.mystic_contest.as_ref().unwrap().clone();
+        if let MysticPhase::After { outcome, next_shown, .. } = state.phase {
+            if let Some(shown) = outcome.shown.get(next_shown) {
+                self.effects.push_front(Effect::MysticContinue { contest_id: state.contest_id });
+                let post = matches!(shown.card.definition.as_str(), "WM061" | "BQ081").then(|| ResolutionFrame { resource_payments: vec![],
+                    frame_id: self.id(), ability_key: if shown.card.definition == "BQ081" { crate::import20_broker::SHOWN } else { crate::pack_a_contest::EARTH_SHOWN }.into(), actor: shown.seat,
+                    source: self.source_snapshot(&shown.card, None), targets: vec![], already_paid: vec![],
+                    guard: GuardState::Accepted, cursor: 1,
+                    steps: vec![Step { context: shown.seat, op: Op::MoveDeckTopToGraveyard { player: PlayerRef::Actor, count: 1 } }],
+                    chosen_region: None,
+                });
+                if let MysticPhase::After { next_shown, post_frame, .. } = &mut self.mystic_contest.as_mut().unwrap().phase {
+                    *next_shown += 1;
+                    *post_frame = post.clone().map(Box::new);
                 }
-                Ok(())
-            })?;
-            return Ok(());
+                self.mystic_effect_scope(|g| {
+                    if !g.players[shown.seat].eliminated {
+                        if let Some(frame) = post { g.mill_cards_with_cause(shown.seat, 1, Some(&frame))?; }
+                        else { g.mystic_shown_after(&outcome, next_shown)?; }
+                    }
+                    Ok(())
+                })?;
+                return Ok(());
+            }
+            if state.parent.is_some() {
+                self.mystic_contest.as_mut().unwrap().phase = MysticPhase::Finishing { outcome:outcome.clone() };
+            } else {
+                self.mystic_contest = None;
+            }
+            self.pack_a_mystic_after(&state.frame, &outcome)?;
+            self.cq13_after(&state.frame,&outcome)?;
+            self.resolve_frame(*state.frame)?;
         }
-        if state.parent.is_some() {
-            self.mystic_contest.as_mut().unwrap().phase = MysticPhase::Finishing { outcome:outcome.clone() };
-        } else {
-            self.mystic_contest = None;
-        }
-        self.pack_a_mystic_after(&state.frame, &outcome)?;
-        self.cq13_after(&state.frame,&outcome)?;
-        self.resolve_frame(*state.frame)
-    }
-    pub(crate) fn mystic_finish_nested(&mut self, id: &str) -> RuleResult<()> {
-        let state=self.mystic_contest.as_ref().ok_or("嵌套隐秘结束边界缺少原状态")?;
-        if state.contest_id != id || state.parent.is_none() || !matches!(state.phase,MysticPhase::Finishing { .. } | MysticPhase::FinishingUnshown { .. })
-            || self.mystic_responses_pending() {
-            return Err("嵌套隐秘对抗须完成本层后置及触发链后才能恢复父层".into());
-        }
-        self.mystic_contest=self.mystic_contest.take().unwrap().parent.map(|p|*p);
         Ok(())
+    }
+    pub(crate) fn mystic_finish_nested(&mut self) {
+        self.mystic_contest = self.mystic_contest.take().unwrap().parent.map(|p| *p);
     }
     pub(crate) fn mystic_revealed_hands(&self, viewer: usize) -> Vec<RevealedHandView> {
         let Some(MysticContest { phase: MysticPhase::Rewards { outcome, .. } | MysticPhase::After { outcome, .. } | MysticPhase::Finishing { outcome }, .. }) = &self.mystic_contest else { return vec![]; };

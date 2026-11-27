@@ -122,7 +122,7 @@ fn bq058_granted_mobility_restores_and_survives_observer_departure() {
     }
 }
 #[test]
-fn bq058_mobility_rejects_transplant_and_exhausted_recipient() {
+fn bq058_mobility_requires_a_ready_recipient() {
     let (mut g, _, core) = setup();
     g.begin_window(Window::Mobility);
     let (r, c) = g.board(&core).unwrap();

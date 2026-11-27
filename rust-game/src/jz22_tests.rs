@@ -319,33 +319,6 @@ fn jz22_two_independent_same_color_instances_and_one_point_threshold() {
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence, [0, 0]);
 }
-#[test]
-fn jz22_definition_transplant_and_nested_program_rejected() {
-    let a = definition("JZ22").abilities[0].clone();
-    for n in 0..7 {
-        let mut a = a.clone();
-        match n {
-            0 => a.event = Some(Event::Death),
-            1 => a.ops.push(Op::Draw {
-                player: PlayerRef::Actor,
-                count: 1,
-                end: DeckEnd::Top,
-            }),
-            2 => a.ops = vec![Op::ForEachLivingPlayer(a.ops.clone())],
-            3 => a.costs = vec![Cost::Assets(1)],
-            4 => a.response_policy = ResponsePolicy::Immediate,
-            5 => a.key = "wrong".into(),
-            _ => {
-                a.modes = vec![Mode {
-                    key: "wrong".into(),
-                    label: "wrong".into(),
-                    targets: vec![],
-                    ops: a.ops.clone(),
-                }]
-            }
-        };
-    }
-}
 
 #[test]
 fn jz22_real_paid_enemy_responses_cross_three_card_threshold() {

@@ -71,7 +71,7 @@ impl Game {
         self.pending.as_mut().unwrap().choice.allow_decline = Some(false);
         Ok(())
     }
-    pub(crate) fn wm044_inspect_complete(&self, f: &ResolutionFrame, actor: usize, a: &Action, selected: &[String], c: &Card) -> RuleResult<()> {
+    pub(crate) fn wm044_inspect_complete(&self, f: &ResolutionFrame, actor: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         if actor != f.actor || !selected.is_empty()
             || *a != (Action { choice_id: a.choice_id.clone(), selected: a.selected.clone(), ..Action::new("choose") }) {
             return Err("情报分析中心只能由原玩家确认检视".into());

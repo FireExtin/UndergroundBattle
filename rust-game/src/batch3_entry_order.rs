@@ -51,26 +51,32 @@ impl Game{
         let all_decl=tail.iter().all(|e|matches!(e,Effect::Declare{..}));
         let introduced=tail.iter().any(|e|matches!(e,Effect::Declare{declaration:d} if d.ability.observed_subject.is_some() || crate::plan_exec::event_plan(&d.source.card.definition, crate::effect_plan::Activation::Death).is_some() || matches!(d.source.card.definition.as_str(),"WM044"|"WM057"|"WM025"|"BQ039"|"WM022"|"WM032"|"BQ031"|"BQ032"|"BQ036"|"BQ038"|"XG18"|"WM058"|"XG17"|"BQ029"|"BQ037"|"XQ26"|"WM060"|"BQ041"|"JZ38"|"XG13"|"CQ24"|"BQ093"|"CQ18"|"CQ19")));
         if all_decl && introduced && tail.len()>1{
-            tail.sort_by_key(|e|if let Effect::Declare{declaration:d}=e{(self.team(d.actor)!=self.first_team,d.actor)}else{unreachable!()});
+            tail.sort_by_key(|e|if let Effect::Declare{declaration:d}=e{Some((self.team(d.actor)!=self.first_team,d.actor))}else{None});
             for actor in 0..self.players.len(){let remaining=tail.iter().filter_map(|e|if let Effect::Declare{declaration:d}=e{(d.actor==actor).then(||key(d))}else{None}).collect::<Vec<_>>();
                 if remaining.len()>1{self.entry_order_groups.push(EntryOrderGroup{entry_instance:entry.into(),turn:self.turn,actor,remaining});}}
         }self.effects.extend(tail);
     }
-    fn entry_order_options(&self,g:&EntryOrderGroup)->RuleResult<Vec<ChoiceOption>>{
-        g.remaining.iter().map(|id|{let ds=self.effects.iter().filter_map(|e|if let Effect::Declare{declaration:d}=e{(key(d)==*id).then_some(d)}else{None}).collect::<Vec<_>>();
-            if ds.len()!=1 || ds[0].actor!=g.actor{return Err("进场触发排序引用丢失或重复".into());}let d=ds[0];let printed=catalog::catalog().cards.iter().find(|c|c.id==d.source.card.definition).ok_or("进场排序来源不是登记牌")?;Ok(ChoiceOption{id:id.clone(),label:format!("{}：{}",printed.name,d.ability.label),card:None})}).collect()
+    fn entry_order_options(&self,g:&EntryOrderGroup)->Vec<ChoiceOption>{
+        g.remaining.iter().map(|id| {
+            let d = self.effects.iter().find_map(|e| match e {
+                Effect::Declare { declaration } if key(declaration) == *id => Some(declaration),
+                _ => None,
+            }).unwrap();
+            ChoiceOption { id: id.clone(), label: format!("{}：{}", catalog::card(&d.source.card.definition).name, d.ability.label), card: None }
+        }).collect()
     }
-    pub(crate) fn batch3_entry_order_declare(&mut self,d:&Declaration)->RuleResult<bool>{
-        let k=key(d);let Some(i)=self.entry_order_groups.iter().position(|g|g.actor==d.actor && g.remaining.contains(&k))else{return Ok(false);};
-        if self.entry_order_groups[i].remaining.len()==1{self.entry_order_groups.remove(i);return Ok(false);}
-        self.effects.push_front(Effect::Declare{declaration:d.clone()});let g=self.entry_order_groups[i].clone();let options=self.entry_order_options(&g)?;
-        self.choice(d.actor,"batch3-entry-order","选择下一个进入堆叠的触发能力".into(),options,1,1,None,ChoiceResolution::Batch3EntryOrder{entry_instance:g.entry_instance});Ok(true)
+    pub(crate) fn batch3_entry_order_declare(&mut self,d:&Declaration) -> bool {
+        let k=key(d);let Some(i)=self.entry_order_groups.iter().position(|g|g.actor==d.actor && g.remaining.contains(&k))else{return false;};
+        if self.entry_order_groups[i].remaining.len()==1{self.entry_order_groups.remove(i);return false;}
+        self.effects.push_front(Effect::Declare{declaration:d.clone()});let g=self.entry_order_groups[i].clone();let options=self.entry_order_options(&g);
+        self.choice(d.actor,"batch3-entry-order","选择下一个进入堆叠的触发能力".into(),options,1,1,None,ChoiceResolution::Batch3EntryOrder{entry_instance:g.entry_instance});true
     }
     pub(crate) fn batch3_choose_entry_order(&mut self,entry:&str,actor:usize,a:&Action,selected:&[String])->RuleResult<()> {
-        let i=self.entry_order_groups.iter().position(|g|g.actor==actor && g.entry_instance==entry).ok_or("原进场触发排序已失效")?;
+        let i=self.entry_order_groups.iter().position(|g|g.actor==actor && g.entry_instance==entry).unwrap();
         if selected.len()!=1 || !self.entry_order_groups[i].remaining.contains(&selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("进场触发排序只接受一个原能力引用".into());}
         let pos=self.effects.iter().position(|e|matches!(e,Effect::Declare{declaration:d} if key(d)==selected[0] && d.actor==actor)).ok_or("选中的进场声明已失效")?;
-        let Effect::Declare{declaration}=self.effects.remove(pos).unwrap()else{unreachable!()};self.entry_order_groups[i].remaining.retain(|id|id!=&selected[0]);if self.entry_order_groups[i].remaining.is_empty(){self.entry_order_groups.remove(i);}
-        self.declare_trigger_ordered(declaration)
+        self.entry_order_groups[i].remaining.retain(|id|id!=&selected[0]);if self.entry_order_groups[i].remaining.is_empty(){self.entry_order_groups.remove(i);}
+        if let Effect::Declare { declaration } = self.effects.remove(pos).unwrap() { self.declare_trigger_ordered(declaration)?; }
+        Ok(())
     }
 }

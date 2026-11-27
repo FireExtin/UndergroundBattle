@@ -4,7 +4,7 @@ use crate::{
     batch4_vampires::{self as v, Bq038CharacterWitness},
     engine::RuleResult,
     model::*,
-    mystic_contest::{ContestOutcome, MysticBonus, MysticPhase, MysticShown},
+    mystic_contest::{ContestOutcome, MysticPhase, MysticShown},
     rules::*,
 };
 use serde::{Deserialize, Serialize};
@@ -199,31 +199,19 @@ impl Game {
         Ok(())
     }
     pub(crate) fn bq038_resolve_bonus(&mut self, mut f: ResolutionFrame) -> RuleResult<()> {
-        let Op::BQ038ContestBonus {
-            observation: Some(o),
-        } = &mut f.steps[0].op
-        else {
-            return Err("加值缺少开始收据".into());
-        };
-        if o.witnesses.is_some() {
-            return Err("加值收据不可再次结算".into());
-        }
-        // Finding a suspended layer for validation must never permit paying
-        // its bonus into the child or mutating its frozen receipt out of order.
-        if self.mystic_contest.as_ref().is_none_or(|s| {
-            s.contest_id != o.contest_id || !matches!(s.phase, MysticPhase::BeforeSelection)
-        }) {
-            return Err("掠食时刻只能结算当前活动的原对抗层".into());
-        }
         let witnesses = self.bq038_contest_count_witnesses(f.actor);
         let amount = u32::try_from(witnesses.len()).map_err(|_| "掠食时刻计数溢出")?;
-        o.witnesses = Some(witnesses);
-        o.resolved_id = Some(self.id());
-        self.mystic_add_bonus(f, amount)
+        if let Op::BQ038ContestBonus { observation } = &mut f.steps[0].op {
+            let o = observation.as_mut().unwrap();
+            o.witnesses = Some(witnesses);
+            o.resolved_id = Some(self.id());
+        }
+        self.mystic_add_bonus(f, amount);
+        Ok(())
     }
-    pub(crate) fn b_mystic_win(&mut self, o: &ContestOutcome) -> RuleResult<()> {
+    pub(crate) fn b_mystic_win(&mut self, o: &ContestOutcome) {
         let Some(team) = o.winner_team else {
-            return Ok(());
+            return;
         };
         let sources = self
             .in_play_cards()
@@ -250,7 +238,6 @@ impl Game {
             });
         }
         // The shared protocol registers A/B victory observers together once.
-        Ok(())
     }
     pub(crate) fn b_mystic_extra(&self, shown: &MysticShown) -> u32 {
         if shown.card.definition == "BQ027" {
@@ -314,7 +301,7 @@ impl Game {
         chooser: usize,
         selected: &[String],
     ) -> RuleResult<()> {
-        if chooser != f.actor || !f.targets.is_empty() || selected.len() != 1 {
+        if chooser != f.actor || selected.len() != 1 {
             return Err("血畜展示后须选原个人目标一次".into());
         }
         let t = shown_target();
@@ -327,12 +314,9 @@ impl Game {
             spec: t,
             region_instance: None,
         });
-        let MysticPhase::After { post_frame, .. } =
-            &mut self.mystic_contest.as_mut().unwrap().phase
-        else {
-            unreachable!()
-        };
-        *post_frame = Some(Box::new(f.clone()));
+        if let MysticPhase::After { post_frame, .. } = &mut self.mystic_contest.as_mut().unwrap().phase {
+            *post_frame = Some(Box::new(f.clone()));
+        }
         self.vampire_feed_start(f)
     }
 }

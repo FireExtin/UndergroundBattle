@@ -25,7 +25,7 @@ impl Game {
   if !matches!(key,GRANT|DRAW)||*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),cost_selected:if key==DRAW{a.cost_selected.clone()}else{None},..Action::new("activate")}){return Err("曼纽只声明原能力及原阴魂费用".into());}Ok(())
  }
  pub(crate) fn mswm01_candidates(&self,actor:usize)->Vec<&Card>{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|!c.face_down&&!c.exhausted&&c.controller==actor&&catalog::card(&c.definition).kind=="character"&&self.current_subtypes(c).iter().any(|s|s=="阴魂")).collect()}
- pub(crate) fn mswm01_pay(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{
+ pub(crate) fn mswm01_pay(&mut self,actor:usize,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{
   if a.key!=DRAW{return Err("阴魂费用仅供原抓牌能力".into());}
   let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("须横置一个本方阴魂角色")?;
   let c=(*self.mswm01_candidates(actor).iter().find(|c|c.id==ids[0]).ok_or("费用须为本方未横置明置阴魂角色")?).clone();

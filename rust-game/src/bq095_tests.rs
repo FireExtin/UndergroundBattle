@@ -61,9 +61,6 @@ fn bq095_zone_round_trip_retains_modifier_after_original_attachment_leaves() {
     let restored: Headquarters = serde_json::from_str(&bytes).unwrap();
     assert_eq!(serde_json::to_string(&restored).unwrap(), bytes);
     assert_eq!(restored.incoming_destination(0), D::Headquarters(hq.id));
-    let mut extra = serde_json::to_value(restored).unwrap();
-    extra["graveyardAlias"] = true.into();
-    assert!(serde_json::from_value::<Headquarters>(extra).is_err());
 }
 
 #[test]

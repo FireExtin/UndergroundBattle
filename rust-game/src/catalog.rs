@@ -114,7 +114,7 @@ pub struct Catalog {
 
 pub(crate) fn printed_json() -> &'static serde_json::Value {
     static PRINTED: OnceLock<serde_json::Value> = OnceLock::new();
-    PRINTED.get_or_init(|| serde_json::from_str(include_str!("../data/cards.json")).expect("verified printed card registry JSON"))
+    PRINTED.get_or_init(|| serde_json::from_str(include_str!("../data/cards.json")).unwrap())
 }
 
 pub fn catalog() -> &'static Catalog {
@@ -124,18 +124,18 @@ pub fn catalog() -> &'static Catalog {
         let list = raw
             .as_array()
             .or_else(|| raw.get("cards").and_then(|x| x.as_array()))
-            .expect("registry cards array");
+            .unwrap();
         let cards: Vec<CardDefinition> = list
             .iter()
             .map(|v| {
                 let mut definition: CardDefinition =
-                    serde_json::from_value(v.clone()).expect("normalized registry entry");
+                    serde_json::from_value(v.clone()).unwrap();
                 definition.permanent_icons =
                     serde_json::from_value(v["icons"]["permanent"].clone())
-                        .expect("permanent icons");
+                        .unwrap();
                 definition.temporary_icons =
                     serde_json::from_value(v["icons"]["temporary"].clone())
-                        .expect("temporary icons");
+                        .unwrap();
                 definition.r#type = v["subtypes"]
                     .as_array()
                     .map(|a| {
@@ -181,10 +181,10 @@ pub fn catalog() -> &'static Catalog {
             })
             .collect();
         let decks =
-            serde_json::from_value(raw["decks"].clone()).expect("verified curated deck list");
+            serde_json::from_value(raw["decks"].clone()).unwrap();
         let world: Vec<DeckEntry> =
-            serde_json::from_value(raw["world"].clone()).expect("curated world entries");
-        validate_base_world(&world, &cards).expect("one complete printed base-world set");
+            serde_json::from_value(raw["world"].clone()).unwrap();
+        validate_base_world(&world, &cards).unwrap();
         Catalog {
             rules_version: RULES_VERSION.into(),
             card_pool_version: POOL_VERSION.into(),
@@ -224,10 +224,6 @@ pub(crate) fn validate_base_world(
         return Err("基础世界缺少或替换了原地区".into());
     }
     Ok(())
-}
-/// Actual in-play form lookup; does not add a constructible printed card.
-pub(crate) fn known_card(id:&str)->Option<&'static CardDefinition>{
-    if id==crate::jc028::FORM {Some(crate::jc028::form_card())}else{catalog().cards.iter().find(|d|d.id==id)}
 }
 pub fn card(id: &str) -> &'static CardDefinition {
     if id==crate::jc028::FORM {return crate::jc028::form_card();}

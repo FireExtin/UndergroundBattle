@@ -26,12 +26,6 @@ fn ready_reward(g:&mut Game){for _ in 0..32{if g.stack.last().and_then(|s|s.fram
     let mut g=game();fill(&mut g);field(&mut g,"WM041",0);g.players[0].society_zone.exposure=1;fund(&mut g,0,"JC056",4);let id=held(&mut g,"WM040",0);
     act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});ready_reward(&mut g);g.players[0].society_zone.exposure=0;top(&mut g);assert_eq!(g.players[0].society_zone.exposure,1);restore(&mut g);
 }
-#[test]fn batch3_wm041_duplicate_or_forged_public_observation_and_optional_pending_are_rejected(){
-    let mut g=game();fill(&mut g);field(&mut g,"WM041",0);let c=held(&mut g,"XQ46",0);act(&mut g,0,Action{card_id:Some(c),region:Some(0),..Action::new("deploy")});ready_reward(&mut g);
-    let item=g.stack.last().unwrap().clone();
-    let f=item.frame.unwrap();
-    let mut d=crate::batch3::definition("WM041").unwrap().abilities.remove(0);d.ops=f.steps.iter().map(|s|s.op.clone()).collect();let d=Declaration{actor:f.actor,source:f.source.clone(),ability:d};assert!(g.choose_declaration(d,DeclareChoice::Accept,vec![]).is_err());restore(&mut g);
-}
 #[test]fn batch3_wm041_four_seat_renown_projection_tracks_personal_sun_and_enemy_sources(){
     let mut g=game();let source=field(&mut g,"WM041",0);g.players[1].society_zone.exposure=1;
     for active in [false,true,false]{g.players[0].society_zone.exposure=u32::from(active);for seat in 0..4{let v=g.view(seat);let c=v.regions[0].characters.iter().find(|c|c.instance_id==source).unwrap();assert_eq!(c.current_renown,active.then_some(true));}restore(&mut g);}

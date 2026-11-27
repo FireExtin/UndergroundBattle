@@ -139,8 +139,8 @@ impl Game {
             ChoiceResolution::JC035PreparationOrder { declarations: ds });
         self.pending.as_mut().unwrap().choice.description = ORDER_DESCRIPTION.into();
     }
-    pub(crate) fn jc035_declare(&mut self, d: Declaration) -> RuleResult<bool> {
-        if !own(&d.ability) { return Ok(false); }
+    pub(crate) fn jc035_declare(&mut self, d: Declaration) -> bool {
+        if !own(&d.ability) { return false; }
         let mut ds = vec![d];
         while self.effects.front().is_some_and(|e| matches!(e, Effect::Declare { declaration: next }
             if next.actor == ds[0].actor && own(&next.ability))) {
@@ -151,7 +151,7 @@ impl Game {
         if self.players[ds[0].actor].eliminated {
             self.jc035_decline(&ds);
         } else { self.jc035_offer_order(ds); }
-        Ok(true)
+        true
     }
     fn jc035_decline(&mut self, ds: &[Declaration]) {
         if let Some(o) = &mut self.jc035_preparation {
@@ -216,12 +216,6 @@ impl Game {
         if !ds.is_empty() { self.jc035_offer_order(ds); }
         Ok(())
     }
-    pub(crate) fn jc035_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        if d.source.card.definition == "JC035" || own(&d.ability) {
-            return Err("JC035准备触发必须使用原观察的排序/可选队列".into());
-        }
-        Ok(())
-    }
     pub(crate) fn jc035_cancel_guarded_frame(&mut self,f:&ResolutionFrame) {
         if !preparation_frame(f) { return; }
         let entry=self.jc035_preparation.as_mut().and_then(|o|o.entries.iter_mut().find(|e|e.source.card.id==f.source.card.id)).unwrap();
@@ -236,15 +230,15 @@ impl Game {
         self.mark_preparation_resolved(f);
         if f.source.card.definition == "WM028" { return Ok(()); }
         if f.source.card.definition=="MSJC16" {return self.mill_cards_with_cause(f.actor,3,Some(f));}
-        if f.source.card.definition == "ZHWM026" {return self.wm026_prepare_resolve(f);}
-        if f.source.card.definition == "CQ27" {return self.cq27_prepare(f);}
+        if f.source.card.definition == "ZHWM026" {self.wm026_prepare_resolve(f); return Ok(());}
+        if f.source.card.definition == "CQ27" {self.cq27_prepare(f); return Ok(());}
         if f.source.card.definition == "BQ095" {self.effects.push_front(Effect::Discard{seat:f.actor,amount:1,redraw:false,optional:false});self.effects.push_front(Effect::Draw{seat:f.actor,count:2});return Ok(());}
-        if f.source.card.definition == "BQ052" { return Ok(self.bq052_generate(f.actor)); }
-        if f.source.card.definition == "LC16" { return self.lc16_search_start(f); }
-        if f.source.card.definition == "CQ10" { return Ok(self.cq10_prepare(f)); }
+        if f.source.card.definition == "BQ052" { self.bq052_generate(f.actor); return Ok(()); }
+        if f.source.card.definition == "LC16" { self.lc16_search_start(f); return Ok(()); }
+        if f.source.card.definition == "CQ10" { self.cq10_prepare(f); return Ok(()); }
         if f.source.card.definition == "XG28" { return self.mill_cards_with_cause(f.actor, 1, Some(f)); }
-        if f.source.card.definition == "JC064" { return self.jc064_upkeep_start(f); }
-        if f.source.card.definition == "BQ079" { return self.bq079_upkeep_start(f); }
+        if f.source.card.definition == "JC064" { self.jc064_upkeep_start(f); return Ok(()); }
+        if f.source.card.definition == "BQ079" { self.bq079_upkeep_start(f); return Ok(()); }
         if f.source.card.definition == "BQ087" {
             let regions=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).map(|(i,_)|i).collect::<Vec<_>>();
             if !regions.is_empty() { let region=regions[self.random_below(regions.len())]; self.own_graveyard_entry(&f.source.card,f.actor,region,&f.targets[0].id)?; }

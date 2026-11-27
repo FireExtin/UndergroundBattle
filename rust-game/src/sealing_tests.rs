@@ -510,39 +510,6 @@ fn sealing_xq45_checks_actual_relationship_at_resolution_and_never_retargets_a_n
     checkpoint(&g);
 }
 
-
-#[test]
-fn sealing_whole_definitions_and_nested_program_transplants_are_rejected() {
-    use std::collections::BTreeMap;
-    for id in ["XQ40", "XQ41", "XQ45"] {
-        let original = definition(id).clone();
-        let mut one = BTreeMap::from([(id.to_string(), original.clone())]);
-        one = BTreeMap::from([("LC01".into(), original)]);
-    }
-    let admitted = definition("XQ40").abilities[0].clone();
-    for nested in [
-        Op::ForEachLivingPlayer(vec![Op::SealOneActorHandCardOnTarget]),
-        Op::ForEachLivingPlayerFromActor(vec![Op::SealOneActorHandCardOnTarget]),
-        Op::IfTargetExhausted {
-            slot: 0,
-            exhausted: Box::new(Op::SealOneActorHandCardOnTarget),
-            ready: Box::new(Op::DestroyTargetIfSealed),
-        },
-    ] {
-        let mut transplanted = admitted.clone();
-        transplanted.key = "ported-sealing".into();
-        transplanted.ops = vec![nested];
-    }
-    let mut modal = admitted;
-    modal.ops.clear();
-    modal.modes.push(Mode {
-        key: "ported-mode".into(),
-        label: "非法封印分支".into(),
-        targets: modal.targets.clone(),
-        ops: vec![Op::SealOneActorHandCardOnTarget],
-    });
-}
-
 #[test]
 fn sealing_private_choice_roundtrips_for_every_actor_and_rejects_invalid_bound_frames() {
     for actor in 0..4 {

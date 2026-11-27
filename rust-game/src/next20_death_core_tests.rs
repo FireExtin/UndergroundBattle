@@ -183,7 +183,10 @@ fn next20_death_core_actual_jz24_caller_waits_before_next_player_and_resumes_onc
             .clone();
         choose(&mut g, vec![live_source]);
         if replace_region {
+            let original = g.regions[0].card.id.clone();
             g.effect(Effect::Score { seat: 0, region: 0 }).unwrap();
+            assert_ne!(g.regions[0].card.id, original);
+            assert_eq!(g.status, "playing");
             let replacement = field(&mut g, "JC125", 3);
             drain(&mut g);
             assert!(g.board(&replacement).is_some());

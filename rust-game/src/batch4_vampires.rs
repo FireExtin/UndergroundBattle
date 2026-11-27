@@ -231,12 +231,11 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn bq031_discard(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn bq031_discard(&mut self, f: ResolutionFrame) {
         let seat = f.targets[0].id.strip_prefix('p').unwrap().parse::<usize>().unwrap();
-        if self.players[seat].eliminated || self.players[seat].hand.is_empty() { return Ok(()); }
+        if self.players[seat].eliminated || self.players[seat].hand.is_empty() { return; }
         let options = self.players[seat].hand.iter().map(|c| self.option(c, seat, None, None)).collect();
         self.choice(seat, "discard", "弃 1 张手牌".into(), options, 1, 1, None,
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::Discard { seat, redraw: false } });
-        Ok(())
     }
 }

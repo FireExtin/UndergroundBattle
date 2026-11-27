@@ -3,6 +3,7 @@
 use crate::{engine::RuleResult, model::*, rules::*};
 pub(crate) const ID:&str="BQ046";
 pub(crate) const ACTION:&str="bq046-bottom-hand";
+#[cfg(test)]
 pub(crate) const CORE:&str="bq046-core-forecast";
 pub(crate) fn definition()->Definition {
     let mut a=ability(ACTION,"支付1名誉：牌库底一张置于手中（每回合一次）",Timing::Standard,
@@ -26,7 +27,7 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn bq046_pay_honor(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,n:u32)->RuleResult<PaidCost>{
+    pub(crate) fn bq046_pay_honor(&mut self,actor:usize,s:&SourceSnapshot,n:u32)->RuleResult<PaidCost>{
         if n!=1||actor!=s.card.controller||actor>=self.players.len()||s.card.face_down
             ||!self.board(&s.card.id).is_some_and(|(_,c)|c==&s.card) {return Err("BQ046名誉费用须来自本方实际正面在场角色".into());}
         let before=self.players[actor].honor;

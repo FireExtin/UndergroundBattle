@@ -5,7 +5,6 @@ pub(crate) const ID:&str="WM063";
 pub(crate) const DRAW:&str="wm063-draw";
 pub(crate) const REPRESS:&str="wm063-repress";
 pub(crate) const MARK:&str="wm063-combat";
-use crate::rules::same;
 pub(crate) fn definition()->Definition{
  let host=target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere);
  let mut attach=ability("attach","结附于本方秘社（项目裁定）",Timing::Standard,vec![],vec![host.clone()],vec![],None);attach.play_only=true;
@@ -29,14 +28,14 @@ impl Game{
  }
  fn wm063_players(&self)->Vec<ChoiceOption>{self.players.iter().filter(|p|!p.eliminated).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()}
  pub(crate) fn wm063_resolve(&mut self,f:ResolutionFrame)->RuleResult<()>{
-  match f.ability_key.as_str(){DRAW=>{self.draw(f.actor,1)?;},MARK=>{if self.valid_bound_target(f.actor,&f.source,&f.targets[0]){self.place_board_markers(&f.targets[0].id,crate::batch4_markers::MarkerKind::PermanentCombat,1);}},REPRESS=>{let options=self.wm063_players();if !options.is_empty(){self.choice(f.actor,"wm063-player","黑市：选择遏制玩家".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM063Player});}},_=>unreachable!()}Ok(())
+  match f.ability_key.as_str(){DRAW=>{self.draw(f.actor,1)?;},MARK=>{if self.valid_bound_target(f.actor,&f.source,&f.targets[0]){self.place_board_markers(&f.targets[0].id,crate::batch4_markers::MarkerKind::PermanentCombat,1);}},_=>{let options=self.wm063_players();if !options.is_empty(){self.choice(f.actor,"wm063-player","黑市：选择遏制玩家".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM063Player});}}}Ok(())
  }
- fn wm063_choice(&self,f:&ResolutionFrame,chooser:usize,a:&Action,seat:usize)->RuleResult<()>{if chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("黑市待选只能由原指定玩家提交选择".into());}Ok(())}
+ fn wm063_choice(&self,chooser:usize,a:&Action,seat:usize)->RuleResult<()>{if chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("黑市待选只能由原指定玩家提交选择".into());}Ok(())}
  pub(crate) fn wm063_player(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
-  self.wm063_choice(f,chooser,a,f.actor)?;if selected.len()!=1||!self.wm063_players().iter().any(|o|o.id==selected[0]){return Err("请选择一名实际玩家".into());}let seat=selected[0][1..].parse::<usize>().map_err(|_|"玩家无效")?;let regions=self.batch20_repress_regions(seat);let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());
+  self.wm063_choice(chooser,a,f.actor)?;if selected.len()!=1||!self.wm063_players().iter().any(|o|o.id==selected[0]){return Err("请选择一名实际玩家".into());}let seat=selected[0][1..].parse::<usize>().map_err(|_|"玩家无效")?;let regions=self.batch20_repress_regions(seat);let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());
   if n>0{self.choice(seat,"wm063-repress",format!("黑市：移除{n}个本方势力"),self.batch20_repress_options(&regions,n),n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::WM063Repress{seat,regions}});}Ok(())
  }
- pub(crate) fn wm063_finish(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()>{
-  self.wm063_choice(f,chooser,a,seat)?;if seat>=self.players.len()||!same(&regions.to_vec(),&self.batch20_repress_regions(seat)){return Err("黑市原遏制地区变化".into());}let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());let options=self.batch20_repress_options(regions,n);if n==0||selected.len()!=n||selected.iter().collect::<BTreeSet<_>>().len()!=n||selected.iter().any(|id|!options.iter().any(|o|o.id==*id)){return Err("黑市须移除指定数量不同势力".into());}self.wm040_repress_complete(seat,regions,selected)
+ pub(crate) fn wm063_finish(&mut self,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()>{
+  self.wm063_choice(chooser,a,seat)?;let n=2usize.min(regions.iter().map(|r|r.2 as usize).sum());let options=self.batch20_repress_options(regions,n);if n==0||selected.len()!=n||selected.iter().collect::<BTreeSet<_>>().len()!=n||selected.iter().any(|id|!options.iter().any(|o|o.id==*id)){return Err("黑市须移除指定数量不同势力".into());}self.wm040_repress_complete(seat,regions,selected)
  }
 }

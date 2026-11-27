@@ -63,7 +63,6 @@ impl Game {
             .collect()
     }
     pub(crate) fn hold_pregrave_death(&mut self, source: &SourceSnapshot, card: Card) {
-        debug_assert!(source.card.definition == "XG25" && !source.card.face_down);
         self.death_replacements.push(PendingDeath {
             blood: None,
             declared_frame: None,
@@ -88,7 +87,7 @@ impl Game {
     /// Freeze the actual lower stack when this optional trigger is offered,
     /// after payment has created its original caller and any earlier sibling
     /// declarations. No card-specific receipt exception or second stack is used.
-    pub(crate) fn record_pregrave_choice(&mut self) -> RuleResult<()> {
+    pub(crate) fn record_pregrave_choice(&mut self) {
         self.record_msbq01_choice();
         let Some((source, choice)) = self.pending.as_ref().and_then(|p| match &p.resolution {
             ChoiceResolution::Declare { declaration, .. }
@@ -98,7 +97,7 @@ impl Game {
             }
             _ => None,
         }) else {
-            return Ok(());
+            return;
         };
         let baseline = self.stack.iter().map(|s| s.id.clone()).collect();
         let d = self
@@ -108,21 +107,18 @@ impl Game {
             .unwrap();
         d.baseline_stack = baseline;
         d.declaration_choice = Some(choice);
-        Ok(())
     }
-    pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) -> RuleResult<()> {
-        if let Some(id)=crate::msbq01::declaration_id(d){return Ok(self.commit_pregrave_fallback(id));}
+    pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) {
+        if let Some(id)=crate::msbq01::declaration_id(d){return self.commit_pregrave_fallback(id);}
         if d.ability.key == crate::next20_black_wraiths::SEAL {
             self.commit_pregrave_fallback(&d.source.card.id);
         }
-        Ok(())
     }
-    pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if let Some(id)=crate::msbq01::frame_id(f){return Ok(self.commit_pregrave_fallback(id));}
+    pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) {
+        if let Some(id)=crate::msbq01::frame_id(f){return self.commit_pregrave_fallback(id);}
         if f.ability_key == crate::next20_black_wraiths::SEAL {
             self.commit_pregrave_fallback(&f.source.card.id);
         }
-        Ok(())
     }
     /// Preserve the exact old caller cursor, payment and frozen source. The
     /// destination barriers already precede its old queue tail (including Bury).
@@ -145,7 +141,7 @@ impl Game {
         if waits.is_empty() {
             return false;
         }
-        let at=self.effects.iter().rposition(|e|matches!(e,Effect::DeathFinish{death_instance} if waits.iter().any(|w|w.source.card.id==*death_instance))).expect("new held departures have destination barriers")+1;
+        let at=self.effects.iter().rposition(|e|matches!(e,Effect::DeathFinish{death_instance} if waits.iter().any(|w|w.source.card.id==*death_instance))).unwrap()+1;
         self.effects.insert(
             at,
             Effect::DeathCaller {
@@ -158,7 +154,7 @@ impl Game {
         );
         true
     }
-    pub(crate) fn resolve_xg25_death(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn resolve_xg25_death(&mut self, f: &ResolutionFrame) {
         let host = &f.targets[0].id;
         // Card-text inference accepted as test premise: the condition is in the
         // effect body, so response-time loss of the moon falls back to grave.
@@ -181,7 +177,6 @@ impl Game {
         } else {
             self.commit_pregrave_fallback(&f.source.card.id);
         }
-        Ok(())
     }
     pub(crate) fn commit_pregrave_fallback(&mut self, id: &str) {
         let index = self
@@ -201,7 +196,7 @@ impl Game {
             self.death_replacements[index].destination = Some(destination);
         }
     }
-    pub(crate) fn finish_pregrave_death(&mut self, id: &str) -> RuleResult<()> {
+    pub(crate) fn finish_pregrave_death(&mut self, id: &str) {
         // Decline, no candidate, cancelled/terminated frame, or lost target all
         // use the same real fallback. No exception is used as a continuation.
         self.commit_pregrave_fallback(id);
@@ -232,7 +227,6 @@ impl Game {
                 }
             }
         }
-        Ok(())
     }
     pub(crate) fn resume_death_caller(&mut self, c: DeathCaller) -> RuleResult<()> {
         if self.players[c.frame.actor].eliminated {
@@ -241,9 +235,9 @@ impl Game {
         match c.kind {
             DeathCallerKind::BQ044Core{state}=>self.bq044_core_after(*c.frame,state),
             DeathCallerKind::Frame => self.resolve_frame(*c.frame),
-            DeathCallerKind::CQ15Search { search } => Ok(self.cq15_search_after_death(*c.frame, search)),
+            DeathCallerKind::CQ15Search { search } => { self.cq15_search_after_death(*c.frame, search); Ok(()) },
             DeathCallerKind::JZ24 { remaining_players } => {
-                Ok(self.jz24_next(*c.frame, remaining_players))
+                self.jz24_next(*c.frame, remaining_players); Ok(())
             }
             DeathCallerKind::JZ35 { returns } => self.jz35_return_hosts(&returns),
         }

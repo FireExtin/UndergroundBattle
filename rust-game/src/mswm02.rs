@@ -1,5 +1,5 @@
 //! Closed PSC society. Costs, once-per-game use and hidden contest share existing machinery.
-use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint},mystic_contest::MysticBonus};
+use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 pub(crate) const ID:&str="MSWM02";
 pub(crate) const CLEAR:&str="mswm02-clear";
 pub(crate) const CONTEST:&str="mswm02-media-contest";
@@ -15,7 +15,14 @@ pub(crate) fn society()->SocietyDefinition{
 }
 impl Game {
  pub(crate) fn mswm02_media(&self,c:&Card)->bool{!c.face_down&&self.current_subtypes(c).iter().any(|s|matches!(s.as_str(),"媒体"|"互联网"))}
- pub(crate) fn mswm02_pay(&mut self,actor:usize,s:&SourceSnapshot,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{if a.key!=CONTEST{return Err("弃牌仅供原隐秘行动".into());}let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("请选择一张媒体或互联网手牌支付")?;let c=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&self.mswm02_media(c)).ok_or("须弃本人媒体或互联网手牌")?.clone();let subtypes=self.current_subtypes(&c);self.discard_hand_card(actor,&c.id)?;Ok(PaidCost::MSWM02Discard{card:c,subtypes})}
+ pub(crate) fn mswm02_pay(&mut self,actor:usize,a:&AbilitySpec,input:&Action)->RuleResult<PaidCost>{if a.key!=CONTEST{return Err("弃牌仅供原隐秘行动".into());}let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("请选择一张媒体或互联网手牌支付")?;let c=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&self.mswm02_media(c)).ok_or("须弃本人媒体或互联网手牌")?.clone();let subtypes=self.current_subtypes(&c);self.discard_hand_card(actor,&c.id)?;Ok(PaidCost::MSWM02Discard{card:c,subtypes})}
  pub(crate) fn mswm02_clear(&mut self,f:&ResolutionFrame,exposure:bool) {if let Some(seat)=self.society_host_seat(&f.targets[0].id){if exposure{self.players[seat].society_zone.exposure=0;}else{self.players[seat].society_zone.secrecy=0;}}}
- pub(crate) fn mswm02_start(&mut self,f:ResolutionFrame)->RuleResult<()>{let PaidCost::MSWM02Discard{card,..}=&f.already_paid[2]else{unreachable!()};let amount=catalog::card(&card.definition).cost;self.mystic_contest_start(f.clone(),0)?;self.mystic_add_bonus(f,amount)}
+ pub(crate) fn mswm02_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
+    if let PaidCost::MSWM02Discard { card, .. } = &f.already_paid[2] {
+        let amount = catalog::card(&card.definition).cost;
+        self.mystic_contest_start(f.clone(), 0)?;
+        self.mystic_add_bonus(f, amount);
+    }
+    Ok(())
+ }
 }

@@ -263,7 +263,7 @@ fn red_gray_society(id: &str, name: &str, subtitle: &str, color: &str, subtype: 
         "id":id,"name":name,"kind":"society","type":format!("秘社/{subtype}"),
         "subtypes":[subtype],"color":color,"society":name,"unique":true,"supported":true,
         "text":format!("持续：构筑时你的牌组中需包含25张或更多{color}色派系的牌。行动3，横置：若你具有先手标志，则抓一张牌。行动4，横置：从你的牌库中寻找一张{color}色独有牌，展示该牌后置于你的手中，然后将你的牌库洗牌。该能力每局游戏只能发动一次。")
-    })).expect("verified whole original MSJC04/MSJC05");
+    })).unwrap();
     card.abilities = crate::rules::definition(id).abilities.iter().map(|a| crate::catalog::AbilitySummary {
         key: a.key.clone(), label: a.label.clone(), timing: "standard".into(),
         costs: a.costs.clone(), triggered: false,
@@ -283,7 +283,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             "color":"中立","society":"-","unique":true,"supported":true,
             "text":"行动3，横置：若你具有【先手标志】，则抓一张牌。"
         }))
-        .expect("verified MSJC09 printed fields");
+        .unwrap();
         card.abilities = crate::rules::definition("MSJC09")
             .abilities
             .iter()
@@ -307,7 +307,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             "id":"MSJC01","name":"帷幕守望","kind":"society","type":"秘社/法师结社",
             "subtypes":["法师结社"],"color":"黄","society":"帷幕守望","unique":true,"supported":true,
             "text":"构筑：你的牌组中需包含25张或更多黄色派系牌。行动3，横置：若你具有【先手标志】，则抓一张牌。行动4，横置：从你的牌库中寻找一张黄色独有牌，展示该牌后置于你的手中，然后将你的牌库洗牌。该能力每局游戏只能发动一次。"
-        })).expect("verified printed MSJC01 fields");
+        })).unwrap();
         card.abilities = crate::rules::definition("MSJC01")
             .abilities
             .iter()
@@ -334,7 +334,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             "id":"MSJC07","name":"方碑序列","kind":"society","type":"秘社/法师结社",
             "subtypes":["法师结社"],"color":"黑","society":"方碑序列","unique":true,"supported":true,
             "text":"构筑：你的牌组中需包含25张或更多黑色派系牌。行动3，横置：若你具有【先手标志】，则抓一张牌。行动4，横置：从你的牌库中寻找一张黑色独有牌，展示该牌后置于你的手中，然后将你的牌库洗牌。该能力每局游戏只能发动一次。"
-        })).expect("verified printed MSJC07 fields");
+        })).unwrap();
         card.abilities = crate::rules::definition("MSJC07")
             .abilities
             .iter()
@@ -350,7 +350,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             "id":"MSJC06","name":"圣贤","kind":"society","type":"秘社/群体",
             "subtypes":["群体"],"color":"白","society":"圣贤","unique":true,"supported":true,
             "text":"构筑：你的牌组中需包含25张或更多白色派系牌。行动3，横置：若你具有【先手标志】，则抓一张牌。行动4，横置：从你的牌库中寻找一张白色独有牌，展示该牌后置于你的手中，然后将你的牌库洗牌。该能力每局游戏只能发动一次。"
-        })).expect("verified printed MSJC06 fields");
+        })).unwrap();
         saint_card.abilities = crate::rules::definition("MSJC06")
             .abilities
             .iter()
@@ -366,7 +366,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             "id":"MSJC08","name":"梦境行者","kind":"society","type":"秘社/群体/梦境",
             "subtypes":["群体","梦境"],"color":"紫","society":"梦境行者","unique":true,"supported":true,
             "text":"构筑：你的牌组中需包含25张或更多紫色派系牌。行动3，横置：若你具有【先手标志】，则抓一张牌。行动4，横置：从你的牌库中寻找一张紫色独有牌，展示该牌后置于你的手中，然后将你的牌库洗牌。该能力每局游戏只能发动一次。"
-        })).expect("verified whole original MSJC08 fields and confirmed subtitle");
+        })).unwrap();
         dream_card.abilities = crate::rules::definition("MSJC08")
             .abilities
             .iter()
@@ -382,7 +382,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             "id":"MSJC11","name":"S.P.T.执行部","kind":"society","type":"秘社/企业/部门",
             "subtypes":["企业","部门"],"color":"绿","society":"猎魔人","unique":true,"supported":true,
             "text":"持续：构筑时你的牌组中只能包含绿色和中立派系的牌，以及其他派系带有永久战斗能力图标的人类角色牌。行动3，横置：目标角色获得杀伤1直到回合结束。行动3，横置：选择目标地区，所有位于该地区，且带有永久战斗能力图标的本方角色获得撤回直到回合结束。"
-        })).expect("verified whole original MSJC11 fields");
+        })).unwrap();
         execution_card.abilities = crate::rules::definition("MSJC11")
             .abilities
             .iter()
@@ -397,7 +397,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
         let mut hunter_card: CardDefinition = serde_json::from_value(serde_json::json!({
             "id":"MSJC02","name":"猎魔人","kind":"society","type":"秘社/群体","subtypes":["群体"],"color":"绿","society":"猎魔人","unique":true,"supported":true,
             "text":"持续：构筑时你的牌组中需包含25张或更多绿色派系的牌。行动3，横置：若你具有【先手标志】，则抓一张牌。行动4，横置：从你的牌库中寻找一张绿色独有牌，展示该牌后置于你的手中，然后将你的牌库洗牌。该能力每局游戏只能发动一次。"
-        })).expect("verified whole original MSJC02");
+        })).unwrap();
         hunter_card.abilities = crate::rules::definition("MSJC02")
             .abilities
             .iter()
@@ -412,7 +412,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
         let mut throne_card: CardDefinition = serde_json::from_value(serde_json::json!({
             "id":"MSJC03","name":"王座会","kind":"society","type":"秘社/法师结社/吸血鬼","subtypes":["法师结社","吸血鬼"],"color":"蓝","society":"王座会","unique":true,"supported":true,
             "text":"持续：构筑时你的牌组中需包含25张或更多蓝色派系的牌。行动3，横置：若你具有先手标志，则抓一张牌。行动4，横置：自你的牌库中寻找一张蓝色独有牌，将该牌展示后加入你的手牌，然后将你的牌库洗牌。该能力每局游戏只能发动一次。"
-        })).expect("verified whole original MSJC03");
+        })).unwrap();
         throne_card.abilities = crate::rules::definition("MSJC03").abilities.iter().map(|a| crate::catalog::AbilitySummary {
             key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false,
         }).collect();
@@ -505,7 +505,7 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
             .into_iter().map(|(id,starting_hand,minimum,pending)| {
                 let mut card: CardDefinition = serde_json::from_value(serde_json::json!({
                     "id":id,"name":id,"kind":"society","text":"Internal foundation fixture; not a printed playable card.","unique":true,"supported":true
-                })).expect("typed internal society fixture");
+                })).unwrap();
                 card.abilities = crate::rules::definition(id).abilities.iter().map(|a| crate::catalog::AbilitySummary {
                     key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false,
                 }).collect();

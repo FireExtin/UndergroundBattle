@@ -25,7 +25,7 @@ pub(crate) fn society() -> crate::society::SocietyDefinition {
         "subtypes":["秘密教派","分支"], "color":"红", "society":"计时者", "unique":true,
         "supported":false,
         "text":"持续：构筑时你的牌组中，非红且非中立派系的牌不能超过12张。行动2，横置：在目标角色或附属上放置一个时间标志。行动3，横置：消灭所有其上有三个或更多时间标志的角色和附属，然后每有一个角色或附属因此法被消灭，就抓一张牌。"
-    })).expect("pinned complete MSJC13 original");
+    })).unwrap();
     card.abilities = society_definition().abilities.iter().map(|a| catalog::AbilitySummary {
         key:a.key.clone(), label:a.label.clone(), timing:"standard".into(), costs:a.costs.clone(), triggered:false,
     }).collect();

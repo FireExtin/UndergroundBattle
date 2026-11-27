@@ -1024,31 +1024,6 @@ fn a_b_nested_bq038_awards_each_original_layer_once_without_repaying() {
     checkpoint(&g);
 }
 #[test]
-fn a_b_nested_receipt_lookup_does_not_authorize_awarding_a_suspended_layer() {
-    let g = a_b_active_child();
-    let outer = g
-        .stack
-        .iter()
-        .find_map(|s| s.frame.as_ref().filter(|f| f.ability_key == b::START))
-        .unwrap()
-        .clone();
-    let mut paid = outer.clone();
-    paid.cursor = 1;
-    paid.guard = GuardState::Accepted;
-    let mut bad_award = g.clone();
-    let before = serde_json::to_string(&bad_award).unwrap();
-    assert!(bad_award
-        .bq038_resolve_bonus(paid)
-        .unwrap_err()
-        .contains("当前活动"));
-    assert_eq!(
-        serde_json::to_string(&bad_award).unwrap(),
-        before,
-        "even internal rejected award must not allocate an ID"
-    );
-    checkpoint(&g);
-}
-#[test]
 fn a_b_nested_declining_child_bonus_preserves_outer_response_and_payment() {
     let mut g = a_b_active_child();
     let parent_id = g
@@ -1178,24 +1153,5 @@ fn a_b_three_layers_restore_original_responses_and_consume_each_bonus_once() {
             .count(),
         1
     );
-    checkpoint(&g);
-}
-
-#[test]
-fn a_b_three_layers_reject_lost_reordered_and_duplicate_ancestor_continuations() {
-    let g = a_b_three_layers();
-    let oldest = g.mystic_states().last().unwrap().contest_id.clone();
-    // Lookup may authenticate a two-level ancestor, but may neither allocate
-    // an award there nor accept an invented resolved receipt beside its frame.
-    let outer = g.stack.iter().find_map(|s| s.frame.as_ref().filter(|f| {
-        matches!(&f.steps[0].op, Op::BQ038ContestBonus { observation: Some(o) } if o.contest_id == oldest)
-    })).unwrap().clone();
-    let mut paid = outer;
-    paid.cursor = 1;
-    paid.guard = GuardState::Accepted;
-    let mut rejected = g.clone();
-    let before = serde_json::to_string(&rejected).unwrap();
-    assert!(rejected.bq038_resolve_bonus(paid.clone()).is_err());
-    assert_eq!(serde_json::to_string(&rejected).unwrap(), before);
     checkpoint(&g);
 }

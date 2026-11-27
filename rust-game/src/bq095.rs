@@ -1,7 +1,3 @@
-//! Closed BQ095 persistent-zone WIP. Card entry and reference consumers remain unwired.
-//! A headquarters is a distinct zone, never an alias for the physical grave.
-//! Entry dispatch, repeated creation and whole-engine consumers must be wired
-//! before this module can be used by the live rules interpreter.
 #![allow(dead_code)]
 use crate::{engine::RuleResult, model::*};
 use serde::{Deserialize, Serialize};
@@ -36,8 +32,6 @@ impl Headquarters {
         let cards = cards.into_iter().map(|c| game.reset_zone_card(c)).collect();
         Self { id, seat: source.controller, source_instance: source.id.clone(), cards }
     }
-
-
 
     /// Only an owned card's printed *own graveyard* reference is rewritten.
     /// Controller changes cannot transfer ownership of the lasting modifier.
@@ -136,19 +130,6 @@ impl Game {
         if Self::bq095_own_grave_slot(spec) {self.bq095_reference_cards(source).iter().collect()}
         else {self.players.iter().flat_map(|p|&p.graveyard).collect()}
     }
-    /// Public target receipts predate any later migration. Migration allocates
-    /// fresh card IDs, so the old target cancels instead of retargeting the HQ.
-    pub(crate) fn bq095_frozen_reference_seat(&self,source:&Card,frame_id:&str)->usize {
-        self.bq095_headquarters.iter().find(|z|z.seat==source.owner && self.mystic_instance_number(&z.id).zip(self.mystic_instance_number(frame_id)).is_some_and(|(z,f)|z<f))
-            .map_or(source.controller,|z|z.seat)
-    }
-    pub(crate) fn bq095_destination_at(&self,seat:usize,event:&str)->Destination {
-        self.bq095_headquarters.iter().find(|z|z.seat==seat && self.mystic_instance_number(&z.id).zip(self.mystic_instance_number(event)).is_some_and(|(z,e)|z<e))
-            .map_or(Destination::Graveyard(seat),|z|Destination::Headquarters(z.id.clone()))
-    }
-    pub(crate) fn bq095_reference_at(&self,source:&Card,event:&str)->Destination {
-        match self.bq095_destination_at(source.owner,event) {Destination::Headquarters(id)=>Destination::Headquarters(id),_=>Destination::Graveyard(source.controller)}
-    }
     /// Enumerate intrinsic own-grave activations. This does not grant a generic
     /// grave action access to HQ and is not used for another card's permission.
     pub(crate) fn bq095_self_grave_sources(&self,seat:usize)->Vec<&Card> {
@@ -180,7 +161,6 @@ impl Game {
 }
 
 use crate::rules::*;
-use crate::rules::same;
 pub(crate) fn definition()->Definition {
     let host=target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere);
     let mut attach=ability("attach","结附于本方秘社",Timing::Standard,vec![],vec![host.clone()],vec![],None);attach.play_only=true;

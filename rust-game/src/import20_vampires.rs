@@ -94,10 +94,8 @@ impl Game {
         let mut a = definition("WM024").unwrap().abilities.remove(0);
         a.ops = vec![Op::WM024RevealRaid { observation: Some(observation) }]; a
     }
-    pub(crate) fn wm024_raid_resolve(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step { op: Op::WM024RevealRaid { observation: Some(o) }, .. }] = f.steps.as_slice()
-            else { return Err("杀手袭击缺少原现身观察".into()); };
-        let amount = self.wm024_enemy_exposure(f.actor).saturating_add(o.grants.len() as u32);
+    pub(crate) fn wm024_raid_resolve(&mut self, f: &ResolutionFrame, o: &AssassinRaid) -> RuleResult<()> {
+                let amount = self.wm024_enemy_exposure(f.actor).saturating_add(o.grants.len() as u32);
         let deaths = self.damage_with_receipts([(f.targets[0].id.clone(), amount)].into())?;
         if deaths.iter().any(|d| d.was_renown) { self.draw(f.actor, 1)?; }
         Ok(())

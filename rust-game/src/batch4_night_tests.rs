@@ -190,12 +190,6 @@ fn batch4_night_room_commands_choice_restore_four_views_and_duplicate_receipt() 
     assert_eq!(serde_json::to_value(RoomEnvelope::from_persisted(&again.state).unwrap()).unwrap(),saved);
 }
 
-#[test]
-fn batch4_night_finite_program_cannot_be_transplanted() {
-    let d=n::definition();
-    let a=d.abilities[1].clone();
-}
-
 // Independent review of 64420e55. Explicit layouts, production commands and
 // both persisted entry points; these are not browser or full-game fixtures.
 mod independent_review {

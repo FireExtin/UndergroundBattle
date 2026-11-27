@@ -7,7 +7,6 @@ use std::collections::BTreeSet;
 pub(crate) const KEY: &str = "batch4-jz36-blood-sacrifice";
 const CHOICE: &str = "extra-sacrifice";
 const TITLE: &str = "选择额外牺牲的角色（数量决定X）";
-use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BloodDraft {

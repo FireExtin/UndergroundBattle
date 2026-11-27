@@ -447,7 +447,7 @@ pub(crate) fn register_plans(
             &printed,
             handwritten,
         )
-        .expect("effect plans")
+        .unwrap()
     })
 }
 

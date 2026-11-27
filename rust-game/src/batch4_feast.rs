@@ -52,21 +52,20 @@ impl Game {
         if self.resources(seat) >= 2 { options.push(ChoiceOption { id: "pay".into(), label: "支付2".into(), card: None }); }
         options.push(ChoiceOption { id: "decline".into(), label: "不支付，弃一张手牌".into(), card: None }); options
     }
-    fn bq041_discard_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    fn bq041_discard_start(&mut self, f: ResolutionFrame) {
         let seat = self.bq041_enemy(&f);
         if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() {
             let options = self.players[seat].hand.iter().map(|c| self.option(c, seat, None, None)).collect();
             self.choice(seat, "discard", "弃 1 张手牌".into(), options, 1, 1, None,
                 ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::Discard { seat, redraw: false } });
         }
-        Ok(())
     }
-    pub(crate) fn bq041_demand(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn bq041_demand(&mut self, f: ResolutionFrame) {
         let seat = self.bq041_enemy(&f);
-        if self.players[seat].eliminated { return Ok(()); }
+        if self.players[seat].eliminated { return; }
         if self.resources(seat) < 2 { return self.bq041_discard_start(f); }
         self.choice(seat, "bq041-payment", PAY_TITLE.into(), self.bq041_pay_options(seat), 1, 1, None,
-            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::BQ041Payment }); Ok(())
+            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::BQ041Payment });
     }
     pub(crate) fn bq041_choice_payload(&self, f: &ResolutionFrame, chooser: usize, a: &Action) -> RuleResult<()> {
         if f.source.card.definition != "BQ041" { return Ok(()); }
@@ -78,6 +77,6 @@ impl Game {
     pub(crate) fn bq041_pay_complete(&mut self, f: ResolutionFrame, chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         self.bq041_choice_payload(&f, chooser, a)?;
         if selected.len() != 1 || !self.bq041_pay_options(chooser).iter().any(|o| o.id == selected[0]) { return Err("欢宴支付选项无效".into()); }
-        if selected[0] == "pay" { self.pay(chooser, 2) } else { self.bq041_discard_start(f) }
+        if selected[0] == "pay" { self.pay(chooser, 2) } else { self.bq041_discard_start(f); Ok(()) }
     }
 }

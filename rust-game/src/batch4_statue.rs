@@ -70,9 +70,8 @@ impl Game {
         if t.range==Range::SourceRegion && !d.source.region.is_some_and(|r|d.source.death_echo.as_ref().is_some_and(|p|self.regions[r].card.id==p.region_instance&&!self.regions[r].vacant)){return vec![];}
         self.binding_options(d.actor,&d.source,t)
     }
-    pub(crate) fn statue_repeat_death(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step { op:Op::JZ38RepeatDeath{observation:Some(o)},.. }]=f.steps.as_slice()else{return Err("雕像结算缺少死亡观察".into());};
-        let Some(a)=death_ability(&o.dead.card.definition)?else{return Ok(());};
+    pub(crate) fn statue_repeat_death(&mut self, f: &ResolutionFrame, o: &HostDeath) -> RuleResult<()> {
+                let Some(a)=death_ability(&o.dead.card.definition)?else{return Ok(());};
         let mut source=o.dead.clone();source.death_echo=Some(Box::new(o.proof.clone()));
         let d=Declaration{actor:f.actor,source,ability:a};
         if d.ability.targets.is_empty(){return self.choose_declaration(d,DeclareChoice::Accept,vec!["accept".into()]);}

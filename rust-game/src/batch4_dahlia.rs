@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub(crate) const REVEAL: &str = "batch4-wm060-reveal";
 pub(crate) const ENTRY: &str = "batch4-wm060-criminal";
-use crate::rules::same;
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CriminalEntry { pub event_id:String, pub turn:u32, pub entered:SourceSnapshot }
@@ -44,10 +43,10 @@ impl Game {
             let team=self.team(f.actor);self.regions[r].influence[team]=self.regions[r].influence[team].saturating_add(n);
         }
     }
-    pub(crate) fn wm060_repress_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-if self.players[f.actor].eliminated{return Ok(());}
+    pub(crate) fn wm060_repress_start(&mut self,f:ResolutionFrame) {
+if self.players[f.actor].eliminated{return;}
         let regions=self.batch20_repress_regions(f.actor);let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());
-        if n>0 {self.choice(f.actor,"influence",format!("遏制{n}：选择并移除本方势力标志"),self.batch20_repress_options(&regions,n),n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM060Repress{regions}});}Ok(())
+        if n>0 {self.choice(f.actor,"influence",format!("遏制{n}：选择并移除本方势力标志"),self.batch20_repress_options(&regions,n),n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM060Repress{regions}});}
     }
     pub(crate) fn wm060_repress_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,regions:&[(usize,String,u32)],selected:&[String])->RuleResult<()> {
 let n=2usize.min(regions.iter().map(|(_,_,n)|*n as usize).sum());let options=self.batch20_repress_options(regions,n);

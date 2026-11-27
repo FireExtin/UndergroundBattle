@@ -49,7 +49,7 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
 }
 
 impl Game {
-    pub(crate) fn pack_a_grave_target(&self, actor: usize, source: &SourceSnapshot, c: &Card) -> bool {
+    pub(crate) fn pack_a_grave_target(&self, source: &SourceSnapshot, c: &Card) -> bool {
         source.card.definition == "BQ082" && c.owner == self.bq095_reference_seat(&source.card) && !c.face_down
             && catalog::card(&c.definition).kind == "character"
             && self.bq095_reference_cards(&source.card).iter().any(|live| live == c)

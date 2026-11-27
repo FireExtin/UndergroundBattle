@@ -578,7 +578,7 @@ impl Game {
         } else {
             self.paid_reveal_cost(actor, c)
         };
-        let payment = self.capture_money(actor, amount.saturating_sub(reduction))?;
+        let payment = self.capture_money(actor, amount.saturating_sub(reduction), PaidCost::Assets)?;
         let used = self
             .modifiers
             .iter()
@@ -794,17 +794,17 @@ impl Game {
                                 TargetPredicate::BQ050EnemySocietyAttachment => self.bq050_attachment(actor,source,&c.id),
                                 TargetPredicate::BQ048CoreOrTentacleRegion => self.bq048_region_target(actor,source,&c.id),
                                 TargetPredicate::Next20XG25AdjacentEnemy => self.xg25_adjacent_target(actor,source,&c.id),
-                                TargetPredicate::PackAOwnGraveCharacter => self.pack_a_grave_target(actor, source, c),
+                                TargetPredicate::PackAOwnGraveCharacter => self.pack_a_grave_target( source, c),
                                 TargetPredicate::XQ21MarkedCarrier => self.xq21_target(source, c),
                                 TargetPredicate::XQ20MarkerCarrier => self.xq20_target(source, c),
                                 TargetPredicate::XG17PersonalPlan => source.card.definition == "XG17" && crate::batch4_plans::is_plan(c) && self.attachments.iter().any(|a| a.card.id == c.id && a.host_id == format!("society:p{actor}") && self.attachment_host_valid(a)),
                                 TargetPredicate::MSJC16Death => self.bq095_reference_cards(&source.card).iter().any(|v|v.id==c.id)&&d.magic_icon==MagicIcon::Death,
                                 TargetPredicate::BQ088Industry => source.card.definition=="BQ088" && self.bq088_host(actor,c),
                                 TargetPredicate::MSBQ03Industry => self.msbq03_industry(actor,source,c),
-                                TargetPredicate::BQ086Corpse => self.bq086_corpse(actor,source,c),
-                                TargetPredicate::JZ53OwnDeathCharacter => self.jz53_grave_target(actor,source,c),
-                                TargetPredicate::CQ09OwnGraveCharacter => self.cq09_grave_target(actor,source,c),
-                                TargetPredicate::BQ084OwnGraveCharacter => self.bq084_grave_target(actor,source,c),
+                                TargetPredicate::BQ086Corpse => self.bq086_corpse(source,c),
+                                TargetPredicate::JZ53OwnDeathCharacter => self.jz53_grave_target(source,c),
+                                TargetPredicate::CQ09OwnGraveCharacter => self.cq09_grave_target(source,c),
+                                TargetPredicate::BQ084OwnGraveCharacter => self.bq084_grave_target(source,c),
                                 TargetPredicate::Batch3OwnGraveCharacter => self.batch3_own_grave_character(actor, source, c),
                                 TargetPredicate::WM044HiddenOrSecretPlan => source.card.definition == "WM044" && c.face_down && (crate::batch4_plans::secret(c) || self.board(&c.id).is_some()),
                                 TargetPredicate::WM057HiddenOrSecretPlan => source.card.definition == "WM057" && c.face_down && (crate::batch4_plans::secret(c) || self.board(&c.id).is_some()),
@@ -968,7 +968,7 @@ impl Game {
         a: &Action,
     ) -> RuleResult<Vec<BoundTarget>> {
         if source.card.definition=="BQ088"{return self.bq088_bind(actor,source,a);}
-        if source.card.definition=="XG19"{return self.xg19_bind(actor,source,spec,a);}
+        if source.card.definition=="XG19"{return self.xg19_bind(actor,source,a);}
         if source.card.definition=="BQ050" && spec.targets.len()==2 {return self.bq050_bind(actor,source,spec,a);}
         if source.card.definition=="CQ28" { return self.cq28_bind(actor,source,spec,a); }
         if source.card.definition=="CQ19" { crate::import20_sentinel::validate_action(spec,a)?; }
@@ -1043,19 +1043,19 @@ impl Game {
             match cost {
                 Cost::CQ15ReturnSword(g) => paid.push(self.cq15_return_cost(actor,source,g)?),
                 Cost::MSJC16SealSeven => paid.push(self.msjc16_pay(actor,source,a)?),
-                Cost::MSWM03Payment => paid.push(self.mswm03_pay(actor,source,spec,a)?),
+                Cost::MSWM03Payment => paid.push(self.mswm03_pay(actor,source,a)?),
                 Cost::WM063Discard => paid.push(self.wm063_pay(actor,source,spec,a)?),
-                Cost::MSWM02MediaDiscard => paid.push(self.mswm02_pay(actor,source,spec,a)?),
+                Cost::MSWM02MediaDiscard => paid.push(self.mswm02_pay(actor,spec,a)?),
                 Cost::BQ045ExhaustTentacle => paid.push(self.bq045_pay(actor,source,spec,a)?),
                 Cost::JC028Sacrifice => paid.push(self.jc028_pay(actor,source,a)?),
                 Cost::CQ27SacrificeThree => paid.push(self.cq27_pay(actor,source,a)?),
                 Cost::TK008SacrificeThree => paid.push(self.cq11_pay(actor,a)?),
                 Cost::BQ052SacrificeThree => paid.push(self.bq052_pay(actor,source,spec,a)?),
-                Cost::MSWM01ExhaustSpecter => paid.push(self.mswm01_pay(actor,source,spec,a)?),
+                Cost::MSWM01ExhaustSpecter => paid.push(self.mswm01_pay(actor,spec,a)?),
                 Cost::MSJC12ExhaustTrio => paid.push(self.msjc12_pay_trio(actor,source,spec,a)?),
                 Cost::MSBQ02Honor => paid.push(self.msbq02_pay_honor(actor,source,spec)?),
                 Cost::BQ067Honor => paid.push(self.bq067_pay(actor,source,spec)?),
-                Cost::BQ046Honor => paid.push(self.bq046_pay_honor(actor,source,spec,1)?),
+                Cost::BQ046Honor => paid.push(self.bq046_pay_honor(actor,source,1)?),
                 Cost::Honor(n) => paid.push(self.pete_pay_honor(actor,source,spec,*n)?),
                 Cost::RemoveChargeX => paid.push(self.cq19_pay_charge(source,a)?),
                 Cost::IndustryExhaustOther => paid.push(self.industry_pay_other(actor,source,a)?),
@@ -1071,7 +1071,7 @@ impl Game {
                 Cost::Assets(n) => {
                     let condition = crate::effect_plan::PlanCondition::ResourcesAtLeast {count: *n};
                     if !self.plan_condition(&condition, actor, source, None) { return Err("可用费用不足".into()); }
-                    paid.push(self.capture_available_money(actor, *n));
+                    paid.push(self.capture_available_money(actor, *n, PaidCost::Assets));
                 }
                 Cost::ExhaustSource => {
                     let ready = crate::effect_plan::PlanCondition::SourceReady {};
@@ -1261,7 +1261,7 @@ impl Game {
             self.observe_plan_event(crate::effect_plan::ObservedEvent::Enter, &source.card);
         }
         if event == Event::ConfrontationStart {
-            if source.card.exhausted || !self.has_mobility(&source.card)
+            if source.card.exhausted || self.attached_character(&source.card.id)
                 || self.turn_ability_usage.iter().any(|u| u.ability_key == "mobility"
                     && u.source_instance == source.card.id && u.turn == self.turn) {
                 return;
@@ -1273,8 +1273,10 @@ impl Game {
                 crate::batch4_shape::mobility_ability(grant)
             } else if let Some(grant) = self.bq049_mobility(&source.card) {
                 crate::bq049::mobility_ability(grant)
+            } else if let Some(grant) = self.bq058_mobility(&source.card) {
+                crate::bq058::mobility_ability(grant)
             } else {
-                crate::bq058::mobility_ability(self.bq058_mobility(&source.card).unwrap())
+                return;
             };
             let declaration = Declaration { actor, source, ability };
             self.turn_ability_usage.push(TurnAbilityUsage {
@@ -1323,16 +1325,16 @@ impl Game {
         }
     }
     pub(crate) fn declare_trigger(&mut self,declaration:Declaration)->RuleResult<()> {
-        if self.batch3_entry_order_declare(&declaration)? { return Ok(()); }
+        if self.batch3_entry_order_declare(&declaration) { return Ok(()); }
         self.declare_trigger_ordered(declaration)
     }
     pub(crate) fn declare_trigger_ordered(&mut self, mut declaration: Declaration) -> RuleResult<()> {
-        self.bq044_prepare(&mut declaration)?;
-        if self.lc04_forced(&declaration) || self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration)? || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration)? || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
-        if self.jc054_declare(declaration.clone())? { return Ok(()); }
-        if self.jc041_declare(declaration.clone())? { return Ok(()); }
-        if self.jc035_declare(declaration.clone())? { return Ok(()); }
-        if self.jc046_declare(declaration.clone())? {
+        self.bq044_prepare(&mut declaration);
+        if self.lc04_forced(&declaration) || self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration) || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration) || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
+        if self.jc054_declare(declaration.clone()) { return Ok(()); }
+        if self.jc041_declare(declaration.clone()) { return Ok(()); }
+        if self.jc035_declare(declaration.clone()) { return Ok(()); }
+        if self.jc046_declare(declaration.clone()) {
             return Ok(());
         }
         if self.bq030_declare(declaration.clone())? {
@@ -1341,7 +1343,7 @@ impl Game {
         let actor = declaration.actor;
         let spec = &declaration.ability;
         if self.players[actor].eliminated {
-            self.decline_pregrave_declaration(&declaration)?;
+            self.decline_pregrave_declaration(&declaration);
             return Ok(());
         }
         if self.death_observer_limit_reached(&declaration) {
@@ -1405,9 +1407,9 @@ impl Game {
                 None,
                 ChoiceResolution::Declare { declaration, stage },
             );
-            self.record_pregrave_choice()?;
+            self.record_pregrave_choice();
         } else {
-            self.decline_pregrave_declaration(&declaration)?;
+            self.decline_pregrave_declaration(&declaration);
         }
         Ok(())
     }
@@ -1417,13 +1419,6 @@ impl Game {
         stage: DeclareChoice,
         selected: Vec<String>,
     ) -> RuleResult<()> {
-        self.batch3_reject_optional(&declaration)?;
-        self.omega_reject_optional(&declaration)?;
-        self.batch20_reject_optional(&declaration)?;
-        self.jc046_reject_optional_declaration(&declaration)?;
-        self.jc041_reject_optional(&declaration)?;
-        self.jc035_reject_optional(&declaration)?;
-        self.jc054_reject_optional(&declaration)?;
         if declaration.source.card.definition == crate::import20_carmen::ID && declaration.ability.key == crate::import20_carmen::ENTRY {
             if !matches!(stage, DeclareChoice::Target) { return Err("卡门须先声明原敌方附属".into()); }
             return self.cq24_begin_host(declaration, selected);
@@ -1434,8 +1429,8 @@ impl Game {
         if declaration.source.card.definition==crate::bq086::ID && declaration.ability.key==crate::bq086::ENTRY { return self.bq086_choose_entry(declaration,stage,selected); }
         if declaration.source.card.definition=="BQ065" && (!matches!(stage,DeclareChoice::Target)||selected.len()!=1) {return Err("修格斯计划强制选择一个原地区目标".into());}
         let Some(selected) = selected.first() else {
-            self.decline_pregrave_declaration(&declaration)?;
-            self.wm058_decline(&declaration)?;
+            self.decline_pregrave_declaration(&declaration);
+            self.wm058_decline(&declaration);
             return Ok(());
         };
         let targets = match stage {
@@ -1620,7 +1615,7 @@ impl Game {
             }
         }
         if let Some((_, c)) = self.leave_in_play_observed(target,cq18_observations) {
-            let snapshot = snapshot.expect("board departure has a pre-departure snapshot");
+            let snapshot = snapshot.unwrap();
             let controller = snapshot.card.controller;
             let character =
                 !snapshot.card.face_down && card(&snapshot.card.definition).kind == "character";
@@ -1707,7 +1702,7 @@ impl Game {
     pub(crate) fn resolve_frame(&mut self, mut frame: ResolutionFrame) -> RuleResult<()> {
 
         if !self.accept_frame_guard(&mut frame) {
-            self.cancel_pregrave_frame(&frame)?;
+            self.cancel_pregrave_frame(&frame);
             self.jc035_cancel_guarded_frame(&frame);
             return Ok(());
         }
@@ -1722,20 +1717,20 @@ impl Game {
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
-                    crate::next20_black_wraiths::WraithProgram::TigerSearch { .. } => return Ok(self.cq25_search_start(frame)),
+                    crate::next20_black_wraiths::WraithProgram::TigerSearch { .. } => { self.cq25_search_start(frame); return Ok(()); },
                     crate::next20_black_wraiths::WraithProgram::GhostMove { .. } => self.xg25_move(&frame),
-                    crate::next20_black_wraiths::WraithProgram::GhostSeal => self.resolve_xg25_death(&frame)?,
+                    crate::next20_black_wraiths::WraithProgram::GhostSeal => self.resolve_xg25_death(&frame),
                 },
                 Op::Next20Blue(program) => match program {
                     crate::next20_blue_vampires::BlueProgram::RandomDiscard => self.bq033_random_discard(&frame)?,
                     crate::next20_blue_vampires::BlueProgram::EntryFeed => { let recipient = frame.source.card.id.clone(); return self.bq034_feed_start(frame, recipient); },
-                    crate::next20_blue_vampires::BlueProgram::Counter { .. } => return self.bq034_counter_start(frame),
+                    crate::next20_blue_vampires::BlueProgram::Counter { .. } => { self.bq034_counter_start(frame); return Ok(()); },
                     crate::next20_blue_vampires::BlueProgram::ShownFeed { .. } => return Err("展示后饮血须沿原对抗后置续体".into()),
                 },
                 Op::XQ19FromHand { .. } => self.xq19_place_hand(&frame),
                 Op::BQ056Lock{..}=>self.bq056_lock(&frame)?,
-                Op::BQ058Evacuate { win } => return self.bq058_evacuate(frame, win.as_deref().ok_or("BQ058缺少原赢区观察")?),
-                Op::BQ056Repress=>return Ok(self.bq056_repress(frame)),
+                Op::BQ058Evacuate { win } => { self.bq058_evacuate(frame, win.as_deref().unwrap()); return Ok(()); },
+                Op::BQ056Repress=>{ self.bq056_repress(frame); return Ok(()); },
                 Op::MSBQ02TaskWin{..}=>self.msbq02_task_win(&frame),
                 Op::MSBQ02Loss{..}=>self.msbq02_loss(&frame),
                 Op::BQ051Sweep=>self.bq051_sweep(&frame),
@@ -1744,15 +1739,15 @@ impl Game {
                 Op::BQ048InvokeCore if self.selected_core_source(frame.actor).is_ok_and(|s|s.card.definition==crate::bq045::ID)=>return self.bq045_core_start(frame),
                 Op::BQ048ReadyCore=>self.bq048_ready(&frame),
                 Op::BQ048InvokeCore=>self.bq048_invoke(&frame)?,
-                Op::MSJZ04Release{..}=>return Ok(self.msjz04_release(frame)),
-                Op::BQ049Sacrifice=>return Ok(self.bq049_sacrifice(frame)),
+                Op::MSJZ04Release{..}=>{ self.msjz04_release(frame); return Ok(()); },
+                Op::BQ049Sacrifice=>{ self.bq049_sacrifice(frame); return Ok(()); },
                 Op::BQ049Grant=>self.bq049_grant(&frame)?,
                 Op::BQ049Generate=>self.bq049_generate(&frame)?,
-                Op::BQ061Recover=>return Ok(self.bq061_start(frame)),
+                Op::BQ061Recover=>{ self.bq061_start(frame); return Ok(()); },
                 Op::BQ063Sweep{hide}=>self.bq063_sweep(&frame,hide),
                 Op::BQ063InvokeCore=>return self.bq063_invoke(frame),
                 Op::MSJC16Prepare { .. } | Op::BQ052Prepare { .. } => self.jc035_resolve(&frame)?,
-                Op::BQ062Investigation=>return Ok(self.bq062_start(frame)),
+                Op::BQ062Investigation=>{ self.bq062_start(frame); return Ok(()); },
                 Op::BQ062Lock=>self.bq062_lock(&frame)?,
                 Op::BQ060Shield | Op::BQ060Generate => self.bq060_step(&frame)?,
                 Op::BQ067Barrier => self.bq067_grant(&frame),
@@ -1764,15 +1759,15 @@ impl Game {
                 Op::XG19Resolve{mode,..} => self.xg19_step(&frame, mode),
                 Op::CQ11Generate | Op::TK008Destroy => self.cq11_step(&frame),
                 Op::BQ052PlaceCore => self.bq052_place_core(&frame),
-                Op::BQ063Repress=>return Ok(self.bq063_repress(frame)),
+                Op::BQ063Repress=>{ self.bq063_repress(frame); return Ok(()); },
                 Op::CQ28Mode {mode,slot} => self.cq28_resolve_mode(&frame,mode,slot)?,
-                Op::CQ15DestroySearch { .. } => return self.cq15_destroy_search(frame),
+                Op::CQ15DestroySearch { .. } => { self.cq15_destroy_search(frame); return Ok(()); },
                 Op::BQ039BattleDiscard { .. } => return self.batch20_combat_discard_start(frame),
                 Op::CQ24TakeAttachment { observation, .. } => self.cq24_take_attachment(&frame, &observation.unwrap()),
                 Op::WM064RevealCriminal => self.wm064_reveal_criminal(&frame)?,
-                Op::XG20ChooseNumber => return self.xg20_number_start(frame),
+                Op::XG20ChooseNumber => { self.xg20_number_start(frame); return Ok(()); },
                 Op::PeteTax { .. } => return self.pete_tax_start(frame),
-                Op::PeteFromAsset => self.pete_place_from_asset(&frame)?,
+                Op::PeteFromAsset => self.pete_place_from_asset(&frame),
                 Op::CQ19AddCharge => self.cq19_add_charge(&frame)?,
                 Op::CQ19Fire => self.cq19_fire(&frame)?,
                 Op::CQ18EntryLocks => self.cq18_entry_locks(&frame)?,
@@ -1782,22 +1777,22 @@ impl Game {
                 Op::IndustryInvestigation { .. } => self.industry_resolve_bonus(&frame)?,
                 Op::XG13EntryTime { observation } => self.xg13_add_time(&observation.unwrap().entered.card.id),
                 Op::BQ064TakeSamples => self.import20_take_samples(frame.actor)?,
-                Op::XG11RevealRaid { .. } => self.xg11_raid_resolve(&frame)?,
+                Op::XG11RevealRaid { observation } => self.xg11_raid_resolve(&frame, &observation.unwrap())?,
                 Op::BQ053RemoveLossControl => {
                     let n = &mut self.players[frame.actor].society_zone.loss_control;
                     *n = n.saturating_sub(1);
                 },
                 Op::WM029TurnAura => self.wm029_resolve(&frame),
-                Op::JZ56ChooseUndead => self.jz56_choose_start(frame.clone())?,
+                Op::JZ56ChooseUndead => self.jz56_choose_start(frame.clone()),
                 Op::WM058Tax { .. } => { self.wm058_demand(frame)?; return Ok(()); },
                 Op::WM058RemoveEnemyInfluence => self.wm058_reveal(&frame),
                 Op::XG17AdvancePlan { .. } => self.xg17_advance_target(&frame),
-                Op::XG18RenownPlay { .. } => self.omega_resolve(&frame),
+                Op::XG18RenownPlay { .. } => self.omega_resolve(),
                 Op::XG16EntryTime => self.xg16_entry_time(&frame),
                 Op::XG16PrepareTime { .. } => self.jc035_resolve(&frame)?,
                 Op::BQ038ContestBonus { .. } => return self.bq038_resolve_bonus(frame),
                 Op::BQ027ShownFeed { .. } | Op::BQ031WinFeed { .. } | Op::BQ027FeedTarget | Op::BQ032RevealFeed | Op::BQ038RaidFeed { .. } => return self.vampire_feed_start(frame),
-                Op::BQ031AttachmentDiscard { .. } => return self.bq031_discard(frame),
+                Op::BQ031AttachmentDiscard { .. } => { self.bq031_discard(frame); return Ok(()); },
                 Op::MSCQ02 { observation } => self.mscq02_resolve(&frame, observation.unwrap())?,
                 Op::MSJC16Mill|Op::MSJC16Revive => self.msjc16_resolve(&frame)?,
                 Op::WM026Prepare{..} => self.jc035_resolve(&frame)?,
@@ -1806,30 +1801,30 @@ impl Game {
                 Op::WM026Transform => self.wm026_transform(&frame),
                 Op::WM031Wound { .. } => return self.wm031_continue(frame,crate::wm031::Victims{seat:0,selected:vec![]}),
                 Op::MSWM01 { grant } => self.mswm01_resolve(&frame,grant)?,
-                Op::MSBQ03 { search } => return Ok(self.msbq03_resolve(frame,search)),
+                Op::MSBQ03 { search } => { self.msbq03_resolve(frame,search); return Ok(()); },
                 Op::MSWM02Clear { exposure } => self.mswm02_clear(&frame,exposure),
                 Op::MysticContest { actor_bonus } => {
                     if frame.source.card.definition==crate::mswm02::ID{return self.mswm02_start(frame);}
-                    if frame.source.card.definition=="WM037" {return Ok(self.wm037_offer_contest(frame));}
+                    if frame.source.card.definition=="WM037" {self.wm037_offer_contest(frame); return Ok(());}
                     return self.mystic_contest_start(frame,actor_bonus);
                 },
                 Op::WM037ShownTime { .. } => return Err("戴森展示后置只能经原对抗待选执行".into()),
                 Op::MysticWin { .. } => {},
-                Op::BQ081GraveBottomDestroy => return self.bq081_entry_start(frame),
+                Op::BQ081GraveBottomDestroy => { self.bq081_entry_start(frame); return Ok(()); },
                 Op::WM057Win { .. } => {},
-                Op::WM057Repress => return self.wm057_repress_start(frame),
-                Op::WM057Inspect => return self.wm057_inspect_start(frame),
+                Op::WM057Repress => { self.wm057_repress_start(frame); return Ok(()); },
+                Op::WM057Inspect => { self.wm057_inspect_start(frame); return Ok(()); },
                 Op::WM025MysticInfluence { .. } => self.wm025_influence(frame.actor),
-                Op::WM024RevealRaid { .. } => self.wm024_raid_resolve(&frame)?,
+                Op::WM024RevealRaid { observation } => self.wm024_raid_resolve(&frame, &observation.unwrap())?,
                 Op::MysticDestroyedInfluence => self.pack_a_destroyed_influence(&frame),
                 Op::XQ21CopyMarker => return self.xq21_marker_start(frame),
                 Op::XQ20MoveMarkers => self.xq20_resolve(&frame)?,
                 Op::LC16PrepareSearch { .. } => self.jc035_resolve(&frame)?,
-                Op::BQ044Sacrifice { .. } => return self.bq044_sacrifice(frame),
-                Op::BQ086Death { .. } => return self.bq086_sacrifice(frame),
+                Op::BQ044Sacrifice { .. } => { self.bq044_sacrifice(frame); return Ok(()); },
+                Op::BQ086Death { .. } => { self.bq086_sacrifice(frame); return Ok(()); },
                 Op::BQ086Seal => self.bq086_seal(&frame)?,
-                Op::MSBQ01Seal{..}=>self.resolve_msbq01_seal(&frame)?,
-                Op::JC053Draw=>return Ok(self.jc053_draw_start(frame)),
+                Op::MSBQ01Seal{..}=>self.resolve_msbq01_seal(&frame),
+                Op::JC053Draw=>{ self.jc053_draw_start(frame); return Ok(()); },
                 Op::JC028Blood => self.jc028_blood(&frame)?,
                 Op::JC097Raid { observation } => self.jc097_raid(&frame, observation.unwrap())?,
                 Op::JZ53Generate { .. } => self.jz53_generate(&frame),
@@ -1839,22 +1834,22 @@ impl Game {
                 Op::CQ10Prepare { .. } => self.jc035_resolve(&frame)?,
                 Op::BQ084AnchorEntry => return self.bq084_start(frame),
                 Op::XQ35GraveReturn => self.xq35_return(&frame)?,
-                Op::JZ51GraveEntry => return self.jz51_grave_entry(frame),
+                Op::JZ51GraveEntry => { self.jz51_grave_entry(frame); return Ok(()); },
                 Op::JZ36TimeAndDestroyTargetRegion => self.jz36_resolve(&frame)?,
                 Op::JZ40TimeAndDestroyHost => self.jz40_resolve(&frame),
                 Op::PlanPlayed { .. } => {},
                 Op::PlanAdvance => self.plan_advance(&frame),
                 Op::PlanComplete => self.plan_complete(&frame)?,
                 Op::XG21RenownSearch => return self.phantom_search_start(frame),
-                Op::JZ23RevealReward { observation } => self.jz23_reward(observation.as_ref().ok_or("缺少现身观察")?),
+                Op::JZ23RevealReward { observation } => self.jz23_reward(observation.as_ref().unwrap()),
                 Op::BQ059EntryShield => { if let Some(c) = self.board_mut(&frame.source.card.id).filter(|c| !c.face_down) { let placement_before = c.shield; let placement_id = c.id.clone(); c.shield = c.shield.saturating_add(2); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before); } },
                 Op::BlackDeckToGraveyard { .. } => self.black_deck_recovery(&frame)?,
-                Op::BlackDeathRecovery { observation } => self.black_death_recovery(&frame, observation.as_ref().ok_or("黑色死亡事件缺少快照")?)?,
+                Op::BlackDeathRecovery { observation } => self.black_death_recovery(&frame, observation.as_ref().unwrap())?,
                 Op::XQ39GraveCharacterToDeckTop => self.xq39_grave_to_top(&frame)?,
-                Op::JC051Badge => return self.jc051_search(frame),
+                Op::JC051Badge => { self.jc051_search(frame); return Ok(()); },
                 Op::JC055Discount => self.jc055_discount(&frame)?,
-                Op::JZ32Hourglass => return self.jz32_search(frame),
-                Op::JZ34SacrificeDestroy => return self.jz34_enter(frame),
+                Op::JZ32Hourglass => { self.jz32_search(frame); return Ok(()); },
+                Op::JZ34SacrificeDestroy => { self.jz34_enter(frame); return Ok(()); },
                 Op::JZ34DeathInfluence { .. } => { if let Some(r) = frame.targets.first().filter(|t| self.valid_bound_target(frame.actor, &frame.source, t)).and_then(|t| t.id.strip_prefix("region:")).and_then(|s| s.parse::<usize>().ok()) { self.place_influence(frame.actor,r,1); } },
                 Op::JZ41DamageWound { .. } => self.jz41_wound(&frame),
                 Op::WM039Analysis => self.wm039_analysis(&frame),
@@ -1883,28 +1878,28 @@ impl Game {
                 }
                 Op::JZ26Trap { .. } => self.jz26_resolve(&frame)?,
                 Op::BQ026Attach { .. } => self.bq026_attach(&frame),
-                Op::BQ029SelfFeed { observation } => return self.bq029_feed_start(frame, observation.unwrap().extra.is_some()),
-                Op::BQ037FeedPair { .. } => return self.bq037_feed_start(frame),
-                Op::BQ037RevealVampire => return self.bq037_reveal_start(frame),
-                Op::XQ26Name => return self.xq26_name_start(frame),
-                Op::XQ26Wanted { observation } => self.xq26_wanted_resolve(&frame,observation.as_ref().ok_or("缺少通缉进场观察")?),
+                Op::BQ029SelfFeed { observation } => { self.bq029_feed_start(frame, observation.unwrap().extra.is_some()); return Ok(()); },
+                Op::BQ037FeedPair { observation } => { self.bq037_feed_start(frame, observation.unwrap().entered.card.id); return Ok(()); }
+                Op::BQ037RevealVampire => { self.bq037_reveal_start(frame); return Ok(()); },
+                Op::XQ26Name => { self.xq26_name_start(frame); return Ok(()); },
+                Op::XQ26Wanted { observation } => self.xq26_wanted_resolve(&frame,observation.as_ref().unwrap()),
                 Op::XG14DisasterInfluence { .. } => self.xg14_influence(&frame),
                 Op::XG15DestroyOriginalRegion => self.xg15_destroy_region(&frame),
-                Op::JZ38RepeatDeath { .. } => self.statue_repeat_death(&frame)?,
-                Op::BQ041BloodDemand { .. } => return self.bq041_demand(frame),
+                Op::JZ38RepeatDeath { observation } => self.statue_repeat_death(&frame, &observation.unwrap())?,
+                Op::BQ041BloodDemand { .. } => { self.bq041_demand(frame); return Ok(()); },
                 Op::WM060RevealInfluence => self.wm060_reveal_influence(&frame),
                 Op::WM060CriminalObservation { .. } => {},
                 Op::CQ13Entry{influence} => self.cq13_step(&frame,Some(influence)),
-                Op::LC04Sacrifices => return Ok(self.lc04_offer(frame,crate::lc04::Picks{chosen:vec![]})),
+                Op::LC04Sacrifices => { self.lc04_offer(frame,crate::lc04::Picks{chosen:vec![]}); return Ok(()); },
                 Op::CQ14Summon{counts,..} => self.cq14_step(&frame, &counts),
                 Op::CQ12Omen{witness} => self.cq12_step(&frame, witness.unwrap()),
                 Op::CQ13Leave => self.cq13_step(&frame,None),
                 Op::MSJZ03Time | Op::MSJZ03Generate => self.msjz03_step(&frame)?,
                 Op::JZ42Convert => self.jz42_convert(&frame),
-                Op::BQ047Entry => return self.bq047_resolve(frame),
+                Op::BQ047Entry => { self.bq047_resolve(frame); return Ok(()); },
                 Op::MSWM03Resolve => return self.mswm03_resolve(frame),
                 Op::WM063Resolve => return self.wm063_resolve(frame),
-                Op::WM060RepressTwo => return self.wm060_repress_start(frame),
+                Op::WM060RepressTwo => { self.wm060_repress_start(frame); return Ok(()); },
                 Op::XG12Reattach => self.reattach_source(&frame.source.card.id, &frame.targets[0].id),
                 Op::XG12GrantedMobility { .. } | Op::BQ049Move { .. } | Op::BQ058Move { .. } => {
                     if let Some(region) = self.frame_region(&frame, RegionRef::Target(0)) {
@@ -1919,8 +1914,8 @@ impl Game {
                 Op::WM041PublicPlay { .. } => { self.add_society_markers(frame.actor,1,0); self.draw(frame.actor,1)?; },
                 Op::BQ079CorpseIcons { .. } => self.bq079_reward(&frame.source),
                 Op::WM035HostDeathDraw { .. } => self.draw(frame.actor, 1)?,
-                Op::XQ22Orientation => return self.xq22_orientation_start(frame),
-                Op::WM027Search { .. } => { self.wm027_start(frame)?; return Ok(()); },
+                Op::XQ22Orientation => { self.xq22_orientation_start(frame); return Ok(()); },
+                Op::WM027Search { .. } => { self.wm027_start(frame); return Ok(()); },
                 Op::WM044Inspect { .. } => { self.wm044_inspect_start(frame)?; return Ok(()); },
                 Op::WM044SentinelLock => self.wm044_lock(&frame),
                 Op::JC062Inspect => { if self.jc062_inspect_start(frame.clone())? { return Ok(()); } },
@@ -1929,7 +1924,7 @@ impl Game {
                 Op::BQ089GraveEntry => self.bq089_reanimate(&frame)?,
                 Op::Batch3Prepare { .. } => self.jc035_resolve(&frame)?,
                 Op::XG26AttachmentBarrier => self.xg26_grant_barrier(&frame)?,
-                Op::WM033ReturnSpellOrDisaster => return self.wm033_start(frame),
+                Op::WM033ReturnSpellOrDisaster => { self.wm033_start(frame); return Ok(()); },
                 Op::JC043DestroyAttachment | Op::BQ042DestroyAttachment => {
                     if let Some(t) = frame.targets.first() { self.destroy_from_frame(&frame, &t.id); }
                 }
@@ -1939,7 +1934,7 @@ impl Game {
                 Op::JC095ConvertEnemyInfluenceInOriginalRegion => self.jc095_convert_enemy_influence(&frame),
                 Op::JZ35SacrificeReturnControlledHosts => self.jz35_resolve(&frame)?,
                 Op::WM038AddOneTimeToOriginalHost => self.wm038_add_time(&frame),
-                Op::WM023PutUniqueMageOrVampireFromHand => return Ok(self.wm023_start(frame)),
+                Op::WM023PutUniqueMageOrVampireFromHand => { self.wm023_start(frame); return Ok(()); },
                 Op::WM056MoveOneAdjacentInfluence => return self.wm056_start(frame),
                 Op::WM062HideCriminalThenOptionalAdjacentMove => return self.wm062_start(frame),
                 ref op @ (Op::JC054ConcealBurst { .. } | Op::JC054EndHide { .. }) => self.jc054_resolve(&frame, op)?,
@@ -1970,18 +1965,18 @@ impl Game {
                 Op::BQ001SealStarHandOnSociety => return self.bq001_start(frame),
                 Op::SealOneActorHandCardOnTarget => return self.choose_hand_seal(frame),
                 Op::DestroyTargetIfSealed => {
-                    let host = &frame.targets.first().ok_or("缺少封印载体目标")?.id;
+                    let host = &frame.targets[0].id;
                     if self.sealed_cards.iter().any(|s| s.host_id == *host) {
                         self.destroy_from_frame(&frame, host);
                     }
                 }
-                Op::JZ24LocalSacrificeSnapshot => return self.jz24_start(frame),
+                Op::JZ24LocalSacrificeSnapshot => { self.jz24_start(frame); return Ok(()); },
                 Op::GainControl {
                     slot,
                     until_source_leaves,
                     subtype_change,
                 } => {
-                    let target = frame.targets.get(slot).ok_or("缺少控制目标")?.id.clone();
+                    let target = frame.targets[slot].id.clone();
                     let lifetime = if until_source_leaves {
                         ControlLifetime::SourceLeaves {
                             source_instance: frame.source.card.id.clone(),
@@ -1997,7 +1992,7 @@ impl Game {
                     ordinary_icons,
                     grants_renown,
                 } => {
-                    let target = frame.targets.get(slot).ok_or("缺少属性修正目标")?;
+                    let target = &frame.targets[slot];
                     self.turn_attribute_modifiers.push(TurnAttributeModifier {
                         kill_bonus: 0,
                         grants_retreat: false,
@@ -2012,13 +2007,13 @@ impl Game {
                 }
                 Op::GrantTargetKillUntilTurnEnd { slot } => {
                     self.grant_execution_traits(
-                        frame.targets.get(slot).ok_or("缺少杀伤目标")?.id.clone(),
+                        frame.targets[slot].id.clone(),
                         1,
                         false,
                     );
                 }
                 Op::GrantRegionRetreatUntilTurnEnd { slot } => {
-                    let target = frame.targets.get(slot).ok_or("缺少撤回地区目标")?;
+                    let target = &frame.targets[slot];
                     let region = target
                         .id
                         .strip_prefix("region:")
@@ -2092,11 +2087,11 @@ impl Game {
                     }
                 }
                 Op::WoundTarget { slot, amount } => {
-                    let id = frame.targets.get(slot).ok_or("缺少创伤目标")?.id.clone();
+                    let id = frame.targets[slot].id.clone();
                     self.place_wounds(BTreeMap::from([(id, amount)]))?;
                 }
                 Op::DamageTarget { slot, amount } => {
-                    let target = frame.targets.get(slot).ok_or("缺少伤害目标")?;
+                    let target = &frame.targets[slot];
                     self.damage(std::collections::BTreeMap::from([(
                         target.id.clone(),
                         amount,
@@ -2146,7 +2141,7 @@ impl Game {
                     }
                 }
                 Op::PreventTargetDamageUntilTurnEnd { slot } => {
-                    let target = frame.targets.get(slot).ok_or("缺少伤害防护目标")?;
+                    let target = &frame.targets[slot];
                     self.turn_attribute_modifiers.push(TurnAttributeModifier {
                         target_instance: target.id.clone(),
                         defense_bonus: 0,
@@ -2160,7 +2155,7 @@ impl Game {
                     });
                 }
                 Op::ReattachSource { slot } => {
-                    let target = frame.targets.get(slot).ok_or("缺少转移结附目标")?;
+                    let target = &frame.targets[slot];
                     self.reattach_source(&frame.source.card.id, &target.id);
                 }
                 Op::ModifyAttachmentHostUntilTurnEnd => {
@@ -2325,7 +2320,7 @@ impl Game {
                                 Destination::OwnerDeckBottom => self.players[owner].deck.push(c),
                                 Destination::HiddenInChosenRegion => {
                                     c.face_down = true;
-                                    let r = frame.chosen_region.ok_or("缺少派遣地区")?;
+                                    let r = frame.chosen_region.unwrap();
                                     self.apply_hidden_entry_slow(&mut c);
                                     self.regions[r].cards.push(c);
                                 }
@@ -2722,9 +2717,9 @@ impl Game {
         option_ids: BTreeSet<String>,
     ) -> RuleResult<()> {
         let before_deaths = self.death_instances();
-        self.validate_wm036_choice(&frame, &choice, chooser, &a, &selected)?;
-        self.validate_jc046_choice(&frame, &choice, chooser, &a, &selected)?;
-        self.validate_jc041_choice(&frame, &choice, chooser, &a, &selected)?;
+        self.validate_wm036_choice(&frame, chooser, &a, &selected)?;
+        self.validate_jc046_choice(&frame, chooser, &a, &selected)?;
+        self.validate_jc041_choice(&frame, chooser, &a, &selected)?;
         self.wm060_choice_payload(&frame, chooser, &a)?;
         self.bq041_choice_payload(&frame, chooser, &a)?;
         self.statue_choice_payload(&frame, &choice, chooser, &a)?;
@@ -2743,12 +2738,12 @@ impl Game {
             FrameChoice::PeteDraw => return self.pete_draw_finish(&frame,chooser,&a,&selected),
             FrameChoice::WM037Contest => return self.wm037_choose_contest(*frame,chooser,&a,&selected),
             FrameChoice::WM037TimeTarget => return self.wm037_choose_time(&frame,chooser,&a,&selected),
-            FrameChoice::MysticCommit { contest_id } => return self.mystic_commit(&frame, &contest_id, chooser, &selected),
-            FrameChoice::MysticReward { contest_id } => return self.mystic_reward(&frame, &contest_id, chooser, &selected),
+            FrameChoice::MysticCommit { .. } => return self.mystic_commit(chooser, &selected),
+            FrameChoice::MysticReward { .. } => return self.mystic_reward(chooser, &selected),
             FrameChoice::WM058Payment => return self.wm058_payment(*frame, chooser, &a, &selected),
             FrameChoice::BQ041Payment => return self.bq041_pay_complete(*frame, chooser, &a, &selected),
             FrameChoice::WM063Player => return self.wm063_player(&frame,chooser,&a,&selected),
-            FrameChoice::WM063Repress {seat,regions} => return self.wm063_finish(&frame,chooser,&a,&selected,seat,&regions),
+            FrameChoice::WM063Repress {seat,regions} => return self.wm063_finish(chooser,&a,&selected,seat,&regions),
             FrameChoice::WM060Repress { regions } => return self.wm060_repress_complete(&frame, chooser, &a, &regions, &selected),
             FrameChoice::JZ39EnemySacrifice => return self.jz39_finish_sacrifice(&frame, chooser, &a, &selected),
             FrameChoice::JZ56Undead => return self.jz56_choose_finish(&frame, chooser, &a, &selected),
@@ -2756,7 +2751,7 @@ impl Game {
             FrameChoice::VampireBlood => return self.vampire_feed_finish(&frame, chooser, &selected),
             FrameChoice::BQ058Destination=>return self.bq058_finish(&frame,chooser,&a,&selected),
             FrameChoice::BQ056Opponent=>return self.bq056_choose_opponent(&frame,chooser,&a,&selected),
-            FrameChoice::BQ056Repress{seat,regions}=>return self.bq056_finish(&frame,chooser,&a,&selected,seat,&regions),
+            FrameChoice::BQ056Repress{seat,regions}=>return self.bq056_finish(chooser,&a,&selected,seat,&regions),
             FrameChoice::MSBQ03{search}=>return self.msbq03_finish(&frame,search,chooser,&a,&selected),
             FrameChoice::JC053Draw=>return self.jc053_draw_finish(&frame,chooser,&a,&selected),
             FrameChoice::MSJZ04Pay=>{if a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("效果支付不能夹带载荷".into());}return self.msjz04_pay(*frame,chooser,&selected);},
@@ -2766,7 +2761,7 @@ impl Game {
             FrameChoice::BQ062Investigation=>return self.bq062_finish(*frame,chooser,&a,&selected),
             FrameChoice::BQ061Recover=>return self.bq061_finish(&frame,chooser,&a,&selected),
             FrameChoice::BQ063Opponent=>return self.bq063_choose_opponent(&frame,chooser,&a,&selected),
-            FrameChoice::BQ063Repress{seat,regions}=>return self.bq063_finish(&frame,chooser,&a,&selected,seat,&regions),
+            FrameChoice::BQ063Repress{seat,regions}=>return self.bq063_finish(chooser,&a,&selected,seat,&regions),
             FrameChoice::BloodFeed { state } => return self.blood_feed_complete(&frame,state,chooser,&a,&selected),
             FrameChoice::BQ037Reveal => return self.bq037_reveal_complete(&frame,chooser,&a,&selected),
             FrameChoice::XQ26Name => return self.xq26_name_complete(&frame, chooser, &a, &selected),
@@ -2780,8 +2775,8 @@ impl Game {
             FrameChoice::WM043ShownTarget => return self.wm043_choose_shown(&frame, chooser, &a, &selected),
             FrameChoice::WM027Player => return self.wm027_choose_player(*frame,chooser,&a,&selected),
             FrameChoice::WM027Card { seat } => self.wm027_choose_card(&frame,seat,chooser,&a,&selected)?,
-            FrameChoice::WM044Inspection { inspected } => self.wm044_inspect_complete(&frame, chooser, &a, &selected, &inspected)?,
-            FrameChoice::JC062Inspection { inspected } => self.jc062_inspect_complete(&frame, chooser, &a, &selected, &inspected)?,
+            FrameChoice::WM044Inspection { .. } => self.wm044_inspect_complete(&frame, chooser, &a, &selected)?,
+            FrameChoice::JC062Inspection { .. } => self.jc062_inspect_complete(&frame, chooser, &a, &selected)?,
             FrameChoice::WM033GraveSpell => return self.wm033_finish(&frame, chooser, &a, &selected),
             FrameChoice::JC051Badge => return self.jc051_choose_badge(&frame,&selected),
             FrameChoice::JC051Host { badge } => return self.jc051_finish_attach(&frame,&badge,selected.first().ok_or("请选择徽章宿主")?),
@@ -2802,11 +2797,11 @@ impl Game {
             FrameChoice::JZ46InspectHidden { inspected } => {
                 self.jz46_inspect_complete(&frame, inspected, chooser, &a, &selected)?;
             }
-            FrameChoice::JC057InspectHand { seat, inspected } => {
-                self.jc057_inspect_complete(&frame, seat, &inspected, chooser, &a, &selected)?;
+            FrameChoice::JC057InspectHand { inspected, .. } => {
+                self.jc057_inspect_complete(&frame, &inspected, chooser, &a, &selected)?;
             }
             FrameChoice::BQ028InspectAttachments { seat, inspected } => {
-                self.bq028_inspect_complete(&frame, seat, inspected, &selected)?;
+                self.bq028_inspect_complete( seat, inspected, &selected)?;
             }
             FrameChoice::BQ078CorpseReturn => {
                 self.bq078_return_complete(&frame, chooser, &selected)?;
@@ -2821,7 +2816,7 @@ impl Game {
             FrameChoice::LC04(p)=>return self.lc04_choose(*frame,p,chooser,&a,&selected),
             FrameChoice::BQ047Assets{chosen}=>return self.bq047_choose(*frame,chosen,chooser,&a,&selected),
             FrameChoice::BQ044Enemy => return self.bq044_enemy_choose(*frame,chooser,&selected),
-            FrameChoice::BQ044Sacrifice { seat } => return self.bq044_finish(*frame,seat,chooser,&selected),
+            FrameChoice::BQ044Sacrifice { seat } => return self.bq044_finish(seat,chooser,&selected),
             FrameChoice::BQ086Sacrifice => return self.bq086_finish_sacrifice(*frame,chooser,&selected),
             FrameChoice::BQ088{repeat}=>return self.bq088_choose(*frame,repeat,chooser,&a,&selected),
             FrameChoice::CQ27Bottom=>return self.cq27_bottom(&frame,chooser,&a,&selected),

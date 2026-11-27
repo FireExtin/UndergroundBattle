@@ -3,10 +3,10 @@
 use crate::{catalog::card, engine::RuleResult, model::*};
 
 impl Game {
-    pub(crate) fn jz24_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn jz24_start(&mut self, frame: ResolutionFrame) {
         if self.original_region(&frame.source).is_none() {
             self.note("卡迪纳追迹人：原地区已替换，局部效果不执行".into());
-            return Ok(());
+            return;
         }
         // Freeze once at first execution, after responses. Never recheck hand
         // size while BQ022 recycling and successive sacrifices change hands.
@@ -18,7 +18,7 @@ impl Game {
                     && self.players[*s].hand.len() <= 3
             })
             .collect();
-        Ok(self.jz24_next(frame, remaining_players))
+        self.jz24_next(frame, remaining_players)
     }
     pub(crate) fn jz24_next(
         &mut self,
@@ -87,6 +87,6 @@ impl Game {
         let before_deaths = self.death_instances();
         self.remove_dead(id, RemovalCause::Sacrifice);
         if self.defer_death_caller(frame.clone(), crate::death_continuation::DeathCallerKind::JZ24 { remaining_players: remaining_players.clone() }, &before_deaths) { return Ok(()); }
-        Ok(self.jz24_next(frame, remaining_players))
+        self.jz24_next(frame, remaining_players); Ok(())
     }
 }

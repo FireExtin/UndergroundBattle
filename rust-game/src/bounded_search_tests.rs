@@ -500,13 +500,6 @@ fn bq104_hidden_public_employee_has_no_entry_trigger_until_real_paid_reveal() {
     choose(&mut g, vec![]);
     checkpoint(&g);
 }
-#[test]
-fn entry_search_definitions_reject_direct_nested_modes_and_partial_transplants() {
-    for id in ["BQ104", "XQ48"] {
-        let d = definition(id).clone();
-        let a = d.abilities[0].clone();
-    }
-}
 #[cfg(feature = "native")]
 #[tokio::test]
 async fn entry_search_sqlite_receipt_reopen_duplicate_and_conflict_never_repeat_shuffle() {

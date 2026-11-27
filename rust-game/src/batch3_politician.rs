@@ -19,9 +19,9 @@ impl Game{
         self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards)
             .any(|c|c.definition=="XQ22" && !c.face_down && !c.exhausted)
     }
-    pub(crate) fn xq22_orientation_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-        if !self.board(&f.source.card.id).is_some_and(|(_,c)|c.definition=="XQ22" && !c.face_down){return Ok(());}
-        self.choice(f.actor,"xq22-orientation",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ22Orientation});Ok(())
+    pub(crate) fn xq22_orientation_start(&mut self,f:ResolutionFrame) {
+        if !self.board(&f.source.card.id).is_some_and(|(_,c)|c.definition=="XQ22" && !c.face_down){return;}
+        self.choice(f.actor,"xq22-orientation",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ22Orientation});
     }
     pub(crate) fn xq22_orientation_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
         if chooser!=f.actor || selected.len()!=1 || !matches!(selected[0].as_str(),"exhaust"|"ready")

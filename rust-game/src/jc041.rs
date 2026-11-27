@@ -47,17 +47,13 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn jc041_declare(&mut self, d: Declaration) -> RuleResult<bool> {
-        if d.ability.key != REVEAL { return Ok(false); }
-        if self.players[d.actor].eliminated { return Ok(true); }
+    pub(crate) fn jc041_declare(&mut self, d: Declaration) -> bool {
+        if d.ability.key != REVEAL { return false; }
+        if self.players[d.actor].eliminated { return true; }
         let label = format!("{}：{}", catalog::card("JC041").name, d.ability.label);
         let f = self.make_frame(d.actor, d.source, &d.ability, vec![], vec![], None);
         self.dispatch_frame(f, label, None, ResponsePolicy::Respondable);
-        Ok(true)
-    }
-    pub(crate) fn jc041_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        if d.ability.key == REVEAL { return Err("JC041现身强制触发不能可选或放弃".into()); }
-        Ok(())
+        true
     }
     pub(crate) fn jc041_reveal_hidden(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let id = &f.source.card.id;
@@ -73,7 +69,7 @@ impl Game {
         self.enter_triggers(controller, "JC041", &next, true);
         Ok(())
     }
-    pub(crate) fn validate_jc041_choice(&self, f: &ResolutionFrame, choice: &FrameChoice, seat: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
+    pub(crate) fn validate_jc041_choice(&self, f: &ResolutionFrame, seat: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         if !related(f) { return Ok(()); }
         if *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") })
             || selected.len() != 1 || !self.players[seat].hand.iter().any(|c| c.id == selected[0]) {

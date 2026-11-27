@@ -332,7 +332,7 @@ impl Game {
             .map(|a| self.option(&a.card, f.actor, None, None))
             .collect()
     }
-    pub(crate) fn bq034_counter_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn bq034_counter_start(&mut self, f: ResolutionFrame) {
         let options = self.bq034_sacrifice_options(&f);
         if !options.is_empty() {
             self.choice(
@@ -349,7 +349,6 @@ impl Game {
                 },
             );
         }
-        Ok(())
     }
     pub(crate) fn bq034_counter_finish(
         &mut self,
@@ -530,7 +529,7 @@ impl Game {
     ) -> RuleResult<()> {
         if chooser != f.actor
             || selected.len() != 1
-            || !f.targets.is_empty()
+
             || !self.valid_binding(f.actor, &f.source, &vampire_target(), &selected[0])
         {
             return Err("雾羽展示后须选择一个本人吸血鬼".into());
@@ -542,12 +541,9 @@ impl Game {
             spec: t,
             region_instance: None,
         });
-        let MysticPhase::After { post_frame, .. } =
-            &mut self.mystic_contest.as_mut().unwrap().phase
-        else {
-            unreachable!()
-        };
-        *post_frame = Some(Box::new(f.clone()));
+        if let MysticPhase::After { post_frame, .. } = &mut self.mystic_contest.as_mut().unwrap().phase {
+            *post_frame = Some(Box::new(f.clone()));
+        }
         self.bq034_feed_start(f, selected[0].clone())
     }
 }

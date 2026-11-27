@@ -26,13 +26,13 @@ pub(crate) fn bq029_definition()->Definition{
 }
 impl Game{
     pub(crate) fn current_non_asset(&self,c:&Card,actor:usize)->bool{crate::rules::definition(&c.definition).traits.non_asset || catalog::card(&c.definition).keywords.iter().any(|k|k=="非资产") || matches!(c.definition.as_str(),"CQ27"|"BQ029"|"BQ031"|"BQ032") && self.players.get(actor).is_some_and(|p|p.society_zone.exposure>0)}
-    pub(crate) fn bq029_pay_extra(&mut self,actor:usize)->RuleResult<PaidCost>{Ok(self.capture_money(actor,1)?.extra_money(false))}
+    pub(crate) fn bq029_pay_extra(&mut self,actor:usize)->RuleResult<PaidCost>{self.capture_money(actor,1, PaidCost::BQ029ExtraAssets)}
     pub(crate) fn bq029_observe_entry(&mut self,id:&str,extra:Option<BQ029ExtraPayment>){
         let Some((r,c))=self.board(id).filter(|(_,c)|c.definition=="BQ029" && !c.face_down)else{return;};let actor=c.controller;let moon=self.players[actor].society_zone.secrecy;if extra.is_none() && moon==0{return;}
         let source=self.source_snapshot(c,Some(r));let observation=BQ029EntryObservation{event_id:self.id(),turn:self.turn,moon_at_entry:moon,extra};let mut a=bq029_definition().abilities.remove(1);a.ops=vec![Op::BQ029SelfFeed{observation:Some(observation)}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor,source,ability:a}});
     }
-    pub(crate) fn bq029_feed_start(&mut self,f:ResolutionFrame,extra:bool)->RuleResult<()> {
-        if !extra && self.players[f.actor].society_zone.secrecy==0{return Ok(());}
+    pub(crate) fn bq029_feed_start(&mut self,f:ResolutionFrame,extra:bool) {
+        if !extra && self.players[f.actor].society_zone.secrecy==0{return;}
         let recipients=vec![f.source.card.id.clone()];self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})
     }
     pub(crate) fn bq037_observe_entry(&mut self,id:&str){
@@ -42,27 +42,24 @@ impl Game{
         let entered=self.source_snapshot(c,Some(r));let observation=VampireEntryObservation{event_id:self.id(),turn:self.turn,entered,subtypes};
         for source in sources{let mut a=bq037_definition().abilities.remove(0);a.ops=vec![Op::BQ037FeedPair{observation:Some(observation.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});}
     }
-    fn blood_recipients(&self,f:&ResolutionFrame)->RuleResult<Vec<String>>{
-        match f.steps.as_slice(){[Step{op:Op::BQ037FeedPair{observation:Some(o)},..}]=>Ok(vec![o.entered.card.id.clone(),f.source.card.id.clone()]),[Step{op:Op::BQ029SelfFeed{..},..}]=>Ok(vec![f.source.card.id.clone()]),_=>Err("非准入饮血程序".into())}
-    }
     pub(crate) fn blood_drinker(&self,id:&str)->Option<&Card>{self.board(id).map(|(_,c)|c).filter(|c|!c.face_down && catalog::card(&c.definition).kind=="character" && !self.players[c.controller].eliminated && self.current_subtypes(c).iter().any(|s|s=="吸血鬼"))}
     pub(crate) fn blood_options(&self,seat:usize)->Vec<ChoiceOption>{
         let mut out=self.players[seat].graveyard.iter().filter(|c|c.owner==seat && catalog::card(&c.definition).name=="鲜血" && catalog::card(&c.definition).kind=="attachment").map(|c|self.option(c,seat,None,Some(&format!("{}（墓地）",catalog::card(&c.definition).name)))).collect::<Vec<_>>();
         out.extend(self.sealed_cards.iter().filter(|s|s.host_id==format!("society:p{seat}") && catalog::card(&s.card.definition).name=="鲜血" && catalog::card(&s.card.definition).kind=="attachment").map(|s|ChoiceOption{id:s.card.id.clone(),label:"鲜血（本方秘社封印）".into(),card:Some(self.sealed_card_view(&s.card,seat))}));out
     }
-    pub(crate) fn blood_feed_start(&mut self,f:ResolutionFrame,mut state:BloodFeedCursor)->RuleResult<()> {
-        while state.cursor<state.recipients.len(){if let Some(c)=self.blood_drinker(&state.recipients[state.cursor]){let seat=c.controller;let title=format!("{}：饮血1",catalog::card(&c.definition).name);let options=self.blood_options(seat);if !options.is_empty(){self.choice(seat,"batch3-blood",title,options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BloodFeed{state}});return Ok(());}}state.completed.push(BloodFeedStep{recipient:state.recipients[state.cursor].clone(),attached:None});state.cursor+=1;}Ok(())
+    pub(crate) fn blood_feed_start(&mut self,f:ResolutionFrame,mut state:BloodFeedCursor) {
+        while state.cursor<state.recipients.len(){if let Some(c)=self.blood_drinker(&state.recipients[state.cursor]){let seat=c.controller;let title=format!("{}：饮血1",catalog::card(&c.definition).name);let options=self.blood_options(seat);if !options.is_empty(){self.choice(seat,"batch3-blood",title,options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BloodFeed{state}});return;}}state.completed.push(BloodFeedStep{recipient:state.recipients[state.cursor].clone(),attached:None});state.cursor+=1;}
     }
-    pub(crate) fn bq037_feed_start(&mut self,f:ResolutionFrame)->RuleResult<()> {let recipients=self.blood_recipients(&f)?;self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})}
+    pub(crate) fn bq037_feed_start(&mut self,f:ResolutionFrame,entered:String) {let recipients=vec![entered,f.source.card.id.clone()];self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})}
     pub(crate) fn blood_feed_complete(&mut self,f:&ResolutionFrame,mut state:BloodFeedCursor,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
-let host=state.recipients.get(state.cursor).ok_or("饮血续体越界")?.clone();let Some(c) = self.blood_drinker(&host) else {
+let host=state.recipients[state.cursor].clone();let Some(c) = self.blood_drinker(&host) else {
             state.completed.push(BloodFeedStep { recipient: host, attached: None });
             state.cursor += 1;
-            return self.blood_feed_start(f.clone(), state);
+            self.blood_feed_start(f.clone(), state); return Ok(());
         };
         if chooser!=c.controller || selected.len()!=1 || !self.blood_options(chooser).iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("饮血确认来源、操控者或鲜血选择不符".into());}
         let (definition,id)=self.attach_selected_blood(chooser,&host,&selected[0])?;
-        self.enter_triggers(chooser,&definition,&id,false);state.completed.push(BloodFeedStep{recipient:host,attached:Some(id)});state.cursor+=1;self.blood_feed_start(f.clone(),state)
+        self.enter_triggers(chooser,&definition,&id,false);state.completed.push(BloodFeedStep{recipient:host,attached:Some(id)});state.cursor+=1;self.blood_feed_start(f.clone(),state); Ok(())
     }
     pub(crate) fn attach_selected_blood(&mut self,chooser:usize,host:&str,selected:&str)->RuleResult<(String,String)> {
         if self.blood_drinker(host).is_none_or(|c|c.controller!=chooser) || !self.blood_options(chooser).iter().any(|o|o.id==selected) {return Err("实际饮血来源或收受者已失效".into());}
@@ -71,7 +68,7 @@ let host=state.recipients.get(state.cursor).ok_or("饮血续体越界")?.clone()
     }
     fn bq037_front_vampire(&self,f:&ResolutionFrame)->bool{f.targets.first().and_then(|t|self.board(&t.id)).is_some_and(|(_,c)|c.face_down && c.controller==f.actor && catalog::card(&c.definition).kind=="character" && catalog::card(&c.definition).subtypes.iter().any(|s|s=="吸血鬼"))}
     fn bq037_reveal_options(&self,f:&ResolutionFrame)->Vec<ChoiceOption>{f.targets.first().and_then(|t|self.board(&t.id)).map(|(r,c)|vec![self.option(c,f.actor,Some(r),Some("令该吸血鬼现身"))]).unwrap_or_default()}
-    pub(crate) fn bq037_reveal_start(&mut self,f:ResolutionFrame)->RuleResult<()> {if self.bq037_front_vampire(&f){let options=self.bq037_reveal_options(&f);self.choice(f.actor,"batch3-bq037-reveal","穿刺公：可以令目标吸血鬼现身".into(),options,0,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ037Reveal});}Ok(())}
+    pub(crate) fn bq037_reveal_start(&mut self,f:ResolutionFrame) {if self.bq037_front_vampire(&f){let options=self.bq037_reveal_options(&f);self.choice(f.actor,"batch3-bq037-reveal","穿刺公：可以令目标吸血鬼现身".into(),options,0,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ037Reveal});}}
     pub(crate) fn bq037_reveal_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
 if chooser!=f.actor || selected.len()>1 || !self.bq037_front_vampire(f) || selected.first().is_some_and(|id|Some(id)!=f.targets.first().map(|t|&t.id)) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("穿刺公现身确认含无关目标或费用".into());}if let Some(id)=selected.first(){self.world_reveal(chooser,id,false)?;}Ok(())
     }

@@ -141,7 +141,7 @@ impl Game {
             })
             .collect()
     }
-    pub(crate) fn bq058_evacuate(&mut self, f: ResolutionFrame, win: &Win) -> RuleResult<()> {
+    pub(crate) fn bq058_evacuate(&mut self, f: ResolutionFrame, win: &Win) {
         let options = self.bq058_destinations(f.actor, win);
         if !options.is_empty() {
             self.choice(
@@ -158,7 +158,6 @@ impl Game {
                 },
             );
         }
-        Ok(())
     }
     pub(crate) fn bq058_finish(
         &mut self,
@@ -167,9 +166,9 @@ impl Game {
         a: &Action,
         ids: &[String],
     ) -> RuleResult<()> {
-        let Some(Step { op: Op::BQ058Evacuate { win: Some(w) }, .. }) = f.steps.first() else {
-            return Err("BQ058缺少原赢区观察".into());
-        };
+        let w = f.steps.iter().find_map(|step| match &step.op {
+            Op::BQ058Evacuate { win } => win.as_deref(), _ => None,
+        }).unwrap();
         if seat != f.actor
             || ids.len() > 1
             || *a

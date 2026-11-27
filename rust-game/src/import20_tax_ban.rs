@@ -162,12 +162,12 @@ impl Game {
             _ => Err("皮特须绑定原实际打出附属事件".into()),
         }
     }
-    pub(crate) fn xg20_number_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn xg20_number_start(&mut self, f: ResolutionFrame) {
         if !self
             .in_play(&f.source.card.id)
             .is_some_and(|(_, c)| c.definition == "XG20" && !c.face_down)
         {
-            return Ok(());
+            return;
         }
         self.choice(
             f.actor,
@@ -182,7 +182,6 @@ impl Game {
                 choice: FrameChoice::XG20Number,
             },
         );
-        Ok(())
     }
     pub(crate) fn xg20_number_finish(
         &mut self,
@@ -281,9 +280,9 @@ impl Game {
             card: None,
         }]
     }
-    fn pete_draw_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    fn pete_draw_start(&mut self, f: ResolutionFrame) {
         if self.players[f.actor].eliminated {
-            return Ok(());
+            return;
         }
         self.choice(
             f.actor,
@@ -298,12 +297,11 @@ impl Game {
                 choice: FrameChoice::PeteDraw,
             },
         );
-        Ok(())
     }
     pub(crate) fn pete_tax_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
         let actor = self.pete_observation(&f)?.play.actor;
         if self.players[actor].eliminated || self.resources(actor) < 2 {
-            return self.pete_draw_start(f);
+            self.pete_draw_start(f); return Ok(());
         }
         self.choice(
             actor,
@@ -347,7 +345,7 @@ impl Game {
             self.note("皮特：出牌者支付额外2".into());
             Ok(())
         } else {
-            self.pete_draw_start(f)
+            self.pete_draw_start(f); Ok(())
         }
     }
     pub(crate) fn pete_draw_finish(
@@ -430,7 +428,7 @@ impl Game {
         );
         Ok(())
     }
-    pub(crate) fn pete_place_from_asset(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn pete_place_from_asset(&mut self, f: &ResolutionFrame) {
         let r = f
             .targets
             .first()
@@ -450,6 +448,5 @@ impl Game {
             self.regions[r].cards.push(c);
             self.enter_triggers(f.actor, "BQ057", &id, false);
         }
-        Ok(())
     }
 }

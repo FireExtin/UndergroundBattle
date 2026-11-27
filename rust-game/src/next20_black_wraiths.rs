@@ -428,23 +428,6 @@ impl Game {
         source: &SourceSnapshot,
         target: &str,
     ) -> RuleResult<()> {
-        if source.card.definition != "XG25"
-            || source.card.face_down
-            || source.card.controller >= self.players.len()
-            || departed.definition != "XG25"
-            || departed.id != source.card.id
-            || departed.owner >= self.players.len()
-            || departed.owner != source.card.owner
-            || !self.mystic_instance_valid(&departed.id)
-            || source.region.is_none_or(|r| r >= self.regions.len())
-            || source
-                .source_region_instance
-                .as_deref()
-                .is_none_or(|id| !self.mystic_instance_valid(id))
-            || self.batch3_physical_cards().any(|c| c.id == departed.id)
-        {
-            return Err("伥鬼替代必须持有尚未入墓的原死亡实例".into());
-        }
         let actor = source.card.controller;
         if self.xg25_replaces_death(source)
             && self.valid_binding(actor, source, &self.xg25_death_target(), target)

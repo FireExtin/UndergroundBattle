@@ -16,7 +16,6 @@ pub(crate) fn definition() -> Definition {
     ];
     d
 }
-pub(crate) use crate::rules::same;
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "BQ035"
         && (a.target_id.is_some()

@@ -61,7 +61,7 @@ impl Game {
         let p = self.pending.as_mut().unwrap(); p.choice.description = DESCRIPTION.into(); p.choice.allow_decline = Some(false);
         Ok(())
     }
-    pub(crate) fn jc057_inspect_complete(&self, f: &ResolutionFrame, seat: usize, inspected: &[Card], chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
+    pub(crate) fn jc057_inspect_complete(&self, f: &ResolutionFrame, inspected: &[Card], chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         self.jc057_inspected_hand(inspected)?;
         if chooser != f.actor || !selected.is_empty()
             || a.kind != "choose" || a.card_id.is_some() || a.region.is_some() || a.target_id.is_some()

@@ -6,7 +6,6 @@ pub(crate) const KEY:&str="bq056-core-entry";
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {pub core:SourceSnapshot,pub event_id:String,pub turn:u32}
-use crate::rules::same;
 pub(crate) fn definition()->Definition {let mut d=with_abilities(vec![ability(KEY,"本方核心进场：放置锁定，遏制1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere)],vec![Op::BQ056Lock{entry:None},Op::BQ056Repress],Some(Event::OwnCoreEnter))]);d.modifiers.push(StaticModifier::BQ056LockedEnemyInvestigation);d}
 impl Game {
  pub(crate) fn bq056_investigation(&self,c:&Card,region:usize)->u32 {
@@ -26,7 +25,7 @@ if chooser!=f.actor||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.select
   let seat=selected[0].strip_prefix('p').and_then(|x|x.parse::<usize>().ok()).ok_or("敌方玩家无效")?;let regions=self.batch20_repress_regions(seat);
   if !regions.is_empty(){self.choice(seat,"bq056-repress","便衣警探：移除1个本方势力".into(),self.batch20_repress_options(&regions,1),1,1,Some(1),ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::BQ056Repress{seat,regions}});}Ok(())
  }
- pub(crate) fn bq056_finish(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()> {
+ pub(crate) fn bq056_finish(&mut self,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()> {
 if chooser!=seat||selected.len()!=1||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||!self.batch20_repress_options(regions,1).iter().any(|o|o.id==selected[0]){return Err("BQ056遏制确认与原敌方势力不符".into());}
   self.wm040_repress_complete(seat,regions,selected)
  }

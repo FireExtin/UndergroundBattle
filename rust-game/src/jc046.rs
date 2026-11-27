@@ -62,23 +62,17 @@ pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> 
 }
 impl Game {
     /// Mandatory means no Accept prompt, not an unrespondable resolution.
-    pub(crate) fn jc046_declare(&mut self, d: Declaration) -> RuleResult<bool> {
+    pub(crate) fn jc046_declare(&mut self, d: Declaration) -> bool {
         if !own_ability(&d.ability) {
-            return Ok(false);
+            return false;
         }
         if self.players[d.actor].eliminated {
-            return Ok(true);
+            return true;
         }
         let label = format!("{}：{}", catalog::card("JC046").name, d.ability.label);
         let frame = self.make_frame(d.actor, d.source, &d.ability, vec![], vec![], None);
         self.dispatch_frame(frame, label, None, ResponsePolicy::Respondable);
-        Ok(true)
-    }
-    pub(crate) fn jc046_reject_optional_declaration(&self, d: &Declaration) -> RuleResult<()> {
-        if own_ability(&d.ability) {
-            return Err("JC046强制现身没有可选发动待选".into());
-        }
-        Ok(())
+        true
     }
     fn jc046_options(&self, seat: usize) -> Vec<ChoiceOption> {
         self.regions
@@ -96,7 +90,6 @@ impl Game {
     pub(crate) fn validate_jc046_choice(
         &self,
         f: &ResolutionFrame,
-        choice: &FrameChoice,
         chooser: usize,
         a: &Action,
         selected: &[String],

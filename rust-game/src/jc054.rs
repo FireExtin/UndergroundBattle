@@ -124,9 +124,9 @@ impl Game {
             ChoiceResolution::JC054TriggerOrder { declarations: ds });
         self.pending.as_mut().unwrap().choice.description = ORDER_DESCRIPTION.into();
     }
-    pub(crate) fn jc054_declare(&mut self, d: Declaration) -> RuleResult<bool> {
-        if !own_ability(&d.ability) { return Ok(false); }
-        if self.players[d.actor].eliminated { return Ok(true); }
+    pub(crate) fn jc054_declare(&mut self, d: Declaration) -> bool {
+        if !own_ability(&d.ability) { return false; }
+        if self.players[d.actor].eliminated { return true; }
         let mut ds = vec![d];
         while self.effects.front().is_some_and(|e| matches!(e, Effect::Declare { declaration: next }
             if next.actor == ds[0].actor && next.ability.key == ds[0].ability.key
@@ -136,7 +136,7 @@ impl Game {
             }
         }
         if ds.len() > 1 { self.jc054_offer_order(ds); } else { self.jc054_push_trigger(ds.remove(0)); }
-        Ok(true)
+        true
     }
     pub(crate) fn jc054_choose_order(&mut self, mut ds: Vec<Declaration>, a: &Action, selected: &[String]) -> RuleResult<()> {
         if a.kind != "choose" || selected.len() != 1 || a.card_id.is_some() || a.target_id.is_some()
@@ -150,10 +150,6 @@ impl Game {
         else if let Some(d) = ds.pop() { self.jc054_push_trigger(d); }
         Ok(())
     }
-    pub(crate) fn jc054_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        if own_ability(&d.ability) { return Err("JC054强制触发不可改为可选发动".into()); }
-        Ok(())
-    }
     pub(crate) fn jc054_resolve(&mut self, f: &ResolutionFrame, op: &Op) -> RuleResult<()> {
         match op {
             Op::JC054ConcealBurst { .. } => {
@@ -165,12 +161,11 @@ impl Game {
                     self.damage(allocations)?;
                 }
             }
-            Op::JC054EndHide { .. } => {
+            _ => {
                 if self.board(&f.source.card.id).is_some_and(|(_, c)| !c.face_down) {
                     self.hide_in_place(&f.source.card.id);
                 }
             }
-            _ => return Err("非JC054固定程序".into()),
         }
         Ok(())
     }

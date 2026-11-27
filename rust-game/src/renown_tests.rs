@@ -747,8 +747,6 @@ fn renown_shared_reward_accepts_native_recipient_once_through_public_commands() 
     assert!(g.pending.is_none() && g.stack.is_empty());
 }
 
-
-
 #[test]
 fn renown_shared_reward_cannot_become_a_static_printed_ability() {
     for a in [crate::renown::renown_ability("region-fixture"), jc089_combat_glory_ability("region-fixture")] {

@@ -204,9 +204,9 @@ impl Game {
             .map(|c| self.option(c, actor, None, None))
             .collect()
     }
-    pub(crate) fn cq15_destroy_search(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn cq15_destroy_search(&mut self, f: ResolutionFrame) {
         let Some((_, c)) = self.in_play(&f.targets[0].id) else {
-            return Ok(());
+            return;
         };
         let search = SwordSearch {
             controller: c.controller,
@@ -224,9 +224,9 @@ impl Game {
             },
             &before_deaths,
         ) {
-            return Ok(());
+            return;
         }
-        Ok(self.cq15_search_after_death(f, search))
+        self.cq15_search_after_death(f, search)
     }
     pub(crate) fn cq15_search_after_death(
         &mut self,

@@ -259,14 +259,13 @@ impl Game {
         let seat = f.targets[0].id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).filter(|s| *s < self.players.len()).ok_or("磨牌目标玩家无效")?;
         self.mill_cards_with_cause(seat, 2, Some(&f))?;
         if self.pending.is_some() { self.effects.push_front(Effect::JZ57AfterMill { frame: Box::new(f) }); return Ok(()); }
-        self.jz57_after_mill(f)
+        self.jz57_after_mill(f); Ok(())
     }
-    pub(crate) fn jz57_after_mill(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn jz57_after_mill(&mut self, f: ResolutionFrame) {
         if f.already_paid.iter().any(|p| matches!(p, PaidCost::SacrificedSubtype { subtypes, .. } if subtypes.iter().any(|s| s == "骷髅"))) {
             self.choice(f.actor, "trigger", "骷髅纹身：可以抓一张牌".into(), vec![ChoiceOption { id: "draw".into(), label: "抓一张牌".into(), card: None }],
                 0, 1, None, ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::Batch20OptionalDraw });
         }
-        Ok(())
     }
     pub(crate) fn batch20_optional_draw(&mut self, f: &ResolutionFrame, chooser: usize, selected: &[String]) -> RuleResult<()> {
         if chooser != f.actor
@@ -313,8 +312,9 @@ impl Game {
         }
         Ok(())
     }
+    #[cfg(test)]
     pub(crate) fn mill_cards(&mut self, seat: usize, count: usize) {
-        self.mill_cards_with_cause(seat, count, None).expect("fixture mill without a resumable rumor");
+        self.mill_cards_with_cause(seat, count, None).unwrap();
     }
     fn jc068_exhaust(&mut self, id: &str) {
         if let Some(c) = self.board_mut(id) { c.exhausted = true; }
@@ -378,16 +378,12 @@ impl Game {
         self.destroy_wave_as(actor,deaths);
         self.destroy_all_regions();
     }
-    pub(crate) fn batch20_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        if matches!(d.ability.key.as_str(), "batch20-jz33-scorch" | "death-observer-BQ094") { return Err("该能力是强制触发".into()); }
-        Ok(())
-    }
-    pub(crate) fn batch20_declare_forced(&mut self, d: &Declaration) -> RuleResult<bool> {
-        if !matches!(d.ability.key.as_str(), "batch20-jz33-scorch" | "death-observer-BQ094") { return Ok(false); }
+    pub(crate) fn batch20_declare_forced(&mut self, d: &Declaration) -> bool {
+        if !matches!(d.ability.key.as_str(), "batch20-jz33-scorch" | "death-observer-BQ094") { return false; }
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
             self.dispatch_frame(f, d.ability.label.clone(), None, ResponsePolicy::Respondable);
         }
-        Ok(true)
+        true
     }
 }

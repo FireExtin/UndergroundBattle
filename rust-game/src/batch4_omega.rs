@@ -75,18 +75,15 @@ impl Game {
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor: source.card.controller, source, ability: a } });
         }
     }
-    pub(crate) fn omega_forced_declare(&mut self, d: &Declaration) -> RuleResult<bool> {
-        if d.ability.event != Some(Event::XG18RenownPlayed) { return Ok(false); }
+    pub(crate) fn omega_forced_declare(&mut self, d: &Declaration) -> bool {
+        if d.ability.event != Some(Event::XG18RenownPlayed) { return false; }
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
             self.dispatch_frame(f, d.ability.label.clone(), None, ResponsePolicy::Respondable);
         }
-        Ok(true)
+        true
     }
-    pub(crate) fn omega_reject_optional(&self, d: &Declaration) -> RuleResult<()> {
-        if d.ability.event == Some(Event::XG18RenownPlayed) { return Err("欧米伽的打出声望奖励是强制触发".into()); } Ok(())
-    }
-    pub(crate) fn omega_resolve(&mut self, f: &ResolutionFrame) {
+    pub(crate) fn omega_resolve(&mut self) {
         for seat in 0..self.players.len() { if !self.players[seat].eliminated { self.add_society_markers(seat, 1, 0); } }
     }
 }

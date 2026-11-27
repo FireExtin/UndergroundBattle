@@ -232,7 +232,7 @@ fn mystic_lifecycle_ruling_unshown_finish_requires_original_empty_participant_an
     g.players[2].deck.clear();g.players[2].hand.clear();
     let child=g.mystic_contest.as_ref().unwrap().contest_id.clone();
     assert!(matches!(g.effects.pop_front(),Some(Effect::MysticContinue{contest_id}) if contest_id==child));
-    g.mystic_contest_resume(&child).unwrap();checkpoint(&g);
+    g.mystic_contest_resume().unwrap();checkpoint(&g);
     assert!(matches!(&g.mystic_contest.as_ref().unwrap().phase,MysticPhase::FinishingUnshown{unable} if unable==&vec![2]));
 
     g.drive().unwrap();checkpoint(&g);

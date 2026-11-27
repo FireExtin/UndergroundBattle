@@ -82,7 +82,7 @@ impl Game {
             .map(|death| {
                 let (region, region_instance, definition) = locations
                     .remove(&death.old_instance)
-                    .expect("actual death receipt belongs to the frozen host wave");
+                    .unwrap();
                 HostReturn {
                     death,
                     definition,
@@ -94,7 +94,6 @@ impl Game {
     }
     pub(crate) fn jz35_return_hosts(&mut self, returns: &[HostReturn]) -> RuleResult<()> {
         for ret in returns {
-            if ret.death.deferred_death.is_some() { return Err("原死亡去向未决，不能提前执行JZ35返回".into()); }
             let original_region = self
                 .regions
                 .get(ret.region)

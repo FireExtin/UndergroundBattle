@@ -55,9 +55,9 @@ impl Game {
             self.place_board_markers(&source.card.id,crate::batch4_markers::MarkerKind::PermanentDefense,1);
         }
     }
-    pub(crate) fn bq079_upkeep_start(&mut self,f:&ResolutionFrame)->RuleResult<()> {
+    pub(crate) fn bq079_upkeep_start(&mut self,f:&ResolutionFrame) {
         if self.bq095_reference_cards(&f.source.card).is_empty(){self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);}
-        else{let options=self.bq095_reference_cards(&f.source.card).iter().map(|c|self.option(c,f.actor,None,None)).collect();self.choice(f.actor,"batch3-bq079-bottom",UPKEEP.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::BQ079Upkeep});}Ok(())
+        else{let options=self.bq095_reference_cards(&f.source.card).iter().map(|c|self.option(c,f.actor,None,None)).collect();self.choice(f.actor,"batch3-bq079-bottom",UPKEEP.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::BQ079Upkeep});}
     }
     pub(crate) fn bq079_upkeep_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         if chooser!=f.actor || selected.len()!=1 || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("食尸鬼准备确认包含非准入载荷".into());}

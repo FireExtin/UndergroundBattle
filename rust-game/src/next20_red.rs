@@ -135,9 +135,10 @@ impl Game {
         self.dispatch_frame(f, spec.label, None, ResponsePolicy::Respondable); Ok(())
     }
     pub(crate) fn jc055_discount(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [PaidCost::JC055Time(ps)] = f.already_paid.as_slice() else { unreachable!() };
-        let amount = ps.iter().try_fold(0u32, |n, p| n.checked_add(p.carrier.time_markers - p.remaining)).ok_or("时间费用数量溢出")?;
-        if amount > 0 { self.modifiers.push(CostModifier { actor: f.actor, filter: CardFilter::JC055Disaster, amount, expires_turn: self.turn, uses: 1, paid_reveal: false }); }
+        if let PaidCost::JC055Time(ps) = &f.already_paid[0] {
+            let amount = ps.iter().try_fold(0u32, |n, p| n.checked_add(p.carrier.time_markers - p.remaining)).ok_or("时间费用数量溢出")?;
+            if amount > 0 { self.modifiers.push(CostModifier { actor: f.actor, filter: CardFilter::JC055Disaster, amount, expires_turn: self.turn, uses: 1, paid_reveal: false }); }
+        }
         Ok(())
     }
     pub(crate) fn jc055_prepare_time(&mut self, f: &ResolutionFrame) {
@@ -160,11 +161,11 @@ impl Game {
         let Some(a) = &rules::definition(&badge.definition).attachment else { return vec![]; };
         self.binding_options(f.actor, &self.source_snapshot(badge, None), &a.host)
     }
-    pub(crate) fn jc051_search(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn jc051_search(&mut self, f: ResolutionFrame) {
         let options = self.jc051_badge_options(&f);
-        if options.is_empty() { self.shuffle_player(f.actor); return Ok(()); }
+        if options.is_empty() { self.shuffle_player(f.actor); return; }
         self.choice(f.actor, "search", "选择一张徽章附属".into(), options, 0, 1, None,
-            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JC051Badge }); Ok(())
+            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JC051Badge });
     }
     pub(crate) fn jc051_choose_badge(&mut self, f: &ResolutionFrame, selected: &[String]) -> RuleResult<()> {
         let Some(id) = selected.first() else { self.shuffle_player(f.actor); return Ok(()); };
@@ -189,10 +190,10 @@ impl Game {
         if self.original_region(&f.source).is_none() { return vec![]; }
         self.bq095_reference_cards(&f.source.card).iter().filter(|c| c.definition == "JC048").map(|c| self.option(c, f.actor, None, None)).collect()
     }
-    pub(crate) fn jz32_search(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        let options = self.jz32_options(&f); if options.is_empty() { return Ok(()); }
+    pub(crate) fn jz32_search(&mut self, f: ResolutionFrame) {
+        let options = self.jz32_options(&f); if options.is_empty() { return; }
         self.choice(f.actor, "graveyard", "选择本方墓地的诅咒沙漏".into(), options, 1, 1, None,
-            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JZ32Hourglass }); Ok(())
+            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JZ32Hourglass });
     }
     pub(crate) fn jz32_finish(&mut self, f: &ResolutionFrame, selected: &[String]) -> RuleResult<()> {
         let Some(r) = self.original_region(&f.source) else { return Ok(()); };
@@ -205,11 +206,11 @@ impl Game {
             c.controller == f.actor && !c.face_down && c.id != f.source.card.id && catalog::card(&c.definition).kind == "character")
             .map(move |c| self.option(c, f.actor, Some(r), None))).collect()
     }
-    pub(crate) fn jz34_enter(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn jz34_enter(&mut self, f: ResolutionFrame) {
         let options = self.jz34_sacrifice_options(&f);
-        if options.is_empty() { self.jz34_destroy(&f); return Ok(()); }
+        if options.is_empty() { self.jz34_destroy(&f); return; }
         self.choice(f.actor, "sacrifice", "牺牲另一个本地区的本方角色".into(), options, 1, 1, None,
-            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JZ34Sacrifice }); Ok(())
+            ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JZ34Sacrifice });
     }
     fn jz34_destroy(&mut self, f: &ResolutionFrame) {
         if let Some(r) = self.original_region(&f.source) { self.regions[r].destroyed = true; }

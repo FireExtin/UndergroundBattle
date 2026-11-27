@@ -4,6 +4,7 @@ use crate::{engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub(crate) const HAND: &str = "xq19-hand-entry";
+#[cfg(test)]
 pub(crate) const BATCH20: &[&str] = &[
     "BQ090", "BQ064", "BQ039", "WM028", "WM025", "WM024", "BQ081", "WM057", "XG13", "WM064",
     "CQ24", "BQ092", "BQ093", "CQ18", "CQ19", "XG20", "BQ057", "CQ15", "CQ28", "XQ19",

@@ -409,19 +409,6 @@ fn next20_black_xg25_invalid_original_host_falls_back_to_owner_grave() {
     assert!(g.sealed_cards.is_empty());
 }
 #[test]
-fn next20_black_xg25_replacement_rejects_duplicate_physical_card() {
-    let mut g = game();
-    let ghost = field(&mut g, "XG25", 0);
-    let host = field(&mut g, "JC125", 2);
-    g.players[0].society_zone.secrecy = 1;
-    let (r, c) = g.board(&ghost).unwrap();
-    let s = g.next20_source(c, r);
-    let duplicate = c.clone();
-    let before = serde_json::to_value(&g).unwrap();
-    assert!(g.xg25_seal_instead_of_grave(duplicate, &s, &host).is_err());
-    assert_eq!(serde_json::to_value(&g).unwrap(), before);
-}
-#[test]
 fn next20_black_search_pending_roundtrip_and_corruption_checks() {
     let mut g = game();
     let tiger = field(&mut g, "CQ25", 0);

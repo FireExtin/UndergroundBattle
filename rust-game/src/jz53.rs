@@ -1,5 +1,5 @@
 //! Closed JZ53: actual grave departures, never inferred from end-of-command counts.
-use crate::{catalog,engine::RuleResult,model::*,rules::*};
+use crate::{catalog,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="JZ53";
 pub(crate) const ENTER:&str="jz53-entry-recover";
@@ -24,6 +24,6 @@ impl Game{
     for source in sources {let mut ability=definition().abilities.remove(1);ability.ops=vec![Op::JZ53Generate{departure:Some(departure.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability}});}
  }
 
- pub(crate) fn jz53_grave_target(&self,actor:usize,source:&SourceSnapshot,c:&Card)->bool{source.card.definition==ID&&c.owner==self.bq095_reference_seat(&source.card)&&!c.face_down&&catalog::card(&c.definition).kind=="character"&&catalog::card(&c.definition).magic_icon==MagicIcon::Death&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)}
+ pub(crate) fn jz53_grave_target(&self,source:&SourceSnapshot,c:&Card)->bool{source.card.definition==ID&&c.owner==self.bq095_reference_seat(&source.card)&&!c.face_down&&catalog::card(&c.definition).kind=="character"&&catalog::card(&c.definition).magic_icon==MagicIcon::Death&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)}
  pub(crate) fn jz53_generate(&mut self,f:&ResolutionFrame) {if !self.players[f.actor].eliminated&&self.valid_bound_target(f.actor,&f.source,&f.targets[0]){let r=f.targets[0].public.region.unwrap();let c=self.make_generated(crate::generated::GeneratedKind::Walker,f.actor);let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,"TK001",&id,false);}}
 }

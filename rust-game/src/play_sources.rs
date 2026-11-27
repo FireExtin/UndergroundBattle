@@ -2,7 +2,7 @@
 use crate::{
     catalog::card,
     engine::RuleResult,
-    model::{Card, Game, PlaySource, SourceSnapshot},
+    model::{Card, Game, PlaySource},
     rules,
 };
 

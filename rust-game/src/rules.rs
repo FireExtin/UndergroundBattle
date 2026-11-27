@@ -3390,58 +3390,5 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
 pub fn definition(id: &str) -> &'static Definition {
     definitions()
         .get(id)
-        .expect("released card has complete typed rule declaration")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-
-    #[test]
-    fn jz31_closed_definition_and_operation_reject_mutations_modes_loops_and_transplants() {
-        for ops in [
-            vec![Op::PlaceOneInfluenceInSourceRegion],
-            vec![Op::ForEachLivingPlayer(vec![Op::PlaceOneInfluenceInSourceRegion])],
-            vec![Op::ForEachLivingPlayerFromActor(vec![Op::PlaceOneInfluenceInSourceRegion])],
-        ] {
-            let mut a = definition("XQ17").abilities[0].clone(); a.ops = ops.clone();
-            a.ops.clear(); a.modes.push(Mode { key:"invalid".into(), label:"invalid".into(), targets:vec![], ops });
-        }
-    }
-
-    #[test]
-    fn mill_public_closed_entry_rejects_variants_modes_and_nested_transplants() {
-        let original = definition("XQ36").abilities[0].clone();
-        for id in ["XQ46","XQ38","JC029"] {
-            for depth in 0..=2 {
-                let mut ops=original.ops.clone();
-                for _ in 0..depth { ops=vec![Op::ForEachLivingPlayer(ops)]; }
-                let mut ability=definition("XQ38").abilities[0].clone();
-                ability.modes=vec![Mode{key:"transplant".into(),label:"invalid".into(),targets:vec![],ops}];
-            }
-        }
-        let mut top_level=original;
-        top_level.ops=vec![Op::MoveDeckTopToGraveyard{player:PlayerRef::Context,count:4}];
-    }
-
-    #[test]
-    fn green_shapes_reject_extra_modifiers_and_predicate_transplants() {
-        let whole = jc015_definition().abilities.remove(0);
-        for variant in 0..6 {
-            let mut a = whole.clone();
-            match variant {
-                0 => a.targets[0].predicate = None,
-                1 => a.targets[0].relation = Relation::Any,
-                2 => a.targets[0].range = Range::SourceRegion,
-                3 => a.costs = vec![Cost::SacrificeSource],
-                4 => a.ops.push(Op::Destroy(EntityRef::Target(0))),
-                _ => a.targets[0].printed_subtype = true,
-            }
-        }
-    }
-
-
-
-
+        .unwrap()
 }

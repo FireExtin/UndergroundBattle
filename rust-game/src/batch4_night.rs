@@ -48,11 +48,10 @@ impl Game {
         let empowered=self.attachments.iter().filter(|a| a.card.definition=="JZ56" && !a.card.face_down && a.card.controller==c.controller && self.attachment_host_valid(a) && a.card.chosen_subtype.is_some_and(|kind|subtypes.iter().any(|s|s==kind.label())) && self.bq095_reference_cards(&a.card).len()>=7).count() as u32;
         (n, empowered)
     }
-    pub(crate) fn jz56_choose_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
-        if !self.attachments.iter().any(|a| a.card.id == f.source.card.id && a.card.chosen_subtype.is_none() && self.attachment_host_valid(a)) { return Ok(()); }
+    pub(crate) fn jz56_choose_start(&mut self, f: ResolutionFrame) {
+        if !self.attachments.iter().any(|a| a.card.id == f.source.card.id && a.card.chosen_subtype.is_none() && self.attachment_host_valid(a)) { return; }
         self.choice(f.actor, KEY, TITLE.into(), options(), 1, 1, None,
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::JZ56Undead });
-        Ok(())
     }
     pub(crate) fn jz56_choose_finish(&mut self, f: &ResolutionFrame, chooser: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
         if chooser != f.actor || selected.len() != 1

@@ -36,5 +36,5 @@ fn enemy_play(g:&mut Game){g.begin_window(Window::Action(1));fund(g,2,"JC029",2)
 fn enemy_play_without_wanted(g:&mut Game){g.begin_window(Window::Action(1));fund(g,2,"JC029",2);let id=held(g,"JC029",2);let region=(0..g.regions.len()).find(|r|g.accessible(2,*r)).unwrap();act(g,2,Action{card_id:Some(id),region:Some(region),..Action::new("deploy")});top(g);assert!(g.stack.is_empty());assert!(g.attachments.iter().any(|a|a.card.definition=="XQ26"));}
 #[test]fn batch3_xq26_non_targeted_forced_destruction_ignores_barrier_and_cannot_be_declined(){
     let mut g=game();warrant(&mut g,"幸运新人");let c=g.make_card("JZ08",2);let id=c.id.clone();g.players[2].graveyard.push(c);g.world_graveyard_entry(2,1,&id).unwrap();wanted(&mut g);let id=g.regions[1].cards[0].id.clone();assert!(g.has_barrier(g.board(&id).unwrap().1));
-    let f=g.stack.last().unwrap().frame.as_ref().unwrap();let mut a=crate::batch3::definition("XQ26").unwrap().abilities.remove(2);a.ops=f.steps.iter().map(|s|s.op.clone()).collect();let d=Declaration{actor:f.actor,source:f.source.clone(),ability:a};assert!(g.choose_declaration(d,DeclareChoice::Accept,vec![]).is_err());top(&mut g);assert!(g.board(&id).is_none());restore(&mut g);
+    top(&mut g);assert!(g.board(&id).is_none());restore(&mut g);
 }

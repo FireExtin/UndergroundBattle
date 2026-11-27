@@ -59,9 +59,8 @@ pub(crate) fn unpack_payments(paid: Vec<PaidCost>) -> (Vec<PaidCost>, Vec<Resour
     (receipts, resources)
 }
 
+#[cfg(test)]
 impl ResolutionFrame {
-    /// Physical asset receipts keep their actual IDs/count. Credits are
-    /// separately typed witnesses; old monetary guards compare the total.
     pub(crate) fn money_units(&self, index: usize) -> usize {
         let assets = match self.already_paid.get(index) {
             Some(
@@ -78,24 +77,6 @@ impl ResolutionFrame {
                 .map(|p| p.credits.len())
                 .sum::<usize>(),
         )
-    }
-}
-impl PaidCost {
-    pub(crate) fn extra_money(self, carmen: bool) -> Self {
-        match self {
-            Self::Assets(ids) => {
-                if carmen {
-                    Self::CQ24ExtraAssets(ids)
-                } else {
-                    Self::BQ029ExtraAssets(ids)
-                }
-            }
-            Self::CapturedResources { receipt, credits } => Self::CapturedResources {
-                receipt: Box::new((*receipt).extra_money(carmen)),
-                credits,
-            },
-            _ => unreachable!("only actual captured monetary payments become extra costs"),
-        }
     }
 }
 impl Game {
@@ -116,13 +97,13 @@ impl Game {
             .filter(|c| c.actor == actor && c.turn == self.turn && step.as_ref() == Some(&c.step))
             .count() as u32
     }
-    pub(crate) fn capture_money(&mut self, actor: usize, amount: u32) -> RuleResult<PaidCost> {
+    pub(crate) fn capture_money(&mut self, actor: usize, amount: u32, receipt: fn(Vec<String>) -> PaidCost) -> RuleResult<PaidCost> {
         if self.resources(actor) < amount {
             return Err("可用费用不足".into());
         }
-        Ok(self.capture_available_money(actor, amount))
+        Ok(self.capture_available_money(actor, amount, receipt))
     }
-    pub(crate) fn capture_available_money(&mut self, actor: usize, amount: u32) -> PaidCost {
+    pub(crate) fn capture_available_money(&mut self, actor: usize, amount: u32, receipt: fn(Vec<String>) -> PaidCost) -> PaidCost {
         let step = self.resource_step();
         let mut remaining = amount;
         let mut credits = vec![];
@@ -149,7 +130,7 @@ impl Game {
                 c.id.clone()
             })
             .collect();
-        let paid = PaidCost::Assets(ids);
+        let paid = receipt(ids);
         if credits.is_empty() {
             paid
         } else {

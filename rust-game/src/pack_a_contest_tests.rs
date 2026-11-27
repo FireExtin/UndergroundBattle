@@ -274,18 +274,6 @@ fn pack_a_owner_manor_aura_changes_human_display_and_preserves_witness() {
     assert!(g.mystic_history[0].shown[1].manor.is_none());rewards(&mut g);decline_triggers(&mut g);
 }
 #[test]
-fn pack_a_shared_ops_reject_nested_and_mode_transplants() {
-    for op in [Op::MysticContest{actor_bonus:0},Op::MysticWin{contest_id:None},Op::MysticDestroyedInfluence] {
-        for wrapper in 0..4 {
-            let mut ability=definition("WM022").abilities[0].clone();ability.key="forged".into();ability.event=None;
-            ability.ops=match wrapper {0=>vec![Op::ForEachLivingPlayer(vec![op.clone()])],1=>vec![Op::ForEachLivingPlayerFromActor(vec![op.clone()])],
-                2=>vec![Op::IfTargetExhausted{slot:0,exhausted:Box::new(op.clone()),ready:Box::new(op.clone())}],_=>vec![]};
-            if wrapper==3 {ability.modes.push(Mode{key:"foreign".into(),label:"foreign".into(),targets:vec![],ops:vec![op.clone()]});}
-            let mut defs=definitions().clone();defs.get_mut("JC125").unwrap().abilities.push(ability);
-        }
-    }
-}
-#[test]
 fn pack_a_poison_conditional_public_is_seen_by_alpha_only_when_personally_exposed() {
     for exposed in [false,true] {let mut g=layout();field(&mut g,"WM041",0);fund(&mut g,0,"BQ082",4);let id=held(&mut g,"BQ082",0);
         if exposed {g.players[0].society_zone.exposure=1;}else{g.players[1].society_zone.exposure=1;}

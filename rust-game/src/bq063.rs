@@ -2,7 +2,6 @@
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 pub(crate) const ID: &str = "BQ063";
 pub(crate) const KEY: &str = "bq063-command";
-use crate::rules::same;
 pub(crate) fn definition() -> Definition {
     let mut a = ability(KEY, "神话威严：选择模式", Timing::Standard, vec![], vec![], vec![], None);
     a.play_only = true;
@@ -64,7 +63,7 @@ impl Game {
         if !regions.is_empty() {self.choice(seat,"bq063-repress","神话威严：移除1个本方势力".into(),self.batch20_repress_options(&regions,1),1,1,Some(1),ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::BQ063Repress{seat,regions}});}
         Ok(())
     }
-    pub(crate) fn bq063_finish(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()> {
+    pub(crate) fn bq063_finish(&mut self,chooser:usize,a:&Action,selected:&[String],seat:usize,regions:&[(usize,String,u32)])->RuleResult<()> {
         if chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1||!self.batch20_repress_options(regions,1).iter().any(|o|o.id==selected[0]) {return Err("神话威严遏制确认无效".into());}
         self.wm040_repress_complete(seat,regions,selected)
     }

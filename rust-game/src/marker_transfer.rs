@@ -97,7 +97,7 @@ impl Game {
         let mut placements = Vec::new();
         let turn = self.turn;
         for row in prepared.rows {
-            let c = self.board_mut(&row.before.id).expect("validated in-play physical carrier");
+            let c = self.board_mut(&row.before.id).unwrap();
             for (k, n) in MarkerKind::ALL.into_iter().zip(row.after) { *k.field(c) = n; }
             for (kind, after) in MarkerKind::ALL.into_iter().zip(row.after) {
                 let before = kind.count(&row.before);

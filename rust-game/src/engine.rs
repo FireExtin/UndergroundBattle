@@ -293,7 +293,7 @@ impl Game {
             .all(|(k, v)| available.get(k).copied().unwrap_or(0) >= *v)
     }
     pub(crate) fn pay(&mut self, seat: usize, amount: u32) -> RuleResult<()> {
-        self.capture_money(seat,amount)?;
+        self.capture_money(seat,amount, PaidCost::Assets)?;
         Ok(())
     }
     pub(crate) fn board(&self, id: &str) -> Option<(usize, &Card)> {
@@ -1442,7 +1442,7 @@ impl Game {
                 let mut sources = Vec::new();
                 for (r, region) in self.regions.iter().enumerate() {
                     for c in &region.cards {
-                        if !region.vacant && !c.exhausted && self.has_mobility(c) {
+                        if !region.vacant && !c.face_down {
                             sources.push((c.controller, self.mobility_source(c, r)));
                         }
                     }
@@ -1733,11 +1733,11 @@ impl Game {
         match e {
             Effect::BQ044CoreResume{frame,state}=>self.bq044_core_after(*frame,state)?,
             Effect::CoreReturn{departure}=>self.core_departure_choice(*departure),
-            Effect::DeathFinish { death_instance } => self.finish_pregrave_death(&death_instance)?,
+            Effect::DeathFinish { death_instance } => self.finish_pregrave_death(&death_instance),
             Effect::DeathCaller { caller } => self.resume_death_caller(*caller)?,
             Effect::MysticQueueFence { .. } => return Err("临时隐秘队列边界不得作为效果执行".into()),
-            Effect::MysticContinue { contest_id } => self.mystic_contest_resume(&contest_id)?,
-            Effect::MysticFinish { contest_id } => self.mystic_finish_nested(&contest_id)?,
+            Effect::MysticContinue { .. } => self.mystic_contest_resume()?,
+            Effect::MysticFinish { .. } => self.mystic_finish_nested(),
             Effect::RegionConfrontationsEnded {
                 region,
                 region_instance,
@@ -1850,7 +1850,7 @@ impl Game {
                 }
             }
             Effect::Recipient {
-                team,
+                team: _,
                 region,
                 contest,
                 amount,
@@ -2112,7 +2112,7 @@ impl Game {
                     self.effects.push_back(Effect::NextTurn);
                 }
             }
-            Effect::JZ57AfterMill { frame } => self.jz57_after_mill(*frame)?,
+            Effect::JZ57AfterMill { frame } => self.jz57_after_mill(*frame),
             Effect::Bury { card: c } => {
                 if !self.players[c.owner].eliminated {
                     let c = self.fresh(c);
@@ -3250,7 +3250,7 @@ impl Game {
             .filter_map(|(action, label)| {
                 let mut trial = self.clone();
                 if trial.apply_inner(seat, action.clone()).is_ok() {
-                    let id = serde_json::to_string(&action).expect("legal action JSON");
+                    let id = serde_json::to_string(&action).unwrap();
                     Some(LegalAction {
                         amount_range: self.cq19_amount_range(&action),
                         source_zone_id: self.society_source_zone(action.card_id.as_deref()),

@@ -135,7 +135,6 @@ impl Game {
 
     pub(crate) fn bq028_inspect_complete(
         &mut self,
-        frame: &ResolutionFrame,
         seat: usize,
         inspected: Vec<Card>,
         selected: &[String],

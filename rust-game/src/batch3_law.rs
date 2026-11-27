@@ -13,9 +13,9 @@ impl Game{
         !c.face_down && catalog::card(&c.definition).kind=="character" && catalog::card(&c.definition).color!="灰"
             && self.regions.get(region).is_some_and(|r|!r.vacant && self.attachments.iter().any(|a|a.card.definition=="JC064" && !a.card.face_down && a.host_id==r.card.id && self.attachment_host_valid(a)))
     }
-    pub(crate) fn jc064_upkeep_start(&mut self,f:&ResolutionFrame)->RuleResult<()>{
+    pub(crate) fn jc064_upkeep_start(&mut self,f:&ResolutionFrame) {
         if self.resources(f.actor)==0{self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);}
-        else{self.choice(f.actor,"jc064-upkeep",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::JC064Upkeep});}Ok(())
+        else{self.choice(f.actor,"jc064-upkeep",TITLE.into(),options(),1,1,None,ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::JC064Upkeep});}
     }
     pub(crate) fn jc064_upkeep_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
         if chooser!=f.actor || selected.len()!=1

@@ -2,7 +2,6 @@
 //! Permanent attachment control composes with the existing control order.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 pub(crate) const ID: &str = "CQ24";
 pub(crate) const ENTRY: &str = "import20-cq24-take-attachment";
 const HOST: &str = "cq24-new-attachment-host";
@@ -54,7 +53,7 @@ impl Game {
     }
     pub(crate) fn cq24_retreat(&self, c: &Card) -> bool { c.definition == ID && !c.face_down && self.players[c.controller].society_zone.secrecy > 0 }
     pub(crate) fn cq24_pay_extra(&mut self, actor: usize) -> RuleResult<PaidCost> {
-        Ok(self.capture_money(actor,3)?.extra_money(true))
+        self.capture_money(actor,3, PaidCost::CQ24ExtraAssets)
     }
     pub(crate) fn cq24_observe_entry(&mut self, id: &str, extra: Option<ExtraPayment>) {
         let Some((r, c)) = self.board(id).filter(|(_, c)| c.definition == ID && !c.face_down) else { return; };
@@ -96,11 +95,12 @@ impl Game {
         self.validate_cq24_draft(&draft)?;
         let mut d = draft.declaration; let original_id = draft.target.id;
         if new_id.is_some() {
-            let slot = host_slot(self.cq24_host_source(d.actor, &draft.attachment)).ok_or("重结附缺少原规格")?;
+            let slot = host_slot(self.cq24_host_source(d.actor, &draft.attachment)).unwrap();
             d.ability.targets.push(slot);
         }
-        let [Op::CQ24TakeAttachment { attachment, reattach, .. }] = d.ability.ops.as_mut_slice() else { unreachable!() };
-        *attachment = Some(Box::new(draft.attachment)); *reattach = new_id.is_some();
+        if let Op::CQ24TakeAttachment { attachment, reattach, .. } = &mut d.ability.ops[0] {
+            *attachment = Some(Box::new(draft.attachment)); *reattach = new_id.is_some();
+        }
         let action = if let Some(id) = new_id { Action { selected: Some(vec![original_id,id.into()]), ..Action::new("play") } }
             else { Action { target_id: Some(original_id), ..Action::new("play") } };
         let targets = self.bind_action(d.actor, &d.source, &d.ability, &action)?;
@@ -109,8 +109,8 @@ impl Game {
     }
     pub(crate) fn cq24_bind(&self, actor: usize, source: &SourceSnapshot, spec: &AbilitySpec, a: &Action) -> RuleResult<Vec<BoundTarget>> {
         let ids = a.selected.as_ref().filter(|ids| ids.len()==2).ok_or("卡门重结附须预绑定原附属和一个新宿主")?;
-        let [Op::CQ24TakeAttachment { attachment:Some(att),reattach:true,.. }] = spec.ops.as_slice() else { return Err("卡门重结附缺少完整原附属程序".into()); };
-        if source.card.definition!=ID || actor!=source.card.controller || ids[0]!=att.card.id || ids[0]==ids[1] || spec.targets.len()!=2 {
+        let att = spec.ops.iter().find_map(|op| match op { Op::CQ24TakeAttachment { attachment, .. } => attachment.as_deref(), _ => None }).unwrap();
+        if ids[0]!=att.card.id || ids[0]==ids[1] {
             return Err("卡门两个目标的来源、次序或实例无效".into());
         }
         spec.targets.iter().zip(ids).map(|(slot,id)| {

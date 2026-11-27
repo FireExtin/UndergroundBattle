@@ -6,7 +6,6 @@ pub(crate) const ID:&str="MSJC16";
 pub(crate) const INITIAL:&str="msjc16-first-preparation";
 pub(crate) const MILL:&str="msjc16-mill";
 pub(crate) const REVIVE:&str="msjc16-revive";
-use crate::rules::same;
 fn targets()->Vec<TargetSlotSpec>{let mut grave=target(Zone::Graveyard,EntityKind::Character,Relation::Any,Range::Anywhere);grave.predicate=Some(TargetPredicate::MSJC16Death);vec![grave,target(Zone::Region,EntityKind::Any,Relation::Any,Range::Anywhere)]}
 pub(crate) fn definition()->Definition{
  let initial=ability(INITIAL,"首回合准备：将牌库顶三张牌置墓",Timing::Fast,vec![],vec![],vec![Op::MSJC16Prepare{event_id:None}],Some(Event::Prepare));

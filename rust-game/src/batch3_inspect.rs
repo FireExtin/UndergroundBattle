@@ -48,7 +48,7 @@ impl Game {
         self.pending.as_mut().unwrap().choice.allow_decline=Some(false);
         Ok(true)
     }
-    pub(crate) fn jc062_inspect_complete(&self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String],inspected:&[Card])->RuleResult<()> {
+    pub(crate) fn jc062_inspect_complete(&self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         if chooser!=f.actor || !selected.is_empty()
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {
             return Err("调查档案只能由原玩家确认私密检视".into());

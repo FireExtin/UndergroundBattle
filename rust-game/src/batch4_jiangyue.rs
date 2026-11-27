@@ -24,13 +24,13 @@ impl Game {
             .is_some_and(|d|d.subtypes.iter().any(|s|s=="法术"||s=="阴")))
             .map(|c|self.option(c,actor,None,None)).collect()
     }
-    pub(crate) fn lc16_search_start(&mut self,f:&ResolutionFrame)->RuleResult<()> {
+    pub(crate) fn lc16_search_start(&mut self,f:&ResolutionFrame) {
         let options=self.lc16_candidates(f.actor);
         // Even zero hits uses an actor-private prompt: other seats do not learn
         // library composition from whether a search prompt was skipped.
         self.choice(f.actor,KIND,TITLE.into(),options,0,1,None,
             ChoiceResolution::Frame{frame:Box::new(f.clone()),choice:FrameChoice::LC16Search});
-        self.pending.as_mut().unwrap().choice.allow_decline=Some(false); Ok(())
+        self.pending.as_mut().unwrap().choice.allow_decline=Some(false);
     }
     pub(crate) fn lc16_search_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         if chooser!=f.actor

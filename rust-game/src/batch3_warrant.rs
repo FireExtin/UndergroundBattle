@@ -22,9 +22,9 @@ impl Game{
         let entered=self.source_snapshot(c,Some(r));let observation=NamedEntryObservation{event_id:self.id(),turn:self.turn,entered};
         for source in sources{let mut a=definition().abilities.remove(2);a.ops=vec![Op::XQ26Wanted{observation:Some(observation.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});}
     }
-    pub(crate) fn xq26_name_start(&mut self,f:ResolutionFrame)->RuleResult<()> {
-        if !self.attachments.iter().any(|a|a.card.id==f.source.card.id && a.card.named_character.is_none() && !a.card.face_down){return Ok(());}
-        let options=self.xq26_names();self.choice(f.actor,"batch3-xq26-name","通缉令：说出一个当前牌池角色牌名称".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ26Name});Ok(())
+    pub(crate) fn xq26_name_start(&mut self,f:ResolutionFrame) {
+        if !self.attachments.iter().any(|a|a.card.id==f.source.card.id && a.card.named_character.is_none() && !a.card.face_down){return;}
+        let options=self.xq26_names();self.choice(f.actor,"batch3-xq26-name","通缉令：说出一个当前牌池角色牌名称".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::XQ26Name});
     }
     pub(crate) fn xq26_name_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()> {
         if chooser!=f.actor || selected.len()!=1 || !self.xq26_names().iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("通缉令只能命名一个准入角色牌名称".into());}

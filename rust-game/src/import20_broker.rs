@@ -65,10 +65,10 @@ impl Game{
         self.bq095_reference_cards(source).iter().filter(|c|c.owner==self.bq095_reference_seat(source)&&!c.face_down&&catalog::card(&c.definition).kind=="character")
             .map(|c|self.option(c,actor,None,Some("graveyard"))).collect()
     }
-    pub(crate) fn bq081_entry_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-        let options=self.bq081_grave_options(f.actor,&f.source.card);if options.is_empty(){return Ok(());}
+    pub(crate) fn bq081_entry_start(&mut self,f:ResolutionFrame) {
+        let options=self.bq081_grave_options(f.actor,&f.source.card);if options.is_empty(){return;}
         self.choice(f.actor,GRAVE,GRAVE_TITLE.into(),options,1,1,None,
-            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ081GraveCharacter});Ok(())
+            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ081GraveCharacter});
     }
     pub(crate) fn bq081_entry_complete(&mut self,f:&ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
         if actor!=f.actor||selected.len()!=1
@@ -95,10 +95,10 @@ impl Game{
     fn wm057_repress_options(&self,seat:usize,regions:&[(usize,String)])->Vec<ChoiceOption>{
         regions.iter().map(|(r,_)|ChoiceOption{id:format!("region:{r}"),label:format!("地区{}：{}（本方势力{}）",r+1,catalog::card(&self.regions[*r].card.definition).name,self.regions[*r].influence[self.team(seat)]),card:None}).collect()
     }
-    pub(crate) fn wm057_repress_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-let options=self.wm057_opponents(f.actor);if options.is_empty(){return Ok(());}
+    pub(crate) fn wm057_repress_start(&mut self,f:ResolutionFrame) {
+let options=self.wm057_opponents(f.actor);if options.is_empty(){return;}
         self.choice(f.actor,OPPONENT,OPPONENT_TITLE.into(),options,1,1,None,
-            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057Opponent});Ok(())
+            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057Opponent});
     }
     pub(crate) fn wm057_repress_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
         if actor!=f.actor||selected.len()!=1||!self.wm057_opponents(actor).iter().any(|o|o.id==selected[0]){return Err("信息掮客须指定一名敌方玩家遏制".into());}
@@ -113,10 +113,10 @@ let options=self.wm057_opponents(f.actor);if options.is_empty(){return Ok(());}
             vec![ChoiceOption{id:"inspect".into(),label:"检视已绑定的原目标".into(),card:None}]
         }else{vec![]}
     }
-    pub(crate) fn wm057_inspect_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-let options=self.wm057_peek_options(&f);if options.is_empty(){return Ok(());}
+    pub(crate) fn wm057_inspect_start(&mut self,f:ResolutionFrame) {
+let options=self.wm057_peek_options(&f);if options.is_empty(){return;}
         self.choice(f.actor,INSPECT,INSPECT_TITLE.into(),options,0,1,None,
-            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057InspectMay});Ok(())
+            ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057InspectMay});
     }
     pub(crate) fn wm057_inspect_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
         if actor!=f.actor||selected.len()>1||selected.first().is_some_and(|s|s!="inspect"){return Err("信息掮客仅本人可决定是否检视原目标".into());}

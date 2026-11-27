@@ -417,16 +417,6 @@ fn jz49_asset_building_does_not_execute_face_up_character_keywords() {
         .all(|c| c.definition != "JZ49"));
 }
 
-#[test]
-fn jz49_complete_definition_mutations_and_transplants_are_rejected() {
-    for id in ["JC125", "XQ38", "JZ31"] {
-        let mut registry = definitions().clone();
-        registry.insert(id.into(), definition("JZ49").clone());
-        let mut registry = definitions().clone();
-        registry.get_mut(id).unwrap().traits.slow = true;
-    }
-}
-
 fn command(
     room: &mut RoomEnvelope,
     steps: &mut Vec<serde_json::Value>,
