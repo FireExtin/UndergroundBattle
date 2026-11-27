@@ -378,6 +378,7 @@ def make_inventory(ref):
         "underworldProPlayerScriptsOutsideSpec": sum(bool(x["script"]) and k not in spec_keys for k, x in procards.items()),
         "underworldProScriptsOutsideOrdinaryCatalog": sum(bool(x['script']) and k not in ordinary_keys for k, x in procards.items()),
         "renumberingBatches": len(batches), "districtAliases": DISTRICTS, "irVocabulary": ir_vocabulary(),
+        "rulingStatus": review.DECISION_STATUS,
         "primitives": {p: {"family": fam, "tier": review.TIERS[t], "parameters": params, "existingMechanism": base}
                        for p, (fam, t, params, base) in review.PRIMITIVES.items()},
     }
@@ -469,7 +470,7 @@ def readme(meta, records, batches):
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           "人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。"
+           f"人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。"
            "当前检索基线是 P2b 的 SearchSpec、PlanFilter 和 SearchDestination。"
            "整批公开之前仍须经过路线图的行为等价和阵营验收。",
            credited(meta), "## 来源对账",
@@ -564,7 +565,7 @@ def glossary(records):
            f" {source_link('engine.rs:123')} · [《霸权说明书》团队规则](../../organized_content/rules/霸权说明书.md#其他注意事项)",
            "## 词义与逐卡索引",
            table(["词面", "四席含义", "代码证据", "命中的清单卡"],
-                 [(term, desc, source_link(position) if position else "待裁定，见下表",
+                 [(term, desc, source_link(position) if position else "已裁定，见下表",
                    " ".join(r["id"] for r in records if term in r["terms2v2"]) or "本次卡面无直接用词")
                   for term, (_, desc, position) in review.TERMS.items()]),
            "两名敌人各持一张手牌时，指定其中一名玩家只访问被指定者。CQ24 的隐秘等级比较读取每个敌人的个人数值。"
@@ -576,8 +577,8 @@ def glossary(records):
            "“各发动一次”的 DQCQ03、DQWM003 已由文面限定为各席一次；WM093 的开启权限属于双方，行动本身另须横置。"
            "XG46 缺“各”，其每回合次数归属单列。WM050 的“双方秘社”可沿 XG18 的全场存活秘社口径累计。"
            f" {source_link('batch4_omega.rs:140')} · [XG18 已有项目裁定](../rules/XG18_ASSET_PLAY_AND_RENOWN_2026-10-22.md)",
-           "## 待裁定", "以下词组的四席结果缺少完全相同的先例。所列建议和替代方案均保留，供用户拍板。",
-           table(["问题", "涉及的卡", "建议及取舍"], [(key, *review.DECISIONS[key]) for key in order]),
+           "## 已裁定", review.DECISION_STATUS,
+           table(["问题", "涉及的卡", "定法"], [(key, *review.DECISIONS[key]) for key in order]),
            "逐席牺牲有独立项目先例。CQ33 的动作是封印，参考库让双方同时秘密选择；可见信息和后续可选对象都会因顺序而改变。"
            f" {source_link('resolution.rs:1158')} · [WM036 项目裁定](../rules/project-rulings.md)"]
     return "\n\n".join(out) + "\n"
@@ -617,12 +618,12 @@ def rulings(meta, scoped):
             advice += " 规格另将灵体解释为不能参加战斗，与正式手册冲突，见通用裁定。"
         details.append((k, scan, spec, uw, pro, advice, "、".join(questions) or "否"))
     out.extend([table(["卡 ID", "原图", "我方规格", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径",
-                       "差异与建议（含有针对性的官方 FAQ）", "需拍板的问题"], details),
+                       "差异与建议（含有针对性的官方 FAQ）", "关联裁定"], details),
                 "“梦魔”见 TK005 牌名及类别、CQ32 正文与 WM071 副名。Underworld 与 Pro 多处写“梦魇”。"
                 "生成、构筑与卡名检索按固定卡 ID 和原卡类别相连。"
                 "同一牌多项差异在一行内合并；未在本地官方 FAQ 找到对应条目的牌，建议依据该牌原图或明确标注的下级来源。",
                 "## 通用裁定",
-                table(["牌／范围", "原始依据", "参考实现的差别", "建议", "需拍板的问题"],
+                table(["牌／范围", "原始依据", "参考实现的差别", "建议", "关联裁定"],
                       [[k, origin, other, advice, q or "否"] for k, origin, other, advice, q in rows(review.GENERAL)] +
                       [["JC105、TK005（灵体）", "卡面均印“灵体”；两张规格的结构化能力写 doesNotParticipateInCombatConfrontation。",
                         "原规则手册印刷第6页按本地区魔法领域图标比较防止伤害；Underworld 的 spiritPreventsDamage 与 Pro 的 DamageRules 也比较图标。",
@@ -638,8 +639,8 @@ def rulings(meta, scoped):
                 f"[再调度]({u}/engine/rounds.mjs#L1045)。"
                 f" Pro 的 [A11 逐席牺牲]({p}/Cards/Effects/PlayerCards/JC/JC046_wumiantuluzhe.cs#L12) 和 "
                 f"[A12 无角色时的选择]({p}/Cards/Effects/PlayerCards/JC/JC128_tizuiyang.cs#L11) 分开采用。",
-                "## 需要用户拍板", f"本表与通用裁定合计 {len(decisions)} 个问题。与四人局词表的重复项目按同一标题计一次。",
-                table(["问题", "涉及卡", "待选解释与建议"],
+                "## 已裁定", f"{review.DECISION_STATUS}。本表与通用裁定合计 {len(decisions)} 项。与四人局词表的重复项目按同一标题计一次。",
+                table(["问题", "涉及卡", "定法"],
                       [(k, *v) for k, v in review.DECISIONS.items() if k in decisions]),
                 "## 逐卡审读索引", "每行链接到锁定原图和对应版本参考文件。Underworld 按本表所列 ID 在目录或计划内检索。"
                 "官方 FAQ 的针对性条文已并入上表；下列 FAQ 一栏记录 Underworld 本卡所附的全部释疑。"
@@ -671,7 +672,7 @@ def main():
     }
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
-    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张逐图裁定，{len(review.DECISIONS)} 项待拍板")
+    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张逐图裁定，{len(review.DECISIONS)} 项已裁定")
 
 
 if __name__ == "__main__":

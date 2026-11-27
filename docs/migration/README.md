@@ -14,7 +14,7 @@ python3 -B tools/migration/inventory.py ~/Documents/Codex/hidden-world/reference
 python3 -B -m unittest discover -s tools/migration
 ~~~
 
-脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。当前检索基线是 P2b 的 SearchSpec、PlanFilter 和 SearchDestination。整批公开之前仍须经过路线图的行为等价和阵营验收。
+脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。用户已定（2026-11-27）：按建议，共 15 项。当前检索基线是 P2b 的 SearchSpec、PlanFilter 和 SearchDestination。整批公开之前仍须经过路线图的行为等价和阵营验收。
 
 参考作者已授权使用。Underworld 由 SuezKrish 维护，卡文、FAQ、计划和双人语义取自 [Underworld ff0d920](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/README.md)。UnderWorldPro 由 RETORETO 维护，卡文及 C# 裁定取自 [UnderWorldPro 0d60c78](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/README.md)。
 
