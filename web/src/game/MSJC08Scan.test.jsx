@@ -1,5 +1,4 @@
 import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
-// Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -23,8 +22,9 @@ function localRoom(){
  const advance=done=>{for(let n=0;n<600;n++){const views=[view(0),view(1)];if(done(views))return;const chooser=views.findIndex(v=>v.pendingChoice);if(chooser>=0){const p=views[chooser].pendingChoice;game(chooser,{kind:'choose',choiceId:p.id,selected:p.allowDecline?[]:p.options.slice(0,p.min??1).map(o=>o.id)});}else{const passer=views.findIndex(v=>v.legalActions.some(a=>a.kind==='pass'));expect(passer).toBeGreaterThanOrEqual(0);game(passer,{kind:'pass'});}}throw Error('bounded normal Room progress failed');};
  for(const[seat,kind]of[[0,'ready'],[1,'ready'],[0,'start']])game(seat,{kind});return{view,game,advance};
 }
-it('retains actual MSJC08 original, metadata, two abilities and the real admitted purple unique card',()=>{
- expect(definition).toMatchObject({name:'梦境行者',subtitle:'幻梦呓语',kind:'society',type:'秘社/群体/梦境',subtypes:['群体','梦境'],color:'紫',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'紫',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-purple-unique']);expect(catalog.cards.filter(c=>c.color==='紫'&&c.unique)).toHaveLength(1);
+it('retains actual MSJC08 original, metadata, two abilities and the admitted purple unique cards',()=>{
+ expect(definition).toMatchObject({name:'梦境行者',subtitle:'幻梦呓语',kind:'society',type:'秘社/群体/梦境',subtypes:['群体','梦境'],color:'紫',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'紫',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-purple-unique']);
+ expect(catalog.cards.filter(c=>c.supported && c.color==='紫' && c.unique).map(c=>c.id).sort()).toEqual(['CQ30','XQ43']);
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=originalScanHash('MSJC08');expect(scans.MSJC08).toEqual({url:'/cards/MSJC08.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC08 梦境行者.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC08.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/27 purple and excludes the society from 50 cards',()=>{
