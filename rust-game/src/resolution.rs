@@ -1066,8 +1066,8 @@ impl Game {
                 Cost::JZ39SacrificeDemon => paid.push(self.pay_jz39_demon(actor, a)?),
                 Cost::JC055RemoveTime => return Err("JC055须通过时间标志支付选择".into()),
                 Cost::SacrificeControlledSubtype(subtypes) => paid.push(self.pay_subtype_sacrifice(actor, subtypes, a)?),
-                Cost::Batch3RemoveTime => paid.push(self.batch3_pay_time(source, a)?),
-                Cost::RemoveOneTimeFromSource => paid.push(self.wm034_pay_time(source, a)?),                Cost::RemoveOneTimeFromSelectedControlledCard => paid.push(self.jc044_pay_time(actor, a)?),
+                Cost::Batch3RemoveTime => paid.push(PaidCost::Batch3RemovedTime(self.wm034_pay_time(source, a)?)),
+                Cost::RemoveOneTimeFromSource => paid.push(PaidCost::SourceRemovedTime(self.wm034_pay_time(source, a)?)),                Cost::RemoveOneTimeFromSelectedControlledCard => paid.push(self.jc044_pay_time(actor, a)?),
                 Cost::Assets(n) => {
                     let condition = crate::effect_plan::PlanCondition::ResourcesAtLeast {count: *n};
                     if !self.plan_condition(&condition, actor, source, None) { return Err("可用费用不足".into()); }
@@ -1420,35 +1420,22 @@ impl Game {
         selected: Vec<String>,
     ) -> RuleResult<()> {
         if declaration.source.card.definition == crate::import20_carmen::ID && declaration.ability.key == crate::import20_carmen::ENTRY {
-            if !matches!(stage, DeclareChoice::Target) { return Err("卡门须先声明原敌方附属".into()); }
             return self.cq24_begin_host(declaration, selected);
         }
-        if crate::bq030::is_attachment_declaration(&declaration) {
-            return self.bq030_choose(declaration, stage, selected);
-        }
-        if declaration.source.card.definition==crate::bq086::ID && declaration.ability.key==crate::bq086::ENTRY { return self.bq086_choose_entry(declaration,stage,selected); }
-        if declaration.source.card.definition=="BQ065" && (!matches!(stage,DeclareChoice::Target)||selected.len()!=1) {return Err("修格斯计划强制选择一个原地区目标".into());}
-        let Some(selected) = selected.first() else {
-            self.decline_pregrave_declaration(&declaration);
-            self.wm058_decline(&declaration);
-            return Ok(());
-        };
-        let targets = match stage {
-            DeclareChoice::BQ086Host { .. } => return Err("BQ086双目标阶段不能移植".into()),
-            DeclareChoice::AttachmentOrder => return Err("结附触发排序来源无效".into()),
-            DeclareChoice::Accept => vec![],
-            DeclareChoice::Target => {
-                let slot = declaration
-                    .ability
-                    .targets
-                    .first()
-                    .cloned()
-                    .ok_or_else(|| {
-                        format!(
-                            "cardId={} abilityKey={}: target choice requires a target slot",
-                            declaration.source.card.definition, declaration.ability.key
-                        )
-                    })?;
+        if declaration.source.card.definition=="BQ065" && selected.len()!=1 {return Err("修格斯计划强制选择一个原地区目标".into());}
+        let targets = match (stage, selected.first()) {
+            (DeclareChoice::AttachmentOrder, _) => return self.bq030_choose(declaration, selected),
+            (DeclareChoice::Accept, _) if crate::bq030::is_attachment_declaration(&declaration) => return self.bq030_choose(declaration, selected),
+            (DeclareChoice::BQ086Host { corpse }, _) => return self.bq086_choose_entry(declaration, Some(corpse), selected),
+            (DeclareChoice::Target, _) if declaration.source.card.definition == crate::bq086::ID && declaration.ability.key == crate::bq086::ENTRY => return self.bq086_choose_entry(declaration, None, selected),
+            (_, None) => {
+                self.decline_pregrave_declaration(&declaration);
+                self.wm058_decline(&declaration);
+                return Ok(());
+            }
+            (DeclareChoice::Accept, Some(_)) => vec![],
+            (DeclareChoice::Target, Some(selected)) => {
+                let slot = declaration.ability.targets[0].clone();
                 if !self.valid_binding(declaration.actor, &declaration.source, &slot, selected) {
                     return Err("触发目标已失效".into());
                 }
@@ -1461,7 +1448,7 @@ impl Game {
                     public,
                 }]
             }
-            DeclareChoice::Mode => {
+            (DeclareChoice::Mode, Some(selected)) => {
                 let mode = declaration
                     .ability
                     .modes
@@ -1551,17 +1538,11 @@ impl Game {
         frame: &ResolutionFrame,
         context: usize,
         player: PlayerRef,
-    ) -> RuleResult<usize> {
+    ) -> usize {
         match player {
-            PlayerRef::Actor => Ok(frame.actor),
-            PlayerRef::Context => Ok(context),
-            PlayerRef::Target(i) => frame
-                .targets
-                .get(i)
-                .and_then(|t| t.id.strip_prefix('p'))
-                .and_then(|s| s.parse::<usize>().ok())
-                .filter(|s| *s < self.players.len())
-                .ok_or("玩家引用无效".into()),
+            PlayerRef::Actor => frame.actor,
+            PlayerRef::Context => context,
+            PlayerRef::Target(i) => frame.targets[i].id.strip_prefix('p').unwrap().parse().unwrap(),
         }
     }
     pub(crate) fn move_bottom_to_hand(&mut self, seat: usize, count: usize) {
@@ -1725,7 +1706,7 @@ impl Game {
                     crate::next20_blue_vampires::BlueProgram::RandomDiscard => self.bq033_random_discard(&frame)?,
                     crate::next20_blue_vampires::BlueProgram::EntryFeed => { let recipient = frame.source.card.id.clone(); return self.bq034_feed_start(frame, recipient); },
                     crate::next20_blue_vampires::BlueProgram::Counter { .. } => { self.bq034_counter_start(frame); return Ok(()); },
-                    crate::next20_blue_vampires::BlueProgram::ShownFeed { .. } => return Err("展示后饮血须沿原对抗后置续体".into()),
+                    crate::next20_blue_vampires::BlueProgram::ShownFeed { .. } => {}
                 },
                 Op::XQ19FromHand { .. } => self.xq19_place_hand(&frame),
                 Op::BQ056Lock{..}=>self.bq056_lock(&frame)?,
@@ -1774,7 +1755,7 @@ impl Game {
                 Op::CQ18LeaveDraw { .. } => self.cq18_leave_draw(&frame)?,
                 Op::IndustryStepResource => self.industry_gain_resource(&frame)?,
                 Op::IndustryMill { .. } => {self.mill_cards_with_cause(frame.actor,1,Some(&frame))?;},
-                Op::IndustryInvestigation { .. } => self.industry_resolve_bonus(&frame)?,
+                Op::IndustryInvestigation { observation } => self.industry_resolve_bonus(&frame, observation.unwrap().host.unwrap().card.id),
                 Op::XG13EntryTime { observation } => self.xg13_add_time(&observation.unwrap().entered.card.id),
                 Op::BQ064TakeSamples => self.import20_take_samples(frame.actor)?,
                 Op::XG11RevealRaid { observation } => self.xg11_raid_resolve(&frame, &observation.unwrap())?,
@@ -1808,7 +1789,7 @@ impl Game {
                     if frame.source.card.definition=="WM037" {self.wm037_offer_contest(frame); return Ok(());}
                     return self.mystic_contest_start(frame,actor_bonus);
                 },
-                Op::WM037ShownTime { .. } => return Err("戴森展示后置只能经原对抗待选执行".into()),
+                Op::WM037ShownTime { .. } | Op::WM043ShownLock { .. } => {}
                 Op::MysticWin { .. } => {},
                 Op::BQ081GraveBottomDestroy => { self.bq081_entry_start(frame); return Ok(()); },
                 Op::WM057Win { .. } => {},
@@ -2017,8 +1998,7 @@ impl Game {
                     let region = target
                         .id
                         .strip_prefix("region:")
-                        .and_then(|s| s.parse::<usize>().ok())
-                        .ok_or("撤回地区无效")?;
+                        .unwrap().parse::<usize>().unwrap();
                     let recipients: Vec<_> = self.regions[region]
                         .cards
                         .iter()
@@ -2034,7 +2014,7 @@ impl Game {
                 }
                 Op::JC044AddOneTimeToOriginalSource => self.jc044_add_time(&frame),
                 Op::RepressOpponentOne { slot } => {
-                    let seat = self.frame_player(&frame, step.context, PlayerRef::Target(slot))?;
+                    let seat = self.frame_player(&frame, step.context, PlayerRef::Target(slot));
                     let team = self.team(seat);
                     let regions: Vec<_> = self
                         .regions
@@ -2098,7 +2078,6 @@ impl Game {
                     )]))?;
                 }
                 Op::WM043Lock => { if let Some(t) = frame.targets.first() { self.wm043_lock(&t.id); } },
-                Op::WM043ShownLock { .. } => return Err("精准打击展示后置只由当前选择消费".into()),
                 Op::SentinelLock => {
                     if let Some(c) = frame.targets.first().and_then(|t| self.board_mut(&t.id)) { let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before); }
                 }
@@ -2107,13 +2086,13 @@ impl Game {
                     if let Some(to) = self.board(&frame.targets[1].id).map(|(r, _)| r) { self.move_on_board_instance(mover, to); }
                 }
                 Op::JC069LockTarget => {
-                    let target = frame.targets.first().ok_or("缺少锁定目标")?;
+                    let target = &frame.targets[0];
                     if let Some(c) = self.board_mut(&target.id) {
                         let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before);
                     }
                 }
                 Op::JZ43LockOrDamageLocalTarget => {
-                    let target = frame.targets.first().ok_or("缺少锁定目标")?;
+                    let target = &frame.targets[0];
                     if self.board(&target.id).is_some_and(|(_, c)| self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0) {
                         self.damage(BTreeMap::from([(target.id.clone(), 1)]))?;
                     } else if let Some(c) = self.board_mut(&target.id) {
@@ -2121,7 +2100,7 @@ impl Game {
                     }
                 }
                 Op::JC069ChaseLockedTarget => {
-                    let target = frame.targets.first().ok_or("缺少追逐目标")?;
+                    let target = &frame.targets[0];
                     let destination = self.board(&target.id).map(|(r, _)| r);
                     // Self-reference follows the original board instance. A
                     // leave/flip/reentry gives a new ID and cannot inherit this.
@@ -2237,7 +2216,7 @@ impl Game {
                     }
                 }
                 Op::JC031DiscardForObservedDeath => {
-                    let seat = self.frame_player(&frame, step.context, PlayerRef::Target(0))?;
+                    let seat = self.frame_player(&frame, step.context, PlayerRef::Target(0));
                     if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() {
                         if frame.source.observed_death.as_ref().is_some_and(|d| d.vampire) {
                             let i = self.random_below(self.players[seat].hand.len());
@@ -2342,10 +2321,7 @@ impl Game {
                     }
                 }
                 Op::DestroyPublicAttachmentOrAsset { slot } => {
-                    let id = frame
-                        .targets
-                        .get(slot)
-                        .ok_or("缺少附属或资产目标")?
+                    let id = frame.targets[slot]
                         .id
                         .clone();
                     if let Some((s, i)) = self.asset_location(&id) {
@@ -2368,7 +2344,7 @@ impl Game {
                     }
                 }
                 Op::RevealHandAndOfferSourceSacrifice { player } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     let revealed = self.players[seat].hand.clone();
                     self.note(format!(
                         "{} 展示手牌：{}",
@@ -2406,7 +2382,7 @@ impl Game {
                     }
                 }
                 Op::RandomHandToOwnerDeckTop { player } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     if !self.players[seat].hand.is_empty() {
                         let i = self.random_below(self.players[seat].hand.len());
                         let c = self.players[seat].hand.remove(i);
@@ -2421,7 +2397,7 @@ impl Game {
                     }
                 }
                 Op::MoveDeckTopToGraveyard { player, count } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     self.mill_cards_with_cause(seat, count, Some(&frame))?;
                 }
                 Op::OfferShuffleIfActorControlsDreamDemon { player } => {
@@ -2431,7 +2407,7 @@ impl Game {
                             && card(&c.definition).kind == "character"
                             && self.current_subtypes(c).iter().any(|t| t == "梦魔")
                     }) {
-                        let seat = self.frame_player(&frame, step.context, player)?;
+                        let seat = self.frame_player(&frame, step.context, player);
                         self.choice(
                             frame.actor,
                             "optional-shuffle",
@@ -2453,7 +2429,7 @@ impl Game {
                     }
                 }
                 Op::Draw { player, count, end } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     if end == DeckEnd::Top {
                         self.draw(seat, count)?;
                     } else {
@@ -2472,11 +2448,11 @@ impl Game {
                     }
                 }
                 Op::MoveBottomToHand { player, count } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     self.move_bottom_to_hand(seat, count);
                 }
                 Op::Forecast { player, count } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     let options = self.players[seat]
                         .deck
                         .iter()
@@ -2507,7 +2483,7 @@ impl Game {
                     redraw,
                     optional,
                 } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() {
                         let n = count
                             .unwrap_or(self.players[seat].hand.len())
@@ -2545,7 +2521,7 @@ impl Game {
                     optional,
                     visibility,
                 } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     if !self.players[seat].eliminated {
                         let options = self.players[seat]
                             .deck
@@ -2582,7 +2558,7 @@ impl Game {
                     }
                 }
                 Op::SacrificeChosen(player) => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     let options = self
                         .regions
                         .iter()
@@ -2655,13 +2631,13 @@ impl Game {
                     player,
                     require_loyalty,
                 } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     if self.world_free_reveal_choice(frame.clone(), seat, require_loyalty) {
                         return Ok(());
                     }
                 }
                 Op::SacrificeAndDraw(player) => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     if self.world_sacrifice_choice(frame.clone(), seat) {
                         return Ok(());
                     }
@@ -2671,7 +2647,7 @@ impl Game {
                     return Ok(());
                 }
                 Op::GraveyardEntry { player, region } => {
-                    let seat = self.frame_player(&frame, step.context, player)?;
+                    let seat = self.frame_player(&frame, step.context, player);
                     let region = self
                         .frame_region(&frame, region)
                         .ok_or("缺少墓地进场地区")?;

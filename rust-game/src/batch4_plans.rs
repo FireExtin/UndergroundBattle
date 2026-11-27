@@ -96,12 +96,11 @@ impl Game {
                 let n = self.in_play_cards().into_iter().filter(|(_, c)| !is_plan(c) && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0 && (c.face_down || catalog::card(&c.definition).kind == "character")).count();
                 self.draw(f.actor, n)?;
             },
-            "WM047" => {
+            _ => {
                 let deaths = self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character" && self.current_magic_count(c) > 0)
                     .map(|(r, c)| (c.id.clone(), RemovalCause::Destroy, self.source_snapshot(c, r))).collect();
                 self.destroy_wave_as(f.actor, deaths);
             },
-            _ => return Err("非本批固定计划完成程序".into()),
         } Ok(())
     }
 }

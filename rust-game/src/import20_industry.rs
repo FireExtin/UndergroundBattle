@@ -230,9 +230,6 @@ impl Game {
         }
     }
     pub(crate) fn industry_gain_resource(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        if f.ability_key != FUND {
-            return Err("非基金中心费用效果".into());
-        }
         let step = self.resource_step().ok_or("当前没有有效步骤")?;
         let credit = crate::step_resources::StepCredit {
             id: self.id(),
@@ -244,25 +241,14 @@ impl Game {
         self.step_resources.push(credit);
         Ok(())
     }
-    pub(crate) fn industry_resolve_bonus(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let [Step {
-            op: Op::IndustryInvestigation {
-                observation: Some(e),
-            },
-            ..
-        }] = f.steps.as_slice()
-        else {
-            return Err("产业调查缺少原封印事件".into());
-        };
-        let h = e.host.as_ref().unwrap();
-        if self.in_play(&h.card.id).is_some_and(|(_, c)| industry(c)) {
+    pub(crate) fn industry_resolve_bonus(&mut self, f: &ResolutionFrame, host: String) {
+        if self.in_play(&host).is_some_and(|(_, c)| industry(c)) {
             self.industry_bonuses.push(IndustryBonus {
-                target_instance: h.card.id.clone(),
+                target_instance: host,
                 turn: self.turn,
                 source: Box::new(f.clone()),
             });
         }
-        Ok(())
     }
     pub(crate) fn industry_investigation(&self, c: &Card) -> u32 {
         if !industry(c) {

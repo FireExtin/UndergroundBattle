@@ -72,27 +72,19 @@ pub(crate) fn is_attachment_declaration(d: &Declaration) -> bool {
 }
 
 
-fn event_in_ability(a: &AbilitySpec) -> RuleResult<&AttachmentEvent> {
-    let [Op::BQ030AttachmentDraw {
+fn event_in_ability(a: &AbilitySpec) -> Option<&AttachmentEvent> {
+    if let [Op::BQ030AttachmentDraw {
         observation: Some(event),
-    }] = a.ops.as_slice()
-    else {
-        return Err("裁定官运行触发缺少完整结附事件".into());
-    };
-    Ok(event)
+    }] = a.ops.as_slice() { Some(event) } else { None }
 }
 
-fn event_in_frame(f: &ResolutionFrame) -> RuleResult<&AttachmentEvent> {
-    let [Step {
+fn event_in_frame(f: &ResolutionFrame) -> Option<&AttachmentEvent> {
+    if let [Step {
         op: Op::BQ030AttachmentDraw {
             observation: Some(event),
         },
         ..
-    }] = f.steps.as_slice()
-    else {
-        return Err("裁定官运行帧缺少完整原子结附事件".into());
-    };
-    Ok(event)
+    }] = f.steps.as_slice() { Some(event) } else { None }
 }
 
 fn runtime_ability(event: AttachmentEvent) -> AbilitySpec {
@@ -206,7 +198,7 @@ impl Game {
         if self.players[actor].eliminated {
             return Ok(true);
         }
-        let event = event_in_ability(&declaration.ability)?;
+        let event = event_in_ability(&declaration.ability).unwrap();
         let multiple = event.remaining.len() > 1;
         let (options, stage, kind, title, description) = if multiple {
             (
@@ -246,17 +238,11 @@ impl Game {
     pub(crate) fn bq030_choose(
         &mut self,
         declaration: Declaration,
-        stage: DeclareChoice,
         selected: Vec<String>,
     ) -> RuleResult<()> {
-        let mut event = event_in_ability(&declaration.ability)?.clone();
+        let mut event = event_in_ability(&declaration.ability).unwrap().clone();
         if selected.len() > 1
             || self.players[declaration.actor].eliminated
-            || !(if event.remaining.len() == 1 {
-                matches!(stage, DeclareChoice::Accept)
-            } else {
-                matches!(stage, DeclareChoice::AttachmentOrder)
-            })
         {
             return Err("裁定官结附触发排序阶段或选择数量无效".into());
         }
@@ -320,12 +306,12 @@ impl Game {
     }
 
     fn bq030_active_event_ids(&self)->BTreeSet<String> {
-        self.stack.iter().filter_map(|s|s.frame.as_ref().and_then(|f|event_in_frame(f).ok()).map(|e|e.event_id.clone()))
+        self.stack.iter().filter_map(|s|s.frame.as_ref().and_then(|f|event_in_frame(f)).map(|e|e.event_id.clone()))
             .chain(self.effects.iter().filter_map(|e|match e {
-                Effect::Declare{declaration:d}=>event_in_ability(&d.ability).ok(),Effect::Frame{frame:f}=>event_in_frame(f).ok(),_=>None,
+                Effect::Declare{declaration:d}=>event_in_ability(&d.ability),Effect::Frame{frame:f}=>event_in_frame(f),_=>None,
             }).map(|e|e.event_id.clone()))
             .chain(self.pending.iter().filter_map(|p|match &p.resolution {
-                ChoiceResolution::Declare{declaration:d,..}=>event_in_ability(&d.ability).ok(),ChoiceResolution::Frame{frame:f,..}=>event_in_frame(f).ok(),_=>None,
+                ChoiceResolution::Declare{declaration:d,..}=>event_in_ability(&d.ability),ChoiceResolution::Frame{frame:f,..}=>event_in_frame(f),_=>None,
             }).map(|e|e.event_id.clone())).collect()
     }
     pub(crate) fn prune_attachment_declines(&mut self) {

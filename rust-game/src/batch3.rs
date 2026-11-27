@@ -195,16 +195,6 @@ impl Game {
             }
         }
     }
-    pub(crate) fn batch3_pay_time(
-        &mut self,
-        source: &SourceSnapshot,
-        action: &Action,
-    ) -> RuleResult<PaidCost> {
-        match self.wm034_pay_time(source, action)? {
-            PaidCost::SourceRemovedTime(payment) => Ok(PaidCost::Batch3RemovedTime(payment)),
-            _ => Err("时间支付未生成真实载体收据".into()),
-        }
-    }
     /// Both printed grants are permanent-category icons. Exhausting a source
     /// does not blank its continuous text. 本方 is the current controller seat.
     pub(crate) fn wm030_cultist_icons(&self, c: &Card, region: usize) -> Icons {

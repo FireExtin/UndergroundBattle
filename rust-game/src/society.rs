@@ -100,50 +100,44 @@ pub(crate) fn validate_construction(
     for constraint in &society.deck_constraints {
         match constraint {
             SocietyDeckConstraint::NotStartingSociety=>return Err("末日钟不能作为初始秘社".into()),
-            SocietyDeckConstraint::BlueGreenNeutral=>{if society.card.id!="MSBQ01"||entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"蓝"|"绿"|"中立")){return Err("龙之欢宴构筑仅蓝绿中立".into());}},
-            SocietyDeckConstraint::RedPurpleNeutral=>{if society.card.id!="MSJZ04"||entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"红"|"紫"|"中立")){return Err("破茧者构筑仅红紫中立".into());}},
-            SocietyDeckConstraint::BlackNeutralOrDeath => {if society.card.id!="MSJC16"||entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"黑"|"中立")&&c.magic_icon!=crate::rules::MagicIcon::Death){return Err("颂亡者构筑仅黑、中立或死亡领域牌".into());}},
+            SocietyDeckConstraint::BlueGreenNeutral=>{if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"蓝"|"绿"|"中立")){return Err("龙之欢宴构筑仅蓝绿中立".into());}},
+            SocietyDeckConstraint::RedPurpleNeutral=>{if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"红"|"紫"|"中立")){return Err("破茧者构筑仅红紫中立".into());}},
+            SocietyDeckConstraint::BlackNeutralOrDeath => {if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"黑"|"中立")&&c.magic_icon!=crate::rules::MagicIcon::Death){return Err("颂亡者构筑仅黑、中立或死亡领域牌".into());}},
             SocietyDeckConstraint::RedNeutralOrPrintedDisasterTimeFate => {
-                if society.card.id!="MSCQ02"||entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"红"|"中立")&&!c.subtypes.iter().any(|s|matches!(s.as_str(),"灾难"|"时间"|"命运"))){return Err("诺尔维构筑仅红、中立及灾难、时间、命运牌".into());}
+                if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"红"|"中立")&&!c.subtypes.iter().any(|s|matches!(s.as_str(),"灾难"|"时间"|"命运"))){return Err("诺尔维构筑仅红、中立及灾难、时间、命运牌".into());}
             },
             SocietyDeckConstraint::GrayYellowNeutralOrPrintedAgentMediaInternet => {
-                if society.card.id!="MSWM02"||entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"灰"|"黄"|"中立")&&!c.subtypes.iter().any(|s|matches!(s.as_str(),"特工"|"媒体"|"互联网"))){return Err("公众安全委员会构筑仅灰黄中立或其他派系印刷特工、媒体、互联网牌".into());}
+                if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"灰"|"黄"|"中立")&&!c.subtypes.iter().any(|s|matches!(s.as_str(),"特工"|"媒体"|"互联网"))){return Err("公众安全委员会构筑仅灰黄中立或其他派系印刷特工、媒体、互联网牌".into());}
             },
             SocietyDeckConstraint::BlueYellowNeutralOrPrintedVampireSpecter => {
-                if society.card.id!="MSWM01" || entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c| !matches!(c.color.as_str(),"蓝"|"黄"|"中立") && !(c.kind=="character" && c.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"阴魂")))) {return Err("曼纽构筑仅蓝黄中立及其他派系吸血鬼或阴魂角色".into());}
+                if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c| !matches!(c.color.as_str(),"蓝"|"黄"|"中立") && !(c.kind=="character" && c.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"阴魂")))) {return Err("曼纽构筑仅蓝黄中立及其他派系吸血鬼或阴魂角色".into());}
             }
             SocietyDeckConstraint::BlueNeutralOrPrintedVampireSlave => {
-                if society.card.id != "MSJC12" || entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c| !matches!(c.color.as_str(),"蓝"|"中立") && !(c.kind=="character" && c.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"奴仆")))) { return Err("爱弗罗德构筑仅允许蓝、中立及其他派系印刷吸血鬼或奴仆角色".into()); }
+                if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c| !matches!(c.color.as_str(),"蓝"|"中立") && !(c.kind=="character" && c.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"奴仆")))) { return Err("爱弗罗德构筑仅允许蓝、中立及其他派系印刷吸血鬼或奴仆角色".into()); }
             },
             SocietyDeckConstraint::BlackWhiteNeutralCorpse => {
-                if society.card.id!="MSBQ03"||entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"黑"|"白"|"中立")){return Err("圣甲虫药业构筑仅黑白中立".into());}
+                if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"黑"|"白"|"中立")){return Err("圣甲虫药业构筑仅黑白中立".into());}
             },
             SocietyDeckConstraint::Shoggoth => {
-                if society.card.id!="MSBQ02"||entries.iter().any(|e|cards.iter().find(|c|c.id==e.card_id).is_none_or(|c|!matches!(c.color.as_str(),"灰"|"红"|"中立"))) {return Err("修格斯构筑仅允许灰、红、中立牌".into());}
+                if entries.iter().any(|e|cards.iter().find(|c|c.id==e.card_id).is_none_or(|c|!matches!(c.color.as_str(),"灰"|"红"|"中立"))) {return Err("修格斯构筑仅允许灰、红、中立牌".into());}
                 let commands:usize=entries.iter().filter(|e|cards.iter().any(|c|c.id==e.card_id&&c.subtypes.iter().any(|s|s=="命令"))).map(|e|e.count).sum();if commands<12{return Err("修格斯牌组须至少12张命令".into());}
             },
             SocietyDeckConstraint::ColdMountainOffColorMaximum => {
-                if society.card.id!="MSWM03"{return Err("冷山帮构筑条件不能移植".into());}
                 let off:usize=entries.iter().filter(|e|cards.iter().any(|c|c.id==e.card_id&&!matches!(c.color.as_str(),"黑"|"中立"))).map(|e|e.count).sum();
                 if off>12{return Err(format!("冷山帮非黑且非中立牌不能超过12张，当前{off}张"));}
             },
             SocietyDeckConstraint::ClockmakersOffColorMaximum => {
-                if society.card.id != "MSJC13" { return Err("计时者构筑限制不能移植".into()); }
                 let off: usize = entries.iter().filter(|e| cards.iter().any(|c| c.id == e.card_id
                     && !["红", "中立"].contains(&c.color.as_str()))).map(|e|e.count).sum();
                 if off > 12 { return Err(format!("计时者非红且非中立牌合计不能超过12张，当前{off}张")); }
             }
             SocietyDeckConstraint::GrayNeutralOrNoMagic => {
-                if society.card.id != "MSJC14" { return Err("哨兵构筑条件不能移植".into()); }
                 if let Some(c) = entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id))
                     .find(|c| !["灰", "中立"].contains(&c.color.as_str()) && c.magic_icon != crate::rules::MagicIcon::None) {
                     return Err(format!("哨兵构筑不允许具有魔法领域图标的异色牌：{}", c.name));
                 }
             }
             SocietyDeckConstraint::GreenNeutralOrPrintedHumanCombat => {
-                if society.card.id != "MSJC11" {
-                    return Err("此有限混搭构筑条件仅开放给S.P.T.执行部".into());
-                }
                 if let Some(c) = entries
                     .iter()
                     .filter_map(|e| cards.iter().find(|c| c.id == e.card_id))

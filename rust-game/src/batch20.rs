@@ -344,11 +344,11 @@ impl Game {
                 attachment_host: self.attachments.iter().find(|a| a.card.id == c.id).map(|a| a.host_id.clone()),
                 remaining: c.time_markers - 1 }).collect()
     }
-    pub(crate) fn wm034_pay_time(&mut self, source: &SourceSnapshot, action: &Action) -> RuleResult<PaidCost> {
+    pub(crate) fn wm034_pay_time(&mut self, source: &SourceSnapshot, action: &Action) -> RuleResult<TimeMarkerPayment> {
         let ids = action.cost_selected.as_ref().filter(|ids| ids.len() == 1).ok_or("请选择来源自身或其附属的时间标志")?;
         let p = self.wm034_time_payments(source).into_iter().find(|p| p.carrier.id == ids[0]).ok_or("来源没有该时间标志")?;
-        self.board_mut(&p.carrier.id).ok_or("载体离场")?.time_markers = p.remaining;
-        Ok(PaidCost::SourceRemovedTime(p))
+        self.board_mut(&p.carrier.id).unwrap().time_markers = p.remaining;
+        Ok(p)
     }
     pub(crate) fn wm034_destroy_others(&mut self, f: &ResolutionFrame) {
         let deaths = self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r,c)))
