@@ -66,12 +66,9 @@ impl Game {
     // The selection and source-zone checks stay with each closed producer.
     // This primitive only performs a successful, already validated sealing.
     pub(crate) fn seal_card_on_valid_host(&mut self, c: Card, actor: usize, host_id: &str) {
-        debug_assert!(actor < self.players.len() && !self.players[actor].eliminated);
-        debug_assert!(self.seal_host_valid(host_id));
         // Capture the source and its holder before the zone transition. The
         // sealed card is blank; an already produced explicit trigger survives it.
-        let mut source = self.source_snapshot(&c, None);
-        source.card.controller = actor;
+        let source = self.source_snapshot(&c, None);
         let name = catalog::card(&c.definition).name.clone();
         let card = self.reset_zone_card(c);
         self.sealed_cards.push(SealedCard {
@@ -80,6 +77,14 @@ impl Game {
         });
         self.note(format!("{name} 被封印在{}上",if self.society_host_seat(host_id).is_some(){"秘社"}else{"目标角色"}));
         let previous=self.effects.len();
+        self.emit_card_sealed(source, actor, host_id);
+        self.batch3_register_entry_order(host_id,previous);
+    }
+
+    pub(crate) fn emit_card_sealed(&mut self, mut source: SourceSnapshot, actor: usize, host_id: &str) {
+        // 封印公开牌面。本方按原主体的操控席判断，发动封印的席位可以是敌人。
+        self.observe_plan_event(crate::effect_plan::ObservedEvent::Sealed, &Card { face_down: false, ..source.card.clone() });
+        source.card.controller = actor;
         self.observe_industry_sealed(&source.card,host_id);
         if source.card.definition == crate::next20_anchor::ID {
             // BQ009's printed condition is its own society, not every host.
@@ -91,7 +96,6 @@ impl Game {
         } else {
             self.emit_event(actor, source, Event::Sealed);
         }
-        self.batch3_register_entry_order(host_id,previous);
     }
 
     pub(crate) fn return_sealed_cards(&mut self, host_id: &str) {

@@ -82,9 +82,23 @@ pub enum Activation {
     Activate,
     Prepare,
     DiscardObserved,
+    Death,
+    Observed(Vec<Observation>),
     Action,
     Enter,
     Reveal,
+}
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Observation {
+    pub event: ObservedEvent,
+    pub subject: PlanFilter,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ObservedEvent {
+    Enter,
+    Sealed,
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -109,7 +123,7 @@ pub struct PlanTarget {
     pub subtype: Option<String>,
     pub filter: Option<PlanFilter>,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanFilter {
     All { items: Vec<PlanFilter> },
@@ -126,15 +140,18 @@ pub enum PlanFilter {
     Color { value: String },
     Hidden {},
     ActorAsset {},
+    Controlled {},
+    Other {},
+    Spirit {},
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum PrintedKind {
     Attachment,
     Character,
     Spell,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Domain {
     Death,
@@ -184,6 +201,11 @@ pub enum PlanOp {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Effect {
+    Generate {
+        token: crate::generated::GeneratedKind,
+        region: Region,
+    },
+    BottomToHand {},
     If {
         condition: PlanCondition,
         then: Vec<Effect>,
@@ -299,7 +321,7 @@ impl Effect {
         match self {
             Self::Move { entity, .. } => entity.fits(slots),
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } => true,
+            Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand {} => true,
         }
     }
 }

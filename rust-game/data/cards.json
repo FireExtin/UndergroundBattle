@@ -12618,6 +12618,88 @@
         "imageSha256": "e255b51c689db72c81cf4b8968918e5e149fb181409b70f7d41099fa7795b42d"
       },
       "subtitle": "耳语者"
+    },
+    {
+      "id": "JZ60",
+      "name": "失控宿主",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "宿主"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫色",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "死亡触发 在本地区生成一个梦魔角色指示物。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ60",
+        "image": "resource/ymsj-fun.github.io/cards/JZ60 失控宿主.jpg",
+        "imageSha256": "dc5550dc5778cbb38abb11594315045447eb07162b01626b11cd751b649c558b"
+      }
+    },
+    {
+      "id": "JZ64",
+      "name": "幽灵鲸",
+      "kind": "character",
+      "subtypes": [
+        "幽灵",
+        "鲸鱼"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫色",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "灵体\n触发 当另一个本方灵体角色进场或一张本方灵体角色牌被封印时，将你牌库底的一张牌置于手中。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ64",
+        "image": "resource/ymsj-fun.github.io/cards/JZ64 幽灵鲸.jpg",
+        "imageSha256": "a536293861600b6a7fe2cedff38cca737270f69ac78131328c54f5d7c8a3f126"
+      }
     }
   ],
   "decks": [

@@ -91,16 +91,17 @@ fn deck_seal_printed_registry_and_finite_programs() {
     assert!(definition("XQ44").abilities[0].play_only);
     assert_eq!(definition("JZ02").abilities[0].event, Some(Event::Enter));
     assert!(definition("JZ02").abilities[0].targets.is_empty());
+    let mut g = game(0);
     let [dream, space] = ["XQ44", "JZ02"].map(|id| {
         let [Op::Plan(plan)] = definition(id).abilities[0].ops.as_slice() else { panic!("expected {id} search") };
         &plan.search().filter
     });
-    assert!(dream.matches(catalog::card("XQ41"), false, false) && dream.matches(catalog::card("XQ45"), false, false));
+    assert!(crate::unit_support::printed_match(&mut g, dream, "XQ41") && crate::unit_support::printed_match(&mut g, dream, "XQ45"));
     for id in ["JC005", "JC132", "XQ03"] {
-        assert!(space.matches(catalog::card(id), false, false));
+        assert!(crate::unit_support::printed_match(&mut g, space, id));
     }
     for id in ["JZ02", "XQ44", "XQ41", "JC125"] {
-        assert!(!space.matches(catalog::card(id), false, false));
+        assert!(!crate::unit_support::printed_match(&mut g, space, id));
     }
 }
 #[test]

@@ -2,19 +2,32 @@
 use crate::{engine::RuleResult,model::*};
 use serde::{Deserialize,Serialize};
 #[derive(Clone,Copy,Debug,PartialEq,Eq,Serialize,Deserialize)]
-pub enum GeneratedKind { Tentacle, Police, Cultist, Walker, PendulumPriest }
+pub enum GeneratedKind {
+    Tentacle, Police, Cultist, Walker, PendulumPriest,
+    #[serde(rename = "TK005")]
+    Nightmare,
+}
 impl GeneratedKind {
-    pub(crate) fn definition(self)->&'static str {match self{Self::Tentacle=>"TK010",Self::Police=>"TK003",Self::Cultist=>"TK008",Self::Walker=>"TK001",Self::PendulumPriest=>"TK009"}}
+    pub(crate) fn definition(self) -> &'static str {
+        match self {
+            Self::Tentacle => "TK010",
+            Self::Police => "TK003",
+            Self::Cultist => "TK008",
+            Self::Walker => "TK001",
+            Self::PendulumPriest => "TK009",
+            Self::Nightmare => "TK005",
+        }
+    }
 }
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GeneratedOrigin {pub kind:GeneratedKind,pub birth_instance:String,pub owner:usize}
 pub(crate) fn is_generated(c:&Card)->bool{c.generated.is_some()}
 impl Game {
-    pub(crate) fn make_generated(&mut self,kind:GeneratedKind,owner:usize)->RuleResult<Card>{
-        if owner>=self.players.len() || !crate::catalog::catalog().cards.iter().any(|d|d.id==kind.definition()) {return Err("生成角色须有实际登记定义及有效拥有者".into());}
-        let mut c=self.make_card(kind.definition(),owner);
-        c.generated=Some(GeneratedOrigin{kind,birth_instance:c.id.clone(),owner});Ok(c)
+    pub(crate) fn make_generated(&mut self, kind: GeneratedKind, owner: usize) -> RuleResult<Card> {
+        let mut c = self.make_card(kind.definition(), owner);
+        c.generated = Some(GeneratedOrigin { kind, birth_instance: c.id.clone(), owner });
+        Ok(c)
     }
     pub(crate) fn validate_generated_identity(&self,c:&Card)->RuleResult<()>{
         if let Some(origin)=&c.generated {

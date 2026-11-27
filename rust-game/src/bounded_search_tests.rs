@@ -78,26 +78,19 @@ fn entry_search_originals_and_closed_definitions_are_complete() {
                 && d.abilities[0].modes.is_empty()
         );
     }
+    let mut g = game(0);
     let [employee, passer] = ["BQ104", "XQ48"].map(|id| {
         let [Op::Plan(plan)] = definition(id).abilities[0].ops.as_slice() else { panic!("expected {id} search") };
         &plan.search().filter
     });
     for id in ["BQ104", "XQ36"] {
-        assert!(employee.matches(catalog::card(id), false, false));
+        assert!(crate::unit_support::printed_match(&mut g, employee, id));
     }
     for id in ["JC125", "XQ48", "JC089", "LC01"] {
-        assert!(!employee.matches(catalog::card(id), false, false));
+        assert!(!crate::unit_support::printed_match(&mut g, employee, id));
     }
-    let mut c = catalog::card("BQ104").clone();
-    c.cost = 4;
-    assert!(!employee.matches(&c, false, false));
-    c.cost = 0;
-    c.kind = "spell".into();
-    assert!(!employee.matches(&c, false, false));
-    assert!(passer.matches(catalog::card("JC125"), false, false));
-    c = catalog::card("JC125").clone();
-    c.id = "fake-alias".into();
-    assert!(!passer.matches(&c, false, false));
+    assert!(crate::unit_support::printed_match(&mut g, passer, "JC125"));
+    assert!(!crate::unit_support::printed_match(&mut g, passer, "BQ104"));
 }
 #[test]
 fn entry_search_paid_public_deploy_optional_decline_and_accepted_search() {

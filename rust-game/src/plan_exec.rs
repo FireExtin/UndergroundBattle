@@ -1,10 +1,10 @@
 //! Lower static programs to the same declaration, payment and target machinery
 //! as handwritten rules. Source identity and event context come from the frame.
 use crate::{
-    catalog::{card, CardDefinition},
+    catalog::card,
     effect_plan::*,
     engine::RuleResult,
-    model::{Action, Game, RemovalCause, ResolutionFrame, SourceSnapshot},
+    model::{Action, Card, Declaration, Game, RemovalCause, ResolutionFrame, SourceSnapshot},
     rules::{self, *},
 };
 
@@ -55,6 +55,8 @@ impl CardPlan {
             let ops = (0..a.ops.len()).map(|i| Op::Plan(reference(i))).collect();
             let event = match a.activation {
                 Activation::Enter => Some(Event::Enter),
+                Activation::Observed(_) => Some(Event::PlanObserved),
+                Activation::Death => Some(Event::Death),
                 Activation::Reveal => Some(Event::Reveal),
                 Activation::Prepare => Some(Event::Prepare),
                 Activation::DiscardObserved => Some(Event::DiscardObserved),
@@ -130,8 +132,10 @@ pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
 }
 
 impl PlanFilter {
-    pub(crate) fn matches(&self, d: &CardDefinition, hidden: bool, actor_asset: bool) -> bool {
-        let test = |f: &PlanFilter| f.matches(d, hidden, actor_asset);
+    pub(crate) fn matches(&self, game: &Game, source: &Card, subject: &Card, actor_asset: bool) -> bool {
+        let d = card(&subject.definition);
+        let hidden = subject.face_down;
+        let test = |f: &PlanFilter| f.matches(game, source, subject, actor_asset);
         match self {
             Self::All { items } => items.iter().all(test),
             Self::Any { items } => items.iter().any(test),
@@ -158,6 +162,9 @@ impl PlanFilter {
             Self::CostEquals { value } => !hidden && d.cost == *value,
             Self::Unique {} => !hidden && d.unique,
             Self::Hidden {} => hidden,
+            Self::Controlled {} => source.controller == subject.controller,
+            Self::Other {} => source.id != subject.id,
+            Self::Spirit {} => game.current_spirit(subject),
             Self::ActorAsset {} => actor_asset && !hidden,
         }
     }
@@ -172,6 +179,25 @@ impl Entity {
     }
 }
 impl Game {
+    pub(crate) fn observe_plan_event(&mut self, event: ObservedEvent, subject: &Card) {
+        for (region, district) in self.regions.iter().enumerate() {
+            for observer in district.cards.iter().filter(|c| !c.face_down) {
+                let Some(plan) = plans().get(&observer.definition) else { continue };
+                for (index, a) in plan.abilities.iter().enumerate() {
+                    let Activation::Observed(events) = &a.activation else { continue };
+                    if events.iter().any(|on| on.event == event && on.subject.matches(self, observer, subject, false)) {
+                        let mut ability = rules::definition(&plan.id).abilities[plan.insert_at.unwrap_or(0) + index].clone();
+                        ability.observed_subject = Some(subject.id.clone());
+                        let source = self.source_snapshot(observer, Some(region));
+                        self.effects.push_back(crate::model::Effect::Declare {
+                            declaration: Declaration { actor: observer.controller, source, ability },
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     pub(crate) fn paid_reveal_prohibited(&self, hidden: &crate::model::Card) -> bool {
         self.regions.iter().flat_map(|r| &r.cards).filter(|c| !c.face_down).any(|source| {
             rules::definition(&source.definition).modifiers.iter().any(|modifier| match modifier {
@@ -225,7 +251,7 @@ impl Game {
                     .flat_map(|r| &r.cards)
                     .filter(|c| {
                         c.controller == actor
-                            && filter.matches(card(&c.definition), c.face_down, false)
+                            && filter.matches(self, &source.card, c, false)
                     })
                     .take(*count)
                     .count()
@@ -237,6 +263,15 @@ impl Game {
     pub(crate) fn plan_effects(&mut self, f: &ResolutionFrame, effects: &[Effect]) {
         for effect in effects {
             match effect {
+                Effect::Generate { token, region } => {
+                    if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
+                        let c = self.make_generated(*token, f.actor).unwrap();
+                        let id = c.id.clone();
+                        self.regions[r].cards.push(c);
+                        self.enter_triggers(f.actor, token.definition(), &id, false);
+                    }
+                }
+                Effect::BottomToHand {} => self.move_bottom_to_hand(f.actor, 1),
                 Effect::If { condition, then } => {
                     if self.plan_condition(condition, f.actor, &f.source, f.chosen_region) {
                         self.plan_effects(f, then);
@@ -264,7 +299,7 @@ impl Game {
                         for c in district
                             .cards
                             .iter()
-                            .filter(|c| filter.matches(card(&c.definition), c.face_down, false))
+                            .filter(|c| filter.matches(self, &f.source.card, c, false))
                         {
                             deaths.push((
                                 c.id.clone(),

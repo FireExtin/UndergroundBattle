@@ -697,7 +697,7 @@ impl Game {
                 if let Some(TargetPredicate::Plan(reference)) = &spec.predicate {
                     return self.asset_location(id).is_some_and(|(seat, index)| {
                         let c = &self.players[seat].assets[index];
-                        reference.filter().matches(card(&c.definition), c.face_down, seat == actor && c.controller == actor)
+                        reference.filter().matches(self, &source.card, c, seat == actor && c.controller == actor)
                     });
                 }
                 self.asset_location(id)
@@ -753,8 +753,7 @@ impl Game {
                     let d = card(&c.definition);
                     let kind = match spec.kind {
                         EntityKind::Any => true,
-                        EntityKind::Character => crate::effect_plan::PlanFilter::Kind { value: crate::effect_plan::PrintedKind::Character }
-                            .matches(d, c.face_down, false),
+                        EntityKind::Character => !c.face_down && d.kind == "character",
                         EntityKind::Attachment => (!c.face_down || crate::batch4_plans::secret(c)) && crate::catalog::has_kind(d, "attachment"),
                         EntityKind::Hidden => c.face_down && !crate::batch4_plans::is_plan(c),
                         EntityKind::CharacterOrHidden => !crate::batch4_plans::is_plan(c) && (c.face_down || d.kind == "character"),
@@ -836,7 +835,7 @@ impl Game {
                                 rules::TargetPredicate::JC069LockedAnchor => {
                                     source.card.definition == "JC069" && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0
                                 }
-                                TargetPredicate::Plan(reference) => reference.filter().matches(d, c.face_down, false),
+                                TargetPredicate::Plan(reference) => reference.filter().matches(self, &source.card, c, false),
                                 rules::TargetPredicate::XG16CharacterOrAttachment => self.xg16_time_target(source, c),
                                 rules::TargetPredicate::MSJZ03Carrier => source.card.definition==crate::msjz03::ID && self.msjz03_carrier(c),
                                 rules::TargetPredicate::JZ36CharacterOrAttachment => self.jz36_target(source, c),
@@ -1257,7 +1256,10 @@ impl Game {
     }
     pub(crate) fn emit_event(&mut self, actor: usize, source: SourceSnapshot, event: Event) {
         if event==Event::Death && source.card.definition==crate::wm026::ID {return;}
-        if event==Event::Enter {self.observe_bq056_core_entry(&source);}
+        if event == Event::Enter {
+            self.observe_bq056_core_entry(&source);
+            self.observe_plan_event(crate::effect_plan::ObservedEvent::Enter, &source.card);
+        }
         if event == Event::ConfrontationStart {
             let ability = self.bq058_event_ability(actor,&source).or_else(||self.bq049_event_ability(actor,&source)).or_else(||self.xg12_event_ability(actor,&source)).unwrap_or_else(crate::mobility::ability);
             let declaration = Declaration { actor, source, ability };
@@ -1566,6 +1568,16 @@ impl Game {
                 .and_then(|s| s.parse::<usize>().ok())
                 .filter(|s| *s < self.players.len())
                 .ok_or("玩家引用无效".into()),
+        }
+    }
+    pub(crate) fn move_bottom_to_hand(&mut self, seat: usize, count: usize) {
+        for _ in 0..count {
+            if let Some(c) = self.players[seat].deck.pop() {
+                let c = self.fresh(c);
+                self.players[seat].hand.push(c);
+            } else {
+                break;
+            }
         }
     }
     pub(crate) fn reset_zone_card(&mut self, mut c: Card) -> Card {
@@ -2467,14 +2479,7 @@ impl Game {
                 }
                 Op::MoveBottomToHand { player, count } => {
                     let seat = self.frame_player(&frame, step.context, player)?;
-                    for _ in 0..count {
-                        if let Some(c) = self.players[seat].deck.pop() {
-                            let c = self.fresh(c);
-                            self.players[seat].hand.push(c);
-                        } else {
-                            break;
-                        }
-                    }
+                    self.move_bottom_to_hand(seat, count);
                 }
                 Op::Forecast { player, count } => {
                     let seat = self.frame_player(&frame, step.context, player)?;

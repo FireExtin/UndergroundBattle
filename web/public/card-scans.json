@@ -1431,5 +1431,7 @@
   "CQ14": {"url": "/cards/CQ14.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg", "sha256": "61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422"},
   "LC04": {"url": "/cards/LC04.jpg", "source": "resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg", "sha256": "482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"},
   "TK005": {"url": "/cards/TK005.jpg", "source": "resource/ymsj-fun.github.io/cards/TK005 梦魇.jpg", "sha256": "2913fbdcc624957442c80a4fbc987c9f17f70b151368897b6e1416c3a12647e5"},
-  "CQ30": {"url": "/cards/CQ30.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ30 疯狂之影刹奇拉.jpg", "sha256": "e255b51c689db72c81cf4b8968918e5e149fb181409b70f7d41099fa7795b42d"}
+  "CQ30": {"url": "/cards/CQ30.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ30 疯狂之影刹奇拉.jpg", "sha256": "e255b51c689db72c81cf4b8968918e5e149fb181409b70f7d41099fa7795b42d"},
+  "JZ60": {"url": "/cards/JZ60.jpg", "source": "resource/ymsj-fun.github.io/cards/JZ60 失控宿主.jpg", "sha256": "dc5550dc5778cbb38abb11594315045447eb07162b01626b11cd751b649c558b"},
+  "JZ64": {"url": "/cards/JZ64.jpg", "source": "resource/ymsj-fun.github.io/cards/JZ64 幽灵鲸.jpg", "sha256": "a536293861600b6a7fe2cedff38cca737270f69ac78131328c54f5d7c8a3f126"}
 }

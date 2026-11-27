@@ -6,5 +6,31 @@
     "continuous": [
       { "affected": "enemyHidden", "forbid": "paidReveal", "unless": "enemyActionStep" }
     ]
+  },
+  {
+    "id": "JZ60",
+    "captureRegion": true,
+    "abilities": [{
+      "key": "host-death", "label": "在本地区生成一个梦魔角色指示物",
+      "activation": "death", "timing": "Fast",
+      "ops": [{ "op": "apply", "effects": [{ "op": "generate", "token": "TK005", "region": "original" }] }]
+    }]
+  },
+  {
+    "id": "JZ64",
+    "traits": ["spirit"],
+    "abilities": [{
+      "key": "spirit-bottom", "label": "将牌库底的一张牌置于手中",
+      "activation": { "observed": [
+        { "event": "enter", "subject": { "op": "all", "items": [
+          { "op": "controlled" }, { "op": "other" }, { "op": "kind", "value": "character" }, { "op": "spirit" }
+        ] } },
+        { "event": "sealed", "subject": { "op": "all", "items": [
+          { "op": "controlled" }, { "op": "kind", "value": "character" }, { "op": "spirit" }
+        ] } }
+      ] },
+      "timing": "Fast",
+      "ops": [{ "op": "apply", "effects": [{ "op": "bottomToHand" }] }]
+    }]
   }
 ]

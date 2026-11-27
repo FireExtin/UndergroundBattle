@@ -66,7 +66,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
     <span className="hg-card-top"><span className="hg-card-kind">已封印 · 场外空白牌</span></span>
     <strong className="hg-card-name">{card.name}</strong>
     {!compact && archive && <ArchiveArtwork key={card.instanceId} card={card} />}
-    <span className="hg-card-text">公开放置在载体上，不在场内；当前没有卡牌能力、图标或防御，不能成为效果目标。{card.cardId === 'TK010' ? '载体离场或翻暗时触手消失，不进入手牌。' : '载体离场或翻暗时回到拥有者手牌。'}</span>
+    <span className="hg-card-text">{card.text}。封印牌没有卡牌能力、图标或防御，不能成为效果目标。</span>
   </>;
   const hidden = !card.cardId && card.faceDown;
   const asset = card.kind === 'asset';

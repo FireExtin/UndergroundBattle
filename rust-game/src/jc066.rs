@@ -48,7 +48,7 @@ impl Game {
             let mut source = self.source_snapshot(&c, None); source.card.controller = sealing_actor;
             let card = self.reset_zone_card(c);
             self.sealed_cards.push(SealedCard { card, host_id: f.source.card.id.clone() });
-            self.emit_event(sealing_actor, source, Event::Sealed);
+            self.emit_card_sealed(source, sealing_actor, &f.source.card.id);
             self.return_sealed_cards(&f.source.card.id);
         } else {
             self.seal_card_on_valid_host(c, sealing_actor, &f.source.card.id);

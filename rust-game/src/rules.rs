@@ -67,6 +67,7 @@ pub enum Event {
     JZ41HostDamage,
     VampireRevealed,
     DiscardObserved,
+    PlanObserved,
     VampireCombatWon,
     AttachmentEntered,
     HandDiscard,
@@ -744,6 +745,8 @@ pub struct Mode {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AbilitySpec {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub observed_subject: Option<String>,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub play_only: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
@@ -965,6 +968,7 @@ pub(crate) fn ability(
     event: Option<Event>,
 ) -> AbilitySpec {
     AbilitySpec {
+        observed_subject: None,
         play_only: false,
         activation_only: false,
         key: key.into(),
@@ -1189,6 +1193,7 @@ fn jc089_definition() -> Definition {
 }
 pub(crate) fn jc089_combat_glory_ability(region_instance: &str) -> AbilitySpec {
     AbilitySpec {
+        observed_subject: None,
         play_only: false,
         activation_only: false,
         key: "jc089-combat-glory".into(),

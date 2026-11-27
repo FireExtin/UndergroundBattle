@@ -14,6 +14,7 @@ pub(crate) fn reward_key(key: &str) -> bool {
 
 pub(crate) fn renown_ability(region_instance: &str) -> AbilitySpec {
     AbilitySpec {
+        observed_subject: None,
         play_only: false,
         activation_only: false,
         key: "renown".into(),

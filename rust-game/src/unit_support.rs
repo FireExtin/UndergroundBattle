@@ -3,6 +3,11 @@
 #![allow(dead_code)]
 use crate::{catalog, model::*};
 
+pub(crate) fn printed_match(g: &mut Game, filter: &crate::effect_plan::PlanFilter, id: &str) -> bool {
+    let c = g.make_card(id, 0);
+    filter.matches(g, &c, &c, false)
+}
+
 pub(crate) fn game() -> Game {
     let mut g = Game::new(
         "unit".into(),

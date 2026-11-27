@@ -60,7 +60,7 @@ fn duplicate_json_shards_share_the_provider_namespace() {
 
 #[test]
 fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffles() {
-    use crate::{catalog, model::{ChoiceResolution, FrameChoice}, unit_support as u};
+    use crate::{model::{ChoiceResolution, FrameChoice}, unit_support as u};
     let mut g = u::game();
     let defs = ["JC103", "XQ41", "JC032", "JZ58", "XQ44", "JC107", "JZ62"];
     g.players[0].deck = defs.iter().map(|id| g.make_card(id, 0)).collect();
@@ -100,10 +100,8 @@ fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffl
         .sealed_cards
         .iter()
         .any(|s| s.host_id == host && s.card.definition == "XQ41"));
-    // A cost-four clone checks the comparison independently of catalog composition.
-    let mut expensive = catalog::card("XQ41").clone();
-    expensive.cost = 4;
-    assert!(!filter.matches(&expensive, false, false));
+    let expensive = g.make_card("CQ30", 0);
+    assert!(!filter.matches(&g, g.board(&host).unwrap().1, &expensive, false));
 }
 
 #[test]
@@ -204,9 +202,41 @@ fn spirit_shields_damage_by_region_and_secrecy_barrier_follows_its_controller() 
 fn deck_admission_distinguishes_supported_player_cards_and_generated_tokens() {
     use crate::{catalog, deck};
     let mut draft = deck::preset("hunters").unwrap();
-    draft.cards.push(catalog::DeckEntry { card_id: "CQ30".into(), count: 1 });
+    for id in ["CQ30", "JZ60", "JZ64"] {
+        draft.cards.push(catalog::DeckEntry { card_id: id.into(), count: 1 });
+    }
     assert!(deck::validate(draft.clone()).is_ok());
     assert!(catalog::card("TK005").supported);
     draft.cards.push(catalog::DeckEntry { card_id: "TK005".into(), count: 1 });
     assert!(deck::validate(draft).is_err());
+}
+
+#[test]
+fn two_whales_observe_each_sealed_card_for_its_controller() {
+    use crate::unit_support as u;
+    let mut g = u::game();
+    let host = u::field(&mut g, "JC125", 2);
+    for seat in [0, 0, 1, 2] {
+        u::field(&mut g, "JZ64", seat);
+    }
+    for _ in 0..2 {
+        let card = g.make_card("CQ30", 0);
+        g.seal_card_on_valid_host(card, 2, &host);
+    }
+    g.drive().unwrap();
+    for _ in 0..2 {
+        u::restore(&mut g);
+        let p = g.pending.as_ref().unwrap();
+        assert_eq!((p.seat, p.choice.kind.as_str(), p.choice.options.len()), (0, "batch3-entry-order", 2));
+        let last = p.choice.options.last().unwrap().id.clone();
+        u::choose(&mut g, vec![last]);
+        for _ in 0..2 {
+            let p = g.pending.as_ref().unwrap();
+            assert_eq!((p.seat, p.choice.kind.as_str()), (0, "trigger"));
+            u::choose(&mut g, vec!["accept".into()]);
+        }
+    }
+    while !g.stack.is_empty() { u::top(&mut g); }
+    assert_eq!(g.players[0].hand.len(), 4);
+    assert!(g.players[1..].iter().all(|p| p.hand.is_empty()));
 }

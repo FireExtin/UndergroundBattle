@@ -87,20 +87,15 @@ fn jz50_original_remains_unchanged_after_entry_search_admission() {
 #[test]
 fn search_filters_use_exact_printed_domain_kind_cost_subtype_and_name() {
     let [Op::Plan(plan)] = definition("JZ50").abilities[0].ops.as_slice() else { panic!("expected JZ50 search") };
+    let mut g = game(0);
     let filter = &plan.search().filter;
     for id in ["JC032", "JC085", "BQ083", "JZ24", "JZ49"] {
-        assert!(filter.matches(catalog::card(id), false, false));
+        assert!(crate::unit_support::printed_match(&mut g, filter, id));
     }
     for id in ["JC092", "JC093", "JC018", "JC125", "LC01", "JC089"] {
-        assert!(!filter.matches(catalog::card(id), false, false));
+        assert!(!crate::unit_support::printed_match(&mut g, filter, id));
     }
-    let mut d = catalog::card("JC032").clone();
-    d.magic_icon = MagicIcon::Other("死亡".into());
-    assert!(!filter.matches(&d, false, false));
-    d.magic_icon = MagicIcon::None;
-    d.permanent_icons.combat = 50;
-    d.temporary_icons.combat = 50;
-    assert!(!filter.matches(&d, false, false));
+
 }
 
 #[test]

@@ -65,7 +65,7 @@ it('shows sealed tentacle disappearance instead of the ordinary return-to-hand h
  const view=scenario.steps.map(s=>JSON.parse(abi.view(s.expected.state,0))).find(v=>(v.sealedCards??[]).some(s=>s.cardId==='TK010'));
  const card=view.sealedCards.find(s=>s.cardId==='TK010');
  render(<CardContent card={card} definition={catalog.cards.find(c=>c.id==='TK010')}/>);
- expect(screen.getByText(/载体离场或翻暗时触手消失/)).toBeDefined();
+ expect(screen.getByText(/载体离场或翻暗时生成角色消失/)).toBeDefined();
  expect(screen.queryByText(/回到拥有者手牌/)).toBeNull();
  expect(screen.queryByLabelText('费用 0')).toBeNull();
 });
