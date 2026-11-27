@@ -29,7 +29,6 @@ fn jc035_whole_print_and_closed_definition() {
     assert_eq!(c.loyalty, vec!["蓝色"]); assert_eq!(c.magic_icon, MagicIcon::Mind);
     assert_eq!(c.subtypes, vec!["结界", "媒体"]); assert!(!c.unique);
     assert_eq!(c.temporary_icons.investigation, 1);
-    let whole = jc035::definition();
 }
 
 #[test]

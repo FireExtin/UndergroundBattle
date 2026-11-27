@@ -159,8 +159,6 @@ fn jc046_complete_original_fields_and_closed_definition() {
     assert_eq!(a.event, Some(Event::Reveal));
     assert!(a.costs.is_empty() && a.targets.is_empty());
     assert!(matches!(a.response_policy, ResponsePolicy::Respondable));
-    let mut forged = a.clone();
-    forged.key = "copied-sacrifice".into();
 }
 
 #[test]

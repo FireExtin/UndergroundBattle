@@ -748,14 +748,6 @@ fn renown_shared_reward_accepts_native_recipient_once_through_public_commands() 
 }
 
 #[test]
-fn renown_shared_reward_cannot_become_a_static_printed_ability() {
-    for a in [crate::renown::renown_ability("region-fixture"), jc089_combat_glory_ability("region-fixture")] {
-        let mut d = definition("JC125").clone();
-        d.abilities.push(a);
-    }
-}
-
-#[test]
 fn shared_reward_platform_actual_room_acceptance_and_response() {
     use crate::room::{Decision, RoomCommand, RoomEnvelope, SessionAction};
     use serde_json::json;

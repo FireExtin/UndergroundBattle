@@ -57,12 +57,6 @@ fn jc060_complete_original_fields_and_closed_definition() {
     );
     assert_eq!(d.temporary_icons, Icons::default());
     assert!(definition("JC060").abilities.is_empty());
-    let mut registry = definitions().clone();
-    registry
-        .get_mut("JC125")
-        .unwrap()
-        .modifiers
-        .push(StaticModifier::JC060FriendlyUnprintedMindAndCombat);
 }
 
 #[test]

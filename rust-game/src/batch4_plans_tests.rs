@@ -22,7 +22,6 @@ fn batch4_plans_fixed_thresholds_and_closed_pilot_admission() {
         assert!(!catalog::card(id).supported);
         let a=definition(id).abilities.iter().find(|a|a.key==crate::batch4_plans::ADVANCE).unwrap();
         assert!(a.activation_only);assert!(a.per_turn_limit.is_none());assert!(!a.once_per_game);
-        let mut changed=crate::rules::definitions().clone();changed.get_mut(id).unwrap().abilities[1].costs.clear();
     }
 }
 

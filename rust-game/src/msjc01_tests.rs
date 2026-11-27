@@ -163,8 +163,6 @@ fn msjc01_printed_program_and_registry_admission() {
     assert!(
         matches!(&specs[1].ops[0],Op::Search{filter:CardFilter::PrintedColorAndUnique{color},to_top:false,optional:false,..} if color=="黄")
     );
-    let mut invalid = specs[1].clone();
-    invalid.event = Some(Event::Enter);
     assert_eq!(
         catalog::catalog()
             .cards

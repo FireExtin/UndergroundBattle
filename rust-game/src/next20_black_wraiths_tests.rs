@@ -505,5 +505,4 @@ fn next20_black_state_rejects_duplicate_death_and_paid_move_with_wrong_public_ta
     let victim = at(&mut g, "JC125", 2, 1);
     fund(&mut g, 0, "JC084", 1);
     let mut f = move_frame(&mut g, &ghost, &victim, false);
-    f.targets[0].public.region = Some(2);
 }

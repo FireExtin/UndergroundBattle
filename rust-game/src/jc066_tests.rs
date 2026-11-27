@@ -30,8 +30,6 @@ fn jc066_complete_print_program_and_modifier_cannot_be_split_or_transplanted() {
     let c=catalog::card("JC066");assert_eq!(c.cost,5);assert_eq!(c.loyalty,vec!["灰色";3]);assert_eq!(c.subtitle.as_deref(),Some("样本B7021"));
     assert!(c.unique);assert_eq!(c.defense,Some(2));assert_eq!(c.permanent_icons.influence,2);assert_eq!(c.temporary_icons.investigation,1);
     assert_eq!(c.magic_icon,MagicIcon::Mind);assert_eq!(c.subtypes,vec!["人类","超能力者"]);
-    let d=crate::jc066::definition();
-    let mut nested=d.abilities[0].clone();nested.key="foreign".into();nested.ops=vec![Op::ForEachLivingPlayer(vec![Op::JC066SealLocalTargetOnSource])];
 }
 #[test]
 fn jc066_deploy_and_paid_reveal_optional_entry_seal_without_death() {

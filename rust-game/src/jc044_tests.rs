@@ -1,5 +1,5 @@
 //! Explicit offline layouts; actual declarations, payment, response and restore.
-use crate::{catalog, model::*, rules::*, unit_support as u};
+use crate::{catalog, model::*, unit_support as u};
 fn layout(actor: usize) -> (Game, String) {
     let mut g = u::game(); let team = g.team(actor); g.begin_window(Window::Action(team));
     let id = u::field(&mut g, "JC044", actor); g.board_mut(&id).unwrap().time_markers = 2;
@@ -131,12 +131,6 @@ fn jc044_declare_container_binds_actor_stage_and_full_accept_metadata() {
     u::act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});response_until_pending(&mut g);
     u::choose(&mut g,vec!["accept".into()]);response_until_pending(&mut g);
 }
-#[test]
-fn jc044_entry_op_cannot_be_hidden_inside_another_program() {
-    let mut a=crate::jc044::definition().abilities[0].clone();a.key="fake".into();a.ops=vec![Op::ForEachLivingPlayer(vec![Op::JC044AddOneTimeToOriginalSource])];
-    let mut a=crate::jc044::definition().abilities[1].clone();a.key="fake".into();a.costs.clear();
-}
-
 struct Trace { name:String, room:crate::room::RoomEnvelope, initial:serde_json::Value, steps:Vec<serde_json::Value> }
 impl Trace {
     fn new(name:&str,g:&Game)->Self {

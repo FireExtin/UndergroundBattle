@@ -180,22 +180,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn batch3_wm035_private_source_and_program_transplants_are_refused() {
-        let mut g = game();
-        fill(&mut g);
-        field(&mut g, "WM035", 0);
-        let target = field(&mut g, "JC125", 0);
-        g.remove_dead(&target, RemovalCause::Destroy);
-        let mut d = host_declaration(&g);
-        let held_source = g.make_card("WM035", 0);
-        g.players[0].hand.push(held_source.clone());
-        d.source.card = held_source;
-        g.effects.clear();
-        g.effects.push_back(Effect::Declare { declaration: d });
-        let a = crate::batch3::definition("WM035").unwrap().abilities[0].clone();
     }
-}
 
 impl Game {
     pub(crate) fn wm035_grants_host(&self, c: &Card) -> bool {

@@ -79,9 +79,3 @@ fn batch4_spectral_choice_actor_extra_payload_and_receipt_corruption_are_rejecte
     act(&mut g,0,a.clone());reject(&mut g,0,a);top(&mut g);assert_eq!(damage(&g,&target),3);
 }
 
-#[test]
-fn batch4_spectral_conditional_program_cannot_be_replaced_with_the_old_generic_grant_path(){
-    let(mut g,_)=layout(1,1);let h=hidden(&mut g);reveal(&mut g,&h);pending(&mut g);let grant=g.regions[0].cards.iter().find(|c|c.definition=="JC038").unwrap().clone();
-    let a=ability("jc038-granted-raid","袭击1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::Character,Relation::Any,Range::SourceRegion)],vec![Op::JC038GrantedRaid{grants:vec![grant]}],Some(Event::Reveal));
-    
-}

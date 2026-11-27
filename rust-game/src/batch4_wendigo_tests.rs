@@ -9,7 +9,6 @@ fn batch4_wendigo_source_and_complete_definition_are_closed(){
     let c=catalog::card("JZ51");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("温迪戈",5,Some(3),false,false));
     assert_eq!(c.subtypes,["不死生物","食尸鬼"]);assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.magic,"死亡");
     let d=definition("JZ51");assert_eq!(d.abilities.len(),2);assert!(!d.graveyard_face_up);
-    let a=d.abilities[0].clone();
 }
 #[test]
 fn batch4_wendigo_actual_paid_entry_private_top_eight_and_zero_defense_corpses(){

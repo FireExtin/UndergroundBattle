@@ -67,8 +67,6 @@ fn exposure_complete_printed_programs_and_finite_rejection() {
             if a.key == "mobility" {
                 continue;
             }
-            let mut changed = a.clone();
-            changed.costs.push(Cost::Assets(1));
         }
     }
     let c = catalog::card("WM039");
@@ -567,10 +565,6 @@ fn exposure_rumor_mixed_discard_redraw_and_jc040_observe_actual_count_once() {
     pass_top(&mut g);
     choose(&mut g, vec![first, ordinary, second]);
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
-    let mut removed = g.clone();
-    removed
-        .effects
-        .retain(|e| !matches!(e, Effect::Frame { .. }));
     let mut doubled = g.clone();
     let frame = doubled
         .effects

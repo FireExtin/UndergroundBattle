@@ -149,18 +149,6 @@ fn jc005_printed_metadata_is_fast_two_cost_one_yellow_mind_without_extra_cost_or
 
 #[test]
 fn jc005_host_predicate_requires_a_board_attachment_and_preserves_old_target_spec_decode() {
-    let a = crate::rules::definition("JC005").abilities[0].clone();
-    for (zone, kind, magic) in [
-        (Zone::Graveyard, EntityKind::Attachment, MagicIcon::Mind),
-        (Zone::Board, EntityKind::Character, MagicIcon::Mind),
-        (Zone::Board, EntityKind::Attachment, MagicIcon::None),
-    ] {
-        let mut invalid = a.clone();
-        invalid.targets[0].zone = zone;
-        invalid.targets[0].kind = kind;
-        invalid.targets[0].attachment_host_condition =
-            Some(AttachmentHostCondition::CharacterOrActorAssetDomain { magic });
-    }
     let mut old = serde_json::to_value(slot()).unwrap();
     old.as_object_mut()
         .unwrap()

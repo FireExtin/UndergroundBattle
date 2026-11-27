@@ -276,7 +276,5 @@ mod tests {
             a.costs.as_slice(),
             [rules::Cost::Assets(1), rules::Cost::ExhaustSource]
         ));
-        let mut changed = a;
-        changed.costs[1] = rules::Cost::SacrificeSource;
     }
 }

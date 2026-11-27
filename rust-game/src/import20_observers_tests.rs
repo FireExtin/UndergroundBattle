@@ -1,6 +1,6 @@
 //! Explicit legal layouts, then real attach, battle, prepare and choice commands.
 //! Normal continuation roundtrips are not damaged-save or browser acceptance.
-use crate::{catalog, import20_observers as o, import20_contest as c, model::*, rules::*, unit_support::*};
+use crate::{catalog, import20_observers as o, import20_contest as c, model::*, unit_support::*};
 use crate::jc029_tests::pass_top;
 
 fn attach(g: &mut Game, id: &str, seat: usize, target: &str) -> String {
@@ -268,14 +268,6 @@ fn import20_hall_empty_hand_deck_ruling_does_not_eliminate_or_replay() {
     let entry=g.jc035_preparation.as_ref().unwrap().entries.iter().find(|e|e.source.card.definition=="WM028").unwrap();
     assert!(matches!(entry.decision,Some(crate::jc035::PreparationDecision::Resolved{..})));
     restore(&mut g);assert!(g.stack.is_empty()&&g.pending.is_none());
-}
-
-#[test]
-fn import20_observer_registry_rejects_transplanted_or_retimed_programs() {
-    let mut a=definition("BQ039").abilities[1].clone();
-    a.event=None;
-    let mut a=definition("WM028").abilities[1].clone();a.timing=Timing::Standard;
-
 }
 
 #[test]

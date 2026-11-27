@@ -68,6 +68,5 @@ mod tests {
         assert!(g.regions[0].vacant);
         assert!(!g.regions[0].destroyed);
         restore(&mut g);
-        g.players[0].destruction_markers = 2;
     }
 }

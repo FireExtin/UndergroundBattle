@@ -55,14 +55,12 @@ fn batch4_vampires_partial_sources_are_closed_and_not_deck_admitted() {
     for (id, cost, unique, abilities) in [("BQ027",1,false,1),("BQ031",3,true,3),("BQ032",3,false,3),("BQ036",5,true,2),("BQ038",1,false,3)] {
         let c = catalog::card(id); assert_eq!((c.cost,c.unique,c.supported),(cost,unique,false)); assert_eq!(c.color,"蓝");
         assert_eq!(definition(id).abilities.len(),abilities);
-        let mut defs=definitions().clone();defs.get_mut(id).unwrap().abilities[0].timing=Timing::ActionFast;
     }
     assert_eq!(catalog::card("BQ031").subtitle.as_deref(),Some("红色獠牙"));
     assert_eq!(catalog::card("BQ036").subtitle.as_deref(),Some("大判官"));
     assert_eq!(catalog::card("BQ036").permanent_icons.investigation,2);
     assert_eq!(catalog::card("BQ032").temporary_icons.influence,1);
     assert!(!catalog::card("BQ027").text.contains("地区势力"));
-    let a=definition("BQ027").abilities[0].clone();
 }
 
 #[test]

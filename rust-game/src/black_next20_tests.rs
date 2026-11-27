@@ -1,6 +1,6 @@
 //! Explicit layouts, public Game::apply commands and four-seat restored views.
 //! Fixtures may arrange zones; every tested trigger is caused by a client action.
-use crate::{black_next20, catalog, model::*, rules::*, unit_support::*};
+use crate::{black_next20, catalog, model::*, unit_support::*};
 
 fn resolve(g: &mut Game) {
     let id = g.stack.last().expect("response frame").id.clone();
@@ -142,21 +142,12 @@ fn black_next20_registry_complete_fields_and_closed_program_admission() {
         assert!(c.loyalty.iter().all(|l| l == "黑色"));
         assert_eq!(c.unique, *id != "BQ077");
         assert_eq!(crate::deck::copy_limit(c), Some(3));
-        let mut definition = crate::rules::definition(id).clone();
-        definition.abilities[0].label.push('!');
-        let mut map = crate::rules::definitions().clone();
-        map.insert((*id).into(), definition);
     }
     assert_eq!(catalog::card("XQ39").name, "方碑印记");
     assert_eq!(catalog::card("CQ26").permanent_icons.combat, 0);
     assert_eq!(catalog::card("CQ26").temporary_icons.combat, 1);
     assert!(catalog::card("CQ26").keywords.iter().any(|k| k == "非资产"));
     assert!(crate::rules::definition("XG27").traits.spirit);
-    let mut discount = crate::rules::definition("XQ39").abilities[1].clone();
-    discount.ops = vec![Op::CostReductionOnFaceUpOrPaidReveal {
-        filter: CardFilter::Any,
-        amount: 1,
-    }];
 }
 
 #[test]

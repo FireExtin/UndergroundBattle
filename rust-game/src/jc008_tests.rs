@@ -137,14 +137,6 @@ fn jc008_printed_admission_and_finite_modifier_program() {
             }
         }
     ));
-    for kind in [
-        EntityKind::Any,
-        EntityKind::Attachment,
-        EntityKind::CharacterOrHidden,
-    ] {
-        let mut wrong = a.clone();
-        wrong.targets[0].kind = kind;
-    }
     assert_eq!(
         catalog::catalog()
             .societies

@@ -541,14 +541,6 @@ fn protection_neutral_wall_requires_yellow_loyalty_and_standard_timing() {
     rejected(&mut g, 0, a);
 }
 #[test]
-fn protection_damage_program_rejects_unbound_or_hidden_targets() {
-    let mut spec = definition("JC102").abilities[0].clone();
-    spec.targets.clear();
-    spec = definition("JC102").abilities[0].clone();
-    spec.targets[0].kind = EntityKind::Hidden;
-}
-
-#[test]
 fn protection_multiple_equipment_grants_add_temporary_icons_but_keep_one_barrier() {
     let mut g = game();
     let host = field(&mut g, "JC125", 0);

@@ -1,5 +1,5 @@
 //! Disclosed native layouts; every command uses apply plus exact restore/views.
-use crate::{batch4_tattoo as tattoo, catalog, model::*, rules::*, unit_support::*};
+use crate::{batch4_tattoo as tattoo, catalog, model::*, unit_support::*};
 
 fn setup() -> (Game, String, String) {
     let mut g = game(); let host = field(&mut g, "JC125", 0);
@@ -23,9 +23,7 @@ fn until_choice(g: &mut Game) {
 fn batch4_tattoo_exact_print_whole_definition_and_nested_cost_program_cannot_be_transplanted() {
     let c = catalog::card("JZ39"); assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported), ("attachment",2,"鲜血",false));
     assert_eq!(c.subtypes,["纹身"]); assert_eq!(c.loyalty,["红色"]);
-    let d = tattoo::definition(); assert_eq!(d.abilities.len(),2); assert_eq!(d.attachment.as_ref().unwrap().host.subtype.as_deref(),Some("人类"));
-    let mut a = d.abilities[1].clone(); a.key = "foreign".into(); a.ops = vec![Op::ForEachLivingPlayer(vec![Op::JZ39EnemySacrifice])];
-    let mut a = d.abilities[1].clone(); a.ops.clear(); a.key = "foreign".into(); 
+    let d = tattoo::definition(); assert_eq!(d.abilities.len(),2); assert_eq!(d.attachment.as_ref().unwrap().host.subtype.as_deref(),Some("人类")); 
 }
 
 #[test]

@@ -219,28 +219,6 @@ fn msjc11_construction_uses_printed_human_and_black_combat_and_old_limits() {
 }
 
 #[test]
-fn msjc11_programs_reject_other_cards_modes_nested_ops_costs_and_target_relations() {
-    for a in &definition("MSJC11").abilities {
-        for flag in ["activation", "ready"] {
-            let mut bad = a.clone();
-            if flag == "activation" {
-                bad.activation_only = true;
-            } else {
-                bad.requires_ready_source = true;
-            }
-        }
-        let mut bad = a.clone();
-        bad.costs = vec![];
-        let mut bad = a.clone();
-        bad.targets[0].relation = Relation::FriendlyTeam;
-        let mut bad = a.clone();
-        bad.ops = vec![Op::ForEachLivingPlayer(a.ops.clone())];
-        let mut bad = a.clone();
-        bad.ops.push(a.ops[0].clone());
-    }
-}
-
-#[test]
 fn msjc11_first_grant_any_controller_any_region_and_four_independent_sources() {
     for actor in 0..4 {
         let mut g = game();

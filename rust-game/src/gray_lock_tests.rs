@@ -348,33 +348,6 @@ fn gray_lock_zero_marker_fields_keep_old_card_and_view_serialization_shape() {
 
 
 #[test]
-fn gray_lock_canonical_gates_reject_transplants_nested_ops_modes_and_field_edits() {
-    for id in ["JC069","JZ43"] {
-        let canonical=definition(id);
-        for i in 0..canonical.abilities.len() {
-            for change in 0..10 {
-                let mut a=canonical.abilities[i].clone();
-                match change {
-                    0=>a.timing=Timing::Standard,
-                    1=>a.event=Some(Event::Death),
-                    2=>a.costs.push(Cost::ExhaustSource),
-                    3=>a.targets[0].range=Range::Mobility,
-                    4=>a.targets[0].relation=Relation::ControlledByActor,
-                    5=>a.per_turn_limit=Some(2),
-                    6=>a.ops=vec![Op::ForEachLivingPlayer(a.ops.clone())],
-                    7=>a.modes.push(Mode{key:"bad".into(),label:"bad".into(),targets:a.targets.clone(),ops:a.ops.clone()}),
-                    8=>a.targets[0].kind=EntityKind::Any,
-                    _=>a.response_policy=ResponsePolicy::Immediate,
-                }
-            }
-        }
-    }
-
-    let mut a=definition("JC002").abilities[0].clone();
-    a.targets[0].predicate=Some(TargetPredicate::JC069LockedAnchor);
-}
-
-#[test]
 fn gray_lock_declaration_restore_wrong_actor_duplicate_old_choice_are_atomic() {
     let mut g=game(0);let source=board(&mut g,"JZ43",0,2);let target=board(&mut g,"LC01",1,2);
     g.enter_triggers(0,"JZ43",&source,false);g.drive().unwrap();checkpoint(&g);

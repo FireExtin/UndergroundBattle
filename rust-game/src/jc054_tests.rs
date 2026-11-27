@@ -93,9 +93,6 @@ fn jc054_complete_print_and_closed_definitions() {
     let d = jc054::definition();
     assert_eq!(d.abilities.len(), 2);
     assert_eq!((d.abilities[0].event, d.abilities[1].event), (Some(Event::Hide), Some(Event::EndStep)));
-    for a in &d.abilities {
-        let mut bad = a.clone(); bad.response_policy = ResponsePolicy::Immediate;
-    }
 
 }
 
@@ -398,7 +395,6 @@ fn jc054_native81_room_oracles() {
     t.command(0,SessionAction::Game { action:Action { choice_id:Some(choice.clone()),selected:Some(vec![]),..Action::new("choose") } },true);
     t.command(0,SessionAction::ResumeRoom,false);assert_eq!(t.room.game.pending.as_ref().unwrap().choice.id,choice);
     t.finish();scenarios.push(t.export());
-    let (g,_)=burst();
 
     assert_eq!(scenarios.len(),SCENARIOS.len());
     if let Ok(directory)=std::env::var("JC054_NATIVE_DIR") {

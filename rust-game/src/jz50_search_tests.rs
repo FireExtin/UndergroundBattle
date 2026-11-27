@@ -357,19 +357,6 @@ fn jz50_stale_candidate_and_illegal_multi_choice_reject_atomically() {
 }
 
 #[test]
-fn search_family_printed_definition_and_dynamic_program_transplants_are_rejected() {
-    for id in ["JC125", "JC032", "JZ49"] {
-        for source in ["JZ50"] {
-            let mut r = definitions().clone();
-            r.get_mut(id)
-                .unwrap()
-                .abilities
-                .push(definition(source).abilities[0].clone());
-        }
-    }
-}
-
-#[test]
 fn search_family_saved_choices_and_stale_cas_reject_atomically() {
     for source in ["JZ50"] {
         let mut g = game(0);

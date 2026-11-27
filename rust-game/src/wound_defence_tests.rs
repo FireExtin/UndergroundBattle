@@ -1,6 +1,6 @@
 //! Disclosed boundary layouts; new declarations and responses use real actions.
 use crate::unit_support::*;
-use crate::{catalog, model::*, rules::*};
+use crate::{catalog, model::*};
 
 fn grant(g: &mut Game, source: &str, target: &str) {
     act(
@@ -50,10 +50,6 @@ fn wound_defence_original_fields_and_narrow_wound_program() {
         assert!(!d.unique);
         assert!(!d.subtypes.iter().any(|s| s == "梦魔"));
     }
-    let mut bad = definition("JZ59").abilities[0].clone();
-    bad.targets[0].range = Range::Anywhere;
-    bad = definition("JZ59").abilities[0].clone();
-    bad.ops = vec![Op::WoundTarget { slot: 0, amount: 2 }];
 }
 #[test]
 fn wound_defence_hermit_exhaust_only_no_assets_and_exact_defense_only() {

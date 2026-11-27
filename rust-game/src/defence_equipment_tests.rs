@@ -506,15 +506,3 @@ fn defence_vest_play_and_activation_roles_cannot_be_interchanged() {
     top(&mut g);
     assert_eq!(g.attachments[0].card.id, vest);
 }
-#[test]
-fn defence_new_programs_reject_unbound_hidden_and_nested_targets() {
-    for id in ["JC078", "XQ47"] {
-        let original = definition(id).abilities.last().unwrap().clone();
-        let mut a = original.clone();
-        a.targets.clear();
-        let mut a = original;
-        a.targets[0].kind = EntityKind::Hidden;
-    }
-    let mut a = definition("JC078").abilities[0].clone();
-    a.ops = vec![Op::ForEachLivingPlayer(a.ops.clone())];
-}

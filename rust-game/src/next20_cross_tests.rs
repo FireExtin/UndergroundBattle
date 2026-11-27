@@ -125,7 +125,6 @@ fn next20_cross_jz23_rumor_receipt_cannot_replay_paid_reward_or_discard() {
         );
         until_choice(&mut g, "trigger");
         choose(&mut g, vec!["p2".into()]);
-        let response = g.stack.last().unwrap().clone();
         let paid = resources(&g, 0);
         until_choice(&mut g, "discard");
         let vampire = g.regions[0]
@@ -203,7 +202,6 @@ fn next20_cross_cq26_observes_actual_mill_once_then_rumor_discard_notifies_jz28_
         assert!(observation.cards.iter().all(|c| c.definition == "JC125"));
         assert_eq!(g.players[0].graveyard.len(), 3);
         choose(&mut g, vec!["accept".into()]);
-        let response = g.stack.last().unwrap().clone();
         until_choice(&mut g, "discard");
         choose(&mut g, vec![hand_news]);
         assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");

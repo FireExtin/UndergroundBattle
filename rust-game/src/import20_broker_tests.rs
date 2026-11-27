@@ -1,6 +1,6 @@
 //! Author native tests: real paid commands on explicit legal layouts. Normal
 //! continuations roundtrip through Game; no browser or independent claims.
-use crate::{catalog, import20_broker as b, model::*, rules::*, unit_support::*};
+use crate::{catalog, import20_broker as b, model::*, unit_support::*};
 use crate::jc029_tests::pass_top;
 use crate::unit_support::grave as corpse;
 fn attachment(g:&mut Game)->String{
@@ -192,13 +192,6 @@ fn import20_wm057_secret_plan_inspection_uses_real_hidden_society_attachment(){
     let plan=g.attachments.iter().find(|a|a.card.definition=="WM046").unwrap().card.id.clone();broker_win(&mut g);bind_broker(&mut g,Some(&plan));pass_top(&mut g);choose(&mut g,vec!["p2".into()]);choose(&mut g,vec!["inspect".into()]);
     assert!(serde_json::to_string(&g.view(0)).unwrap().contains("WM046"));assert!(!serde_json::to_string(&g.view(1)).unwrap().contains("WM046"));
     assert!(g.attachments.iter().find(|a|a.card.id==plan).unwrap().card.face_down);choose(&mut g,vec![]);restore(&mut g);
-}
-
-#[test]
-fn import20_black_exact_registry_rejects_foreign_source_extra_steps_and_free_costs(){
-    let a=definition("BQ081").abilities[0].clone();
-    let mut a=definition("WM057").abilities[0].clone();a.costs.clear();
-    let mut a=definition("WM057").abilities[1].clone();a.ops.push(Op::Draw{player:PlayerRef::Actor,count:1,end:DeckEnd::Top});
 }
 
 #[test]

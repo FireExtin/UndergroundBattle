@@ -37,14 +37,6 @@ fn repress_assets_original_fields_and_card_bound_program_limits() {
     }
     let mut bad = definition("JZ74").abilities[0].clone();
     bad.ops.swap(0, 1);
-    bad = definition("JZ74").abilities[0].clone();
-    bad.targets[0].relation = Relation::FriendlyTeam;
-    bad = definition("JZ74").abilities[0].clone();
-    bad.ops[1] = Op::Draw {
-        player: PlayerRef::Target(0),
-        count: 1,
-        end: DeckEnd::Top,
-    };
 }
 
 #[test]

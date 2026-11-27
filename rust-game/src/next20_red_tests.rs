@@ -1,5 +1,5 @@
 //! Native public-command coverage; unit_support round-trips all four views after every command.
-use crate::{catalog, model::*, rules::{self, *}, unit_support::*};
+use crate::{catalog, model::*, rules::*, unit_support::*};
 use std::collections::BTreeMap;
 
 fn command(kind: &str, id: &str) -> Action { Action { card_id: Some(id.into()), ..Action::new(kind) } }
@@ -17,10 +17,6 @@ use crate::unit_support::choice_action as choose_request;
 fn next20_red_prints_and_exact_program_admission() {
     for id in crate::next20_red::CARDS {
         let d = catalog::card(id); assert!(d.supported); assert_eq!(d.color,"红");
-        let mut defs = rules::definitions().clone(); defs.get_mut(*id).unwrap().traits.retreat = true;
-        for a in &rules::definition(id).abilities {
-            let mut a = a.clone(); a.timing = if a.timing == Timing::Fast { Timing::Standard } else { Timing::Fast };
-        }
     }
     assert!(catalog::card("JC051").unique); assert_eq!(catalog::card("JC051").subtitle.as_deref(),Some("鸣钟人"));
     assert!(catalog::card("JZ34").unique); assert_eq!(catalog::card("JZ34").defense,Some(2));

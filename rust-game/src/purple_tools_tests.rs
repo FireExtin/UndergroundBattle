@@ -1,6 +1,6 @@
 //! Explicit starting layouts; declarations, costs, responses and restoration use real actions.
 use crate::unit_support::*;
-use crate::{catalog, model::*, rules::*};
+use crate::{catalog, model::*};
 
 fn painter(g: &mut Game) -> String {
     let id = field(g, "JC103", 0);
@@ -79,8 +79,6 @@ fn purple_tools_printed_fields_and_finite_target_programs() {
     );
     assert_eq!(p.defense, Some(1));
     assert_eq!(catalog::card("JC107").subtypes, vec!["事务", "灾难"]);
-    let mut bad = definition("JC107").abilities[0].clone();
-    bad.targets[0].zone = Zone::Board;
 }
 #[test]
 fn resource_actions_real_room_declarations_resolve_without_response_windows() {

@@ -255,10 +255,3 @@ fn import20_wm024_room_choice_is_at_most_once_and_resumes_original_reveal(){
     let mut g=room.game;pass_top(&mut g);assert!(g.board(&target).is_none());assert_eq!(g.players[0].hand.len(),1);restore(&mut g);
 }
 
-#[test]
-fn import20_vampire_closed_registry_does_not_allow_borrowed_or_retimed_programs(){
-    let a=definition("WM025").abilities[0].clone();
-
-    let mut a=definition("WM024").abilities[0].clone();a.targets[0].range=Range::Anywhere;
-    let mut a=definition("WM024").abilities[0].clone();a.event=Some(Event::Enter);
-}

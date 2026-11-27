@@ -614,7 +614,6 @@ fn jc052_source_guard_preserves_existing_granted_renown_and_combat_glory_program
 #[test]
 fn jc052_source_uid_cannot_alias_an_existing_other_entity_or_change_immutable_owner() {
     let mut g = game(0);
-    let victim = board(&mut g, "JC125", 0, 1);
     let source = enter(&mut g, 0);
 
     // Explicit existing control primitive: snapshot control is historical, owner is immutable.

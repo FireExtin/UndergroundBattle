@@ -738,17 +738,3 @@ fn equipment_gun_host_departure_and_invalid_host_do_not_trigger_retreat() {
         assert!(!g.players[0].hand.iter().any(|c| c.definition == "JC116"));
     }
 }
-#[test]
-fn equipment_finite_declarations_reject_new_programs_and_limit_variants() {
-    let original = definition("JC093").abilities[1].clone();
-    for variant in [0, 1, 3] {
-        let mut a = original.clone();
-        a.per_turn_limit = Some(variant);
-    }
-    let mut a = original.clone();
-    a.activation_only = false;
-    let mut a = original.clone();
-    a.targets = definition("JC020").abilities[2].targets.clone();
-    let mut a = definition("XQ07").abilities[1].clone();
-    a.ops = vec![Op::ForEachLivingPlayer(a.ops)];
-}

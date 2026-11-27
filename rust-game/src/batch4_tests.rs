@@ -23,10 +23,6 @@ fn batch4_xg14_exact_print_and_closed_chaos_and_nested_program_admission() {
     assert_eq!(d.permanent_icons, Icons { combat: 2, ..Icons::default() });
     assert_eq!(d.temporary_icons, Icons { investigation: 1, ..Icons::default() });
     assert!(definition("XG14").traits.chaos); assert!(!definition("XG14").traits.spirit);
-
-
-    let mut a = definition("XG14").abilities[0].clone(); a.key = "foreign".into(); a.event = None;
-    a.ops = vec![Op::ForEachLivingPlayer(vec![Op::XG14DisasterInfluence { observation: None }])];
 }
 
 #[test]
@@ -115,7 +111,7 @@ fn batch4_xg14_changed_region_identity_or_destroyed_condition_cancels_without_re
 fn batch4_xg14_duplicate_or_forged_observation_and_polluted_choice_are_rejected() {
     let mut g = game(); field(&mut g, "XG14", 0); g.regions[1].destroyed = true;
     disaster(&mut g); pending(&mut g);
-    let p = g.pending.clone().unwrap(); let ChoiceResolution::Declare { declaration: d, .. } = &p.resolution else { panic!() };
+    let p = g.pending.clone().unwrap();
 
 
     reject(&mut g, p.seat, Action { choice_id: Some(p.choice.id), selected: Some(vec!["region:1".into()]), target_id: Some("region:0".into()), ..Action::new("choose") });
@@ -199,9 +195,6 @@ fn batch4_xg15_exact_print_and_complete_chaos_water_and_reveal_program_are_close
     assert_eq!(c.temporary_icons, Icons { investigation: 1, influence: 1, ..Icons::default() });
     let d = definition("XG15"); assert!(d.traits.chaos && d.traits.cannot_be_equipped);
     assert!(matches!(d.modifiers.as_slice(), [StaticModifier::XG15WaterDoubleIcons]));
-
-    let mut a = d.abilities[0].clone(); a.ops = vec![Op::ForEachLivingPlayer(vec![Op::XG15DestroyOriginalRegion])];
-    let mut cross = d.abilities[0].clone(); cross.ops = vec![Op::XG14DisasterInfluence { observation: None }];
 }
 
 #[test]

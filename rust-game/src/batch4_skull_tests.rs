@@ -1,6 +1,6 @@
 //! Explicit current-native fixtures. Each normal command restores exact opaque
 //! state and all four player projections before/after through unit_support.
-use crate::{batch4_skull as skull, catalog, model::*, rules::*, unit_support::*};
+use crate::{batch4_skull as skull, catalog, model::*, unit_support::*};
 
 fn setup() -> (Game,String) {
     let mut g=game(); fund(&mut g,0,"JZ40",4);let id=held(&mut g,"JZ40",0);
@@ -16,7 +16,6 @@ fn batch4_skull_exact_source_and_closed_definition_reject_transplants() {
     let c=catalog::card("JZ40");assert_eq!((c.cost,c.kind.as_str(),c.magic.as_str(),c.supported),(4,"attachment","死亡",false));
     assert_eq!(c.subtypes,["法器"]);assert_eq!(c.permanent_icons,Icons{investigation:1,combat:0,influence:1});
     let d=skull::definition();assert_eq!(d.abilities.len(),2);
-    let mut wrong=d.abilities[1].clone();wrong.key="foreign".into();wrong.ops=vec![Op::ForEachLivingPlayer(vec![Op::JZ40TimeAndDestroyHost])];
 }
 #[test]
 fn batch4_skull_actual_attach_pays_four_and_projects_original_region() {

@@ -604,13 +604,6 @@ fn control_baseline_can_differ_from_owner_without_rewriting_that_baseline() {
     assert_eq!(g.board(&t).unwrap().1.owner, 3);
 }
 #[test]
-fn control_bound_program_validation_rejects_noncharacter_or_unbound_target() {
-    let mut spec = definition("JC129").abilities[0].clone();
-    spec.targets.clear();
-    let mut spec = definition("JC129").abilities[0].clone();
-    spec.targets[0].kind = EntityKind::Hidden;
-}
-#[test]
 fn control_three_real_layers_and_distinct_expiry_restore_each_valid_lower_layer() {
     let mut g = game();
     let t = field(&mut g, "LC01", 2);

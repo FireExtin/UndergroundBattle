@@ -229,15 +229,6 @@ fn import20_bq064_can_be_asset_and_has_no_hand_activation() {
 }
 
 #[test]
-fn import20_registered_programs_reject_foreign_or_changed_ops() {
-    let mut a = definition("BQ090").abilities[1].clone();
-    a.ops = vec![Op::MysticContest { actor_bonus: 2 }]; 
-    let mut a = definition("BQ064").abilities[0].clone();
-    a.ops = vec![Op::ForEachLivingPlayer(vec![Op::BQ064TakeSamples])];
-     
-}
-
-#[test]
 fn import20_room_commands_pay_once_and_duplicate_receipt_is_rejected() {
     use crate::room::{RoomCommand, RoomEnvelope, SessionAction};
     for id in c::CARDS {

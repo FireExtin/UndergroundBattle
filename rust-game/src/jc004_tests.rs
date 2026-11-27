@@ -492,34 +492,3 @@ fn jc004_branch_cursor_survives_a_following_choice_and_never_replays_effect() {
     }
 }
 
-#[test]
-fn jc004_finite_declarations_reject_wrong_slot_source_operations_nesting_and_nonboard_target() {
-    let spec = crate::rules::definition("JC004").abilities[0].clone();
-    for branch in [
-        Op::Exhaust(EntityRef::Source),
-        Op::Move(EntityRef::Target(0), Destination::ActorHand),
-        Op::Draw {
-            player: PlayerRef::Actor,
-            count: 1,
-            end: DeckEnd::Top,
-        },
-        spec.ops[0].clone(),
-    ] {
-        let mut invalid = spec.clone();
-        invalid.ops = vec![Op::IfTargetExhausted {
-            slot: 0,
-            exhausted: Box::new(branch),
-            ready: Box::new(Op::Exhaust(EntityRef::Target(0))),
-        }];
-    }
-    let mut invalid = spec.clone();
-    invalid.targets[0].zone = Zone::Graveyard;
-    let mut invalid = spec.clone();
-    invalid.targets[0].kind = EntityKind::Hidden;
-    let mut invalid = spec.clone();
-    invalid.ops = vec![Op::IfTargetExhausted {
-        slot: 1,
-        exhausted: Box::new(Op::Move(EntityRef::Target(1), Destination::OwnerHand)),
-        ready: Box::new(Op::Exhaust(EntityRef::Target(1))),
-    }];
-}
