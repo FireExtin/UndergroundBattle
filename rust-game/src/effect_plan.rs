@@ -18,6 +18,8 @@ pub struct CardPlan {
     #[serde(default)]
     pub traits: Vec<Keyword>,
     #[serde(default)]
+    pub continuous: Vec<Prohibition>,
+    #[serde(default)]
     pub capture_region: bool,
     pub character_input_error: Option<String>,
     #[serde(default)]
@@ -31,6 +33,28 @@ pub enum Keyword {
     Retreat,
     Renown,
     Immobile,
+    NonAsset,
+    Spirit,
+    SecrecyBarrier,
+    MysticBonus(u32),
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
+#[serde(tag = "forbid", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Prohibition {
+    PaidReveal { affected: Affected, unless: Exception },
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Affected {
+    EnemyHidden,
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Exception {
+    EnemyActionStep,
 }
 
 #[derive(Debug, Deserialize)]
@@ -309,7 +333,7 @@ fn load(
             if !positioned || plans.contains_key(id) {
                 return Err(format!("duplicate rule provider for {id}"));
             }
-            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty()) {
+            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty() && plan.continuous.is_empty()) {
                 return Err(format!(
                     "{id}: empty rules require an explicit vanilla marker"
                 ));

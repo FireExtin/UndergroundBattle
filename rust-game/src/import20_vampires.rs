@@ -48,8 +48,9 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn wm025_barrier(&self, c: &Card) -> bool {
-        c.definition == "WM025" && self.players[c.controller].society_zone.secrecy > 0
+    pub(crate) fn secrecy_barrier(&self, c: &Card) -> bool {
+        (c.definition == "WM025" || crate::rules::definition(&c.definition).traits.secrecy_barrier)
+            && self.players[c.controller].society_zone.secrecy > 0
     }
     pub(crate) fn wm025_reveal_reduction(&self, actor: usize, c: &Card) -> u32 {
         let mut revealed = c.clone(); revealed.face_down = false;

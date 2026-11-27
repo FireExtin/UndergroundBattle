@@ -1,6 +1,6 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.107-plan-search",
+  "cardPoolVersion": "limited-v2.108-keyword-event",
   "engineVersion": "rust-v0.2.116-plan-search",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
@@ -12531,6 +12531,93 @@
         "image": "resource/ymsj-fun.github.io/cards/JZ62 幻境之茧.jpg",
         "imageSha256": "521c7f043e7c6d0ea035ed15ba9ec1bb3d05a434d735dfcaec6e45c96d1f62c7"
       }
+    },
+    {
+      "id": "TK005",
+      "name": "梦魔",
+      "kind": "character",
+      "subtypes": [
+        "梦魔"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "灵体",
+      "keywords": [
+        "灵体",
+        "非资产"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TK005",
+        "image": "resource/ymsj-fun.github.io/cards/TK005 梦魇.jpg",
+        "imageSha256": "2913fbdcc624957442c80a4fbc987c9f17f70b151368897b6e1416c3a12647e5"
+      },
+      "costAppearance": "absent"
+    },
+    {
+      "id": "CQ30",
+      "name": "疯狂之影刹奇拉",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫色 紫色",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "隐秘+2\n非资产；灵体；隐秘〔月形〕屏障\n持续 除非是敌方玩家的行动步骤，否则所有敌方暗藏者不能付费翻面。",
+      "keywords": [
+        "非资产",
+        "灵体",
+        "隐秘〔月形〕屏障"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ30",
+        "image": "resource/ymsj-fun.github.io/cards/CQ30 疯狂之影刹奇拉.jpg",
+        "imageSha256": "e255b51c689db72c81cf4b8968918e5e149fb181409b70f7d41099fa7795b42d"
+      },
+      "subtitle": "耳语者"
     }
   ],
   "decks": [

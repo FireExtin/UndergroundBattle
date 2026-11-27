@@ -775,6 +775,12 @@ pub struct Traits {
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub spirit: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub non_asset: bool,
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub secrecy_barrier: bool,
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub mystic_bonus: u32,
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub renown: bool,
     pub public: bool,
     pub barrier: bool,
@@ -791,6 +797,7 @@ pub struct Traits {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum StaticModifier {
+    Prohibit(crate::effect_plan::Prohibition),
     CannotMove,
     BQ058CoreSupport,
     BQ056LockedEnemyInvestigation,

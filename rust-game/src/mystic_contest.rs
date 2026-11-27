@@ -264,7 +264,7 @@ impl Game {
             "BQ064" => 4,
             "CQ18" | "WM037" | "BQ081" => 1,
             "WM036" => 2,
-            _ => 0,
+            _ => crate::rules::definition(&shown.card.definition).traits.mystic_bonus,
         }
     }
     fn mystic_value(&self, shown: &MysticShown, actor: usize, actor_bonus: u32, bonuses: &[MysticBonus], origin: &SourceSnapshot, key: &str) -> RuleResult<u32> {

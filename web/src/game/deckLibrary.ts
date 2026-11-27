@@ -35,8 +35,10 @@ export const DECK_DELETED_STORAGE_PREFIX = 'hegemony.deckDeleted.v2.';
 // The live Rust catalog calls transaction cards "spell"; "event" is retained
 // only for reading older public catalogs, not as a replacement runtime kind.
 const playerKinds = new Set(['character', 'spell', 'event', 'attachment']);
+const generatedCharacters = new Set(['TK008', 'TK005', 'TK003', 'TK001']);
 export function deckCardAdmission(card: DeckCardDefinition): { status: 'buildable' | 'view-only' | 'unavailable'; label: string; reason: string } {
   if (card.supported !== true) return { status: 'unavailable', label: '暂不可用', reason: '此卡尚未确认完整实现，暂不能加入牌组。' };
+  if (generatedCharacters.has(card.id)) return { status: 'view-only', label: '仅查看', reason: '指示物角色由效果生成。' };
   if (card.kind === 'region') return { status: 'view-only', label: '仅查看', reason: '地区由世界牌库提供，不加入玩家牌组。' };
   if (card.kind === 'society') return { status: 'view-only', label: '仅查看', reason: '秘社在牌组设置中选择，不加入玩家卡张数。' };
   if (!playerKinds.has(card.kind)) return { status: 'view-only', label: '仅查看', reason: '此卡类型不在玩家牌组准入范围内。' };
@@ -82,7 +84,7 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
     total += entry.count;
     const card = definitions.get(entry.cardId);
     if (!card) { issue('unknown', `未知卡牌「${entry.cardId}」，请移除或等待目录支持。`, entry.cardId); continue; }
-    if (['TK008','TK003','TK001'].includes(card.id)) issue('generated', '指示物角色只能由效果生成，不能加入牌组。', card.id);
+    if (generatedCharacters.has(card.id)) issue('generated', '指示物角色只能由效果生成，不能加入牌组。', card.id);
     if (!playerKinds.has(card.kind)) issue('kind', `「${card.name}」不是可加入玩家牌组的角色、事务或附属。`, card.id);
     if (card.supported !== true) issue('unsupported', `「${card.name}」尚未确认已实现，不能用于开局。`, card.id);
     const name = card.name.trim();

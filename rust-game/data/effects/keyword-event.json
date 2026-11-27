@@ -1,0 +1,10 @@
+[
+  { "id": "TK005", "traits": ["spirit"] },
+  {
+    "id": "CQ30",
+    "traits": ["nonAsset", "spirit", "secrecyBarrier", { "mysticBonus": 2 }],
+    "continuous": [
+      { "affected": "enemyHidden", "forbid": "paidReveal", "unless": "enemyActionStep" }
+    ]
+  }
+]

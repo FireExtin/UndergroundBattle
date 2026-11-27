@@ -1429,5 +1429,7 @@
   "CQ13": {"url": "/cards/CQ13.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg", "sha256": "393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"},
   "CQ12": {"url": "/cards/CQ12.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg", "sha256": "a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"},
   "CQ14": {"url": "/cards/CQ14.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg", "sha256": "61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422"},
-  "LC04": {"url": "/cards/LC04.jpg", "source": "resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg", "sha256": "482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"}
+  "LC04": {"url": "/cards/LC04.jpg", "source": "resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg", "sha256": "482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"},
+  "TK005": {"url": "/cards/TK005.jpg", "source": "resource/ymsj-fun.github.io/cards/TK005 梦魇.jpg", "sha256": "2913fbdcc624957442c80a4fbc987c9f17f70b151368897b6e1416c3a12647e5"},
+  "CQ30": {"url": "/cards/CQ30.jpg", "source": "resource/ymsj-fun.github.io/cards/CQ30 疯狂之影刹奇拉.jpg", "sha256": "e255b51c689db72c81cf4b8968918e5e149fb181409b70f7d41099fa7795b42d"}
 }

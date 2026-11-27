@@ -13,11 +13,16 @@ impl CardPlan {
         for k in &self.traits {
             match k {
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
+                Keyword::NonAsset => d.traits.non_asset = true,
+                Keyword::Spirit => d.traits.spirit = true,
+                Keyword::SecrecyBarrier => d.traits.secrecy_barrier = true,
+                Keyword::MysticBonus(n) => d.traits.mystic_bonus = *n,
                 Keyword::Public => d.traits.public = true,
                 Keyword::Renown => d.traits.renown = true,
                 Keyword::Retreat => d.traits.retreat = true,
             }
         }
+        d.modifiers.extend(self.continuous.iter().copied().map(StaticModifier::Prohibit));
         for (index, a) in self.abilities.iter().enumerate() {
             let reference = |slot| PlanRef {
                 card: self.id.clone(),
@@ -167,6 +172,18 @@ impl Entity {
     }
 }
 impl Game {
+    pub(crate) fn paid_reveal_prohibited(&self, hidden: &crate::model::Card) -> bool {
+        self.regions.iter().flat_map(|r| &r.cards).filter(|c| !c.face_down).any(|source| {
+            rules::definition(&source.definition).modifiers.iter().any(|modifier| match modifier {
+                StaticModifier::Prohibit(Prohibition::PaidReveal {
+                    affected: Affected::EnemyHidden, unless: Exception::EnemyActionStep,
+                }) => self.is_enemy(source.controller, hidden)
+                    && self.window != Some(crate::model::Window::Action(self.team(hidden.controller))),
+                _ => false,
+            })
+        })
+    }
+
     fn source_region_now(&self, source: &SourceSnapshot) -> Option<usize> {
         self.board(&source.card.id)
             .filter(|(_, c)| !c.face_down && c.definition == source.card.definition)

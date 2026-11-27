@@ -347,7 +347,7 @@ impl Game {
     }
     pub(crate) fn has_barrier(&self, c: &Card) -> bool {
         !c.face_down
-            && (self.bq067_barrier(c) || self.wm029_barrier(c) || self.wm025_barrier(c) || rules::definition(&c.definition).traits.barrier
+            && (self.bq067_barrier(c) || self.wm029_barrier(c) || self.secrecy_barrier(c) || rules::definition(&c.definition).traits.barrier
                 || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_barrier)
                 || self.attachments.iter().any(|a| {
                     a.host_id == c.id
@@ -910,6 +910,9 @@ impl Game {
                 self.msbq02_allow_play(seat,c)?;
                 if c.controller != seat || !c.face_down {
                     return Err("只能现身自己的暗藏者".into());
+                }
+                if self.paid_reveal_prohibited(c) {
+                    return Err("此暗藏者只能在本队的行动步骤付费翻面".into());
                 }
                 self.validate_core_action_fields(seat, &c, &a)?;
                 Self::validate_play_action_fields(&c.definition, &a)?;

@@ -25,7 +25,7 @@ pub(crate) fn bq029_definition()->Definition{
     with_abilities(vec![ability("raid-1","袭击1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::Character,Relation::Any,Range::SourceRegion)],vec![Op::DamageTarget{slot:0,amount:1}],Some(Event::Reveal)),ability("batch3-bq029-feed","进场：已付额外1或本方隐秘时，饮血1",Timing::Fast,vec![],vec![],vec![Op::BQ029SelfFeed{observation:None}],Some(Event::BQ029QualifiedEntry))])
 }
 impl Game{
-    pub(crate) fn current_non_asset(&self,c:&Card,actor:usize)->bool{catalog::card(&c.definition).keywords.iter().any(|k|k=="非资产") || matches!(c.definition.as_str(),"CQ27"|"BQ029"|"BQ031"|"BQ032") && self.players.get(actor).is_some_and(|p|p.society_zone.exposure>0)}
+    pub(crate) fn current_non_asset(&self,c:&Card,actor:usize)->bool{crate::rules::definition(&c.definition).traits.non_asset || catalog::card(&c.definition).keywords.iter().any(|k|k=="非资产") || matches!(c.definition.as_str(),"CQ27"|"BQ029"|"BQ031"|"BQ032") && self.players.get(actor).is_some_and(|p|p.society_zone.exposure>0)}
     pub(crate) fn bq029_pay_extra(&mut self,actor:usize)->RuleResult<PaidCost>{Ok(self.capture_money(actor,1)?.extra_money(false))}
     pub(crate) fn bq029_observe_entry(&mut self,id:&str,extra:Option<BQ029ExtraPayment>){
         let Some((r,c))=self.board(id).filter(|(_,c)|c.definition=="BQ029" && !c.face_down)else{return;};let actor=c.controller;let moon=self.players[actor].society_zone.secrecy;if extra.is_none() && moon==0{return;}

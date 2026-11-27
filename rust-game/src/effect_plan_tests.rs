@@ -182,3 +182,31 @@ fn preparation_counts_only_the_controllers_face_up_named_characters() {
         assert_eq!(g.jc035_preparation.unwrap().entries.len(), expected);
     }
 }
+
+#[test]
+fn spirit_shields_damage_by_region_and_secrecy_barrier_follows_its_controller() {
+    use crate::unit_support as u;
+    let mut g = u::game();
+    let id = u::field(&mut g, "CQ30", 1);
+    let c = g.board(&id).unwrap().1.clone();
+    assert!(g.current_non_asset(&c, 1));
+    assert!(g.spirit_protected(&c));
+    u::field(&mut g, "CQ30", 2);
+    assert!(!g.spirit_protected(&c));
+    g.players[0].society_zone.secrecy = 1;
+    assert!(g.targetable(2, &c));
+    g.players[1].society_zone.secrecy = 1;
+    assert!(!g.targetable(2, &c));
+    assert!(g.targetable(0, &c));
+}
+
+#[test]
+fn deck_admission_distinguishes_supported_player_cards_and_generated_tokens() {
+    use crate::{catalog, deck};
+    let mut draft = deck::preset("hunters").unwrap();
+    draft.cards.push(catalog::DeckEntry { card_id: "CQ30".into(), count: 1 });
+    assert!(deck::validate(draft.clone()).is_ok());
+    assert!(catalog::card("TK005").supported);
+    draft.cards.push(catalog::DeckEntry { card_id: "TK005".into(), count: 1 });
+    assert!(deck::validate(draft).is_err());
+}
