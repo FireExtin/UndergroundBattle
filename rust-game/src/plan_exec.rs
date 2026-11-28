@@ -249,7 +249,7 @@ impl Game {
                 ..
             } => self.bq095_reference_cards(&source.card).iter().collect(),
             PlanCost::ExhaustCharacter {
-                seats,
+                seats: CostSeats::Actor,
                 local,
                 subtype,
             } => self
@@ -260,7 +260,7 @@ impl Game {
                         && !c.exhausted
                         && card(&c.definition).kind == "character"
                         && (!local || *r == source.region)
-                        && (matches!(seats, CostSeats::Any) || c.controller == actor)
+                        && c.controller == actor
                         && subtype
                             .as_ref()
                             .is_none_or(|s| self.current_subtypes(c).contains(s))

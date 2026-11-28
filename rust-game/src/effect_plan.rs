@@ -218,7 +218,7 @@ pub enum PlanCost {
 pub enum CostZone { Hand, Graveyard }
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum CostSeats { Any, Actor }
+pub enum CostSeats { Actor }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

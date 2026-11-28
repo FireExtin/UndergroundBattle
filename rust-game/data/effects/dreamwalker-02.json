@@ -7,7 +7,7 @@
     "abilities":[{"key":"release","label":"从本人秘社封印中放置一张角色到宿主原地区","activation":"hostDeath","timing":"Fast",
       "ops":[{"op":"placeCharacter","from":"societySeals"}]}]},
   {"id":"DQWM003","abilities":[{"key":"public-contest","label":"支付1，横置本地区一个角色，进行隐秘对抗","activation":"publicAction","timing":"Standard","perTurnLimit":1,
-    "costs":[{"op":"assets","count":1},{"op":"exhaustCharacter","local":true,"seats":"any"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}]},
+    "costs":[{"op":"assets","count":1},{"op":"exhaustCharacter","local":true,"seats":"actor"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}]},
   {"id":"WM093","attachTo":"ownSociety","grants":[{"op":"concealWithSocietyMarks"}],
     "abilities":[{"key":"public-contest","label":"支付2并横置帷幕之后，进行隐秘对抗","activation":"publicAction","timing":"Standard",
       "costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}]},

@@ -10,11 +10,11 @@ const CASES: &[(&str, &[&str])] = &[
     ("JC106", &["stars"]),
     ("TEST042", &["permission", "two-grants"]),
     ("BQ101", &["place", "decline", "region-lost"]),
-    ("DQWM003", &["public", "win"]),
+    ("DQWM003", &["public-actor", "win"]),
     ("WM093", &["exposure", "secrecy"]),
     ("DQBQ05", &["contest", "decline", "empty-deck"]),
     ("DQCQ01", &["contest", "short"]),
-    ("DQCQ03", &["public", "win"]),
+    ("DQCQ03", &["public-actor", "win"]),
     ("BQ100", &["permission", "loyalty"]),
     ("XG41", &["carriers", "zero"]),
     ("JZ63", &["white-eye"]),
@@ -140,11 +140,6 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
         "JC119" | "JC105" | "BQ101" => death(g, id, branch, enemy),
         "BQ096" | "BQ097" | "BQ102" | "CQ29" | "BQ099" => character(g, id, branch, enemy),
         _ => panic!("{id}"),
-    };
-    let branch = if branch == "public" {
-        format!("{branch}-{}", district_cost_seats())
-    } else {
-        branch.into()
     };
     json!({"name":format!("p3b02-{id}-{branch}-{mode}"),"seed":seed.to_string(),"steps":steps,"syntheticInitialLayout":true})
 }
@@ -321,17 +316,6 @@ fn district(mut g: Game, id: &str, branch: &str) -> Vec<Value> {
     t
 }
 
-fn district_cost_seats() -> String {
-    let cards: Vec<Value> = serde_json::from_str(include_str!(
-        "../../../rust-game/data/effects/dreamwalker-02.json"
-    ))
-    .unwrap();
-    cards.iter().find(|c| c["id"] == "DQWM003").unwrap()["abilities"][0]["costs"][1]["seats"]
-        .as_str()
-        .unwrap()
-        .into()
-}
-
 fn public(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
     let n = g.players.len();
     if id == "WM093" {
@@ -410,15 +394,10 @@ fn public(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
     let (mut r, mut t) = initial(g);
     let tap = |c: &str| ability(&source, "public-contest", None, &[c]);
     reject(&mut r, &mut t, 0, tap(&remote));
-    let any = district_cost_seats() == "any";
-    assert_eq!(r.legal_actions(0).iter().any(|a| a.action == tap(&ally)), any);
-    if any {
-        apply_game(&mut r, &mut t, 0, tap(&ally));
-    } else {
-        reject(&mut r, &mut t, 0, tap(&ally));
-        reject(&mut r, &mut t, 0, tap(&foe));
-        apply_game(&mut r, &mut t, 0, tap(&mine));
-    }
+    assert!(!r.legal_actions(0).iter().any(|a| a.action == tap(&ally)));
+    reject(&mut r, &mut t, 0, tap(&ally));
+    reject(&mut r, &mut t, 0, tap(&foe));
+    apply_game(&mut r, &mut t, 0, tap(&mine));
     commits(&mut r, &mut t);
     settle(&mut r, &mut t);
     reject(&mut r, &mut t, 0, tap(&second));
@@ -426,8 +405,7 @@ fn public(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
     if n == 2 {
         next_window(&mut r, &mut t, |w| matches!(w, Window::Action(1)));
     }
-    let payment = if any { &foe } else { &second };
-    apply_game(&mut r, &mut t, next, tap(payment));
+    apply_game(&mut r, &mut t, next, tap(&second));
     commits(&mut r, &mut t);
     settle(&mut r, &mut t);
     if n == 4 {
@@ -440,7 +418,7 @@ fn public(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
         }
     }
     assert_eq!(r.mystic_history.len(), n);
-    assert!(see(&r, payment).unwrap().exhausted);
+    assert!(see(&r, &second).unwrap().exhausted);
     t
 }
 
