@@ -39,7 +39,6 @@ impl Game {
                     !source.face_down
                         && self.printed_as(source, "JC060")
                         && self.team(source.controller) == self.team(live.controller)
-
                 })
                 .count(),
         )

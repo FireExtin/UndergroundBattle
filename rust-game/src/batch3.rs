@@ -212,7 +212,6 @@ impl Game {
                 self.printed_as(source, "WM030")
                     && !source.face_down
                     && source.controller == c.controller
-
             })
             .count() as u32;
         if sources == 0

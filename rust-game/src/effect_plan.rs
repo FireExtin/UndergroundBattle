@@ -540,7 +540,8 @@ impl PlanRef {
         }
     }
     pub(crate) fn effects(&self) -> &'static [Effect] {
-        match self.op() { PlanOp::Apply { effects, .. } => Some(effects.as_slice()), _ => None }.unwrap()
+        let PlanOp::Apply { effects, .. } = self.op() else { unreachable!() };
+        effects
     }
     pub(crate) fn search(&self) -> &'static SearchSpec {
         self.op().as_search().unwrap()
