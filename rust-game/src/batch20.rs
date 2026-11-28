@@ -227,7 +227,7 @@ impl Game {
             && catalog::card(&a.card.definition).subtitle.as_deref() == Some("圣甲虫产业")).cloned() else { return; };
         let actor = a.card.controller;
         let observers = self.regions.iter().enumerate().flat_map(|(r, _)| self.region_characters(r).map(move |c| (r,c)))
-            .filter(|(_,c)| c.definition == "BQ080" && !c.face_down && c.controller == actor)
+            .filter(|(_,c)| self.printed_as(c, "BQ080") && !c.face_down && c.controller == actor)
             .map(|(r,c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
         if observers.is_empty() { return; }
         let observation = AttachmentEntryObservation { event_id: self.id(), attachment: a };

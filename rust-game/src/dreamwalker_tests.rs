@@ -141,3 +141,25 @@ fn radio_grants_rumor_to_the_owners_cards_of_each_printed_subtype() {
     let unrelated = g.make_card("JC125", 0);
     assert!(!g.gained_keyword(&unrelated, Rumor));
 }
+
+#[test]
+fn blank_industry_observer_resumes_only_on_the_next_attachment_after_unbinding() {
+    use crate::model::{Effect, Game};
+    let mut g = game();
+    let observer = field(&mut g, "BQ080", 0);
+    let curse = g.make_card("JC101", 2);
+    let curse_id = curse.id.clone();
+    g.attach_card(curse, &observer);
+    let enter = |g: &mut Game| {
+        let industry = g.make_card("BQ094", 0);
+        let site = g.regions[0].card.id.clone();
+        g.attach_card(industry, &site);
+        g.effects.iter().any(|e| {
+            matches!(e, Effect::Declare { declaration }
+            if declaration.source.card.id == observer)
+        })
+    };
+    assert!(!enter(&mut g));
+    g.remove_dead(&curse_id, RemovalCause::Destroy);
+    assert!(enter(&mut g));
+}
