@@ -2750,6 +2750,9 @@ fn write_fixture_cases(output: &str, metadata: Value, cases: impl IntoIterator<I
 }
 
 #[cfg(not(feature = "society-fixtures"))]
+#[path = "support/handwritten.rs"]
+mod handwritten;
+#[cfg(not(feature = "society-fixtures"))]
 #[path = "support/keyword_event.rs"]
 mod keyword_event;
 #[cfg(not(feature = "society-fixtures"))]
@@ -2783,6 +2786,7 @@ fn main() {
             {
                 search_family::record(&mut writer);
                 keyword_event::record(&mut writer);
+                handwritten::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

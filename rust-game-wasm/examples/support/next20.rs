@@ -32,7 +32,7 @@ pub(super) fn field(g: &mut Game, definition: &str, seat: usize, region: usize) 
     g.regions[region].cards.push(c);
     id
 }
-fn grave(g: &mut Game, definition: &str, seat: usize) -> String {
+pub(super) fn grave(g: &mut Game, definition: &str, seat: usize) -> String {
     let c = g.make_card(definition, seat);
     let id = c.id.clone();
     g.players[seat].graveyard.push(c);
