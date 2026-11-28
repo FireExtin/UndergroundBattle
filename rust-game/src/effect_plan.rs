@@ -319,7 +319,6 @@ pub enum PlanOp {
     PlaceCharacter { from: PlaceFrom },
     DestroyLowest {},
     PlayOneSealed {},
-
     Seal { from: SealFrom, host: SealHost, control_until_turn_end_if_subtype: Option<String> },
     ChooseHostReadiness {},
     ChooseRegion { choice_meta: ChoiceMeta },

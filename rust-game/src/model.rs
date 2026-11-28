@@ -797,7 +797,6 @@ pub enum FrameChoice {
     DestroyLowest,
     SealFaceDown { host: String },
     FreeSealedPlay,
-
     PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
     PlanGraveSeal { host: String, control_subtype: Option<String> },
     HostReadiness,
