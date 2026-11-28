@@ -1,0 +1,122 @@
+use crate::{
+    catalog::card,
+    effect_plan::{plans, DomainScope, Grant, GrantedKeyword, Prohibition, Recipients},
+    model::{Card, Game},
+    rules::{self, Definition, StaticModifier},
+};
+
+fn grants(c: &Card) -> &[Grant] {
+    plans().get(&c.definition).map_or(&[], |p| p.grants.as_slice())
+}
+
+impl Game {
+    pub(crate) fn text_blanked(&self, c: &Card) -> bool {
+        c.text_was_blank
+            || self.attachments.iter().any(|a| {
+                a.host_id == c.id
+                    && !a.card.face_down
+                    && rules::definition(&a.card.definition)
+                        .modifiers
+                        .iter()
+                        .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::HostPrintedText {})))
+            })
+    }
+
+    pub(crate) fn printed_as(&self, c: &Card, definition: &str) -> bool {
+        c.definition == definition && !self.text_blanked(c)
+    }
+
+    pub(crate) fn text_rules(&self, c: &Card) -> &'static Definition {
+        static BLANK: std::sync::LazyLock<Definition> = std::sync::LazyLock::new(Definition::default);
+        if self.text_blanked(c) {
+            &BLANK
+        } else {
+            rules::definition(&c.definition)
+        }
+    }
+
+    pub(crate) fn gained_keyword(&self, c: &Card, wanted: GrantedKeyword) -> bool {
+        if c.face_down {
+            return false;
+        }
+        let gives = |source: &Card, recipient: &Recipients| {
+            grants(source)
+                .iter()
+                .any(|grant| matches!(grant, Grant::Keyword { keyword, to } if keyword == &wanted && to == recipient))
+        };
+        if gives(c, &Recipients::SelfWithSecrecy)
+            && !self.text_blanked(c)
+            && self.players[c.controller].society_zone.secrecy > 0
+        {
+            return true;
+        }
+        match wanted {
+            GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
+                !region.vacant
+                    && gives(&region.card, &Recipients::RegionCharacters)
+                    && self.region_characters(r).any(|host| host.id == c.id)
+            }),
+            GrantedKeyword::Rumor => self.attachments.iter().any(|a| {
+                !a.card.face_down
+                    && a.card.controller == c.owner
+                    && grants(&a.card).iter().any(|grant| {
+                        matches!(grant,
+                    Grant::Keyword { keyword, to: Recipients::OwnedSubtypes(types) }
+                    if keyword == &wanted && self.current_subtypes(c).iter().any(|s| types.contains(s)))
+                    })
+                    && self.attachment_host_valid(a)
+            }),
+        }
+    }
+
+    pub(crate) fn granted_region_subtypes(&self, c: &Card, result: &mut Vec<String>) {
+        if card(&c.definition).kind == "region" {
+            for a in self.attachments.iter().filter(|a| !a.card.face_down && a.host_id == c.id) {
+                for grant in grants(&a.card) {
+                    if let Grant::HostSubtypes { values } = grant {
+                        for value in values {
+                            if !result.contains(value) {
+                                result.push(value.clone());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub(crate) fn sealed_combat(&self, c: &Card) -> u32 {
+        if grants(c).iter().any(|g| matches!(g, Grant::CombatPerSeal {})) && !self.text_blanked(c) {
+            self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32
+        } else {
+            0
+        }
+    }
+
+    fn sealed_enemy_prohibited(&self, c: &Card, matches: impl Fn(&Prohibition, &Card) -> bool) -> bool {
+        !c.face_down
+            && card(&c.definition).kind == "character"
+            && self.sealed_cards.iter().any(|s| s.host_id == c.id)
+            && self.regions.iter().flat_map(|r| &r.cards).any(|source| {
+                !source.face_down
+                    && self.is_enemy(source.controller, c)
+                    && self
+                        .text_rules(source)
+                        .modifiers
+                        .iter()
+                        .any(|m| matches!(m, StaticModifier::Prohibit(p) if matches(p, source)))
+            })
+    }
+
+    pub(crate) fn domains_suppressed(&self, c: &Card) -> bool {
+        self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down
+            && rules::definition(&a.card.definition).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(Prohibition::Domains { affected: DomainScope::Host, .. }))))
+            || self.sealed_enemy_prohibited(c, |p, source| matches!(p,
+                Prohibition::Domains { affected: DomainScope::SealedEnemy, source_ready } if !source_ready || !source.exhausted))
+    }
+
+    pub(crate) fn step_ready_prohibited(&self, c: &Card) -> bool {
+        self.sealed_enemy_prohibited(c, |p, _| matches!(p, Prohibition::SealedEnemyStepReady {}))
+    }
+}

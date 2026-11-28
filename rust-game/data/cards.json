@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.108-keyword-event",
-  "engineVersion": "rust-v0.2.117-printed-steps",
+  "cardPoolVersion": "limited-v2.109-dreamwalker",
+  "engineVersion": "rust-v0.2.118-dreamwalker",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -12699,6 +12699,593 @@
         "record": "JZ64",
         "image": "resource/ymsj-fun.github.io/cards/JZ64 幽灵鲸.jpg",
         "imageSha256": "a536293861600b6a7fe2cedff38cca737270f69ac78131328c54f5d7c8a3f126"
+      }
+    },
+    {
+      "id": "WM066",
+      "name": "原初牧者贝拉斯克斯",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "法师",
+        "梦境"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "月形·灵体；月形·传闻\n触发 当原初牧者贝拉斯克斯或另一张卡牌被封印在本方角色或附属上时，若你的资产区具有紫色图标，在目标地区上生成一个梦魔角色指示物。",
+      "keywords": [
+        "灵体",
+        "传闻"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM066",
+        "image": "resource/ymsj-fun.github.io/cards/WM066 原初牧者贝拉斯克斯.jpg",
+        "imageSha256": "21c62bb9bc4aba14335740ae5e27f854d8f9205b55a8cd65bf3f0d51745f7f62"
+      },
+      "subtitle": "河谷祭师"
+    },
+    {
+      "id": "TK002",
+      "name": "黄昏界域",
+      "kind": "attachment",
+      "subtypes": [
+        "黄昏",
+        "异界"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标地区\n【持续】受此结附的地区额外具有黄昏和异界类别。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TK002",
+        "image": "resource/ymsj-fun.github.io/cards/TK002 黄昏界域.jpg",
+        "imageSha256": "0984571c18369b7c10545b59dc35333492ef3f6184bae3a27f62dc3e692e4c80"
+      },
+      "costAppearance": "absent"
+    },
+    {
+      "id": "XQ42",
+      "name": "幻华",
+      "kind": "attachment",
+      "subtypes": [
+        "梦境"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标地区\n撤回（当所在的地区被赢取时，将该牌移回其拥有者手上，而非置于牌库底。）\n进场触发 抓一张牌。",
+      "keywords": [
+        "撤回"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ42",
+        "image": "resource/ymsj-fun.github.io/cards/XQ42 幻华.jpg",
+        "imageSha256": "8e8a52417d1f1cf55bf7b8bac75061e648d6cb353eca6f00500e98f6388db23c"
+      }
+    },
+    {
+      "id": "JC098",
+      "name": "陷入疯狂的人群",
+      "kind": "character",
+      "subtypes": [
+        "人类"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "公开（该角色不能被秘密派遣为暗藏者）\n【持续】本地区略过调查对抗步骤。",
+      "keywords": [
+        "公开"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC098",
+        "image": "resource/ymsj-fun.github.io/cards/JC098 陷入疯狂的人群.jpg",
+        "imageSha256": "f81f095b8478640efa1cf4cff59cd6763b4e8296d440584d5d8cb1078a2206c9"
+      }
+    },
+    {
+      "id": "JC099",
+      "name": "徘徊的鬼魂",
+      "kind": "character",
+      "subtypes": [
+        "幽灵"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n【现身触发】将你牌库顶的一张牌封印在本地区的目标敌方角色上。\n【持续】只要徘徊的鬼魂在场且未横置，所有其上有牌封印的敌方角色失去魔法领域图标。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC099",
+        "image": "resource/ymsj-fun.github.io/cards/JC099 徘徊的鬼魂.jpg",
+        "imageSha256": "58b9ff41f21ed36b06735aafad64572dc1e714d0733be753c1f66ab576cd6563"
+      }
+    },
+    {
+      "id": "JC100",
+      "name": "尖牙幻象",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n【现身触发】你可以将尖牙幻象封印在目标位于相同地区的角色上。\n【触发】当尖牙幻象被封印在一个角色上时，你可以支付1，若你如此做，令该角色获得-1【防御】直到回合结束。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC100",
+        "image": "resource/ymsj-fun.github.io/cards/JC100 尖牙幻象.jpg",
+        "imageSha256": "b553723ef129810f53d131bc50695090326dcb2456f944c14a48e56bdf28a046"
+      }
+    },
+    {
+      "id": "JC101",
+      "name": "直视深渊",
+      "kind": "attachment",
+      "subtypes": [
+        "状态",
+        "诅咒"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标角色\n【持续】受此结附的角色，其印刷文本框视作空白，且失去所有魔法领域图标。（不影响能力栏内的能力图标）",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC101",
+        "image": "resource/ymsj-fun.github.io/cards/JC101 直视深渊.jpg",
+        "imageSha256": "e5463cbdcd3e54a82c8d2af56712cee79c7ea659dcef0a276864a1ccb50e96f2"
+      }
+    },
+    {
+      "id": "JC108",
+      "name": "乔治·帕佐，织梦人",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "超能力者"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "紫色",
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "【快速】行动1，【横置】：将你牌库顶的一张牌封印在目标角色上。\n【持续】只要乔治·帕佐，织梦人在场，所有其上有牌封印的敌方角色于重置步骤中不能被重置。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC108",
+        "image": "resource/ymsj-fun.github.io/cards/JC108 乔治·帕佐，织梦人.jpg",
+        "imageSha256": "bd1b633c2f2ccd4a389524d83ee487ee75a475f27de286f071d38588eaeb5863"
+      }
+    },
+    {
+      "id": "JC109",
+      "name": "沉沦的巴德勒",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "紫色",
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 2,
+      "text": "【结束步骤触发】从你的牌库中寻找一张灵体角色牌，将该牌封印在沉沦的巴德勒上，然后将你的牌库洗牌。\n【持续】每有一张牌被封印在其上，沉沦的巴德勒就获得一个额外的常态战斗1。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC109",
+        "image": "resource/ymsj-fun.github.io/cards/JC109 沉沦的巴德勒.jpg",
+        "imageSha256": "4b5ec45a45ad68107062313d8dad1a54ede8bc9014ee9e4d5db9b94ad00972ca"
+      },
+      "subtitle": "自深渊归来"
+    },
+    {
+      "id": "JC110",
+      "name": "闲人的绿地",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n【手牌标准行动】4：将闲人的绿地封印在目标角色上。\n【触发】当闲人的绿地被封印在一个角色上时，你可以横置或重置该角色。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC110",
+        "image": "resource/ymsj-fun.github.io/cards/JC110 闲人的绿地.jpg",
+        "imageSha256": "226fd8b800a2fc35e9b9423a7b67492e5f4661076e42c6cc80f10a73616e8e51"
+      },
+      "subtitle": "午后美梦"
+    },
+    {
+      "id": "CQ32",
+      "name": "巡游的里戈莱托",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 2
+        }
+      },
+      "defense": 2,
+      "text": "传闻\n进场触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的梦魔牌获得隐秘+2。\n触发 当你赢得一次隐秘对抗时，将一张你墓地中的牌封印在目标敌方角色上。若所封印的是梦魔牌，你获得该角色的操控权直到回合结束。",
+      "keywords": [
+        "传闻"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ32",
+        "image": "resource/ymsj-fun.github.io/cards/CQ32 巡游的里戈莱托.jpg",
+        "imageSha256": "4f47cf99efc8c070cdf256698413e67909d904e2401e8aa771f7e7018520e747"
+      },
+      "subtitle": "幻影嘉年华"
+    },
+    {
+      "id": "WM083",
+      "name": "隐秘对抗",
+      "kind": "spell",
+      "subtypes": [
+        "策略",
+        "隐秘对抗"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+4\n非资产\n行动 进行一次隐秘对抗。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM083",
+        "image": "resource/ymsj-fun.github.io/cards/WM083 隐秘对抗.jpg",
+        "imageSha256": "46737f5edb737aa4490b798c7dac96a683a5a7e373b68887b8383519f0f2bb6c"
+      }
+    },
+    {
+      "id": "DQBQ03",
+      "name": "集体潜意识之海",
+      "kind": "region",
+      "subtypes": [
+        "异界"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "持续 所有位于本地区的角色获得灵体。\n赢取触发 将所有其他地区上的角色移回其拥有者的手上。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ03",
+        "image": "docs/factions/recovered-originals/DQBQ03 集体潜意识之海.png",
+        "imageSha256": "13612b114f028b3728d06819205f2390711183e7ce792856be4c1a53acbd81a4"
+      },
+      "subtitle": "孤屿沉沦",
+      "costAppearance": "absent",
+      "threshold": 5,
+      "points": 4
+    },
+    {
+      "id": "WM095",
+      "name": "午夜电台",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "媒体"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "传闻\n结附于本方秘社\n持续 所有你所拥有的梦境、梦魔和幽灵牌获得传闻。",
+      "keywords": [
+        "传闻"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM095",
+        "image": "resource/ymsj-fun.github.io/cards/WM095 午夜电台.jpg",
+        "imageSha256": "545a5a489e81384af9d98ec6fabf8af3e6f7c2a7225bf98246d4c311935d9090"
       }
     }
   ],

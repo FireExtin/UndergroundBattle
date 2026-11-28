@@ -246,6 +246,8 @@ pub struct PlayerView {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegionView {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub current_subtypes: Vec<String>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub time_markers: u32,
     pub id: String,
@@ -382,6 +384,8 @@ pub struct PrivateInspectionView {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub text_was_blank: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blood_origin: Option<crate::jc028::BloodOrigin>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -782,6 +786,9 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
+    PlanGraveSeal { host: String, control_subtype: Option<String> },
+    HostReadiness,
     LC04(crate::lc04::Picks),
     BQ047Assets {chosen:Vec<Vec<String>>},
     WM031Victims(crate::wm031::Victims),
@@ -940,10 +947,10 @@ pub struct CostModifier {
 }
 /// A resolved bonus belongs to this exact in-play instance, not its owner,
 /// controller, printed definition, or the spell's later graveyard instance.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TurnAttributeModifier {
     pub target_instance: String,
-    pub defense_bonus: u32,
+    pub defense_bonus: i32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub kill_bonus: u32,
     #[serde(default, skip_serializing_if = "is_false")]

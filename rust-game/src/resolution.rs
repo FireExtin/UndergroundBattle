@@ -8,14 +8,14 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Game {
-    fn immobile(c: &Card) -> bool {
-        !c.face_down && rules::definition(&c.definition).modifiers.iter().any(|m| matches!(m, StaticModifier::CannotMove))
+    fn immobile(&self, c: &Card) -> bool {
+        !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::CannotMove))
     }
     // The operation beneath authenticated movement programs. It preserves the
     // existing entity and attachments, and emits EnterRegion only. Primitive
     // unit fixtures call this operation rather than inventing a legal ability.
     pub(crate) fn move_on_board_instance(&mut self, id: &str, region: usize) {
-        if self.attached_character(id) || self.board(id).is_some_and(|(_,c)|Self::immobile(c)) { return; }
+        if self.attached_character(id) || self.board(id).is_some_and(|(_,c)|self.immobile(c)) { return; }
         let followers = self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down).map(|a| a.card.id.clone()).collect::<Vec<_>>();
         if self.board(id).is_some_and(|(from, c)| from != region && !self.jc064_blocks_character(c, region)) {
             if let Some((_, c)) = self.remove_board(id) {
@@ -42,7 +42,7 @@ impl Game {
         self.hide_in_place_successor_in_batch(id, None)
     }
     pub(crate) fn hide_in_place_successor_in_batch(&mut self, id: &str, event: Option<&str>) -> Option<Card> {
-        let observation = self.board(id).filter(|(_, c)| c.definition == "JC054" && !c.face_down).map(|(r, c)| {
+        let observation = self.board(id).filter(|(_, c)| self.printed_as(c, "JC054") && !c.face_down).map(|(r, c)| {
             let baseline = self.control_baselines.iter().find(|b| b.target_instance == id).cloned();
             let base_seat = baseline.as_ref().map_or(c.controller, |b| b.controller);
             (self.source_snapshot(c, Some(r)), baseline, self.players[base_seat].eliminated)
@@ -503,6 +503,7 @@ impl Game {
             observed_death: None,
                                         observed_mobility_grant: None,            card: {
                 let mut snapshot = c.clone();
+                snapshot.text_was_blank = self.text_blanked(c);
                 if c.definition == "JZ30" && !c.face_down && self.board(&c.id).is_some() {
                     snapshot.time_markers = self.effective_time_markers(c);
                 }
@@ -738,7 +739,7 @@ impl Game {
                         && (spec.predicate != Some(TargetPredicate::JZ34DestroyedRegion) || (source.card.definition == "JZ34" && self.regions[r].destroyed))
                         && (spec.range != Range::Mobility
                             || source.region.is_some_and(|from| {
-                                self.regions_adjacent(r, from) && !Self::immobile(&source.card) && !self.jc064_blocks_character(&source.card, r)
+                                self.regions_adjacent(r, from) && !self.immobile(&source.card) && !self.jc064_blocks_character(&source.card, r)
                             }))
                 }),
             Zone::Board | Zone::Graveyard => {
@@ -782,7 +783,7 @@ impl Game {
                                 .find(|a| a.card.id == source.card.id)
                                 .is_some_and(|a| a.host_id != c.id))
                         && (!spec.equipment_host
-                            || !rules::definition(&c.definition).traits.cannot_be_equipped)
+                            || !self.text_rules(c).traits.cannot_be_equipped)
                         && spec
                             .printed_cost_max
                             .is_none_or(|max| (!c.face_down && d.cost <= max)
@@ -946,7 +947,10 @@ impl Game {
         // Canonical granted mobility keeps its shared destination contract,
         // regardless of a recipient's separately pinned native region action.
         slot.zone == Zone::Region && !crate::mobility::canonical_target(slot)
-            && ((source.card.definition == "CQ24" && matches!(slot.attachment_host_condition, Some(AttachmentHostCondition::CQ24Host { .. }))) || source.card.definition == "XG14" || matches!(source.card.definition.as_str(), "CQ14" | "CQ13" | "MSJZ03" | "JZ53" | "BQ088" | "XG19" | "TK008" | "BQ060" | "BQ065" | "BQ049" | "MSJC16" | "LC16" | "JZ36" | "BQ089" | "MSJC11" | "JC033" | "JC065")
+            && (crate::effect_plan::plans().get(&source.card.definition).is_some_and(|p|
+                matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::Region))
+                    || p.abilities.iter().any(|a| a.targets.iter().any(|t| t.zone == Zone::Region)))
+                || (source.card.definition == "CQ24" && matches!(slot.attachment_host_condition, Some(AttachmentHostCondition::CQ24Host { .. }))) || source.card.definition == "XG14" || matches!(source.card.definition.as_str(), "CQ14" | "CQ13" | "MSJZ03" | "JZ53" | "BQ088" | "XG19" | "TK008" | "BQ060" | "BQ065" | "BQ049" | "MSJC16" | "LC16" | "JZ36" | "BQ089" | "MSJC11" | "JC033" | "JC065")
                 || (source.card.definition == "JZ34" && slot.predicate == Some(TargetPredicate::JZ34DestroyedRegion))
                 || (source.card.definition == "BQ077" && slot.predicate == Some(TargetPredicate::BQ077WaterRegion))
                 // WM023's own hand-entry action freezes a region UID. A fully
@@ -1265,7 +1269,7 @@ impl Game {
                     && u.source_instance == source.card.id && u.turn == self.turn) {
                 return;
             }
-            let ability = if crate::mobility::printed(&source.card.definition)
+            let ability = if !self.text_blanked(&source.card) && crate::mobility::printed(&source.card.definition)
                 || source.observed_exposure.is_some() || source.observed_mobility_grant.is_some() {
                 crate::mobility::ability()
             } else if let Some(grant) = self.xg12_mobility_grant(&source.card) {
@@ -1298,7 +1302,7 @@ impl Game {
         if event == Event::Reveal { self.observe_jz29_vampire_reveal(&source);
             self.observe_jz23_vampire_reveal(&source); }
         let granted_raid = event == Event::Reveal && self.emit_jc038_raid(&source);
-        let specs = rules::definition(&source.card.definition).abilities.iter()
+        let specs = self.text_rules(&source.card).abilities.iter()
             .filter(|s| s.event == Some(event) && !(granted_raid && s.key.starts_with("raid-"))).cloned().collect::<Vec<_>>();
         for mut spec in specs {
             if source.card.definition==crate::jc097::ID && spec.key==crate::jc097::KEY { spec=self.jc097_reveal_ability(&source.card); }
@@ -1588,7 +1592,7 @@ impl Game {
         let snapshot = simultaneous_source.or_else(|| self.in_play(target)
             .map(|(region, c)| self.source_snapshot(c, region)));
         let was_renown = self.in_play(target).is_some_and(|(_, c)| self.has_renown(c));
-        if let Some(s)=snapshot.as_ref().filter(|s|s.card.definition==crate::wm026::ID&&!s.card.face_down&&!self.wm026_waiting(target)) {
+        if let Some(s)=snapshot.as_ref().filter(|s|s.card.definition==crate::wm026::ID&&!s.card.text_was_blank&&!s.card.face_down&&!self.wm026_waiting(target)) {
             if self.board(target).is_some_and(|(_,c)|c.definition==crate::wm026::ID&&!c.face_down){
                 let owner=s.card.owner;self.wm026_capture(s.clone());
                 return Some(crate::death_observers::CharacterDeathReceipt{old_instance:target.into(),grave_instance:String::new(),deferred_death:None,owner,was_renown});
@@ -1647,6 +1651,10 @@ impl Game {
                 .targets
                 .iter()
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
+                || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
+                    .filter(|a| a.activation == crate::effect_plan::Activation::Sealed)
+                    .and_then(|a| a.condition.as_ref())
+                    .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
                 || !self.xg19_targets_current(frame)
                 || frame.source.card.definition == "XQ20" && !self.xq20_pair_current(frame)
             {
@@ -1692,7 +1700,13 @@ impl Game {
             frame.cursor += 1;
             match step.op {
                 Op::Plan(reference) => match reference.op() {
-                    crate::effect_plan::PlanOp::MysticContest {} => return self.mystic_contest_start(frame, 0),
+                    crate::effect_plan::PlanOp::Draw {} => self.draw(frame.actor, 1)?,
+                    crate::effect_plan::PlanOp::Seal { from, host, control_until_turn_end_if_subtype } =>
+                        return self.plan_seal(frame, *from, *host, control_until_turn_end_if_subtype.clone()),
+                    crate::effect_plan::PlanOp::ChooseHostReadiness {} => return self.offer_host_readiness(frame),
+                    crate::effect_plan::PlanOp::Apply { optional_assets: Some(assets), .. } =>
+                        return self.offer_plan_payment(frame, reference, *assets),
+                    crate::effect_plan::PlanOp::MysticContest { .. } => return self.mystic_contest_start(frame, 0),
                     crate::effect_plan::PlanOp::Apply {effects,..} => self.plan_effects(&frame, effects),
                     crate::effect_plan::PlanOp::ChooseRegion { choice_meta } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title); return Ok(()); }
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
@@ -1979,7 +1993,7 @@ impl Game {
                         kill_bonus: 0,
                         grants_retreat: false,
                         target_instance: target.id.clone(),
-                        defense_bonus,
+                        defense_bonus: defense_bonus as i32,
                         printed_defense_override: None,
                         ordinary_icons,
                         grants_renown,
@@ -2769,6 +2783,24 @@ impl Game {
             }
             FrameChoice::BQ078CorpseReturn => {
                 self.bq078_return_complete(&frame, chooser, &selected)?;
+            }
+            FrameChoice::PlanPayment { assets, reference } => {
+                if !selected.is_empty() {
+                    self.pay(frame.actor, assets)?;
+                    self.plan_effects(&frame, reference.effects());
+                }
+            }
+            FrameChoice::PlanGraveSeal { host, control_subtype } => {
+                let c = self.bq095_take_reference(&frame.source.card, &selected[0])?;
+                let control = control_subtype.is_some_and(|s| self.current_subtypes(&c).contains(&s));
+                self.seal_card_on_valid_host(c, frame.actor, &host);
+                if control { self.add_control(&host, frame.actor, ControlLifetime::TurnEnd { turn: self.turn }, SubtypeChange::None); }
+            }
+            FrameChoice::HostReadiness => {
+                if let Some(mode) = selected.first() {
+                    let host = frame.source.attachment_host_instance.as_deref().unwrap();
+                    self.board_mut(host).unwrap().exhausted = mode == "exhaust";
+                }
             }
             FrameChoice::PlanSearch { reference, inspected_ids, .. } => self.finish_search(&frame, reference.search(), &inspected_ids, &selected)?,
             FrameChoice::LC16Search => return self.lc16_search_complete(&frame, chooser, &a, &selected),

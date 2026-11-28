@@ -54,7 +54,7 @@ impl Game {
             .enumerate()
             .filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-            .filter(|(_, c)| c.definition == ID && !c.face_down && c.controller == actor)
+            .filter(|(_, c)| self.printed_as(c, ID) && !c.face_down && c.controller == actor)
             .map(|(r, c)| self.source_snapshot(c, Some(r)))
             .collect()
     }

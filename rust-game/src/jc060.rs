@@ -37,14 +37,9 @@ impl Game {
                 .flat_map(|r| &r.cards)
                 .filter(|source| {
                     !source.face_down
-                        && source.definition == "JC060"
+                        && self.printed_as(source, "JC060")
                         && self.team(source.controller) == self.team(live.controller)
-                        && crate::rules::definition(&source.definition)
-                            .modifiers
-                            .iter()
-                            .any(|m| {
-                                matches!(m, StaticModifier::JC060FriendlyUnprintedMindAndCombat)
-                            })
+
                 })
                 .count(),
         )
@@ -55,7 +50,7 @@ impl Game {
     /// advantage. A printed domain contributes one; each adviser adds one.
     /// This is intentionally separate from immutable deck/asset filters.
     pub fn current_magic_count(&self, c: &Card) -> u32 {
-        if c.face_down {
+        if c.face_down || self.domains_suppressed(c) {
             return 0;
         }
         u32::from(card(&c.definition).magic_icon != MagicIcon::None)
@@ -63,6 +58,7 @@ impl Game {
     }
 
     pub(crate) fn jc060_current_domains(&self, c: &Card) -> Option<Vec<MagicDomainCount>> {
+        if self.domains_suppressed(c) { return Some(vec![]); }
         let count = self.jc060_friendly_sources(c);
         (count > 0).then(|| {
             vec![MagicDomainCount {

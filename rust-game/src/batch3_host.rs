@@ -196,7 +196,7 @@ impl Game {
                 .filter(|r| !r.vacant)
                 .flat_map(|r| &r.cards)
                 .any(|source| {
-                    source.definition == "WM035"
+                    self.printed_as(source, "WM035")
                         && !source.face_down
                         && source.controller == c.controller
                 })
@@ -211,7 +211,7 @@ impl Game {
                     .cards
                     .iter()
                     .filter(|c| {
-                        c.definition == "WM035"
+                        self.printed_as(c, "WM035")
                             && !c.face_down
                             && self
                                 .players

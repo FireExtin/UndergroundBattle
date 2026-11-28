@@ -107,7 +107,7 @@ impl Game {
         if !catalog::card(&f.source.card.definition).subtypes.iter().any(|s| s == "灾难") { return; }
         let sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-            .filter(|(_, c)| c.definition == "XG14" && !c.face_down && c.controller == f.actor && !self.players[c.controller].eliminated)
+            .filter(|(_, c)| self.printed_as(c, "XG14") && !c.face_down && c.controller == f.actor && !self.players[c.controller].eliminated)
             .map(|(r, c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
         for source in sources {
             let mut a = definition("XG14").unwrap().abilities.remove(0);
@@ -127,7 +127,7 @@ impl Game {
         if let Some(r) = self.original_region(&f.source) { self.regions[r].destroyed = true; }
     }
     pub(crate) fn xg15_double_icons(&self, c: &Card, region: usize, parts: (Icons, Icons, Icons)) -> (Icons, Icons, Icons) {
-        if c.definition != "XG15" || c.face_down || !self.region_live(region)
+        if !self.printed_as(c, "XG15") || c.face_down || !self.region_live(region)
             || !self.board(&c.id).is_some_and(|(r,_)| r == region)
             || !catalog::card(&self.regions[region].card.definition).subtypes.iter().any(|s| s == "水域")
         { return parts; }

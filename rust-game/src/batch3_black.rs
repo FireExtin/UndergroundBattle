@@ -1,22 +1,23 @@
 //! Third-batch black attributes and the source-bound attachment barrier action.
-use crate::{engine::RuleResult, model::*, rules};
+use crate::{engine::RuleResult, model::*};
+#[cfg(test)] use crate::rules;
 
 impl Game {
     pub(crate) fn current_guard(&self, c: &Card) -> u32 {
         if c.face_down {
             return 0;
         }
-        if c.definition == "XG26" {
+        if self.printed_as(c, "XG26") {
             return u32::from(
                 self.players
                     .get(c.controller)
                     .is_some_and(|p| p.society_zone.secrecy > 0),
             );
         }
-        rules::definition(&c.definition).traits.guard
+        self.text_rules(c).traits.guard
     }
     pub(crate) fn xg26_local_influence(&self, c: &Card, region: usize) -> bool {
-        c.definition == "XG26"
+        self.printed_as(c, "XG26")
             && !c.face_down
             && self.regions.get(region).is_some_and(|r| {
                 !r.vacant

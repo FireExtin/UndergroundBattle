@@ -38,7 +38,7 @@ impl Game{
     pub(crate) fn bq037_observe_entry(&mut self,id:&str){
         let Some((_, entered)) = self.board(id) else { return };
         if self.players[entered.controller].eliminated { return; }
-        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Enter, entered, true);
+        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Enter, entered, None, true);
         if observers.is_empty() { return; }
         let observation = VampireEntryObservation { event_id: self.id(), entered: id.into() };
         for mut declaration in observers {

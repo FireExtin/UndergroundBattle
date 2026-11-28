@@ -189,7 +189,7 @@ impl Game {
             .filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
             .filter(|(_, c)| {
-                c.definition == "CQ25" && !c.face_down && !self.players[c.controller].eliminated
+                self.printed_as(c, "CQ25") && !c.face_down && !self.players[c.controller].eliminated
             })
             .map(|(r, c)| self.next20_source(c, r))
             .collect()

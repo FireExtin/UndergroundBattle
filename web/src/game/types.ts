@@ -75,6 +75,7 @@ export type Player = {
   stepResources?: number;
 };
 export type Region = {
+  currentSubtypes?: string[];
   id: string; index: number; cardId: string; name: string; threshold: number;
   points: number; influence: number[]; characters: Card[];
   iconsByTeam?: [Icons, Icons];

@@ -9,14 +9,14 @@ use crate::{
 impl Game {
     pub(crate) fn jz52_grant(&self, actor: usize) -> Option<&Card> {
         self.regions.iter().flat_map(|r| &r.cards).find(|c|
-            c.definition == "JZ52" && !c.face_down && c.controller == actor)
+            self.printed_as(c, "JZ52") && !c.face_down && c.controller == actor)
     }
     fn jz52_play_grant(&self,actor:usize,c:&Card)->Option<&Card> {
-        self.regions.iter().flat_map(|r|&r.cards).find(|g|g.definition=="JZ52" && !g.face_down && g.controller==actor && c.owner==self.bq095_reference_seat(g) && self.bq095_reference_cards(g).iter().any(|v|v.id==c.id))
+        self.regions.iter().flat_map(|r|&r.cards).find(|g|self.printed_as(g, "JZ52") && !g.face_down && g.controller==actor && c.owner==self.bq095_reference_seat(g) && self.bq095_reference_cards(g).iter().any(|v|v.id==c.id))
     }
     pub(crate) fn grave_character_candidates(&self,actor:usize)->Vec<&Card> {
         let mut all=self.bq095_self_grave_sources(actor);
-        for grant in self.regions.iter().flat_map(|r|&r.cards).filter(|g|g.definition=="JZ52"&&!g.face_down&&g.controller==actor) {
+        for grant in self.regions.iter().flat_map(|r|&r.cards).filter(|g|self.printed_as(g, "JZ52")&&!g.face_down&&g.controller==actor) {
             for c in self.bq095_reference_cards(grant) {if !all.iter().any(|v|v.id==c.id){all.push(c);}}
         }
         all

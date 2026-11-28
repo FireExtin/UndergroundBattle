@@ -26,19 +26,13 @@ impl Game {
     pub(crate) fn has_combat_glory(&self, c: &Card) -> bool {
         let Some((_, c)) = self.board(&c.id) else { return false; };
         !c.face_down && card(&c.definition).kind == "character"
-            && ((c.definition == "JC018"
-                && self.board(&c.id).is_some_and(|(_,live)| !live.face_down && live.definition == "JC018")
-                && crate::rules::definition("JC018").modifiers.iter().any(|m|
-                    matches!(m, StaticModifier::JC018MindAssetsCombat)))
-                || c.definition == "BQ035" || self.bq035_grants_glory(&c.id)
-                || self.has_jc089_glory(c))
+            && (self.printed_as(c, "JC018") || self.printed_as(c, "BQ035")
+                || self.bq035_grants_glory(&c.id) || self.has_jc089_glory(c))
     }
     // One closed printed condition. "本方" means the current controller alone,
     // and exhaustion leaves a face-up criminal's subtype in effect.
     pub(crate) fn jz48_other_controlled_criminal_active(&self, c: &Card, region: usize) -> bool {
-        if c.definition != "JZ48" || c.face_down
-            || !crate::rules::definition("JZ48").modifiers.iter().any(|m|
-                matches!(m, StaticModifier::JZ48OtherControlledCriminalInfluenceAndDefense)) {
+        if !self.printed_as(c, "JZ48") || c.face_down {
             return false;
         }
         let Some(r) = self.regions.get(region) else { return false; };
@@ -51,8 +45,7 @@ impl Game {
     // One printed JC030 condition, shared by its permanent icon and added
     // subtype. Only a live face-up bat's current controller's assets count.
     pub(crate) fn jc030_blood_assets_active(&self, c: &Card) -> bool {
-        if c.definition != "JC030" || c.face_down
-            || !crate::rules::definition("JC030").modifiers.iter().any(|m| matches!(m, StaticModifier::JC030BloodAssetsVampireAndInvestigation)) {
+        if !self.printed_as(c, "JC030") || c.face_down {
             return false;
         }
         let Some((_, live)) = self.board(&c.id) else { return false; };
@@ -73,7 +66,7 @@ impl Game {
         {
             return (0, 0);
         }
-        let modifiers = &crate::rules::definition(&c.definition).modifiers;
+        let modifiers = &self.text_rules(c).modifiers;
         if c.definition == "LC30"
             && modifiers
                 .iter()
@@ -123,18 +116,18 @@ impl Game {
         if c.face_down || card(&c.definition).kind != "character" {
             return 0;
         }
-        crate::rules::definition(&c.definition).traits.kill + self.execution_turn_grants(c).0 + self.jz39_host_kill(c)
+        self.text_rules(c).traits.kill + self.execution_turn_grants(c).0 + self.jz39_host_kill(c)
     }
     pub(crate) fn effective_wound(&self, c: &Card) -> u32 {
         if c.face_down || card(&c.definition).kind != "character" { return 0; }
-        let printed = crate::rules::definition(&c.definition).traits.wound;
+        let printed = self.text_rules(c).traits.wound;
         // Current printed LC16 and JZ56's three Undead subtypes do not overlap.
         // Combat follows the printed equal-marker replacement, not an X multiplier.
         (if printed > 0 { printed } else { self.jz56_aura(c).1 }).max(self.cq15_wound(c))
     }
     pub(crate) fn has_retreat(&self, c: &Card) -> bool {
         !c.face_down
-            && (self.cq24_retreat(c) || crate::rules::definition(&c.definition).traits.retreat
+            && (self.cq24_retreat(c) || self.text_rules(c).traits.retreat
                 || self.execution_turn_grants(c).1 || self.next_blue_gray_retreat(c))
     }
     pub(crate) fn grant_execution_traits(
@@ -193,7 +186,7 @@ impl Game {
                 m.target_instance == c.id && m.expires_turn == self.turn && m.prevents_damage
             })
     }
-    pub(crate) fn turn_attribute_bonus(&self, c: &Card) -> (u32, Icons) {
+    pub(crate) fn turn_attribute_bonus(&self, c: &Card) -> (i32, Icons) {
         if c.face_down || card(&c.definition).kind != "character" {
             return (0, Icons::default());
         }

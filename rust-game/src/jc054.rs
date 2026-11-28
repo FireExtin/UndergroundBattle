@@ -35,7 +35,7 @@ fn uses(ops: &[Op]) -> bool {
     })
 }
 fn own_ability(a: &AbilitySpec) -> bool {
-    key(&a.key) || matches!(a.event, Some(Event::Hide | Event::EndStep))
+    key(&a.key) || a.event == Some(Event::Hide)
         || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
 }
 pub(crate) fn definition() -> Definition {
@@ -79,9 +79,10 @@ impl Game {
     pub(crate) fn jc054_begin_end_step(&mut self) {
         if self.jc054_end_step_turn == Some(self.turn) { return; }
         self.jc054_end_step_turn = Some(self.turn);
+        self.emit_plan_step(crate::effect_plan::Activation::EndStep, Event::EndStep, |_| true);
         let sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-            .filter(|(_, c)| c.definition == "JC054" && !c.face_down && !self.players[c.controller].eliminated)
+            .filter(|(_, c)| c.definition == "JC054" && !c.face_down && !self.text_blanked(c) && !self.players[c.controller].eliminated)
             .map(|(r, c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
         if sources.is_empty() && !self.cq09_end_available() { return; }
         let event_id = self.id();

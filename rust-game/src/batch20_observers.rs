@@ -65,7 +65,7 @@ impl Game {
     }
     pub(crate) fn capture_discard_observers(&self, holder: usize) -> Vec<SourceSnapshot> {
         self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r,c)))
-            .filter(|(_,c)| (c.definition == "JC040" || crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::DiscardObserved).is_some()) && !c.face_down && self.team(c.controller) != self.team(holder))
+            .filter(|(_,c)| (c.definition == "JC040" || crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::DiscardObserved).is_some()) && !self.text_blanked(c) && !c.face_down && self.team(c.controller) != self.team(holder))
             .map(|(r,c)| self.source_snapshot(c, Some(r))).collect()
     }
     pub(crate) fn emit_discard_observed(&mut self, holder: usize, cards: Vec<Card>, observers: Vec<SourceSnapshot>) {

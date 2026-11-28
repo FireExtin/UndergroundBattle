@@ -25,7 +25,7 @@ impl Game {
     pub(crate) fn jc066_sealed_printed_icons(&self, c: &Card, region: usize) -> (Icons, Icons) {
         if c.definition != "JC066" || c.face_down
             || self.board(&c.id).is_none_or(|(r, live)| r != region || live.definition != "JC066" || live.face_down)
-            || !crate::rules::definition("JC066").modifiers.iter().any(|m| matches!(m, StaticModifier::JC066SealedPrintedIcons)) {
+            || !self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::JC066SealedPrintedIcons)) {
             return (Icons::default(), Icons::default());
         }
         self.sealed_cards.iter().filter(|s| s.host_id == c.id)

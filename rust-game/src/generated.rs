@@ -6,6 +6,8 @@ pub enum GeneratedKind {
     Tentacle, Police, Cultist, Walker, PendulumPriest,
     #[serde(rename = "TK005")]
     Nightmare,
+    #[serde(rename = "TK002")]
+    Twilight,
 }
 impl GeneratedKind {
     pub(crate) fn definition(self) -> &'static str {
@@ -15,6 +17,7 @@ impl GeneratedKind {
             Self::Cultist => "TK008",
             Self::Walker => "TK001",
             Self::PendulumPriest => "TK009",
+            Self::Twilight => "TK002",
             Self::Nightmare => "TK005",
         }
     }
@@ -32,6 +35,9 @@ impl Game {
     /// Called after ordinary departure cleanup, before any physical-zone arrival.
     pub(crate) fn generated_disappears(&mut self,c:&Card)->bool{
         if !is_generated(c){return false;}
-        self.note("生成角色离场消失，不进入实体牌区".into());true
+        self.note(if crate::catalog::card(&c.definition).kind == "attachment" {
+            "生成附属离场消失，不进入实体牌区"
+        } else { "生成角色离场消失，不进入实体牌区" }.into());
+        true
     }
 }

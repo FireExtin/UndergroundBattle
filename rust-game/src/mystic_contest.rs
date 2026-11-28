@@ -243,6 +243,13 @@ impl Game {
             .and_then(|n| n.checked_add(self.bq055_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(u32::from(shown.mswm01.is_some())))
             .and_then(|n| n.checked_add(added))
+            .and_then(|n| n.checked_add(if shown.seat == actor {
+                crate::plan_exec::ability_plan(&origin.card.definition, key).into_iter().flat_map(|a| &a.ops).find_map(|op| match op {
+                    crate::effect_plan::PlanOp::MysticContest { shown_bonus: Some(bonus) }
+                        if bonus.filter.matches(self, &origin.card, &shown.card, false) => Some(bonus.amount),
+                    _ => None,
+                }).unwrap_or(0)
+            } else { 0 }))
             .and_then(|n| n.checked_add(self.cq25_contest_bonus(origin,key,actor,shown.seat,&shown.card)))
             .and_then(|n| n.checked_add(self.cq09_bonus(origin,key,actor,shown.seat,&shown.card,vampire)))
             .and_then(|n| n.checked_add(if origin.card.definition==crate::bq062::ID&&key==crate::bq062::KEY&&shown.seat==actor&&printed.subtypes.iter().any(|s|s=="命令"){4}else{0}))

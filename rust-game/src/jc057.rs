@@ -24,7 +24,7 @@ impl Game {
             return vec![];
         }
         self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(region, r)| {
-            r.cards.iter().filter(move |source| source.definition == "JC057"
+            r.cards.iter().filter(move |source| self.printed_as(source, "JC057")
                 && source.controller == viewer && !source.face_down && !source.exhausted)
                 .filter_map(move |source| {
                     let cards: Vec<_> = r.cards.iter().filter(|c| c.face_down && self.jc057_inspection_known(viewer,&source.id,&c.id,region)).map(|c| {

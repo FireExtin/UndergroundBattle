@@ -40,7 +40,7 @@ impl Game {
         // The normal no-time path does not scan the board for aura sources.
         if n == 0 || !self.in_play(&c.id).is_some_and(|(_, live)| live == c) { return (0, 0); }
         self.regions.iter().filter(|r| !r.vacant).flat_map(|r| &r.cards)
-            .filter(|s| s.definition == "XG16" && !s.face_down && !self.players[s.controller].eliminated)
+            .filter(|s| self.printed_as(s, "XG16") && !s.face_down && !self.players[s.controller].eliminated)
             .fold((0u32, 0u32), |(bonus, penalty), s| {
                 if s.controller == c.controller { (bonus.saturating_add(n), penalty) }
                 else if self.team(s.controller) != self.team(c.controller) { (bonus, penalty.saturating_add(n)) }

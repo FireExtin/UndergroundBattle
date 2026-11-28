@@ -9,11 +9,11 @@ pub struct Entry {pub core:SourceSnapshot,pub event_id:String,pub turn:u32}
 pub(crate) fn definition()->Definition {let mut d=with_abilities(vec![ability(KEY,"本方核心进场：放置锁定，遏制1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere)],vec![Op::BQ056Lock{entry:None},Op::BQ056Repress],Some(Event::OwnCoreEnter))]);d.modifiers.push(StaticModifier::BQ056LockedEnemyInvestigation);d}
 impl Game {
  pub(crate) fn bq056_investigation(&self,c:&Card,region:usize)->u32 {
-  u32::from(c.definition==ID&&!c.face_down&&self.board(&c.id).is_some_and(|(r,live)|r==region&&live==c)&&self.region_live(region)&&self.region_characters(region).any(|other|self.is_enemy(c.controller,other)&&other.lock_markers>0))
+  u32::from(self.printed_as(c, ID)&&!c.face_down&&self.board(&c.id).is_some_and(|(r,live)|r==region&&live==c)&&self.region_live(region)&&self.region_characters(region).any(|other|self.is_enemy(c.controller,other)&&other.lock_markers>0))
  }
  pub(crate) fn observe_bq056_core_entry(&mut self,core:&SourceSnapshot){
   if core.card.face_down||!self.selected_core_card(&core.card)||core.card.controller!=core.card.owner||core.region.is_none(){return;}
-  let observers=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.definition==ID&&!c.face_down&&c.controller==core.card.controller).map(|(r,c)|self.source_snapshot(c,Some(r))).collect::<Vec<_>>();
+  let observers=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|self.printed_as(c, ID)&&!c.face_down&&c.controller==core.card.controller).map(|(r,c)|self.source_snapshot(c,Some(r))).collect::<Vec<_>>();
   if observers.is_empty(){return;}let entry=Entry{core:core.clone(),event_id:self.id(),turn:self.turn};
   for source in observers {let mut ability=definition().abilities.remove(0);ability.ops[0]=Op::BQ056Lock{entry:Some(Box::new(entry.clone()))};self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability}});}
  }

@@ -177,7 +177,7 @@ impl Game {
             .into_iter()
             .flat_map(|r| &r.cards)
             .filter(|s| {
-                s.definition == "CQ17"
+                self.printed_as(s, "CQ17")
                     && !s.face_down
                     && s.id != c.id
                     && s.controller == c.controller
@@ -191,7 +191,7 @@ impl Game {
         self.board(&c.id).is_some_and(|(r, _)| {
             self.cq17_combat_bonus(c, r) > 0
                 || self.regions[r].cards.iter().any(|s| {
-                    s.definition == "BQ059" && !s.face_down && s.controller == c.controller
+                    self.printed_as(s, "BQ059") && !s.face_down && s.controller == c.controller
                 })
         })
     }
@@ -210,7 +210,7 @@ impl Game {
             .cards
             .iter()
             .filter(|s| {
-                s.definition == "JZ23"
+                self.printed_as(s, "JZ23")
                     && !s.face_down
                     && s.id != c.id
                     && s.controller == c.controller

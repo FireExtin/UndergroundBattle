@@ -225,7 +225,7 @@ impl Game {
             .in_play_cards()
             .into_iter()
             .filter(|(_, c)| {
-                c.definition == "BQ057"
+                self.printed_as(c, "BQ057")
                     && !c.face_down
                     && !self.players[c.controller].eliminated
                     && self.team(c.controller) != self.team(play.actor)

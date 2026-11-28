@@ -20232,7 +20232,7 @@
         ],
         "domains": [
           {
-            "id": "mind",
+            "id": "stars",
             "count": 1
           }
         ],
@@ -36183,12 +36183,12 @@
         "domains": [],
         "permanentIcons": {
           "investigation": 0,
-          "combat": 0,
+          "combat": 1,
           "influence": 0
         },
         "temporaryIcons": {
           "investigation": 0,
-          "combat": 1,
+          "combat": 0,
           "influence": 0
         },
         "defense": 1,
@@ -37645,7 +37645,7 @@
         "printedKeywords": [],
         "printedRuleTextLines": [
           "【结束步骤触发】从你的牌库中寻找一张灵体角色牌，将该牌封印在沉沦的巴德勒上，然后将你的牌库洗牌。",
-          "【持续】每有一张牌被封印在其上，沉沦的巴德勒就获得一个额外的临时战斗1。"
+          "【持续】每有一张牌被封印在其上，沉沦的巴德勒就获得一个额外的常态战斗1。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -37659,7 +37659,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "【持续】每有一张牌被封印在其上，沉沦的巴德勒就获得一个额外的临时战斗1。",
+          "printedText": "【持续】每有一张牌被封印在其上，沉沦的巴德勒就获得一个额外的常态战斗1。",
           "notExecutable": true
         }
       ],
@@ -68438,8 +68438,8 @@
           "传闻"
         ],
         "printedRuleTextLines": [
-          "灵体；传闻",
-          "触发 当原初牧者贝拉斯克斯或另一张卡牌被封印在本方角色或附属上时，若你的资产区具有紫色图标，在目标地区上生成一个梦魇角色指示物。"
+          "月形·灵体；月形·传闻",
+          "触发 当原初牧者贝拉斯克斯或另一张卡牌被封印在本方角色或附属上时，若你的资产区具有紫色图标，在目标地区上生成一个梦魔角色指示物。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -68447,13 +68447,13 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "灵体；传闻",
+          "printedText": "月形·灵体；月形·传闻",
           "notExecutable": true
         },
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "触发 当原初牧者贝拉斯克斯或另一张卡牌被封印在本方角色或附属上时，若你的资产区具有紫色图标，在目标地区上生成一个梦魇角色指示物。",
+          "printedText": "触发 当原初牧者贝拉斯克斯或另一张卡牌被封印在本方角色或附属上时，若你的资产区具有紫色图标，在目标地区上生成一个梦魔角色指示物。",
           "notExecutable": true
         }
       ],

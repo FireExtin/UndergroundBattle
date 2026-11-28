@@ -51,7 +51,7 @@ impl Game {
     }
     fn wm029_eligible(&self, c: &Card) -> bool {
         !c.face_down && catalog::card(&c.definition).kind == "character"
-            && (c.definition == "WM029" || self.politician_auras.iter().any(|a| a.expires_turn == self.turn))
+            && (self.printed_as(c, "WM029") || self.politician_auras.iter().any(|a| a.expires_turn == self.turn))
     }
     pub(crate) fn wm029_renown(&self, c: &Card) -> bool { self.wm029_eligible(c) && self.wm029_has_markers(c) }
     pub(crate) fn wm029_barrier(&self, c: &Card) -> bool {
@@ -59,7 +59,7 @@ impl Game {
     }
     pub(crate) fn wm029_renown_basis(&self, c: &Card) -> Option<MarkerRenown> {
         if !self.wm029_renown(c) { return None; }
-        Some(MarkerRenown { attachments: self.wm029_marker_attachments(c), aura: if c.definition == "WM029" { None }
+        Some(MarkerRenown { attachments: self.wm029_marker_attachments(c), aura: if self.printed_as(c, "WM029") { None }
             else { self.politician_auras.iter().find(|a| a.expires_turn == self.turn).cloned().map(Box::new) } })
     }
     pub(crate) fn wm029_resolve(&mut self, f: &ResolutionFrame) {

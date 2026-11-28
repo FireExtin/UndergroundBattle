@@ -79,7 +79,7 @@ impl Game{
     }
     pub(crate) fn wm057_observe_win(&mut self,o:&ContestOutcome){
         let Some(team)=o.winner_team else{return;};
-        let sources=self.in_play_cards().into_iter().filter(|(r,c)|r.is_some()&&c.definition=="WM057"&&!c.face_down
+        let sources=self.in_play_cards().into_iter().filter(|(r,c)|r.is_some()&&self.printed_as(c, "WM057")&&!c.face_down
             &&!self.players[c.controller].eliminated&&self.team(c.controller)==team&&o.participants.contains(&c.controller))
             .map(|(r,c)|self.source_snapshot(c,r)).collect::<Vec<_>>();
         for source in sources{let a=win_program(Some(o.contest_id.clone()),None).unwrap();

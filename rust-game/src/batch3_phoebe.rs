@@ -32,7 +32,7 @@ impl Game {
         if frame.targets.is_empty() { return; }
         let mut sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-            .filter(|(_, c)| c.definition == "CQ07" && !c.face_down && !self.players[c.controller].eliminated)
+            .filter(|(_, c)| self.printed_as(c, "CQ07") && !c.face_down && !self.players[c.controller].eliminated)
             .map(|(r, c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
         if sources.is_empty() { return; }
         sources.sort_by_key(|s| (self.team(s.card.controller) != self.first_team, s.card.controller));

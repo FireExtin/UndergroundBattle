@@ -137,7 +137,7 @@ impl Game {
                 region
                     .cards
                     .iter()
-                    .filter(move |c| c.definition == ID && !c.face_down && c.controller == seat)
+                    .filter(move |c| self.printed_as(c, ID) && !c.face_down && c.controller == seat)
                     .map(move |c| self.source_snapshot(c, Some(r)))
             })
             .collect::<Vec<_>>();

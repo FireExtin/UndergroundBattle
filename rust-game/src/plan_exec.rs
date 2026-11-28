@@ -10,10 +10,19 @@ use crate::{
 
 impl CardPlan {
     pub(crate) fn add_to(&self, d: &mut Definition) {
+        if let Some(host) = &self.attach_to {
+            let (zone, kind, relation) = match host {
+                AttachmentHost::Character => (Zone::Board, EntityKind::Character, Relation::Any),
+                AttachmentHost::Region => (Zone::Region, EntityKind::Any, Relation::Any),
+                AttachmentHost::OwnSociety => (Zone::Society, EntityKind::Any, Relation::ControlledByActor),
+            };
+            *d = rules::attachment_definition(rules::target(zone, kind, relation, Range::Anywhere));
+        }
         for k in &self.traits {
             match k {
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
                 Keyword::NonAsset => d.traits.non_asset = true,
+                Keyword::Rumor => d.traits.rumor = true,
                 Keyword::Spirit => d.traits.spirit = true,
                 Keyword::SecrecyBarrier => d.traits.secrecy_barrier = true,
                 Keyword::MysticBonus(n) => d.traits.mystic_bonus = *n,
@@ -42,7 +51,7 @@ impl CardPlan {
                 .iter()
                 .enumerate()
                 .map(|(i, t)| {
-                    let mut s = rules::target(t.zone, t.kind, t.relation, Range::Anywhere);
+                    let mut s = rules::target(t.zone, t.kind, t.relation, t.range.unwrap_or(Range::Anywhere));
                     s.exclude_source = t.exclude_source;
                     s.requires_magic = t.requires_magic;
                     s.subtype.clone_from(&t.subtype);
@@ -64,6 +73,11 @@ impl CardPlan {
                 .collect();
             let ops = (0..a.ops.len()).map(|i| Op::Plan(reference(i))).collect();
             let event = match a.activation {
+                Activation::EndStep => Some(Event::EndStep),
+                Activation::MysticWin => Some(Event::MysticContestWon),
+                Activation::RegionWon => Some(Event::RegionWon),
+                Activation::Sealed => Some(Event::Sealed),
+                Activation::Hand => None,
                 Activation::Enter => Some(Event::Enter),
                 Activation::Observed(_) => Some(Event::PlanObserved),
                 Activation::Death => Some(Event::Death),
@@ -75,15 +89,19 @@ impl CardPlan {
             let mut spec = rules::ability(&a.key, &a.label, a.timing, costs, targets, ops, event);
             spec.per_turn_limit = a.per_turn_limit;
             spec.play_only = matches!(a.activation, Activation::Play);
-            spec.activation_only = matches!(a.activation, Activation::Activate);
+            spec.activation_only = matches!(a.activation, Activation::Activate | Activation::Hand);
             d.abilities
-                .insert(self.insert_at.unwrap_or(0) + index, spec);
+                .insert(self.insert_at.unwrap_or(usize::from(self.attach_to.is_some())) + index, spec);
         }
     }
 }
 
 pub(crate) fn ability_plan(id: &str, key: &str) -> Option<&'static AbilityPlan> {
     plans().get(id)?.abilities.iter().find(|a| a.key == key)
+}
+
+pub(crate) fn hand_ability(id: &str, key: &str) -> bool {
+    ability_plan(id, key).is_some_and(|a| a.activation == Activation::Hand)
 }
 
 pub(crate) fn event_plan(id: &str, activation: Activation) -> Option<&'static AbilityPlan> {
@@ -119,7 +137,7 @@ pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
                 {
                     return Err(error.clone())
                 }
-                (Some(InputShape::SingleTarget { error }), Activation::Activate)
+                (Some(InputShape::SingleTarget { error }), Activation::Activate | Activation::Hand)
                     if action.kind == "activate"
                         && *action
                             != (Action {
@@ -174,6 +192,7 @@ impl PlanFilter {
             Self::Unique {} => !hidden && d.unique,
             Self::Hidden {} => hidden,
             Self::Controlled {} => source.controller == subject.controller,
+            Self::This {} => source.id == subject.id,
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
             Self::ActorAsset {} => actor_asset && !hidden,
@@ -190,38 +209,50 @@ impl Entity {
     }
 }
 impl Game {
-    pub(crate) fn plan_observers(&self, event: ObservedEvent, subject: &Card, native: bool) -> Vec<Declaration> {
+    pub(crate) fn plan_observers(&self, event: ObservedEvent, subject: &Card, host: Option<&Card>, native: bool) -> Vec<Declaration> {
         let mut declarations = Vec::new();
-        for (region, district) in self.regions.iter().enumerate().filter(|(_, r)| !r.vacant) {
-            for observer in district.cards.iter().filter(|c| !c.face_down) {
-                let Some(plan) = plans().get(&observer.definition) else { continue };
-                for ability in &rules::definition(&plan.id).abilities {
-                    if ability.event != Some(Event::PlanObserved) { continue; }
-                    let on = if native {
-                        plan.fragment.as_ref().filter(|p| p.key == ability.key).and_then(|p| p.activation.as_ref())
-                    } else {
-                        ability_plan(&plan.id, &ability.key).map(|a| &a.activation)
-                    };
-                    let Some(Activation::Observed(events)) = on else { continue };
-                    if events.iter().any(|e| e.event == event && e.subject.matches(self, observer, subject, false)) {
-                        let mut ability = ability.clone();
-                        if !native { ability.observed_subject = Some(subject.id.clone()); }
-                        declarations.push(Declaration { actor: observer.controller, source: self.source_snapshot(observer, Some(region)), ability });
-                    }
-                }
+        let on_board = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
+            .flat_map(|(r, district)| district.cards.iter().filter(|c| !c.face_down).map(move |c| (Some(r), c)));
+        // An explicit self-sealed trigger reads the card's last face and controller.
+        let departing = (event == ObservedEvent::Sealed).then_some((None, subject));
+        for (region, observer) in on_board.chain(departing) {
+            let Some(plan) = plans().get(&observer.definition) else { continue };
+            for ability in &self.text_rules(observer).abilities {
+                if ability.event != Some(Event::PlanObserved) { continue; }
+                let printed = ability_plan(&plan.id, &ability.key);
+                let on = if native {
+                    plan.fragment.as_ref().filter(|p| p.key == ability.key).and_then(|p| p.activation.as_ref())
+                } else { printed.map(|a| &a.activation) };
+                let Some(Activation::Observed(events)) = on else { continue };
+                if !events.iter().any(|e| e.event == event
+                    && (region.is_some() || matches!(e.subject, PlanFilter::This {}))
+                    && e.subject.matches(self, observer, subject, false)
+                    && e.host.as_ref().is_none_or(|f| host.is_some_and(|h| f.matches(self, observer, h, false)))) { continue; }
+                let source = self.source_snapshot(observer, region);
+                if printed.and_then(|p| p.condition.as_ref()).is_some_and(|c| !self.plan_condition(c, observer.controller, &source, None)) { continue; }
+                let mut ability = ability.clone();
+                if !native { ability.observed_subject = Some(subject.id.clone()); }
+                declarations.push(Declaration { actor: observer.controller, source, ability });
             }
         }
         declarations
     }
 
+    pub(crate) fn emit_plan_step(&mut self, activation: Activation, event: Event, included: impl Fn(usize) -> bool) {
+        let sources = self.in_play_cards().into_iter()
+            .filter(|(_, c)| !c.face_down && included(c.controller) && plans().get(&c.definition).is_some_and(|p| p.abilities.iter().any(|a| a.activation == activation)))
+            .map(|(region, c)| self.source_snapshot(c, region)).collect::<Vec<_>>();
+        for source in sources { self.emit_event(source.card.controller, source, event); }
+    }
+
     pub(crate) fn observe_plan_event(&mut self, event: ObservedEvent, subject: &Card) {
-        let declarations = self.plan_observers(event, subject, false);
+        let declarations = self.plan_observers(event, subject, None, false);
         self.effects.extend(declarations.into_iter().map(|declaration| crate::model::Effect::Declare { declaration }));
     }
 
     pub(crate) fn paid_reveal_prohibited(&self, hidden: &crate::model::Card) -> bool {
         self.regions.iter().flat_map(|r| &r.cards).filter(|c| !c.face_down).any(|source| {
-            rules::definition(&source.definition).modifiers.iter().any(|modifier| match modifier {
+            self.text_rules(source).modifiers.iter().any(|modifier| match modifier {
                 StaticModifier::Prohibit(Prohibition::PaidReveal {
                     affected: Affected::EnemyHidden, unless: Exception::EnemyActionStep,
                 }) => self.is_enemy(source.controller, hidden)
@@ -233,7 +264,7 @@ impl Game {
 
     pub(crate) fn skips_investigation(&self, region: usize) -> bool {
         self.regions[region].cards.iter().any(|c| !c.face_down &&
-            rules::definition(&c.definition).modifiers.iter().any(|m|
+            self.text_rules(c).modifiers.iter().any(|m|
                 matches!(m, StaticModifier::Prohibit(Prohibition::Investigation {}))))
     }
 
@@ -262,6 +293,9 @@ impl Game {
         chosen: Option<usize>,
     ) -> bool {
         match cond {
+            PlanCondition::CharacterHost {} => source.attachment_host_instance.as_deref()
+                .and_then(|id| self.board(id)).is_some_and(|(_, c)| !c.face_down && card(&c.definition).kind == "character"),
+            PlanCondition::AssetColor { value } => self.players[actor].assets.iter().any(|c| card(&c.definition).color == *value),
             PlanCondition::ResourcesAtLeast { count } => self.resources(actor) >= *count,
             PlanCondition::SourceReady {} => self
                 .ability_source(&source.card.id)
@@ -290,12 +324,37 @@ impl Game {
     pub(crate) fn plan_effects(&mut self, f: &ResolutionFrame, effects: &[Effect]) {
         for effect in effects {
             match effect {
+                Effect::Move { entity: MoveEntities::Group(MoveGroup::OtherRegionCharacters), .. } => {
+                    let ids = (0..self.regions.len()).filter(|r| Some(*r) != f.source.region)
+                        .flat_map(|r| self.region_attachment_cards(r).chain(&self.regions[r].cards))
+                        .filter(|c| !c.face_down && card(&c.definition).kind == "character")
+                        .map(|c| c.id.clone()).collect::<Vec<_>>();
+                    for id in ids { self.return_hand(&id); }
+                }
+                Effect::HostDefenseUntilTurnEnd { amount } => {
+                    let id = f.source.attachment_host_instance.clone().unwrap();
+                    self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
+                        target_instance: id.clone(), defense_bonus: *amount, expires_turn: self.turn, ..Default::default()
+                    });
+                    if self.board(&id).is_some_and(|(r, c)| self.defense(c, r) == 0) {
+                        self.destroy_as(f.actor, &id);
+                    }
+                }
                 Effect::Generate { token, region } => {
-                    if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
+                    let destination = match region {
+                        GenerateRegion::Context(r) => self.plan_region(*r, &f.source, f.chosen_region),
+                        GenerateRegion::Target { target } => Some(f.targets[*target].id["region:".len()..].parse().unwrap()),
+                    };
+                    if let Some(r) = destination {
                         let c = self.make_generated(*token, f.actor);
                         let id = c.id.clone();
-                        self.regions[r].cards.push(c);
-                        self.enter_triggers(f.actor, token.definition(), &id, false);
+                        if rules::definition(token.definition()).attachment.is_some() {
+                            let host = self.regions[r].card.id.clone();
+                            self.attach_card(c, &host);
+                        } else {
+                            self.regions[r].cards.push(c);
+                            self.enter_triggers(f.actor, token.definition(), &id, false);
+                        }
                     }
                 }
                 Effect::BottomToHand { count } => self.move_bottom_to_hand(f.actor, count.unwrap_or(1)),
@@ -337,7 +396,7 @@ impl Game {
                     self.destroy_wave_as(f.actor, deaths);
                 }
                 Effect::Move {
-                    entity,
+                    entity: MoveEntities::One(entity),
                     to,
                     journal,
                 } => {

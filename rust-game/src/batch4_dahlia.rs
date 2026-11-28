@@ -29,7 +29,7 @@ impl Game {
     pub(crate) fn wm060_observe_entry(&mut self,id:&str) {
         let Some((r,c))=self.board(id).filter(|(_,c)|!c.face_down&&catalog::card(&c.definition).kind=="character"&&self.current_subtypes(c).iter().any(|s|s=="罪犯"))else{return;};
         let sources=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,region)|region.cards.iter().map(move|c|(r,c)))
-            .filter(|(_,s)|s.definition=="WM060"&&!s.face_down&&s.controller==c.controller&&s.id!=c.id&&!self.players[s.controller].eliminated)
+            .filter(|(_,s)|self.printed_as(s, "WM060")&&!s.face_down&&s.controller==c.controller&&s.id!=c.id&&!self.players[s.controller].eliminated)
             .map(|(r,s)|self.source_snapshot(s,Some(r))).collect::<Vec<_>>();
         if sources.is_empty(){return;}
         let mut entered=self.source_snapshot(c,Some(r));entered.source_region_instance=Some(self.regions[r].card.id.clone());

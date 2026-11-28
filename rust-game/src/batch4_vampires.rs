@@ -156,7 +156,7 @@ impl Game {
         let actor = host.controller; let subtypes = self.current_subtypes(host);
         if self.players[actor].eliminated || !subtypes.iter().any(|s| matches!(s.as_str(), "吸血鬼" | "忍者")) { return 0; }
         let host = self.source_snapshot(host, r);
-        let sources = self.in_play_cards().into_iter().filter(|(_, c)| c.definition == "BQ031" && !c.face_down && c.controller == actor)
+        let sources = self.in_play_cards().into_iter().filter(|(_, c)| self.printed_as(c, "BQ031") && !c.face_down && c.controller == actor)
             .filter(|(_, c)| !self.turn_ability_usage.iter().any(|u| u.source_instance == c.id && u.ability_key == ATTACH_DISCARD && u.turn == self.turn && u.uses >= 1))
             .map(|(r, c)| self.source_snapshot(c, r)).collect::<Vec<_>>();
         if sources.is_empty() { return 0; }

@@ -14,6 +14,9 @@ pub struct CardPlan {
     pub id: String,
     #[serde(default)]
     pub vanilla: bool,
+    pub attach_to: Option<AttachmentHost>,
+    #[serde(default)]
+    pub grants: Vec<Grant>,
     pub insert_at: Option<usize>,
     #[serde(default)]
     pub traits: Vec<Keyword>,
@@ -38,6 +41,7 @@ pub enum Keyword {
     Immobile,
     NonAsset,
     Spirit,
+    Rumor,
     SecrecyBarrier,
     MysticBonus(u32),
 }
@@ -46,8 +50,42 @@ pub enum Keyword {
 #[serde(tag = "forbid", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Prohibition {
     Investigation {},
+    Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
+    HostPrintedText {},
+    SealedEnemyStepReady {},
     PaidReveal { affected: Affected, unless: Exception },
 }
+
+#[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DomainScope {
+    Host,
+    SealedEnemy,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AttachmentHost {
+    Character,
+    Region,
+    OwnSociety,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Grant {
+    CombatPerSeal {},
+    HostSubtypes { values: Vec<String> },
+    Keyword { keyword: GrantedKeyword, to: Recipients },
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GrantedKeyword { Rumor, Spirit }
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum Recipients { SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,6 +131,11 @@ pub struct AbilityPlan {
 pub enum Activation {
     Play,
     Activate,
+    Hand,
+    EndStep,
+    RegionWon,
+    MysticWin,
+    Sealed,
     Prepare,
     DiscardObserved,
     Death,
@@ -106,6 +149,7 @@ pub enum Activation {
 pub struct Observation {
     pub event: ObservedEvent,
     pub subject: PlanFilter,
+    pub host: Option<PlanFilter>,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -130,6 +174,7 @@ pub enum PlanCost {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PlanTarget {
+    pub range: Option<crate::rules::Range>,
     pub zone: Zone,
     pub kind: EntityKind,
     pub relation: Relation,
@@ -158,6 +203,8 @@ pub enum PlanFilter {
     Hidden {},
     ActorAsset {},
     Controlled {},
+    #[serde(rename = "self")]
+    This {},
     Other {},
     Spirit {},
 }
@@ -176,6 +223,8 @@ pub enum Domain {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCondition {
+    CharacterHost {},
+    AssetColor { value: String },
     ResourcesAtLeast { count: u32 },
     SourceReady {},
     RegionHasInfluence { region: Region, minimum: u32 },
@@ -211,17 +260,21 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
-    MysticContest {},
+    MysticContest { shown_bonus: Option<ShownBonus> },
+    Draw {},
+    Seal { from: SealFrom, host: Entity, control_until_turn_end_if_subtype: Option<String> },
+    ChooseHostReadiness {},
     ChooseRegion { choice_meta: ChoiceMeta },
-    Apply { effects: Vec<Effect> },
+    Apply { effects: Vec<Effect>, optional_assets: Option<u32> },
     Search { spec: SearchSpec },
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Effect {
+    HostDefenseUntilTurnEnd { amount: i32 },
     Generate {
         token: crate::generated::GeneratedKind,
-        region: Region,
+        region: GenerateRegion,
     },
     BottomToHand { count: Option<usize> },
     If {
@@ -239,11 +292,15 @@ pub enum Effect {
         amount: PlanQuantity,
     },
     Move {
-        entity: Entity,
+        entity: MoveEntities,
         to: MoveDestination,
         journal: Option<String>,
     },
 }
+#[derive(Debug, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum GenerateRegion { Context(Region), Target { target: usize } }
+
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MoveDestination {
@@ -251,6 +308,23 @@ pub enum MoveDestination {
     ActorHand {},
     ActorAsset { exhausted: bool },
 }
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum MoveEntities { One(Entity), Group(MoveGroup) }
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MoveGroup { OtherRegionCharacters }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShownBonus {
+    pub filter: PlanFilter,
+    pub amount: u32,
+}
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SealFrom { DeckTop, Source, Graveyard }
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChoiceMeta {
@@ -341,7 +415,8 @@ impl PlanOp {
                         | SearchDestination::ActorHand { .. } => true,
                     }
             }
-            PlanOp::ChooseRegion { .. } | PlanOp::MysticContest {} => true,
+            PlanOp::Seal { host, .. } => host.fits(slots),
+            PlanOp::Draw {} | PlanOp::ChooseHostReadiness {} | PlanOp::ChooseRegion { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -364,9 +439,12 @@ impl Entity {
 impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
-            Self::Move { entity, .. } => entity.fits(slots),
+            Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::Move { entity: MoveEntities::Group(_), to, journal } =>
+                matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
+            Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }
@@ -408,7 +486,7 @@ fn load(
             if !positioned || plans.contains_key(id) {
                 return Err(format!("duplicate rule provider for {id}"));
             }
-            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty() && plan.continuous.is_empty() && plan.fragment.is_none()) {
+            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty() && plan.continuous.is_empty() && plan.grants.is_empty() && plan.attach_to.is_none() && plan.fragment.is_none()) {
                 return Err(format!(
                     "{id}: empty rules require an explicit vanilla marker"
                 ));
@@ -460,6 +538,9 @@ impl PlanRef {
             Some(i) => &plan.abilities[i].ops[self.slot],
             None => plan.fragment.as_ref().unwrap().op.as_ref().unwrap(),
         }
+    }
+    pub(crate) fn effects(&self) -> &'static [Effect] {
+        match self.op() { PlanOp::Apply { effects, .. } => Some(effects.as_slice()), _ => None }.unwrap()
     }
     pub(crate) fn search(&self) -> &'static SearchSpec {
         self.op().as_search().unwrap()

@@ -43,7 +43,7 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
 impl Game {
     fn omega_sources(&self) -> impl Iterator<Item = (usize, &Card)> {
         self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-            .filter(|(_, c)| c.definition == "XG18" && !c.face_down && !self.players[c.controller].eliminated)
+            .filter(|(_, c)| self.printed_as(c, "XG18") && !c.face_down && !self.players[c.controller].eliminated)
     }
     fn omega_played_renown(&self, c: &Card) -> Option<PlayedRenown> {
         if !self.has_renown(c) { return None; }

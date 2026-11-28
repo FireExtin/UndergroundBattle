@@ -169,12 +169,12 @@ impl Game {
         {
             return (Icons::default(), Icons::default());
         }
-        let water = c.definition == "BQ077"
+        let water = self.printed_as(c, "BQ077")
             && catalog::card(&self.regions[region].card.definition)
                 .subtypes
                 .iter()
                 .any(|s| s == "水域");
-        let grave = c.definition == "CQ26" && self.bq095_reference_cards(c).len() >= 7;
+        let grave = self.printed_as(c, "CQ26") && self.bq095_reference_cards(c).len() >= 7;
         (
             Icons {
                 combat: u32::from(water || grave),
@@ -197,7 +197,7 @@ impl Game {
         self.regions
             .iter()
             .flat_map(|r| &r.cards)
-            .filter(|c| c.controller == actor && !c.face_down && c.definition == "XG27")
+            .filter(|c| c.controller == actor && !c.face_down && self.printed_as(c, "XG27"))
             .count() as u32
     }
     /// One call per completed transfer batch, after replacements; cards are the
@@ -220,8 +220,8 @@ impl Game {
                 region
                     .cards
                     .iter()
-                    .filter(move |c| {
-                        c.definition == "CQ26" && !c.face_down && c.controller == deck_seat
+                    .filter(|c| {
+                        self.printed_as(c, "CQ26") && !c.face_down && c.controller == deck_seat
                     })
                     .map(move |c| (r, c))
             })
@@ -262,12 +262,12 @@ impl Game {
                 region
                     .cards
                     .iter()
-                    .filter(|c| c.definition == "BQ085" && !c.face_down)
+                    .filter(|c| self.printed_as(c, "BQ085") && !c.face_down)
                     .map(move |c| (Some(r), c))
             })
             .chain(
                 self.players.iter().enumerate().flat_map(|(seat,_)|self.bq095_self_grave_sources(seat))
-                    .filter(|c| c.definition == "XG27")
+                    .filter(|c| self.printed_as(c, "XG27"))
                     .map(|c| (None, c)),
             )
             .filter(|(_, c)| !self.players[c.controller].eliminated)

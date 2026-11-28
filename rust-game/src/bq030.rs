@@ -139,8 +139,8 @@ impl Game {
                 region
                     .cards
                     .iter()
-                    .filter(move |c| {
-                        c.definition == "BQ030" && !c.face_down && c.controller == actor
+                    .filter(|c| {
+                        self.printed_as(c, "BQ030") && !c.face_down && c.controller == actor
                     })
                     .map(move |c| plain_snapshot(c, r))
             })

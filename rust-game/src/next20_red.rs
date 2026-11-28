@@ -95,11 +95,11 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
 }
 impl Game {
     pub(crate) fn jz32_destroyed(&self, c: &Card) -> bool {
-        c.definition == "JZ32" && !c.face_down && self.board(&c.id).is_some_and(|(r, _)| self.regions[r].destroyed && !self.regions[r].vacant)
+        self.printed_as(c, "JZ32") && !c.face_down && self.board(&c.id).is_some_and(|(r, _)| self.regions[r].destroyed && !self.regions[r].vacant)
     }
     pub(crate) fn jc051_aura(&self, c: &Card) -> u32 {
         if c.face_down || catalog::card(&c.definition).color != "红" || catalog::card(&c.definition).kind != "character" { return 0; }
-        self.regions.iter().flat_map(|r| &r.cards).filter(|s| s.definition == "JC051" && !s.face_down && s.id != c.id && s.controller == c.controller).count() as u32
+        self.regions.iter().flat_map(|r| &r.cards).filter(|s| self.printed_as(s, "JC051") && !s.face_down && s.id != c.id && s.controller == c.controller).count() as u32
     }
     fn jc055_time_options(&self, actor: usize) -> Vec<ChoiceOption> {
         self.in_play_cards().into_iter().filter(|(_, c)| c.controller == actor && !c.face_down && c.time_markers > 0
@@ -220,7 +220,7 @@ impl Game {
         self.remove_dead(&selected[0], RemovalCause::Sacrifice); self.jz34_destroy(f); Ok(())
     }
     pub(crate) fn jz34_observers(&self) -> Vec<SourceSnapshot> {
-        self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().filter(|c| c.definition == "JZ34" && !c.face_down).map(move |c| self.source_snapshot(c, Some(r)))).collect()
+        self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().filter(|c| self.printed_as(c, "JZ34") && !c.face_down).map(move |c| self.source_snapshot(c, Some(r)))).collect()
     }
     pub(crate) fn jz34_observe_death(&mut self, observers: &[SourceSnapshot], dead: &Card) {
         if observers.iter().all(|s| s.card.id == dead.id) { return; }

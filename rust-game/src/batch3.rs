@@ -179,6 +179,8 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
 
 impl Game {
     pub(crate) fn current_spirit(&self, c: &Card) -> bool {
+        if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Spirit) { return true; }
+        if self.text_blanked(c) { return false; }
         if c.definition == "CQ25" { return self.cq25_spirit(c); }
         !c.face_down
             && (rules::definition(&c.definition).traits.spirit
@@ -207,13 +209,10 @@ impl Game {
             .filter(|r| !r.vacant)
             .flat_map(|r| &r.cards)
             .filter(|source| {
-                source.definition == "WM030"
+                self.printed_as(source, "WM030")
                     && !source.face_down
                     && source.controller == c.controller
-                    && rules::definition(&source.definition)
-                        .modifiers
-                        .iter()
-                        .any(|m| matches!(m, StaticModifier::WM030CultistIcons))
+
             })
             .count() as u32;
         if sources == 0

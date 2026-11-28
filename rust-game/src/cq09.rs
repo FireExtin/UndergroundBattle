@@ -27,9 +27,9 @@ impl Game{
   let d=catalog::card(&c.definition);source.card.definition==ID&&c.owner==self.bq095_reference_seat(&source.card)&&!c.face_down&&d.kind=="character"&&d.cost<=3&&d.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"法师"|"魔宠"))&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)
  }
  fn cq09_win(&self,actor:usize)->Option<String>{self.mystic_history.iter().find(|o|o.turn==self.turn&&o.winner_team==Some(self.team(actor))&&o.participants.contains(&actor)).map(|o|o.contest_id.clone())}
- pub(crate) fn cq09_end_available(&self)->bool{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).any(|c|c.definition==ID&&!c.face_down&&!self.players[c.controller].eliminated&&self.cq09_win(c.controller).is_some())}
+ pub(crate) fn cq09_end_available(&self)->bool{self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).any(|c|self.printed_as(c, ID)&&!c.face_down&&!self.players[c.controller].eliminated&&self.cq09_win(c.controller).is_some())}
  pub(crate) fn cq09_begin_end(&mut self,event_id:&str){
-  let sources=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.definition==ID&&!c.face_down&&!self.players[c.controller].eliminated).filter_map(|(r,c)|self.cq09_win(c.controller).map(|win|(self.source_snapshot(c,Some(r)),win))).collect::<Vec<_>>();
+  let sources=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|self.printed_as(c, ID)&&!c.face_down&&!self.players[c.controller].eliminated).filter_map(|(r,c)|self.cq09_win(c.controller).map(|win|(self.source_snapshot(c,Some(r)),win))).collect::<Vec<_>>();
   for(source,win)in sources{let mut a=definition().abilities.remove(1);a.ops=vec![Op::CQ09EndReturn{observation:Some(EndObservation{turn:self.turn,event_id:event_id.into(),winning_contest:win})}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});}
  }
  pub(crate) fn cq09_return(&mut self,f:&ResolutionFrame)->RuleResult<()>{let r=f.source.region.unwrap();if self.region_live(r)&&f.source.source_region_instance.as_ref()==Some(&self.regions[r].card.id)&&self.bq095_reference_cards(&f.source.card).iter().any(|c|c.id==f.targets[0].id){self.own_graveyard_entry(&f.source.card,f.actor,r,&f.targets[0].id)?;}Ok(())}

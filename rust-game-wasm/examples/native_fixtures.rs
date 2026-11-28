@@ -36,6 +36,9 @@ mod defence_equipment;
 #[path = "support/dream_reveal.rs"]
 mod dream_reveal;
 #[cfg(not(feature = "society-fixtures"))]
+#[path = "support/dreamwalker.rs"]
+mod dreamwalker;
+#[cfg(not(feature = "society-fixtures"))]
 #[path = "support/identity_overlap.rs"]
 mod identity_overlap;
 
@@ -2787,6 +2790,7 @@ fn main() {
                 search_family::record(&mut writer);
                 keyword_event::record(&mut writer);
                 handwritten::record(&mut writer);
+                dreamwalker::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

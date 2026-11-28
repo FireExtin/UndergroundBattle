@@ -220,7 +220,7 @@ impl Game {
             .enumerate()
             .flat_map(|(r, x)| x.cards.iter().map(move |c| (r, c)))
             .filter(|(_, c)| {
-                c.definition == "CQ18" && !c.face_down && !self.players[c.controller].eliminated
+                self.printed_as(c, "CQ18") && !c.face_down && !self.players[c.controller].eliminated
             })
             .map(|(r, c)| self.source_snapshot(c, Some(r)))
             .collect::<Vec<_>>();

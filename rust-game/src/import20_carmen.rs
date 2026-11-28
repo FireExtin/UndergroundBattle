@@ -51,12 +51,12 @@ impl Game {
         let (_, c) = self.in_play(id).filter(|(_,c)| self.live_attachment_role(c) || crate::batch4_plans::secret(c) && self.attachments.iter().any(|a| a.card.id == c.id && self.attachment_host_valid(a)))?;
         Some(CarmenAttachment { card: c.clone(), host_id: self.attachments.iter().find(|a| a.card.id == id).map(|a| a.host_id.clone()) })
     }
-    pub(crate) fn cq24_retreat(&self, c: &Card) -> bool { c.definition == ID && !c.face_down && self.players[c.controller].society_zone.secrecy > 0 }
+    pub(crate) fn cq24_retreat(&self, c: &Card) -> bool { self.printed_as(c, ID) && !c.face_down && self.players[c.controller].society_zone.secrecy > 0 }
     pub(crate) fn cq24_pay_extra(&mut self, actor: usize) -> RuleResult<PaidCost> {
         self.capture_money(actor,3, PaidCost::CQ24ExtraAssets)
     }
     pub(crate) fn cq24_observe_entry(&mut self, id: &str, extra: Option<ExtraPayment>) {
-        let Some((r, c)) = self.board(id).filter(|(_, c)| c.definition == ID && !c.face_down) else { return; };
+        let Some((r, c)) = self.board(id).filter(|(_, c)| self.printed_as(c, ID) && !c.face_down) else { return; };
         let actor = c.controller; let secrecy = self.players[actor].society_zone.secrecy;
         let enemies = self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(actor)).map(|p| (p.seat, p.society_zone.secrecy)).collect::<Vec<_>>();
         // Hegemony printed21 defines enemy players as the whole opposing team:

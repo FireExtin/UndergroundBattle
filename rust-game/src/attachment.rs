@@ -268,10 +268,12 @@ impl Game {
         // Freeze the last controller before host departure removes control grants.
         let warden = self.in_play(id).filter(|(_, c)| matches!(c.definition.as_str(),"BQ053"|"CQ13") && !c.face_down)
             .map(|(r, c)| self.source_snapshot(c, r));
+        let blank = self.in_play(id).is_some_and(|(_, c)| self.text_blanked(c));
         if self.in_play(id).is_some() {
             self.host_leaves(id);
         }
-        let removed = self.remove_in_play(id);
+        let mut removed = self.remove_in_play(id);
+        if let Some((_, c)) = &mut removed { c.text_was_blank = blank; }
         if removed.is_some(){self.bq065_cancelled.retain(|f|f.source.card.id!=id);}
         // Removed snapshots retain their last controller for death triggers.
         // The old target/source identity cannot carry its effects into a new one.

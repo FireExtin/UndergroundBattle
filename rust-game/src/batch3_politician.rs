@@ -17,7 +17,7 @@ fn options()->Vec<ChoiceOption>{vec![ChoiceOption{id:"exhaust".into(),label:"横
 impl Game{
     pub(crate) fn xq22_spell_banned(&self)->bool{
         self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards)
-            .any(|c|c.definition=="XQ22" && !c.face_down && !c.exhausted)
+            .any(|c|self.printed_as(c, "XQ22") && !c.face_down && !c.exhausted)
     }
     pub(crate) fn xq22_orientation_start(&mut self,f:ResolutionFrame) {
         if !self.board(&f.source.card.id).is_some_and(|(_,c)|c.definition=="XQ22" && !c.face_down){return;}

@@ -748,6 +748,8 @@ pub struct Traits {
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub spirit: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub rumor: bool,
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub non_asset: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub secrecy_barrier: bool,

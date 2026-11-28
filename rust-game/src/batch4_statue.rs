@@ -45,7 +45,7 @@ impl Game {
         if !subtypes.iter().any(|s| s == "宿主") { return vec![]; }
         let printed = catalog::card(&c.definition);
         let grants = if printed.subtypes.iter().any(|s| s == "宿主") { vec![] } else {
-            self.regions.iter().flat_map(|r| &r.cards).filter(|g| g.definition == "WM035" && !g.face_down && g.controller == c.controller).cloned().collect()
+            self.regions.iter().flat_map(|r| &r.cards).filter(|g| self.printed_as(g, "WM035") && !g.face_down && g.controller == c.controller).cloned().collect()
         };
         let Some(r) = source.region else { return vec![]; };
         self.attachments.iter().filter(|a| a.card.definition == "JZ38" && !a.card.face_down && a.card.controller == c.controller && self.attachment_host_valid(a))

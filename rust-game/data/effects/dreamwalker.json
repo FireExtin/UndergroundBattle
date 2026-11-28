@@ -1,0 +1,92 @@
+[
+  {
+    "id": "JC098", "traits": ["public"], "continuous": [{"forbid":"investigation"}]
+  },
+  {
+    "id": "WM083", "traits": ["nonAsset", {"mysticBonus":4}],
+    "abilities": [{"key":"contest","label":"进行一次隐秘对抗","activation":"play","timing":"Standard",
+      "input":{"op":"noDeclaredTarget","error":"隐秘对抗不声明目标"},
+      "ops":[{"op":"mysticContest"}]}]
+  },
+  {
+    "id": "JC109", "grants": [{"op":"combatPerSeal"}],
+    "abilities": [{"key":"end-seal","label":"从牌库寻找灵体角色并封印","activation":"endStep","timing":"Fast",
+      "ops":[{"op":"search","spec":{
+        "filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"spirit"}]},
+        "min":1,"max":1,"destination":{"op":"sealed","host":{"op":"source"},"missing":{"op":"cancel"}},
+        "choiceMeta":{"kind":"spirit_search","title":"选择一张灵体角色牌封印在沉沦的巴德勒上"}
+      }}]}]
+  },
+  {
+    "id": "JC099", "captureRegion":true, "traits":["spirit"],
+    "continuous":[{"forbid":"domains","affected":"sealedEnemy","sourceReady":true}],
+    "abilities":[{"key":"seal-top","label":"将本人牌库顶牌封印在本地区敌方角色上","activation":"reveal","timing":"Fast",
+      "targets":[{"zone":"Board","kind":"Character","relation":"EnemyTeam","range":"SourceRegion"}],
+      "ops":[{"op":"seal","from":"deckTop","host":{"op":"target","slot":0}}]}]
+  },
+  {
+    "id":"JC108", "continuous":[{"forbid":"sealedEnemyStepReady"}],
+    "abilities":[{"key":"seal-top","label":"横置并支付1，将本人牌库顶牌封印在角色上","activation":"activate","timing":"Fast",
+      "costs":[{"op":"assets","count":1},{"op":"exhaustSource"}],
+      "targets":[{"zone":"Board","kind":"Character","relation":"Any"}],
+      "input":{"op":"singleTarget","error":"织梦人行动只指定一个角色"},
+      "ops":[{"op":"seal","from":"deckTop","host":{"op":"target","slot":0}}]}]
+  },
+  {
+    "id":"TK002","attachTo":"region","grants":[{"op":"hostSubtypes","values":["黄昏","异界"]}]
+  },
+  {
+    "id":"XQ42","attachTo":"region","traits":["retreat"],
+    "abilities":[{"key":"draw","label":"抓一张牌","activation":"enter","timing":"Fast","ops":[{"op":"draw"}]}]
+  },
+  {
+    "id":"WM095","attachTo":"ownSociety","traits":["rumor"],
+    "grants":[{"op":"keyword","keyword":"rumor","to":{"ownedSubtypes":["梦境","梦魔","幽灵"]}}]
+  },
+  {
+    "id":"JC101","attachTo":"character",
+    "continuous":[{"forbid":"hostPrintedText"},{"forbid":"domains","affected":"host"}]
+  },
+  {
+    "id":"DQBQ03","grants":[{"op":"keyword","keyword":"spirit","to":"regionCharacters"}],
+    "abilities":[{"key":"return-others","label":"其他地区的角色移回各自拥有者手牌","activation":"regionWon","timing":"Fast",
+      "ops":[{"op":"apply","effects":[{"op":"move","entity":"otherRegionCharacters","to":{"op":"ownerHand"}}]}]}]
+  },
+  {
+    "id":"JC110","traits":["spirit"],
+    "abilities":[{"key":"seal-from-hand","label":"手牌行动，支付4封印在目标角色上","activation":"hand","timing":"Standard",
+      "costs":[{"op":"assets","count":4}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],
+      "input":{"op":"singleTarget","error":"闲人的绿地手牌行动只指定一个角色"},
+      "ops":[{"op":"seal","from":"source","host":{"op":"target","slot":0}}]},
+      {"key":"turn-host","label":"可横置或重置封印宿主","activation":"sealed","timing":"Fast",
+       "condition":{"op":"characterHost"},"ops":[{"op":"chooseHostReadiness"}]}]
+  },
+  {
+    "id":"JC100","captureRegion":true,"traits":["spirit"],
+    "abilities":[{"key":"seal-self","label":"可将自身封印在同地区的目标角色上","activation":"reveal","timing":"Fast",
+      "targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion"}],
+      "ops":[{"op":"seal","from":"source","host":{"op":"target","slot":0}}]},
+      {"key":"weaken-host","label":"可支付1令原宿主防御−1至回合末","activation":"sealed","timing":"Fast",
+       "condition":{"op":"characterHost"},"ops":[{"op":"apply","optionalAssets":1,"effects":[{"op":"hostDefenseUntilTurnEnd","amount":-1}]}]}]
+  },
+  {
+    "id":"CQ32","traits":["rumor"],
+    "abilities":[{"key":"contest","label":"进行隐秘对抗，本人展示的梦魔获得隐秘+2","activation":"enter","timing":"Fast",
+      "ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"subtype","value":"梦魔","current":true},"amount":2}}]},
+      {"key":"seal-won","label":"将本人墓地一张牌封印在目标敌方角色上","activation":"mysticWin","timing":"Fast",
+       "targets":[{"zone":"Board","kind":"Character","relation":"EnemyTeam"}],
+       "ops":[{"op":"seal","from":"graveyard","host":{"op":"target","slot":0},
+         "controlUntilTurnEndIfSubtype":"梦魔"}]}]
+  },
+  {
+    "id":"WM066",
+    "grants":[{"op":"keyword","keyword":"spirit","to":"selfWithSecrecy"},{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"}],
+    "abilities":[{"key":"generate-nightmare","label":"在目标地区生成一个梦魔","activation":{"observed":[
+      {"event":"sealed","subject":{"op":"self"}},
+      {"event":"sealed","subject":{"op":"other"},"host":{"op":"controlled"}}
+    ]},"condition":{"op":"assetColor","value":"紫"},"timing":"Fast",
+      "targets":[{"zone":"Region","kind":"Any","relation":"Any"}],
+      "ops":[{"op":"apply","effects":[{"op":"if","condition":{"op":"assetColor","value":"紫"},
+        "then":[{"op":"generate","token":"TK005","region":{"target":0}}]}]}]}]
+  }
+]

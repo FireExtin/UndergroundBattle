@@ -22,7 +22,7 @@ impl Game {
     pub(crate) fn xg11_reveal_ability(&mut self, source: &SourceSnapshot) -> Option<AbilitySpec> {
         let c = &source.card; if c.definition != "XG11" || c.face_down { return None; }
         let secrecy = self.players[c.controller].society_zone.secrecy;
-        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|g| g.definition == "JC038" && !g.face_down && g.id != c.id && self.team(g.controller) == self.team(c.controller)).cloned().collect::<Vec<_>>();
+        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|g| self.printed_as(g, "JC038") && !g.face_down && g.id != c.id && self.team(g.controller) == self.team(c.controller)).cloned().collect::<Vec<_>>();
         if secrecy == 0 && grants.is_empty() { return None; }
         let o = RevealRaid { event_id: self.id(), turn: self.turn, secrecy, grants };
         let mut a = definition().abilities.remove(0); a.label = format!("袭击{}", amount(&o)); a.ops = vec![Op::XG11RevealRaid { observation: Some(o) }]; Some(a)

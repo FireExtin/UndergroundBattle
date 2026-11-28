@@ -62,7 +62,7 @@ if self.blue_assets(f.actor).len()!=2{return Ok(());}
     pub(crate) fn jc057_can_inspect(&self,actor:usize,source:&str,hidden:&str)->bool {
         if self.status!="playing" || self.players.get(actor).is_none_or(|p|p.eliminated){return false;}
         self.board(source).zip(self.board(hidden)).is_some_and(|((r,s),(to,c))|r==to && self.region_live(r)
-            && s.definition=="JC057" && s.controller==actor && !s.face_down && !s.exhausted && c.face_down)
+            && self.printed_as(s, "JC057") && s.controller==actor && !s.face_down && !s.exhausted && c.face_down)
     }
     pub(crate) fn jc057_inspection_known(&self,actor:usize,source:&str,hidden:&str,r:usize)->bool {
         self.jc057_can_inspect(actor,source,hidden) && self.inspection_receipts.iter().any(|p|p.inspector==actor && p.source==source && p.hidden==hidden && p.region_instance==self.regions[r].card.id)
@@ -80,10 +80,10 @@ if self.blue_assets(f.actor).len()!=2{return Ok(());}
     }
     pub(crate) fn jc057_inspection_actions(&self,actor:usize)->Vec<(Action,String)> {
         if self.status!="playing" || self.players.get(actor).is_none_or(|p|p.eliminated){return vec![];}
-        self.regions.iter().filter(|r|!r.vacant).flat_map(|r|r.cards.iter().filter(|c|c.definition=="JC057" && c.controller==actor && !c.face_down && !c.exhausted)
+        self.regions.iter().filter(|r|!r.vacant).flat_map(|r|r.cards.iter().filter(|c|self.printed_as(c, "JC057") && c.controller==actor && !c.face_down && !c.exhausted)
             .flat_map(move |s|r.cards.iter().filter(|c|c.face_down).map(move |c|(Action{card_id:Some(s.id.clone()),target_id:Some(c.id.clone()),..Action::new("inspect-hidden")},format!("监控员：检视暗藏者 [{}]",c.id))))).collect()
     }
     pub(crate) fn prune_inspection_receipts(&mut self){
-        let retained=self.inspection_receipts.iter().filter(|p|self.board(&p.source).zip(self.board(&p.hidden)).is_some_and(|((r,s),(to,c))|r==to && !s.face_down && s.definition=="JC057" && s.controller==p.inspector && c.face_down && self.regions[r].card.id==p.region_instance)).cloned().collect();self.inspection_receipts=retained;
+        let retained=self.inspection_receipts.iter().filter(|p|self.board(&p.source).zip(self.board(&p.hidden)).is_some_and(|((r,s),(to,c))|r==to && !s.face_down && self.printed_as(s, "JC057") && s.controller==p.inspector && c.face_down && self.regions[r].card.id==p.region_instance)).cloned().collect();self.inspection_receipts=retained;
     }
 }

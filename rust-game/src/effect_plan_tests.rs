@@ -249,3 +249,11 @@ fn regional_investigation_prohibition_and_mystic_contest_load() {
     read(row, &[]).unwrap()["card"].add_to(&mut d);
     assert!(matches!(d.modifiers[..], [crate::rules::StaticModifier::Prohibit(Prohibition::Investigation {})]));
 }
+
+
+#[test]
+fn dreamwalker_plan_loader_checks_new_references_and_grant_fields() {
+    assert!(read(ability(json!({"op":"seal","from":"deckTop","host":{"op":"target","slot":0}})), &[]).is_err());
+    assert!(read(ability(json!({"op":"apply","effects":[{"op":"generate","token":"TK005","region":{"target":0}}]})), &[]).is_err());
+    assert!(read(json!([{"id":"card","grants":[{"op":"hostSubtypes","values":["梦境"],"extra":1}]}]), &[]).is_err());
+}

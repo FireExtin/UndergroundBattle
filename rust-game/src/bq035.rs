@@ -52,7 +52,7 @@ impl Game {
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
             .find(|(_, source)| {
                 !source.face_down
-                    && source.definition == "BQ035"
+                    && self.printed_as(source, "BQ035")
                     && source.controller == c.controller
             })?;
         let blood = self.attachments.iter().find(|a| {
@@ -79,7 +79,7 @@ impl Game {
             .flat_map(|r| &r.cards)
             .any(|source| {
                 !source.face_down
-                    && source.definition == "BQ035"
+                    && self.printed_as(source, "BQ035")
                     && source.controller == c.controller
             })
             && self.attachments.iter().any(|a| {

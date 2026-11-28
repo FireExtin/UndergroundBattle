@@ -83,12 +83,18 @@ impl Game {
 
     pub(crate) fn emit_card_sealed(&mut self, mut source: SourceSnapshot, actor: usize, host_id: &str) {
         // 封印公开牌面。本方按原主体的操控席判断，发动封印的席位可以是敌人。
-        self.observe_plan_event(crate::effect_plan::ObservedEvent::Sealed, &source.card.revealed_face());
+        let subject = source.card.revealed_face();
+        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Sealed, &subject, self.in_play(host_id).map(|(_, c)| c), false);
+        self.effects.extend(observers.into_iter().map(|declaration| Effect::Declare { declaration }));
+        let original_controller = subject.controller;
         source.card.controller = actor;
         self.observe_industry_sealed(&source.card,host_id);
-        if source.card.definition == crate::next20_anchor::ID {
-            // BQ009's printed condition is its own society, not every host.
-            // Freeze the actual validated host before the card becomes blank.
+        if crate::plan_exec::event_plan(&source.card.definition, crate::effect_plan::Activation::Sealed).is_some() {
+            source.card.face_down = false;
+            source.card.controller = original_controller;
+            source.attachment_host_instance = Some(host_id.into());
+            self.emit_event(original_controller, source, Event::Sealed);
+        } else if source.card.definition == crate::next20_anchor::ID {
             if host_id == format!("society:p{actor}") {
                 source.attachment_host_instance = Some(host_id.into());
                 self.emit_event(actor, source, Event::Sealed);

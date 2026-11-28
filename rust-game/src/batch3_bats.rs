@@ -37,7 +37,7 @@ impl Game {
         catalog::card(&source.card.definition).kind != "spell" || !self.is_enemy(actor, target) || !self.bq026_protected(target)
     }
     pub(crate) fn bq026_protected(&self, target: &Card) -> bool {
-        !target.face_down && self.attachments.iter().any(|a| a.card.definition == "BQ026" && !a.card.face_down
+        !target.face_down && self.attachments.iter().any(|a| self.printed_as(&a.card, "BQ026") && !a.card.face_down
                 && a.host_id == target.id && self.attachment_host_valid(a))
     }
     pub(crate) fn bq026_attach(&mut self, f: &ResolutionFrame) {

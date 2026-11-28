@@ -37,7 +37,7 @@ impl Game {
         let ghoul_sources = self.bq079_sources();
         for (r, region) in self.regions.iter().enumerate() {
             for c in &region.cards {
-                if !c.face_down && matches!(c.definition.as_str(), "JC045" | "TK009" | "JC031") {
+                if !self.text_blanked(c) && !c.face_down && matches!(c.definition.as_str(), "JC045" | "TK009" | "JC031") {
                     observers.push(self.source_snapshot(c, Some(r)));
                 }
             }

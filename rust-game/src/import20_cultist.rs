@@ -49,7 +49,7 @@ impl Game {
             && catalog::has_kind(catalog::card(&c.definition), "character")
             && self.current_subtypes(c).iter().any(|s| s == "邪教徒")
             && self.players[c.controller].society_zone.secrecy > 0) else { return; };
-        let sources = self.in_play_cards().into_iter().filter(|(_, source)| source.definition == ID
+        let sources = self.in_play_cards().into_iter().filter(|(_, source)| self.printed_as(source, ID)
             && source.id != c.id && !source.face_down && source.controller == c.controller
             && !self.players[source.controller].eliminated)
             .map(|(r, source)| self.source_snapshot(source, r)).collect::<Vec<_>>();

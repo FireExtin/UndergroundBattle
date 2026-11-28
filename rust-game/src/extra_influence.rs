@@ -12,7 +12,7 @@ pub struct InfluenceProgress {
 }
 impl Game {
     fn allowed_influence_contests(&self, region: usize) -> u32 {
-        1 + self.regions[region].cards.iter().filter(|c| c.definition == "JC067" && !c.face_down).count() as u32
+        1 + self.regions[region].cards.iter().filter(|c| self.printed_as(c, "JC067") && !c.face_down).count() as u32
     }
     fn end_influence_contests(&mut self, index: usize) {
         let p = &mut self.influence_contests[index];

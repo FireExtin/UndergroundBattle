@@ -103,7 +103,7 @@ impl Game {
             seat: p.seat, count: p.hand.len(), eliminated: p.eliminated,
         }).collect::<Vec<_>>();
         let mut sources = self.in_play_cards().into_iter().chain(self.players.iter().filter_map(|p|p.society_zone.card.as_ref().filter(|c|c.definition=="MSJC16").map(|c|(None,c))))
-            .filter(|(_, c)| !c.face_down && !self.players[c.controller].eliminated)
+            .filter(|(_, c)| !c.face_down && !self.text_blanked(c) && !self.players[c.controller].eliminated)
             .filter(|(_, c)| !matches!(c.definition.as_str(),"JC035"|"ZHWM026") || hands.iter().any(|h|
                 !h.eliminated && self.team(h.seat) != self.team(c.controller) && h.count <= 3))
             .filter(|(_,c)|c.definition!="MSJC16"||self.turn==1)

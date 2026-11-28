@@ -17,7 +17,7 @@ impl Game{
  pub(crate) fn jz53_observe_departure(&mut self,c:&Card,seat:usize,headquarters:Option<String>) {
     if catalog::card(&c.definition).kind!="character"||self.players[seat].eliminated{return;}
     let destination=headquarters.as_ref().map_or(crate::bq095::Destination::Graveyard(seat),|id|crate::bq095::Destination::Headquarters(id.clone()));
-    let sources=self.in_play_cards().into_iter().filter(|(_,s)|s.definition==ID&&!s.face_down&&!self.players[s.controller].eliminated&&self.bq095_own_reference(s)==destination).map(|(r,s)|self.source_snapshot(s,r)).collect::<Vec<_>>();
+    let sources=self.in_play_cards().into_iter().filter(|(_,s)|self.printed_as(s, ID)&&!s.face_down&&!self.players[s.controller].eliminated&&self.bq095_own_reference(s)==destination).map(|(r,s)|self.source_snapshot(s,r)).collect::<Vec<_>>();
     if sources.is_empty(){return;}
     let departure=Departure{headquarters,event_id:self.id(),turn:self.turn,owner:seat,card:c.clone()};
     for source in sources {let mut ability=definition().abilities.remove(0);ability.ops=vec![Op::JZ53Generate{departure:Some(departure.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability}});}

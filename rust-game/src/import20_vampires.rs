@@ -49,7 +49,7 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
 }
 impl Game {
     pub(crate) fn secrecy_barrier(&self, c: &Card) -> bool {
-        (c.definition == "WM025" || crate::rules::definition(&c.definition).traits.secrecy_barrier)
+        (!self.text_blanked(c) && (c.definition == "WM025" || crate::rules::definition(&c.definition).traits.secrecy_barrier))
             && self.players[c.controller].society_zone.secrecy > 0
     }
     pub(crate) fn wm025_reveal_reduction(&self, actor: usize, c: &Card) -> u32 {
@@ -57,7 +57,7 @@ impl Game {
         if c.controller != actor || catalog::card(&c.definition).kind != "character"
             || !self.current_subtypes(&revealed).iter().any(|s| s == "吸血鬼") { return 0; }
         let sources = self.in_play_cards().into_iter().filter(|(r, source)| r.is_some()
-            && source.definition == "WM025" && !source.face_down && source.controller == actor
+            && self.printed_as(source, "WM025") && !source.face_down && source.controller == actor
             && !self.players[actor].eliminated).count() as u32;
         self.players[actor].society_zone.secrecy.saturating_mul(sources)
     }
@@ -70,7 +70,7 @@ impl Game {
     }
     pub(crate) fn wm025_observe_win(&mut self, o: &ContestOutcome) {
         let Some(team) = o.winner_team else { return; };
-        let sources = self.in_play_cards().into_iter().filter(|(r, c)| r.is_some() && c.definition == "WM025"
+        let sources = self.in_play_cards().into_iter().filter(|(r, c)| r.is_some() && self.printed_as(c, "WM025")
             && !c.face_down && !self.players[c.controller].eliminated
             && self.team(c.controller) == team && o.participants.contains(&c.controller))
             .map(|(r, c)| self.source_snapshot(c, r)).collect::<Vec<_>>();
@@ -87,7 +87,7 @@ impl Game {
         for region in regions { self.place_influence(actor, region, 1); }
     }
     pub(crate) fn wm024_reveal_ability(&mut self, source: &SourceSnapshot) -> AbilitySpec {
-        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|c| c.definition == "JC038"
+        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|c| self.printed_as(c, "JC038")
             && !c.face_down && c.id != source.card.id && self.team(c.controller) == self.team(source.card.controller))
             .cloned().collect();
         let observation = AssassinRaid { event_id: self.id(), turn: self.turn, grants };

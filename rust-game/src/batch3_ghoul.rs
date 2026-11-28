@@ -17,7 +17,7 @@ pub(crate) fn definition()->Definition {
 impl Game {
     pub(crate) fn bq079_sources(&self)->Vec<SourceSnapshot>{
         self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,region)|region.cards.iter()
-            .filter(|c|c.definition=="BQ079" && !c.face_down && !self.players[c.controller].eliminated)
+            .filter(|c|self.printed_as(c, "BQ079") && !c.face_down && !self.players[c.controller].eliminated)
             .map(move |c|self.source_snapshot(c,Some(r)))).collect()
     }
     /// The caller has performed its original zone reset. This is the single

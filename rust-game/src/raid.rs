@@ -5,26 +5,27 @@ fn ability(grants: Vec<Card>, printed: u32) -> AbilitySpec {
         vec![rules::target(Zone::Board, EntityKind::Character, Relation::Any, Range::SourceRegion)],
         vec![Op::JC038GrantedRaid { grants }], Some(Event::Reveal))
 }
-fn printed_amount(id: &str) -> u32 {
-    rules::definition(id).abilities.iter().filter(|a| a.event == Some(Event::Reveal) && a.key.starts_with("raid-"))
+fn printed_amount(c: &Card) -> u32 {
+    if c.text_was_blank { return 0; }
+    rules::definition(&c.definition).abilities.iter().filter(|a| a.event == Some(Event::Reveal) && a.key.starts_with("raid-"))
         .filter_map(|a| match a.ops.as_slice() { [Op::DamageTarget { slot: 0, amount }] => Some(*amount), _ => None }).sum()
 }
 impl Game {
     pub(crate) fn emit_jc038_raid(&mut self, source: &SourceSnapshot) -> bool {
         let c = &source.card;
-        if matches!(c.definition.as_str(), "XG11" | "WM024") { return false; }
+        if !c.text_was_blank && matches!(c.definition.as_str(), "XG11" | "WM024") { return false; }
         if c.face_down || catalog::card(&c.definition).kind != "character" || catalog::card(&c.definition).color != "蓝" { return false; }
-        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|g| g.definition == "JC038"
+        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|g| self.printed_as(g, "JC038")
             && !g.face_down && g.id != c.id && self.team(g.controller) == self.team(c.controller)).cloned().collect::<Vec<_>>();
         if grants.is_empty() { return false; }
         let mut source = source.clone();
         source.source_region_instance = source.region.map(|r| self.regions[r].card.id.clone());
         self.effects.push_back(Effect::Declare { declaration: Declaration { actor: c.controller, source,
-            ability: ability(grants, printed_amount(&c.definition)) } });
+            ability: ability(grants, printed_amount(c)) } });
         true
     }
     pub(crate) fn jc038_raid_resolve(&mut self, f: &ResolutionFrame, grants: &[Card]) -> RuleResult<()> {
-        let n = printed_amount(&f.source.card.definition).saturating_add(grants.len() as u32);
+        let n = printed_amount(&f.source.card).saturating_add(grants.len() as u32);
         self.damage([(f.targets[0].id.clone(), n)].into_iter().collect())
     }
 }

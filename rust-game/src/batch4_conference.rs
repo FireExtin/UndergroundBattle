@@ -32,22 +32,22 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if *a != expected { return Err("专家研讨会不能添加目标、额外支付或私有载荷".into()); } Ok(())
 }
 impl Game {
-    pub(crate) fn xg17_conditional_renown(&self, c: &Card) -> bool { c.definition == "XG17" && self.society_exposure(c.controller) > 0 }
+    pub(crate) fn xg17_conditional_renown(&self, c: &Card) -> bool { self.printed_as(c, "XG17") && self.society_exposure(c.controller) > 0 }
     pub(crate) fn xg17_defense_bonus(&self, c: &Card) -> u32 {
         let sources = self.regions.iter().filter(|r| !r.vacant).flat_map(|r| &r.cards)
-            .filter(|s| s.definition == "XG17" && !s.face_down && s.id != c.id && s.controller == c.controller && !self.players[s.controller].eliminated).count() as u32;
+            .filter(|s| self.printed_as(s, "XG17") && !s.face_down && s.id != c.id && s.controller == c.controller && !self.players[s.controller].eliminated).count() as u32;
         if sources == 0 || !self.has_renown(c) || !self.board(&c.id).is_some_and(|(_, live)| live == c) { 0 } else { sources }
     }
     fn xg17_renown_basis(&self, c: &Card) -> Option<RenownBasis> {
         if !self.has_renown(c) { return None; }
-        if crate::rules::definition(&c.definition).traits.renown { return Some(RenownBasis::Printed); }
+        if self.text_rules(c).traits.renown { return Some(RenownBasis::Printed); }
         let exposure = self.society_exposure(c.controller);
-        if matches!(c.definition.as_str(), "WM041" | "XG17") && exposure > 0 { return Some(RenownBasis::Exposure { count: exposure }); }
+        if !self.text_blanked(c) && matches!(c.definition.as_str(), "WM041" | "XG17") && exposure > 0 { return Some(RenownBasis::Exposure { count: exposure }); }
         if self.jz32_destroyed(c) { return Some(RenownBasis::DestroyedRegion { instance: self.regions[self.board(&c.id)?.0].card.id.clone() }); }
         if let Some(proof) = self.wm029_renown_basis(c) { return Some(RenownBasis::Politician { proof: Box::new(proof) }); }
         if self.current_public(c, c.controller) {
             if let Some((r, s)) = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(r, region)| region.cards.iter().map(move |s| (r, s)))
-                .find(|(_, s)| s.definition == "WM041" && !s.face_down && s.controller == c.controller && !self.players[s.controller].eliminated) {
+                .find(|(_, s)| self.printed_as(s, "WM041") && !s.face_down && s.controller == c.controller && !self.players[s.controller].eliminated) {
                 return Some(RenownBasis::Alpha { source: Box::new(self.source_snapshot(s, Some(r))), exposure });
             }
         }
@@ -56,7 +56,7 @@ impl Game {
     pub(crate) fn xg17_observe_entry(&mut self, id: &str) {
         let Some((r, c)) = self.board(id).filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character") else { return; };
         let sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(r, region)| region.cards.iter().map(move |s| (r, s)))
-            .filter(|(_, s)| s.definition == "XG17" && !s.face_down && s.controller == c.controller && !self.players[s.controller].eliminated)
+            .filter(|(_, s)| self.printed_as(s, "XG17") && !s.face_down && s.controller == c.controller && !self.players[s.controller].eliminated)
             .map(|(r, s)| self.source_snapshot(s, Some(r))).collect::<Vec<_>>();
         if sources.is_empty() { return; }
         let Some(basis) = self.xg17_renown_basis(c) else { return; };

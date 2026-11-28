@@ -10,11 +10,11 @@ pub(crate) fn definition()->Definition{
     d.modifiers.push(StaticModifier::WM041RenownControl);d
 }
 impl Game{
-    fn wm041_cards(&self)->impl Iterator<Item=(usize,&Card)>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,region)|region.cards.iter().map(move |c|(r,c))).filter(|(_,c)|c.definition=="WM041" && !c.face_down && !self.players[c.controller].eliminated)}
+    fn wm041_cards(&self)->impl Iterator<Item=(usize,&Card)>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,region)|region.cards.iter().map(move |c|(r,c))).filter(|(_,c)|self.printed_as(c, "WM041") && !c.face_down && !self.players[c.controller].eliminated)}
     fn wm041_sources(&self)->Vec<SourceSnapshot>{self.wm041_cards().map(|(r,c)|self.source_snapshot(c,Some(r))).collect()}
     pub(crate) fn wm041_renown_denied(&self,c:&Card)->bool{self.wm041_cards().any(|(_,s)|self.team(s.controller)!=self.team(c.controller))}
     pub(crate) fn wm041_renown_granted(&self,c:&Card)->bool{
-        (c.definition=="WM041" && self.players[c.controller].society_zone.exposure>0)
+        (self.printed_as(c, "WM041") && self.players[c.controller].society_zone.exposure>0)
             || (self.board(&c.id).is_some_and(|(_,live)|live==c) && self.current_public(c,c.controller) && self.wm041_cards().any(|(_,s)|s.controller==c.controller))
     }
     pub(crate) fn wm041_observe_last_play(&mut self){

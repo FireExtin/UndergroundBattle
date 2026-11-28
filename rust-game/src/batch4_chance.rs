@@ -28,7 +28,7 @@ impl Game {
     pub(crate) fn wm058_observe_card(&mut self, f: &ResolutionFrame) {
         if f.targets.is_empty() || !matches!(catalog::card(&f.source.card.definition).kind.as_str(), "spell" | "attachment") { return; }
         let mut sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-            .filter(|(_, c)| c.definition == "WM058" && !c.face_down && !self.players[c.controller].eliminated).map(|(r, c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
+            .filter(|(_, c)| self.printed_as(c, "WM058") && !c.face_down && !self.players[c.controller].eliminated).map(|(r, c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
         if sources.is_empty() { return; } sources.sort_by_key(|s| (self.team(s.card.controller) != self.first_team, s.card.controller));
         let mut seen = BTreeSet::new();
         let targets = f.targets.iter().filter(|t| t.spec.zone == Zone::Board && seen.insert(t.id.clone())).filter_map(|t| self.board(&t.id))
