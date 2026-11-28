@@ -1,4 +1,6 @@
 //! Seeded, offline acceptance driver for the current kernel.
+#[path = "selfplay/audit.rs"]
+mod audit;
 #[path = "selfplay/player.rs"]
 mod player;
 #[path = "selfplay/setup.rs"]
@@ -304,6 +306,7 @@ fn main() -> std::process::ExitCode {
             .next()
             .ok_or("missing replay file".into())
             .and_then(|f| replay_file(Path::new(&f))),
+        Some("audit") => caught(audit::replay),
         Some("fixture") => caught(|| {
             let mut r: RoomEnvelope =
                 serde_json::from_reader(io::stdin().lock()).map_err(|e| e.to_string())?;
