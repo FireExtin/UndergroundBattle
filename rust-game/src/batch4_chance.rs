@@ -52,11 +52,11 @@ impl Game {
             self.wm058_receipts.push(TaxReceipt { source: d.source.clone(), observation: *o.clone(), outcome: TaxOutcome::Declined });
         }
     }
-    fn wm058_card_present(&self, o: &TargetedCard) -> bool { self.stack.iter().any(|item| item.id == o.event_id && item.card.is_some()) }
+    fn wm058_card_present(&self, o: &TargetedCard) -> bool { self.stack.iter().any(|item| item.id == o.event_id && crate::plan_continuous::can_terminate(item)) }
     fn wm058_pay_options(&self, seat: usize) -> Vec<ChoiceOption> { let mut options = vec![]; if self.resources(seat) >= 1 { options.push(ChoiceOption { id: "pay".into(), label: "支付1".into(), card: None }); } options.push(ChoiceOption { id: "decline".into(), label: "不支付，终止原卡牌".into(), card: None }); options }
     fn wm058_finish_tax(&mut self, f: &ResolutionFrame, pay: bool) -> RuleResult<()> {
  let o = self.wm058_tax(f).clone();
-        let outcome = if let Some(index) = self.stack.iter().position(|item| item.id == o.event_id && item.card.is_some()) {
+        let outcome = if let Some(index) = self.stack.iter().position(|item| item.id == o.event_id && crate::plan_continuous::can_terminate(item)) {
             if pay { self.pay(o.card.card.controller, 1)?; TaxOutcome::Paid { frame_id: f.frame_id.clone() } }
             else { let item = self.stack.remove(index); let card = item.card.unwrap(); let name = catalog::card(&card.definition).name.clone();
                 // A countered transaction follows the existing Bury path,

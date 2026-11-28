@@ -15,6 +15,8 @@ pub struct GateDefense {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GateDraft {
+    #[serde(default, skip_serializing_if="std::ops::Not::not")]
+    pub free: bool,
     pub actor: usize,
     pub source: Card,
     pub modes: Vec<u8>,
@@ -127,29 +129,10 @@ impl Game {
             .filter(|id| self.valid_binding(actor, source, slot, id))
             .collect()
     }
-    fn cq28_source(&self, d: &GateDraft) -> RuleResult<SourceSnapshot> {
-        if d.actor >= self.players.len()
-            || d.source.definition != "CQ28"
-            || d.source.owner != d.actor
-            || d.source.controller != d.actor
-            || d.source.face_down
-            || !self.players[d.actor].hand.contains(&d.source)
-            || d.modes.len() > 2
-            || d.modes.iter().any(|n| *n > 3)
-            || d.modes.len() == 2 && d.modes[0] > d.modes[1]
-            || d.modes.len() < 2 && !d.targets.is_empty()
-        {
-            return Err("咒欲之门须由原手牌持有者先声明模式目标".into());
-        }
-        Ok(self.source_snapshot(&d.source, None))
-    }
     fn cq28_options(&self, d: &GateDraft) -> RuleResult<Vec<ChoiceOption>> {
-        let s = self.cq28_source(d)?;
+        let s = self.source_snapshot(&d.source, None);
         if d.modes.len() == 2 {
             let a = expanded([d.modes[0], d.modes[1]]);
-            if d.targets.len() >= a.targets.len() {
-                return Err("咒欲之门目标声明已完成".into());
-            }
             let slot = &a.targets[d.targets.len()];
             return Ok(self
                 .cq28_target_ids(d.actor, &s, slot)
@@ -202,7 +185,7 @@ impl Game {
         );
         Ok(())
     }
-    pub(crate) fn cq28_begin(&mut self, actor: usize, c: &Card, a: &Action) -> RuleResult<()> {
+    pub(crate) fn cq28_begin(&mut self, actor: usize, c: &Card, a: &Action, free: bool) -> RuleResult<()> {
         if *a
             != (Action {
                 card_id: Some(c.id.clone()),
@@ -211,7 +194,7 @@ impl Game {
         {
             return Err("咒欲之门先通过模式和目标声明选择".into());
         }
-        self.check_timing(actor, &definition().abilities[0])?;
+        if !free { self.check_timing(actor, &definition().abilities[0])?; }
         if self.xq22_spell_banned() {
             return Err("州议员禁止打出事务牌".into());
         }
@@ -219,10 +202,9 @@ impl Game {
         if !self.loyalty(actor, "CQ28") {
             return Err("咒欲之门需要四黑忠诚".into());
         }
-        let mut trial = self.clone();
-        trial.pay_printed(actor, c, true)?;
+        if !free { self.clone().pay_printed(actor, c, true)?; }
         self.cq28_prompt(GateDraft {
-            actor,
+            free, actor,
             source: c.clone(),
             modes: vec![],
             targets: vec![],
@@ -235,7 +217,6 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.cq28_source(&d)?;
         if actor != d.actor
             || selected.len() != 1
             || *a
@@ -267,13 +248,13 @@ impl Game {
             return self.cq28_prompt(d);
         }
         let play = Action {
-            card_id: Some(d.source.id),
+            card_id: Some(d.source.id.clone()),
             ability_id: Some(KEY.into()),
             option: Some(pair_key(pair)),
             selected: Some(d.targets),
             ..Action::new("play")
         };
-        self.apply_inner(actor, play)
+        self.apply_command(actor, play, d.free.then_some(&d.source), None)
     }
     pub(crate) fn cq28_bind(
         &self,

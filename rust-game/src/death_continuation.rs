@@ -13,6 +13,8 @@ pub enum DeathDestination {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PendingDeath {
+    #[serde(default, skip_serializing_if="std::ops::Not::not")]
+    pub observed_seal: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub declared_frame: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -62,8 +64,9 @@ impl Game {
             .map(|d| d.source.card.id.clone())
             .collect()
     }
-    pub(crate) fn hold_pregrave_death(&mut self, source: &SourceSnapshot, card: Card) {
+    pub(crate) fn hold_pregrave_death(&mut self, source: &SourceSnapshot, card: Card, observed_seal: bool) {
         self.death_replacements.push(PendingDeath {
+            observed_seal,
             blood: None,
             declared_frame: None,
             turn: self.turn,
@@ -80,7 +83,7 @@ impl Game {
             .iter()
             .find(|d| d.source.card.id == id)
             .is_some_and(|d| {
-                d.destination.is_none()
+                (d.observed_seal || d.destination.is_none())
                     && self.stack.iter().any(|s| !d.baseline_stack.contains(&s.id))
             })
     }
@@ -109,15 +112,18 @@ impl Game {
         d.declaration_choice = Some(choice);
     }
     pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) {
+        if d.ability.event == Some(crate::rules::Event::Death) && crate::plan_exec::releases_at_death(&d.source.card) {
+            self.return_sealed_cards(&d.source.card.id);
+        }
         if let Some(id)=crate::msbq01::declaration_id(d){return self.commit_pregrave_fallback(id);}
         if d.ability.key == crate::next20_black_wraiths::SEAL {
-            self.commit_pregrave_fallback(&d.source.card.id);
+            self.decline_ghost_seal(&d.source.card.id);
         }
     }
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) {
         if let Some(id)=crate::msbq01::frame_id(f){return self.commit_pregrave_fallback(id);}
         if f.ability_key == crate::next20_black_wraiths::SEAL {
-            self.commit_pregrave_fallback(&f.source.card.id);
+            self.decline_ghost_seal(&f.source.card.id);
         }
     }
     /// Preserve the exact old caller cursor, payment and frozen source. The
@@ -162,22 +168,33 @@ impl Game {
             && self.seal_host_valid(host)
             && self.valid_bound_target(f.actor, &f.source, &f.targets[0])
         {
-            let index = self
-                .death_replacements
-                .iter()
-                .position(|d| d.source.card.id == f.source.card.id)
-                .unwrap();
-            let c = self.death_replacements[index].card.take().unwrap();
-            self.seal_card_on_valid_host(c, f.actor, host);
-            let instance = self.sealed_cards.last().unwrap().card.id.clone();
-            self.death_replacements[index].destination = Some(DeathDestination::Sealed {
-                instance,
-                host: host.clone(),
-            });
+            self.seal_pregrave(&f.source.card.id, f.actor, host);
         } else {
-            self.commit_pregrave_fallback(&f.source.card.id);
+            self.decline_ghost_seal(&f.source.card.id);
         }
     }
+    fn decline_ghost_seal(&mut self, id: &str) {
+        if !self.death_replacements.iter().find(|d| d.source.card.id == id).unwrap().observed_seal {
+            self.commit_pregrave_fallback(id);
+        }
+    }
+
+    pub(crate) fn seal_pregrave(&mut self, dead: &str, actor: usize, host: &str) {
+        let i = self
+            .death_replacements
+            .iter()
+            .position(|d| d.source.card.id == dead)
+            .unwrap();
+        if let Some(c) = self.death_replacements[i].card.take() {
+            self.seal_card_on_valid_host(c, actor, host);
+            let instance = self.sealed_cards.last().unwrap().card.id.clone();
+            self.death_replacements[i].destination = Some(DeathDestination::Sealed {
+                instance,
+                host: host.into(),
+            });
+        }
+    }
+
     pub(crate) fn commit_pregrave_fallback(&mut self, id: &str) {
         let index = self
             .death_replacements

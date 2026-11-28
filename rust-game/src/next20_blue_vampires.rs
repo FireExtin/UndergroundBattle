@@ -382,7 +382,7 @@ impl Game {
         if let Some(i) = self
             .stack
             .iter()
-            .position(|s| s.id == tx && s.card.is_some())
+            .position(|s| s.id == tx && crate::plan_continuous::can_terminate(s))
         {
             let c = self.stack.remove(i).card.unwrap();
             if !self.players[c.owner].eliminated {

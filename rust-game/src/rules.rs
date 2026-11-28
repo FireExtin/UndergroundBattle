@@ -21,6 +21,7 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    HostDeath,
     BQ044Sacrifice,
     MarkerPlaced,
     JZ53GraveDeparture,
@@ -93,6 +94,7 @@ pub enum Event {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Cost {
+    Plan(crate::effect_plan::PlanRef),
     JC028Sacrifice,
     MSJC16SealSeven,
     MSBQ02Honor,
@@ -739,6 +741,8 @@ pub struct AbilitySpec {
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Traits {
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub shield: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
     pub chaos: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]

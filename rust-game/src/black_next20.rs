@@ -386,7 +386,7 @@ impl Game {
         }
         Ok(())
     }
-    fn black_grave_entry(
+    pub(crate) fn black_grave_entry(
         &mut self,
         source:&Card,
         actor: usize,
@@ -397,17 +397,20 @@ impl Game {
     ) -> RuleResult<()> {
         if !self.bq095_reference_cards(source).iter().any(|c|c.id==id && catalog::card(&c.definition).kind=="character") {return Ok(());}
         let c=self.bq095_take_reference(source,id)?;
+        self.place_character(c, actor, region, hidden, exhausted);
+        Ok(())
+    }
+    pub(crate) fn place_character(&mut self, c: Card, actor: usize, region: usize, hidden: bool, exhausted: bool) {
         let mut c=self.reset_zone_card(c);c.controller=actor;
         c.face_down = hidden;
         c.exhausted = exhausted;
-        self.apply_hidden_entry_slow(&mut c);
+        self.apply_hidden_entry_slow(&mut c, region);
         let id = c.id.clone();
         let definition = c.definition.clone();
         self.regions[region].cards.push(c);
         if !hidden {
             self.enter_triggers(actor, &definition, &id, false);
         }
-        Ok(())
     }
     pub(crate) fn xq39_grave_to_top(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let id = &f.targets.first().ok_or("方碑印记缺少墓地角色")?.id;

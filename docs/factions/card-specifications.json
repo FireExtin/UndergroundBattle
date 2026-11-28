@@ -13700,10 +13700,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "灵体"
+          "月形·灵体"
         ],
         "printedRuleTextLines": [
-          "灵体",
+          "月形·灵体",
           "行动，横置，将你墓地中的两张牌封印在本方秘社上：对本地区具有魔法领域图标的目标角色造成1点伤害。",
           "持续 若本方秘社上封印有七张或更多牌，烈焰宁芙妃卓拉获得临时调查3。"
         ],
@@ -13713,7 +13713,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "灵体",
+          "printedText": "月形·灵体",
           "notExecutable": true
         },
         {
@@ -13832,10 +13832,10 @@
         "points": null,
         "printedKeywords": [
           "非资产",
-          "灵体"
+          "月形·灵体"
         ],
         "printedRuleTextLines": [
-          "非资产；灵体",
+          "非资产；月形·灵体",
           "持续 若有七张或更多卡牌封印在本方秘社上，灰败获得永久调查1和永久势力1。",
           "墓地行动 横置一个未横置的本方法师角色：将灰败从墓地封印在本方秘社上，然后抓一张牌。"
         ],
@@ -13845,7 +13845,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "非资产；灵体",
+          "printedText": "非资产；月形·灵体",
           "notExecutable": true
         },
         {
@@ -14053,7 +14053,12 @@
             "count": 1
           }
         ],
-        "domains": [],
+        "domains": [
+          {
+            "id": "mind",
+            "count": 1
+          }
+        ],
         "permanentIcons": {
           "investigation": 0,
           "combat": 3,
@@ -14306,7 +14311,7 @@
           {
             "kind": "color",
             "value": "紫",
-            "count": 2
+            "count": 1
           }
         ],
         "domains": [
@@ -14456,7 +14461,7 @@
         ],
         "printedRuleTextLines": [
           "灵体",
-          "快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、临时势力1和防御+1直到回合结束。该能力每回合只能发动一次。",
+          "快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、永久势力1和防御+1直到回合结束。该能力每回合只能发动一次。",
           "神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）"
         ],
         "additionalPrintedSymbols": []
@@ -14471,7 +14476,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、临时势力1和防御+1直到回合结束。该能力每回合只能发动一次。",
+          "printedText": "快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、永久势力1和防御+1直到回合结束。该能力每回合只能发动一次。",
           "notExecutable": true
         },
         {
@@ -37294,7 +37299,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为临时战斗1，并获得灵体。"
+          "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为永久战斗1，并获得灵体。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -37302,7 +37307,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为临时战斗1，并获得灵体。",
+          "printedText": "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为永久战斗1，并获得灵体。",
           "notExecutable": true
         }
       ],
@@ -38721,12 +38726,12 @@
         "permanentIcons": {
           "investigation": 0,
           "combat": 0,
-          "influence": 0
+          "influence": 1
         },
         "temporaryIcons": {
           "investigation": 0,
           "combat": 1,
-          "influence": 1
+          "influence": 0
         },
         "defense": 1,
         "startingHand": null,
@@ -59217,7 +59222,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "隐秘地区势力+1",
+          "隐秘+1",
           "结附于目标地区",
           "持续 每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。"
         ],
@@ -59234,7 +59239,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "隐秘地区势力+1",
+          "printedText": "隐秘+1",
           "notExecutable": true
         },
         {

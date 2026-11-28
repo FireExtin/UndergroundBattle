@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.109-dreamwalker",
-  "engineVersion": "rust-v0.2.118-dreamwalker",
+  "cardPoolVersion": "limited-v2.110-dreamwalker",
+  "engineVersion": "rust-v0.2.119-dreamwalker",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -13286,6 +13286,836 @@
         "record": "WM095",
         "image": "resource/ymsj-fun.github.io/cards/WM095 午夜电台.jpg",
         "imageSha256": "545a5a489e81384af9d98ec6fabf8af3e6f7c2a7225bf98246d4c311935d9090"
+      }
+    },
+    {
+      "id": "BQ096",
+      "name": "烈焰宁芙妃卓拉",
+      "kind": "character",
+      "subtypes": [
+        "宁芙",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "月形·灵体\n行动，横置，将你墓地中的两张牌封印在本方秘社上：对本地区具有魔法领域图标的目标角色造成1点伤害。\n持续 若本方秘社上封印有七张或更多牌，烈焰宁芙妃卓拉获得临时调查3。",
+      "keywords": [
+        "月形·灵体"
+      ],
+      "unique": true,
+      "society": "仙灵",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ096",
+        "image": "resource/ymsj-fun.github.io/cards/BQ096 烈焰宁芙妃卓拉.jpg",
+        "imageSha256": "fd1ebc02094e2d3371bf67052186776a70a617b5a4c329f3f69f91bf633eeeb4"
+      },
+      "subtitle": "火舞者"
+    },
+    {
+      "id": "BQ097",
+      "name": "灰败",
+      "kind": "character",
+      "subtypes": [
+        "梦境"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "非资产；月形·灵体\n持续 若有七张或更多卡牌封印在本方秘社上，灰败获得永久调查1和永久势力1。\n墓地行动 横置一个未横置的本方法师角色：将灰败从墓地封印在本方秘社上，然后抓一张牌。",
+      "keywords": [
+        "非资产",
+        "月形·灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ097",
+        "image": "resource/ymsj-fun.github.io/cards/BQ097 灰败.jpg",
+        "imageSha256": "06614ebfa013bf8e1f7c7e93359b2782ecfe58494614d264dd6d885137e9630e"
+      }
+    },
+    {
+      "id": "BQ102",
+      "name": "心理阴影",
+      "kind": "character",
+      "subtypes": [
+        "梦境",
+        "梦魇"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、永久势力1和防御+1直到回合结束。该能力每回合只能发动一次。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ102",
+        "image": "resource/ymsj-fun.github.io/cards/BQ102 心理阴影.jpg",
+        "imageSha256": "555bc2349ed813bb2aae006274f71bf1c1da987c78aeff7354865db1334b7abb"
+      }
+    },
+    {
+      "id": "DQBQ05",
+      "name": "巴黎",
+      "kind": "region",
+      "subtypes": [
+        "城市"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "赢取触发 每位玩家抓一张牌。你可以进行一次隐秘对抗。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ05",
+        "image": "docs/factions/recovered-originals/DQBQ05 巴黎.png",
+        "imageSha256": "2bbcc90b88d6b30bc31400c0cff34690fee4ba677ac3aa8f7be9d03ce9c4b6f3"
+      },
+      "subtitle": "名流贵胄荟萃",
+      "costAppearance": "absent",
+      "threshold": 4,
+      "points": 4
+    },
+    {
+      "id": "DQCQ01",
+      "name": "劣地巴德兰兹",
+      "kind": "region",
+      "subtypes": [
+        "荒野"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【赢取触发】每位玩家预测5，然后你可以进行一次隐秘对抗。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQCQ01",
+        "image": "resource/ymsj-fun.github.io/cards/DQCQ01 劣地巴德兰兹.jpg",
+        "imageSha256": "56aa5bcd0a8e5cb0522908d1bdded323a25a289eeb4164a5237743a80abedd1d"
+      },
+      "subtitle": "探索荒野",
+      "costAppearance": "absent",
+      "threshold": 4,
+      "points": 3
+    },
+    {
+      "id": "DQCQ03",
+      "name": "梦之回廊",
+      "kind": "region",
+      "subtypes": [
+        "异界",
+        "隐秘对抗"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【行动】1，横置一个位于本地区的角色：进行一次隐秘对抗。双方玩家都可以发动本能力，且每回合只能各发动一次。\n【赢取触发】移除所有秘社上的【暴露】和【隐秘】标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQCQ03",
+        "image": "resource/ymsj-fun.github.io/cards/DQCQ03 梦之回廊.jpg",
+        "imageSha256": "99296001227cb5896af5424e1cac349e37f2f7b47f0b4489bffd110a9c4ffa29"
+      },
+      "subtitle": "梦境守望塔",
+      "costAppearance": "absent",
+      "threshold": 5,
+      "points": 4
+    },
+    {
+      "id": "DQWM003",
+      "name": "古城瓦莱塔",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "隐秘对抗"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【行动】1，横置一个位于本地区的角色：进行一次隐秘对抗。双方玩家都可以发动本能力，且每回合只能各发动一次。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQWM003",
+        "image": "resource/ymsj-fun.github.io/cards/DQWM003 古城瓦莱塔.jpg",
+        "imageSha256": "bd6a1204e5b6581df645c8757aa71b56576853f020df11b7078a9ce2ebad259b"
+      },
+      "subtitle": "地中海心脏",
+      "costAppearance": "absent",
+      "threshold": 4,
+      "points": 2
+    },
+    {
+      "id": "WM093",
+      "name": "帷幕之后",
+      "kind": "attachment",
+      "subtypes": [
+        "局势",
+        "隐秘对抗"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n行动②，横置：进行一次隐秘对抗。双方玩家都可以发动本能力。\n持续 若其秘社上有两个暴露标志，该玩家不能进行秘密派遣行动。若其秘社上有两个隐秘标志，该玩家进行秘密派遣行动的费用减少①。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM093",
+        "image": "resource/ymsj-fun.github.io/cards/WM093 帷幕之后.jpg",
+        "imageSha256": "10247ab0acb7d96c9bd689003abbeadc5dd59fe5b7d1e2d77b1e6f1736c8a69b"
+      },
+      "subtitle": "世界的隐秘侧"
+    },
+    {
+      "id": "XG41",
+      "name": "余时清零",
+      "kind": "spell",
+      "subtypes": [
+        "阴谋",
+        "隐秘对抗"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "额外费用 自本方角色或附属上移除X个时间标志。\n行动 进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得隐秘+X。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG41",
+        "image": "resource/ymsj-fun.github.io/cards/XG41 余时清零.jpg",
+        "imageSha256": "a51b743fcf8f5336bfc78bc9bdfab19b456fc81b16fb17c161bf6a631ec276c2"
+      }
+    },
+    {
+      "id": "BQ098",
+      "name": "达’克哈",
+      "kind": "character",
+      "subtypes": [
+        "相位怪物",
+        "异界",
+        "梦境"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "结束步骤强制触发 若有卡牌于本回合中被封印在本方秘社上，进行一次隐秘对抗。本次隐秘对抗中敌方玩家所展示的牌获得-1。\n持续 若达’克哈被封印在角色、附属或本方秘社上，你可以如同其在手中一般将其正面打出。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ098",
+        "image": "resource/ymsj-fun.github.io/cards/BQ098 达｀克哈.jpg",
+        "imageSha256": "30961877237a30447f5ce5897cd289e41c44b9bad99c5fd4b69653d0ce29eba2"
+      },
+      "subtitle": "识海的吞咽者"
+    },
+    {
+      "id": "BQ099",
+      "name": "幼年比蒙巨兽",
+      "kind": "character",
+      "subtypes": [
+        "神话生物",
+        "野兽",
+        "灾难"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 3,
+          "influence": 3
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 3,
+      "text": "非资产；传闻；混乱；护盾1\n幼年比蒙巨兽不能被终止。\n持续 本地区略过调查对抗步骤。\n持续 本地区的暗藏者获得迟缓。",
+      "keywords": [
+        "非资产",
+        "传闻",
+        "混乱",
+        "护盾1"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ099",
+        "image": "resource/ymsj-fun.github.io/cards/BQ099 幼年比蒙巨兽.jpg",
+        "imageSha256": "e6c92eac60e8400dce8a7fefbc070b72d9f9a06e6248c657a244ee0f3a73448d"
+      }
+    },
+    {
+      "id": "JC119",
+      "name": "守秘人",
+      "kind": "character",
+      "subtypes": [
+        "人类"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【现身触发】将你的一张手牌背面朝上封印在守秘人上。（你的对手不能检视该牌）\n【死亡触发】展示封印在守秘人上的所有牌，你可以打出其中一张牌，视作它具有快速行动且不需要支付其费用（但仍需满足其忠诚需求）。将不打出的牌移回其拥有者手上。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC119",
+        "image": "resource/ymsj-fun.github.io/cards/JC119 守秘人.jpg",
+        "imageSha256": "23688668d4af29f12a63e4e36ee28534ef191c55dc3c96f16b792d849579c0e9"
+      }
+    },
+    {
+      "id": "TEST042",
+      "name": "鸟居",
+      "kind": "attachment",
+      "subtypes": [
+        "神社",
+        "结界"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "中立",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": null,
+      "text": "隐秘+1\n结附于目标地区\n持续 每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TEST042",
+        "image": "resource/ymsj-fun.github.io/cards/TEST042 鸟居.jpg",
+        "imageSha256": "6f27776d0e75b613ad3ea0279cf51ccbbd34864c3b25361e9824332140715978"
+      }
+    },
+    {
+      "id": "BQ100",
+      "name": "无垠宫殿",
+      "kind": "character",
+      "subtypes": [
+        "梦境",
+        "造物"
+      ],
+      "cost": 8,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 1,
+          "influence": 2
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n额外费用 每有一张牌封印在本方秘社上，无垠宫殿的所需费用就减少①。\n持续 每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ100",
+        "image": "resource/ymsj-fun.github.io/cards/BQ100 无垠宫殿.jpg",
+        "imageSha256": "4b6a45db229fb9099caae25c843c2c8a56602144bb64a02f2ec2af469a70e2c7"
+      }
+    },
+    {
+      "id": "BQ101",
+      "name": "漩涡体质",
+      "kind": "attachment",
+      "subtypes": [
+        "梦境",
+        "状态"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+4\n结附于本方角色\n触发 当受此结附的角色死亡时，你可以将一张封印在本方秘社上的角色牌放置进场并置于本地区。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ101",
+        "image": "resource/ymsj-fun.github.io/cards/BQ101 漩涡体质.jpg",
+        "imageSha256": "5c717aa51479024705dd5659c5402f3558c896da40a54a36334fe80d570c0089"
+      }
+    },
+    {
+      "id": "CQ29",
+      "name": "妖僧拉斯普京",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色",
+        "红色",
+        "紫色"
+      ],
+      "loyaltyText": "绿红紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 3,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "隐秘〔月形〕声望；隐秘〔月形〕传闻\n持续 你所打出或付费现身的独有角色牌，可以用绿色、红色或紫色来代替任何种类忠诚需求。\n触发 当另一个本方独有角色进场时，妖僧拉斯普京和该角色获得屏障直到回合结束。",
+      "keywords": [
+        "隐秘〔月形〕声望",
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": true,
+      "society": "仙灵",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ29",
+        "image": "resource/ymsj-fun.github.io/cards/CQ29 妖僧拉斯普京.jpg",
+        "imageSha256": "f712d481375b85c2c2cdabfd214729e72fd9eb9c17ed6fea3b9bc44650aab087"
+      },
+      "subtitle": "篡改者"
+    },
+    {
+      "id": "CQ31",
+      "name": "嗜杀怪客",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "罪犯"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 4,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "混乱\n进场触发 消灭本地区印刷费用最低的角色。若有多个角色费用同为最低，则由你选择其中一个。\n墓地触发 当你赢得一次隐秘对抗时，将嗜杀怪客从墓地中放置进场。",
+      "keywords": [
+        "混乱"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ31",
+        "image": "resource/ymsj-fun.github.io/cards/CQ31 嗜杀怪客.jpg",
+        "imageSha256": "993d64d2269ff10fc089b454d4f05d51b9dce840c2eab8c77fb7b8f9bc9be7ce"
+      },
+      "subtitle": "恐怖面具"
+    },
+    {
+      "id": "JC105",
+      "name": "噩梦领主",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n【持续】所有其他本方灵体角色获得【临时势力】。\n【触发】当另一个本方灵体角色死去时，你可以支付2，若你如此做，则将该角色封印在目标角色上，而非置入墓地。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC105",
+        "image": "resource/ymsj-fun.github.io/cards/JC105 噩梦领主.jpg",
+        "imageSha256": "90a884c4313bfe801e5ca6b5a6ce18c4505e2d25143325139095929d1cc1a79f"
+      }
+    },
+    {
+      "id": "JC106",
+      "name": "酒神秘仪",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "精魂"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为永久战斗1，并获得灵体。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC106",
+        "image": "resource/ymsj-fun.github.io/cards/JC106 酒神秘仪.jpg",
+        "imageSha256": "b8bad8e2fa75d368c416a2a7e950f4a7dfca64babccfe17323c95f6c084937d3"
+      }
+    },
+    {
+      "id": "JZ63",
+      "name": "噬想兽",
+      "kind": "character",
+      "subtypes": [
+        "相位怪物",
+        "异界"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "进场触发 横置本地区上具有永久调查或临时调查能力图标的目标角色。\n行动 若噬想兽被封印中，你可以如同其在手中一般将其正面打出。（你仍需要支付其费用，且需满足其忠诚需求。）",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ63",
+        "image": "resource/ymsj-fun.github.io/cards/JZ63 噬想兽.jpg",
+        "imageSha256": "42d7dd35e8fb27b68abdcc5805df6fb8ed8e326f765b919bcc1b578de7700630"
       }
     }
   ],

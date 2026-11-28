@@ -245,7 +245,7 @@ impl Game {
             .and_then(|n| n.checked_add(added))
             .and_then(|n| n.checked_add(if shown.seat == actor {
                 crate::plan_exec::ability_plan(&origin.card.definition, key).into_iter().flat_map(|a| &a.ops).find_map(|op| match op {
-                    crate::effect_plan::PlanOp::MysticContest { shown_bonus: Some(bonus) }
+                    crate::effect_plan::PlanOp::MysticContest { shown_bonus: Some(bonus), .. }
                         if bonus.filter.matches(self, &origin.card, &shown.card, false) => Some(bonus.amount),
                     _ => None,
                 }).unwrap_or(0)
@@ -255,6 +255,14 @@ impl Game {
             .and_then(|n| n.checked_add(if origin.card.definition==crate::bq062::ID&&key==crate::bq062::KEY&&shown.seat==actor&&printed.subtypes.iter().any(|s|s=="命令"){4}else{0}))
             .and_then(|n| n.checked_add(if shown.seat == actor { actor_bonus } else { 0 }))
             .and_then(|n| n.checked_add((shown.vampire_observers.len() as u32).checked_mul(2)?))
+            .map(|n| {
+                let penalty = crate::plan_exec::ability_plan(&origin.card.definition, key).into_iter()
+                    .flat_map(|a| &a.ops).find_map(|op| match op {
+                        crate::effect_plan::PlanOp::MysticContest { enemy_penalty, .. } => Some(*enemy_penalty),
+                        _ => None,
+                    }).unwrap_or(0);
+                if self.team(actor) != self.team(shown.seat) { n.saturating_sub(penalty) } else { n }
+            })
             .ok_or_else(|| "隐秘对抗数值超出表示范围".into())
     }
     fn mystic_reveal_all(&mut self, committed: &[(usize, String)]) -> RuleResult<()> {

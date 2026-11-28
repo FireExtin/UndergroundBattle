@@ -8,6 +8,20 @@ use std::{
     sync::OnceLock,
 };
 
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PlanIcons {
+    investigation: u32,
+    combat: u32,
+    influence: u32,
+}
+
+impl From<PlanIcons> for crate::model::Icons {
+    fn from(i: PlanIcons) -> Self {
+        Self { investigation: i.investigation, combat: i.combat, influence: i.influence }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CardPlan {
@@ -39,6 +53,8 @@ pub enum Keyword {
     Retreat,
     Renown,
     Immobile,
+    Chaos,
+    Shield(u32),
     NonAsset,
     Spirit,
     Rumor,
@@ -50,6 +66,7 @@ pub enum Keyword {
 #[serde(tag = "forbid", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Prohibition {
     Investigation {},
+    TerminatePlay {},
     Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
     HostPrintedText {},
     SealedEnemyStepReady {},
@@ -66,6 +83,7 @@ pub enum DomainScope {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AttachmentHost {
+    OwnCharacter,
     Character,
     Region,
     OwnSociety,
@@ -75,17 +93,28 @@ pub enum AttachmentHost {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Grant {
     CombatPerSeal {},
+    PlaySealed { cards: SealedPermission },
+    DiscountPerSocietySeal {},
+    UniqueLoyalty { colors: Vec<String> },
+    ConcealWithSocietyMarks {},
+    Icons { to: IconRecipients, permanent: Option<PlanIcons>, temporary: Option<PlanIcons> },
     HostSubtypes { values: Vec<String> },
     Keyword { keyword: GrantedKeyword, to: Recipients },
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Rumor, Spirit }
+pub enum GrantedKeyword { Rumor, Spirit, Renown, Slow }
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum IconRecipients { SelfWithSocietySeals(usize), OtherControlledSpirits }
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SealedPermission { OwnedCharacter, SelfCard, SelfAnyHost }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub enum Recipients { SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
+pub enum Recipients { LocalHidden, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -116,6 +145,8 @@ pub struct AbilityPlan {
     pub activation: Activation,
     pub timing: Timing,
     pub condition: Option<PlanCondition>,
+    #[serde(default)]
+    pub mandatory: bool,
     pub per_turn_limit: Option<u32>,
     #[serde(default)]
     pub shared_by_name: bool,
@@ -131,6 +162,10 @@ pub struct AbilityPlan {
 pub enum Activation {
     Play,
     Activate,
+    PublicAction,
+    GraveAction,
+    HostDeath,
+    GraveMysticWin,
     Hand,
     EndStep,
     RegionWon,
@@ -154,12 +189,14 @@ pub struct Observation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ObservedEvent {
+    Death,
     Enter,
     Sealed,
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum InputShape {
+    Printed {},
     NoDeclaredTarget { error: String },
     SingleTarget { error: String },
 }
@@ -168,8 +205,19 @@ pub enum InputShape {
 pub enum PlanCost {
     Assets { count: u32 },
     ExhaustSource {},
+    DiscardSource {},
+    RemoveTime {},
+    SealCards { from: CostZone, count: usize },
+    ExhaustCharacter { seats: CostSeats, #[serde(default)] local: bool, subtype: Option<String> },
     SacrificeSource {},
 }
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CostZone { Hand, Graveyard }
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CostSeats { Any, Actor }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -202,6 +250,7 @@ pub enum PlanFilter {
     Color { value: String },
     Hidden {},
     ActorAsset {},
+    InvestigationIcon {},
     Controlled {},
     #[serde(rename = "self")]
     This {},
@@ -224,6 +273,7 @@ pub enum Domain {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCondition {
     CharacterHost {},
+    SocietySealedThisTurn {},
     AssetColor { value: String },
     ResourcesAtLeast { count: u32 },
     SourceReady {},
@@ -248,6 +298,7 @@ pub enum Region {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Entity {
+    Observed {},
     Source {},
     Target { slot: usize },
 }
@@ -260,9 +311,15 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
-    MysticContest { shown_bonus: Option<ShownBonus> },
-    Draw {},
-    Seal { from: SealFrom, host: Entity, control_until_turn_end_if_subtype: Option<String> },
+    MysticContest { shown_bonus: Option<ShownBonus>, #[serde(default)] optional: bool,
+        #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
+    Draw { #[serde(default)] each_player: bool },
+    Forecast { count: usize },
+    PlaceCharacter { from: PlaceFrom },
+    DestroyLowest {},
+    PlayOneSealed {},
+
+    Seal { from: SealFrom, host: SealHost, control_until_turn_end_if_subtype: Option<String> },
     ChooseHostReadiness {},
     ChooseRegion { choice_meta: ChoiceMeta },
     Apply { effects: Vec<Effect>, optional_assets: Option<u32> },
@@ -277,8 +334,12 @@ pub enum Effect {
         #[serde(default, rename = "influenceToCombat")] influence_to_combat: bool,
         #[serde(default)] barrier: bool,
         #[serde(default)] defense: i32,
-        icons: Option<crate::model::Icons>,
+        icons: Option<PlanIcons>,
     },
+    ClearSocietyMarks {},
+    Exhaust { entity: Entity },
+    Damage { entity: Entity, amount: u32 },
+    SealDying { host: Entity },
     HostDefenseUntilTurnEnd { amount: i32 },
     Generate {
         token: crate::generated::GeneratedKind,
@@ -330,8 +391,14 @@ pub struct ShownBonus {
     pub amount: u32,
 }
 #[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
+pub enum SealHost { Source {}, Target { slot: usize }, OwnSociety {} }
+#[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SealFrom { DeckTop, Source, Graveyard }
+pub enum SealFrom { DeckTop, Source, Graveyard, GraveSource, HandFaceDown }
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PlaceFrom { SocietySeals, GraveSource }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -423,8 +490,8 @@ impl PlanOp {
                         | SearchDestination::ActorHand { .. } => true,
                     }
             }
-            PlanOp::Seal { host, .. } => host.fits(slots),
-            PlanOp::Draw {} | PlanOp::ChooseHostReadiness {} | PlanOp::ChooseRegion { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::Seal { host, .. } => !matches!(host, SealHost::Target { slot } if *slot >= slots),
+            PlanOp::Draw { .. } | PlanOp::Forecast { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ChooseHostReadiness {} | PlanOp::ChooseRegion { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -439,7 +506,7 @@ impl PlanOp {
 impl Entity {
     fn fits(self, slots: usize) -> bool {
         match self {
-            Self::Source {} => true,
+            Self::Observed {} | Self::Source {} => true,
             Self::Target { slot } => slot < slots,
         }
     }
@@ -447,12 +514,12 @@ impl Entity {
 impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
-            Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::ClearSocietyMarks {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }
@@ -546,6 +613,9 @@ impl PlanRef {
             Some(i) => &plan.abilities[i].ops[self.slot],
             None => plan.fragment.as_ref().unwrap().op.as_ref().unwrap(),
         }
+    }
+    pub(crate) fn cost(&self) -> &'static PlanCost {
+        &plans()[&self.card].abilities[self.ability.unwrap()].costs[self.slot]
     }
     pub(crate) fn effects(&self) -> &'static [Effect] {
         let PlanOp::Apply { effects, .. } = self.op() else { unreachable!() };

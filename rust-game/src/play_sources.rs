@@ -25,6 +25,67 @@ impl Game {
         card(&c.definition).kind=="character" && ((c.owner==actor && rules::definition(&c.definition).graveyard_face_up && self.bq095_reference_cards(c).iter().any(|v|v.id==c.id))
             || (card(&c.definition).magic_icon==rules::MagicIcon::Death && self.jz52_play_grant(actor,c).is_some()))
     }
+    pub(crate) fn sealed_play_source(
+        &self,
+        actor: usize,
+        s: &crate::model::SealedCard,
+    ) -> Option<PlaySource> {
+        use crate::{
+            effect_plan::{Grant, SealedPermission},
+            plan_continuous::grants,
+        };
+        let c = &s.card;
+        if c.owner != actor || card(&c.definition).kind != "character" || c.face_down && c.controller != actor
+        {
+            return None;
+        }
+        let normal_host = self.in_play(&s.host_id).is_some() || s.host_id == format!("society:p{actor}");
+        if grants(c).iter().any(|g| {
+            matches!(
+                g,
+                Grant::PlaySealed {
+                    cards: SealedPermission::SelfAnyHost
+                }
+            ) || normal_host
+                && matches!(
+                    g,
+                    Grant::PlaySealed {
+                        cards: SealedPermission::SelfCard
+                    }
+                )
+        }) {
+            return Some(PlaySource::Sealed { grant: None });
+        }
+        if !normal_host {
+            return None;
+        }
+        self.sealed_play_grants(actor).next().map(|g| PlaySource::Sealed {
+            grant: Some(g.id.clone()),
+        })
+    }
+
+    pub(crate) fn sealed_play_grants(&self, actor: usize) -> impl Iterator<Item = &Card> {
+        use crate::{
+            effect_plan::{Grant, SealedPermission},
+            plan_continuous::grants,
+        };
+        self.in_play_cards().into_iter().map(|(_, g)| g).filter(move |g| {
+            g.controller == actor
+                && !g.face_down
+                && grants(g).iter().any(|v| {
+                    matches!(
+                        v,
+                        Grant::PlaySealed {
+                            cards: SealedPermission::OwnedCharacter
+                        }
+                    )
+                })
+                && !self.text_blanked(g)
+                && !self.turn_ability_usage.iter().any(|u| {
+                    u.source_instance == g.id && u.ability_key == "play-sealed" && u.turn == self.turn
+                })
+        })
+    }
     pub(crate) fn character_play_source(
         &self,
         actor: usize,
@@ -45,6 +106,13 @@ impl Game {
         if let Some(c) = self.players[actor].assets.iter().find(|c| c.id == id) {
             if concealed { return Err("欧米伽仅许可资产中的声望角色正面打出".into()); }
             return self.omega_asset_play(actor, c).ok_or("资产没有当前本方欧米伽声望出牌许可".into());
+        }
+        if let Some(seal) = self.sealed_cards.iter().find(|s| s.card.id == id) {
+            if concealed { return Err("封印牌只能正面打出".into()); }
+            let origin = self.sealed_play_source(actor, seal).ok_or("当前没有打出该封印角色的许可")?;
+            let mut c = seal.card.revealed_face().into_owned();
+            c.controller = actor;
+            return Ok((c, origin));
         }
         let c = self.grave_character_candidates(actor).into_iter()
             .find(|c| c.id == id)
@@ -70,6 +138,17 @@ impl Game {
                 let z=self.core_zones.iter_mut().find(|z|z.owner==actor&&z.rest==rest&&z.card.as_ref().is_some_and(|c|c.id==id)).ok_or("核心派遣原来源失效")?;
                 Ok(z.card.take().unwrap())
             },
+            PlaySource::Sealed { grant } => {
+                if let Some(source_instance) = grant {
+                    self.turn_ability_usage.push(crate::model::TurnAbilityUsage {
+                        source_instance, ability_key: "play-sealed".into(), turn: self.turn, uses: 1 });
+                }
+                let mut c = self.take_sealed(id);
+                c.controller = actor;
+                c.face_down = false;
+                Ok(c)
+            }
+            PlaySource::FreeSealed => { let mut c = self.take_sealed(id); c.controller = actor; c.face_down = false; Ok(c) }
             PlaySource::Hand => self.remove_hand(actor, id),
             PlaySource::AssetByXG18(_) => {
                 let i = self.players[actor].assets.iter().position(|c| c.id == id).ok_or("资产出牌引用已失效")?;

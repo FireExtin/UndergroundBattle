@@ -59,10 +59,17 @@ impl Game {
             let renown = self.board(&id).is_some_and(|(_, c)| self.has_renown(c));
             let black_death = self.capture_black_death(&id);
             let cq18=self.capture_cq18_departure(&id);
-            (id, cause, source, vampire, renown, black_death, statue_deaths, cq18)
+            let character = !source.card.face_down && crate::catalog::card(&source.card.definition).kind == "character";
+            let replacements = if character {
+                self.plan_observers(crate::effect_plan::ObservedEvent::Death, &source.card, None, false)
+            } else { vec![] };
+            let hosts = self.attachments.iter().filter(|a| character && a.host_id == id && !a.card.face_down
+                && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::HostDeath).is_some())
+                .map(|a| self.source_snapshot(&a.card, source.region)).collect::<Vec<_>>();
+            (id, cause, source, vampire, renown, black_death, statue_deaths, cq18, replacements, hosts)
         }).collect::<Vec<_>>();
         let group_instance = deaths.first().map(|(id,..)|id.clone());
-        for (id, cause, source, vampire, renown, black_death, statue_deaths, cq18) in deaths {
+        for (id, cause, source, vampire, renown, black_death, statue_deaths, cq18, replacements, hosts) in deaths {
             let dead = ObservedCharacterDeath { card: source.card.clone(), vampire };
             let mut tiger_death = source.clone();
             // The general source snapshot omits region UIDs for many victims;
@@ -70,7 +77,9 @@ impl Game {
             if tiger_death.source_region_instance.is_none() {
                 tiger_death.source_region_instance = tiger_death.region.and_then(|r| self.regions.get(r)).map(|r|r.card.id.clone());
             }
-            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18)) {
+            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), !replacements.is_empty()) {
+                self.effects.extend(replacements.into_iter().map(|declaration| Effect::Declare { declaration }));
+                for host in hosts { self.emit_event(host.card.controller, host, Event::HostDeath); }
                 // Freeze dynamic renown before simultaneous departures remove
                 // a grant or its denial. Receipts remain internal, not saved.
                 self.cq25_observe_death(&tigers, &tiger_death);
@@ -99,7 +108,7 @@ impl Game {
         let mut simultaneous = self.effects.split_off(previous_effects).into_iter().collect::<Vec<_>>();
         simultaneous.sort_by_key(|e| match e {
             Effect::Declare { declaration } if matches!(declaration.ability.event,
-                Some(Event::BQ044Sacrifice | Event::BQ086Death | Event::Next20WraithDeath | Event::JZ38HostDied | Event::Death | Event::CharacterDeathObserved | Event::BlackCharacterDeathObserved | Event::JZ34OtherDeath | Event::WM035HostDeath | Event::BQ079CorpseGrave)) =>
+                Some(Event::HostDeath | Event::PlanObserved | Event::BQ044Sacrifice | Event::BQ086Death | Event::Next20WraithDeath | Event::JZ38HostDied | Event::Death | Event::CharacterDeathObserved | Event::BlackCharacterDeathObserved | Event::JZ34OtherDeath | Event::WM035HostDeath | Event::BQ079CorpseGrave)) =>
                 (self.team(declaration.actor) != self.first_team, declaration.actor),
             _ => (true, usize::MAX),
         });

@@ -99,7 +99,7 @@ fn xq25_actual_paid_region_attachment_all_seats_all_live_regions_without_charact
             assert_ne!(a.card.id, id);
             assert_eq!((a.card.owner, a.card.controller), (actor, actor));
             assert!(!a.card.face_down && !a.card.exhausted);
-            assert_eq!(g.secret_deploy_cost(r), 2);
+            assert_eq!(g.secret_deploy_cost(0, r), 2);
             assert!(g.pending.is_none());
             let first = g.team(actor) == g.first_team;
             assert_eq!(g.icons(&a.card, r).investigation, u32::from(first));
@@ -199,8 +199,8 @@ fn xq25_multiple_active_probes_stack_independent_of_owner_controller_and_team() 
     g.board_mut(&first).unwrap().controller = 3;
     g.first_team = 1;
     g.begin_window(Window::Action(1));
-    assert_eq!(g.secret_deploy_cost(2), 3);
-    assert_eq!(g.secret_deploy_cost(3), 2);
+    assert_eq!(g.secret_deploy_cost(0, 2), 3);
+    assert_eq!(g.secret_deploy_cost(0, 3), 2);
     fund(&mut g, 3, "JC059", 3);
     let id = held(&mut g, 3, "JC125");
     let a = action("conceal", &id, 2);
@@ -215,7 +215,7 @@ fn xq25_tapped_probe_stops_surcharge_and_actual_next_turn_readies_it() {
     // External exhaustion primitive; XQ25 has no invented self-tapping action.
     g.board_mut(&probe).unwrap().exhausted = true;
     fund(&mut g, 0, "JC059", 1);
-    assert_eq!(g.secret_deploy_cost(2), 1);
+    assert_eq!(g.secret_deploy_cost(0, 2), 1);
     let a = action("conceal", &id, 2);
     snap("conceal-tapped", &g, &a);
     apply(&mut g, 0, a);
@@ -223,20 +223,20 @@ fn xq25_tapped_probe_stops_surcharge_and_actual_next_turn_readies_it() {
     g.effects.push_back(Effect::NextTurn);
     g.drive().unwrap();
     assert!(!g.board(&probe).unwrap().1.exhausted);
-    assert_eq!(g.secret_deploy_cost(2), 2);
+    assert_eq!(g.secret_deploy_cost(0, 2), 2);
     checkpoint(&g);
 }
 #[test]
 fn xq25_other_region_base_cost_and_host_departure_cleans_source_without_index_reuse() {
     let (mut g, probe, id) = conceal_layout(0, 1);
-    assert_eq!(g.secret_deploy_cost(1), 1);
+    assert_eq!(g.secret_deploy_cost(0, 1), 1);
     fund(&mut g, 0, "JC059", 1);
     apply(&mut g, 0, action("conceal", &id, 1));
     // Host-departure primitive uses the shared lifecycle destination and reset.
     let host = g.regions[2].card.id.clone();
     g.host_leaves(&host);
     assert!(g.board(&probe).is_none());
-    assert_eq!(g.secret_deploy_cost(2), 1);
+    assert_eq!(g.secret_deploy_cost(0, 2), 1);
     let grave = g.players[1]
         .graveyard
         .iter()
@@ -326,10 +326,10 @@ fn xq25_actual_paid_jc107_destroys_probe_and_immediately_removes_extra_cost() {
             ..Action::new("play")
         },
     );
-    assert_eq!(g.secret_deploy_cost(2), 2);
+    assert_eq!(g.secret_deploy_cost(0, 2), 2);
     pass_top(&mut g);
     assert!(g.board(&probe).is_none());
-    assert_eq!(g.secret_deploy_cost(2), 1);
+    assert_eq!(g.secret_deploy_cost(0, 2), 1);
     assert!(g.players[1]
         .graveyard
         .iter()
@@ -354,7 +354,7 @@ fn xq25_original_region_replaced_during_response_cancels_attachment_without_refu
         .graveyard
         .iter()
         .any(|c| c.definition == "XQ25"));
-    assert_eq!(g.secret_deploy_cost(2), 1);
+    assert_eq!(g.secret_deploy_cost(0, 2), 1);
     checkpoint(&g);
 }
 #[test]
@@ -378,7 +378,7 @@ fn xq25_actual_win_flow_returns_probe_to_owner_deck_and_new_region_has_no_surcha
     }
     assert!(g.board(&probe).is_none());
     assert_ne!(g.regions[2].card.id, region);
-    assert_eq!(g.secret_deploy_cost(2), 1);
+    assert_eq!(g.secret_deploy_cost(0, 2), 1);
     assert_eq!(
         g.players[1]
             .deck

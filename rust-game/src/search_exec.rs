@@ -45,7 +45,7 @@ impl Game {
         let id = host.id(frame);
         self.seal_host_valid(id)
             && match host {
-                Entity::Target { .. } => true,
+                Entity::Observed {} | Entity::Target { .. } => true,
                 Entity::Source {} => self
                     .board(id)
                     .is_some_and(|(_, c)| c.definition == frame.source.card.definition),
@@ -222,7 +222,7 @@ impl Game {
                         c.controller = actor;
                         c.face_down = *hidden;
                         if *slow {
-                            self.apply_hidden_entry_slow(&mut c);
+                            self.apply_hidden_entry_slow(&mut c, r);
                         }
                         if !hidden {
                             entered.push((c.definition.clone(), c.id.clone()));

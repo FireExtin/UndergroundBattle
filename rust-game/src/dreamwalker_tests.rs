@@ -11,6 +11,8 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
     for id in [
         "JZ62", "WM066", "TK002", "XQ42", "JC098", "JC099", "JC100", "JC101", "JC108", "JC109", "JC110", "CQ32",
         "WM083", "DQBQ03", "WM095",
+        "BQ096","BQ097","BQ102","DQBQ05","DQCQ01","DQCQ03","DQWM003","WM093","XG41","BQ098",
+        "BQ099","JC119","TEST042","BQ100","BQ101","CQ29","CQ31","JC105","JC106","JZ63",
     ] {
         assert!(!catalog::card(id).supported, "{id}");
         let mut draft = deck::preset("hunters").unwrap();
@@ -69,7 +71,7 @@ fn generating_twilight_adds_two_types_until_the_last_source_leaves() {
     g.plan_effects(
         &frame,
         &[Effect::Generate { token: GeneratedKind::Twilight, region: GenerateRegion::Context(Region::CurrentSource) }],
-    );
+    ).unwrap();
     let first = g.attachments.last().unwrap().card.id.clone();
     let second = g.make_generated(GeneratedKind::Twilight, 2);
     let second_id = second.id.clone();
@@ -175,7 +177,7 @@ fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
     g.plan_effects(&frame, &[Effect::UntilTurnEnd {
         entity: Entity::Source {}, spirit: true, influence_to_combat: true, barrier: false,
         defense: 0, icons: None,
-    }]);
+    }]).unwrap();
     let c = g.board(&id).unwrap().1;
     assert!(g.current_spirit(c));
     let stars = catalog::card("LC22").temporary_icons.influence;
@@ -183,4 +185,29 @@ fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
     assert_eq!(g.current_icons(c, 0).combat, catalog::card("LC22").permanent_icons.combat + stars);
     g.turn += 1;
     assert!(!g.current_spirit(g.board(&id).unwrap().1));
+}
+
+#[test]
+fn rasputin_substitutes_domains_only_for_the_players_character_play() {
+    let mut g = game();
+    let monk = field(&mut g, "CQ29", 0);
+    fund(&mut g, 0, "JC042", 3);
+    fund(&mut g, 1, "JC042", 3);
+    assert!(g.meets_loyalty(0, "WM003", true));
+    assert!(!g.loyalty(0, "WM003"));
+    assert!(!g.meets_loyalty(1, "WM003", true));
+    assert!(!g.has_renown(g.board(&monk).unwrap().1));
+    g.players[0].society_zone.secrecy = 1;
+    assert!(g.has_renown(g.board(&monk).unwrap().1));
+}
+
+#[test]
+fn behemoth_cast_keeps_its_response_window_and_prohibits_termination() {
+    let mut g = game();
+    fund(&mut g, 0, "JZ62", 6);
+    let id = held(&mut g, "BQ099", 0);
+    act(&mut g, 0, Action { card_id: Some(id), ..Action::new("deploy") });
+    assert!(!crate::plan_continuous::can_terminate(g.stack.last().unwrap()));
+    assert!(g.legal_actions(2).iter().any(|a| a.action.kind == "pass")
+        || g.legal_actions(0).iter().any(|a| a.action.kind == "pass"));
 }

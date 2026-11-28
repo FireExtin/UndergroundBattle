@@ -22,13 +22,16 @@ impl Game {
     /// Call only when a concealed character actually enters the board. This
     /// requirement does not reveal its print, emit printed entry triggers, or
     /// repeatedly exhaust an existing hidden card on movement/ready/hide.
-    pub(crate) fn apply_hidden_entry_slow(&self, entrant: &mut Card) {
-        if entrant.face_down && self.attachments.iter().any(|a| {
+    pub(crate) fn apply_hidden_entry_slow(&self, entrant: &mut Card, region: usize) {
+        let local = self.regions[region].cards.iter().any(|s| !s.face_down && !self.text_blanked(s)
+            && crate::plan_continuous::grants(s).iter().any(|g| matches!(g, crate::effect_plan::Grant::Keyword {
+                keyword: crate::effect_plan::GrantedKeyword::Slow, to: crate::effect_plan::Recipients::LocalHidden })));
+        if entrant.face_down && (local || self.attachments.iter().any(|a| {
             a.card.definition == "WM044"
                 && !a.card.face_down
                 && self.players.get(a.card.controller).is_some_and(|p| !p.eliminated)
                 && self.attachment_host_valid(a)
-        }) {
+        })) {
             entrant.exhausted = true;
         }
     }

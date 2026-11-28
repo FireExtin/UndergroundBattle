@@ -5,8 +5,13 @@ use crate::{
     rules::{self, Definition, StaticModifier},
 };
 
-fn grants(c: &Card) -> &[Grant] {
+pub(crate) fn grants(c: &Card) -> &[Grant] {
     plans().get(&c.definition).map_or(&[], |p| p.grants.as_slice())
+}
+
+pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
+    item.card.as_ref().is_some_and(|c| !rules::definition(&c.definition).modifiers.iter()
+        .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::TerminatePlay {}))))
 }
 
 impl Game {
@@ -51,6 +56,7 @@ impl Game {
             return true;
         }
         match wanted {
+            GrantedKeyword::Renown | GrantedKeyword::Slow => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
@@ -83,6 +89,59 @@ impl Game {
                 }
             }
         }
+    }
+
+    pub(crate) fn society_seals(&self, actor: usize) -> usize {
+        let host = format!("society:p{actor}");
+        self.sealed_cards.iter().filter(|s| s.host_id == host).count()
+    }
+
+    pub(crate) fn plan_icons(
+        &self,
+        c: &Card,
+        black: &mut crate::model::Icons,
+        white: &mut crate::model::Icons,
+    ) {
+        use crate::effect_plan::IconRecipients;
+        for source in self
+            .regions
+            .iter()
+            .flat_map(|r| &r.cards)
+            .filter(|s| !s.face_down && s.controller == c.controller)
+        {
+            for grant in grants(source) {
+                if let Grant::Icons {
+                    to,
+                    permanent,
+                    temporary,
+                } = grant
+                {
+                    let applies = match to {
+                        IconRecipients::SelfWithSocietySeals(n) => {
+                            source.id == c.id && self.society_seals(c.controller) >= *n
+                        }
+                        IconRecipients::OtherControlledSpirits => source.id != c.id && self.current_spirit(c),
+                    };
+                    if applies && !self.text_blanked(source) {
+                        *black = black.add(permanent.unwrap_or_default().into());
+                        *white = white.add(temporary.unwrap_or_default().into());
+                    }
+                }
+            }
+        }
+    }
+
+    pub(crate) fn conceal_mark_grants(&self) -> usize {
+        self.attachments
+            .iter()
+            .filter(|a| {
+                !a.card.face_down
+                    && grants(&a.card)
+                        .iter()
+                        .any(|g| matches!(g, Grant::ConcealWithSocietyMarks {}))
+                    && self.attachment_host_valid(a)
+            })
+            .count()
     }
 
     pub(crate) fn sealed_combat(&self, c: &Card) -> u32 {

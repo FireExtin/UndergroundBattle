@@ -621,6 +621,8 @@ pub struct StackItem {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SourceSnapshot {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_instance: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub search_event: Option<Box<SearchEvent>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -666,6 +668,8 @@ pub struct ObservedMobilityGrant {
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum PlaySource {
+    FreeSealed,
+    Sealed { grant: Option<String> },
     CoreZone { rest: u32 },
     AssetByXG18(Box<crate::batch4_omega::OmegaAssetPlay>),
     Hand,
@@ -685,6 +689,8 @@ pub struct BoundTarget {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaidCost {
+    SealedCards(Vec<String>),
+    RemovedTimeCount(u32),
     CQ14Grave(Box<crate::cq14::GravePayment>),
     CQ12Sacrifice(Box<crate::cq12::SacrificePayment>),
     JZ42Time(Box<crate::jz42::Payment>),
@@ -786,6 +792,12 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    OptionalContest,
+    PlaceSeal,
+    DestroyLowest,
+    SealFaceDown { host: String },
+    FreeSealedPlay,
+
     PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
     PlanGraveSeal { host: String, control_subtype: Option<String> },
     HostReadiness,
@@ -1019,6 +1031,8 @@ pub enum RemovalCause {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum ChoiceResolution {
+    PlanTimeCost { action: Action },
+    SealedGrant { action: Action },
     CQ14Draft {draft:Box<crate::cq14::Draft>},
     CQ12Payment {draft:Box<crate::cq12::CostDraft>},
     JZ42Payment {draft:Box<crate::jz42::Draft>},
@@ -1081,6 +1095,8 @@ pub struct Pending {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Game {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub society_sealed_this_turn: Option<BTreeSet<usize>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bq095_headquarters: Vec<crate::bq095::Headquarters>,
     #[serde(default, skip_serializing_if="Vec::is_empty")]

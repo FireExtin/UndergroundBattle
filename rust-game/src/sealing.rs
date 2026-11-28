@@ -3,6 +3,10 @@
 use crate::{catalog, engine::RuleResult, model::*, rules::Event};
 
 impl Game {
+    pub(crate) fn take_sealed(&mut self, id: &str) -> Card {
+        let i = self.sealed_cards.iter().position(|s| s.card.id == id).unwrap();
+        self.sealed_cards.remove(i).card
+    }
     pub(crate) fn seal_host_valid(&self, host_id: &str) -> bool {
         if self.society_host_seat(host_id).is_some() { return true; }
         if self.attachments.iter().any(|a| a.card.id == host_id && !a.card.face_down && self.attachment_host_valid(a)) { return true; }
@@ -83,6 +87,7 @@ impl Game {
 
     pub(crate) fn emit_card_sealed(&mut self, mut source: SourceSnapshot, actor: usize, host_id: &str) {
         // 封印公开牌面。本方按原主体的操控席判断，发动封印的席位可以是敌人。
+        if let (Some(seat), Some(history)) = (self.society_host_seat(host_id), &mut self.society_sealed_this_turn) { history.insert(seat); }
         let subject = source.card.revealed_face();
         let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Sealed, &subject, self.in_play(host_id).map(|(_, c)| c), false);
         self.effects.extend(observers.into_iter().map(|declaration| Effect::Declare { declaration }));
@@ -104,19 +109,51 @@ impl Game {
         }
     }
 
+    pub(crate) fn seal_private(&mut self, c: Card, actor: usize, host_id: &str) {
+        let mut card = self.reset_zone_card(c);
+        card.face_down = true;
+        card.controller = actor;
+        self.sealed_cards.push(SealedCard {
+            card: card.clone(),
+            host_id: host_id.into(),
+        });
+        self.note("一张手牌被背面封印".into());
+        let observers = self.plan_observers(
+            crate::effect_plan::ObservedEvent::Sealed,
+            &card,
+            self.in_play(host_id).map(|(_, host)| host),
+            false,
+        );
+        self.effects.extend(
+            observers
+                .into_iter()
+                .map(|declaration| Effect::Declare { declaration }),
+        );
+    }
     pub(crate) fn return_sealed_cards(&mut self, host_id: &str) {
+        self.release_seals(host_id, None);
+    }
+
+    pub(crate) fn release_seals(&mut self, host_id: &str, playing: Option<&str>) {
         let (returning, staying): (Vec<_>, Vec<_>) = std::mem::take(&mut self.sealed_cards)
             .into_iter()
-            .partition(|s| s.host_id == host_id);
+            .partition(|s| s.host_id == host_id && Some(s.card.id.as_str()) != playing);
         self.sealed_cards = staying;
         for s in returning {
-            if self.generated_disappears(&s.card) { continue; }
+            if self.generated_disappears(&s.card) {
+                continue;
+            }
             let owner = s.card.owner;
             if !self.players[owner].eliminated {
                 let name = catalog::card(&s.card.definition).name.clone();
+                let hidden = s.card.face_down;
                 let card = self.reset_zone_card(s.card);
                 self.players[owner].hand.push(card);
-                self.note(format!("{name}：封印载体离场或翻暗，回到拥有者手牌"));
+                if hidden {
+                    self.note("背面封印牌回到拥有者手牌".into());
+                } else {
+                    self.note(format!("{name}：封印载体离场或翻暗，回到拥有者手牌"));
+                }
             }
         }
     }
@@ -132,6 +169,7 @@ impl Game {
         view.cost = None;
         view.cost_appearance = None;
         view.effective_cost = None;
+        if card.face_down { view.text = Some("背面封印".into()); return view; }
         view.text = Some(if crate::generated::is_generated(card) { "封印生成角色：公开、场外、空白；载体离场或翻暗时生成角色消失，不进入手牌" } else { "封印牌：公开、场外、空白；载体离场或翻暗时回到拥有者手牌" }.into());
         view
     }

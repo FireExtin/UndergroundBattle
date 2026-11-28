@@ -57,7 +57,7 @@ pub(crate) fn definition() -> Definition {
     }
 }
 impl Game {
-    pub(crate) fn secret_deploy_cost(&self, region: usize) -> u32 {
+    pub(crate) fn secret_deploy_cost(&self, seat: usize, region: usize) -> u32 {
         let Some(r) = self.regions.get(region).filter(|r| !r.vacant) else {
             return 1;
         };
@@ -71,5 +71,6 @@ impl Game {
                     && self.attachment_host_valid(a)
             })
             .fold(1u32, |cost, _| cost.saturating_add(1))
+            .saturating_sub(if self.players[seat].society_zone.secrecy >= 2 { self.conceal_mark_grants() as u32 } else { 0 })
     }
 }

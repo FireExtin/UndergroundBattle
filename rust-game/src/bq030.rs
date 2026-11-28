@@ -97,6 +97,7 @@ fn runtime_ability(event: AttachmentEvent) -> AbilitySpec {
 
 fn plain_snapshot(card: &Card, region: usize) -> SourceSnapshot {
     SourceSnapshot {
+        observed_instance: None,
         search_event: None,
         death_echo: None,
         observed_exposure: None,
