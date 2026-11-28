@@ -1,5 +1,6 @@
-"""梦境行者及帷幕守望逐批逐图审读。键是可分别实现和验收的能力，值是整卡清单中的原语族。"""
+"""梦境行者、帷幕守望及圣贤逐批逐图审读。键是可分别实现和验收的能力，值是整卡清单中的原语族。"""
 
+import sage
 import veil
 
 
@@ -360,12 +361,6 @@ XQ04|快速 play、原生卡牌堆叠项及回墓|终止卡牌堆叠项
 XQ05|observed(enter) 可按来源自身或本人其他法师筛选、perTurnLimit(1)、领袖|可选横置或重置
 XQ06|领袖、spirit、enter、captureRegion、角色目标；range(SourceRegion)；seal 缺横置的场上目标作来源|防止非战斗伤害 已横置筛选 非检索封印
 """
-for line in VEIL_GAPS.strip().splitlines():
-    card, have, needs = line.split("|")
-    scan, _, _, advice, _ = veil.CARDS[card]
-    CARDS[card] = (have, tuple(needs.split()), scan + advice)
-
-
 VEIL_PARAMETERS = """
 可选发起对抗|隐秘|先完成前段，再由指定席单独选择是否发起一次普通隐秘对抗。
 登记生成物|生成|为 generate 登记可生成的印刷身份；每次生成新实例，离场按生成物通则。
@@ -430,7 +425,171 @@ X费用|费用|发动席声明 X 并支付相应资产，后段按本次实付 X
 地区能力禁用|持续|来源就绪时压住本地区所有角色的行动和触发能力，来源移动或横置即撤去其压制。
 防止非战斗伤害|伤害|在伤害实际落到本角色前持续防止非战斗伤害，创伤标志与战斗伤害仍按各自规则处理。
 """
-for line in VEIL_PARAMETERS.strip().splitlines():
+# 圣贤的印刷参数及四席主体沿用逐图裁定；这里只列尚需验收的能力。
+SAGE_GAPS = """
+BQ068|exhaustSource、本人墓地角色，已有本人展示加值|观察本方死亡 预测 墓地置底付费 下次个人展示加值
+BQ069|快速、assets(1)、exhaustSource、sacrificeSource|护卫 禁止装备 终止卡牌堆叠项 栈项目标关系
+BQ070|spirit、enter、本人秘社及原宿主身份|改换封印宿主 封印牌洗回付费 闪烁
+JC124|assets(3)、角色目标及原地区|放置标志 遗留死亡触发 强制触发 从场外放置进场
+JC133|墓地角色与地区目标分槽、公开正面进场通则|从场外放置进场 授予角色子类
+WM087|nonAsset、地区目标；endStep 可调度在场来源|死亡历史 延后返场 从场外放置进场
+BQ071|public、sacrificeSource、本人角色目标|延后返场 从场外放置进场
+BQ072|enter、mysticContest(shownBonus 按白黑框色 +2)、endStep、search(top=5)|本回合隐秘胜利记录 副名筛选 检索结附原地区
+BQ073|快速、角色单目标、牌主身份|日月条件关键词 行动阶段限定 能力图标筛选 分拥有者洗回
+BQ074|hand、assets(2)、mysticContest；draw 仅本人一张|日月条件关键词 抓牌 选牌弃置 弃来源付费
+BQ075|attachTo(region)、prepare、draw、discardObserved|墓地张数条件 敌效弃来源 从场外放置进场
+BQ076|attachTo(region)、角色目标、sealed 身份；seal(graveyard) 在结算中任选一张|非角色进场观察 副名筛选 非检索封印 抓牌替代 封印牌入手
+CQ20|nonAsset、selfWithSecrecy → rumor、excludeSource、perTurnLimit(1)|具名角色减费 放置标志 模式及各自目标
+CQ21|death、本人展示与离场前图标；draw 固定一张|日月条件关键词 本人抓牌事件 放置标志 秘社标志条件 按实数抓牌
+CQ22|attachTo(ownSociety/character)、draw；借阅还需限本人|结附宿主 模式及各自目标 宿主成为目标 持续展示修正
+CQ23|attachTo(character)；仅限本人操控的人类|结附宿主 常态屏障 授予能力图标 防御持续修正 持续授予关键词 标志放置事件 放置标志 强制触发
+JC072|public、renown 印刷词条|地区对抗获胜 限时授予关键词
+JC079|public、计分栏；regionWon 由地区本人发出|观察赢取本地区 放入个人计分区
+JC081|spirit、角色与附属类别、圣贤徽记通则|结附类别限制 展示手牌减费
+JC121|public、immobile、spirit、enter、range(SourceRegion) 与本人角色槽|角色兼附属结附 伤害转移
+LC27|nonAsset、play、角色目标|放置创伤
+XG44|attachTo(region)、防御栏和伤害分配通则|护卫 附属承受战斗伤害
+JC077|spirit、range(SourceRegion)、controlled、other、not(spirit)|伤害转移
+DQBQ07|regionWon、赢取席与地区计分|逐席执行 秘社标志增减
+DQWM002|regionWon、全场秘社身份|逐席执行 秘社标志增减
+WM088|nonAsset、目标秘社、draw 的单张动作|抓牌 秘社标志增减 模式及各自目标
+XG45|attachTo(ownSociety)、assets(1)、exhaustSource、角色与敌席|限时授予关键词 限时剥夺关键词 横置指定对象 秘社标志增减
+JC080|public、renown、placeInfluence(original)、队伍势力|本人抓牌事件 抓数换算势力
+JC115|attachTo(ownSociety)、快速、exhaustSource|获得费用
+JC120|attachTo(region)、move(source → actorAsset)、个人资产区|观察赢取本地区
+JC082|attachTo(character/ownSociety)、draw、assets(2)、exhaustSource|模式及各自目标 授予能力图标 下次调查兑现
+JC083|prepare、印刷费用、各席牌库和公开展示|猜数与展示 移至拥有者库端
+JZ47|public、nonAsset、移动与目标通则|机动 常态屏障 禁止所有结附
+LC05|public、renown、enter、range(SourceRegion)、excludeSource；assetColor 读框色|个人资产图标条件 放置标志
+LC07|spirit、range(SourceRegion)、excludeSource|护卫 受到伤害事件 放置创伤
+LC08|not/any/subtype 可排人类和天使、快速时机|可选额外费用 横置指定对象 计数减费 消灭声明目标
+LC09|attachTo(character)、原宿主与地区、按拥有者返场|宿主条件减费 宿主死亡 结算可选牺牲 从场外放置进场
+LC10|attachTo(region)、range(SourceRegion)、exhaustSource、本人僧侣筛选|防御持续修正 横置指定对象 移除创伤 预测
+LC11|地区身份；investigation 仅跳来源地区调查|地区对抗获胜 略过地区对抗 地区条件 常态屏障
+LC13|快速、draw、地区子类筛选；seal(source) 的场上／手牌行动入口已有|预测 战役威胁 结算法术改封印
+JC127|目标地区、destroyMatching(regionCharacters)、两个队的势力|势力标志移除 带标志筛选 以目标地区结算
+LC29|快速、本人角色目标、move(target → ownerHand)|模式及各自目标 名誉点增减
+LC14|spirit、唯一、assets(2)、perTurnLimit(1)；hand 会移走来源|常态屏障 手牌先兆 限时防伤 徽记筛选
+JZ71|observed(enter) 按自身或本人式神筛、seal(deckTop, target)、阴阳师子类|指定类别减费 预测
+JZ73|public、immobile、目标地区、regionInfluence 与队伍身份|角色兼附属结附 防御持续修正 限时剥夺关键词 禁止获得关键词
+LC15|唯一、attachTo(ownSociety)、enter、prepare；seal 可用来源作宿主|常态屏障 永恒 强制触发 非检索封印 具名封印条件 免费打出 墓地集合回手
+MSJC15|assets(3)、exhaustSource、目标地区；现有按原地区暗置的入口用于检索|秘社构筑条件 开局触发 秘社标志增减 本人手牌条件 从场外放置进场
+MSLC04|assets(2/3)、exhaustSource、当前僧侣与 placeInfluence|秘社构筑条件 战役威胁 可选横置或重置 地区条件 由对象确定地区
+MSLC05|assets(3)、exhaustSource、generate(TK002, region.target)、hostSubtypes|秘社构筑条件 先手条件 手牌逐敌比较 地区条件 略过地区对抗
+WM048|快速、assets(1)、两面印刷身份|日月条件关键词 翻至指定牌面
+WM049|唯一、reveal、mysticContest(shownBonus 本人 +1)、prepare|日月条件关键词 强制触发 秘社标志条件 放入个人计分区
+WM051|nonAsset、角色／附属、印刷费用及 owner|跨类别单目标 目标费用动态上限 非检索封印
+WM052|目标地区、印刷角色、个人秘社与展示身份|具名秘社条件 持续展示修正 从场外放置进场 预测
+WM053|nonAsset、本人展示值；draw 固定一张|本人手牌条件 持续展示修正 按实数抓牌
+WM054|attachTo(ownSociety)、assets(1)、exhaustSource、墓地角色目标|本人手牌条件 持续展示修正 禁止敌效弃牌 移至拥有者库端
+XG36|mysticBonus(1)、public、nonAsset|地区条件 授予能力图标
+XG37|mysticBonus(3)、nonAsset、印刷唯一与红色费用圈|
+XG38|mysticBonus(2)、enter、mysticContest、draw|日月条件关键词 禁止装备 隐秘等级逐敌比较 目标禁令
+XG39|印刷费用与通常正面打出／付费现身|日月条件关键词 首次合格减费
+WM050|selfWithSecrecy → rumor、本人所在地区及各席秘社|日月条件关键词 地区条件 宿主封印计数 持续授予关键词 授予领域 授予能力图标 防御持续修正 秘社标志条件
+WM055|attachTo(ownSociety)、exhaustSource；seal 需要结算后的原法术|打出法术事件 结算法术改封印 秘社标志条件 结算牺牲
+XG22|renown、月形传闻、exhaustSource、search(name → actorHand)|迟缓 秘社标志条件 条件失去关键词
+XG23|快速、mysticContest|日月条件关键词 限时授予关键词 常态屏障 隐秘等级逐敌比较 预测
+XG24|enter、draw、附属身份；hostPrintedText 仅管印刷文本|附属作宿主 秘社标志条件 抑制宿主能力
+XQ28|enter、search(subtype 修行)、洗牌、展示|检索后置顶
+XQ29|assets(1)、perTurnLimit(1)、快速、墓地角色目标|授予能力图标 限时授予关键词 条件目标槽 移至拥有者库端
+XQ30|attachTo(ownSociety)、assets(4)、sacrificeSource；move 可送单个原牌回拥有者手|防御持续修正 压制能力图标 死亡历史 徽记筛选 墓地集合回手
+XQ31|印刷领袖、public、renown 与控制席|防御持续修正 目标禁令
+DQWM001|regionWon、mysticContest；两个独立赢取触发|强制触发 胜利门槛
+DQXQ01|regionWon、个人库顶、move → actorAsset|逐席执行 顶牌奇偶奖励 单独洗牌
+XQ32|attachTo(ownSociety)、快速、印刷计分栏；draw 只抓一张|地区对抗获胜 放置标志 移除标志付费 计分区付费 抓牌
+XQ33|角色区域、印刷牌主；otherRegionCharacters 只选其他地区|能力图标筛选 以目标地区结算 分拥有者洗回
+ZHWM048|快速、assets(1)、同一实体的两面|日月条件关键词 机动 翻至指定牌面
+"""
+
+SAGE_PARAMETERS = """
+具名角色减费|费用|只要本人操控阿瓦隆隐士即减2，多张同名不叠加。
+条件失去关键词|持续|本人秘社条件成立时令本牌失去印刷迟缓，条件消失时恢复。
+墓地置底付费|费用|横置来源时把本人墓地的一张角色放到本人库底，以这一实际支付登记本回合下一次个人加值。
+栈项目标关系|堆叠|查原栈项是否仍至少指定一名发动席的角色，牺牲费用已经离场的角色不能满足。
+封印牌洗回付费|费用|从本人的秘社洗回一张具名的封印实物，去向按拥有者，随后才发动闪烁。
+遗留死亡触发|遗留标志|放置者离场后仍观察带哲人石者的死亡；触发的份数与操控席见圣贤 S01。
+授予角色子类|持续|从墓地放置的原角色保留原类别并追加不死生物。
+死亡历史|事件|逐实例记本回合的死因、原地区、死前操控席和去向，使用时仍须是原墓地对象。
+延后返场|移动|只追踪指定本回合事件及原地区。区别死亡时立即横置返场与回合结束后返场。
+本回合隐秘胜利记录|事件|结束时读取本席本回合是否曾参加并胜出，获胜时当场触发另计。
+副名筛选|目标筛选|按印刷副名匹配圣甲虫产业，和研究子类分别判断。
+检索结附原地区|检索扩展|顶五中取可结附原地区的附属，绑定来源地区并处理剩余牌。
+墓地张数条件|持续|准备步骤只数本人墓地，至少七张才抓牌。
+敌效弃来源|事件|以造成弃牌的敌席、原手牌及本牌身份触发，可将此附属放入地区一。
+抓牌替代|替代|本人一次抓牌开始前可用本宿主上的一张封印替换整次抓牌；空宿主见 S02。
+本人抓牌事件|事件|每次实际抓牌保留抓牌席和一次的实抓张数，检索入手不触发。
+宿主成为目标|事件|在事务牌宣告指定借阅宿主时触发，记录事务与原宿主实例。
+标志放置事件|事件|按宿主上实际放置的指示物标志复制同类，排除该复制效果自身的递归。
+地区对抗获胜|事件|区分调查和战斗、获胜团队及奖励席，有参与限制的牌还检查实际参加资格。
+观察赢取本地区|事件|位于该区的角色或附属观察使势力达门槛的席与原地区，在清场前处理其特殊去向。
+放入个人计分区|计分|将卡放入指定席的计分区后才计印刷分值；地区赢取时保留原牌身份。
+结附类别限制|持续|仅允许印刷所列的装备或祝福结附，覆盖通常打出及效果结附。
+展示手牌减费|费用|从自己的其他手牌展示不同实例，符合徽记或领域的每张减一，照查忠诚。
+角色兼附属结附|角色结附|同时保留角色／附属身份、地区与图标，按卡指定角色或地区宿主；随宿主离场的处置见手册。
+伤害转移|伤害|伤害前按原受伤者／宿主、同地区及灵体条件选择新受伤者，次序见 S03。
+附属承受战斗伤害|伤害|地区附属可用护卫2、防御2接受分配，致命时走消灭流程。
+抓数换算势力|标志|读取本席该次实抓张数，统一向来源地区放该队势力。
+获得费用|费用|发动席横置附属得到一点可用费用，沿本卡资源时限处理。
+下次调查兑现|事件|成功发动收藏后登记本回合下次调查获胜的可选抓牌份数，见 S04。
+猜数与展示|牌序|先选择数字再展示自己库顶，比较印刷费用后分别入手或置底，见 S05。
+受到伤害事件|事件|读取本角色实际受到的伤害量，并对同地区另一角色施加等量创伤。
+宿主条件减费|费用|打出时按所选结附目标是否为僧侣减2，忠诚照查。
+结算可选牺牲|费用|在宿主死亡触发内决定是否牺牲仍待处理的附属；只在完成牺牲后执行返场。
+移除创伤|伤害|同地区目标身上移去一枚创伤；另句预测不要求先有创伤。
+战役威胁|战役|在战役流程降低一次威胁进度，保留普通步骤中的其他效果。
+结算法术改封印|替代|锁定正在结算的原事务实体，按卡面在正常结算后移至指定宿主。
+以目标地区结算|目标筛选|筛出声明的原地区内实体及标志；不将替换出的新地区纳入集合。
+名誉点增减|计分|给指定玩家记名誉点并应用手册上限；与资产费用及地区分数分开。
+手牌先兆|场外发动|准备步骤展示手中的本牌并留在手中，记录本次发动者与每回合限次。
+限时防伤|伤害|记录到回合末防止指定角色所受伤害，创伤单独结算。
+徽记筛选|目标筛选|按组织徽记认圣贤，区别于白色框、忠诚图标和神圣领域。
+禁止获得关键词|持续|在指定区域及时限内禁止重新获得指定关键词。
+永恒|关键词|入墓保护、栈中终止及牺牲费用的边界待 S06。
+具名封印条件|封印|分别按本宿主上封印的印刷名字开启对应的免付或回收。
+免费打出|费用|给指定类别免费用和忠诚，免费时额外费按已定裁定2。
+墓地集合回手|移动|按名字、子类、徽记或死亡历史取墓地集合，逐卡送到卡文指明的手牌。
+开局触发|事件|区分开局普通触发与准备步骤，保留放弃窗口。
+本人手牌条件|持续|只读本席当前手牌数，下限与抓到指定张数分别取值。
+由对象确定地区|标志|实际横置的僧侣决定放置本方势力的地区，再检查两队势力。
+手牌逐敌比较|逐席|本人手牌严格多于每名在局敌人，与队友手牌分开。
+目标费用动态上限|目标筛选|对目标印刷费用与当前本人秘社隐秘数加一作含端点比较。
+具名秘社条件|持续|按本人秘社的指定身份开启展示加值或后续预测。
+禁止敌效弃牌|持续|阻止敌方牌或能力令本人从手中弃牌，自己的弃牌费用仍可支付。
+目标禁令|持续|区分敌方牌或能力与任一事务的目标限制；具名屏障的关系见 S09。
+首次合格减费|费用|每回合在本人打出及付费现身间共用第一次合格机会，先比印刷费用。
+授予领域|持续|条件成立时追加指定魔法领域，保留已有领域。
+结算牺牲|移动|效果结算时检查本人秘社标志并牺牲来源，与发动时的费用区别处理。
+附属作宿主|附属结附|选择一个合法附属作为宿主，按其实体而非其所结附的角色处理。
+抑制宿主能力|持续|抑制宿主的持续、触发和行动三类能力，含外部授予，已入栈者沿通则。
+胜利门槛|计分|本局调整胜利所需分数并检查胜负；生效窗口及团队归属待 S10。
+顶牌奇偶奖励|牌序|公开各席顶牌后按费用奇偶、个人意愿及非资产规则分流，见 S11、S12。
+计分区付费|费用|宣告时移除至少四枚冥想并将来源放入个人计分区，再结算抓牌。
+"""
+
+# 只登记本批实际会用到的首批片段，完整覆盖的能力无需进入剩余预算。
+SAGE_FIRST_USE = {
+    "结附宿主": "BQ075 BQ076 CQ22 CQ23 XG44 XG45 JC115 JC120 JC082 LC09 LC10 LC15 WM054 WM055 XQ30 XQ32",
+    "抓牌": "BQ074 BQ075 CQ22 WM088 JC082 LC13 WM053 XG38 XG24 XQ32",
+    "手牌发动": "BQ074 LC14", "发起隐秘对抗": "BQ072 BQ074 WM049 XG38 XG23 DQWM001",
+    "本次个人展示加值": "BQ072 WM049", "结束步骤": "BQ072",
+    "传闻": "CQ20 WM050 XG22", "日月条件关键词": "CQ20 WM050 XG22",
+    "非检索封印": "BQ076 JZ71 LC13 LC15 WM051 WM055",
+    "同地区目标": "JC121 LC05 LC07 LC10",
+    "个人资产图标条件": "LC05", "地区赢取事件": "DQBQ07 DQWM002 DQWM001 DQXQ01",
+    "声明地区生成": "MSLC05", "授予地区类别": "MSLC05",
+    "略过地区对抗": "LC11 MSLC05", "印刷文本失效": "XG24",
+    "其他地区批量回手": "XQ33",
+}
+
+
+for readings, rulings in ((VEIL_GAPS, veil.CARDS), (SAGE_GAPS, sage.CARDS)):
+    for line in readings.strip().splitlines():
+        card, have, needs = line.split("|")
+        scan, _, _, advice, _ = rulings[card]
+        CARDS[card] = (have, tuple(needs.split()), scan + advice)
+
+for line in (VEIL_PARAMETERS.strip() + "\n" + SAGE_PARAMETERS.strip()).splitlines():
     gap, family, parameters = line.split("|")
     FAMILY[gap] = family
     CAPABILITY_PARAMETERS[gap] = parameters
@@ -438,8 +597,8 @@ for line in VEIL_PARAMETERS.strip().splitlines():
 
 def families(card):
     hosts = {
-        "角色结附": "JC101 BQ101 WM075 XG35 JZ07".split(),
-        "秘社结附": "WM095 WM093 TEST043 CQ04 JC009 JC012 JC117 JZ07 WM094 WM092 WM010 XG05 XG06".split(),
+        "角色结附": "BQ101 XG35 JZ07 CQ22 CQ23".split(),
+        "秘社结附": "JZ07".split(),
     }
     host_families = [family for family, ids in hosts.items() if card in ids] or ["地区结附"]
     return list(dict.fromkeys(family for gap in CARDS[card][1]

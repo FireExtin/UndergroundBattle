@@ -117,7 +117,7 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(gap in self.by_id[k]["requiredCapabilities"], needed, k)
 
     def test_numbered_batches_and_remaining_reuse(self):
-        batches = inv.schedule(self.records)[:8]
+        batches = inv.schedule(self.records)[:12]
         order = [k for _, batch in batches for k in batch]
         self.assertEqual(list(batch_review.CARDS), order)
         for k in order:
@@ -131,7 +131,7 @@ class InventoryTests(unittest.TestCase):
 
     def test_veil_ranking_counts_each_card_and_matches_dream_batches(self):
         batches = inv.schedule(self.records)
-        lines = inv.veil_priorities(self.records, batches).splitlines()
+        lines = inv.faction_priorities(self.records, batches, 5).splitlines()
         veil = [k for _, group in batches[4:8] for k in group]
         for gap, ids in batch_review.participation(veil):
             counts = [sum(k in ids for k in batch) for _, batch in batches[4:8]]
@@ -202,6 +202,25 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(len(inv.sage.CARDS["LC05"][-1]), 4)
         self.assertIn("或", self.by_id["XQ33"]["differenceNote"])
         self.assertIn("Pro 将减门槛2登记为地区固定分值2", self.by_id["DQWM001"]["differenceNote"])
+
+    def test_sage_gaps_and_priorities_keep_the_open_rulings(self):
+        batches = inv.schedule(self.records)
+        rank = inv.faction_priorities(self.records, batches, 9)
+        order = [k for _, group in batches[8:12] for k in group]
+        self.assertEqual(rank, (inv.DOCS / "sage-09-12.md").read_text())
+        for gap, ids in batch_review.participation(order):
+            row, = [line for line in rank.splitlines() if line.startswith(f"| {gap} |") and line.count(" |") == 10]
+            self.assertEqual(row.split(" | ")[5], str(len(set(ids))))
+        for n, (_, group) in enumerate(batches[8:12], 9):
+            doc = (inv.DOCS / f"batch-{n:02}.md").read_text()
+            for k in group:
+                card, = [line for line in doc.splitlines() if line.startswith(f"| [{k} ")]
+                for j, (ids, _, _, _, _, _, advice) in enumerate(inv.rows(inv.sage.QUESTIONS), 1):
+                    if k in ids.split():
+                        self.assertIn(f"[待定 S{j:02}](rulings-圣贤.md#sage-{j}) 建议 {advice}", card)
+        self.assertEqual(self.by_id["XG37"]["requiredCapabilities"], [])
+        self.assertEqual(self.by_id["XQ28"]["requiredCapabilities"], ["检索后置顶"])
+        self.assertNotIn("声明地区生成", self.by_id["MSLC05"]["requiredCapabilities"])
 
     def test_sage_terms_point_to_the_same_open_questions(self):
         terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 待裁定")[1]
