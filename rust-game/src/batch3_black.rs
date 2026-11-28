@@ -43,7 +43,7 @@ impl Game {
                 grants_renown: false,
                 grants_barrier: true,
                 prevents_damage: false,
-                expires_turn: self.turn,
+                expires_turn: self.turn, ..Default::default()
             });
         }
         Ok(())

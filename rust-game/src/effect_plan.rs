@@ -271,6 +271,14 @@ pub enum PlanOp {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Effect {
+    UntilTurnEnd {
+        entity: Entity,
+        #[serde(default)] spirit: bool,
+        #[serde(default, rename = "influenceToCombat")] influence_to_combat: bool,
+        #[serde(default)] barrier: bool,
+        #[serde(default)] defense: i32,
+        icons: Option<crate::model::Icons>,
+    },
     HostDefenseUntilTurnEnd { amount: i32 },
     Generate {
         token: crate::generated::GeneratedKind,
@@ -439,7 +447,7 @@ impl Entity {
 impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
-            Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,

@@ -961,6 +961,10 @@ pub struct TurnAttributeModifier {
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_renown: bool,
     #[serde(default, skip_serializing_if = "is_false")]
+    pub grants_spirit: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub influence_to_combat: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub grants_barrier: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub prevents_damage: bool,

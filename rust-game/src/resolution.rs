@@ -1998,7 +1998,7 @@ impl Game {
                         ordinary_icons,
                         grants_renown,
                         grants_barrier: false, prevents_damage: false,
-                        expires_turn: self.turn,
+                        expires_turn: self.turn, ..Default::default()
                     });
                 }
                 Op::GrantTargetKillUntilTurnEnd { slot } => {
@@ -2130,7 +2130,7 @@ impl Game {
                             target_instance: id, defense_bonus: 0, kill_bonus: 0,
                             grants_retreat: false, printed_defense_override: None,
                             ordinary_icons: Icons { investigation: 1, ..Default::default() },
-                            grants_renown: false, grants_barrier: false, prevents_damage: false, expires_turn: self.turn,
+                            grants_renown: false, grants_barrier: false, prevents_damage: false, expires_turn: self.turn, ..Default::default()
                         });
                     }
                 }
@@ -2145,7 +2145,7 @@ impl Game {
                         ordinary_icons: Icons::default(),
                         grants_renown: false,
                         grants_barrier: false, prevents_damage: true,
-                        expires_turn: self.turn,
+                        expires_turn: self.turn, ..Default::default()
                     });
                 }
                 Op::ReattachSource { slot } => {
@@ -2171,7 +2171,7 @@ impl Game {
                             },
                             grants_renown: false,
                             grants_barrier: false, prevents_damage: false,
-                            expires_turn: self.turn,
+                            expires_turn: self.turn, ..Default::default()
                         });
                     }
                 }
@@ -2203,7 +2203,7 @@ impl Game {
                             ordinary_icons: Icons::default(),
                             grants_renown: false,
                             grants_barrier: false, prevents_damage: false,
-                            expires_turn: self.turn,
+                            expires_turn: self.turn, ..Default::default()
                         });
                     }
                 }

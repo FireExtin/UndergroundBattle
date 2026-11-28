@@ -519,7 +519,15 @@ impl Game {
                     temporary_result.add(spec.host_temporary_icons.unwrap_or_default());
             }
         }
-        self.xq13_icons(c,self.xg15_double_icons(c, region, (permanent_result, temporary_result, ordinary)))
+        let (mut black, mut white, mut granted) =
+            self.xq13_icons(c, self.xg15_double_icons(c, region, (permanent_result, temporary_result, ordinary)));
+        if self.turn_attribute_modifiers.iter().any(|m|
+            m.target_instance == c.id && m.expires_turn == self.turn && m.influence_to_combat)
+        {
+            black.combat += std::mem::take(&mut black.influence)
+                + std::mem::take(&mut white.influence) + std::mem::take(&mut granted.influence);
+        }
+        (black, white, granted)
     }
     // MSJC11 black-bottom eligibility: duration does not change icon category.
     pub(crate) fn current_permanent_combat(&self, c: &Card, region: usize) -> u32 {

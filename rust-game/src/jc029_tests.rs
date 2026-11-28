@@ -477,7 +477,7 @@ fn jc029_source_departure_does_not_cancel_independent_raid_and_prevention_is_reu
         ordinary_icons: Icons::default(),
         grants_renown: false,
         grants_barrier: false, prevents_damage: true,
-        expires_turn: g.turn,
+        expires_turn: g.turn, ..Default::default()
     });
     pass_top(&mut g);
     assert_eq!(g.board(&target).unwrap().1.damage, 0);

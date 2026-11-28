@@ -179,7 +179,10 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
 
 impl Game {
     pub(crate) fn current_spirit(&self, c: &Card) -> bool {
-        if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Spirit) { return true; }
+        if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Spirit)
+            || !c.face_down && self.turn_attribute_modifiers.iter().any(|m|
+                m.target_instance == c.id && m.expires_turn == self.turn && m.grants_spirit)
+        { return true; }
         if self.text_blanked(c) { return false; }
         if c.definition == "CQ25" { return self.cq25_spirit(c); }
         !c.face_down

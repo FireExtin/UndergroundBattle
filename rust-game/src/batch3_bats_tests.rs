@@ -159,7 +159,7 @@ fn batch3_bq026_real_damage_and_end_cleanup_remove_damage_before_temporary_defen
 }
 #[test] fn batch3_bq026_turn_bonuses_and_permanent_markers_survive_attached_character_roundtrip_then_reset_on_hide() {
     let mut g=game();let host=field(&mut g,"JC029",0);let bat=attached(&mut g,&host);g.board_mut(&bat).unwrap().permanent_combat_markers=2;g.grant_execution_traits(bat.clone(),1,true);
-    g.turn_attribute_modifiers.push(TurnAttributeModifier{target_instance:bat.clone(),defense_bonus:1,kill_bonus:0,grants_retreat:false,printed_defense_override:None,ordinary_icons:Icons{combat:1,..Icons::default()},grants_renown:true,grants_barrier:false,prevents_damage:false,expires_turn:g.turn});g.settle_deaths();
+    g.turn_attribute_modifiers.push(TurnAttributeModifier{target_instance:bat.clone(),defense_bonus:1,kill_bonus:0,grants_retreat:false,printed_defense_override:None,ordinary_icons:Icons{combat:1,..Icons::default()},grants_renown:true,grants_barrier:false,prevents_damage:false,expires_turn:g.turn, ..Default::default()});g.settle_deaths();
     let c=g.board(&bat).unwrap().1;assert_eq!(g.current_icons(c,0).combat,4);assert_eq!(g.defense(c,0),2);assert_eq!(g.effective_kill(c),1);assert!(g.has_renown(c));restore(&mut g);
     let h=g.hide_in_place_successor(&bat).unwrap();assert_eq!(h.permanent_combat_markers,0);g.settle_deaths();assert!(g.turn_attribute_modifiers.iter().all(|m|m.target_instance!=bat));restore(&mut g);
 }

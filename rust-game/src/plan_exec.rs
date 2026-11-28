@@ -331,6 +331,16 @@ impl Game {
                         .map(|c| c.id.clone()).collect::<Vec<_>>();
                     for id in ids { self.return_hand(&id); }
                 }
+                Effect::UntilTurnEnd { entity, spirit, influence_to_combat, barrier, defense, icons } => {
+                    let id = entity.id(f);
+                    if self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
+                        self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
+                            target_instance: id.into(), expires_turn: self.turn, grants_spirit: *spirit,
+                            influence_to_combat: *influence_to_combat, grants_barrier: *barrier,
+                            defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default(), ..Default::default()
+                        });
+                    }
+                }
                 Effect::HostDefenseUntilTurnEnd { amount } => {
                     let id = f.source.attachment_host_instance.clone().unwrap();
                     self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {

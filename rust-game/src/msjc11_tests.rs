@@ -117,7 +117,7 @@ fn ordinary(g: &mut Game, id: &str) {
         },
         grants_renown: false,
         grants_barrier: false, prevents_damage: false,
-        expires_turn: g.turn,
+        expires_turn: g.turn, ..Default::default()
     });
 }
 

@@ -146,7 +146,7 @@ impl Game {
                 ordinary_icons: Icons::default(),
                 grants_renown: false,
                 grants_barrier: false, prevents_damage: false,
-                expires_turn: self.turn,
+                expires_turn: self.turn, ..Default::default()
             });
     }
     pub fn spirit_protected(&self, c: &Card) -> bool {

@@ -150,7 +150,7 @@ fn jc050_destroy_is_non_damage_and_bypasses_target_shields() {
         grants_retreat: false,
         printed_defense_override: None,
         ordinary_icons: Icons::default(),
-        grants_renown: false,
+        grants_renown: false, ..Default::default()
     });
     cast(&mut g, 0);
     pass_top(&mut g);

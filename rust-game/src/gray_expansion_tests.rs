@@ -840,7 +840,7 @@ fn gray_expansion_existing_granted_rewards_keep_valid_accept_stage_and_guard_met
                 ordinary_icons: Icons::default(),
                 grants_renown: !glory,
                 grants_barrier: false, prevents_damage: false,
-                expires_turn: g.turn,
+                expires_turn: g.turn, ..Default::default()
             });
             if glory {
                 let c = g.make_card("JC089", 0);

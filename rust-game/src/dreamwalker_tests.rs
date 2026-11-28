@@ -163,3 +163,24 @@ fn blank_industry_observer_resumes_only_on_the_next_attachment_after_unbinding()
     g.remove_dead(&curse_id, RemovalCause::Destroy);
     assert!(enter(&mut g));
 }
+
+#[test]
+fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
+    use crate::effect_plan::Entity;
+    let mut g = game();
+    let id = field(&mut g, "LC22", 2);
+    let source = g.source_snapshot(g.board(&id).unwrap().1, Some(0));
+    let ability = &crate::rules::definition("JC108").abilities[0];
+    let frame = g.make_frame(2, source, ability, vec![], vec![], None);
+    g.plan_effects(&frame, &[Effect::UntilTurnEnd {
+        entity: Entity::Source {}, spirit: true, influence_to_combat: true, barrier: false,
+        defense: 0, icons: None,
+    }]);
+    let c = g.board(&id).unwrap().1;
+    assert!(g.current_spirit(c));
+    let stars = catalog::card("LC22").temporary_icons.influence;
+    assert!(stars > 0);
+    assert_eq!(g.current_icons(c, 0).combat, catalog::card("LC22").permanent_icons.combat + stars);
+    g.turn += 1;
+    assert!(!g.current_spirit(g.board(&id).unwrap().1));
+}

@@ -164,7 +164,7 @@ fn batch4_xg14_authenticated_cross_card_glory_remains_resumable() {
     g.turn_attribute_modifiers.push(TurnAttributeModifier {
         target_instance: id.clone(), defense_bonus: 2, kill_bonus: 0, grants_retreat: false,
         printed_defense_override: None, grants_barrier: false, prevents_damage: false,
-        ordinary_icons: Icons::default(), grants_renown: false, expires_turn: g.turn,
+        ordinary_icons: Icons::default(), grants_renown: false, expires_turn: g.turn, ..Default::default()
     });
     let curse = g.make_card("JC089", 2); g.attachments.push(Attachment { card: curse, host_id: id });
     let declaration = g.jc089_combat_glory(0, 0).unwrap();
@@ -247,7 +247,7 @@ fn batch4_xg15_water_doubles_all_current_categories_without_losing_temporary_or_
     g.turn_attribute_modifiers.push(TurnAttributeModifier {
         target_instance: id.clone(), defense_bonus: 0, kill_bonus: 0, grants_retreat: false,
         printed_defense_override: None, grants_barrier: false, prevents_damage: false,
-        ordinary_icons: Icons { investigation: 1, combat: 1, influence: 1 }, grants_renown: false, expires_turn: g.turn,
+        ordinary_icons: Icons { investigation: 1, combat: 1, influence: 1 }, grants_renown: false, expires_turn: g.turn, ..Default::default()
     });
     assert_eq!(stats(&g), (Icons { investigation: 2, combat: 8, influence: 2 }, 8));
     let curse = g.make_card("JC089", 0); g.attachments.push(Attachment { card: curse, host_id: id.clone() });

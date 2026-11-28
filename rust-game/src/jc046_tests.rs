@@ -558,7 +558,7 @@ fn jc046_non_target_sacrifice_ignores_barrier_spirit_shield_and_damage_preventio
         grants_barrier: false, prevents_damage: true,
         ordinary_icons: Icons::default(),
         grants_renown: false,
-        expires_turn: g.turn,
+        expires_turn: g.turn, ..Default::default()
     });
     let mut t = Trace::new("sacrifice-bypasses-protection", g);
     let source = t.reveal(0, &old);
@@ -900,7 +900,7 @@ fn jc046_existing_granted_renown_and_combat_glory_remain_optional() {
             grants_barrier: false, prevents_damage: false,
             ordinary_icons: Icons::default(),
             grants_renown: !glory,
-            expires_turn: g.turn,
+            expires_turn: g.turn, ..Default::default()
         });
         if glory {
             let curse = g.make_card("JC089", 2);

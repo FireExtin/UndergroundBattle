@@ -586,7 +586,7 @@ fn jc052_source_guard_preserves_existing_granted_renown_and_combat_glory_program
                 ..Default::default()
             },
             grants_renown: !glory,
-            expires_turn: g.turn,
+            expires_turn: g.turn, ..Default::default()
         });
         if glory {
             let curse = g.make_card("JC089", 2);

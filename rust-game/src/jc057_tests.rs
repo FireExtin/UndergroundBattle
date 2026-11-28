@@ -250,7 +250,7 @@ fn jc057_native84_oracles() {
             target_instance: source.clone(), defense_bonus: 0, kill_bonus: 0, grants_retreat: false,
             printed_defense_override: None, grants_barrier: false, prevents_damage: false,
             ordinary_icons: Icons { combat: u32::from(glory), ..Icons::default() },
-            grants_renown: !glory, expires_turn: g.turn,
+            grants_renown: !glory, expires_turn: g.turn, ..Default::default()
         });
         if glory {
             let curse = g.make_card("JC089", 2); g.attachments.push(Attachment { card: curse, host_id: source });
