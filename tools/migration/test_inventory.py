@@ -4,7 +4,7 @@ from collections import Counter
 from itertools import combinations
 from xml.etree import ElementTree as ET
 
-import batches as dream_batches
+import batches as batch_review
 import inventory as inv
 import review
 
@@ -90,44 +90,58 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(self.by_id["BQ058"]["tier"], "需定制钩子")
 
     def test_each_batch_capability_has_its_rule_parameters(self):
-        gaps = {g for _, needs, _ in dream_batches.CARDS.values() for g in needs}
-        self.assertEqual(gaps, set(dream_batches.CAPABILITY_PARAMETERS))
-        self.assertIn("宿主", dream_batches.CAPABILITY_PARAMETERS["非检索封印"])
+        gaps = {g for _, needs, _ in batch_review.CARDS.values() for g in needs}
+        self.assertEqual(gaps, set(batch_review.CAPABILITY_PARAMETERS))
+        self.assertIn("宿主", batch_review.CAPABILITY_PARAMETERS["非检索封印"])
 
     def test_first_batch_completion_counts_whole_cards(self):
         order = inv.schedule(self.records)[0][1]
-        frontier = dream_batches.priorities(order)
+        frontier = batch_review.priorities(order)
         self.assertEqual(frontier[0], (0, (), ("JZ62",)))
         self.assertEqual(set(frontier[2][2]), {"JZ62", "JC098", "WM083"})
         self.assertEqual(len(frontier[-1][2]), 15)
         for size, package, completed in frontier:
             self.assertEqual(size, len(package))
-            self.assertEqual(set(completed), {k for k in order if set(dream_batches.CARDS[k][1]) <= set(package)})
+            self.assertEqual(set(completed), {k for k in order if set(batch_review.CARDS[k][1]) <= set(package)})
 
     def test_numbered_batches_and_remaining_reuse(self):
-        batches = inv.schedule(self.records)[:4]
+        batches = inv.schedule(self.records)[:8]
         order = [k for _, batch in batches for k in batch]
-        self.assertEqual(list(dream_batches.CARDS), order)
+        self.assertEqual(list(batch_review.CARDS), order)
         for k in order:
-            self.assertEqual(self.by_id[k]["requiredCapabilities"], list(dream_batches.CARDS[k][1]))
+            self.assertEqual(self.by_id[k]["requiredCapabilities"], list(batch_review.CARDS[k][1]))
         remaining = order[len(batches[0][1]):]
         counts = Counter(gap for k in remaining for gap in set(self.by_id[k]["requiredCapabilities"]))
-        self.assertEqual([(g, len(ids)) for g, ids in dream_batches.participation(remaining)],
+        self.assertEqual([(g, len(ids)) for g, ids in batch_review.participation(remaining)],
                          sorted(counts.items(), key=lambda pair: (-pair[1], pair[0])))
         self.assertEqual(self.by_id["XG34"]["tier"], "补参数")
         self.assertEqual(self.by_id["WM071"]["tier"], "需定制钩子")
 
+    def test_veil_ranking_counts_each_card_and_matches_dream_batches(self):
+        batches = inv.schedule(self.records)
+        lines = inv.veil_priorities(self.records, batches).splitlines()
+        veil = [k for _, group in batches[4:8] for k in group]
+        for gap, ids in batch_review.participation(veil):
+            counts = [sum(k in ids for k in batch) for _, batch in batches[4:8]]
+            earlier = [f"[{n:02}](batch-{n:02}.md)" for n, (_, batch) in enumerate(batches[:4], 1)
+                       if any(gap in self.by_id[k]["requiredCapabilities"] for k in batch)]
+            self.assertIn("| " + " | ".join([gap, *map(str, counts), str(len(set(ids))),
+                                             "、".join(earlier) or "—", " ".join(ids)]) + " |", lines)
+        self.assertEqual(self.by_id["JC010"]["tier"], "补参数")
+        self.assertEqual(self.by_id["XG02"]["tier"], "需定制钩子")
+        self.assertEqual(set(self.by_id["JZ07"]["missingPrimitives"]) & {"秘社结附", "角色结附"}, {"秘社结附", "角色结附"})
+
     def test_frontier_against_capability_combinations(self):
         cards = ["XQ51", "JZ75", "JZ62", "XG34", "JC098"]
-        gaps = sorted({g for k in cards for g in dream_batches.CARDS[k][1]})
+        gaps = sorted({g for k in cards for g in batch_review.CARDS[k][1]})
         expected = []
         for budget in range(len(gaps) + 1):
-            choices = [(package, tuple(k for k in cards if set(dream_batches.CARDS[k][1]) <= set(package)))
+            choices = [(package, tuple(k for k in cards if set(batch_review.CARDS[k][1]) <= set(package)))
                        for package in combinations(gaps, budget)]
             package, done = min(choices, key=lambda pair: (-len(pair[1]), pair[0]))
             if not expected or len(done) > len(expected[-1][2]):
                 expected.append((budget, package, done))
-        self.assertEqual(dream_batches.priorities(cards), expected)
+        self.assertEqual(batch_review.priorities(cards), expected)
 
     def test_veil_review_covers_scheduled_cards_and_available_sources(self):
         order = [k for _, batch in inv.schedule(self.records)[4:8] for k in batch]

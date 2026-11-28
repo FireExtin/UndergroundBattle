@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import quote
 
-import batches as dream_batches
+import batches as batch_review
 import review
 import veil
 
@@ -281,8 +281,8 @@ def ir_vocabulary():
 
 
 def card_gaps(card, prims, translated):
-    if card in dream_batches.CARDS:
-        missing = dream_batches.families(card)
+    if card in batch_review.CARDS:
+        missing = batch_review.families(card)
     elif card in translated:
         missing = translated[card]["missingPrimitives"]
     else:
@@ -389,8 +389,8 @@ def make_inventory(ref):
         covered = [part for part, ids in review.S2A_PARTS.items() if k in ids]
         if covered:
             record["s2aCoverage"] = covered
-        if k in dream_batches.CARDS:
-            record["requiredCapabilities"] = list(dream_batches.CARDS[k][1])
+        if k in batch_review.CARDS:
+            record["requiredCapabilities"] = list(batch_review.CARDS[k][1])
         if k in translated:
             record["implementation"] = translated[k]["implementation"]
         records.append(record)
@@ -499,12 +499,12 @@ def readme(meta, records, batches):
            f"本清单收录未实现 {states['未实现']} 张和部分实现 {states['部分实现']} 张，共 **{n} 张**。"
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
            "阶段 2a、2b 的已实现卡另列于下方迁移对照与 JSON 的 translatedCards。",
-           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 5)) + " · [剩余三批原语总排序](dreamwalker-02-04.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md)",
+           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 9)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，梦境行者各批的详细能力与参数见 batches.py，帷幕守望逐图读数、分歧和待决选项见 veil.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–08 批的详细能力与参数见 batches.py，帷幕守望逐图读数与分歧见 veil.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "整批公开之前仍须经过路线图的行为等价和阵营验收。",
            credited(meta), "## 来源对账",
@@ -605,27 +605,33 @@ def decision_table(decisions):
 
 
 def reuse_table(order, first=None):
-    entries = dream_batches.participation(order)
+    entries = batch_review.participation(order)
     if first is not None:
         return table(["原语", "需要张数", "首批计划", "涉及的卡", "参数与规则选择"],
-                     [(gap, len(ids), "第 01 批" if gap in first else "—", " ".join(ids), dream_batches.CAPABILITY_PARAMETERS[gap])
+                     [(gap, len(ids), "第 01 批" if gap in first else "—", " ".join(ids), batch_review.CAPABILITY_PARAMETERS[gap])
                       for gap, ids in entries])
     return table(["能力", "涉及张数", "只补本项即可新增的整卡", "涉及的卡", "参数与规则选择"],
-                 [(gap, len(ids), " ".join(k for k in ids if len(dream_batches.CARDS[k][1]) == 1) or "—",
-                   " ".join(ids), dream_batches.CAPABILITY_PARAMETERS[gap]) for gap, ids in entries])
+                 [(gap, len(ids), " ".join(k for k in ids if len(batch_review.CARDS[k][1]) == 1) or "—",
+                   " ".join(ids), batch_review.CAPABILITY_PARAMETERS[gap]) for gap, ids in entries])
 
 
 def batch_document(number, meta, records, order):
     by_id = {r["id"]: r for r in records}
     u, p = links(meta)
+    faction = "梦境行者" if number <= 4 else "帷幕守望"
+    summary = "[三批汇总](dreamwalker-02-04.md)" if number <= 4 else "[四批汇总](veil-05-08.md)"
+    decisions = decisions_for(order)
     details = []
     for k in order:
         r = by_id[k]
-        have, gaps, rules = dream_batches.CARDS[k]
+        have, gaps, rules = batch_review.CARDS[k]
+        if number >= 5:
+            rules += "".join(f" [裁定 {n}](rulings-帷幕守望.md#ruling-{n})"
+                              for n, ids, *_ in decisions if k in ids.split())
         scan = quote(r["sources"]["ours"]["image"]["path"], safe="/")
         details.append((f"[{k} {r['name']}](../../{scan})", have, "、".join(gaps) or "已能纯 JSON 表达", rules))
-    frontier = dream_batches.priorities(order)
-    out = [f"# 第 {number:02} 批 · 梦境行者（{len(order)} 张）",
+    frontier = batch_review.priorities(order)
+    out = [f"# 第 {number:02} 批 · {faction}（{len(order)} 张）",
            "顺序沿阶段 3 批次表，包含同批中立牌。整卡须能表达全部印刷能力，公开验收与构筑资格沿 STATUS。"
            "逐项缺口对应 inventory.json 的 requiredCapabilities。",
            tier_counts(by_id, order),
@@ -644,8 +650,8 @@ def batch_document(number, meta, records, order):
                     "两库只有正文或缺卡时在争点中注明。已有用户裁定继续适用。"
                     " [官方 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
                     " · [逐卡清单及参考库路径](inventory.json) · [梦境行者通用裁定](rulings-梦境行者.md)"
-                    " · [四席用词](2v2-terms.md) · [三批汇总](dreamwalker-02-04.md)", credited(meta),
-                    "## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions_for(order))])
+                    f" · [四席用词](2v2-terms.md) · {summary}", credited(meta),
+                    "## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions)])
         return "\n\n".join(out) + "\n"
     out.extend([
            "## 裁定依据与已定边界",
@@ -670,7 +676,7 @@ def batch_document(number, meta, records, order):
 def remaining_dream(meta, records, batches):
     by_id = {r["id"]: r for r in records}
     order = [k for _, batch in batches[1:4] for k in batch]
-    first = dict(dream_batches.participation(batches[0][1]))
+    first = dict(batch_review.participation(batches[0][1]))
     out = ["# 梦境行者第 02–04 批原语总排序",
            f"共 {len(order)} 张，含三批的中立联测牌。按需要该原语的不同卡数降序，同数按名称排序。"
            "“第 01 批”表示该能力列在首批缺口内。该列表示在做的范围，具体宿主、目标、输入牌区、时限等扩展仍依各卡参数验收。",
@@ -681,6 +687,28 @@ def remaining_dream(meta, records, batches):
            "## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions_for(order)),
            "已定事项见 [11 月 27 日用户裁定](../rules/project-rulings.md) 和 [第 01 批两项新裁定](batch-01.md)。",
            credited(meta)]
+    return "\n\n".join(out) + "\n"
+
+
+def veil_priorities(records, batches):
+    by_id = {r["id"]: r for r in records}
+    veil_batches = batches[4:8]
+    order = [k for _, batch in veil_batches for k in batch]
+    dream = [dict(batch_review.participation(batch)) for _, batch in batches[:4]]
+    entries = batch_review.participation(order)
+    out = ["# 帷幕守望第 05–08 批原语总排序",
+           f"以 main `3e2633d4` 的 IR 为基线，四批 {len(order)} 张共需 {len(entries)} 项能力。"
+           f"其中 {sum(any(gap in earlier for earlier in dream) for gap, _ in entries)} 项也列在梦境行者第 01–04 批的逐卡缺口中。"
+           "重叠列链接所有涉及的梦境批次。开发时仍须核对参数范围，例如法术子类、宿主牌区和四席归属。",
+           table(["批次", "张数", "整卡档位"], [(f"[第 {n:02} 批](batch-{n:02}.md)", len(batch), tier_counts(by_id, batch))
+                                          for n, (_, batch) in enumerate(veil_batches, 5)]),
+           "## 原语按复用张数排序",
+           "每张卡每项只计一次，合计降序，同数按原语名称排序。逐卡参数见各批首表。JZ06 可借 DQBQ03 的按拥有者回手，还要涵盖所选地区的暗藏者。WM092 可借当次个人加值，另需跨到本回合下一次对抗。",
+           table(["原语", "05", "06", "07", "08", "合计", "梦境行者缺口批次", "帷幕守望卡 ID"],
+                 [(gap, *(sum(k in ids for k in batch) for _, batch in veil_batches), len(ids),
+                   "、".join(f"[{n:02}](batch-{n:02}.md)" for n, earlier in enumerate(dream, 1) if gap in earlier) or "—",
+                   " ".join(ids)) for gap, ids in entries]),
+           "[当前 IR](../../rust-game/src/effect_plan.rs) · [帷幕守望逐卡来源及已裁定事项](rulings-帷幕守望.md)"]
     return "\n\n".join(out) + "\n"
 
 
@@ -883,7 +911,7 @@ def veil_rulings(meta, records, batches):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("references", type=Path, help="含 Underworld 和 UnderWorldPro 的本地目录")
-    parser.add_argument("--batch", type=int, choices=range(1, 5), help="只重写指定批次的逐卡缺口表")
+    parser.add_argument("--batch", type=int, choices=range(1, 9), help="只重写指定批次的逐卡缺口表")
     args = parser.parse_args()
     meta, records, scoped = make_inventory(args.references.expanduser().resolve())
     batches = schedule(records)
@@ -895,8 +923,9 @@ def main():
     outputs = {
         "inventory.json": json.dumps({"metadata": meta, "cards": records}, ensure_ascii=False, indent=2) + "\n",
         **{f"batch-{n:02}.md": batch_document(n, meta, records, batch)
-           for n, (_, batch) in enumerate(batches[:4], 1)},
+           for n, (_, batch) in enumerate(batches[:8], 1)},
         "dreamwalker-02-04.md": remaining_dream(meta, records, batches),
+        "veil-05-08.md": veil_priorities(records, batches),
         "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
         "rulings-梦境行者.md": rulings(meta, scoped),
         "rulings-帷幕守望.md": veil_rulings(meta, records, batches),
