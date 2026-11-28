@@ -46,18 +46,23 @@ it('rejects closed unavailable faces through client validation and actual WASM c
 
 it('shows no gap in the default buildable directory and explicit unavailable placeholders under all',()=>{
   const ui=render(<DeckLibrary catalog={catalog} storage={null} pageMode/>);
-  const ids=()=>[...ui.container.querySelectorAll('[data-catalog-card]')].map(row=>row.dataset.catalogCard);
-  expect(ids()).toHaveLength(catalog.cards.filter(card => deckCardAdmission(card).status === 'buildable').length);
-  expect(ids().filter(id=>unavailableFaces.includes(id))).toEqual([]);
-  fireEvent.change(screen.getByLabelText('组牌准入'),{target:{value:'all'}});
-  expect(ids()).toHaveLength(catalog.cards.length);
-  for(const id of unavailableFaces){
-    const card=definition(id),row=ui.container.querySelector(`[data-catalog-card="${id}"]`);
-    expect(row).toHaveAttribute('data-card-admission','unavailable');
-    expect(row.querySelector('[data-deck-face]')).toHaveAttribute('data-face-state','missing');
-    expect(within(row).getByRole('button',{name:`添加 ${card.name}（${id}）`})).toBeDisabled();
+  const catalogRows = () => [...ui.container.querySelectorAll('[data-catalog-card]')];
+  const buildable = catalogRows().map(row => row.dataset.catalogCard);
+  expect(buildable).toHaveLength(catalog.cards.filter(card => deckCardAdmission(card).status === 'buildable').length);
+  expect(buildable.filter(id => unavailableFaces.includes(id))).toEqual([]);
+  fireEvent.change(screen.getByLabelText('组牌准入'), {target: {value: 'all'}});
+  const all = catalogRows();
+  expect(all).toHaveLength(catalog.cards.length);
+  const rows = new Map(all.map(row => [row.dataset.catalogCard, row]));
+  for (const id of unavailableFaces) {
+    const card = definition(id), row = rows.get(id);
+    expect(row).toHaveAttribute('data-card-admission', 'unavailable');
+    expect(row.querySelector('[data-deck-face]')).toHaveAttribute('data-face-state', 'missing');
+    expect(within(row).getByLabelText(`添加 ${card.name}（${id}）`, {selector: 'button'})).toBeDisabled();
   }
-  const card=definition(unavailableFaces[0]);fireEvent.click(screen.getByRole('button',{name:`预览 ${card.name}（${card.id}）`}));
+  const card = definition(unavailableFaces[0]);
+  const row = rows.get(card.id);
+  fireEvent.click(within(row).getByRole('button', {name: `预览 ${card.name}（${card.id}）`}));
   const dialog=screen.getByRole('dialog',{name:`卡面预览 ${card.name}（${card.id}）`});
   expect(within(dialog).getByText('暂无原始牌面')).toBeInTheDocument();
   expect(within(dialog).getByText(/卡牌准入：暂不可用/)).toBeInTheDocument();
