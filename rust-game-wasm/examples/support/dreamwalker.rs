@@ -13,7 +13,7 @@ pub(super) fn record(writer: &mut FixtureWriter) {
             writer.push(tape);
         }
         for (id, branches) in [
-            ("JC098", &["skip", "hidden"][..]),
+            ("JC098", &["skip", "hidden", "move"][..]),
             ("WM083", &["play"][..]),
             ("JC109", &["end"][..]),
             ("JC099", &["reveal", "deploy", "exhausted"][..]),
@@ -26,7 +26,7 @@ pub(super) fn record(writer: &mut FixtureWriter) {
             ("JC100", &["pay", "decline", "duration", "external"][..]),
             ("JC110", &["ready", "exhaust", "decline", "invalid"][..]),
             ("CQ32", &["nightmare", "ordinary", "tie"][..]),
-            ("WM066", &["self", "observed", "lost-purple", "wrong-host", "no-purple", "moon", "sun"][..]),
+            ("WM066", &["self", "observed", "attachment", "lost-purple", "wrong-host", "no-purple", "moon", "sun"][..]),
         ] {
             for branch in branches {
                 writer.push(case(id, branch, mode));
@@ -51,9 +51,9 @@ fn pick(r: &mut RoomEnvelope, steps: &mut Vec<Value>, kind: &str, id: &str) {
     until(r, steps, kind);
     choose(r, steps, if id.is_empty() { vec![] } else { vec![id.into()] });
 }
-fn next_window(r: &mut RoomEnvelope, steps: &mut Vec<Value>, window: Window) {
+fn next_window(r: &mut RoomEnvelope, steps: &mut Vec<Value>, reached: impl Fn(&Window) -> bool) {
     for _ in 0..256 {
-        if r.window == Some(window.clone()) {
+        if r.window.as_ref().is_some_and(&reached) {
             return;
         }
         if r.pending.is_some() {
@@ -63,7 +63,7 @@ fn next_window(r: &mut RoomEnvelope, steps: &mut Vec<Value>, window: Window) {
             pass(r, steps);
         }
     }
-    panic!("window {window:?}");
+    panic!("window did not advance");
 }
 fn see<'a>(g: &'a Game, id: &str) -> Option<&'a Card> {
     g.regions.iter().flat_map(|r| &r.cards).find(|c| c.id == id)
@@ -84,14 +84,34 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
     }
     let steps = match id {
         "JC098" => {
-            let s = field(&mut g, id, 0, 0);
-            g.regions[0].cards[0].face_down = branch == "hidden";
+            let crowd = field(&mut g, id, enemy, 0);
             g.regions[0].cards[0].exhausted = true;
-            g.window = Some(Window::Mobility);
+            let action = match branch {
+                "move" => {
+                    fund(&mut g, 0, "JC125", 1);
+                    let ghost = field(&mut g, "XG25", 0, 1);
+                    Some(activate(&ghost, "next20-xg25-move", &crowd))
+                }
+                "hidden" => {
+                    fund(&mut g, 0, "JC063", 3);
+                    let chase = held(&mut g, "JC063", 0);
+                    Some(Action { option: Some("hide".into()), ..command("play", &chase, Some(&crowd)) })
+                }
+                _ => None,
+            };
             let (mut r, mut t) = initial(g);
-            next_window(&mut r, &mut t, Window::Before(0, usize::from(branch == "skip")));
-            assert_eq!(r.current_icons(see(&r, &s).unwrap(), 0).combat, u32::from(branch == "skip"));
-            next_window(&mut r, &mut t, Window::Before(1, 0));
+            assert_eq!(r.current_icons(see(&r, &crowd).unwrap(), 0).combat, 1);
+            if let Some(a) = action {
+                apply_game(&mut r, &mut t, 0, a);
+                settle(&mut r, &mut t);
+            }
+            assert_eq!(r.regions[1].cards.iter().any(|c| c.id == crowd), branch == "move");
+            assert_eq!(r.regions[0].cards.iter().any(|c| c.face_down), branch == "hidden");
+            for region in 0..2 {
+                next_window(&mut r, &mut t, |w| matches!(w, Window::Before(i, _) if *i == region));
+                let skip = (region == 0 && branch == "skip") || (region == 1 && branch == "move");
+                assert_eq!(r.window, Some(Window::Before(region, usize::from(skip))));
+            }
             t
         }
         "WM083" | "CQ32" => {
@@ -147,7 +167,7 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
             }
             settle(&mut r, &mut t);
             if branch == "nightmare" {
-                next_window(&mut r, &mut t, Window::Prepare);
+                next_window(&mut r, &mut t, |w| matches!(w, Window::Prepare));
                 assert_eq!(see(&r, &victim).unwrap().controller, enemy);
             }
             t
@@ -231,7 +251,7 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
                     assert!(r.sealed_cards.iter().any(|s| s.host_id == host && s.card.definition == id));
                     if branch == "duration" {
                         assert_eq!(r.defense(see(&r, &host).unwrap(), 2), 1);
-                        next_window(&mut r, &mut t, Window::Prepare);
+                        next_window(&mut r, &mut t, |w| matches!(w, Window::Prepare));
                         assert_eq!(r.defense(see(&r, &host).unwrap(), 2), 2);
                     }
                 }
@@ -274,7 +294,7 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
             }
             settle(&mut r, &mut t);
             assert!(see(&r, &src).unwrap().exhausted);
-            next_window(&mut r, &mut t, Window::Prepare);
+            next_window(&mut r, &mut t, |w| matches!(w, Window::Prepare));
             assert_eq!(see(&r, &host).unwrap().exhausted, branch == "reset");
             assert!(!see(&r, &ally).unwrap().exhausted);
             t
@@ -308,6 +328,28 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
                 assert_eq!(r.sealed_cards[0].host_id, host);
             }
             assert_eq!(r.players[0].assets.iter().filter(|c| c.exhausted).count(), 4);
+            t
+        }
+        "WM066" if branch == "attachment" => {
+            field(&mut g, id, 0, 2);
+            let site = g.regions[0].card.id.clone();
+            let industry = attach(&mut g, "BQ092", &site, 0);
+            fund(&mut g, 0, "BQ092", 1);
+            fund(&mut g, 0, "JZ62", 1);
+            let leak = held(&mut g, "BQ088", 0);
+            let corpse = grave(&mut g, "XQ46", 0);
+            let (mut r, mut t) = initial(g);
+            apply_game(
+                &mut r,
+                &mut t,
+                0,
+                Action { region: Some(0), option: Some("seal".into()), ..command("play", &leak, Some(&industry)) },
+            );
+            pick(&mut r, &mut t, "bq088-seal", &corpse);
+            pick(&mut r, &mut t, "trigger", "region:1");
+            settle(&mut r, &mut t);
+            assert!(r.sealed_cards.iter().any(|s| s.host_id == industry && s.card.definition == "XQ46"));
+            assert_eq!(r.regions[1].cards.iter().filter(|c| c.definition == "TK005").count(), 1);
             t
         }
         "WM066" if matches!(branch, "moon" | "sun") => {
@@ -415,7 +457,7 @@ fn district_case(mut g: Game, id: &str, enemy: usize) -> Vec<Value> {
     if id == "DQBQ03" {
         assert!(r.game.view(0).regions[0].characters[0].current_spirit_protection.is_some());
     }
-    next_window(&mut r, &mut t, Window::Win(0, 0));
+    next_window(&mut r, &mut t, |w| matches!(w, Window::Win(0, 0)));
     while r.regions[0].card.id == original {
         if r.pending.is_some() {
             let (s, a) = pick_choice(&r.game);
