@@ -1,0 +1,9 @@
+[
+  {"id":"XQ51","captureRegion":true,"traits":["public","renown"],
+    "abilities":[{"key":"truce","label":"本回合原地区略过战斗对抗","activation":"enter","timing":"Fast",
+      "ops":[{"op":"apply","effects":[{"op":"regionUntilTurnEnd","rule":"skipCombat"}]}]}]},
+  {"id":"JZ75","attachTo":"region","hostSubtype":"城市","continuous":[{"forbid":"investigation","sourceReady":true}]},
+  {"id":"WM065","captureRegion":true,"abilities":[{"key":"reverse","label":"本回合原地区调查由图标较少的一方赢得","activation":"reveal","timing":"Fast",
+    "ops":[{"op":"apply","effects":[{"op":"regionUntilTurnEnd","rule":"reverseInvestigation"}]}]}]},
+  {"id":"DQWM005","grants":[{"op":"extraInfluenceContest"},{"op":"extraRenown"}]}
+]

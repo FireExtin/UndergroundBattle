@@ -209,7 +209,7 @@ impl Game {
         let attachments = self.attachments.iter().filter(|a| !a.card.face_down)
             .map(|a| a.card.id.as_str()).collect::<std::collections::BTreeSet<_>>();
         self.turn_attribute_modifiers.retain(|m| {
-            m.expires_turn == self.turn && (present.contains(m.target_instance.as_str())
+            m.expires_turn == self.turn && (m.region_rule.is_some() || present.contains(m.target_instance.as_str())
                 || (m.grants_barrier && attachments.contains(m.target_instance.as_str())))
         });
     }

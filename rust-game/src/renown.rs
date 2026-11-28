@@ -113,12 +113,10 @@ impl Game {
         let mut source = self.source_snapshot(source, Some(region));
         source.source_region_instance = Some(region_instance.into());
         let ability = renown_ability(region_instance);
-        self.effects.push_front(Effect::Declare {
-            declaration: Declaration {
-                actor,
-                source,
-                ability,
-            },
-        });
+        let reward = Effect::Declare { declaration: Declaration { actor, source, ability } };
+        if crate::plan_continuous::grants(&self.regions[region].card).iter().any(|g| matches!(g, crate::effect_plan::Grant::ExtraRenown {})) {
+            self.effects.push_front(reward.clone());
+        }
+        self.effects.push_front(reward);
     }
 }

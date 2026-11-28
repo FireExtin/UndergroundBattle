@@ -750,6 +750,7 @@ impl Game {
                 .and_then(|s| s.parse::<usize>().ok())
                 .is_some_and(|r| {
                     self.region_live(r)
+                        && spec.subtype.as_ref().is_none_or(|s| self.current_subtypes(&self.regions[r].card).contains(s))
                         && (spec.predicate != Some(TargetPredicate::BQ077WaterRegion)
                             || (source.card.definition == "BQ077" && card(&self.regions[r].card.definition).subtypes.iter().any(|s| s == "水域")))
                         && (spec.predicate != Some(TargetPredicate::CQ13DestroyedRegion) || (source.card.definition == "CQ13" && self.regions[r].destroyed))

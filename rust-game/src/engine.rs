@@ -1606,23 +1606,28 @@ impl Game {
                     self.begin_next_region(region + 1);
                     return Ok(());
                 }
-                if contest == 0 && self.skips_investigation(region) {
-                    self.begin_window(Window::Before(region, 1));
+                if self.skips_contest(region, contest) {
+                    self.begin_region_contest(region, contest + 1);
                     return Ok(());
                 }
                 self.begin_window(Window::After(region, contest));
                 if !self.regions[region].skip {
                     let counts = self.contest_counts(region, contest);
                     if counts[0] != counts[1] {
-                        let winner = if counts[0] > counts[1] { 0 } else { 1 };
-                        self.reward(winner, region, contest, counts[0].abs_diff(counts[1]))?;
+                        let high = usize::from(counts[1] > counts[0]);
+                        let (winner, amount) = if contest == 0 && self.region_turn_rule(region, crate::effect_plan::RegionContestRule::ReverseInvestigation) {
+                            (1 - high, counts[1 - high])
+                        } else {
+                            (high, counts[0].abs_diff(counts[1]))
+                        };
+                        self.reward(winner, region, contest, amount)?;
                     }
                     if contest == 2 { self.complete_influence_contest(region); }
                 }
             }
             Window::After(region, contest) => {
                 if self.region_live(region) && contest < 2 {
-                    self.begin_window(Window::Before(region, contest + 1));
+                    self.begin_region_contest(region, contest + 1);
                 } else if contest == 2 && self.continue_influence_contests(region) {
                     // The helper opens another real before-window, or retains
                     // the after-window while the final renown event resolves.
@@ -1657,9 +1662,13 @@ impl Game {
         }
         Ok(())
     }
+    fn begin_region_contest(&mut self, region: usize, mut contest: usize) {
+        while self.skips_contest(region, contest) { contest += 1; }
+        self.begin_window(Window::Before(region, contest));
+    }
     fn begin_next_region(&mut self, start: usize) {
         if let Some(region) = (start..self.regions.len()).find(|&r| self.region_live(r)) {
-            self.begin_window(Window::Before(region, usize::from(self.skips_investigation(region))));
+            self.begin_region_contest(region, 0);
         } else {
             self.begin_window(Window::End);
         }
@@ -1786,7 +1795,7 @@ impl Game {
         if !self.region_live(region) { return Err("空位不能发动先手特权".into()); }
         let counts = self.contest_counts(region, contest);
         if !self.stack.is_empty()
-            || contest == 0 && self.skips_investigation(region)
+            || self.skips_contest(region, contest)
             || self.privilege_used
             || self.team(seat) != self.first_team
             || counts[0] != counts[1]

@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.110-dreamwalker",
-  "engineVersion": "rust-v0.2.119-dreamwalker",
+  "cardPoolVersion": "limited-v2.111-dreamwalker",
+  "engineVersion": "rust-v0.2.120-dreamwalker",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -14117,6 +14117,163 @@
         "image": "resource/ymsj-fun.github.io/cards/JZ63 噬想兽.jpg",
         "imageSha256": "42d7dd35e8fb27b68abdcc5805df6fb8ed8e326f765b919bcc1b578de7700630"
       }
+    },
+    {
+      "id": "XQ51",
+      "name": "凯特琳女士",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "政治家"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "公开；声望\n进场触发 本回合中，本地区略过战斗对抗步骤。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ51",
+        "image": "resource/ymsj-fun.github.io/cards/XQ51 凯特琳女士.jpg",
+        "imageSha256": "36ab763d63160bd45b24f0900abc1a005ce29080ca584b7a3651dbacff91f026"
+      },
+      "subtitle": "秘社的使节"
+    },
+    {
+      "id": "JZ75",
+      "name": "群众歇斯底里",
+      "kind": "attachment",
+      "subtypes": [
+        "局势"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标城市地区。\n持续 只要群众歇斯底里未横置，受此结附的地区略过调查对抗步骤。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ75",
+        "image": "resource/ymsj-fun.github.io/cards/JZ75 群众歇斯底里.jpg",
+        "imageSha256": "67365d991776aeb0c478f426f7b9a311be068b176baf2655a63d8e4c1eaa6f8d"
+      }
+    },
+    {
+      "id": "WM065",
+      "name": "诡辩家",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "哲学家"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "现身触发 本回合中，本地区上所进行的调查对抗，改为由能力图标较少的一方赢得。（对抗奖励也改为按较少的数量计算。）",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM065",
+        "image": "resource/ymsj-fun.github.io/cards/WM065 诡辩家.jpg",
+        "imageSha256": "1aee515ca16ced842559a14700969880427b505e6ffe9c5746783979509d2de3"
+      }
+    },
+    {
+      "id": "DQWM005",
+      "name": "洛杉矶",
+      "kind": "region",
+      "subtypes": [
+        "城市"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】该地区在对抗阶段时额外进行一次势力对抗。\n【持续】该地区上所有角色的声望能力额外触发一次。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQWM005",
+        "image": "resource/ymsj-fun.github.io/cards/DQWM005 洛杉矶.jpg",
+        "imageSha256": "a790442a01180198b9aae140f59865d96adbe308aa1a5dcd528d6b642bc2729b"
+      },
+      "subtitle": "都会区",
+      "costAppearance": "absent",
+      "threshold": 8,
+      "points": 4
     }
   ],
   "decks": [

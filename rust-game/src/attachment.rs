@@ -173,7 +173,8 @@ impl Game {
             return false;
         };
         if spec.host.zone == Zone::Region {
-            return self.attachment_region(attachment).is_some();
+            return self.attachment_region(attachment).is_some_and(|r|
+                spec.host.subtype.as_ref().is_none_or(|s| self.current_subtypes(&self.regions[r].card).contains(s)));
         }
         if spec.host.zone == Zone::Society {
             return self.society_host_seat(&attachment.host_id).is_some_and(|seat|

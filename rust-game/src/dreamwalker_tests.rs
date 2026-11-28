@@ -13,6 +13,7 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "WM083", "DQBQ03", "WM095",
         "BQ096","BQ097","BQ102","DQBQ05","DQCQ01","DQCQ03","DQWM003","WM093","XG41","BQ098",
         "BQ099","JC119","TEST042","BQ100","BQ101","CQ29","CQ31","JC105","JC106","JZ63",
+        "XQ51","JZ75","WM065","DQWM005",
     ] {
         assert!(!catalog::card(id).supported, "{id}");
         let mut draft = deck::preset("hunters").unwrap();

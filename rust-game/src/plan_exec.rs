@@ -17,7 +17,9 @@ impl CardPlan {
                 AttachmentHost::Region => (Zone::Region, EntityKind::Any, Relation::Any),
                 AttachmentHost::OwnSociety => (Zone::Society, EntityKind::Any, Relation::ControlledByActor),
             };
-            *d = rules::attachment_definition(rules::target(zone, kind, relation, Range::Anywhere));
+            let mut target = rules::target(zone, kind, relation, Range::Anywhere);
+            target.subtype.clone_from(&self.host_subtype);
+            *d = rules::attachment_definition(target);
         }
         for k in &self.traits {
             match k {
@@ -423,10 +425,21 @@ impl Game {
         })
     }
 
-    pub(crate) fn skips_investigation(&self, region: usize) -> bool {
-        self.regions[region].cards.iter().any(|c| !c.face_down &&
-            self.text_rules(c).modifiers.iter().any(|m|
-                matches!(m, StaticModifier::Prohibit(Prohibition::Investigation {}))))
+    pub(crate) fn region_turn_rule(&self, region: usize, rule: RegionContestRule) -> bool {
+        self.turn_attribute_modifiers.iter().any(|m| m.expires_turn == self.turn
+            && m.target_instance == self.regions[region].card.id && m.region_rule == Some(rule))
+    }
+
+    pub(crate) fn skips_contest(&self, region: usize, contest: usize) -> bool {
+        let district = &self.regions[region];
+        match contest {
+            0 => district.cards.iter().chain(self.attachments.iter()
+                .filter(|a| a.host_id == district.card.id).map(|a| &a.card))
+                .any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m,
+                    StaticModifier::Prohibit(Prohibition::Investigation { source_ready }) if !source_ready || !c.exhausted))),
+            1 => self.region_turn_rule(region, RegionContestRule::SkipCombat),
+            _ => false,
+        }
     }
 
     fn source_region_now(&self, source: &SourceSnapshot) -> Option<usize> {
@@ -492,6 +505,14 @@ impl Game {
                         .filter(|c| !c.face_down && card(&c.definition).kind == "character")
                         .map(|c| c.id.clone()).collect::<Vec<_>>();
                     for id in ids { self.return_hand(&id); }
+                }
+                Effect::RegionUntilTurnEnd { rule } => {
+                    if let Some(r) = self.original_region(&f.source) {
+                        self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
+                            target_instance: self.regions[r].card.id.clone(), expires_turn: self.turn,
+                            region_rule: Some(*rule), ..Default::default()
+                        });
+                    }
                 }
                 Effect::ClearSocietyMarks {} => {
                     for p in self.players.iter_mut().filter(|p| !p.eliminated) {

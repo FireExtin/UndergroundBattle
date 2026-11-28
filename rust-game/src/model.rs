@@ -971,6 +971,8 @@ pub struct TurnAttributeModifier {
     pub ordinary_icons: Icons,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_renown: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region_rule: Option<crate::effect_plan::RegionContestRule>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_spirit: bool,
     #[serde(default, skip_serializing_if = "is_false")]

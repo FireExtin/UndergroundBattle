@@ -29,6 +29,7 @@ pub struct CardPlan {
     #[serde(default)]
     pub vanilla: bool,
     pub attach_to: Option<AttachmentHost>,
+    pub host_subtype: Option<String>,
     #[serde(default)]
     pub grants: Vec<Grant>,
     pub insert_at: Option<usize>,
@@ -65,7 +66,10 @@ pub enum Keyword {
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(tag = "forbid", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Prohibition {
-    Investigation {},
+    Investigation {
+        #[serde(default, rename = "sourceReady", skip_serializing_if = "crate::model::is_false")]
+        source_ready: bool,
+    },
     TerminatePlay {},
     Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
     HostPrintedText {},
@@ -93,6 +97,8 @@ pub enum AttachmentHost {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Grant {
     CombatPerSeal {},
+    ExtraInfluenceContest {},
+    ExtraRenown {},
     PlaySealed { cards: SealedPermission },
     DiscountPerSocietySeal {},
     UniqueLoyalty { colors: Vec<String> },
@@ -325,9 +331,14 @@ pub enum PlanOp {
     Apply { effects: Vec<Effect>, optional_assets: Option<u32> },
     Search { spec: SearchSpec },
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RegionContestRule { SkipCombat, ReverseInvestigation }
+
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Effect {
+    RegionUntilTurnEnd { rule: RegionContestRule },
     UntilTurnEnd {
         entity: Entity,
         #[serde(default)] spirit: bool,
@@ -519,7 +530,7 @@ impl Effect {
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::ClearSocietyMarks {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

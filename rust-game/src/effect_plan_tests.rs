@@ -247,7 +247,7 @@ fn regional_investigation_prohibition_and_mystic_contest_load() {
     row[0]["continuous"] = json!([{"forbid":"investigation"}]);
     let mut d = Definition::default();
     read(row, &[]).unwrap()["card"].add_to(&mut d);
-    assert!(matches!(d.modifiers[..], [crate::rules::StaticModifier::Prohibit(Prohibition::Investigation {})]));
+    assert!(matches!(d.modifiers[..], [crate::rules::StaticModifier::Prohibit(Prohibition::Investigation { source_ready: false })]));
 }
 
 

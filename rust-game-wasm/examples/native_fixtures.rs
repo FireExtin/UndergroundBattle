@@ -41,6 +41,8 @@ mod dreamwalker;
 #[cfg(not(feature = "society-fixtures"))]
 #[path = "support/dreamwalker02.rs"]
 mod dreamwalker02;
+#[path = "support/dreamwalker03.rs"]
+mod dreamwalker03;
 #[cfg(not(feature = "society-fixtures"))]
 #[path = "support/identity_overlap.rs"]
 mod identity_overlap;
@@ -2796,6 +2798,7 @@ fn main() {
                 handwritten::record(&mut writer);
                 dreamwalker::record(&mut writer);
                 dreamwalker02::record(&mut writer);
+                dreamwalker03::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;
