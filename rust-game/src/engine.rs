@@ -299,37 +299,41 @@ impl Game {
         for icon in &card(definition).loyalty {
             *needed.entry(icon.clone()).or_default() += 1;
         }
-        if playing_character && card(definition).unique {
-            for source in self
-                .regions
-                .iter()
-                .flat_map(|r| &r.cards)
-                .filter(|c| c.controller == seat && !c.face_down)
-            {
-                for grant in crate::plan_continuous::grants(source) {
-                    if let crate::effect_plan::Grant::UniqueLoyalty { colors } = grant {
-                        if self.text_blanked(source) {
-                            continue;
-                        }
-                        let (mut wild, mut missing) = (0usize, 0usize);
-                        for (icon, n) in &available {
-                            if colors.contains(icon) {
-                                wild += n.saturating_sub(*needed.get(icon).unwrap_or(&0));
-                            }
-                        }
-                        for (icon, n) in &needed {
-                            missing += n.saturating_sub(*available.get(icon).unwrap_or(&0));
-                        }
-                        if wild >= missing {
-                            return true;
-                        }
-                    }
-                }
+        if needed.iter().all(|(icon,n)|available.get(icon).copied().unwrap_or(0)>=*n) {
+            return true;
+        }
+        let printed = card(definition);
+        if !playing_character || !printed.unique { return false; }
+        let colors = self.regions.iter().flat_map(|r| &r.cards)
+            .filter(|s| s.controller == seat && !s.face_down)
+            .find_map(|s| crate::plan_continuous::grants(s).iter().find_map(|grant| match grant {
+                crate::effect_plan::Grant::UniqueLoyalty { colors } if !self.text_blanked(s) => Some(colors),
+                _ => None,
+            }));
+        colors.is_some_and(|colors| {
+            let mut assets: Vec<_> = self.players[seat].assets.iter().map(|c| {
+                let d = card(&c.definition);
+                let wild = colors.iter().any(|v| v.strip_suffix('色') == Some(d.color.as_str()));
+                (d.color.as_str(), d.magic.as_str(), wild)
+            }).collect();
+            Self::assign_loyalty_symbols(&printed.loyalty, &mut assets)
+        })
+    }
+
+    fn assign_loyalty_symbols(symbols: &[String], assets: &mut [(&str, &str, bool)]) -> bool {
+        let Some((symbol, rest)) = symbols.split_first() else { return true; };
+        if symbols.len() > assets.len() { return false; }
+        let last = assets.len() - 1;
+        for i in 0..assets.len() {
+            let (color, domain, wild) = assets[i];
+            if wild || symbol.strip_suffix('色') == Some(color) || symbol == domain {
+                assets.swap(i, last);
+                let matched = Self::assign_loyalty_symbols(rest, &mut assets[..last]);
+                assets.swap(i, last);
+                if matched { return true; }
             }
         }
-        needed
-            .iter()
-            .all(|(k, v)| available.get(k).copied().unwrap_or(0) >= *v)
+        false
     }
     pub(crate) fn pay(&mut self, seat: usize, amount: u32) -> RuleResult<()> {
         self.capture_money(seat,amount, PaidCost::Assets)?;

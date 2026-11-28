@@ -1033,7 +1033,8 @@ fn character(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
     }
     if id == "CQ29" {
         let monk = field(&mut g, id, 0, 1);
-        fund(&mut g, 0, "JZ62", 5);
+        fund(&mut g, 0, "JZ62", if branch == "domain" { 2 } else { 5 });
+        let third = (branch == "domain").then(|| held(&mut g, "JZ62", 0));
         g.players[0].society_zone.secrecy = 1;
         let src = if branch == "reveal" {
             let id = field(&mut g, "JC040", 0, 2);
@@ -1043,6 +1044,10 @@ fn character(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
             held(&mut g, if branch == "domain" { "WM003" } else { "JC040" }, 0)
         };
         let (mut r, mut t) = initial(g);
+        if let Some(asset) = third {
+            reject(&mut r, &mut t, 0, deploy(&src, Some(2)));
+            apply_game(&mut r, &mut t, 0, command("asset", &asset, None));
+        }
         apply_game(
             &mut r,
             &mut t,
