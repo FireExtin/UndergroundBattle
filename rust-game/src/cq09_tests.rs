@@ -41,7 +41,7 @@ fn finish(g:&mut Game,shown:[&str;4]){for(seat,id)in shown.into_iter().enumerate
 fn won()->Game{let ids=["JC001","JC125","JC125","JC125"];let mut g=reveal(ids);finish(&mut g,ids);assert_eq!(g.mystic_history[0].winner_team,Some(g.team(0)));g}
 fn end(g:&mut Game){g.begin_window(Window::End);g.drive().unwrap();restore(g);}
 #[test]
-fn cq09_reveal_bonus_is_personal_and_covers_vampire_mage_and_familiar(){for shown in ["JC029","JC003","JC001","JC125"]{let ids=[shown,"JC003","JC029","JC125"];let mut g=reveal(ids);finish(&mut g,ids);let o=&g.mystic_history[0];assert_eq!(o.shown[0].value,catalog::card(shown).cost+if shown=="JC125"{0}else{3});assert_eq!(o.shown[1].value,catalog::card("JC003").cost);assert_eq!(o.shown[2].value,catalog::card("JC029").cost);}}
+fn cq09_reveal_bonus_is_personal_and_covers_vampire_mage_and_familiar(){for shown in ["JC029","JC003","JC001","JC125"]{let ids=[shown,"JC003","JC029","JC125"];let mut g=reveal(ids);finish(&mut g,ids);let o=&g.mystic_history[0];assert_eq!(o.shown[0].value,i64::from(catalog::card(shown).cost)+if shown=="JC125"{0}else{3});assert_eq!(o.shown[1].value,i64::from(catalog::card("JC003").cost));assert_eq!(o.shown[2].value,i64::from(catalog::card("JC029").cost));}}
 #[test]
 fn cq09_face_up_deploy_does_not_start_reveal_contest(){let(mut g,id)=setup(["JC125";4]);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});pass_top(&mut g);assert!(g.pending.is_none()&&g.mystic_contest.is_none()&&g.mystic_history.is_empty());end(&mut g);assert!(g.pending.is_none());}
 #[test]

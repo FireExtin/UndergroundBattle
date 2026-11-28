@@ -25,7 +25,7 @@ pub struct MysticShown {
     pub vampire_observers: Vec<SourceSnapshot>,
     pub destroyed_regions: Vec<String>,
     pub destruction_markers: u32,
-    pub value: u32,
+    pub value: i64,
 }
 
 /// Public only after every participant has committed. `first_winners` belongs
@@ -45,7 +45,7 @@ pub struct ContestOutcome {
     pub actor_bonus: u32,
     pub participants: Vec<usize>,
     pub shown: Vec<MysticShown>,
-    pub totals: [u32; 2],
+    pub totals: [i64; 2],
     pub winner_team: Option<usize>,
     pub first_winners: Vec<usize>,
 }
@@ -232,7 +232,7 @@ impl Game {
             _ => crate::rules::definition(&shown.card.definition).traits.mystic_bonus,
         }
     }
-    fn mystic_value(&self, shown: &MysticShown, actor: usize, actor_bonus: u32, bonuses: &[MysticBonus], origin: &SourceSnapshot, key: &str) -> RuleResult<u32> {
+    fn mystic_value(&self, shown: &MysticShown, actor: usize, actor_bonus: u32, bonuses: &[MysticBonus], origin: &SourceSnapshot, key: &str) -> RuleResult<i64> {
         let printed = catalog::card(&shown.card.definition);
         let vampire = printed.subtypes.iter().any(|s| s == "吸血鬼")
             || shown.manor.is_some() && printed.kind == "character" && printed.subtypes.iter().any(|s| s == "人类");
@@ -261,13 +261,13 @@ impl Game {
                         crate::effect_plan::PlanOp::MysticContest { enemy_penalty, .. } => Some(*enemy_penalty),
                         _ => None,
                     }).unwrap_or(0);
-                if self.team(actor) != self.team(shown.seat) { n.saturating_sub(penalty) } else { n }
+                i64::from(n) - if self.team(actor) != self.team(shown.seat) { i64::from(penalty) } else { 0 }
             })
             .ok_or_else(|| "隐秘对抗数值超出表示范围".into())
     }
     fn mystic_reveal_all(&mut self, committed: &[(usize, String)]) -> RuleResult<()> {
         let state = self.mystic_contest.as_ref().unwrap().clone();
-        let mut shown = vec![]; let mut totals = [0u32; 2];
+        let mut shown = vec![]; let mut totals = [0i64; 2];
         for (seat, id) in committed {
             let c = self.players[*seat].hand.iter().find(|c| c.id == *id).unwrap().clone();
             let vampire = self.current_subtypes(&c).iter().any(|s| s == "吸血鬼");

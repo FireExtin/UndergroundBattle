@@ -37,7 +37,7 @@ const CASES: &[(&str, &[&str])] = &[
         ],
     ),
     ("CQ31", &["tie", "self", "grave", "loss"]),
-    ("BQ098", &["history", "no-seal"]),
+    ("BQ098", &["history", "zero-point", "no-seal"]),
     ("BQ099", &["chaos", "rumor"]),
 ];
 
@@ -496,7 +496,7 @@ fn contest(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
         choose(&mut r, &mut t, ids[..x].to_vec());
         commits(&mut r, &mut t);
         let shown = &r.mystic_history.last().unwrap().shown;
-        assert_eq!(shown.iter().find(|s| s.seat == 0).unwrap().value, 3 + x as u32);
+        assert_eq!(shown.iter().find(|s| s.seat == 0).unwrap().value, 3 + x as i64);
         assert!(shown.iter().filter(|s| s.seat != 0).all(|s| s.value == 0));
         settle(&mut r, &mut t);
         return t;
@@ -512,12 +512,16 @@ fn contest(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
         let payment = held(&mut g, "JC125", 0);
         field(&mut g, "BQ100", 0, 2);
         for s in 0..g.players.len() {
-            deck(&mut g, s, &["JC110"; 4]);
+            deck(
+                &mut g,
+                s,
+                &[if branch == "zero-point" { "JC125" } else { "JC110" }; 4],
+            );
         }
         let (mut r, mut t) = initial(g);
         apply_game(&mut r, &mut t, 0, deploy(&source, Some(1)));
         settle(&mut r, &mut t);
-        if branch == "history" {
+        if branch != "no-seal" {
             apply_game(&mut r, &mut t, 0, ability(&shadow, "shadow", None, &[&payment]));
             settle(&mut r, &mut t);
             let seal = r
@@ -533,14 +537,16 @@ fn contest(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
             assert!(r.sealed_cards.is_empty());
         }
         next_window(&mut r, &mut t, |w| matches!(w, Window::End));
-        if branch == "history" {
+        if branch != "no-seal" {
             commits(&mut r, &mut t);
             for s in &r.mystic_history[0].shown {
-                assert_eq!(s.value, if r.team(s.seat) == r.team(0) { 3 } else { 2 });
+                let base = if branch == "zero-point" { 0 } else { 3 };
+                assert_eq!(s.value, base - i64::from(r.team(s.seat) != r.team(0)));
             }
+            assert_eq!(r.mystic_history[0].winner_team, Some(r.team(0)));
             settle(&mut r, &mut t);
         }
-        assert_eq!(r.mystic_history.len(), usize::from(branch == "history"));
+        assert_eq!(r.mystic_history.len(), usize::from(branch != "no-seal"));
         next_window(&mut r, &mut t, |w| matches!(w, Window::Prepare));
         assert!(r.society_sealed_this_turn.as_ref().unwrap().is_empty());
         return t;

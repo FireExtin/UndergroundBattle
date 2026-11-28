@@ -583,7 +583,7 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
                 let w = shown.anchor_witness.as_ref().unwrap();
                 assert_eq!((w.sources.len(), w.anchors.len()), (1, 1));
                 assert_eq!(t.room.game.bq001_shown_bonus(shown).unwrap(), 1);
-                assert_eq!(shown.value, catalog::card(&shown.card.definition).cost + 1);
+                assert_eq!(shown.value, i64::from(catalog::card(&shown.card.definition).cost) + 1);
                 assert!(o
                     .shown
                     .iter()
