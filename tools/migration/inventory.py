@@ -409,7 +409,7 @@ def make_inventory(ref):
         "underworldProPlayerScriptsOutsideSpec": sum(bool(x["script"]) and k not in spec_keys for k, x in procards.items()),
         "underworldProScriptsOutsideOrdinaryCatalog": sum(bool(x['script']) and k not in ordinary_keys for k, x in procards.items()),
         "renumberingBatches": len(batches), "districtAliases": DISTRICTS, "irVocabulary": ir_vocabulary(),
-        "rulingStatus": review.DECISION_STATUS, "translatedCards": translated,
+        "rulingStatus": review.DECISION_STATUS, "batch01Rulings": {review.BATCH01_DECISION_STATUS: review.BATCH01_DECISIONS}, "translatedCards": translated,
         "generatedTokens": dict(re.findall(r'Self::(\w+) => "(TK\d+)"', (ROOT / "rust-game/src/generated.rs").read_text())),
         "primitives": {p: {"family": fam, "tier": review.TIERS[t], "parameters": params, "existingMechanism": base}
                        for p, (fam, t, params, base) in review.PRIMITIVES.items()},
@@ -502,7 +502,7 @@ def readme(meta, records, batches):
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，首批详细能力与参数见 batch01.py。五份文件随同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，首批详细能力与参数见 batch01.py。五份文件随同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "整批公开之前仍须经过路线图的行为等价和阵营验收。",
            credited(meta), "## 来源对账",
@@ -616,21 +616,21 @@ def first_batch(meta, records, order):
            table(["能力", "涉及张数", "只补本项即可新增的整卡", "涉及的卡"],
                  [(g, sum(g in n for n in needs.values()), " ".join(k for k in order if needs[k] == {g}) or "—",
                    " ".join(k for k in order if g in needs[k])) for g in participation]),
-           "## 裁定依据与待 Claude 选择的边界",
+           "## 裁定依据与已定边界",
            "原图和官方 FAQ 优先，其次为 Underworld 本卡 FAQ，最后参考 UnderWorldPro。"
            "两项已有官方答复：JC100 支付在效果中，防御为1时消灭宿主并还回尖牙幻象；JC110 手牌行动的原目标失效，来源入墓。"
            "JC098 的黑刀、JC109 每张封印牌所给的黑刀及 CQ32 的星辰领域依原图。"
            " [官方勘误及释疑，印刷第4–5页](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf#page=4)"
            " · [已裁定逐图差异](rulings-梦境行者.md)",
-           table(["卡", "原图／官方 FAQ", "下级来源", "待选项及影响"], [
+           table(["卡", "原图／官方 FAQ", "下级来源", review.BATCH01_DECISION_STATUS], [
                ("WM066", "“当……被封印……时，若你的资产区具有紫色图标”。未找到明确规定响应期间失去紫图标的本卡官方释疑。",
                 f"[Underworld 计划]({u}/data/automation-manifest.json) 对自身和观察各放一次 purple-assets 条件，本卡 FAQ 为空。"
                 f" [Pro 卡文]({p}/{by_id['WM066']['sources']['underworldPro']['dataFile']}) 无专属脚本。",
-                "甲：触发时检查并记录，之后失去资产仍生成。乙：触发与结算均检查，失去最后一个紫图标则不生成。两种均须核对原目标地区。"),
+                review.BATCH01_DECISIONS["WM066"]),
                ("JC101", "仅写宿主的印刷文本框空白，明确保留能力栏图标；本卡官方 FAQ 未见外部授予能力的例子。",
                 f"[Underworld 计划]({u}/data/automation-manifest.json) 为 blank-host-text，本卡 FAQ 为空。"
                 f" [Pro 效果]({p}/{by_id['JC101']['sources']['underworldPro']['playerEffect']}) 关闭印刷能力，已入栈者照常结算。",
-                "甲：按印刷框范围，外源授予的行动仍可用。乙：把授予后写入当前文本框的能力也视为空白。建议甲；两种都保留能力栏图标。")]),
+                review.BATCH01_DECISIONS["JC101"])]),
            f"DQBQ03 的其他地区以赢取的原地区为排除项。 [Underworld 地区结算]({u}/engine/environment.mjs#L425)"]
     return "\n\n".join(out) + "\n"
 

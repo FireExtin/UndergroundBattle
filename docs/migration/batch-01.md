@@ -5,13 +5,13 @@
 | 卡／原图 | 现在可复用 | 整卡尚缺 | 参数、作用对象与规则选择 |
 | --- | --- | --- | --- |
 | [JZ62 幻境之茧](../../resource/ymsj-fun.github.io/cards/JZ62%20%E5%B9%BB%E5%A2%83%E4%B9%8B%E8%8C%A7.jpg) | immobile；enter + search 已在 expansion.json | 已能纯 JSON 表达 | 本人全库，印刷费用≤3、紫色、非人类角色，最多一张，封印在来源原实例上并洗牌。宿主响应后失效沿已有处置。 |
-| [WM066 原初牧者贝拉斯克斯](../../resource/ymsj-fun.github.io/cards/WM066%20%E5%8E%9F%E5%88%9D%E7%89%A7%E8%80%85%E8%B4%9D%E6%8B%89%E6%96%AF%E5%85%8B%E6%96%AF.jpg) | observed(sealed) 能看见主体；generate 已登记 TK005 | 自身被封印与原宿主、筛选封印宿主、个人资产图标条件、声明地区生成、日月条件关键词、传闻 | 同一封印只触发一次。自己被封印时要带出场前身份；另一张牌须封印在自己操控的角色或附属上。查本席紫色资产图标，响应后对原目标地区生成一个梦魔。月形灵体和月形传闻分别随本人秘社隐秘标志开关。 |
+| [WM066 原初牧者贝拉斯克斯](../../resource/ymsj-fun.github.io/cards/WM066%20%E5%8E%9F%E5%88%9D%E7%89%A7%E8%80%85%E8%B4%9D%E6%8B%89%E6%96%AF%E5%85%8B%E6%96%AF.jpg) | observed(sealed) 能看见主体；generate 已登记 TK005 | 自身被封印与原宿主、筛选封印宿主、个人资产图标条件、声明地区生成、日月条件关键词、传闻 | 同一封印只触发一次。自己被封印时要带出场前身份；另一张牌须封印在自己操控的角色或附属上。触发及结算均查本席紫色资产图标，结算仍有紫图标才在原目标地区生成一个梦魔。月形灵体和月形传闻分别随本人秘社隐秘标志开关。 |
 | [TK002 黄昏界域](../../resource/ymsj-fun.github.io/cards/TK002%20%E9%BB%84%E6%98%8F%E7%95%8C%E5%9F%9F.jpg) | 指示物身份和印刷类别已知 | 结附宿主、授予地区类别 | 黄昏界域是独有附属指示物，宿主为目标地区，离场时解除结附；存在期间在原类别上叠加黄昏、异界两类，移除时仅收回本来源的贡献。生成方的费用和时点归生成方。 |
 | [XQ42 幻华](../../resource/ymsj-fun.github.io/cards/XQ42%20%E5%B9%BB%E5%8D%8E.jpg) | retreat、enter | 结附宿主、抓牌 | 结附目标地区，进场由操控席正常抓一张并发出抓牌事件。该地区被赢取时撤回到拥有者手上；由地区结附的离场处理接入撤回。 |
 | [JC098 陷入疯狂的人群](../../resource/ymsj-fun.github.io/cards/JC098%20%E9%99%B7%E5%85%A5%E7%96%AF%E7%8B%82%E7%9A%84%E4%BA%BA%E7%BE%A4.jpg) | public；原图印一枚黑刀 | 略过地区对抗 | 来源正面在场期间，只略过其当前地区的调查对抗及该次奖励。战斗、势力及别的地区照常；来源移动或离场后按当时局面判定。 |
 | [JC099 徘徊的鬼魂](../../resource/ymsj-fun.github.io/cards/JC099%20%E5%BE%98%E5%BE%8A%E7%9A%84%E9%AC%BC%E9%AD%82.jpg) | spirit、reveal、sourceReady | 非检索封印、屏蔽领域 | 从本人牌库顶取一张，封在同地区的目标敌方角色上，不展示剩余牌或洗牌。持续项覆盖全场有封印牌的敌方角色，来源须正面就绪；只屏蔽魔法领域，不改能力图标。 |
 | [JC100 尖牙幻象](../../resource/ymsj-fun.github.io/cards/JC100%20%E5%B0%96%E7%89%99%E5%B9%BB%E8%B1%A1.jpg) | spirit、reveal | 非检索封印、自身被封印与原宿主、结算可选付费、限时防御修正 | 可把自己从场上封印到同地区目标角色。无论是谁造成自身被封印，由原操控席在触发结算中选择支付1；成功则原宿主防御−1至回合末。官方 FAQ 明定防御1时消灭宿主，尖牙幻象回拥有者手上。 |
-| [JC101 直视深渊](../../resource/ymsj-fun.github.io/cards/JC101%20%E7%9B%B4%E8%A7%86%E6%B7%B1%E6%B8%8A.jpg) | 角色目标和宿主关系已有 Rust 规则 | 结附宿主、屏蔽领域、印刷文本失效 | 结附目标角色，持续期间空白其印刷文本框并移除全部领域，保留能力栏黑白图标。解绑恢复；已进入堆叠的效果按原结算。 |
+| [JC101 直视深渊](../../resource/ymsj-fun.github.io/cards/JC101%20%E7%9B%B4%E8%A7%86%E6%B7%B1%E6%B8%8A.jpg) | 角色目标和宿主关系已有 Rust 规则 | 结附宿主、屏蔽领域、印刷文本失效 | 结附目标角色，持续期间空白其印刷文本框并移除全部领域，外部授予的能力照常可用，保留能力栏黑白图标。解绑恢复；已进入堆叠的效果按原结算。 |
 | [JC108 乔治·帕佐，织梦人](../../resource/ymsj-fun.github.io/cards/JC108%20%E4%B9%94%E6%B2%BB%C2%B7%E5%B8%95%E4%BD%90%EF%BC%8C%E7%BB%87%E6%A2%A6%E4%BA%BA.jpg) | 快速行动、assets(1)、exhaustSource | 非检索封印、禁止步骤重置 | 本人牌库顶一张封在任一目标角色上，不洗牌。来源在场期间，所有有封印牌的敌方角色只在重置步骤不能重置；来源已横置仍生效，其他效果重置照常。 |
 | [JC109 沉沦的巴德勒](../../resource/ymsj-fun.github.io/cards/JC109%20%E6%B2%89%E6%B2%A6%E7%9A%84%E5%B7%B4%E5%BE%B7%E5%8B%92.jpg) | search 的 spirit + character、封至来源、洗牌 | 结束步骤、封印数换算图标 | 结束步骤由本席检索。封在本人这张来源上每张牌持续提供一枚永久战斗黑刀，按当前张数重算；印刷图标和先手白刀分开。 |
 | [JC110 闲人的绿地](../../resource/ymsj-fun.github.io/cards/JC110%20%E9%97%B2%E4%BA%BA%E7%9A%84%E7%BB%BF%E5%9C%B0.jpg) | spirit、固定费用4 | 手牌发动、非检索封印、自身被封印与原宿主、可选横置或重置 | 手牌标准行动中支付4并指定角色；结算合法则把自身封在目标上，响应后不合法则依官方 FAQ 入墓。被封印时，可跳过，或对同一原宿主横置／重置。 |
@@ -76,13 +76,13 @@
 | 限时防御修正 | 1 | — | JC100 |
 | 隐秘对抗胜利触发 | 1 | — | CQ32 |
 
-## 裁定依据与待 Claude 选择的边界
+## 裁定依据与已定边界
 
 原图和官方 FAQ 优先，其次为 Underworld 本卡 FAQ，最后参考 UnderWorldPro。两项已有官方答复：JC100 支付在效果中，防御为1时消灭宿主并还回尖牙幻象；JC110 手牌行动的原目标失效，来源入墓。JC098 的黑刀、JC109 每张封印牌所给的黑刀及 CQ32 的星辰领域依原图。 [官方勘误及释疑，印刷第4–5页](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf#page=4) · [已裁定逐图差异](rulings-梦境行者.md)
 
-| 卡 | 原图／官方 FAQ | 下级来源 | 待选项及影响 |
+| 卡 | 原图／官方 FAQ | 下级来源 | 用户已定（2026-11-28） |
 | --- | --- | --- | --- |
-| WM066 | “当……被封印……时，若你的资产区具有紫色图标”。未找到明确规定响应期间失去紫图标的本卡官方释疑。 | [Underworld 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) 对自身和观察各放一次 purple-assets 条件，本卡 FAQ 为空。 [Pro 卡文](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres) 无专属脚本。 | 甲：触发时检查并记录，之后失去资产仍生成。乙：触发与结算均检查，失去最后一个紫图标则不生成。两种均须核对原目标地区。 |
-| JC101 | 仅写宿主的印刷文本框空白，明确保留能力栏图标；本卡官方 FAQ 未见外部授予能力的例子。 | [Underworld 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) 为 blank-host-text，本卡 FAQ 为空。 [Pro 效果](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Effects/PlayerCards/JC/JC101_zhishishenyuan.cs) 关闭印刷能力，已入栈者照常结算。 | 甲：按印刷框范围，外源授予的行动仍可用。乙：把授予后写入当前文本框的能力也视为空白。建议甲；两种都保留能力栏图标。 |
+| WM066 | “当……被封印……时，若你的资产区具有紫色图标”。未找到明确规定响应期间失去紫图标的本卡官方释疑。 | [Underworld 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) 对自身和观察各放一次 purple-assets 条件，本卡 FAQ 为空。 [Pro 卡文](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Data/PlayerCards/WM/WM066_yuanchumuzhebeilasikesi.tres) 无专属脚本。 | 触发时和结算时都检查本席资产区的紫色图标。结算时已没有紫色图标则不生成梦魔。 |
+| JC101 | 仅写宿主的印刷文本框空白，明确保留能力栏图标；本卡官方 FAQ 未见外部授予能力的例子。 | [Underworld 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) 为 blank-host-text，本卡 FAQ 为空。 [Pro 效果](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Effects/PlayerCards/JC/JC101_zhishishenyuan.cs) 关闭印刷能力，已入栈者照常结算。 | 只空白宿主的印刷文本框。外部授予的能力照常可用，能力栏图标保留。 |
 
 DQBQ03 的其他地区以赢取的原地区为排除项。 [Underworld 地区结算](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/environment.mjs#L425)
