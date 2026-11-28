@@ -7,7 +7,7 @@ mod player;
 mod setup;
 
 use hegemony_server::{
-    model::{Action, Game},
+    model::{Action, ChoiceResolution, Game},
     room::{RoomCommand, RoomEnvelope, SessionAction},
 };
 use serde::{Deserialize, Serialize};
@@ -89,23 +89,45 @@ fn restore(g: &Game) -> Result<Game> {
     Ok(next)
 }
 
-fn census(g: &Game, expected: &[usize; 5]) -> Result<usize> {
-    let (actual, generated) = setup::counts(g);
-    for i in 0..5 {
-        if actual[i] != expected[i] && (i == 4 || !g.players[i].eliminated) {
-            return Err(format!(
-                "card count {}: {} -> {}",
-                if i == 4 {
-                    "world".into()
-                } else {
-                    format!("p{i}")
-                },
-                expected[i],
-                actual[i]
-            ));
+struct Census {
+    expected: [usize; 5],
+    removed: [usize; 4],
+}
+
+impl Census {
+    fn new(g: &Game) -> Self {
+        Self {
+            expected: setup::counts(g).0,
+            removed: [0; 4],
         }
     }
-    Ok(generated)
+
+    fn observe(&mut self, g: &Game) -> Result<usize> {
+        let (actual, generated) = setup::counts(g);
+        for p in &g.players {
+            let seat = p.seat;
+            // Elimination retires the owner's cards. Borrowed cards that
+            // survive it may retire later when their holder releases them.
+            if p.eliminated {
+                self.removed[seat] =
+                    self.removed[seat].max(self.expected[seat].saturating_sub(actual[seat]));
+            }
+            let expected = self.expected[seat] - self.removed[seat];
+            if actual[seat] != expected {
+                return Err(format!(
+                    "card count p{seat}: {expected} -> {}",
+                    actual[seat]
+                ));
+            }
+        }
+        if actual[4] != self.expected[4] {
+            return Err(format!(
+                "card count world: {} -> {}",
+                self.expected[4], actual[4]
+            ));
+        }
+        Ok(generated)
+    }
 }
 
 // Random seat order gives simultaneous teammates equal access to the next move.
@@ -151,6 +173,13 @@ fn cards(g: &Game, m: &Move) -> BTreeSet<String> {
     if let Some(frame) = g.stack.last().and_then(|s| s.frame.as_ref()) {
         result.insert(frame.source.card.definition.clone());
     }
+    if let Some(source) = g.pending.as_ref().and_then(|p| match &p.resolution {
+        ChoiceResolution::Declare { declaration, .. } => Some(&declaration.source),
+        ChoiceResolution::Frame { frame, .. } => Some(&frame.source),
+        _ => None,
+    }) {
+        result.insert(source.card.definition.clone());
+    }
     result
 }
 
@@ -163,9 +192,10 @@ fn play(
     seed: u64,
     tape: &mut Vec<Move>,
     used: &mut BTreeSet<String>,
+    rejected: &mut Option<player::Answer>,
 ) -> Result<Value> {
     let mut g = setup::opening(&o.mode, seed)?;
-    let expected = setup::counts(&g).0;
+    let mut census = Census::new(&g);
     let mut processes: Vec<player::Process> = o
         .command
         .iter()
@@ -175,7 +205,7 @@ fn play(
     let mut generated_peak = 0;
     loop {
         g = restore(&g)?;
-        generated_peak = generated_peak.max(census(&g, &expected)?);
+        generated_peak = generated_peak.max(census.observe(&g)?);
         if g.status == "finished" {
             break;
         }
@@ -188,9 +218,17 @@ fn play(
             rng.index(actions.len())
         } else {
             let view = RoomEnvelope::from_game(g.clone()).view(seat, 0);
-            processes[seat]
-                .index(seat, &view, &actions)
-                .map_err(|e| format!("player p{seat}: {e}"))?
+            let line = processes[seat]
+                .query(seat, &view, &actions)
+                .map_err(|e| format!("player p{seat} I/O: {e}"))?;
+            let answer = player::Answer {
+                seat,
+                legal_count: actions.len(),
+                line,
+            };
+            answer.index().inspect_err(|_| {
+                *rejected = Some(answer);
+            })?
         };
         let m = Move {
             seat,
@@ -209,7 +247,7 @@ fn play(
     }
     Ok(
         json!({"outcome":if g.status=="finished" {"finished"} else {"maxSteps"},"winnerTeam":g.winner_team,
-        "turn":g.turn,"generatedPeak":generated_peak,"generatedFinal":setup::counts(&g).1}),
+        "turn":g.turn,"generatedPeak":generated_peak,"generatedFinal":setup::counts(&g).1,"removedOnElimination":&census.removed[..g.players.len()]}),
     )
 }
 
@@ -221,10 +259,10 @@ fn first_failure(mode: &str, seed: u64, tape: &[Move]) -> (usize, Result<()>, Va
     let result = caught(|| {
         let mut live = setup::opening(mode, seed)?;
         let mut cold = setup::opening(mode, seed)?;
-        let expected = setup::counts(&live).0;
+        let mut census = Census::new(&live);
         loop {
             cold = restore(&cold)?;
-            census(&cold, &expected)?;
+            census.observe(&cold)?;
             if serde_json::to_vec(&live).unwrap() != serde_json::to_vec(&cold).unwrap() {
                 return Err("replay bytes".into());
             }
@@ -243,8 +281,20 @@ fn first_failure(mode: &str, seed: u64, tape: &[Move]) -> (usize, Result<()>, Va
     (prefix, result, context)
 }
 
-fn failure_file(o: &Options, seed: u64, tape: &[Move], error: &str) -> Result<PathBuf> {
+fn failure_file(
+    o: &Options,
+    seed: u64,
+    tape: &[Move],
+    error: &str,
+    rejected: Option<player::Answer>,
+) -> Result<PathBuf> {
     let (n, repro, context) = first_failure(&o.mode, seed, tape);
+    let reproduced = repro
+        .and_then(|()| match &rejected {
+            Some(a) => a.index().map(|_| ()),
+            None => Ok(()),
+        })
+        .err();
     let initial=caught(||{
         let r=RoomEnvelope::from_game(setup::opening(&o.mode,seed)?);
         Ok(json!({"state":serde_json::to_string(&r).unwrap(),"views":(0..r.players.len()).map(|s|r.view(s,0)).collect::<Vec<_>>()}))
@@ -257,12 +307,41 @@ fn failure_file(o: &Options, seed: u64, tape: &[Move], error: &str) -> Result<Pa
     fs::create_dir_all(&o.out).map_err(|e| e.to_string())?;
     let path = o.out.join(format!("{}-{seed}.json", o.mode));
     let data = json!({"name":format!("selfplay-{}-{seed}",o.mode),"mode":o.mode,"seed":seed.to_string(),
-        "failure":error,"reproduced":repro.err(),"context":context,"initial":initial,"steps":steps});
+        "failure":error,"reproduced":reproduced,"playerReply":rejected,"originalSteps":tape.len(),"context":context,"initial":initial,"steps":steps});
     fs::write(&path, serde_json::to_vec(&data).unwrap()).map_err(|e| e.to_string())?;
     Ok(path)
 }
 
-fn replay_file(path: &Path) -> Result<()> {
+// Export the last transition with the exact input and projection fields consumed
+// by the equivalence reader. The seed tape retains the path to this position.
+fn command_case(mode: &str, seed: u64, tape: &[Move]) -> Result<()> {
+    let mut game = setup::opening(mode, seed)?;
+    let (last, prefix) = tape.split_last().ok_or("no game command in this prefix")?;
+    for m in prefix {
+        game.apply(m.seat, m.action.clone())?;
+    }
+    let before = RoomEnvelope::from_game(game);
+    let views = |r: &RoomEnvelope| {
+        (0..r.players.len())
+            .map(|s| r.view(s, 0))
+            .collect::<Vec<_>>()
+    };
+    let command = RoomCommand {
+        command_id: format!("selfplay-{}", prefix.len()),
+        expected_version: before.revision,
+        action: last.action.clone().into(),
+    };
+    let transition = before.transition(last.seat, Some(command.clone()), 0)?;
+    let after = RoomEnvelope::from_persisted(&transition.state)?;
+    println!(
+        "{}",
+        json!({"name":format!("selfplay-{mode}-{seed}"),"initial":{"state":serde_json::to_string(&before).unwrap(),"views":views(&before)},
+        "steps":[{"operation":"applyRoom","args":[last.seat,command,"0"],"seat":last.seat,"transition":transition,"views":views(&after)}]})
+    );
+    Ok(())
+}
+
+fn replay_file(path: &Path, export: bool) -> Result<()> {
     #[derive(Deserialize)]
     struct Row {
         seat: usize,
@@ -270,6 +349,8 @@ fn replay_file(path: &Path) -> Result<()> {
     }
     #[derive(Deserialize)]
     struct Case {
+        #[serde(rename = "playerReply")]
+        player_reply: Option<player::Answer>,
         seed: String,
         mode: String,
         steps: Vec<Row>,
@@ -287,11 +368,15 @@ fn replay_file(path: &Path) -> Result<()> {
             _ => Err("expected kernel game action"),
         })
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let (n, result, context) = first_failure(
-        &case.mode,
-        case.seed.parse().map_err(|_| "invalid seed")?,
-        &tape,
-    );
+    let seed = case.seed.parse().map_err(|_| "invalid seed")?;
+    if export {
+        return caught(|| command_case(&case.mode, seed, &tape));
+    }
+    let (n, result, context) = first_failure(&case.mode, seed, &tape);
+    let result = result.and_then(|()| match case.player_reply {
+        Some(a) => a.index().map(|_| ()),
+        None => Ok(()),
+    });
     println!(
         "{}",
         json!({"steps":n,"failure":result.as_ref().err(),"context":context})
@@ -302,10 +387,10 @@ fn replay_file(path: &Path) -> Result<()> {
 fn main() -> std::process::ExitCode {
     let mut args = env::args().skip(1);
     let result = match args.next().as_deref() {
-        Some("replay") => args
+        Some(op @ ("replay" | "case")) => args
             .next()
             .ok_or("missing replay file".into())
-            .and_then(|f| replay_file(Path::new(&f))),
+            .and_then(|f| replay_file(Path::new(&f), op == "case")),
         Some("audit") => caught(audit::replay),
         Some("fixture") => caught(|| {
             let mut r: RoomEnvelope =
@@ -335,11 +420,12 @@ fn main() -> std::process::ExitCode {
                 let seed = o.seed.wrapping_add(i);
                 let mut tape = vec![];
                 let mut used = BTreeSet::new();
-                let mut row = match caught(|| play(&o, seed, &mut tape, &mut used)) {
+                let mut rejected = None;
+                let mut row = match caught(|| play(&o, seed, &mut tape, &mut used, &mut rejected)) {
                     Ok(row) => row,
                     Err(e) => {
                         failed = true;
-                        let path = failure_file(&o, seed, &tape, &e)?;
+                        let path = failure_file(&o, seed, &tape, &e, rejected)?;
                         json!({"outcome":"failed","failure":e,"repro":path})
                     }
                 };
@@ -406,7 +492,7 @@ mod tests {
             for m in menu {
                 let mut played = g.clone();
                 played.apply(seat, m).unwrap();
-                census(&played, &setup::counts(&g).0).unwrap();
+                Census::new(&g).observe(&played).unwrap();
             }
         }
     }

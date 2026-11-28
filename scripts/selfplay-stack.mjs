@@ -8,7 +8,10 @@ import { publicPassRecord } from '../sites/src/pass-history.mjs';
 import { checkPrivacy } from './selfplay-privacy.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), sites=path.join(root,'sites');
-const { Miniflare, convertV4MiniflareOptions } = createRequire(path.join(sites,'package.json'))('miniflare');
+const requireSite = createRequire(path.join(sites,'package.json'));
+const { Miniflare, convertV4MiniflareOptions } = requireSite('miniflare');
+const { tsImport } = requireSite('tsx/esm/api');
+const { actionForRoom } = await tsImport(path.join(root,'web/src/game/api.ts'),import.meta.url);
 const binary=path.join(process.env.CARGO_TARGET_DIR ?? path.join(root,'target'),'release/selfplay');
 const native=(args,input)=>execFileSync(binary,args,{input,encoding:'utf8',maxBuffer:64*1024*1024}).trimEnd();
 const wrapper = `import {kernel} from './src/kernel.mjs';
@@ -44,7 +47,7 @@ function random(seed) {
 }
 
 function actions(view, pick, step) {
-  if (view.pendingChoice) return [{kind:'game',action:JSON.parse(native(['choice',String(pick(2**32))],JSON.stringify(view)))}];
+  if (view.pendingChoice) return [actionForRoom(view,JSON.parse(native(['choice',String(pick(2**32))],JSON.stringify(view))))];
   if (view.waitingChoice) return [];
   const w=view.responseWindow, member=w?.members.find(m=>m.playerId===view.you);
   if (w && member?.status==='undecided') {
@@ -52,15 +55,9 @@ function actions(view, pick, step) {
     if (w.canBegin) result.push({kind:'beginResponse',windowId:w.id,intentId:`intent-${step}-${view.you}`});
     return result;
   }
-  const result=[];
-  for (const entry of view.legalActions) {
-    const action=JSON.parse(entry.id);
-    if (!w || action.kind==='inspect-hidden') result.push({kind:'game',action});
-    else if (member?.status==='composing') result.push(action.kind==='pass'
-      ? {kind:'cancelAndPass',windowId:w.id,intentId:w.myIntentId}
-      : {kind:'submitResponse',windowId:w.id,intentId:w.myIntentId,action});
-  }
-  return result;
+  return view.legalActions
+    .filter(a=>!w || a.kind==='inspect-hidden' || member?.status==='composing')
+    .map(a=>actionForRoom(view,a));
 }
 
 async function request(mf,route,body,token) {

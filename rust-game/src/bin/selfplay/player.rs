@@ -3,7 +3,7 @@ use hegemony_server::{
     catalog,
     model::{Action, Choice, View},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
     collections::BTreeMap,
@@ -29,6 +29,9 @@ fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
             .collect();
     }
     if max <= 1 && !matches!(choice.kind.as_str(), "order" | "investigation" | "damage") {
+        if max == 0 {
+            options.clear();
+        }
         return (min == 0)
             .then(Vec::new)
             .into_iter()
@@ -127,16 +130,12 @@ impl Process {
             child,
         })
     }
-    pub fn index(
+    pub fn query(
         &mut self,
         seat: usize,
         view: &hegemony_server::room::RoomView,
         actions: &[Action],
-    ) -> Result<usize, String> {
-        #[derive(Deserialize)]
-        struct Reply {
-            index: usize,
-        }
+    ) -> Result<String, String> {
         writeln!(
             self.input,
             "{}",
@@ -148,18 +147,35 @@ impl Process {
         self.output
             .read_line(&mut line)
             .map_err(|e| e.to_string())?;
-        let reply: Reply =
-            serde_json::from_str(&line).map_err(|e| format!("player reply {line:?}: {e}"))?;
-        if reply.index >= actions.len() {
-            return Err(format!(
-                "player index {} outside 0..{}",
-                reply.index,
-                actions.len()
-            ));
-        }
-        Ok(reply.index)
+        Ok(line)
     }
 }
+
+#[derive(Deserialize, Serialize)]
+pub struct Answer {
+    pub seat: usize,
+    pub legal_count: usize,
+    pub line: String,
+}
+
+impl Answer {
+    pub fn index(&self) -> Result<usize, String> {
+        #[derive(Deserialize)]
+        struct Reply {
+            index: usize,
+        }
+        let Reply { index } = serde_json::from_str(&self.line)
+            .map_err(|e| format!("player p{} reply {:?}: {e}", self.seat, self.line))?;
+        if index >= self.legal_count {
+            return Err(format!(
+                "player p{} index {index} outside 0..{}",
+                self.seat, self.legal_count
+            ));
+        }
+        Ok(index)
+    }
+}
+
 impl Drop for Process {
     fn drop(&mut self) {
         let _ = self.child.kill();
