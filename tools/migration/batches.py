@@ -326,7 +326,7 @@ DQCQ02|原生地区及邻接、action、exhaustSource|授予行动能力 跨地�
 JC117|快速、assets(1)、exhaustSource、角色与地区目标槽；attachTo(ownSociety)|行动阶段限定 跨地区移动
 JZ04|exhaustSource、受控 CharacterOrHidden、地区身份；attachTo(region)；range(SourceRegion) 按结附地区限定目标|跨地区移动
 JZ06|chooseRegion、单实例 move→ownerHand、原生标志；move.otherRegionCharacters 排除原地区；本牌取所选地区角色及暗藏者|地区内批量回手 清地区非势力标志
-JZ07|角色或本人秘社身份、assets(1)、exhaustSource；两种 attachTo 宿主均有，仍须付费时定其一、闪烁改挂并一次抓二|模式及各自目标 结附宿主 闪烁改挂 抓牌 预测
+JZ07|角色或本人秘社身份、assets(1)、exhaustSource；两种 attachTo 宿主均有，仍须付费时定其一、闪烁改挂并一次抓二|模式及各自目标 闪烁改挂 抓牌 预测
 MSCQ01|本人秘社身份、assets(2/3)、exhaustSource、法术子类；mysticContest；本人展示加值须读卜卦数|秘社构筑条件 秘社标志增减 打出法术事件 预测 秘社标志条件 本次个人展示加值
 MSJC10|本人秘社身份、assets(2/4)、exhaustSource、角色及地区目标；draw，另需封成功的续接|秘社构筑条件 非检索封印 封印牌置底付费 限时授予关键词 限时剥夺关键词 从场外放置进场
 CQ36|唯一构筑、原生图标与印刷子类、地区和控制席；mysticWin|秘社构筑条件 打出法术事件 放置标志 能力图标筛选 可选横置或重置
@@ -466,7 +466,7 @@ LC08|not/any/subtype 可排人类和天使、快速时机|可选额外费用 横
 LC09|attachTo(character)、原宿主与地区、按拥有者返场|宿主条件减费 宿主死亡 结算可选牺牲 从场外放置进场
 LC10|attachTo(region)、range(SourceRegion)、exhaustSource、本人僧侣筛选|防御持续修正 横置指定对象 移除创伤 预测
 LC11|地区身份；investigation 仅跳来源地区调查|地区对抗获胜 略过地区对抗 地区条件 常态屏障
-LC13|快速、draw、地区子类筛选；seal(source) 的场上／手牌行动入口已有|预测 战役威胁 结算法术改封印
+LC13|快速、draw、地区子类筛选；seal(source) 的场上／手牌行动入口已有|预测 战役威胁 结算事务改封印
 JC127|目标地区、destroyMatching(regionCharacters)、两个队的势力|势力标志移除 带标志筛选 以目标地区结算
 LC29|快速、本人角色目标、move(target → ownerHand)|模式及各自目标 名誉点增减
 LC14|spirit、唯一、assets(2)、perTurnLimit(1)；hand 会移走来源|常态屏障 手牌先兆 限时防伤 徽记筛选
@@ -487,7 +487,7 @@ XG37|mysticBonus(3)、nonAsset、印刷唯一与红色费用圈|
 XG38|mysticBonus(2)、enter、mysticContest、draw|日月条件关键词 禁止装备 隐秘等级逐敌比较 目标禁令
 XG39|印刷费用与通常正面打出／付费现身|日月条件关键词 首次合格减费
 WM050|selfWithSecrecy → rumor、本人所在地区及各席秘社|日月条件关键词 地区条件 宿主封印计数 持续授予关键词 授予领域 授予能力图标 防御持续修正 秘社标志条件
-WM055|attachTo(ownSociety)、exhaustSource；seal 需要结算后的原法术|打出法术事件 结算法术改封印 秘社标志条件 结算牺牲
+WM055|attachTo(ownSociety)、exhaustSource；seal 需要结算后的原法术|打出法术事件 结算事务改封印 秘社标志条件 结算牺牲
 XG22|renown、月形传闻、exhaustSource、search(name → actorHand)|迟缓 秘社标志条件 条件失去关键词
 XG23|快速、mysticContest|日月条件关键词 限时授予关键词 常态屏障 隐秘等级逐敌比较 预测
 XG24|enter、draw、附属身份；hostPrintedText 仅管印刷文本|附属作宿主 秘社标志条件 抑制宿主能力
@@ -538,7 +538,7 @@ SAGE_PARAMETERS = """
 结算可选牺牲|费用|在宿主死亡触发内决定是否牺牲仍待处理的附属；只在完成牺牲后执行返场。
 移除创伤|伤害|同地区目标身上移去一枚创伤；另句预测不要求先有创伤。
 战役威胁|战役|在战役流程降低一次威胁进度，保留普通步骤中的其他效果。
-结算法术改封印|替代|锁定正在结算的原事务实体，按卡面在正常结算后移至指定宿主。
+结算事务改封印|替代|锁定正在结算的原事务实体，按卡面在正常结算后移至指定宿主。
 以目标地区结算|目标筛选|筛出声明的原地区内实体及标志；不将替换出的新地区纳入集合。
 名誉点增减|计分|给指定玩家记名誉点并应用手册上限；与资产费用及地区分数分开。
 手牌先兆|场外发动|准备步骤展示手中的本牌并留在手中，记录本次发动者与每回合限次。
@@ -596,14 +596,8 @@ for line in (VEIL_PARAMETERS.strip() + "\n" + SAGE_PARAMETERS.strip()).splitline
 
 
 def families(card):
-    hosts = {
-        "角色结附": "BQ101 XG35 JZ07 CQ22 CQ23".split(),
-        "秘社结附": "JZ07".split(),
-    }
-    host_families = [family for family, ids in hosts.items() if card in ids] or ["地区结附"]
-    return list(dict.fromkeys(family for gap in CARDS[card][1]
-                              for family in (host_families if gap == "结附宿主" else [FAMILY[gap]])))
-
+    host_family = "角色结附" if card in ("BQ101", "XG35", "CQ22", "CQ23") else "地区结附"
+    return list(dict.fromkeys(host_family if gap == "结附宿主" else FAMILY[gap] for gap in CARDS[card][1]))
 
 
 def participation(order):

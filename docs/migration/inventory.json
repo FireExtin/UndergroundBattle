@@ -2038,8 +2038,7 @@
       "firstUse": null,
       "specificationQuestions": [],
       "s2aCoverage": [
-        "印刷非资产",
-        "在场角色观察封印"
+        "印刷非资产"
       ],
       "requiredCapabilities": [
         "筛选封印宿主",
@@ -3517,7 +3516,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "两枚战斗图标的黑白组成不同",
+      "differenceNote": "规格把黑白各一写成两枚黑刀",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -3622,8 +3621,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "规则差异",
-      "differenceNote": "参考库另列一次手牌行动",
+      "textDifference": "措辞差异",
+      "differenceNote": null,
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -3733,8 +3732,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格漏非资产的日形条件",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -3846,8 +3845,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把个人展示值写成地区势力",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -4057,7 +4056,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "进场抓牌条件和装备提供的图标不同",
+      "differenceNote": "UW 漏零暴露时的进场抓牌；规格将黑星写为黑眼",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -4173,7 +4172,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "离场后取牌的区域与是否再次进场不同",
+      "differenceNote": "UW 令王牌先入墓再重新进场",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -10619,8 +10618,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 汇齐后一起牺牲，与既定逐席完成不同；UW 遏制锁定对手，漏原规则可指定其他玩家",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -12344,7 +12343,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "复制保留的项目是穷举还是附加",
+      "differenceNote": "规格将「仍然具有」写成「仅具有」，抹去复制到的能力",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -14914,7 +14913,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格把黑星写成白星；UW 将宿主离场触发改成持续替代",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -16148,8 +16147,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 先并行收集手牌选择，无法逐席据已进场牌再选",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -17365,8 +17364,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "一致",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "官方说明书所用示例牌面防御1，与本印次的2不同",
       "printedFieldDifferences": {},
       "comparisonScope": "仅规格／原图，无可比外库正文",
       "underworldEffects": [],
@@ -18068,7 +18067,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "指定保护范围是敌方事务和能力，还是一切敌方卡牌和能力",
+      "differenceNote": "规格把屏障挡住的卡牌缩成事务牌",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -18396,8 +18395,8 @@
           ]
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库对「参与」的检查均可能纳入未实际参战者",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -18629,7 +18628,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "是否设置休整标志追踪下次翻面",
+      "differenceNote": "UW 用可被其他效果改变的休整标志替代一次性现身关系",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -18742,7 +18741,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "普通行动和快速行动不同",
+      "differenceNote": "规格将检索写成标准行动；UW 用绿色框代替猎魔人组织徽记",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -20195,8 +20194,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "规则差异",
-      "differenceNote": "常态战斗1，后手仍计入战斗对抗。",
+      "textDifference": "仅格式差异",
+      "differenceNote": null,
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -21034,8 +21033,8 @@
           ]
         }
       },
-      "textDifference": "规则差异",
-      "differenceNote": "每张封印牌提供一枚常态战斗图标，随封印数量变动。",
+      "textDifference": "措辞差异",
+      "differenceNote": null,
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -21384,8 +21383,8 @@
           ]
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库等选齐才一起牺牲，与项目逐席完成的定法不同",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -21519,7 +21518,6 @@
       "primaryPrimitive": "秘社结附",
       "primitives": [
         "秘社结附",
-        "计分",
         "费用"
       ],
       "directlyExpressible": false,
@@ -21528,7 +21526,6 @@
       ],
       "irNote": "attachTo(ownSociety)、快速、exhaustSource",
       "longTailMechanics": [
-        "计分",
         "费用"
       ],
       "tier": "需新原语",
@@ -22784,8 +22781,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库等选齐才一起牺牲，与项目逐席完成的定法不同",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -23581,8 +23578,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "模式",
-        "角色结附",
-        "秘社结附",
         "事件",
         "抓弃",
         "预测"
@@ -23604,7 +23599,6 @@
       "specificationQuestions": [],
       "requiredCapabilities": [
         "模式及各自目标",
-        "结附宿主",
         "闪烁改挂",
         "抓牌",
         "预测"
@@ -23762,8 +23756,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格将创伤袭击1拆成独立创伤及袭击1",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -24622,7 +24616,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "参考多印机动，条件牺牲写作持续 数值栏另见 防御 的逐源值。",
+      "differenceNote": "两库多给机动；UW 改持续清理、Pro 改强制触发，均改变印刷的普通触发 数值栏另见 防御 的逐源值。",
       "printedFieldDifferences": {
         "防御": {
           "specification": "X",
@@ -26590,8 +26584,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 遏制锁定对手，漏原规则可指定其他玩家",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -27400,7 +27394,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "被检视及敌方角色入区的条件、费用门槛不同",
+      "differenceNote": "规格门槛写3，原图为5；两库正文漏「将被敌方检视或消灭」；UW 只接入场事件，漏敌方角色移入",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -28461,7 +28455,7 @@
       "requiredCapabilities": [
         "预测",
         "战役威胁",
-        "结算法术改封印"
+        "结算事务改封印"
       ]
     },
     {
@@ -29149,7 +29143,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格把黑刀记成白刀",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -31704,7 +31698,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "参考文本省去了战役专用步骤或更改费用及筛选条件",
+      "differenceNote": "UW 漏可额外进行一条支线；UW 漏本人完成支线时触发；UW 将结算中可选支付1移至发动费用",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -35297,8 +35291,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW FAQ 额外把本步骤内的堆叠结清当作响应所得费用的清空点",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -35320,19 +35314,19 @@
         "automation.mjs"
       ],
       "family": "其他长尾",
-      "primaryPrimitive": "计分",
+      "primaryPrimitive": "费用",
       "primitives": [
-        "计分",
+        "费用",
         "关键词"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "计分",
+        "费用",
         "关键词"
       ],
       "irNote": null,
       "longTailMechanics": [
-        "计分"
+        "费用"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -35595,7 +35589,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "消灭替代时的目标和选择窗口不同",
+      "differenceNote": "两库把触发改作持续替代；UW 删去暗藏者的目标身份",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -35798,7 +35792,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格把白眼写成黑眼；规格漏传闻的月形条件",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -35909,7 +35903,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "声明的目标及所在地区不同",
+      "differenceNote": "UW 额外指定地区为目标；UW 允许受击者同时充当射手",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -36120,7 +36114,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "声明的目标及所在地区不同",
+      "differenceNote": "UW 将印刷目标改作付费时的非目标选择",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -36228,7 +36222,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏机动的月形条件；规格漏护卫2的日形条件",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -38780,7 +38774,7 @@
       "specificationQuestions": [],
       "requiredCapabilities": [
         "打出法术事件",
-        "结算法术改封印",
+        "结算事务改封印",
         "秘社标志条件",
         "结算牺牲"
       ]
@@ -41839,7 +41833,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 领域 的逐源值。",
+      "differenceNote": "两库的领域栏写鲜血；UW 延至结算才选印有「合法目标」的宿主 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "心灵",
@@ -44115,7 +44109,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "本方和敌方的选择范围相反",
+      "differenceNote": "规格把敌方角色写成本方；UW 正文将死亡触发改列持续",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -47780,7 +47774,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "每回合一次是每人还是整张附属共享",
+      "differenceNote": "规格漏印每回合「各」一次",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -47896,7 +47890,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "参考正文省去撤回",
+      "differenceNote": "两库漏印刷的撤回",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -48853,8 +48847,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 将手牌触发登记为进墓后的墓地能力",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -48961,7 +48955,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格把当前防御写成印刷防御；规格多记鲜血领域 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "鲜血",
@@ -50787,7 +50781,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "背面构筑、每席移回仙灵与牺牲秘社等条文不同",
+      "differenceNote": "规格凭空多一项仙灵算绿的构筑持续能力；规格多一项付3横置使各席仙灵回手的行动；规格把每席牺牲写作横置",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],

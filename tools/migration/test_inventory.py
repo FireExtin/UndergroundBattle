@@ -141,7 +141,8 @@ class InventoryTests(unittest.TestCase):
                                              "、".join(earlier) or "—", batch_review.FIRST_IR.get(gap, "—"), " ".join(ids)]) + " |", lines)
         self.assertEqual(self.by_id["JC010"]["tier"], "补参数")
         self.assertEqual(self.by_id["XG02"]["tier"], "需定制钩子")
-        self.assertEqual(set(self.by_id["JZ07"]["missingPrimitives"]) & {"秘社结附", "角色结附"}, {"秘社结附", "角色结附"})
+        self.assertIn("模式及各自目标", self.by_id["JZ07"]["requiredCapabilities"])
+        self.assertNotIn("结附宿主", self.by_id["JZ07"]["requiredCapabilities"])
 
     def test_frontier_against_capability_combinations(self):
         cards = ["XQ51", "JZ75", "JZ62", "XG34", "JC098"]
@@ -233,11 +234,44 @@ class InventoryTests(unittest.TestCase):
                 self.assertIn(f"[{title}](rulings-圣贤.md#sage-{n}) | {advice}", terms)
         self.assertEqual(terms.count("](rulings-圣贤.md#sage-"), len(inv.sage.TEAM_TERMS))
 
+    def test_hunter_review_covers_the_schedule_and_distinguishes_missing_sources(self):
+        groups = inv.schedule(self.records)
+        order = [k for _, batch in groups[12:17] for k in batch]
+        self.assertEqual(list(inv.hunter.CARDS), order)
+        doc = inv.hunter_rulings(self.data["metadata"], self.records, groups)
+        self.assertEqual(doc, (inv.DOCS / "rulings-猎魔人.md").read_text())
+        for k in order:
+            scan, meaning, script, _, differences = inv.hunter.CARDS[k]
+            original, = [line for line in doc.splitlines() if line.startswith(f"| [{k} ")]
+            self.assertIn(f"| {scan} | {len(differences)} |", original)
+            source, = [line for line in doc.splitlines() if line.startswith(f"| {k} |") and line.count(" |") == 4]
+            record = self.by_id[k]["sources"]
+            self.assertEqual(bool(meaning), record["underworld"]["exists"])
+            self.assertEqual("计划](" in source, record["underworld"]["exists"])
+            self.assertEqual(bool(script) and bool(record["underworldPro"]["text"]), bool(record["underworldPro"]["playerEffect"]))
+            self.assertEqual("缺本卡，无可比的正文或专属执行" in source, not record["underworldPro"]["exists"])
+        self.assertIn("有数据资源，正文为空", next(line for line in doc.splitlines() if line.startswith("| DQBQ10 |")))
+        self.assertEqual(inv.hunter.CARDS["WM016"][-1], ["规格把白眼写成黑眼", "规格漏传闻的月形条件"])
+
+    def test_hunter_open_questions_link_to_cards_and_four_seat_terms(self):
+        doc = (inv.DOCS / "rulings-猎魔人.md").read_text()
+        readings, decisions = doc.split("## 需要用户拍板")
+        terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 猎魔人待裁定")[1]
+        for n, (ids, title, *evidence, options, advice) in enumerate(inv.rows(inv.hunter.QUESTIONS), 1):
+            self.assertEqual(len(evidence), 4)
+            self.assertIn(f'<a id="hunter-{n}"></a>H{n:02} | ' + ' | '.join([ids, title, *evidence, options, advice]), decisions)
+            for k in ids.split():
+                card, = [line for line in readings.splitlines() if line.startswith(f"| [{k} ")]
+                self.assertIn(f"[H{n:02}](#hunter-{n})", card)
+            if title in inv.hunter.TEAM_TERMS:
+                self.assertIn(f"[{title}](rulings-猎魔人.md#hunter-{n}) | {advice}", terms)
+        self.assertEqual(terms.count("](rulings-猎魔人.md#hunter-"), len(inv.hunter.TEAM_TERMS))
+
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
         self.assertEqual(cost, {'specification': 5, 'underworld': 6, 'underworldPro': 6})
         self.assertEqual(self.by_id['JC119']['printedFieldDifferences']['黑星']['underworld'], 1)
-        self.assertEqual(self.by_id['JC098']['textDifference'], '规则差异')
+        self.assertNotEqual(self.by_id['JC098']['textDifference'], '规则差异')
 
     def test_batches_and_first_use(self):
         batches = inv.schedule(self.records)

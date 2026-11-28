@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import batches as batch_review
+import hunter
 import review
 import sage
 import veil
@@ -170,6 +171,10 @@ def effect_pairs(node):
 
 def rows(block):
     return [line.split("|") for line in block.strip().splitlines()]
+
+
+SAGE_PENDING = {f"S{n:02}": f"[待定 S{n:02}](rulings-圣贤.md#sage-{n}) 建议 {row[-1]}"
+                for n, row in enumerate(rows(sage.QUESTIONS), 1)}
 
 
 def dream_review():
@@ -332,7 +337,7 @@ def make_inventory(ref):
     reasons = {k: msg for ids, msg in rows(review.DIFFERENCES) for k in ids.split()}
     dream = dream_review()
     reasons.update({k: r[4] for k, r in dream.items()})
-    for cards in (veil.CARDS, sage.CARDS):
+    for cards in (veil.CARDS, sage.CARDS, hunter.CARDS):
         reasons.update({k: "；".join(v[-1]) for k, v in cards.items()})
     neutral = {k: {"faction": faction, "anchor": anchor, "reason": why}
                for faction, anchor, why, ids in rows(review.COMPANIONS) for k in ids.split()}
@@ -516,12 +521,12 @@ def readme(meta, records, batches):
            f"本清单收录未实现 {states['未实现']} 张和部分实现 {states['部分实现']} 张，共 **{n} 张**。"
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
            "第 01 批 15 张已在私有内核完成，保留原批次与公开状态。各阶段的分片见 translatedCards。",
-           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 13)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md)",
+           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 13)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md) · [猎魔人首轮裁定](rulings-猎魔人.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批的详细能力与参数见 batches.py，帷幕守望和圣贤逐图读数与分歧分别见 veil.py、sage.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批的详细能力与参数见 batches.py，帷幕守望、圣贤、猎魔人逐图读数与分歧分别见 veil.py、sage.py、hunter.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "以 acd2da7e 为基线。第 01 批新增三类结附、按封印计黑刀、授予地区子类／关键词、传闻、调查／领域／印刷框／重置禁令，手牌／结束／赢区／隐秘胜利／自身被封印时点，以及隐秘对抗、抓一、封印、原宿主姿态与限时防御、可选支付、目标地区生成、异地区角色回手、宿主／距离／资产色条件。具体适用对象见第 01 批和效果分片。",
            credited(meta), "## 来源对账",
@@ -629,7 +634,8 @@ def reuse_table(order, first=None):
                       for gap, ids in entries])
     return table(["能力", "涉及张数", "只补本项即可新增的整卡", "涉及的卡", "参数与规则选择"],
                  [(gap, len(ids), " ".join(k for k in ids if len(batch_review.CARDS[k][1]) == 1) or "—",
-                   " ".join(ids), batch_review.CAPABILITY_PARAMETERS[gap]) for gap, ids in entries])
+                   " ".join(ids), re.sub(r"(S\d{2})。?", lambda m: SAGE_PENDING[m[1]], batch_review.CAPABILITY_PARAMETERS[gap]))
+                  for gap, ids in entries])
 
 
 def batch_document(number, meta, records, order):
@@ -644,10 +650,14 @@ def batch_document(number, meta, records, order):
         r = by_id[k]
         have, gaps, rules = batch_review.CARDS[k]
         if number >= 9:
-            rules = re.sub(r"\[S(\d+)\]\(#sage-\d+\)", r"S\1", rules)
-            for n, (ids, _, _, _, _, _, advice) in enumerate(rows(sage.QUESTIONS), 1):
+            for n, (ids, *_) in enumerate(rows(sage.QUESTIONS), 1):
                 if k in ids.split():
-                    rules += f" [待定 S{n:02}](rulings-圣贤.md#sage-{n}) 建议 {advice}"
+                    mark = f"S{n:02}"
+                    local = f"[{mark}](#sage-{n})"
+                    if local in rules:
+                        rules = rules.replace(local + "。", SAGE_PENDING[mark]).replace(local, SAGE_PENDING[mark])
+                    else:
+                        rules += " " + SAGE_PENDING[mark]
         elif number >= 5:
             rules += "".join(f" [裁定 {n}](rulings-帷幕守望.md#ruling-{n})"
                               for n, ids, *_ in decisions if k in ids.split())
@@ -742,7 +752,7 @@ def faction_priorities(records, batches, first):
                   "第 01 批实装范围", f"{faction}卡 ID"], rank)]
     if first == 9:
         out.extend(["## 第 01 批可直接复用或延伸的片段",
-                    "此表包含已经够用而从预算中扣除的能力。同族尚需扩展的对象、条件和时点见各批首表。",
+                    "可直接复用的片段从预算扣除。另列语义相近的已实装操作供对照：LC05 查资产领域，现有 assetColor 只查框色；LC11 要跳战斗，现有禁令只跳调查；XG24 抑制三类能力，现有操作只空白印刷框；XQ33 洗回指定地区的角色，现有批量回手取其他地区。后四类差异均保留在逐卡预算。",
                     table(["原语", "已落地的具体行为", "圣贤批次中的对照卡"],
                           [(gap, batch_review.FIRST_IR[gap], ids) for gap, ids in batch_review.SAGE_FIRST_USE.items()])])
     out.append(f"[当前 IR](../../rust-game/src/effect_plan.rs) · [首批分片](../../rust-game/data/effects/dreamwalker.json) · [{faction}逐卡裁定](rulings-{faction}.md)")
@@ -773,7 +783,7 @@ def glossary(records):
            "结算通常将展示牌按各自拥有者洗回。地区或秘社效果若要改去向，须保留个人归属。"
            f" {source_link('mystic_contest.rs:166')} · {source_link('mystic_contest.rs:314')} · {source_link('wm027.rs:11')}",
            "“各发动一次”的 DQCQ03、DQWM003 已由文面限定为各席一次；WM093 的开启权限属于双方，行动本身另须横置。"
-           "XG46 缺“各”，其每回合次数归属单列。WM050 的“双方秘社”可沿 XG18 的全场存活秘社口径累计。"
+           "XG46 原图有“各”，规格漏字；已定每名存活玩家每回合各一次。WM050 的“双方秘社”可沿 XG18 的全场存活秘社口径累计。"
            f" {source_link('batch4_omega.rs:140')} · [XG18 已有项目裁定](../rules/XG18_ASSET_PLAY_AND_RENOWN_2026-10-22.md)",
            "## 已裁定", review.DECISION_STATUS,
            table(["问题", "涉及的卡", "定法"], [(key, *review.DECISIONS[key]) for key in order]),
@@ -803,6 +813,18 @@ def glossary(records):
                       [(sage.TEAM_TERMS[title], ids, f"[{title}](rulings-圣贤.md#sage-{n})", advice)
                        for n, (ids, title, _, _, _, _, advice) in enumerate(rows(sage.QUESTIONS), 1)
                        if title in sage.TEAM_TERMS])])
+    out.extend(["## 第 13–17 批新增用词",
+                table(["原图用词", "卡 ID", "有依据的四席读法"], [
+                    ("由赢取地区的玩家开始，每位玩家可以各……", "DQBQ10", "从达到势力门槛的席起逐席处理各自手牌及合法宿主。"),
+                    ("回收至你的手／移回其拥有者手，宿主获得死亡触发", "BQ110、BQ111、TEST027、CQ38", "回手分别读附属操控席或拥有者。授给宿主的死亡能力由宿主操控席处理。"),
+                    ("被敌方玩家检视或消灭，该玩家选择其操控的角色", "JZ68；对照 LC02", "选实际执行检视或消灭的敌席，只能选它本人在该地区的角色。LC02 的「将被」是执行前窗口，详见 H04。"),
+                    ("双方玩家都能发动，且每回合各只能发动一次", "XG46", "原图有「各」，已定每个存活席各一次。胜利触发的枚数另见 H02。"),
+                    ("你具有先手标志／你操控四个仙灵", "JZ21、MSJZ02", "先手由整队共有；四个仙灵仅数该席本人操控的角色。")]),
+                "[《霸权》团队规则](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22) · [既有通用裁定](rulings-梦境行者.md#通用裁定)",
+                "### 猎魔人待裁定", table(["原图用词", "卡 ID", "待裁问题", "建议"],
+                      [(hunter.TEAM_TERMS[title], ids, f"[{title}](rulings-猎魔人.md#hunter-{n})", advice)
+                       for n, (ids, title, *_, advice) in enumerate(rows(hunter.QUESTIONS), 1)
+                       if title in hunter.TEAM_TERMS])])
     return "\n\n".join(out) + "\n"
 
 
@@ -824,7 +846,7 @@ def rulings(meta, scoped):
            " [规则手册印刷第6–7页](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf#page=8)"
            " · [官方勘误及释疑 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
            " · [帷幕之后原说明书](../../resource/ymsj-fun.github.io/public/docs/帷幕之后说明书.jpg)",
-           credited(meta), "## 逐卡差异"]
+           credited(meta), "第 01 批已把 JC098 的能力栏、JC109 的按封印加刀统一为黑刀，CQ32 的规格领域改为星辰，WM066 也已补两处月形并采用梦魔牌名。当前规格以下表为准。", "## 逐卡差异"]
     details = []
     for k in sorted(dream):
         scan, spec, uw, pro, advice, questions = dream[k]
@@ -908,10 +930,13 @@ def faction_tables(meta, records, batches, first, cards, engines):
                     f"{name} {values[key] if values[key] != '' else '无'}"
                     for key, name in (("specification", "规格"), ("underworld", "UW"), ("underworldPro", "Pro"))
                     if key in values) + "）"
-            uw_ref = f"[{uw['id']} 计划]({u}/data/{uw['manifest']}-manifest.json)"
-            engine = " ".join(f"[{pos.split('#')[0]}]({u}/engine/{pos})" for pos in engines.get(k, "").split())
-            uw_text = (f"{printed_lines(uw['text'])}<br>FAQ · {printed_lines(uw['faq']) or '无本卡条目'}"
-                       f"<br>执行 · {meaning} {uw_ref} {engine}").strip()
+            if uw["exists"]:
+                uw_ref = f"[{uw['id']} 计划]({u}/data/{uw['manifest']}-manifest.json)"
+                engine = " ".join(f"[{pos.split('#')[0]}]({u}/engine/{pos})" for pos in engines.get(k, "").split())
+                uw_text = (f"{printed_lines(uw['text'])}<br>FAQ · {printed_lines(uw['faq']) or '无本卡条目'}"
+                           f"<br>执行 · {meaning} {uw_ref} {engine}").strip()
+            else:
+                uw_text = "缺本卡，无可比的正文、FAQ 或执行计划。"
             if pro["exists"]:
                 pro_text = printed_lines(pro["text"] or "有数据资源，正文为空") + "<br>FAQ · " + printed_lines(pro["faq"] or "无本卡条目")
                 pro_text += f"<br>{script or '本印次仅有卡表。'} [卡表]({p}/{quote(pro['dataFile'])})"
@@ -1005,6 +1030,37 @@ def sage_rulings(meta, records, batches):
     return "\n\n".join(out) + "\n"
 
 
+def hunter_rulings(meta, records, batches):
+    groups = batches[12:17]
+    questions = rows(hunter.QUESTIONS)
+    out = ["# 猎魔人首轮裁定",
+           f"第 13–17 批共 {sum(len(batch) for _, batch in groups)} 张，含同批中立牌、地区、遭遇、秘社、指示物和转变面。"
+           "每批首表给原图、差异数及建议，次表给我方规格、两库卡文、FAQ、双人计划和可用专属脚本。"
+           "以本印次原图和官方 FAQ 为先，其次是 Underworld FAQ，再参考 UnderWorldPro。",
+           credited(meta),
+           "[我方逐卡规格](../factions/card-specifications.json) · [官方勘误及释疑 V1.1，旧卡号按牌名对照](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
+           " · [基本规则手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf) · [玩家指南](../../resource/ymsj-fun.github.io/public/docs/隐秘世界玩家指南.pdf)"
+           " · [《序曲》遭遇、利用与恐怖](../../resource/ymsj-fun.github.io/public/docs/序曲说明书.jpg) · [《星光俱乐部》附属上的势力](../../resource/ymsj-fun.github.io/public/docs/星光俱乐部说明书.jpg)"
+           " · [《霸权》四席用词及奖励，印刷第21页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)",
+           "TEST027、DQXQZY02、DQXQZY03 在两库都缺。Pro 还缺 MSJZ01、MSJZ02、MSLC02、ZHMSJZ02；"
+           "DQBQ10 有地区资源及门槛、分数，赢取正文为空。数字统计按一张卡的独立规则分歧计，"
+           "同一误读跨来源只计一次。缺卡、空栏、同义转写、动态数值占位、纯四席待选口径不计。",
+           "## 逐批差异数", faction_counts(groups, 13, hunter.CARDS),
+           "## 直接沿用的裁定",
+           table(["适用卡", "已定读法", "依据"], [
+               ("LC26、WM086、JC017、JC021、JZ19、JZ21、XQ11", "先声明目标再付费用；响应后任一已声明目标失效，整效取消。要求实际横置才继续时，横置必须成功。", "[JC062 通用裁定](rulings-梦境行者.md#通用裁定) · [裁定7](dreamwalker-02-04.md#ruling-7) · [裁定14](rulings-帷幕守望.md#ruling-14)"),
+               ("BQ110、BQ111、BQ025、CQ38、JZ11、XG07", "入手方按印刷的你或拥有者；原宿主及待处理附属依现有离场规则；明写「改为」的入墓去向适用替代定法。", "[取回及入墓替代](rulings-梦境行者.md#已裁定) · [裁定4](dreamwalker-02-04.md#ruling-4) · [裁定16](rulings-帷幕守望.md#ruling-16)"),
+               ("BQ108、JC113、JC134、ZHMSJZ02；DQBQ10", "每位玩家牺牲按存活席从0逐席完成；华盛顿印有起点，改从赢取席起逐席放置。JC128 只询问被指定的一席，沿无角色的官方例外。", "[JC046／WM036、JC128](rulings-梦境行者.md#通用裁定) · [每位玩家及赢取席](2v2-terms.md)"),
+               ("JC025、JC026、JZ14、JZ20、MSJZ02、LC02", "组织徽记、框色、子类分别判读。查找放置、免费打出、免付现身各按牌文；可变额外费用沿用已定X的处理。", "[徽记及免费现身](rulings-梦境行者.md#已裁定) · [裁定2](dreamwalker-02-04.md#ruling-2) · [徽记与洛特尼科夫官方释疑](../../organized_content/rules/隐秘世界勘误及释疑.md)"),
+               ("XG46、XG48、JZ13、JZ76、WM012、WM014、WM019、JZ69", "行动限次归席；展示牌加值归本人；逐敌及合计按措辞。势力归队、角色归席，遏制向一席执行。", "[四席用词及已裁定事项](2v2-terms.md#已裁定) · [裁定20](rulings-帷幕守望.md#ruling-20) · [裁定22](rulings-帷幕守望.md#ruling-22)"),
+               ("MSJZ02、ZHMSJZ02、TK006、DQXQZY02、DQXQZY03、MSLC02", "转变保留实体并改读当前面；生成物沿本局指示物规则。战役支线、危机方与支援牌库沿既定专用身份处理。", "[转变及生成物](../rules/project-rulings.md) · [战役角色归属](2v2-terms.md#已裁定)")]),
+           "第 02–08 批的 25 项已定裁定保留原编号，本表只列本轮用到的定法。"
+           " [第 02–04 批已定原文](dreamwalker-02-04.md#已裁定) · [第 05–08 批已定原文](rulings-帷幕守望.md#已裁定)"]
+    out.extend(faction_tables(meta, records, groups, 13, hunter.CARDS, hunter.ENGINE))
+    out.extend(["## 需要用户拍板", f"共 {len(questions)} 项，以下均待定。四席用词与同编号建议见 [2v2 用词表](2v2-terms.md)。",
+                table(["项", "卡 ID", "问题", "原图／官方规则", "我方规格", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项", "建议"],
+                      [(f'<a id="hunter-{n}"></a>H{n:02}', *row) for n, row in enumerate(questions, 1)])])
+    return "\n\n".join(out) + "\n"
 
 
 def main():
@@ -1030,10 +1086,11 @@ def main():
         "rulings-梦境行者.md": rulings(meta, scoped),
         "rulings-帷幕守望.md": veil_rulings(meta, records, batches),
         "rulings-圣贤.md": sage_rulings(meta, records, batches),
+        "rulings-猎魔人.md": hunter_rulings(meta, records, batches),
     }
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
-    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(sage.CARDS)} 张圣贤范围逐图，既有裁定 {len(review.DECISIONS)} 项、首批 {len(review.BATCH01_DECISIONS)} 项、第 02–08 批已定 {len(rows(review.P3_DECISIONS))} 项，圣贤待裁 {len(rows(sage.QUESTIONS))} 项")
+    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(sage.CARDS)} 张圣贤范围逐图，{len(hunter.CARDS)} 张猎魔人范围逐图，既有裁定 {len(review.DECISIONS)} 项、首批 {len(review.BATCH01_DECISIONS)} 项、第 02–08 批已定 {len(rows(review.P3_DECISIONS))} 项，圣贤待裁 {len(rows(sage.QUESTIONS))} 项，猎魔人待裁 {len(rows(hunter.QUESTIONS))} 项")
 
 
 if __name__ == "__main__":
