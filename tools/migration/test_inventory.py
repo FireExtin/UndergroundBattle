@@ -144,19 +144,18 @@ class InventoryTests(unittest.TestCase):
         self.assertIn("费用下限3写成5", self.by_id["WM010"]["differenceNote"])
         self.assertIn("响应", self.by_id["JC117"]["differenceNote"])
 
-    def test_new_team_terms_point_to_open_choices(self):
-        pending = inv.glossary(self.records).split("## 待裁定")[1]
+    def test_accepted_decisions_keep_original_numbers_and_cross_batch_ids(self):
         scopes = inv.schedule(self.records)
-        order = [k for _, batch in scopes[1:8] for k in batch]
-        questions = inv.questions_for([*dream_batches.QUESTIONS, *inv.veil.QUESTIONS], order)
-        for title, term in inv.veil.TEAM_TERMS.items():
-            self.assertIn(title, {row[1] for row in questions})
-            self.assertIn(f"| {term} |", pending)
-        shield = inv.questions_for(inv.veil.QUESTIONS, ["BQ099"])
-        self.assertEqual([row[0] for row in shield], ["BQ099 BQ007 BQ106"])
-        self.assertNotIn("WM066", pending)
-        self.assertNotIn("JC101", pending)
-
+        all_decisions = inv.decisions_for(self.by_id)
+        self.assertEqual([int(row[0]) for row in all_decisions], list(range(1, 26)))
+        for n, expected in [(2, ["1", "2", "10"]), (3, ["3", "4", "5", "6", "7"]), (4, ["8", "9"])]:
+            self.assertEqual([row[0] for row in inv.decisions_for(scopes[n - 1][1])], expected)
+        shield, = inv.decisions_for(["BQ007"])
+        self.assertEqual(shield[1], "BQ099 BQ007 BQ106")
+        terms = inv.glossary(self.records).split("### 已裁定的四席用词")[1].split("## ")[0]
+        for _, ids, title, _, _, _, ruling in all_decisions:
+            if title in inv.veil.TEAM_TERMS:
+                self.assertIn(f"| {inv.veil.TEAM_TERMS[title]} | {ids} | {title} | {ruling} |", terms)
 
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']

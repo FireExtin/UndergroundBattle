@@ -594,13 +594,14 @@ def tier_counts(records, order):
     return "、".join(f"{tier} {counts[tier]}" for tier in review.TIERS)
 
 
-def questions_for(lines, order):
+def decisions_for(order):
     ids = set(order)
-    return [row for line in lines if ids.intersection((row := line.split("|"))[0].split())]
+    return [row for row in rows(review.P3_DECISIONS) if ids.intersection(row[1].split())]
 
 
-def question_table(questions):
-    return table(["卡 ID", "待定问题", "原图／官方 FAQ", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项与建议"], questions)
+def decision_table(decisions):
+    return table(["项", "卡 ID", "裁定事项", "原图／官方 FAQ", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "定法"],
+                 [(f'<a id="ruling-{n}"></a>{n}', *fields) for n, *fields in decisions])
 
 
 def reuse_table(order, first=None):
@@ -638,14 +639,13 @@ def batch_document(number, meta, records, order):
                   for size, package, complete in frontier]),
            "### 单项复用顺序", reuse_table(order)]
     if number != 1:
-        questions = questions_for([*dream_batches.QUESTIONS, *veil.QUESTIONS], order)
         out.extend(["## 裁定依据",
                     "原图见首表。原图及官方 FAQ 优先，其次采 Underworld FAQ，再参考 UnderWorldPro。"
                     "两库只有正文或缺卡时在争点中注明。已有用户裁定继续适用。"
                     " [官方 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
                     " · [逐卡清单及参考库路径](inventory.json) · [梦境行者通用裁定](rulings-梦境行者.md)"
                     " · [四席用词](2v2-terms.md) · [三批汇总](dreamwalker-02-04.md)", credited(meta),
-                    "## 需要用户拍板", question_table(questions)])
+                    "## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions_for(order))])
         return "\n\n".join(out) + "\n"
     out.extend([
            "## 裁定依据与已定边界",
@@ -678,7 +678,7 @@ def remaining_dream(meta, records, batches):
                  [(f"[第 {n:02} 批](batch-{n:02}.md)", len(batch), tier_counts(by_id, batch))
                   for n, (_, batch) in enumerate(batches[1:4], 2)]),
            "## 原语按复用张数排序", reuse_table(order, first),
-           "## 需要用户拍板", question_table(questions_for([*dream_batches.QUESTIONS, *veil.QUESTIONS], order)),
+           "## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions_for(order)),
            "已定事项见 [11 月 27 日用户裁定](../rules/project-rulings.md) 和 [第 01 批两项新裁定](batch-01.md)。",
            credited(meta)]
     return "\n\n".join(out) + "\n"
@@ -714,7 +714,6 @@ def glossary(records):
            table(["问题", "涉及的卡", "定法"], [(key, *review.DECISIONS[key]) for key in order]),
            "逐席牺牲有独立项目先例。CQ33 的动作是封印，参考库让双方同时秘密选择；可见信息和后续可选对象都会因顺序而改变。"
            f" {source_link('resolution.rs:1158')} · [WM036 项目裁定](../rules/project-rulings.md)"]
-    questions = questions_for([*dream_batches.QUESTIONS, *veil.QUESTIONS], [r["id"] for r in records])
     out.extend(["## 第 02–08 批新增用词",
                 table(["原图用词", "有明文或既有裁定的四席读法", "卡 ID"], [
                     ("你在隐秘对抗时获得 +X", "每个效果给实际参与的发动席一次个人加值，再和队友合计。印有「你所展示的牌」时加给该席展示牌。", "WM006、WM092；对照 BQ001、CQ37"),
@@ -722,11 +721,12 @@ def glossary(records):
                     ("遏制 X，选择目标玩家", "基本手册印刷第3页允许选择一名玩家，由该席决定从地区移除其队共有势力。", "BQ009、JC009、XQ02")]),
                 "[《霸权》印刷第21页（团队加值、计分及用词）](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)"
                 " · [基本手册印刷第3页（遏制）](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf#page=5)",
-                "## 待裁定", "以下涉及复合用词的选择仍待用户确认；已决的危机方身份等照前表。",
-                table(["原图用词", "卡 ID", "待定问题", "选项与建议"],
-                      [(veil.TEAM_TERMS[title], ids, title, choices)
-                       for ids, title, _, _, _, choices in questions if title in veil.TEAM_TERMS]),
-                "[第 02–04 批逐源依据](dreamwalker-02-04.md#需要用户拍板) · [第 05–08 批逐源依据](rulings-帷幕守望.md#需要用户拍板)"])
+                "### 已裁定的四席用词", review.P3_DECISION_STATUS,
+                table(["原图用词", "卡 ID", "裁定事项", "定法"],
+                      [(veil.TEAM_TERMS[title], ids, title, ruling)
+                       for _, ids, title, _, _, _, ruling in decisions_for(r["id"] for r in records)
+                       if title in veil.TEAM_TERMS]),
+                "[第 02–04 批逐源依据](dreamwalker-02-04.md#已裁定) · [第 05–08 批逐源依据](rulings-帷幕守望.md#已裁定)"])
     return "\n\n".join(out) + "\n"
 
 
@@ -812,7 +812,7 @@ def veil_rulings(meta, records, batches):
     by_id = {r["id"]: r for r in records}
     order = [k for _, batch in batches[4:8] for k in batch]
     u, p = links(meta)
-    questions = questions_for(veil.QUESTIONS, order)
+    decisions = decisions_for(order)
     out = ["# 帷幕守望首轮裁定",
            f"范围为既定第 05–08 批的 {len(order)} 张，含同批中立、地区、秘社和指示物。"
            "裁定依原图及官方 FAQ、Underworld FAQ、UnderWorldPro 口径的优先级。两库的执行计划可定位分歧，不能替代印刷证据。",
@@ -873,8 +873,9 @@ def veil_rulings(meta, records, batches):
                     table(["卡／原图", "逐图读数", "差异数", "独立差异", "建议／四席含义"], rulings),
                     f"### 第 {n:02} 批逐源对照",
                     table(["卡 ID", "我方规格", "Underworld 正文、FAQ 及双人执行", "UnderWorldPro 正文、FAQ 及专属执行"], sources)])
-    out.extend(["## 需要用户拍板", f"共 {len(questions)} 项。护盾进场一项同时适用于第 02 批 BQ099；跨批只需答复一次。各项建议均待确认。",
-                question_table(questions)])
+    out.extend(["## 已裁定", review.P3_DECISION_STATUS,
+                f"本批组涉及 {len(decisions)} 项。第 10 项同时适用于第 02 批 BQ099。",
+                decision_table(decisions)])
     return "\n\n".join(out) + "\n"
 
 
