@@ -28,7 +28,7 @@ python3 -B -m unittest discover -s tools/migration
 
 Underworld 有 738 个编目实体，其中玩家计划 671 份、环境计划 67 份。在玩家计划内递归读取名为 effect 的字段，每张卡每个名字计一次，得到 155 个名字，76 个只出现在一张牌上。operation 另有 358 个名字；以同一对象的 (effect, operation) 为单位有 488 组，其中 404 组只见于一张牌。清单分别保留分发名、子操作、静态名、环境操作和关键词。engine 文件是对应字面量的定位线索；规则分歧还须读分支和 FAQ。
 
-432 张都有规格所固定的原图，其中 12 张使用 docs/factions/recovered-originals 的恢复原图。inCatalog 只表示出现在 cards.json 的普通卡或世界牌条目，秘社公开状态以 STATUS 为准。两个外库都缺源的 9 张为 DQXQZY02、DQXQZY03、TEST015、TEST027、TEST033、TEST034、TEST042、TEST043、TEST052。Pro 在清单中有 399 份数据资源，380 份带可比较的正文，49 份有 PlayerCards 效果脚本，另有 6 份有独立秘社脚本。全库 135 份玩家牌效果脚本都能对上我方规格，其中 39 张在我方普通卡目录之外。空白地区提示字段仍算资源存在。
+432 张都有规格所固定的原图，其中 12 张使用 docs/factions/recovered-originals 的恢复原图。inCatalog 只表示出现在 cards.json 的普通卡或世界牌条目，秘社公开状态以 STATUS 为准。两个外库都缺源的 9 张为 DQXQZY02、DQXQZY03、TEST015、TEST027、TEST033、TEST034、TEST042、TEST043、TEST052。Pro 在清单中有 399 份数据资源，380 份带可比较的正文，49 份有 PlayerCards 效果脚本，另有 6 份有独立秘社脚本。全库 135 份玩家牌效果脚本都能对上我方规格，其中 36 张在我方普通卡目录之外。空白地区提示字段仍算资源存在。
 
 地区按系列与印刷顺序对齐全部 29 个编号（映射保存在 JSON 的 districtAliases）。例如 DQJC107–DQJC116 对应 DQ01–DQ10；洛杉矶 DQWM005 对应 DQ16，DQBQ01 对应 DQ20。本次 Underworld 改号表有 0 批；有历史批次时按旧 ID 和名称共同迁移，撤销身份与复用旧号的新牌分别处理。Pro 的数字补零只在同系列内消去。
 
@@ -66,7 +66,7 @@ Underworld 有 738 个编目实体，其中玩家计划 671 份、环境计划 6
 | 措辞差异 | 126 |
 | 规则差异 | 195 |
 
-逐卡保留规格原文和可用外库正文。逐字相同记一致，全半角、排版、标点或等值图标记法归一后相同记仅格式差异。其余用语变化在不改变受益者、数量、时点等规则时记措辞差异。原图、FAQ 或脚本揭示的实质冲突优先记规则差异。其中 27 张在费用、忠诚、领域、能力图标或防御等可比栏位存在不同，printedFieldDifferences 保留每方的值，空领域表示牌面无该图标。反面及地区、秘社的专用栏按原图另读。缺外库正文时仅报告规格与原图关系，comparisonScope 标明比较范围；归类不构成其余阵营的最终裁定。
+逐卡保留规格原文和可用外库正文。逐字相同记一致，全半角、排版、标点或等值图标记法归一后相同记仅格式差异。其余用语变化在不改变受益者、数量、时点等规则时记措辞差异。原图、FAQ 或脚本揭示的实质冲突优先记规则差异。其中 24 张在费用、忠诚、领域、能力图标或防御等可比栏位存在不同，printedFieldDifferences 保留每方的值，空领域表示牌面无该图标。反面及地区、秘社的专用栏按原图另读。缺外库正文时仅报告规格与原图关系，comparisonScope 标明比较范围；归类不构成其余阵营的最终裁定。
 
 ## 已翻译的效果分片
 
@@ -163,7 +163,7 @@ Underworld 有 738 个编目实体，其中玩家计划 671 份、环境计划 6
 | 遗留标志（其他长尾） | 1 | 1 | 标志携带死亡复归、跨来源离场、回归归属 | [marker_placement.rs](../../rust-game/src/marker_placement.rs)、[death_observers.rs](../../rust-game/src/death_observers.rs)；JC124 | JC124 |
 | 附属结附（结附） | 1 | 1 | 附属宿主的选择/失效、屏蔽宿主的能力类别 | [attachment.rs](../../rust-game/src/attachment.rs) 的宿主关系；既有角色/地区/秘社宿主 | XG24 |
 
-当前 IR 的操作为 MysticContest、Draw、Seal、ChooseHostReadiness、ChooseRegion、Apply、Search，apply 的效果为 HostDefenseUntilTurnEnd、Generate、BottomToHand、If、DestroyMatching、PlaceInfluence、Move。完整枚举快照见 JSON 的 irVocabulary。检索的顶 N／全库、声明宿主、原地区、公开展示和剩余洗牌均有实例。
+当前 IR 的操作为 MysticContest、Draw、Forecast、PlaceCharacter、DestroyLowest、PlayOneSealed、Seal、ChooseHostReadiness、ChooseRegion、Apply、Search，apply 的效果为 UntilTurnEnd、ClearSocietyMarks、Exhaust、Damage、SealDying、HostDefenseUntilTurnEnd、Generate、BottomToHand、If、DestroyMatching、PlaceInfluence、Move。完整枚举快照见 JSON 的 irVocabulary。检索的顶 N／全库、声明宿主、原地区、公开展示和剩余洗牌均有实例。
 
 阶段 2a 的 TK005、CQ30、JZ60、JZ64 已开放。逐卡 s2aCoverage 标记可复用的具体片段，missingPrimitives 保留同类中尚缺的条件或动作。后续可用 TK003／JZ47 对比已有与待补关键词，JZ62／XQ28 对比封印与洗后置顶，JC106／BQ098 对比场上图标与逐人展示值，JC101／XQ42 对比角色与地区宿主，JZ60／CQ33 对比单次死亡与全席封印，JZ65／WM071 对比翻面和跨区洗回。
 

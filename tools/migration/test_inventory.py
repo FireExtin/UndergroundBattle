@@ -105,8 +105,9 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(self.by_id[k]["status"], inv.roster()[k])
             self.assertEqual(self.by_id[k]["missingPrimitives"], [])
         vocab = self.data["metadata"]["irVocabulary"]
-        self.assertEqual(vocab["SealFrom"], ["DeckTop", "Source", "Graveyard"])
-        self.assertEqual(vocab["Grant"], ["CombatPerSeal", "HostSubtypes", "Keyword"])
+        self.assertEqual(vocab["SealFrom"], ["DeckTop", "Source", "Graveyard", "GraveSource", "HandFaceDown"])
+        self.assertEqual(vocab["Grant"], ["CombatPerSeal", "PlaySealed", "DiscountPerSocietySeal", "UniqueLoyalty",
+                                          "ConcealWithSocietyMarks", "Icons", "HostSubtypes", "Keyword"])
 
     def test_first_batch_reuse_respects_subject_zone_and_quantity(self):
         for k, gap, needed in [("BQ099", "略过地区对抗", False), ("XQ51", "略过地区对抗", True),
@@ -204,7 +205,7 @@ class InventoryTests(unittest.TestCase):
         self.assertIn("或", self.by_id["XQ33"]["differenceNote"])
         self.assertIn("Pro 将减门槛2登记为地区固定分值2", self.by_id["DQWM001"]["differenceNote"])
 
-    def test_sage_gaps_and_priorities_keep_the_open_rulings(self):
+    def test_sage_gaps_and_priorities_keep_the_rulings(self):
         batches = inv.schedule(self.records)
         rank = inv.faction_priorities(self.records, batches, 9)
         order = [k for _, group in batches[8:12] for k in group]
@@ -218,14 +219,14 @@ class InventoryTests(unittest.TestCase):
                 card, = [line for line in doc.splitlines() if line.startswith(f"| [{k} ")]
                 for j, (ids, _, _, _, _, _, advice) in enumerate(inv.rows(inv.sage.QUESTIONS), 1):
                     if k in ids.split():
-                        self.assertIn(f"[待定 S{j:02}](rulings-圣贤.md#sage-{j}) 建议 {advice}", card)
+                        self.assertIn(f"[裁定 S{j:02}](rulings-圣贤.md#sage-{j}) {advice}", card)
         self.assertEqual(self.by_id["XG37"]["requiredCapabilities"], [])
         self.assertEqual(self.by_id["XQ28"]["requiredCapabilities"], ["检索后置顶"])
         self.assertNotIn("声明地区生成", self.by_id["MSLC05"]["requiredCapabilities"])
 
-    def test_sage_terms_point_to_the_same_open_questions(self):
-        terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 待裁定")[1]
-        doc = (inv.DOCS / "rulings-圣贤.md").read_text().split("## 需要用户拍板")[1]
+    def test_sage_terms_point_to_the_same_rulings(self):
+        terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 圣贤已裁定的四席用词")[1]
+        doc = (inv.DOCS / "rulings-圣贤.md").read_text().split(f"## 已裁定\n\n{review.P3_DECISION_STATUS}")[1]
         questions = inv.rows(inv.sage.QUESTIONS)
         for n, (ids, title, official, uw, pro, choices, advice) in enumerate(questions, 1):
             self.assertLessEqual(set(ids.split()), inv.sage.CARDS.keys())
@@ -253,10 +254,10 @@ class InventoryTests(unittest.TestCase):
         self.assertIn("有数据资源，正文为空", next(line for line in doc.splitlines() if line.startswith("| DQBQ10 |")))
         self.assertEqual(inv.hunter.CARDS["WM016"][-1], ["规格把白眼写成黑眼", "规格漏传闻的月形条件"])
 
-    def test_hunter_open_questions_link_to_cards_and_four_seat_terms(self):
+    def test_hunter_rulings_link_to_cards_and_four_seat_terms(self):
         doc = (inv.DOCS / "rulings-猎魔人.md").read_text()
-        readings, decisions = doc.split("## 需要用户拍板")
-        terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 猎魔人待裁定")[1]
+        readings, decisions = doc.split(f"## 已裁定\n\n{review.P3_DECISION_STATUS}")
+        terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 猎魔人已裁定的四席用词")[1]
         for n, (ids, title, *evidence, options, advice) in enumerate(inv.rows(inv.hunter.QUESTIONS), 1):
             self.assertEqual(len(evidence), 4)
             self.assertIn(f'<a id="hunter-{n}"></a>H{n:02} | ' + ' | '.join([ids, title, *evidence, options, advice]), decisions)
@@ -270,7 +271,8 @@ class InventoryTests(unittest.TestCase):
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
         self.assertEqual(cost, {'specification': 5, 'underworld': 6, 'underworldPro': 6})
-        self.assertEqual(self.by_id['JC119']['printedFieldDifferences']['黑星']['underworld'], 1)
+        self.assertNotIn('黑星', self.by_id['JC119']['printedFieldDifferences'])
+        self.assertEqual(self.by_id['JC013']['printedFieldDifferences']['黑星']['specification'], 1)
         self.assertNotEqual(self.by_id['JC098']['textDifference'], '规则差异')
 
     def test_batches_and_first_use(self):

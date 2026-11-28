@@ -221,11 +221,11 @@ WM048 的原图为 48/98，ZHWM048 的原图为 19/22；两幅都在单张卡上
 | XQ33 | 【标准行动】选择目标地区，将该地区上的所有具有永久战斗或临时战斗能力图标的角色洗入其拥有者的牌库。 | 行动：选择目标地区，将该地区上的所有具有［黑刀］和［白刀］能力图标的角色洗入其拥有者的牌库。<br>FAQ · 无本卡条目<br>执行 · 正文写「和」，执行检查包括白刀的战斗图标总数大于零。 [XQ33 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) [batch-effects.mjs](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/batch-effects.mjs#L675) [rounds.mjs](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/rounds.mjs#L169) | 行动：选择目标地区，将该地区上的所有具有［黑刀］和［白刀］能力图标的角色洗入其拥有者的牌库。<br>FAQ · 无本卡条目<br>本印次仅有卡表。 [卡表](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Data/PlayerCards/XQ/XQ033_cibei.tres) |
 | ZHWM048 | 【隐秘】机动<br>【快速】行动1：转变。 | 【隐秘】机动<br>快速行动1：转变。<br>FAQ · ◆若凛冬之风英迪拉从人类/法师形态转变为鸟形态，针对其人类/法师形态发动的能力会因为目标不合法而失效，反之，若其从鸟形态转变为法师形态，针对其鸟形态发动的能力会因为目标不合法而失效。<br>执行 · 计划标为不能通常打出的转变面；切回 WM048；FAQ 对两个方向分别说明目标失效。 [ZHWM048 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) | 缺本卡，无可比的正文或专属执行。 |
 
-## 需要用户拍板
+## 已裁定
 
-共 12 项。下表写的是建议。已定事项及能直接依原图、官方规则处理的转写列在上文。
+用户已定（2026-11-28）：按建议
 
-| 项 | 卡 ID | 问题 | 原图／官方规则 | Underworld 正文／FAQ／语义 | UnderWorldPro 文本／口径 | 选项 | 建议 |
+| 项 | 卡 ID | 问题 | 原图／官方规则 | Underworld 正文／FAQ／语义 | UnderWorldPro 文本／口径 | 选项 | 定法 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <a id="sage-1"></a>S01 | JC124 | 多枚哲人石与多个勒梅产生几次强制触发 | 按「具有哲人石标志的角色死亡」写一次事件，未规定叠放及两个玩家都带勒梅的次数。 | 每枚标志入栈一次；FAQ 明示回场不留旧标志。 | 每个含勒梅的起始牌组登记一次，同一人的多张勒梅只登记一份。 | A 每次死亡一次；B 每枚标志一次；C 每个有勒梅的牌组一次。 | A。由死前操控席处理一个强制触发，原墓地对象仅复活一次，由拥有者在原地区操控。 |
 | <a id="sage-2"></a>S02 | BQ076 | 空实验室能否略过本次抓牌 | 印「你可以略过本次抓牌，改为将一张封印……的牌置于手中」，未写无封印时的例外。 | 执行可对多抓的整次事件选择略过，空实验室也可跳过而不取牌。 | 卡表同原图，未释无封印。 | A 须有一张可取封印牌；B 可只略过。 | A。保留印刷的抓前可选触发；本人一次抓多张可整次换一张。实际置入手牌方适用裁定4。 |

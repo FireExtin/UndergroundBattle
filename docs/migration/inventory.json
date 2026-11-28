@@ -24,7 +24,7 @@
     "underworldEffectOperationPairs": 488,
     "underworldSingleCardPairs": 404,
     "underworldProPlayerScriptsOutsideSpec": 0,
-    "underworldProScriptsOutsideOrdinaryCatalog": 39,
+    "underworldProScriptsOutsideOrdinaryCatalog": 36,
     "renumberingBatches": 0,
     "districtAliases": {
       "DQJC107": "DQ01",
@@ -63,6 +63,8 @@
         "Retreat",
         "Renown",
         "Immobile",
+        "Chaos",
+        "Shield",
         "NonAsset",
         "Spirit",
         "Rumor",
@@ -71,6 +73,7 @@
       ],
       "Prohibition": [
         "Investigation",
+        "TerminatePlay",
         "Domains",
         "HostPrintedText",
         "SealedEnemyStepReady",
@@ -85,6 +88,10 @@
       "Activation": [
         "Play",
         "Activate",
+        "PublicAction",
+        "GraveAction",
+        "HostDeath",
+        "GraveMysticWin",
         "Hand",
         "EndStep",
         "RegionWon",
@@ -99,12 +106,17 @@
         "Reveal"
       ],
       "ObservedEvent": [
+        "Death",
         "Enter",
         "Sealed"
       ],
       "PlanCost": [
         "Assets",
         "ExhaustSource",
+        "DiscardSource",
+        "RemoveTime",
+        "SealCards",
+        "ExhaustCharacter",
         "SacrificeSource"
       ],
       "PlanFilter": [
@@ -122,6 +134,7 @@
         "Color",
         "Hidden",
         "ActorAsset",
+        "InvestigationIcon",
         "Controlled",
         "This",
         "Other",
@@ -134,6 +147,7 @@
       ],
       "PlanCondition": [
         "CharacterHost",
+        "SocietySealedThisTurn",
         "AssetColor",
         "ResourcesAtLeast",
         "SourceReady",
@@ -143,6 +157,7 @@
         "SourceAlive"
       ],
       "InputShape": [
+        "Printed",
         "NoDeclaredTarget",
         "SingleTarget"
       ],
@@ -156,6 +171,7 @@
         "Chosen"
       ],
       "Entity": [
+        "Observed",
         "Source",
         "Target"
       ],
@@ -165,6 +181,10 @@
       "PlanOp": [
         "MysticContest",
         "Draw",
+        "Forecast",
+        "PlaceCharacter",
+        "DestroyLowest",
+        "PlayOneSealed",
         "Seal",
         "ChooseHostReadiness",
         "ChooseRegion",
@@ -172,6 +192,11 @@
         "Search"
       ],
       "Effect": [
+        "UntilTurnEnd",
+        "ClearSocietyMarks",
+        "Exhaust",
+        "Damage",
+        "SealDying",
         "HostDefenseUntilTurnEnd",
         "Generate",
         "BottomToHand",
@@ -203,6 +228,7 @@
         "SkipAndShuffle"
       ],
       "AttachmentHost": [
+        "OwnCharacter",
         "Character",
         "Region",
         "OwnSociety"
@@ -213,14 +239,22 @@
       ],
       "Grant": [
         "CombatPerSeal",
+        "PlaySealed",
+        "DiscountPerSocietySeal",
+        "UniqueLoyalty",
+        "ConcealWithSocietyMarks",
+        "Icons",
         "HostSubtypes",
         "Keyword"
       ],
       "GrantedKeyword": [
         "Rumor",
-        "Spirit"
+        "Spirit",
+        "Renown",
+        "Slow"
       ],
       "Recipients": [
+        "LocalHidden",
         "SelfWithSecrecy",
         "RegionCharacters",
         "OwnedSubtypes"
@@ -228,7 +262,9 @@
       "SealFrom": [
         "DeckTop",
         "Source",
-        "Graveyard"
+        "Graveyard",
+        "GraveSource",
+        "HandFaceDown"
       ],
       "GenerateRegion": [
         "Context",
@@ -9268,7 +9304,7 @@
         "法师"
       ],
       "status": "未实现",
-      "printedText": "灵体\n行动，横置，将你墓地中的两张牌封印在本方秘社上：对本地区具有魔法领域图标的目标角色造成1点伤害。\n持续 若本方秘社上封印有七张或更多牌，烈焰宁芙妃卓拉获得临时调查3。",
+      "printedText": "月形·灵体\n行动，横置，将你墓地中的两张牌封印在本方秘社上：对本地区具有魔法领域图标的目标角色造成1点伤害。\n持续 若本方秘社上封印有七张或更多牌，烈焰宁芙妃卓拉获得临时调查3。",
       "sources": {
         "ours": {
           "specification": true,
@@ -9277,8 +9313,32 @@
             "present": true,
             "sha256": "fd1ebc02094e2d3371bf67052186776a70a617b5a4c329f3f69f91bf633eeeb4"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "burn"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "keyword",
+                "keyword": "spirit",
+                "to": "selfWithSecrecy"
+              },
+              {
+                "op": "icons",
+                "to": {
+                  "selfWithSocietySeals": 7
+                },
+                "temporary": {
+                  "investigation": 3
+                }
+              }
+            ],
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -9397,7 +9457,7 @@
         "梦境"
       ],
       "status": "未实现",
-      "printedText": "非资产；灵体\n持续 若有七张或更多卡牌封印在本方秘社上，灰败获得永久调查1和永久势力1。\n墓地行动 横置一个未横置的本方法师角色：将灰败从墓地封印在本方秘社上，然后抓一张牌。",
+      "printedText": "非资产；月形·灵体\n持续 若有七张或更多卡牌封印在本方秘社上，灰败获得永久调查1和永久势力1。\n墓地行动 横置一个未横置的本方法师角色：将灰败从墓地封印在本方秘社上，然后抓一张牌。",
       "sources": {
         "ours": {
           "specification": true,
@@ -9406,8 +9466,34 @@
             "present": true,
             "sha256": "06614ebfa013bf8e1f7c7e93359b2782ecfe58494614d264dd6d885137e9630e"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "grave-seal"
+            ],
+            "traits": [
+              "nonAsset"
+            ],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "keyword",
+                "keyword": "spirit",
+                "to": "selfWithSecrecy"
+              },
+              {
+                "op": "icons",
+                "to": {
+                  "selfWithSocietySeals": 7
+                },
+                "permanent": {
+                  "investigation": 1,
+                  "influence": 1
+                }
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -9532,8 +9618,21 @@
             "present": true,
             "sha256": "30961877237a30447f5ce5897cd289e41c44b9bad99c5fd4b69653d0ce29eba2"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "end-contest"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "playSealed",
+                "cards": "selfCard"
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -9644,8 +9743,35 @@
             "present": true,
             "sha256": "e6c92eac60e8400dce8a7fefbc070b72d9f9a06e6248c657a244ee0f3a73448d"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [],
+            "traits": [
+              "nonAsset",
+              "rumor",
+              "chaos",
+              {
+                "shield": 1
+              }
+            ],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "keyword",
+                "keyword": "slow",
+                "to": "localHidden"
+              }
+            ],
+            "continuous": [
+              {
+                "forbid": "terminatePlay"
+              },
+              {
+                "forbid": "investigation"
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -9676,14 +9802,8 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "以原图计入一个心灵领域，影响同地区灵体伤害防止。 数值栏另见 领域 的逐源值。",
-      "printedFieldDifferences": {
-        "领域": {
-          "specification": "",
-          "underworld": "心灵",
-          "underworldPro": "心灵"
-        }
-      },
+      "differenceNote": "以原图计入一个心灵领域，影响同地区灵体伤害防止。",
+      "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
       "underworldOperations": [],
@@ -9766,8 +9886,24 @@
             "present": true,
             "sha256": "4b6a45db229fb9099caae25c843c2c8a56602144bb64a02f2ec2af469a70e2c7"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [],
+            "traits": [
+              "spirit"
+            ],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "discountPerSocietySeal"
+              },
+              {
+                "op": "playSealed",
+                "cards": "ownedCharacter"
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -9880,8 +10016,21 @@
             "present": true,
             "sha256": "5c717aa51479024705dd5659c5402f3558c896da40a54a36334fe80d570c0089"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "release"
+            ],
+            "traits": [
+              {
+                "mysticBonus": 4
+              }
+            ],
+            "vanilla": false,
+            "attachTo": "ownCharacter",
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -9911,14 +10060,8 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "按一枚紫忠诚支付，宿主限发动者自己操控的角色。 数值栏另见 忠诚 的逐源值。",
-      "printedFieldDifferences": {
-        "忠诚": {
-          "specification": "紫紫",
-          "underworld": "紫",
-          "underworldPro": "紫"
-        }
-      },
+      "differenceNote": "按一枚紫忠诚支付，宿主限发动者自己操控的角色。",
+      "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
         "attach",
@@ -9994,7 +10137,7 @@
         "梦魇"
       ],
       "status": "未实现",
-      "printedText": "灵体\n快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、临时势力1和防御+1直到回合结束。该能力每回合只能发动一次。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "printedText": "灵体\n快速行动 将一张手牌封印在本方秘社上：心理阴影获得永久战斗1、永久势力1和防御+1直到回合结束。该能力每回合只能发动一次。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
       "sources": {
         "ours": {
           "specification": true,
@@ -10003,8 +10146,18 @@
             "present": true,
             "sha256": "555bc2349ed813bb2aae006274f71bf1c1da987c78aeff7354865db1334b7abb"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "shadow",
+              "gambit"
+            ],
+            "traits": [
+              "spirit"
+            ],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -13883,8 +14036,35 @@
             "present": true,
             "sha256": "f712d481375b85c2c2cdabfd214729e72fd9eb9c17ed6fea3b9bc44650aab087"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "barriers"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "keyword",
+                "keyword": "rumor",
+                "to": "selfWithSecrecy"
+              },
+              {
+                "op": "keyword",
+                "keyword": "renown",
+                "to": "selfWithSecrecy"
+              },
+              {
+                "op": "uniqueLoyalty",
+                "colors": [
+                  "绿色",
+                  "红色",
+                  "紫色"
+                ]
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -14002,8 +14182,19 @@
             "present": true,
             "sha256": "993d64d2269ff10fc089b454d4f05d51b9dce840c2eab8c77fb7b8f9bc9be7ce"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "lowest",
+              "return"
+            ],
+            "traits": [
+              "chaos"
+            ],
+            "vanilla": false,
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -15570,8 +15761,15 @@
             "present": true,
             "sha256": "2bbcc90b88d6b30bc31400c0cff34690fee4ba677ac3aa8f7be9d03ce9c4b6f3"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "win"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -16221,8 +16419,15 @@
             "present": true,
             "sha256": "56aa5bcd0a8e5cb0522908d1bdded323a25a289eeb4164a5237743a80abedd1d"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "win"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -16449,8 +16654,16 @@
             "present": true,
             "sha256": "99296001227cb5896af5424e1cac349e37f2f7b47f0b4489bffd110a9c4ffa29"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "public-contest",
+              "win"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -16804,8 +17017,15 @@
             "present": true,
             "sha256": "bd6a1204e5b6581df645c8757aa71b56576853f020df11b7078a9ce2ebad259b"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "public-contest"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -20636,8 +20856,26 @@
             "present": true,
             "sha256": "90a884c4313bfe801e5ca6b5a6ce18c4505e2d25143325139095929d1cc1a79f"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "seal-dying"
+            ],
+            "traits": [
+              "spirit"
+            ],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "icons",
+                "to": "otherControlledSpirits",
+                "temporary": {
+                  "influence": 1
+                }
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -20753,7 +20991,7 @@
         "精魂"
       ],
       "status": "未实现",
-      "printedText": "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为临时战斗1，并获得灵体。",
+      "printedText": "【快速行动】本回合中，目标角色上的所有永久势力和临时势力能力图标都替换为永久战斗1，并获得灵体。",
       "sources": {
         "ours": {
           "specification": true,
@@ -20762,8 +21000,15 @@
             "present": true,
             "sha256": "b8bad8e2fa75d368c416a2a7e950f4a7dfca64babccfe17323c95f6c084937d3"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "rite"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -21682,8 +21927,16 @@
             "present": true,
             "sha256": "23688668d4af29f12a63e4e36ee28534ef191c55dc3c96f16b792d849579c0e9"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "hide-seal",
+              "release"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,
@@ -21718,19 +21971,8 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同 数值栏另见 黑星、白星 的逐源值。",
-      "printedFieldDifferences": {
-        "黑星": {
-          "specification": 0,
-          "underworld": 1,
-          "underworldPro": 1
-        },
-        "白星": {
-          "specification": 1,
-          "underworld": 0,
-          "underworldPro": 0
-        }
-      },
+      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
         "seal-hand"
@@ -26097,8 +26339,22 @@
             "present": true,
             "sha256": "42d7dd35e8fb27b68abdcc5805df6fb8ed8e326f765b919bcc1b578de7700630"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "tap-eye"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "grants": [
+              {
+                "op": "playSealed",
+                "cards": "selfAnyHost"
+              }
+            ],
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -33051,7 +33307,7 @@
         "结界"
       ],
       "status": "未实现",
-      "printedText": "隐秘地区势力+1\n结附于目标地区\n持续 每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。",
+      "printedText": "隐秘+1\n结附于目标地区\n持续 每回合中你可以正面打出一张由你拥有，且封印在角色、附属或你秘社上的角色牌，如同其在你手中一般。",
       "sources": {
         "ours": {
           "specification": true,
@@ -33060,8 +33316,24 @@
             "present": true,
             "sha256": "6f27776d0e75b613ad3ea0279cf51ccbbd34864c3b25361e9824332140715978"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [],
+            "traits": [
+              {
+                "mysticBonus": 1
+              }
+            ],
+            "vanilla": false,
+            "attachTo": "region",
+            "grants": [
+              {
+                "op": "playSealed",
+                "cards": "ownedCharacter"
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": false,
@@ -42649,8 +42921,21 @@
             "present": true,
             "sha256": "10247ab0acb7d96c9bd689003abbeadc5dd59fe5b7d1e2d77b1e6f1736c8a69b"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "public-contest"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "attachTo": "ownSociety",
+            "grants": [
+              {
+                "op": "concealWithSocietyMarks"
+              }
+            ]
+          }
         },
         "underworld": {
           "exists": true,
@@ -47173,8 +47458,15 @@
             "present": true,
             "sha256": "a51b743fcf8f5336bfc78bc9bdfab19b456fc81b16fb17c161bf6a631ec276c2"
           },
-          "inCatalog": false,
-          "effectPlan": null
+          "inCatalog": true,
+          "effectPlan": {
+            "file": "dreamwalker-02.json",
+            "abilities": [
+              "contest"
+            ],
+            "traits": [],
+            "vanilla": false
+          }
         },
         "underworld": {
           "exists": true,

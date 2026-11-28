@@ -173,7 +173,7 @@ def rows(block):
     return [line.split("|") for line in block.strip().splitlines()]
 
 
-SAGE_PENDING = {f"S{n:02}": f"[待定 S{n:02}](rulings-圣贤.md#sage-{n}) 建议 {row[-1]}"
+SAGE_RULINGS = {f"S{n:02}": f"[裁定 S{n:02}](rulings-圣贤.md#sage-{n}) {row[-1]}"
                 for n, row in enumerate(rows(sage.QUESTIONS), 1)}
 
 
@@ -634,7 +634,7 @@ def reuse_table(order, first=None):
                       for gap, ids in entries])
     return table(["能力", "涉及张数", "只补本项即可新增的整卡", "涉及的卡", "参数与规则选择"],
                  [(gap, len(ids), " ".join(k for k in ids if len(batch_review.CARDS[k][1]) == 1) or "—",
-                   " ".join(ids), re.sub(r"(S\d{2})。?", lambda m: SAGE_PENDING[m[1]], batch_review.CAPABILITY_PARAMETERS[gap]))
+                   " ".join(ids), re.sub(r"(S\d{2})。?", lambda m: SAGE_RULINGS[m[1]], batch_review.CAPABILITY_PARAMETERS[gap]))
                   for gap, ids in entries])
 
 
@@ -655,9 +655,9 @@ def batch_document(number, meta, records, order):
                     mark = f"S{n:02}"
                     local = f"[{mark}](#sage-{n})"
                     if local in rules:
-                        rules = rules.replace(local + "。", SAGE_PENDING[mark]).replace(local, SAGE_PENDING[mark])
+                        rules = rules.replace(local + "。", SAGE_RULINGS[mark]).replace(local, SAGE_RULINGS[mark])
                     else:
-                        rules += " " + SAGE_PENDING[mark]
+                        rules += " " + SAGE_RULINGS[mark]
         elif number >= 5:
             rules += "".join(f" [裁定 {n}](rulings-帷幕守望.md#ruling-{n})"
                               for n, ids, *_ in decisions if k in ids.split())
@@ -685,7 +685,7 @@ def batch_document(number, meta, records, order):
                     " · [逐卡清单及参考库路径](inventory.json) · [梦境行者通用裁定](rulings-梦境行者.md)"
                     f" · [四席用词](2v2-terms.md) · {summary}", credited(meta)])
         if number >= 9:
-            out.append("逐卡参数及有争议的选项沿 [圣贤首轮裁定](rulings-圣贤.md)。其 12 项建议尚待用户决定。")
+            out.extend(["## 已裁定", review.P3_DECISION_STATUS, "逐卡参数见[圣贤 S01–S12](rulings-圣贤.md#已裁定)。"])
         else:
             out.extend(["## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions)])
         return "\n\n".join(out) + "\n"
@@ -751,7 +751,8 @@ def faction_priorities(records, batches, first):
            table(["原语", *(f"{n:02}" for n in range(first, first+4)), "合计", *headers,
                   "第 01 批实装范围", f"{faction}卡 ID"], rank)]
     if first == 9:
-        out.extend(["## 第 01 批可直接复用或延伸的片段",
+        out.extend(["## 已裁定", review.P3_DECISION_STATUS, "[圣贤 S01–S12 逐项定法](rulings-圣贤.md#已裁定)",
+                    "## 第 01 批可直接复用或延伸的片段",
                     "可直接复用的片段从预算扣除。另列语义相近的已实装操作供对照：LC05 查资产领域，现有 assetColor 只查框色；LC11 要跳战斗，现有禁令只跳调查；XG24 抑制三类能力，现有操作只空白印刷框；XQ33 洗回指定地区的角色，现有批量回手取其他地区。后四类差异均保留在逐卡预算。",
                     table(["原语", "已落地的具体行为", "圣贤批次中的对照卡"],
                           [(gap, batch_review.FIRST_IR[gap], ids) for gap, ids in batch_review.SAGE_FIRST_USE.items()])])
@@ -808,8 +809,8 @@ def glossary(records):
                     ("在敌方秘社上／放置于地区一", "XG45、BQ075", "沿 WM027 单数敌方选择一名在局敌人。全场共用五个编号地区，地区一按桌面编号；效果放置距离依《霸权》第21页。"),
                     ("移回场上／所有本回合死亡的圣贤角色", "BQ071、LC09、WM087、XQ30", "返场按拥有者操控，明确另有指定时按卡文；全体死亡清单可含四席，回手去各牌拥有者。")]),
                 f"{source_link('renown.rs:62')} · [WM027 项目裁定](../rules/project-rulings.md) · [基本手册「拥有者」](../../organized_content/rules/隐秘世界规则手册.md) · [《霸权》第21页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)",
-                "### 待裁定", "下列是圣贤首轮中的四席用词。已定的 MSLC05 手牌比较直接沿用，只待确认地区范围。",
-                table(["原图用词", "卡 ID", "待裁问题", "建议"],
+                "### 圣贤已裁定的四席用词", review.P3_DECISION_STATUS,
+                table(["原图用词", "卡 ID", "裁定事项", "定法"],
                       [(sage.TEAM_TERMS[title], ids, f"[{title}](rulings-圣贤.md#sage-{n})", advice)
                        for n, (ids, title, _, _, _, _, advice) in enumerate(rows(sage.QUESTIONS), 1)
                        if title in sage.TEAM_TERMS])])
@@ -821,7 +822,8 @@ def glossary(records):
                     ("双方玩家都能发动，且每回合各只能发动一次", "XG46", "原图有「各」，已定每个存活席各一次。胜利触发的枚数另见 H02。"),
                     ("你具有先手标志／你操控四个仙灵", "JZ21、MSJZ02", "先手由整队共有；四个仙灵仅数该席本人操控的角色。")]),
                 "[《霸权》团队规则](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22) · [既有通用裁定](rulings-梦境行者.md#通用裁定)",
-                "### 猎魔人待裁定", table(["原图用词", "卡 ID", "待裁问题", "建议"],
+                "### 猎魔人已裁定的四席用词", review.P3_DECISION_STATUS,
+                table(["原图用词", "卡 ID", "裁定事项", "定法"],
                       [(hunter.TEAM_TERMS[title], ids, f"[{title}](rulings-猎魔人.md#hunter-{n})", advice)
                        for n, (ids, title, *_, advice) in enumerate(rows(hunter.QUESTIONS), 1)
                        if title in hunter.TEAM_TERMS])])
@@ -1023,9 +1025,8 @@ def sage_rulings(meta, records, batches):
            "建议两份资料分别按自己的印号追溯，按人／鸟转换引用同一对规则。DQWM001 左上为门槛3，正文的2属胜利门槛减值；"
            "副名中间字缺乏独立印证。Pro 所用地区照片与我方原图逐字节相同，UW 的副名栏为空，保留我方规格的未填项。"]
     out.extend(faction_tables(meta, records, groups, 9, sage.CARDS, sage.ENGINE))
-    out.extend(["## 需要用户拍板",
-                f"共 {len(questions)} 项。下表写的是建议。已定事项及能直接依原图、官方规则处理的转写列在上文。",
-                table(["项", "卡 ID", "问题", "原图／官方规则", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项", "建议"],
+    out.extend(["## 已裁定", review.P3_DECISION_STATUS,
+                table(["项", "卡 ID", "问题", "原图／官方规则", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项", "定法"],
                       [(f'<a id="sage-{n}"></a>S{n:02}', *row) for n, row in enumerate(questions, 1)])])
     return "\n\n".join(out) + "\n"
 
@@ -1057,8 +1058,8 @@ def hunter_rulings(meta, records, batches):
            "第 02–08 批的 25 项已定裁定保留原编号，本表只列本轮用到的定法。"
            " [第 02–04 批已定原文](dreamwalker-02-04.md#已裁定) · [第 05–08 批已定原文](rulings-帷幕守望.md#已裁定)"]
     out.extend(faction_tables(meta, records, groups, 13, hunter.CARDS, hunter.ENGINE))
-    out.extend(["## 需要用户拍板", f"共 {len(questions)} 项，以下均待定。四席用词与同编号建议见 [2v2 用词表](2v2-terms.md)。",
-                table(["项", "卡 ID", "问题", "原图／官方规则", "我方规格", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项", "建议"],
+    out.extend(["## 已裁定", review.P3_DECISION_STATUS,
+                table(["项", "卡 ID", "问题", "原图／官方规则", "我方规格", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项", "定法"],
                       [(f'<a id="hunter-{n}"></a>H{n:02}', *row) for n, row in enumerate(questions, 1)])])
     return "\n\n".join(out) + "\n"
 
@@ -1090,7 +1091,7 @@ def main():
     }
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
-    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(sage.CARDS)} 张圣贤范围逐图，{len(hunter.CARDS)} 张猎魔人范围逐图，既有裁定 {len(review.DECISIONS)} 项、首批 {len(review.BATCH01_DECISIONS)} 项、第 02–08 批已定 {len(rows(review.P3_DECISIONS))} 项，圣贤待裁 {len(rows(sage.QUESTIONS))} 项，猎魔人待裁 {len(rows(hunter.QUESTIONS))} 项")
+    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(sage.CARDS)} 张圣贤范围逐图，{len(hunter.CARDS)} 张猎魔人范围逐图，既有裁定 {len(review.DECISIONS)} 项、首批 {len(review.BATCH01_DECISIONS)} 项、第 02–08 批已定 {len(rows(review.P3_DECISIONS))} 项，圣贤已定 {len(rows(sage.QUESTIONS))} 项，猎魔人已定 {len(rows(hunter.QUESTIONS))} 项")
 
 
 if __name__ == "__main__":
