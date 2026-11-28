@@ -1458,6 +1458,10 @@ impl Game {
                     self.begin_next_region(region + 1);
                     return Ok(());
                 }
+                if contest == 0 && self.skips_investigation(region) {
+                    self.begin_window(Window::Before(region, 1));
+                    return Ok(());
+                }
                 self.begin_window(Window::After(region, contest));
                 if !self.regions[region].skip {
                     let counts = self.contest_counts(region, contest);
@@ -1507,7 +1511,7 @@ impl Game {
     }
     fn begin_next_region(&mut self, start: usize) {
         if let Some(region) = (start..self.regions.len()).find(|&r| self.region_live(r)) {
-            self.begin_window(Window::Before(region, 0));
+            self.begin_window(Window::Before(region, usize::from(self.skips_investigation(region))));
         } else {
             self.begin_window(Window::End);
         }
@@ -1634,6 +1638,7 @@ impl Game {
         if !self.region_live(region) { return Err("空位不能发动先手特权".into()); }
         let counts = self.contest_counts(region, contest);
         if !self.stack.is_empty()
+            || contest == 0 && self.skips_investigation(region)
             || self.privilege_used
             || self.team(seat) != self.first_team
             || counts[0] != counts[1]

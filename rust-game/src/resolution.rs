@@ -1692,6 +1692,7 @@ impl Game {
             frame.cursor += 1;
             match step.op {
                 Op::Plan(reference) => match reference.op() {
+                    crate::effect_plan::PlanOp::MysticContest {} => return self.mystic_contest_start(frame, 0),
                     crate::effect_plan::PlanOp::Apply {effects,..} => self.plan_effects(&frame, effects),
                     crate::effect_plan::PlanOp::ChooseRegion { choice_meta } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title); return Ok(()); }
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),

@@ -240,3 +240,12 @@ fn two_whales_observe_each_sealed_card_for_its_controller() {
     assert_eq!(g.players[0].hand.len(), 4);
     assert!(g.players[1..].iter().all(|p| p.hand.is_empty()));
 }
+
+#[test]
+fn regional_investigation_prohibition_and_mystic_contest_load() {
+    let mut row = ability(json!({"op":"mysticContest"}));
+    row[0]["continuous"] = json!([{"forbid":"investigation"}]);
+    let mut d = Definition::default();
+    read(row, &[]).unwrap()["card"].add_to(&mut d);
+    assert!(matches!(d.modifiers[..], [crate::rules::StaticModifier::Prohibit(Prohibition::Investigation {})]));
+}

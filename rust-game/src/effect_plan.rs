@@ -45,6 +45,7 @@ pub enum Keyword {
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(tag = "forbid", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Prohibition {
+    Investigation {},
     PaidReveal { affected: Affected, unless: Exception },
 }
 
@@ -210,6 +211,7 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    MysticContest {},
     ChooseRegion { choice_meta: ChoiceMeta },
     Apply { effects: Vec<Effect> },
     Search { spec: SearchSpec },
@@ -339,7 +341,7 @@ impl PlanOp {
                         | SearchDestination::ActorHand { .. } => true,
                     }
             }
-            PlanOp::ChooseRegion { .. } => true,
+            PlanOp::ChooseRegion { .. } | PlanOp::MysticContest {} => true,
         }
     }
 

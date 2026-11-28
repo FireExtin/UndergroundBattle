@@ -231,6 +231,12 @@ impl Game {
         })
     }
 
+    pub(crate) fn skips_investigation(&self, region: usize) -> bool {
+        self.regions[region].cards.iter().any(|c| !c.face_down &&
+            rules::definition(&c.definition).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(Prohibition::Investigation {}))))
+    }
+
     fn source_region_now(&self, source: &SourceSnapshot) -> Option<usize> {
         self.board(&source.card.id)
             .filter(|(_, c)| !c.face_down && c.definition == source.card.definition)
