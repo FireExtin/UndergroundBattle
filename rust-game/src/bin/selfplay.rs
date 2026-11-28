@@ -295,13 +295,9 @@ fn failure_file(
             None => Ok(()),
         })
         .err();
-    let initial=caught(||{
-        let r=RoomEnvelope::from_game(setup::opening(&o.mode,seed)?);
-        Ok(json!({"state":serde_json::to_string(&r).unwrap(),"views":(0..r.players.len()).map(|s|r.view(s,0)).collect::<Vec<_>>()}))
-    }).ok();
-    let revision = initial
-        .as_ref()
-        .map_or(0, |v| v["views"][0]["version"].as_u64().unwrap());
+    let r=RoomEnvelope::from_game(setup::opening(&o.mode,seed)?);
+    let initial=json!({"state":serde_json::to_string(&r).unwrap(),"views":(0..r.players.len()).map(|s|r.view(s,0)).collect::<Vec<_>>()});
+    let revision = initial["views"][0]["version"].as_u64().unwrap();
     let steps:Vec<_>=tape[..n].iter().enumerate().map(|(i,m)|json!({"seat":m.seat,"serverNowMs":"0","command":RoomCommand{
         command_id:format!("selfplay-{i}"), expected_version:revision+i as u64,action:m.action.clone().into()}})).collect();
     fs::create_dir_all(&o.out).map_err(|e| e.to_string())?;
