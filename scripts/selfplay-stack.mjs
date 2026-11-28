@@ -65,7 +65,7 @@ async function request(mf,route,body,token) {
     headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},
     ...(body?{body:JSON.stringify(body)}:{})});
   const text=await r.text(), data=JSON.parse(text);
-  if (!r.ok) throw Error(`HTTP ${r.status} ${data.error}: ${data.message}`);
+  if (!r.ok) throw Object.assign(Error(`HTTP ${r.status} ${data.error}: ${data.message}`), { view: data.view });
   return {text,data};
 }
 
@@ -86,9 +86,13 @@ export async function game({mode,seed,limit,out}) {
   const send=async (seat,action)=>{
     const command={commandId:`selfplay-${steps.length}`,expectedVersion:views[seat].data.version,action};
     steps.push({seat,command,serverNowMs:'0'});
-    const r=await request(mf,`/${roomId}/commands`,command,sessions[seat].token);
+    const r=await request(mf,`/${roomId}/commands`,command,sessions[seat].token).catch(async error=>{
+      if (error.view) await poll({seat,view:error.view});
+      throw error;
+    });
     await poll({seat,view:r.data});
   };
+  let failure, auditFailure;
   try {
     for (let seat=0;seat<seats;seat++) {
       const body={name:`P${seat}`,deckId:'hunters',requestId:crypto.randomUUID(),
@@ -116,22 +120,33 @@ export async function game({mode,seed,limit,out}) {
       context={turn:view.turn,step:view.step,source,pending:view.pendingChoice?.title,stack:view.stack.map(s=>s.label)};
       await send(s,action);
     }
-    const journal=await rows();
-    const expected=JSON.parse(native(['audit'],JSON.stringify({initial,journal,fixture})));
-    const history=journal.flatMap((e,i)=>(e.SessionEvents?.publicPasses??[]).map(p=>publicPassRecord(p,i+1))).slice(-50);
-    for (const [seat,v] of expected.entries()) {
-      if (history.length) v.passHistory=history;
-      if (JSON.stringify(v)!==views[seat].text) throw Error('native view bytes p'+seat);
-      auditSeats++;
+  } catch (error) {
+    failure=error.message;
+  }
+  try {
+    const journal=roomId ? await rows() : [];
+    if (initial) {
+      try {
+        const expected=JSON.parse(native(['audit'],JSON.stringify({initial,journal,fixture})));
+        const history=journal.flatMap((e,i)=>(e.SessionEvents?.publicPasses??[]).map(p=>publicPassRecord(p,i+1))).slice(-50);
+        for (const [seat,v] of expected.entries()) {
+          if (history.length) v.passHistory=history;
+          if (JSON.stringify(v)!==views[seat].text) throw Error('native view bytes p'+seat);
+          auditSeats++;
+        }
+      } catch (error) {
+        auditFailure=error.message;
+      }
+    }
+    const row={mode,seed,steps:steps.length,cards:[...used].sort(),privacyViews:reads,auditSeats};
+    if (failure || auditFailure) {
+      mkdirSync(out,{recursive:true});
+      const repro=path.join(out,`stack-${mode}-${seed}.json`);
+      writeFileSync(repro,JSON.stringify({mode,seed,failure,auditFailure,initial,fixture,steps,context,journal}));
+      return {...row,outcome:'failed',failure:failure??auditFailure,auditFailure,repro};
     }
     const v=views[0].data;
-    return {mode,seed,steps:steps.length,outcome:v.status==='finished'?'finished':'maxSteps',turn:v.turn,winnerTeam:v.winnerTeam??null,
-      cards:[...used].sort(),privacyViews:reads,auditSeats};
-  } catch(e) {
-    mkdirSync(out,{recursive:true});
-    const repro=path.join(out,`stack-${mode}-${seed}.json`);
-    writeFileSync(repro,JSON.stringify({mode,seed,failure:e.message,initial,fixture,steps,context,journal:roomId?await rows():[]}));
-    return {mode,seed,steps:steps.length,outcome:'failed',cards:[...used].sort(),failure:e.message,repro,privacyViews:reads,auditSeats};
+    return {...row,outcome:v.status==='finished'?'finished':'maxSteps',turn:v.turn,winnerTeam:v.winnerTeam??null};
   } finally { await mf.dispose(); }
 }
 

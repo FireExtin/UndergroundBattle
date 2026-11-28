@@ -5,6 +5,9 @@ const viewFields = new Set(('roomId inviteCode version mode status you players f
   'assets graveyard scoreCards stack pendingChoice waitingChoice legalActions log versions yourDeck worldDeckCount ' +
   'serverNowMs responseWindow pause canPause passHistory').split(' '));
 
+const printed = ['cardId','definition','costAppearance','icons','defense','effectiveCost',
+  'currentSubtypes','currentDomains','currentPrintedDefense','namedCharacter','chosenNumber','chosenSubtype'];
+
 export function checkPrivacy(g, seat, view) {
   const me = g.players[seat], who = `p${seat}`;
   const fail = (field, card) => { throw Error(`privacy p${seat} ${field}${card ? ' '+card : ''}`); };
@@ -17,6 +20,8 @@ export function checkPrivacy(g, seat, view) {
   if (view.waitingChoice && Object.keys(view.waitingChoice).some(k => !['playerId','kind','title'].includes(k))) fail('waitingChoice');
   const member = view.responseWindow?.members.find(m => m.playerId === who);
   if (view.responseWindow?.myIntentId && member?.status !== 'composing') fail('responseWindow.myIntentId');
+  for (const c of view.assets)
+    if (c.name !== '资产' || c.text != null || c.cost != null || printed.some(k=>c[k]!=null)) fail('assets',c.instanceId);
   const privateIds = new Map();
   for (const p of g.players) {
     for (const c of p.deck) privateIds.set(c.id, c.definition);
@@ -63,8 +68,7 @@ export function checkPrivacy(g, seat, view) {
     } else if (node && typeof node==='object') {
       const id=node.instanceId;
       if (masked.has(id) && !fronts?.has(id) && !publicIds.has(id)) {
-        const printed = ['cardId','definition','color','magic','icons','defense','effectiveCost','currentSubtypes'];
-        if (printed.some(k=>node[k]!=null) || node.faceDown===false || node.name && !['暗藏者','秘密计划'].includes(node.name) ||
+        if (node.color!=null || node.magic!=null || printed.some(k=>node[k]!=null) || node.faceDown===false || node.name && !['暗藏者','秘密计划'].includes(node.name) ||
             node.text && node.text!=='背面封印') fail(field,masked.get(id));
       }
       for (const [k,v] of Object.entries(node)) {
