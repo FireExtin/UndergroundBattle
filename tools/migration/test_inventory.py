@@ -129,6 +129,35 @@ class InventoryTests(unittest.TestCase):
                 expected.append((budget, package, done))
         self.assertEqual(dream_batches.priorities(cards), expected)
 
+    def test_veil_review_covers_scheduled_cards_and_available_sources(self):
+        order = [k for _, batch in inv.schedule(self.records)[4:8] for k in batch]
+        self.assertCountEqual(inv.veil.CARDS, order)
+        doc = inv.veil_rulings(self.data["metadata"], self.records, inv.schedule(self.records))
+        self.assertEqual(doc, (inv.DOCS / "rulings-帷幕守望.md").read_text())
+        for k in order:
+            self.assertEqual(doc.count(f"| [{k} "), 1)
+            self.assertIn(f"| {k} |", doc)
+        self.assertIn("有数据资源，正文为空", next(line for line in doc.splitlines() if line.startswith("| DQBQ08 |")))
+        self.assertIn("缺本卡", next(line for line in doc.splitlines() if line.startswith("| MSLC01 |")))
+        self.assertIsNone(self.by_id["WM004"]["differenceNote"])
+        self.assertEqual(len(inv.veil.CARDS["WM010"][-1]), 2)
+        self.assertIn("费用下限3写成5", self.by_id["WM010"]["differenceNote"])
+        self.assertIn("响应", self.by_id["JC117"]["differenceNote"])
+
+    def test_new_team_terms_point_to_open_choices(self):
+        pending = inv.glossary(self.records).split("## 待裁定")[1]
+        scopes = inv.schedule(self.records)
+        order = [k for _, batch in scopes[1:8] for k in batch]
+        questions = inv.questions_for([*dream_batches.QUESTIONS, *inv.veil.QUESTIONS], order)
+        for title, term in inv.veil.TEAM_TERMS.items():
+            self.assertIn(title, {row[1] for row in questions})
+            self.assertIn(f"| {term} |", pending)
+        shield = inv.questions_for(inv.veil.QUESTIONS, ["BQ099"])
+        self.assertEqual([row[0] for row in shield], ["BQ099 BQ007 BQ106"])
+        self.assertNotIn("WM066", pending)
+        self.assertNotIn("JC101", pending)
+
+
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
         self.assertEqual(cost, {'specification': 5, 'underworld': 6, 'underworldPro': 6})

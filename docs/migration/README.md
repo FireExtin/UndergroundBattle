@@ -2,7 +2,7 @@
 
 规格共 683 张。已实现 251 张，本清单收录未实现 327 张和部分实现 105 张，共 **432 张**。状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。阶段 2a、2b 的已实现卡另列于下方迁移对照与 JSON 的 translatedCards。
 
-[第 01 批](batch-01.md) · [第 02 批](batch-02.md) · [第 03 批](batch-03.md) · [第 04 批](batch-04.md) · [剩余三批原语总排序](dreamwalker-02-04.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md)
+[第 01 批](batch-01.md) · [第 02 批](batch-02.md) · [第 03 批](batch-03.md) · [第 04 批](batch-04.md) · [剩余三批原语总排序](dreamwalker-02-04.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md)
 
 ## 离线复现
 
@@ -14,7 +14,7 @@ python3 -B tools/migration/inventory.py ~/Documents/Codex/hidden-world/reference
 python3 -B -m unittest discover -s tools/migration
 ~~~
 
-脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，梦境行者各批的详细能力与参数见 batches.py。上述文件可用同一条命令生成。用户已定（2026-11-27）：按建议，共 15 项。用户已定（2026-11-28）另定 WM066、JC101 两项。当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。整批公开之前仍须经过路线图的行为等价和阵营验收。
+脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，梦境行者各批的详细能力与参数见 batches.py，帷幕守望逐图读数、分歧和待决选项见 veil.py。上述文件可用同一条命令生成。用户已定（2026-11-27）：按建议，共 15 项。用户已定（2026-11-28）另定 WM066、JC101 两项。当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。整批公开之前仍须经过路线图的行为等价和阵营验收。
 
 参考作者已授权使用。Underworld 由 SuezKrish 维护，卡文、FAQ、计划和双人语义取自 [Underworld ff0d920](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/README.md)。UnderWorldPro 由 RETORETO 维护，卡文及 C# 裁定取自 [UnderWorldPro 0d60c78](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/README.md)。
 
@@ -62,9 +62,9 @@ Underworld 有 738 个编目实体，其中玩家计划 671 份、环境计划 6
 | 卡文差异等级 | 张数 |
 | --- | --- |
 | 一致 | 9 |
-| 仅格式差异 | 115 |
-| 措辞差异 | 151 |
-| 规则差异 | 157 |
+| 仅格式差异 | 111 |
+| 措辞差异 | 141 |
+| 规则差异 | 171 |
 
 逐卡保留规格原文和可用外库正文。逐字相同记一致，全半角、排版、标点或等值图标记法归一后相同记仅格式差异。其余用语变化在不改变受益者、数量、时点等规则时记措辞差异。原图、FAQ 或脚本揭示的实质冲突优先记规则差异。其中 29 张在费用、忠诚、领域、能力图标或防御等可比栏位存在不同，printedFieldDifferences 保留每方的值，空领域表示牌面无该图标。反面及地区、秘社的专用栏按原图另读。缺外库正文时仅报告规格与原图关系，comparisonScope 标明比较范围；归类不构成其余阵营的最终裁定。
 

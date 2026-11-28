@@ -1122,8 +1122,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把展示加值写作地区势力。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -1227,7 +1227,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "规格有不能被装备结附，两外库正文省略",
+      "differenceNote": "两库正文均漏「不能被装备结附」。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -1433,8 +1433,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把展示 +5 写作地区势力。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -1652,7 +1652,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏灵体前的月形。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -1755,7 +1755,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "进场强制与现身的时点不同，展示牌去向也不同 数值栏另见 黑眼、白眼 的逐源值。",
+      "differenceNote": "规格将收锚点标强制；两库把通常进场收窄为现身；规格把一白一黑两眼都记作黑眼。 数值栏另见 黑眼、白眼 的逐源值。",
       "printedFieldDifferences": {
         "黑眼": {
           "specification": 2,
@@ -1882,7 +1882,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格把两项日形关键词写成常驻；Underworld 自动取双倍并允许一张抵两张实物费用。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -2000,8 +2000,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 的遏制固定对席，手册允许选目标玩家。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -2110,7 +2110,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏非资产的日形；规格把展示 +2 记为地区势力。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -9613,7 +9613,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格把机动写作常驻。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -11541,7 +11541,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "本方和敌方的选择范围相反",
+      "differenceNote": "规格把移动目标写成本方。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -13814,7 +13814,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "是否强制不同 数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格把 +2 限艺术家牌；规格把准备触发写成强制；规格漏心灵领域。 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "",
@@ -13938,7 +13938,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格把侦查黑星写为白星；规格把壁垒黑星写为白星；Pro 混用了四个模式名。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -14047,8 +14047,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld FAQ／执行将白刀计入印刷黑刀比较。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -14167,7 +14167,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "规格把展示加值限定为炼金牌，两份参考正文给任意展示牌加值 数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格把 +4 限为炼金牌；两库数值栏均漏心灵领域。 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "心灵",
@@ -16839,8 +16839,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库执行把遏制固定给对手，手册允许选目标玩家。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -17170,8 +17170,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 计划用黄代替印刷徽记。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -17283,7 +17283,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 黑星、白星 的逐源值。",
+      "differenceNote": "规格把白星记成黑星；Pro 采用禁止一切附属的 CannotBeAttached。 数值栏另见 黑星、白星 的逐源值。",
       "printedFieldDifferences": {
         "黑星": {
           "specification": 1,
@@ -20885,8 +20885,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Pro 的行动窗口挡住了 FAQ 明许的响应移动。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -21364,8 +21364,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Pro 脚本只封现身。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -22225,7 +22225,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "结算内可选支付与发动费用不等价",
+      "differenceNote": "Underworld 提前支付；Underworld 用有魔法领域代替法师。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -22332,7 +22332,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "结算内可选支付与发动费用不等价",
+      "differenceNote": "Underworld 将可选支付前移到发动；其观察计划只订阅进场，漏从他区移动进入。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -22551,8 +22551,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 的 conceal 将生成物直接移走，与项目已决生命周期不同。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -22755,7 +22755,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "Underworld 把印刷触发改作立即替代。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -26134,8 +26134,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 用一个全场禁搜开关，覆盖了原图允许的敌库检索。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -28164,7 +28164,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "费用、创伤或数量的印刷值与参考值不同",
+      "differenceNote": "两库把持武器时的创伤1写成3。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -29303,8 +29303,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格简称「卦」，与 BQ012 的印刷标志名不一致；Underworld 将效果中的「若」前移到发动。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -29529,7 +29529,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "牌区按玩家还是按拥有者确定",
+      "differenceNote": "Underworld 第二、三行动都改为回拥有者牌库；无星辰手牌时 Underworld 可跳过封印仍抓，Pro 限制发动。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -30668,7 +30668,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "参考文本省去了战役专用步骤或更改费用及筛选条件",
+      "differenceNote": "Underworld 漏准备步骤危机检视；Underworld 将「名为防爆构装体」改成包含「防暴构装体」。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -32751,7 +32751,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "中立派系与炼金师学会限定有别",
+      "differenceNote": "规格把徽记泛写为中立；规格把展示 +1 写成地区势力。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -33380,7 +33380,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏隐匿前的日形。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -33483,8 +33483,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "规则差异",
-      "differenceNote": "资产图标需求数量不同",
+      "textDifference": "措辞差异",
+      "differenceNote": null,
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -33604,7 +33604,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏护卫2前的日形。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -33715,7 +33715,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏传闻的月形；规格把「非抓牌步骤」写成「其抓牌步骤」。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -33826,8 +33826,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "规则差异",
-      "differenceNote": "资产图标需求数量不同",
+      "textDifference": "措辞差异",
+      "differenceNote": null,
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -34055,7 +34055,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "结算内可选支付与发动费用不等价",
+      "differenceNote": "Underworld 把可选支付放在发动。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -34170,7 +34170,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "推进阈值分别为五和三",
+      "differenceNote": "规格漏秘密计划的月形；规格把目标费用下限3写成5。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -39720,8 +39720,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 计划把「阴谋」截为「阴」，会漏掉合法候选。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -41488,7 +41488,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏秘密计划的月形。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -41736,7 +41736,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "Underworld 把强制触发改作持续缴费；Underworld 限主动付费现身。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -42754,7 +42754,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "Underworld 把印刷触发写成持续并直接收税。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -42878,7 +42878,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "日形生效条件有出入",
+      "differenceNote": "两库正文及 Underworld 计划都漏日形。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -46964,8 +46964,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把牌名「禁音」写作「禁言」。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -47056,8 +47056,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 固定对手执行遏制，手册允许选目标玩家。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -47157,8 +47157,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 的文字将「翻面」收窄为付费翻面。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -47254,8 +47254,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Underworld 计划将独立的「本牌进场」也置于法师过滤中。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -47362,7 +47362,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "声明的目标及所在地区不同",
+      "differenceNote": "Pro 把非战斗伤害防止标作触发。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
