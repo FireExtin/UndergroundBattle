@@ -413,7 +413,11 @@ impl Game {
         self.mystic_contest = self.mystic_contest.take().unwrap().parent.map(|p| *p);
     }
     pub(crate) fn mystic_revealed_hands(&self, viewer: usize) -> Vec<RevealedHandView> {
-        let Some(MysticContest { phase: MysticPhase::Rewards { outcome, .. } | MysticPhase::After { outcome, .. } | MysticPhase::Finishing { outcome }, .. }) = &self.mystic_contest else { return vec![]; };
+        let outcome = match (&self.pending, &self.mystic_contest) {
+            (Some(Pending { resolution: ChoiceResolution::ShownSeal { outcome, .. }, .. }), _) => outcome,
+            (_, Some(MysticContest { phase: MysticPhase::Rewards { outcome, .. } | MysticPhase::After { outcome, .. } | MysticPhase::Finishing { outcome }, .. })) => outcome,
+            _ => return vec![],
+        };
         outcome.shown.iter().map(|s| RevealedHandView { player_id: player_id(s.seat), cards: vec![self.card_view(&s.card,viewer,None,None)] }).collect()
     }
 }

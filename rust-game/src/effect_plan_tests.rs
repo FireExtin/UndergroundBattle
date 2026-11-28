@@ -294,6 +294,8 @@ fn clan_opens_and_replaces_from_bottom_before_shuffling_set_aside_cards() {
             for s in 1..game.capacity() { game.join(s.to_string(), "hunters".into()).unwrap(); }
             let mut decks = vec![deck::preset("hunters").unwrap(); game.capacity()];
             decks[0].society_id = Some(society.into());
+            decks[0].cards = [("JC125",38), ("JZ62",3), ("WM065",3), ("WM067",3), ("WM069",3)]
+                .into_iter().map(|(id,count)| crate::catalog::DeckEntry { card_id: id.into(), count }).collect();
             game.start_validated_decks(decks).unwrap();
             game.drive().unwrap();
             game

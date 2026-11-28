@@ -824,7 +824,13 @@ fn shown(mut g: Game, branch: &str, enemy: usize) -> Vec<Value> {
         choose(&mut r, &mut t, vec![shown]);
     }
     if !matches!(branch, "blank" | "loss") {
-        pick(&mut r, &mut t, "shownSeal", &target);
+        until(&mut r, &mut t, "shownSeal");
+        for seat in 0..r.players.len() {
+            let shown = r.game.view(seat).revealed_hands;
+            assert_eq!(shown.len(), r.players.len());
+            assert!(shown.iter().flat_map(|p| &p.cards).any(|c| c.card_id.as_deref() == Some("WM069")));
+        }
+        choose(&mut r, &mut t, vec![target.clone()]);
     }
     while r
         .pending

@@ -29,7 +29,7 @@
     ]},
   {"id":"WM090","traits":["nonAsset",{"mysticBonus":4}],
     "abilities":[
-      {"key":"divine","label":"检视目标或预测1","activation":"play","timing":"Standard","modes":[{"key":"hand","label":"检视目标玩家手牌","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"inspect","from":"hand"}]},{"key":"hidden","label":"检视目标暗藏者","targets":[{"zone":"Board","kind":"Hidden","relation":"Any","filter":{"op":"not","item":{"op":"secretPlan"}}}],"ops":[{"op":"inspect","from":"hidden"}]},{"key":"plan","label":"检视目标秘密计划","targets":[{"zone":"Board","kind":"Attachment","relation":"Any","filter":{"op":"secretPlan"}}],"ops":[{"op":"inspect","from":"hidden"}]},{"key":"forecast","label":"预测1","targets":[],"ops":[{"op":"forecast","count":1,"actorOnly":true}]}],"input":{"op":"printed"}}
+      {"key":"divine","label":"检视目标或预测1","activation":"play","timing":"Standard","modes":[{"key":"hand","label":"检视目标玩家手牌","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"inspect","from":"hand"}]},{"key":"hidden","label":"检视目标暗藏者","targets":[{"zone":"Board","kind":"Hidden","relation":"Any"}],"ops":[{"op":"inspect","from":"hidden"}]},{"key":"plan","label":"检视目标秘密计划","targets":[{"zone":"Board","kind":"Attachment","relation":"Any","filter":{"op":"secretPlan"}}],"ops":[{"op":"inspect","from":"hidden"}]},{"key":"forecast","label":"预测1","targets":[],"ops":[{"op":"forecast","count":1,"actorOnly":true}]}],"input":{"op":"printed"}}
     ]},
   {"id":"JC111","traits":["spirit","cannotBeEquipped"],
     "abilities":[
@@ -50,7 +50,7 @@
     ]},
   {"id":"MSBQ04","grants":[{"op":"shownModifier","amount":1,"initiativeOnly":true}],
     "abilities":[
-      {"key":"inspect","label":"选择一种私密检视","activation":"activate","timing":"Standard","modes":[{"key":"hand","label":"检视目标玩家手牌","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"inspect","from":"hand"}]},{"key":"hidden","label":"检视目标暗藏者","targets":[{"zone":"Board","kind":"Hidden","relation":"Any","filter":{"op":"not","item":{"op":"secretPlan"}}}],"ops":[{"op":"inspect","from":"hidden"}]},{"key":"plan","label":"检视目标秘密计划","targets":[{"zone":"Board","kind":"Attachment","relation":"Any","filter":{"op":"secretPlan"}}],"ops":[{"op":"inspect","from":"hidden"}]}],"costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"}}
+      {"key":"inspect","label":"选择一种私密检视","activation":"activate","timing":"Standard","modes":[{"key":"hand","label":"检视目标玩家手牌","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"inspect","from":"hand"}]},{"key":"hidden","label":"检视目标暗藏者","targets":[{"zone":"Board","kind":"Hidden","relation":"Any"}],"ops":[{"op":"inspect","from":"hidden"}]},{"key":"plan","label":"检视目标秘密计划","targets":[{"zone":"Board","kind":"Attachment","relation":"Any","filter":{"op":"secretPlan"}}],"ops":[{"op":"inspect","from":"hidden"}]}],"costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"}}
     ]},
   {"id":"MSJC17","grants":[{"op":"bottomDraw"}],
     "abilities":[
