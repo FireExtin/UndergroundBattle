@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import quote
 
+import batch01
 import review
 
 HERE = Path(__file__).resolve().parent
@@ -272,9 +273,22 @@ def dependencies(k, body, fields, uw, reverse, spec):
 def ir_vocabulary():
     source = (ROOT / "rust-game/src/effect_plan.rs").read_text()
     enums = ("Keyword", "Prohibition", "Affected", "Exception", "Activation", "ObservedEvent", "PlanCost", "PlanFilter", "PrintedKind", "PlanCondition",
-             "PlanOp", "Effect", "MoveDestination", "SearchDestination")
+             "InputShape", "PlanQuantity", "Region", "Entity", "Domain", "PlanOp", "Effect",
+             "MoveDestination", "SearchDestination", "MissingRegion", "MissingHost")
     return {enum: re.findall(r"^    ([A-Z]\w*)\b", re.search(
         rf"pub enum {enum} \{{(.*?)^\}}", source, re.S | re.M)[1], re.M) for enum in enums}
+
+
+def card_gaps(card, prims, translated):
+    if card in batch01.CARDS:
+        missing = batch01.families(card)
+    elif card in translated:
+        missing = translated[card]["missingPrimitives"]
+    else:
+        missing = [p for p in prims if review.PRIMITIVES[p][1]
+                   and card not in review.S2A_CLOSED.get(p, ()) and card not in review.COVERED.get(p, ())]
+    tier = max((1 if p in review.PARAMETERS.get(card, ()) else review.PRIMITIVES[p][1] for p in missing), default=0)
+    return missing, review.TIERS[tier]
 
 
 def make_inventory(ref):
@@ -283,8 +297,17 @@ def make_inventory(ref):
     own = read_json(ROOT / "rust-game/data/cards.json")
     in_catalog = {r["id"] for r in own["cards"]} | {r["cardId"] for r in own["world"]}
     ir = {r["id"]: {"file": p.name, "abilities": [a["key"] for a in r.get("abilities", [])],
-                    "traits": r.get("traits", []), "vanilla": r.get("vanilla", False)}
+                    "traits": r.get("traits", []), "vanilla": r.get("vanilla", False),
+                    **{key: r[key] for key in ("captureRegion", "continuous", "fragment") if key in r}}
           for p in sorted((ROOT / "rust-game/data/effects").glob("*.json")) for r in read_json(p)}
+    translated = {}
+    for k, plan in ir.items():
+        if plan["file"] in ("handwritten.json", "keyword-event.json"):
+            gaps, note = review.NATIVE_REMAINDER.get(k, ([], "全部印刷能力由 JSON 与通用规则承担。"))
+            translated[k] = {"phase": "2a" if plan["file"] == "keyword-event.json" else "2b",
+                             "status": status[k], "implementation": "部分 JSON" if gaps else "整卡 JSON",
+                             "effectPlan": plan, "directlyExpressible": not gaps, "missingPrimitives": gaps,
+                             "tier": review.TIERS[max((review.PRIMITIVES[p][1] for p in gaps), default=0)], "note": note}
     uwref, pref = ref / "Underworld", ref / "UnderWorldPro"
     batches = read_json(uwref / "data/catalog-renumberings.json")
     uwcards, procards = underworld(uwref, batches), pro_cards(pref)
@@ -323,9 +346,10 @@ def make_inventory(ref):
                              grade=difference, uw=uw, pro=pro, refId=mapped)
         if status[k] == "已实现":
             continue
-        prims = classification[k]
+        prims = list(dict.fromkeys(classification[k] + review.ADDITIONAL.get(k, [])))
         family = review.PRIMITIVES[prims[0]][0]
-        missing = [p for p in prims if review.PRIMITIVES[p][1] and k not in review.S2A_CLOSED.get(p, ())]
+        missing, tier = card_gaps(k, prims, translated)
+        prims = list(dict.fromkeys(prims + missing))
         plan = uw.get("plan") or {}
         effects = plan_values(plan, {"effect"})
         kinds = plan_values({key: child for key, child in plan.items() if key != 'kind'}, {'kind'})
@@ -356,13 +380,17 @@ def make_inventory(ref):
             family=family, primaryPrimitive=prims[0], primitives=prims,
             directlyExpressible=not missing, missingPrimitives=missing,
             irNote=review.IR_NOTES.get(k), longTailMechanics=[p for p in prims if review.PRIMITIVES[p][0] == review.OTHER],
-            tier=review.TIERS[max((review.PRIMITIVES[p][1] for p in missing), default=0)],
+            tier=tier,
             has2v2Terms=bool(terms), terms2v2=terms, dependencies=dependencies(k, body, f, uw, reverse, spec),
             firstUse=neutral.get(k), specificationQuestions=c.get("openQuestionIds", []),
         )
         covered = [part for part, ids in review.S2A_PARTS.items() if k in ids]
         if covered:
             record["s2aCoverage"] = covered
+        if k in batch01.CARDS:
+            record["requiredCapabilities"] = list(batch01.CARDS[k][1])
+        if k in translated:
+            record["implementation"] = translated[k]["implementation"]
         records.append(record)
     player_plans = [u['plan'] for u in uwcards.values() if u['manifest'] == 'automation']
     all_effects = Counter(e for plan in player_plans for e in plan_values(plan, {'effect'}))
@@ -381,7 +409,8 @@ def make_inventory(ref):
         "underworldProPlayerScriptsOutsideSpec": sum(bool(x["script"]) and k not in spec_keys for k, x in procards.items()),
         "underworldProScriptsOutsideOrdinaryCatalog": sum(bool(x['script']) and k not in ordinary_keys for k, x in procards.items()),
         "renumberingBatches": len(batches), "districtAliases": DISTRICTS, "irVocabulary": ir_vocabulary(),
-        "rulingStatus": review.DECISION_STATUS,
+        "rulingStatus": review.DECISION_STATUS, "translatedCards": translated,
+        "generatedTokens": dict(re.findall(r'Self::(\w+) => "(TK\d+)"', (ROOT / "rust-game/src/generated.rs").read_text())),
         "primitives": {p: {"family": fam, "tier": review.TIERS[t], "parameters": params, "existingMechanism": base}
                        for p, (fam, t, params, base) in review.PRIMITIVES.items()},
     }
@@ -467,14 +496,14 @@ def readme(meta, records, batches):
     out = ["# P3 卡牌翻译清单", f"规格共 {meta['specificationCount']} 张。已实现 {states['已实现']} 张，"
            f"本清单收录未实现 {states['未实现']} 张和部分实现 {states['部分实现']} 张，共 **{n} 张**。"
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
-           "已实现的梦境行者仅加入裁定审读。",
-           "[逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md)",
+           "阶段 2a、2b 的已实现卡另列于下方迁移对照与 JSON 的 translatedCards。",
+           "[第 01 批逐卡缺口与整卡收益](batch-01.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"人工逐图判断、逐卡原语归属及中立联测场景存于 tools/migration/review.py。四份文档随同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。"
-           "当前基线含 P2b 检索与 P3 阶段 2a 的关键词、持续禁止、自身死亡及进场／封印观察。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，首批详细能力与参数见 batch01.py。五份文件随同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。"
+           "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "整批公开之前仍须经过路线图的行为等价和阵营验收。",
            credited(meta), "## 来源对账",
            table(["对齐范围", "未实现", "部分实现", "合计"],
@@ -513,19 +542,23 @@ def readme(meta, records, batches):
                  [[p, tiers[p, "未实现"], tiers[p, "部分实现"], sum(tiers[p, s] for s in states)] for p in review.TIERS]),
            "纯 JSON 可用当前公开的 IR 词汇表达全部印刷能力；补参数沿已有操作增加词条、谓词或可选值；"
            "新原语需要新的可复用效果；定制钩子涉及卡或子系统特有的跨区、战役或胜利语义。"
-           "档位取列出工作的最高档。默认估算整卡翻译，STATUS 单列了确切剩余工作的 BQ058 仅估任务搜索。部分实现卡可已有专属逻辑，或只差公开验收。"
+           "档位按整卡剩余工作取最高档。部分实现卡可已有专属逻辑，或只差公开验收。"
            "JZ62 可作已存在的纯 JSON 样本；JZ51 和 BQ036 已各有检索分片，其余能力另计。"
-           "BQ058 已有机动及胜利移动，缺口限于部署时的任务搜索。",
+           "BQ058 的公开实现只差任务检索；将整卡译成 JSON 还需核心身份、持续授予、赢区后的移动替代。",
            table(["卡文差异等级", "张数"], [(s, by_diff[s]) for s in ("一致", "仅格式差异", "措辞差异", "规则差异")]),
            "逐卡保留规格原文和可用外库正文。逐字相同记一致，全半角、排版、标点或等值图标记法归一后相同记仅格式差异。"
            "其余用语变化在不改变受益者、数量、时点等规则时记措辞差异。原图、FAQ 或脚本揭示的实质冲突优先记规则差异。"
            f"其中 {sum(bool(r['printedFieldDifferences']) for r in records)} 张在费用、忠诚、领域、能力图标或防御等可比栏位存在不同，"
            "printedFieldDifferences 保留每方的值，空领域表示牌面无该图标。反面及地区、秘社的专用栏按原图另读。"
            "缺外库正文时仅报告规格与原图关系，comparisonScope 标明比较范围；归类不构成其余阵营的最终裁定。",
+           "## 阶段 2a 与 2b 迁移对照",
+           table(["卡", "阶段", "公开清单状态", "印刷能力", "剩余工作"],
+                 [(k, v["phase"], v["status"], v["implementation"], v["note"])
+                  for k, v in sorted(meta["translatedCards"].items(), key=lambda e: (e[1]["phase"], e[0]))]),
            "## 阶段 2 原语清单", f"{len(cover)} 项按能参与翻译的卡数排序，同一张卡可命中多行。每族先取两张可形成对照的牌。"
            "“已有”指内核里可延伸的机制或已有 IR 入口。参数是要明确的规则选择；具体接口由 Claude 定。",
-           table(["原语（主族）", "覆盖", "参数草案", "已有机制／延伸位置", "卡 ID"],
-                 [(f"{p}（{review.PRIMITIVES[p][0]}）", len(cover[p]), review.PRIMITIVES[p][2],
+           table(["原语（主族）", "涉及", "整卡仍缺", "参数草案", "已有机制／延伸位置", "涉及的卡 ID"],
+                 [(f"{p}（{review.PRIMITIVES[p][0]}）", len(cover[p]), sum(p in r["missingPrimitives"] for r in records), review.PRIMITIVES[p][2],
                    mechanism_links(review.PRIMITIVES[p][3]), " ".join(cover[p])) for p in sorted(cover, key=lambda p: (-len(cover[p]), p))]),
            "当前 IR 的操作为 " + "、".join(meta["irVocabulary"]["PlanOp"]) + "，apply 的效果为 "
            + "、".join(meta["irVocabulary"]["Effect"]) + "。完整枚举快照见 JSON 的 irVocabulary。"
@@ -551,6 +584,54 @@ def readme(meta, records, batches):
            "首批的 WM083 提供隐秘对抗，DQBQ03 给地区角色灵体，WM095 检查拥有者与梦魔类别。"
            "部分地区在规格按“未标颜色”统计，同样随搭配阵营入批。",
            table(["首用阵营", "联测牌", "场景", "随批卡 ID"], rows(review.COMPANIONS))]
+    return "\n\n".join(out) + "\n"
+
+
+def first_batch(meta, records, order):
+    by_id = {r["id"]: r for r in records}
+    needs = {k: set(batch01.CARDS[k][1]) for k in order}
+    u, p = links(meta)
+    details = []
+    for k in order:
+        r = by_id[k]
+        have, gaps, rules = batch01.CARDS[k]
+        scan = quote(r["sources"]["ours"]["image"]["path"], safe="/")
+        details.append((f"[{k} {r['name']}](../../{scan})", have, "、".join(gaps) or "已能纯 JSON 表达", rules))
+    frontier = batch01.priorities()
+    participation = sorted(batch01.FAMILY, key=lambda gap: (-sum(gap in n for n in needs.values()), gap))
+    out = ["# 第 01 批 · 梦境行者（15 张）",
+           "顺序沿阶段 3 批次表。整卡完成表示所有印刷能力都能表达；公开验收与构筑资格仍按 STATUS。"
+           "以下缺口按可分别实现和测试的规则列出，JSON 的 requiredCapabilities 与本表相同。",
+           table(["卡／原图", "现在可复用", "整卡尚缺", "参数、作用对象与规则选择"], details),
+           "## 补哪些能力能完成最多张",
+           "以一项可验收能力为一个预算单位，枚举各卡完整缺口的并集。每个预算取完成卡数最多的组合；"
+           "同成本同收益按能力名字排序，列一组代表。表中数量含零成本的 JZ62。结附宿主这一项含角色、地区、秘社三个合法域，"
+           "若分开交付，可在对应宿主完成时单独兑现。这里估计的是张数，未估开发工时。",
+           "最先可独立完成的是 JC098（略过地区对抗）与 WM083（发起隐秘对抗）。两项都补齐即可连同 JZ62 完成三张。"
+           "非检索封印同时涉及 JC099、JC100、JC108、JC110、CQ32，各自的宿主、时点或后续效果仍须一并满足。",
+           table(["能力预算", "最多整卡数", "一组最优组合", "该组合完成的卡"],
+                 [(size, len(complete), "、".join(package) or "无需增补", " ".join(complete))
+                  for size, package, complete in frontier]),
+           "### 单项复用顺序",
+           table(["能力", "涉及张数", "只补本项即可新增的整卡", "涉及的卡"],
+                 [(g, sum(g in n for n in needs.values()), " ".join(k for k in order if needs[k] == {g}) or "—",
+                   " ".join(k for k in order if g in needs[k])) for g in participation]),
+           "## 裁定依据与待 Claude 选择的边界",
+           "原图和官方 FAQ 优先，其次为 Underworld 本卡 FAQ，最后参考 UnderWorldPro。"
+           "两项已有官方答复：JC100 支付在效果中，防御为1时消灭宿主并还回尖牙幻象；JC110 手牌行动的原目标失效，来源入墓。"
+           "JC098 的黑刀、JC109 每张封印牌所给的黑刀及 CQ32 的星辰领域依原图。"
+           " [官方勘误及释疑，印刷第4–5页](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf#page=4)"
+           " · [已裁定逐图差异](rulings-梦境行者.md)",
+           table(["卡", "原图／官方 FAQ", "下级来源", "待选项及影响"], [
+               ("WM066", "“当……被封印……时，若你的资产区具有紫色图标”。未找到明确规定响应期间失去紫图标的本卡官方释疑。",
+                f"[Underworld 计划]({u}/data/automation-manifest.json) 对自身和观察各放一次 purple-assets 条件，本卡 FAQ 为空。"
+                f" [Pro 卡文]({p}/{by_id['WM066']['sources']['underworldPro']['dataFile']}) 无专属脚本。",
+                "甲：触发时检查并记录，之后失去资产仍生成。乙：触发与结算均检查，失去最后一个紫图标则不生成。两种均须核对原目标地区。"),
+               ("JC101", "仅写宿主的印刷文本框空白，明确保留能力栏图标；本卡官方 FAQ 未见外部授予能力的例子。",
+                f"[Underworld 计划]({u}/data/automation-manifest.json) 为 blank-host-text，本卡 FAQ 为空。"
+                f" [Pro 效果]({p}/{by_id['JC101']['sources']['underworldPro']['playerEffect']}) 关闭印刷能力，已入栈者照常结算。",
+                "甲：按印刷框范围，外源授予的行动仍可用。乙：把授予后写入当前文本框的能力也视为空白。建议甲；两种都保留能力栏图标。")]),
+           f"DQBQ03 的其他地区以赢取的原地区为排除项。 [Underworld 地区结算]({u}/engine/environment.mjs#L425)"]
     return "\n\n".join(out) + "\n"
 
 
@@ -670,6 +751,7 @@ def main():
     DOCS.mkdir(exist_ok=True)
     outputs = {
         "inventory.json": json.dumps({"metadata": meta, "cards": records}, ensure_ascii=False, indent=2) + "\n",
+        "batch-01.md": first_batch(meta, records, batches[0][1]),
         "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
         "rulings-梦境行者.md": rulings(meta, scoped),
     }

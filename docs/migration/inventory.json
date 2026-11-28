@@ -129,6 +129,26 @@
         "ControlAtLeast",
         "SourceAlive"
       ],
+      "InputShape": [
+        "NoDeclaredTarget",
+        "SingleTarget"
+      ],
+      "PlanQuantity": [
+        "Const",
+        "RegionInfluence"
+      ],
+      "Region": [
+        "Original",
+        "CurrentSource",
+        "Chosen"
+      ],
+      "Entity": [
+        "Source",
+        "Target"
+      ],
+      "Domain": [
+        "Death"
+      ],
       "PlanOp": [
         "ChooseRegion",
         "Apply",
@@ -144,6 +164,7 @@
       ],
       "MoveDestination": [
         "OwnerHand",
+        "ActorHand",
         "ActorAsset"
       ],
       "SearchDestination": [
@@ -152,14 +173,646 @@
         "ActorHand",
         "OriginalRegion",
         "Sealed"
+      ],
+      "MissingRegion": [
+        "KeepInDeck",
+        "KeepUnrevealed",
+        "Skip",
+        "SkipAndShuffle"
+      ],
+      "MissingHost": [
+        "Cancel",
+        "SkipAndShuffle"
       ]
     },
     "rulingStatus": "用户已定（2026-11-27）：按建议",
+    "translatedCards": {
+      "TK003": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [
+            "public"
+          ],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JC067": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [
+            "public",
+            "renown"
+          ],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "地区对抗"
+        ],
+        "tier": "需新原语",
+        "note": "公开和声望均已迁；每地区额外一次完整势力对抗仍由原生对抗流程调度。"
+      },
+      "XQ46": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [
+            "public"
+          ],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JZ31": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "death-source-influence"
+          ],
+          "traits": [],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JZ61": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "death-find-nightmare"
+          ],
+          "traits": [],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JC007": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "search-cheap-spell-book-entry"
+          ],
+          "traits": [],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JC131": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "airdrop"
+          ],
+          "traits": [],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "WM003": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "search-any-private"
+          ],
+          "traits": [
+            "public"
+          ],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JC006": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "return-magic"
+          ],
+          "traits": [],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JC075": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "rescue"
+          ],
+          "traits": [
+            "public"
+          ],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "CQ11": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "cq11-generate-cultist"
+          ],
+          "traits": [],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "BQ037": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [],
+          "vanilla": false,
+          "fragment": {
+            "key": "batch3-bq037-feed",
+            "activation": {
+              "observed": [
+                {
+                  "event": "enter",
+                  "subject": {
+                    "op": "all",
+                    "items": [
+                      {
+                        "op": "other"
+                      },
+                      {
+                        "op": "controlled"
+                      },
+                      {
+                        "op": "kind",
+                        "value": "character"
+                      },
+                      {
+                        "op": "subtype",
+                        "value": "吸血鬼",
+                        "current": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "角色结附",
+          "封印",
+          "移动",
+          "横置翻面"
+        ],
+        "tier": "需新原语",
+        "note": "两实例分别饮血、从本人墓地或秘社封印区找鲜血、可选现身及每回合限次。"
+      },
+      "CQ27": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [
+            "immobile"
+          ],
+          "vanilla": false,
+          "captureRegion": true,
+          "fragment": {
+            "key": "cq27-prepare-bottom-walker",
+            "at": 1,
+            "op": {
+              "op": "apply",
+              "effects": [
+                {
+                  "op": "generate",
+                  "token": "Walker",
+                  "region": "original"
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "场外发动",
+          "移动",
+          "牌序",
+          "费用",
+          "关键词"
+        ],
+        "tier": "需新原语",
+        "note": "generate(Walker, original) 与 immobile 已入 JSON。准备时选择本人墓地角色置底，墓地行动的三角色费用与混乱回场仍在 Rust。"
+      },
+      "BQ046": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [],
+          "vanilla": false,
+          "fragment": {
+            "key": "bq046-bottom-hand",
+            "op": {
+              "op": "apply",
+              "effects": [
+                {
+                  "op": "bottomToHand"
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "修格斯",
+          "预测",
+          "费用"
+        ],
+        "tier": "需定制钩子",
+        "note": "名誉费用、每回合一次及核心预测3。"
+      },
+      "JC049": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [],
+          "vanilla": false,
+          "fragment": {
+            "key": "take-bottom",
+            "op": {
+              "op": "apply",
+              "effects": [
+                {
+                  "op": "bottomToHand",
+                  "count": 2
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "费用"
+        ],
+        "tier": "需新原语",
+        "note": "牺牲本方角色的费用，保留原来的对象选择和支付。"
+      },
+      "WM037": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [],
+          "vanilla": false,
+          "fragment": {
+            "key": "clock-wm037-play",
+            "at": 1,
+            "op": {
+              "op": "apply",
+              "effects": [
+                {
+                  "op": "bottomToHand",
+                  "count": 2
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "抓弃",
+          "隐秘",
+          "标志"
+        ],
+        "tier": "需新原语",
+        "note": "两张牌库底入手已入 JSON；仍须先弃牌，统计全场时间标志，可选发起隐秘对抗，并执行个人展示后的条件奖励。"
+      },
+      "JC052": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "jc052-destroy-other-original-region-characters"
+          ],
+          "traits": [],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "CQ13": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [],
+          "vanilla": false,
+          "fragment": {
+            "key": "cq13-leave-destroy",
+            "op": {
+              "op": "apply",
+              "effects": [
+                {
+                  "op": "destroyMatching",
+                  "region": "original",
+                  "regionCharacters": true,
+                  "filter": {
+                    "op": "other"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "隐秘",
+          "标志",
+          "横置翻面",
+          "事件"
+        ],
+        "tier": "需新原语",
+        "note": "原地区其他角色的离场消灭波已入 JSON。强制离场入口、末日钟的两种进场模式、毁灭地区和赢对抗后闪烁仍在 Rust。"
+      },
+      "JC086": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "recover-entry"
+          ],
+          "traits": [],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "BQ080": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "batch20-bq080-return"
+          ],
+          "traits": [
+            "public",
+            "retreat"
+          ],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "事件",
+          "横置翻面"
+        ],
+        "tier": "需新原语",
+        "note": "本人墓地角色回手、公开和撤回已入 JSON；仍需观察本方圣甲虫产业附属进场后潜伏。"
+      },
+      "JZ53": {
+        "phase": "2b",
+        "status": "部分实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [
+            "jz53-entry-recover"
+          ],
+          "traits": [],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "事件",
+          "生成"
+        ],
+        "tier": "需新原语",
+        "note": "本人墓地死亡领域角色回手已入 JSON；仍需观察实际离开墓地或对应总部的事件，响应后在声明的目标地区生成行尸。"
+      },
+      "XQ38": {
+        "phase": "2b",
+        "status": "已实现",
+        "implementation": "部分 JSON",
+        "effectPlan": {
+          "file": "handwritten.json",
+          "abilities": [],
+          "traits": [],
+          "vanilla": false,
+          "fragment": {
+            "key": "recover-grave-discard",
+            "op": {
+              "op": "apply",
+              "effects": [
+                {
+                  "op": "move",
+                  "entity": {
+                    "op": "target",
+                    "slot": 0
+                  },
+                  "to": {
+                    "op": "actorHand"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "directlyExpressible": false,
+        "missingPrimitives": [
+          "牌序",
+          "费用"
+        ],
+        "tier": "需新原语",
+        "note": "墓地角色回本人手牌已入 JSON；进场遏制目标玩家三张、横置并弃手牌的行动费用仍在 Rust。"
+      },
+      "TK005": {
+        "phase": "2a",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "keyword-event.json",
+          "abilities": [],
+          "traits": [
+            "spirit"
+          ],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "CQ30": {
+        "phase": "2a",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "keyword-event.json",
+          "abilities": [],
+          "traits": [
+            "nonAsset",
+            "spirit",
+            "secrecyBarrier",
+            {
+              "mysticBonus": 2
+            }
+          ],
+          "vanilla": false,
+          "continuous": [
+            {
+              "affected": "enemyHidden",
+              "forbid": "paidReveal",
+              "unless": "enemyActionStep"
+            }
+          ]
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JZ60": {
+        "phase": "2a",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "keyword-event.json",
+          "abilities": [
+            "host-death"
+          ],
+          "traits": [],
+          "vanilla": false,
+          "captureRegion": true
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      },
+      "JZ64": {
+        "phase": "2a",
+        "status": "已实现",
+        "implementation": "整卡 JSON",
+        "effectPlan": {
+          "file": "keyword-event.json",
+          "abilities": [
+            "spirit-bottom"
+          ],
+          "traits": [
+            "spirit"
+          ],
+          "vanilla": false
+        },
+        "directlyExpressible": true,
+        "missingPrimitives": [],
+        "tier": "纯 JSON",
+        "note": "全部印刷能力由 JSON 与通用规则承担。"
+      }
+    },
+    "generatedTokens": {
+      "Tentacle": "TK010",
+      "Police": "TK003",
+      "Cultist": "TK008",
+      "Walker": "TK001",
+      "PendulumPriest": "TK009",
+      "Nightmare": "TK005"
+    },
     "primitives": {
       "印刷特性": {
         "family": "关键词/静态/白板",
         "tier": "纯 JSON",
-        "parameters": "无能力用 vanilla；固定公开、撤回、声望、不能移动用 traits",
+        "parameters": "无能力用 vanilla；固定公开、撤回、声望、不能移动、非资产、灵体、隐秘屏障和自身展示加值用 traits",
         "existingMechanism": "effect_plan.rs · CardPlan / Keyword，pilot.json"
       },
       "关键词": {
@@ -171,8 +824,8 @@
       "持续": {
         "family": "关键词/静态/白板",
         "tier": "需新原语",
-        "parameters": "适用域、来源是否就绪、受益者筛选、授予或禁用项、期限",
-        "existingMechanism": "rules.rs · StaticModifier；attributes.rs、unit_support.rs"
+        "parameters": "已有针对敌方暗藏者的付费现身禁令和例外；其余按来源就绪、受益者、窗口、授予或剥夺及期限细分",
+        "existingMechanism": "effect_plan.rs · Prohibition；rules.rs · StaticModifier；attributes.rs、unit_support.rs"
       },
       "构筑": {
         "family": "关键词/静态/白板",
@@ -207,7 +860,7 @@
       "牌序": {
         "family": "抽牌/检索/预测/弃牌",
         "tier": "需新原语",
-        "parameters": "私检/展示/遏制、来源牌区、顶或底、数量、重排/洗牌及观察者",
+        "parameters": "BottomToHand(count) 已支持库底入手；私检/展示/遏制另定来源、数量、重排/洗牌及观察者",
         "existingMechanism": "search_exec.rs 的有序候选；mill_public_tests.rs、world.rs"
       },
       "图标": {
@@ -321,8 +974,8 @@
       "生成": {
         "family": "其他长尾",
         "tier": "需新原语",
-        "parameters": "指示物 ID、生成席、数量、去向与姿态、生成物区外处置",
-        "existingMechanism": "generated.rs、tentacle.rs；CQ11/TK008"
+        "parameters": "已登记 ID、原地区／当前地区／结算选区已有；尚需按卡绑定声明地区、指定数量、姿态或随机地区",
+        "existingMechanism": "effect_plan.rs · Generate；generated.rs、tentacle.rs；CQ11/TK008"
       },
       "计划": {
         "family": "其他长尾",
@@ -808,7 +1461,7 @@
         "封印",
         "抓弃"
       ],
-      "irNote": null,
+      "irNote": "角色的受控梦境进场可筛选；原文没有角色限制，其他形态的梦境也须能发出进入事件。手牌星辰牌的可选封印与正常抓牌仍缺。",
       "longTailMechanics": [
         "封印"
       ],
@@ -1259,12 +1912,11 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
         "封印",
         "持续",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "observed(enter) 可按当前法师子类和本人操控筛选；封到秘社、精神锚点计两张与印刷条件仍缺。",
       "longTailMechanics": [
         "封印"
       ],
@@ -4232,7 +4884,23 @@
             "sha256": "d02d1b7fdea4fa25fbba1c49df617d4dbe4b77728ce935156a18d6c8f9784ba1"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [],
+            "traits": [],
+            "vanilla": false,
+            "fragment": {
+              "key": "bq046-bottom-hand",
+              "op": {
+                "op": "apply",
+                "effects": [
+                  {
+                    "op": "bottomToHand"
+                  }
+                ]
+              }
+            }
+          }
         },
         "underworld": {
           "exists": true,
@@ -4317,7 +4985,8 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "牌库底置入手中"
-      ]
+      ],
+      "implementation": "部分 JSON"
     },
     {
       "id": "BQ047",
@@ -5413,7 +6082,7 @@
         "图标",
         "牌序"
       ],
-      "irNote": null,
+      "irNote": "能观察角色进场；本方选定的核心是跨区实例身份，不能以修格斯子类替代。",
       "longTailMechanics": [
         "修格斯",
         "标志"
@@ -5525,15 +6194,30 @@
       "family": "抽牌/检索/预测/弃牌",
       "primaryPrimitive": "检索扩展",
       "primitives": [
-        "检索扩展"
+        "检索扩展",
+        "修格斯",
+        "事件",
+        "替代",
+        "移动",
+        "持续",
+        "图标"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "检索扩展"
+        "检索扩展",
+        "修格斯",
+        "事件",
+        "替代",
+        "移动",
+        "持续",
+        "图标"
       ],
-      "irNote": "已有机动、核心图标及赢区后移动。缺部署检索的任务/地区类别和候选；PrintedKind 目前只有角色、附属、事务。",
-      "longTailMechanics": [],
-      "tier": "补参数",
+      "irNote": "仅补任务检索即可补齐本卡原先的公开实现缺口。改为整卡纯 JSON，还需读取本方选定核心、赢区后相邻移动替代及持续授予机动与黑眼／黑刀。",
+      "longTailMechanics": [
+        "修格斯",
+        "移动"
+      ],
+      "tier": "需定制钩子",
       "has2v2Terms": true,
       "terms2v2": [
         "你／本方",
@@ -5774,7 +6458,7 @@
       "missingPrimitives": [
         "移动"
       ],
-      "irNote": null,
+      "irNote": "move 能把声明的实例移回手。卡文在结算中选择本人墓地的计划／任务／命令；仍缺这个选牌入口。",
       "longTailMechanics": [
         "移动"
       ],
@@ -11162,8 +11846,7 @@
         "事件",
         "图标",
         "隐秘",
-        "生成",
-        "关键词"
+        "生成"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -11382,11 +12065,10 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "抓弃",
-        "事件",
         "标志",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "两处触发已有 enter 和 prepare；重复抓弃的次数取本人秘社隐秘数，准备时严格比较所有其他存活席的手牌。",
       "longTailMechanics": [
         "标志"
       ],
@@ -11426,7 +12108,15 @@
             "sha256": "8906b607ea300248c417f346a7d5fee0b3bb215e525f06a5862bdfe04adaa2c4"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [
+              "cq11-generate-cultist"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -11500,7 +12190,8 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "原地区生成已登记指示物"
-      ]
+      ],
+      "implementation": "整卡 JSON"
     },
     {
       "id": "CQ12",
@@ -11642,7 +12333,28 @@
             "sha256": "393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [],
+            "traits": [],
+            "vanilla": false,
+            "fragment": {
+              "key": "cq13-leave-destroy",
+              "op": {
+                "op": "apply",
+                "effects": [
+                  {
+                    "op": "destroyMatching",
+                    "region": "original",
+                    "regionCharacters": true,
+                    "filter": {
+                      "op": "other"
+                    }
+                  }
+                ]
+              }
+            }
+          }
         },
         "underworld": {
           "exists": true,
@@ -11710,11 +12422,10 @@
       "missingPrimitives": [
         "隐秘",
         "标志",
-        "消灭",
         "横置翻面",
         "事件"
       ],
-      "irNote": null,
+      "irNote": "原地区其他角色的离场消灭波已入 JSON。强制离场入口、末日钟的两种进场模式、毁灭地区和赢对抗后闪烁仍在 Rust。",
       "longTailMechanics": [
         "标志",
         "消灭",
@@ -11735,7 +12446,8 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "implementation": "部分 JSON"
     },
     {
       "id": "CQ14",
@@ -12356,7 +13068,29 @@
             "sha256": "19c1a81185aaf17365c8888005b7ac4eb926db248e1349710b43de3b0aa1814d"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [],
+            "traits": [
+              "immobile"
+            ],
+            "vanilla": false,
+            "captureRegion": true,
+            "fragment": {
+              "key": "cq27-prepare-bottom-walker",
+              "at": 1,
+              "op": {
+                "op": "apply",
+                "effects": [
+                  {
+                    "op": "generate",
+                    "token": "Walker",
+                    "region": "original"
+                  }
+                ]
+              }
+            }
+          }
         },
         "underworld": {
           "exists": true,
@@ -12436,7 +13170,7 @@
         "费用",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "generate(Walker, original) 与 immobile 已入 JSON。准备时选择本人墓地角色置底，墓地行动的三角色费用与混乱回场仍在 Rust。",
       "longTailMechanics": [
         "场外发动",
         "生成",
@@ -12458,7 +13192,8 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "原地区生成已登记指示物"
-      ]
+      ],
+      "implementation": "部分 JSON"
     },
     {
       "id": "CQ29",
@@ -12555,7 +13290,7 @@
         "持续",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "观察另一张本方独有角色的进场可筛；持续到回合末的屏障还需同时指向来源和被观察的原实例。",
       "longTailMechanics": [
         "费用"
       ],
@@ -12784,11 +13519,11 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
         "隐秘",
-        "操控",
-        "封印",
         "事件",
-        "关键词"
+        "封印",
+        "操控"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -12815,6 +13550,14 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "传闻",
+        "发起隐秘对抗",
+        "本次个人展示加值",
+        "隐秘对抗胜利触发",
+        "非检索封印",
+        "限时取得操控权"
       ]
     },
     {
@@ -13968,7 +14711,12 @@
         "anchor": "JZ64",
         "reason": "地区授予灵体后观察进场及封印"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "持续授予关键词",
+        "地区赢取事件",
+        "其他地区批量回手"
+      ]
     },
     {
       "id": "DQBQ04",
@@ -16098,10 +16846,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "消灭",
-        "关键词"
+        "消灭"
       ],
-      "irNote": "快速横置来源已有费用入口；还缺以单个已横置角色为声明目标的消灭，以及领袖。灵体已有。",
+      "irNote": "印刷领袖已有通用角色元数据规则。spirit 和横置来源可直接使用；尚须指定已横置的单个角色并消灭。",
       "longTailMechanics": [
         "消灭"
       ],
@@ -16208,8 +16955,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "横置翻面",
-        "关键词"
+        "横置翻面"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -17123,8 +17869,7 @@
       "missingPrimitives": [
         "横置翻面",
         "持续",
-        "事件",
-        "关键词"
+        "事件"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -18668,7 +19413,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "略过地区对抗"
+      ]
     },
     {
       "id": "JC099",
@@ -18781,6 +19529,10 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "非检索封印",
+        "屏蔽领域"
       ]
     },
     {
@@ -18877,10 +19629,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
         "封印",
-        "图标",
-        "费用"
+        "事件",
+        "费用",
+        "图标"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -18902,6 +19654,12 @@
       ],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "非检索封印",
+        "自身被封印与原宿主",
+        "结算可选付费",
+        "限时防御修正"
       ]
     },
     {
@@ -19008,7 +19766,12 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "结附宿主",
+        "屏蔽领域",
+        "印刷文本失效"
+      ]
     },
     {
       "id": "JC105",
@@ -19337,7 +20100,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "非检索封印",
+        "禁止步骤重置"
+      ]
     },
     {
       "id": "JC109",
@@ -19427,8 +20194,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "图标",
-        "事件"
+        "事件",
+        "图标"
       ],
       "irNote": "灵体角色及封印检索目的地已有；结束步骤入口及按自身封印数持续提供黑刀仍缺。",
       "longTailMechanics": [],
@@ -19445,6 +20212,10 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "灵体角色筛选"
+      ],
+      "requiredCapabilities": [
+        "结束步骤",
+        "封印数换算图标"
       ]
     },
     {
@@ -19546,8 +20317,7 @@
         "场外发动",
         "封印",
         "事件",
-        "横置翻面",
-        "模式"
+        "横置翻面"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -19569,6 +20339,12 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "手牌发动",
+        "非检索封印",
+        "自身被封印与原宿主",
+        "可选横置或重置"
       ]
     },
     {
@@ -20106,11 +20882,10 @@
       "missingPrimitives": [
         "场外发动",
         "封印",
-        "事件",
         "替代",
         "移动"
       ],
-      "irNote": null,
+      "irNote": "自身现身和死亡入口已齐。还差背面封印隐私、死时展示、可快速免费打出一张并照付忠诚，余牌按各自拥有者回手。",
       "longTailMechanics": [
         "场外发动",
         "封印",
@@ -21968,8 +22743,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "检索扩展",
-        "费用",
-        "关键词"
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -22622,8 +23396,7 @@
       "missingPrimitives": [
         "费用",
         "事件",
-        "抓弃",
-        "关键词"
+        "抓弃"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -24059,7 +24832,15 @@
             "sha256": "a84d896c1b552dabda05a1fc12c55224275a31b63a8408446508775235cc4623"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [
+              "jz53-entry-recover"
+            ],
+            "traits": [],
+            "vanilla": false,
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -24121,8 +24902,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "生成",
-        "移动"
+        "生成"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -24141,7 +24921,8 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "implementation": "部分 JSON"
     },
     {
       "id": "JZ56",
@@ -24346,7 +25127,8 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": []
     },
     {
       "id": "JZ63",
@@ -25086,11 +25868,10 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "预测",
-        "事件",
         "费用",
         "封印"
       ],
-      "irNote": null,
+      "irNote": "自身或本方当前式神角色进场可用 observed + any 组合。预测3、式神减费与顶牌封印到阴阳师仍缺。",
       "longTailMechanics": [
         "费用",
         "封印"
@@ -26986,11 +27767,11 @@
         "标志",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "已有 prepare、检索到拥有者墓地、洗牌和固定放势力。缺印刷创伤2、原目标地区的绑定参数与公开置墓文案；地区失效只跳过放势力。",
       "longTailMechanics": [
         "标志"
       ],
-      "tier": "需新原语",
+      "tier": "补参数",
       "has2v2Terms": true,
       "terms2v2": [
         "你／本方",
@@ -31578,6 +32359,10 @@
       "firstUse": null,
       "specificationQuestions": [
         "generatedTokenLifecycle"
+      ],
+      "requiredCapabilities": [
+        "结附宿主",
+        "授予地区类别"
       ]
     },
     {
@@ -31601,7 +32386,15 @@
             "sha256": "87655a55aca95302110ead41a70dc047e791fb33312cd73a2691071393fe654b"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [],
+            "traits": [
+              "public"
+            ],
+            "vanilla": false,
+            "captureRegion": true
+          }
         },
         "underworld": {
           "exists": true,
@@ -31655,7 +32448,7 @@
       ],
       "directlyExpressible": true,
       "missingPrimitives": [],
-      "irNote": "自身只印公开，可用 public。生成警察及其区外生命周期归生成方处理。",
+      "irNote": "印刷公开已在 handwritten.json。生成警察及其区外生命周期归生成方处理。",
       "longTailMechanics": [],
       "tier": "纯 JSON",
       "has2v2Terms": false,
@@ -31667,7 +32460,8 @@
       "firstUse": null,
       "specificationQuestions": [
         "generatedTokenLifecycle"
-      ]
+      ],
+      "implementation": "整卡 JSON"
     },
     {
       "id": "TK004",
@@ -33905,13 +34699,15 @@
       "family": "其他长尾",
       "primaryPrimitive": "伤害",
       "primitives": [
-        "伤害"
+        "伤害",
+        "关键词"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "伤害"
+        "伤害",
+        "关键词"
       ],
-      "irNote": null,
+      "irNote": "原图及两库正文均有传闻。行动还需绑定本方伤害源与同地区另一角色，并按来源战斗图标计伤。",
       "longTailMechanics": [
         "伤害"
       ],
@@ -35136,7 +35932,25 @@
             "sha256": "e5af8b1e0846a91fa44550cd76407cf6579c07d5acc5d24a1bbb2410a8bebf1b"
           },
           "inCatalog": true,
-          "effectPlan": null
+          "effectPlan": {
+            "file": "handwritten.json",
+            "abilities": [],
+            "traits": [],
+            "vanilla": false,
+            "fragment": {
+              "key": "clock-wm037-play",
+              "at": 1,
+              "op": {
+                "op": "apply",
+                "effects": [
+                  {
+                    "op": "bottomToHand",
+                    "count": 2
+                  }
+                ]
+              }
+            }
+          }
         },
         "underworld": {
           "exists": true,
@@ -35210,7 +36024,7 @@
         "隐秘",
         "标志"
       ],
-      "irNote": null,
+      "irNote": "两张牌库底入手已入 JSON；仍须先弃牌，统计全场时间标志，可选发起隐秘对抗，并执行个人展示后的条件奖励。",
       "longTailMechanics": [
         "标志"
       ],
@@ -35231,7 +36045,8 @@
       "s2aCoverage": [
         "自身展示的固定隐秘加值",
         "牌库底置入手中"
-      ]
+      ],
+      "implementation": "部分 JSON"
     },
     {
       "id": "WM043",
@@ -36882,13 +37697,12 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
         "标志",
         "抓弃",
         "牌序",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "自身现身与另一张本人操控的当前罪犯进场均有入口；仍须数地区罪犯并抓、弃、遏制，公开受日形约束。",
       "longTailMechanics": [
         "标志"
       ],
@@ -37341,7 +38155,6 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "封印",
         "生成",
         "关键词"
       ],
@@ -37367,6 +38180,14 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "在场角色观察封印"
+      ],
+      "requiredCapabilities": [
+        "自身被封印与原宿主",
+        "筛选封印宿主",
+        "个人资产图标条件",
+        "声明地区生成",
+        "日月条件关键词",
+        "传闻"
       ]
     },
     {
@@ -38828,13 +39649,15 @@
       "primaryPrimitive": "检索",
       "primitives": [
         "检索",
-        "地区对抗"
+        "地区对抗",
+        "关键词"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "地区对抗"
+        "地区对抗",
+        "关键词"
       ],
-      "irNote": null,
+      "irNote": "部署到目标地区的具名角色检索已可复用；仍缺印刷混乱，以及因其他地区的本方无知路人而参与当地势力对抗。",
       "longTailMechanics": [],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -39317,6 +40140,9 @@
       "s2aCoverage": [
         "印刷非资产",
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "发起隐秘对抗"
       ]
     },
     {
@@ -39992,11 +40818,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
         "持续",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "本人展示固定+12与非资产可表达；传闻和禁止正面打出仍缺。",
       "longTailMechanics": [],
       "tier": "需新原语",
       "has2v2Terms": false,
@@ -40690,9 +41515,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
         "秘社结附",
-        "持续",
-        "关键词"
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -40715,7 +41540,12 @@
         "anchor": "WM066",
         "reason": "由拥有者的梦境、梦魔、幽灵获得传闻并进入封印链"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "传闻",
+        "结附宿主",
+        "持续授予关键词"
+      ]
     },
     {
       "id": "WM096",
@@ -42158,11 +42988,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
         "伤害",
         "关键词"
       ],
-      "irNote": null,
+      "irNote": "入口只是 reveal；按本人秘社隐秘标志数分别袭击及月形灵体仍缺。",
       "longTailMechanics": [
         "伤害"
       ],
@@ -46034,11 +46863,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
-        "横置翻面",
-        "关键词"
+        "横置翻面"
       ],
-      "irNote": null,
+      "irNote": "自身或另一张本人操控的法师进场都可用 observed；每回合限一次。领袖沿印刷元数据，尚缺横置单个目标。",
       "longTailMechanics": [
         "横置翻面"
       ],
@@ -46145,8 +46972,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "伤害",
-        "封印",
-        "关键词"
+        "封印"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -47390,8 +48216,7 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "持续",
-        "图标",
-        "关键词"
+        "图标"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -47845,7 +48670,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "结附宿主",
+        "抓牌"
+      ]
     },
     {
       "id": "XQ50",

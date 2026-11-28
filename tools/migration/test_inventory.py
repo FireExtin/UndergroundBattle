@@ -3,6 +3,7 @@ import unittest
 from collections import Counter
 from xml.etree import ElementTree as ET
 
+import batch01
 import inventory as inv
 import review
 
@@ -69,6 +70,33 @@ class InventoryTests(unittest.TestCase):
         self.assertNotIn("s2aCoverage", self.by_id["BQ006"])
         self.assertIn("隐秘", self.by_id["WM083"]["missingPrimitives"])
         self.assertEqual(self.by_id["WM066"]["s2aCoverage"], ["在场角色观察封印"])
+
+    def test_published_and_closed_plans_track_real_shards(self):
+        plans = self.data["metadata"]["translatedCards"]
+        self.assertEqual({k for k, v in plans.items() if v["phase"] == "2a"}, {"TK005", "CQ30", "JZ60", "JZ64"})
+        for k, v in plans.items():
+            self.assertEqual(v["status"], inv.roster()[k])
+        self.assertEqual(plans["TK003"]["implementation"], "整卡 JSON")
+        self.assertEqual(self.by_id["CQ11"]["implementation"], "整卡 JSON")
+        self.assertEqual(plans["JC067"]["missingPrimitives"], ["地区对抗"])
+        self.assertEqual(self.by_id["JZ53"]["missingPrimitives"], ["事件", "生成"])
+        self.assertTrue(plans["JC086"]["directlyExpressible"])
+        self.assertIn("fragment", self.by_id["CQ27"]["sources"]["ours"]["effectPlan"])
+        self.assertIn("生成", self.by_id["WM066"]["missingPrimitives"])
+        self.assertNotIn("封印", self.by_id["WM066"]["missingPrimitives"])
+        self.assertIn("事件", self.by_id["BQ056"]["missingPrimitives"])
+        self.assertNotIn("事件", self.by_id["WM060"]["missingPrimitives"])
+        self.assertEqual(self.by_id["BQ058"]["tier"], "需定制钩子")
+
+    def test_first_batch_completion_counts_whole_cards(self):
+        self.assertEqual(list(batch01.CARDS), inv.schedule(self.records)[0][1])
+        frontier = batch01.priorities()
+        self.assertEqual(frontier[0], (0, (), ("JZ62",)))
+        self.assertEqual(set(frontier[2][2]), {"JZ62", "JC098", "WM083"})
+        self.assertEqual(len(frontier[-1][2]), 15)
+        for size, package, completed in frontier:
+            self.assertEqual(size, len(package))
+            self.assertEqual(set(completed), {k for k, (_, gaps, _) in batch01.CARDS.items() if set(gaps) <= set(package)})
 
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
