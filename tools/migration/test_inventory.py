@@ -171,6 +171,37 @@ class InventoryTests(unittest.TestCase):
             if title in inv.veil.TEAM_TERMS:
                 self.assertIn(f"| {inv.veil.TEAM_TERMS[title]} | {ids} | {title} | {ruling} |", terms)
 
+    def test_sage_review_covers_each_original_and_distinguishes_absent_sources(self):
+        batches = inv.schedule(self.records)
+        order = [k for _, group in batches[8:12] for k in group]
+        self.assertEqual(list(inv.sage.CARDS), order)
+        doc = inv.sage_rulings(self.data["metadata"], self.records, batches)
+        self.assertEqual(doc, (inv.DOCS / "rulings-圣贤.md").read_text())
+        for k in order:
+            self.assertEqual(doc.count(f"| [{k} "), 1)
+            source, = [line for line in doc.splitlines() if line.startswith(f"| {k} |")
+                       and line.count(" |") == 4]
+            pro = self.by_id[k]["sources"]["underworldPro"]
+            if not pro["exists"]:
+                self.assertIn("缺本卡", source)
+            elif not pro["text"]:
+                self.assertIn("有数据资源，正文为空", source)
+            self.assertIn("计划](", source)
+        self.assertEqual(len(inv.sage.CARDS["LC05"][-1]), 4)
+        self.assertIn("或", self.by_id["XQ33"]["differenceNote"])
+        self.assertIn("Pro 将减门槛2登记为地区固定分值2", self.by_id["DQWM001"]["differenceNote"])
+
+    def test_sage_terms_point_to_the_same_open_questions(self):
+        terms = (inv.DOCS / "2v2-terms.md").read_text().split("### 待裁定")[1]
+        doc = (inv.DOCS / "rulings-圣贤.md").read_text().split("## 需要用户拍板")[1]
+        questions = inv.rows(inv.sage.QUESTIONS)
+        for n, (ids, title, official, uw, pro, choices, advice) in enumerate(questions, 1):
+            self.assertLessEqual(set(ids.split()), inv.sage.CARDS.keys())
+            self.assertIn(f'<a id="sage-{n}"></a>S{n:02} | {ids} | {title} | {official} | {uw} | {pro} | {choices} | {advice} |', doc)
+            if title in inv.sage.TEAM_TERMS:
+                self.assertIn(f"[{title}](rulings-圣贤.md#sage-{n}) | {advice}", terms)
+        self.assertEqual(terms.count("](rulings-圣贤.md#sage-"), len(inv.sage.TEAM_TERMS))
+
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
         self.assertEqual(cost, {'specification': 5, 'underworld': 6, 'underworldPro': 6})

@@ -7296,8 +7296,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把置底写在费用冒号之后；规格把展示值+1写成地区势力+1",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -7616,7 +7616,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "回到原地区的控制关系或移回和重新进场不同",
+      "differenceNote": "两库正文和 UW 目标域漏「本方」；UW 让死亡前操控席继续操控回场角色",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -7721,8 +7721,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把个人展示值+2写成地区势力+2",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -7835,7 +7835,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏非资产前的日形",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -7940,7 +7940,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏非资产前的日形",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -8175,7 +8175,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "UW 将印刷的触发改作持续替代",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -12838,7 +12838,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格把黑眼转成临时调查；规格把黑星转成临时势力",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -12973,7 +12973,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格把抓牌所放黑刀写成临时刀",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -13204,7 +13204,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同 数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格把黑星写成临时势力；规格多记神圣领域 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "神圣",
@@ -16203,8 +16203,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 将第二个普通赢取触发改作持续／即时降门槛；Pro 将减门槛2登记为地区固定分值2",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -16754,8 +16754,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两本官方扩展手册对效果能否将非资产置入资产区有相反明文",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -18883,8 +18883,8 @@
           ]
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Pro 以同地获胜代替实际参与，UW 的参与检查也漏调查图标",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -18987,7 +18987,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "两库执行将伤害触发改为持续替代",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -19094,8 +19094,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Pro 专属执行把触发改为即时去向替代",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -19313,8 +19313,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 执行和规格设计备注把圣贤徽记按白色框判断",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -19417,7 +19417,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同 数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格把白眼写成永久调查；规格多记心灵领域；Pro 的每回合兑现上限与 UW 的逐发动记录不同 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "心灵",
@@ -19541,7 +19541,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "是否强制不同",
+      "differenceNote": "规格将普通触发写成强制；两库给所猜数字不同的上限",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -21389,8 +21389,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Pro 专属执行将触发改为即时去向替代",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -21506,7 +21506,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "两库执行将伤害触发改为持续替代，我方设计备注也写替代事件",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -21860,7 +21860,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "移回与重新放置进场、原地区和离场后持续生效的描述不同",
+      "differenceNote": "两库分别按标志数和有此牌的起始牌组数触发",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -22192,8 +22192,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "Pro 的置入实现未处理其 FAQ 所述的混乱随机地区",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -26573,7 +26573,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "规格持续，Pro 写行动 数值栏另见 防御 的逐源值。",
+      "differenceNote": "Pro 将持续防御公式写成行动 数值栏另见 防御 的逐源值。",
       "printedFieldDifferences": {
         "防御": {
           "specification": "X",
@@ -27226,7 +27226,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "公开和声望在参考卡文中缺失 数值栏另见 领域 的逐源值。",
+      "differenceNote": "两库漏公开；两库漏声望；Pro 正文漏进场触发时点；规格多记本牌神圣领域 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "神圣",
@@ -27557,7 +27557,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "UW 将结算中的可选牺牲改为触发费用；UW 让十字架的操控席操控返场宿主",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -27776,8 +27776,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 的参与筛选未要求长老具有有效调查图标",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -27883,7 +27883,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "参考文本省去了战役专用步骤或更改费用及筛选条件",
+      "differenceNote": "UW 漏威胁进度−1",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -27993,7 +27993,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 忠诚、领域 的逐源值。",
+      "differenceNote": "规格漏四神圣忠诚；规格把右下本牌领域记为四个；规格以白框、UW 计划以角色子类识别圣贤徽记 数值栏另见 忠诚、领域 的逐源值。",
       "printedFieldDifferences": {
         "忠诚": {
           "specification": "",
@@ -28109,7 +28109,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 忠诚、领域 的逐源值。",
+      "differenceNote": "规格漏五项印刷忠诚；规格将右下领域错记成五种 数值栏另见 忠诚、领域 的逐源值。",
       "printedFieldDifferences": {
         "忠诚": {
           "specification": "",
@@ -29058,8 +29058,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库 FAQ 对普通对战用途的限定与《霸权》名誉点规则冲突",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -30252,7 +30252,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "两库将开局普通触发改为持续；Pro 将效果内手牌门槛提前到发动",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -31363,7 +31363,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "参考文本省去了战役专用步骤或更改费用及筛选条件",
+      "differenceNote": "UW 漏行动2减威胁",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -31465,8 +31465,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 把「黄昏界地区」写成「黄昏地区」",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -37466,7 +37466,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏公开前的日形",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -37581,7 +37581,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同 数值栏另见 忠诚 的逐源值。",
+      "differenceNote": "规格漏公开的日形；规格漏传闻的月形；规格多记白色忠诚 数值栏另见 忠诚 的逐源值。",
       "printedFieldDifferences": {
         "忠诚": {
           "specification": "白",
@@ -41368,7 +41368,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "移回与重新放置进场、原地区和离场后持续生效的描述不同",
+      "differenceNote": "UW 让死亡前操控席继续操控回场角色",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -45092,7 +45092,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格把死亡领域写成神圣 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "神圣",
@@ -46254,7 +46254,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "费用、创伤或数量的印刷值与参考值不同",
+      "differenceNote": "规格误作抓两张",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -46377,7 +46377,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "费用、创伤或数量的印刷值与参考值不同",
+      "differenceNote": "规格把至少6写成至少5",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -47041,8 +47041,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格把暴露标志称为「公开」标志",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -49061,8 +49061,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 执行把圣贤徽记筛成白色框",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -49172,8 +49172,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库把明写的目标禁令替换成具名屏障",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -49392,7 +49392,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "两项以“或”或“和”连接",
+      "differenceNote": "两库正文把「或」写成「和」，UW 执行与原图一致",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [

@@ -864,3 +864,11 @@ NATIVE_REMAINDER = {
     "XQ38": (["牌序", "费用"], "墓地角色回本人手牌已入 JSON；进场遏制目标玩家三张、横置并弃手牌的行动费用仍在 Rust。"),
     "JC067": (["地区对抗"], "公开和声望均已迁；每地区额外一次完整势力对抗仍由原生对抗流程调度。"),
 }
+
+
+def readings(block):
+    cards = {}
+    for line in block.strip().splitlines():
+        card, scan, meaning, script, advice, differences = line.split("|")
+        cards[card] = (scan, meaning, script, advice, differences.split("~") if differences else [])
+    return cards

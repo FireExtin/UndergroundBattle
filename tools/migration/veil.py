@@ -1,5 +1,7 @@
 """帷幕守望第 05–08 批逐图笔记。末栏每个独立的印刷或执行差异用 ~ 分开。"""
 
+import review
+
 READINGS = """
 BQ001|现身封本人一张星辰手牌至本方秘社，然后抓一张。隐秘对抗中本人展示牌得 +X。|anchor-hidden-bonus 读取本方秘社上具名精神锚点的数量，受 BQ008 加权影响。||仅调整本席展示值。与 BQ008 联测一张锚点的权重。|规格把展示加值写作地区势力。
 BQ002|不能被装备结附。有隐秘标志得一白眼。博弈是手牌标准行动，付2并弃此牌。|计划有白眼与手牌博弈，正文与计划均漏装备限制。||白眼仅按临时调查图标计，检查本人秘社。|两库正文均漏「不能被装备结附」。
@@ -81,10 +83,7 @@ XQ05|领袖。本牌或另一个本方法师角色进场时，横置目标角色
 XQ06|领袖、灵体。持续防止本牌所受非战斗伤害。进场把同地已横置目标角色封于本方秘社。|防止为持续层；FAQ 明确创伤不受防止。进场只找同地已横者。||维持持续防止，创伤标志与伤害分开。三方对封印目标位置的限制一致。|Pro 把非战斗伤害防止标作触发。
 """
 
-CARDS = {}
-for line in READINGS.strip().splitlines():
-    card, scan, meaning, script, advice, differences = line.split("|")
-    CARDS[card] = (scan, meaning, script, advice, differences.split("~") if differences else [])
+CARDS = review.readings(READINGS)
 
 
 TEAM_TERMS = {

@@ -12,6 +12,7 @@ from urllib.parse import quote
 
 import batches as batch_review
 import review
+import sage
 import veil
 
 HERE = Path(__file__).resolve().parent
@@ -319,7 +320,8 @@ def make_inventory(ref):
     reasons = {k: msg for ids, msg in rows(review.DIFFERENCES) for k in ids.split()}
     dream = dream_review()
     reasons.update({k: r[4] for k, r in dream.items()})
-    reasons.update({k: "；".join(v[-1]) for k, v in veil.CARDS.items()})
+    for cards in (veil.CARDS, sage.CARDS):
+        reasons.update({k: "；".join(v[-1]) for k, v in cards.items()})
     neutral = {k: {"faction": faction, "anchor": anchor, "reason": why}
                for faction, anchor, why, ids in rows(review.COMPANIONS) for k in ids.split()}
     records, scoped = [], {}
@@ -499,12 +501,12 @@ def readme(meta, records, batches):
            f"本清单收录未实现 {states['未实现']} 张和部分实现 {states['部分实现']} 张，共 **{n} 张**。"
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
            "阶段 2a、2b 的已实现卡另列于下方迁移对照与 JSON 的 translatedCards。",
-           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 9)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md)",
+           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 9)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–08 批的详细能力与参数见 batches.py，帷幕守望逐图读数与分歧见 veil.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–08 批的详细能力与参数见 batches.py，帷幕守望和圣贤逐图读数与分歧分别见 veil.py、sage.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "整批公开之前仍须经过路线图的行为等价和阵营验收。",
            credited(meta), "## 来源对账",
@@ -755,6 +757,17 @@ def glossary(records):
                        for _, ids, title, _, _, _, ruling in decisions_for(r["id"] for r in records)
                        if title in veil.TEAM_TERMS]),
                 "[第 02–04 批逐源依据](dreamwalker-02-04.md#已裁定) · [第 05–08 批逐源依据](rulings-帷幕守望.md#已裁定)"])
+    out.extend(["## 第 09–12 批新增用词",
+                table(["原图用词", "卡 ID", "有手册或既有裁定的四席读法"], [
+                    ("你赢取本地区／你的计分区或资产区", "JC079、JC120", "本方势力按队共用，达到地区门槛的放置者是赢取席。只在其本人操控本牌时触发，去向也是该席。"),
+                    ("在敌方秘社上／放置于地区一", "XG45、BQ075", "沿 WM027 单数敌方选择一名在局敌人。全场共用五个编号地区，地区一按桌面编号；效果放置距离依《霸权》第21页。"),
+                    ("移回场上／所有本回合死亡的圣贤角色", "BQ071、LC09、WM087、XQ30", "返场按拥有者操控，明确另有指定时按卡文；全体死亡清单可含四席，回手去各牌拥有者。")]),
+                f"{source_link('renown.rs:62')} · [WM027 项目裁定](../rules/project-rulings.md) · [基本手册「拥有者」](../../organized_content/rules/隐秘世界规则手册.md) · [《霸权》第21页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)",
+                "### 待裁定", "下列是圣贤首轮中的四席用词。已定的 MSLC05 手牌比较直接沿用，只待确认地区范围。",
+                table(["原图用词", "卡 ID", "待裁问题", "建议"],
+                      [(sage.TEAM_TERMS[title], ids, f"[{title}](rulings-圣贤.md#sage-{n})", advice)
+                       for n, (ids, title, _, _, _, _, advice) in enumerate(rows(sage.QUESTIONS), 1)
+                       if title in sage.TEAM_TERMS])])
     return "\n\n".join(out) + "\n"
 
 
@@ -836,45 +849,21 @@ def printed_lines(text):
     return text.replace("**", "").replace("\n", "<br>")
 
 
-def veil_rulings(meta, records, batches):
+def faction_counts(batches, first, cards):
+    return table(["批次", "逐图张数", "有实质差异的卡", "独立差异（逐卡相加）"],
+                 [(f"{n:02}", len(batch), sum(bool(cards[k][-1]) for k in batch),
+                   sum(len(cards[k][-1]) for k in batch)) for n, (_, batch) in enumerate(batches, first)])
+
+
+def faction_tables(meta, records, batches, first, cards, engines):
     by_id = {r["id"]: r for r in records}
-    order = [k for _, batch in batches[4:8] for k in batch]
     u, p = links(meta)
-    decisions = decisions_for(order)
-    out = ["# 帷幕守望首轮裁定",
-           f"范围为既定第 05–08 批的 {len(order)} 张，含同批中立、地区、秘社和指示物。"
-           "裁定依原图及官方 FAQ、Underworld FAQ、UnderWorldPro 口径的优先级。两库的执行计划可定位分歧，不能替代印刷证据。",
-           "每张牌分别列原图读数、建议与各来源正文。差异数按独立规则或印刷字段计；多方重复同一误读算一项，"
-           "同一黑白图标对调算一项。缺卡、空正文、标点差异和没有相反来源的待定问题不计入差异数。"
-           "双人范例只给两个席位，本身也不算与四席规则冲突。", credited(meta),
-           "我方规格按固定 ID 查原始字段。官方 V1.1 用旧编号，以牌名对照。护盾、闪烁、秘密计划及四席用词均核对印刷手册。"
-           " [我方规格](../factions/card-specifications.json) · [基本规则手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf)"
-           " · [官方 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
-           " · [《霸权》关键词，第18页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=19)"
-           " · [计划及护盾，第19页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=20)"
-           " · [四席规则，第21页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)",
-           "## 逐批差异数",
-           table(["批次", "逐图张数", "有实质差异的卡", "独立差异（逐卡相加）"],
-                 [(f"{n:02}", len(batch), sum(bool(veil.CARDS[k][-1]) for k in batch),
-                   sum(len(veil.CARDS[k][-1]) for k in batch)) for n, (_, batch) in enumerate(batches[4:8], 5)]),
-           "## 直接沿用的通用裁定",
-           table(["批内卡", "适用的既有结论", "出处"], [
-               ("JC122、JC123、JC010、JC117、CQ04、MSJC10", "先声明合法目标，再付费。响应后原目标不合法，已付费用不退；多目标沿 JC062。", "[目标及费用](../rules/project-rulings.md#已据原规则澄清msjc16费用与目标重叠) · [JC062](rulings-梦境行者.md#通用裁定)"),
-               ("JZ01、JZ03、WM009", "效果中的可选支付由发动席在结算时决定。", "[JC100／JC105](../rules/project-rulings.md#梦境行者及四人局用词2026-11-27-用户裁定)"),
-               ("JC012、CQ36、LC18、TK004", "读印刷徽记、框色、领域各自的条件。棕色框不会覆盖牌上的特定徽记。", "[JC103／JC105／BQ096](rulings-梦境行者.md#已裁定)"),
-               ("BQ007、BQ010、WM001、WM005、CQ37", "展示牌默认回各自拥有者牌库；替代去向或个人获胜收益各归卡文点名的席位。", "[展示清理](rulings-梦境行者.md#通用裁定) · [个人胜利](2v2-terms.md)"),
-               ("MSJC10、JZ05、JZ06、CQ37、TK004", "显式引用可读封印牌印刷类别。生成物普通离场消失，翻暗或封印保留实体。", "[封印例外及生成物](../rules/project-rulings.md)"),
-               ("MSLC01、CQ02、XG04、DQBQ01／02／08／09", "只在战役指定危机方。隐秘等级逐敌比较；每位玩家各用自己的牌区。", "[四席用词与已决事项](2v2-terms.md)"),
-               ("XQ04、WM094", "受命免费现身时，MSWM04 仍有正常现身响应窗口。", "[免费打出与现身](rulings-梦境行者.md#已裁定)"),
-               ("WM094、XG05、XQ01", "红色费用圈记录为印刷特征，行动时机依明文。", "[WM027／WM036](../rules/project-rulings.md)")]),
-           "《霸权》第18页区分护盾进场和被敌方指定后强制耗盾，第19页确认背面计划仍是附属。"
-           "第21页给出个人计分区、队伍总分、五地区及本方／友方／敌方。四席相邻取当前连续槽位，端点不相连。"
-           f" {source_link('model.rs:1197')} · [四席词表](2v2-terms.md)"]
-    for n, (_, batch) in enumerate(batches[4:8], 5):
+    out = []
+    for n, (_, batch) in enumerate(batches, first):
         rulings, sources = [], []
         for k in batch:
             r = by_id[k]
-            scan, meaning, script, advice, differences = veil.CARDS[k]
+            scan, meaning, script, advice, differences = cards[k]
             ours, uw, pro = (r["sources"][name] for name in ("ours", "underworld", "underworldPro"))
             original = f"[{k} {r['name']}](../../{quote(ours['image']['path'], safe='/')})"
             rulings.append((original, scan, len(differences), "；".join(differences) or "—", advice))
@@ -885,7 +874,7 @@ def veil_rulings(meta, records, batches):
                     for key, name in (("specification", "规格"), ("underworld", "UW"), ("underworldPro", "Pro"))
                     if key in values) + "）"
             uw_ref = f"[{uw['id']} 计划]({u}/data/{uw['manifest']}-manifest.json)"
-            engine = " ".join(f"[{pos.split('#')[0]}]({u}/engine/{pos})" for pos in veil.ENGINE.get(k, "").split())
+            engine = " ".join(f"[{pos.split('#')[0]}]({u}/engine/{pos})" for pos in engines.get(k, "").split())
             uw_text = (f"{printed_lines(uw['text'])}<br>FAQ · {printed_lines(uw['faq']) or '无本卡条目'}"
                        f"<br>执行 · {meaning} {uw_ref} {engine}").strip()
             if pro["exists"]:
@@ -901,10 +890,85 @@ def veil_rulings(meta, records, batches):
                     table(["卡／原图", "逐图读数", "差异数", "独立差异", "建议／四席含义"], rulings),
                     f"### 第 {n:02} 批逐源对照",
                     table(["卡 ID", "我方规格", "Underworld 正文、FAQ 及双人执行", "UnderWorldPro 正文、FAQ 及专属执行"], sources)])
+    return out
+
+
+def veil_rulings(meta, records, batches):
+    order = [k for _, batch in batches[4:8] for k in batch]
+    decisions = decisions_for(order)
+    out = ["# 帷幕守望首轮裁定",
+           f"范围为既定第 05–08 批的 {len(order)} 张，含同批中立、地区、秘社和指示物。"
+           "裁定依原图及官方 FAQ、Underworld FAQ、UnderWorldPro 口径的优先级。两库的执行计划可定位分歧，不能替代印刷证据。",
+           "每张牌分别列原图读数、建议与各来源正文。差异数按独立规则或印刷字段计；多方重复同一误读算一项，"
+           "同一黑白图标对调算一项。缺卡、空正文、标点差异和没有相反来源的待定问题不计入差异数。"
+           "双人范例只给两个席位，本身也不算与四席规则冲突。", credited(meta),
+           "我方规格按固定 ID 查原始字段。官方 V1.1 用旧编号，以牌名对照。护盾、闪烁、秘密计划及四席用词均核对印刷手册。"
+           " [我方规格](../factions/card-specifications.json) · [基本规则手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf)"
+           " · [官方 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
+           " · [《霸权》关键词，第18页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=19)"
+           " · [计划及护盾，第19页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=20)"
+           " · [四席规则，第21页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)",
+           "## 逐批差异数",
+           faction_counts(batches[4:8], 5, veil.CARDS),
+           "## 直接沿用的通用裁定",
+           table(["批内卡", "适用的既有结论", "出处"], [
+               ("JC122、JC123、JC010、JC117、CQ04、MSJC10", "先声明合法目标，再付费。响应后原目标不合法，已付费用不退；多目标沿 JC062。", "[目标及费用](../rules/project-rulings.md#已据原规则澄清msjc16费用与目标重叠) · [JC062](rulings-梦境行者.md#通用裁定)"),
+               ("JZ01、JZ03、WM009", "效果中的可选支付由发动席在结算时决定。", "[JC100／JC105](../rules/project-rulings.md#梦境行者及四人局用词2026-11-27-用户裁定)"),
+               ("JC012、CQ36、LC18、TK004", "读印刷徽记、框色、领域各自的条件。棕色框不会覆盖牌上的特定徽记。", "[JC103／JC105／BQ096](rulings-梦境行者.md#已裁定)"),
+               ("BQ007、BQ010、WM001、WM005、CQ37", "展示牌默认回各自拥有者牌库；替代去向或个人获胜收益各归卡文点名的席位。", "[展示清理](rulings-梦境行者.md#通用裁定) · [个人胜利](2v2-terms.md)"),
+               ("MSJC10、JZ05、JZ06、CQ37、TK004", "显式引用可读封印牌印刷类别。生成物普通离场消失，翻暗或封印保留实体。", "[封印例外及生成物](../rules/project-rulings.md)"),
+               ("MSLC01、CQ02、XG04、DQBQ01／02／08／09", "只在战役指定危机方。隐秘等级逐敌比较；每位玩家各用自己的牌区。", "[四席用词与已决事项](2v2-terms.md)"),
+               ("XQ04、WM094", "受命免费现身时，MSWM04 仍有正常现身响应窗口。", "[免费打出与现身](rulings-梦境行者.md#已裁定)"),
+               ("WM094、XG05、XQ01", "红色费用圈记录为印刷特征，行动时机依明文。", "[WM027／WM036](../rules/project-rulings.md)")]),
+           "《霸权》第18页区分护盾进场和被敌方指定后强制耗盾，第19页确认背面计划仍是附属。"
+           "第21页给出个人计分区、队伍总分、五地区及本方／友方／敌方。四席相邻取当前连续槽位，端点不相连。"
+           f" {source_link('model.rs:1197')} · [四席词表](2v2-terms.md)"]
+    out.extend(faction_tables(meta, records, batches[4:8], 5, veil.CARDS, veil.ENGINE))
     out.extend(["## 已裁定", review.P3_DECISION_STATUS,
                 f"本批组涉及 {len(decisions)} 项。第 10 项同时适用于第 02 批 BQ099。",
                 decision_table(decisions)])
     return "\n\n".join(out) + "\n"
+
+
+
+def sage_rulings(meta, records, batches):
+    groups = batches[8:12]
+    questions = rows(sage.QUESTIONS)
+    out = ["# 圣贤首轮裁定",
+           f"第 09–12 批共 {sum(len(batch) for _, batch in groups)} 张，含各批中立牌、地区、秘社和转变面。"
+           "每张有两行可交叉查阅：首表给原图、独立差异及建议，次表列我方规格、参考正文、FAQ、实际计划及已有专属代码。"
+           "以原图和官方 FAQ 优先，其次是 Underworld FAQ、UnderWorldPro。卡面转写与实际执行有出入时分别记载。",
+           credited(meta),
+           "四批均有 Underworld 正文及计划。Pro 缺 MSLC04、MSLC05、ZHWM048 这三个独立条目。"
+           "DQBQ07、DQWM002、DQWM001、DQXQ01 有地区数据而赢取正文为空；数值仍可比对。"
+           "同一误读跨多个来源只计一次，独立图标和数值字段分别计数。空正文、缺源、同义改写、数值占位及只有四席才出现的选择不计差异。",
+           "[我方逐卡规格和原问题](../factions/card-specifications.json) · [官方勘误及释疑 V1.1，旧卡号以牌名对照](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
+           " · [基本规则手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf) · [《间奏》原说明书](../../resource/ymsj-fun.github.io/public/docs/间奏说明书.jpg)"
+           " · [《霸权》关键词，第18页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=19)"
+           " · [名誉点，第20页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=21) · [团队规则，第21页](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22)",
+           "## 逐批差异数", faction_counts(groups, 9, sage.CARDS),
+           "## 直接沿用的通用裁定",
+           table(["卡 ID", "本次适用范围", "裁定或原文"], [
+               ("BQ069、JC133、WM051、XQ29、WM048／ZHWM048", "先声明目标再付费用；已声明的目标在响应后失效按 JC062 处理。没有声明可选目标和声明后失效是不同情况。", "[费用和目标](../rules/project-rulings.md) · [JC062](rulings-梦境行者.md#通用裁定)"),
+               ("JC081、LC14、XQ30；对照 BQ072、CQ22", "圣贤读组织徽记，白／黑读框色，神圣读领域；同一张展示牌只减一次。", "[徽记、框色与领域](rulings-梦境行者.md#已裁定) · [亚洛尔官方释疑](../../organized_content/rules/隐秘世界勘误及释疑.md)"),
+               ("BQ070、JC081、JC121、JC077、LC07、LC14", "灵体按地区领域比较处理伤害防止，能以合法图标参战；创伤另计。", "[灵体](rulings-梦境行者.md#通用裁定)"),
+               ("BQ070、BQ076、LC15、WM051、WM055", "锚点付费数实际卡，闪烁的操控及现身按既定；封印保留实体，按写明的名字和类别读取。效果指定入手方时保留拥有者。", "[4](dreamwalker-02-04.md#ruling-4) · [12](rulings-帷幕守望.md#ruling-12) · [15](rulings-帷幕守望.md#ruling-15) · [23](rulings-帷幕守望.md#ruling-23) · [封印例外](../rules/project-rulings.md)"),
+               ("LC09、MSLC04、MSJC15、MSLC05、WM055", "结算中的可选牺牲留到效果处理；待处理的附属可保留到触发。要求实际横置时须改变姿态，冒号后的「若」按结算处理。", "[JC100](../rules/project-rulings.md) · [7](dreamwalker-02-04.md#ruling-7) · [14](rulings-帷幕守望.md#ruling-14) · [16](rulings-帷幕守望.md#ruling-16) · [17](rulings-帷幕守望.md#ruling-17) · [18](rulings-帷幕守望.md#ruling-18)"),
+               ("LC15、WM055、XG24", "免费打出免额外费，可选额外费视为已付，X 及实际牺牲数为0。复制法术与原件是否结算分开。抑制三类能力按明文，与清空印刷文本框区分。", "[2](dreamwalker-02-04.md#ruling-2) · [24](rulings-帷幕守望.md#ruling-24) · [JC101](batch-01.md#裁定依据与已定边界)"),
+               ("BQ068、BQ072、CQ21、JC072、JC080、LC11、MSLC05、WM049、WM050、XG38、XG45、XG23", "具体席展示、抓牌和手牌数量均属个人。比较隐秘或 MSLC05 的手牌须逐敌严格大于；双方秘社按全部存活席。两队分别共用势力。", "[四席用词及既定裁定](2v2-terms.md) · [22](rulings-帷幕守望.md#ruling-22) · [WM027](../rules/project-rulings.md)"),
+               ("JC079、JC120、XQ32、BQ071、LC09、WM087", "地区奖归使势力达到门槛的席位。个人计分区、资产区按本人归属。除非卡牌特别指定，角色从墓地重新进场由拥有者操控。", f"{source_link('renown.rs:62')} · {source_link('engine.rs:1480')} · [13](rulings-帷幕守望.md#ruling-13) · [基本手册「拥有者」](../../organized_content/rules/隐秘世界规则手册.md)"),
+               ("LC13、MSLC04、JZ73、XG37", "威胁进度依战役模块处理；红色费用圈保留印刷记录，时机看卡文。", "[四席战役角色](2v2-terms.md#已裁定) · [WM027、WM036](../rules/project-rulings.md)")]),
+           "### 印刷身份",
+           "WM048 的原图为 48/98，ZHWM048 的原图为 19/22；两幅都在单张卡上印人、鸟两个朝向。"
+           "建议两份资料分别按自己的印号追溯，按人／鸟转换引用同一对规则。DQWM001 左上为门槛3，正文的2属胜利门槛减值；"
+           "副名中间字缺乏独立印证。Pro 所用地区照片与我方原图逐字节相同，UW 的副名栏为空，保留我方规格的未填项。"]
+    out.extend(faction_tables(meta, records, groups, 9, sage.CARDS, sage.ENGINE))
+    out.extend(["## 需要用户拍板",
+                f"共 {len(questions)} 项。下表写的是建议。已定事项及能直接依原图、官方规则处理的转写列在上文。",
+                table(["项", "卡 ID", "问题", "原图／官方规则", "Underworld 正文／FAQ／语义", "UnderWorldPro 文本／口径", "选项", "建议"],
+                      [(f'<a id="sage-{n}"></a>S{n:02}', *row) for n, row in enumerate(questions, 1)])])
+    return "\n\n".join(out) + "\n"
+
 
 
 
@@ -929,10 +993,11 @@ def main():
         "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
         "rulings-梦境行者.md": rulings(meta, scoped),
         "rulings-帷幕守望.md": veil_rulings(meta, records, batches),
+        "rulings-圣贤.md": sage_rulings(meta, records, batches),
     }
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
-    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(review.DECISIONS)} 项既有裁定，首批另有 {len(review.BATCH01_DECISIONS)} 项新裁定")
+    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(sage.CARDS)} 张圣贤范围逐图，既有裁定 {len(review.DECISIONS)} 项、首批 {len(review.BATCH01_DECISIONS)} 项、第 02–08 批已定 {len(rows(review.P3_DECISIONS))} 项，圣贤待裁 {len(rows(sage.QUESTIONS))} 项")
 
 
 if __name__ == "__main__":
