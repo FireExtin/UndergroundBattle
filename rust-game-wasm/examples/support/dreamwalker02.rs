@@ -142,7 +142,7 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
         _ => panic!("{id}"),
     };
     let branch = if branch == "public" {
-        format!("{branch}-{}", district_cost_seats(id))
+        format!("{branch}-{}", district_cost_seats())
     } else {
         branch.into()
     };
@@ -321,12 +321,12 @@ fn district(mut g: Game, id: &str, branch: &str) -> Vec<Value> {
     t
 }
 
-fn district_cost_seats(id: &str) -> String {
+fn district_cost_seats() -> String {
     let cards: Vec<Value> = serde_json::from_str(include_str!(
         "../../../rust-game/data/effects/dreamwalker-02.json"
     ))
     .unwrap();
-    cards.iter().find(|c| c["id"] == id).unwrap()["abilities"][0]["costs"][1]["seats"]
+    cards.iter().find(|c| c["id"] == "DQWM003").unwrap()["abilities"][0]["costs"][1]["seats"]
         .as_str()
         .unwrap()
         .into()
@@ -410,7 +410,7 @@ fn public(mut g: Game, id: &str, branch: &str, enemy: usize) -> Vec<Value> {
     let (mut r, mut t) = initial(g);
     let tap = |c: &str| ability(&source, "public-contest", None, &[c]);
     reject(&mut r, &mut t, 0, tap(&remote));
-    let any = district_cost_seats(id) == "any";
+    let any = district_cost_seats() == "any";
     assert_eq!(r.legal_actions(0).iter().any(|a| a.action == tap(&ally)), any);
     if any {
         apply_game(&mut r, &mut t, 0, tap(&ally));

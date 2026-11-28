@@ -152,6 +152,7 @@ pub struct AbilityPlan {
     pub shared_by_name: bool,
     #[serde(default)]
     pub costs: Vec<PlanCost>,
+    pub costs_from: Option<String>,
     #[serde(default)]
     pub targets: Vec<PlanTarget>,
     pub input: Option<InputShape>,
@@ -200,7 +201,7 @@ pub enum InputShape {
     NoDeclaredTarget { error: String },
     SingleTarget { error: String },
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCost {
     Assets { count: u32 },
@@ -530,6 +531,7 @@ fn load(
     handwritten: &BTreeMap<String, Definition>,
 ) -> Result<BTreeMap<String, CardPlan>, String> {
     let mut plans = BTreeMap::new();
+    let mut shared_costs = Vec::new();
     for shard in shards {
         let list: Vec<CardPlan> = serde_json::from_str(shard).map_err(|e| e.to_string())?;
         for plan in list {
@@ -567,7 +569,13 @@ fn load(
                 ));
             }
             let mut keys = BTreeSet::new();
-            for a in &plan.abilities {
+            for (index, a) in plan.abilities.iter().enumerate() {
+                if let Some(provider) = &a.costs_from {
+                    if !a.costs.is_empty() {
+                        return Err(format!("{id}/{}: duplicate cost providers", a.key));
+                    }
+                    shared_costs.push((id.to_owned(), index, provider.clone()));
+                }
                 if !keys.insert(&a.key) || a.ops.is_empty() {
                     return Err(format!("{id}: duplicate or empty ability {}", a.key));
                 }
@@ -583,6 +591,13 @@ fn load(
             }
             plans.insert(plan.id.clone(), plan);
         }
+    }
+    for (id, index, provider) in shared_costs {
+        let key = &plans[&id].abilities[index].key;
+        let costs = plans.get(&provider)
+            .and_then(|p| p.abilities.iter().find(|a| &a.key == key && a.costs_from.is_none()))
+            .ok_or_else(|| format!("{id}/{key}: unknown cost provider {provider}"))?.costs.clone();
+        plans.get_mut(&id).unwrap().abilities[index].costs = costs;
     }
     Ok(plans)
 }

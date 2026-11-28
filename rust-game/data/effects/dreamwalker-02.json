@@ -16,7 +16,7 @@
   {"id":"DQCQ01","abilities":[{"key":"win","label":"每位玩家预测5，赢区席可进行隐秘对抗","activation":"regionWon","timing":"Fast",
     "ops":[{"op":"forecast","count":5},{"op":"mysticContest","optional":true}]}]},
   {"id":"DQCQ03","abilities":[{"key":"public-contest","label":"支付1，横置本地区一个角色，进行隐秘对抗","activation":"publicAction","timing":"Standard","perTurnLimit":1,
-    "costs":[{"op":"assets","count":1},{"op":"exhaustCharacter","local":true,"seats":"any"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]},
+    "costsFrom":"DQWM003","input":{"op":"printed"},"ops":[{"op":"mysticContest"}]},
     {"key":"win","label":"移除所有秘社上的暴露和隐秘标志","activation":"regionWon","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"clearSocietyMarks"}]}]}]},
   {"id":"BQ100","traits":["spirit"],"grants":[{"op":"discountPerSocietySeal"},{"op":"playSealed","cards":"ownedCharacter"}]},
   {"id":"XG41","abilities":[{"key":"contest","label":"移除本方时间标志，给本人此次展示加实际支付值","activation":"play","timing":"Standard",

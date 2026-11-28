@@ -762,6 +762,15 @@ impl Game {
     }
 
     fn validate_play_action_fields(definition: &str, action: &Action) -> RuleResult<()> {
+        if definition == crate::cq12::ID && matches!(action.kind.as_str(), "deploy" | "reveal") {
+            let fields = Action {
+                card_id: action.card_id.clone(),
+                region: if action.kind == "deploy" { action.region } else { None },
+                cost_selected: action.cost_selected.clone(),
+                ..Action::new(&action.kind)
+            };
+            if *action != fields { return Err("盖罗涅仅接受原角色、派遣地区和牺牲选择".into()); }
+        }
         crate::import20_tax_ban::validate_action(definition, action)?;
         crate::exposure::validate_action(definition, action)?;
         crate::batch20::validate_action(definition, action)?;
