@@ -959,6 +959,12 @@
         "parameters": "势力/时间/创伤/秘社标志等类型、对象、数量、移动或移除",
         "existingMechanism": "effect_plan.rs · PlaceInfluence；marker_placement.rs、marker_transfer.rs、exposure.rs"
       },
+      "目标筛选": {
+        "family": "其他长尾",
+        "tier": "补参数",
+        "parameters": "声明的同地区范围、角色上的黑白能力图标及其数量",
+        "existingMechanism": "plan_exec.rs · PlanTarget 按 Anywhere 生成；rules.rs · Range"
+      },
       "消灭": {
         "family": "其他长尾",
         "tier": "补参数",
@@ -8786,21 +8792,24 @@
         "关键词",
         "费用",
         "伤害",
-        "图标"
+        "图标",
+        "目标筛选"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "封印",
         "关键词",
         "费用",
-        "伤害",
-        "图标"
+        "目标筛选",
+        "封印",
+        "图标",
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
         "封印",
         "费用",
-        "伤害"
+        "伤害",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -8814,6 +8823,14 @@
       "firstUse": null,
       "specificationQuestions": [
         "crisisColorEmblemMismatch"
+      ],
+      "requiredCapabilities": [
+        "日月条件关键词",
+        "封印支付",
+        "同地区目标",
+        "宿主封印计数",
+        "授予能力图标",
+        "造成伤害"
       ]
     },
     {
@@ -8907,12 +8924,12 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "场外发动",
+        "关键词",
         "封印",
         "图标",
-        "抓弃",
+        "场外发动",
         "费用",
-        "关键词"
+        "抓弃"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -8933,6 +8950,15 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷非资产"
+      ],
+      "requiredCapabilities": [
+        "日月条件关键词",
+        "宿主封印计数",
+        "授予能力图标",
+        "墓地发动",
+        "横置指定对象",
+        "非检索封印",
+        "抓牌"
       ]
     },
     {
@@ -9019,9 +9045,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "事件",
         "隐秘",
-        "场外发动",
-        "事件"
+        "场外发动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -9039,7 +9065,15 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "结束步骤",
+        "强制触发",
+        "同回合封印记录",
+        "发起隐秘对抗",
+        "敌席展示修正",
+        "封印区打出"
+      ]
     },
     {
       "id": "BQ099",
@@ -9136,10 +9170,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "持续",
-        "地区对抗",
         "关键词",
-        "堆叠"
+        "堆叠",
+        "地区对抗",
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -9156,6 +9190,15 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷非资产"
+      ],
+      "requiredCapabilities": [
+        "传闻",
+        "混乱",
+        "护盾",
+        "禁止终止",
+        "略过地区对抗",
+        "持续授予关键词",
+        "迟缓"
       ]
     },
     {
@@ -9241,9 +9284,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "场外发动",
         "封印",
-        "费用"
+        "费用",
+        "场外发动"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -9265,6 +9308,11 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "宿主封印计数",
+        "计数减费",
+        "封印区打出"
       ]
     },
     {
@@ -9383,6 +9431,11 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "结附宿主",
+        "宿主死亡",
+        "从场外放置进场"
       ]
     },
     {
@@ -9436,7 +9489,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "原图及两库为一黑刀一黑星，规格将本次获得的势力图标记作临时。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -9473,12 +9526,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
-        "封印",
         "费用",
         "图标",
         "场外发动",
-        "关键词"
+        "隐秘"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -9503,6 +9554,14 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "封印支付",
+        "授予能力图标",
+        "限时防御修正",
+        "手牌发动",
+        "弃来源付费",
+        "发起隐秘对抗"
       ]
     },
     {
@@ -13291,10 +13350,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
+        "关键词",
         "费用",
-        "持续",
-        "关键词"
+        "持续"
       ],
       "irNote": "观察另一张本方独有角色的进场可筛；持续到回合末的屏障还需同时指向来源和被观察的原实例。",
       "longTailMechanics": [
@@ -13313,6 +13371,13 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "观察本方进场"
+      ],
+      "requiredCapabilities": [
+        "日月条件关键词",
+        "传闻",
+        "忠诚替代",
+        "限时授予关键词",
+        "常态屏障"
       ]
     },
     {
@@ -13399,20 +13464,22 @@
         "消灭",
         "隐秘",
         "场外发动",
-        "关键词"
+        "关键词",
+        "移动"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "事件",
+        "关键词",
         "消灭",
-        "隐秘",
         "场外发动",
-        "关键词"
+        "事件",
+        "移动"
       ],
       "irNote": null,
       "longTailMechanics": [
         "消灭",
-        "场外发动"
+        "场外发动",
+        "移动"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -13428,6 +13495,13 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "混乱",
+        "最低费用择一消灭",
+        "墓地发动",
+        "隐秘对抗胜利触发",
+        "从场外放置进场"
       ]
     },
     {
@@ -13643,13 +13717,15 @@
         "逐席",
         "封印",
         "事件",
-        "计分"
+        "计分",
+        "隐秘"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "事件",
         "逐席",
         "封印",
-        "事件",
+        "隐秘",
         "计分"
       ],
       "irNote": "每席选一个当时可控的角色或附属、封印至同一宿主，再以封印数和个人隐秘等级赢区。",
@@ -13675,6 +13751,16 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "强制触发",
+        "逐席执行",
+        "指定席选择",
+        "非检索封印",
+        "结束步骤",
+        "宿主封印计数",
+        "隐秘等级逐敌比较",
+        "直接赢区"
       ]
     },
     {
@@ -14802,8 +14888,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "逐席",
         "事件",
+        "逐席",
         "抓弃"
       ],
       "irNote": null,
@@ -14822,7 +14908,14 @@
         "anchor": "JC111",
         "reason": "目标玩家检视与私有牌序"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "地区赢取事件",
+        "逐席执行",
+        "选牌弃置",
+        "按实数抓牌",
+        "抓牌"
+      ]
     },
     {
       "id": "DQBQ05",
@@ -14918,8 +15011,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "逐席",
         "事件",
+        "逐席",
         "抓弃",
         "隐秘"
       ],
@@ -14940,7 +15033,13 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "地区赢取事件",
+        "逐席执行",
+        "抓牌",
+        "发起隐秘对抗"
+      ]
     },
     {
       "id": "DQBQ06",
@@ -15022,9 +15121,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "逐席",
         "事件",
-        "移动"
+        "逐席"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -15046,7 +15144,12 @@
         "anchor": "CQ33",
         "reason": "每席选择、控制权转移及各自的牌区"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "地区赢取事件",
+        "逐席执行",
+        "指定席选择"
+      ]
     },
     {
       "id": "DQBQ07",
@@ -15564,10 +15667,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "事件",
         "逐席",
         "预测",
-        "隐秘",
-        "事件"
+        "隐秘"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -15586,7 +15689,13 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "地区赢取事件",
+        "逐席执行",
+        "预测",
+        "发起隐秘对抗"
+      ]
     },
     {
       "id": "DQCQ02",
@@ -15776,14 +15885,16 @@
         "隐秘",
         "事件",
         "标志",
-        "费用"
+        "费用",
+        "逐席"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "逐席",
+        "费用",
         "隐秘",
         "事件",
-        "标志",
-        "费用"
+        "标志"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -15804,7 +15915,14 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "公共行动与各席限次",
+        "横置指定对象",
+        "发起隐秘对抗",
+        "地区赢取事件",
+        "秘社标志增减"
+      ]
     },
     {
       "id": "DQWM001",
@@ -16116,12 +16234,14 @@
       "primaryPrimitive": "隐秘",
       "primitives": [
         "隐秘",
-        "费用"
+        "费用",
+        "逐席"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
-        "费用"
+        "逐席",
+        "费用",
+        "隐秘"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -16141,7 +16261,12 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "公共行动与各席限次",
+        "横置指定对象",
+        "发起隐秘对抗"
+      ]
     },
     {
       "id": "DQWM004",
@@ -16220,10 +16345,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "事件",
         "逐席",
         "封印",
-        "牌序",
-        "事件"
+        "牌序"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -16245,7 +16370,15 @@
         "anchor": "WM068",
         "reason": "检查封印、宿主离场与地区势力"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "地区进场",
+        "强制触发",
+        "逐席执行",
+        "非检索封印",
+        "地区赢取事件",
+        "分拥有者洗回"
+      ]
     },
     {
       "id": "DQWM005",
@@ -16320,8 +16453,7 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "地区对抗",
-        "事件"
+        "地区对抗"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -16339,6 +16471,10 @@
       },
       "specificationQuestions": [
         "extraConfrontationAndRenownOrdering"
+      ],
+      "requiredCapabilities": [
+        "额外地区对抗",
+        "声望额外触发"
       ]
     },
     {
@@ -19867,15 +20003,16 @@
         "费用",
         "封印",
         "图标",
-        "关键词"
+        "关键词",
+        "事件"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "替代",
-        "费用",
-        "封印",
         "图标",
-        "关键词"
+        "事件",
+        "费用",
+        "替代",
+        "封印"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -19897,6 +20034,13 @@
       ],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "授予能力图标",
+        "观察本方死亡",
+        "结算可选付费",
+        "入墓改封印",
+        "非检索封印"
       ]
     },
     {
@@ -19999,7 +20143,11 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "图标替换与转移",
+        "限时授予关键词"
+      ]
     },
     {
       "id": "JC108",
@@ -20443,8 +20591,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "牌序",
-        "关键词"
+        "关键词",
+        "牌序"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -20461,6 +20609,11 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "禁止装备",
+        "私密检视",
+        "单独洗牌"
       ]
     },
     {
@@ -20886,10 +21039,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "场外发动",
         "封印",
-        "替代",
-        "移动"
+        "场外发动"
       ],
       "irNote": "自身现身和死亡入口已齐。还差背面封印隐私、死时展示、可快速免费打出一张并照付忠诚，余牌按各自拥有者回手。",
       "longTailMechanics": [
@@ -20916,6 +21067,12 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "自身死亡时点"
+      ],
+      "requiredCapabilities": [
+        "非检索封印",
+        "背面封印",
+        "结算中打出或现身",
+        "按拥有者释放"
       ]
     },
     {
@@ -25216,17 +25373,20 @@
       "primaryPrimitive": "场外发动",
       "primitives": [
         "场外发动",
-        "横置翻面"
+        "横置翻面",
+        "目标筛选"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "场外发动",
-        "横置翻面"
+        "目标筛选",
+        "横置翻面",
+        "场外发动"
       ],
       "irNote": null,
       "longTailMechanics": [
         "场外发动",
-        "横置翻面"
+        "横置翻面",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -25238,7 +25398,13 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "同地区目标",
+        "能力图标筛选",
+        "可选横置或重置",
+        "封印区打出"
+      ]
     },
     {
       "id": "JZ65",
@@ -25315,16 +25481,19 @@
       "primaryPrimitive": "转变",
       "primitives": [
         "转变",
-        "事件"
+        "事件",
+        "封印"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "转变",
-        "事件"
+        "封印",
+        "事件",
+        "转变"
       ],
       "irNote": null,
       "longTailMechanics": [
-        "转变"
+        "转变",
+        "封印"
       ],
       "tier": "需新原语",
       "has2v2Terms": false,
@@ -25336,7 +25505,13 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "宿主封印计数",
+        "封印阈值触发",
+        "强制触发",
+        "翻至指定牌面"
+      ]
     },
     {
       "id": "JZ66",
@@ -25425,15 +25600,17 @@
         "封印",
         "持续",
         "地区对抗",
-        "关键词"
+        "关键词",
+        "事件"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "替代",
-        "封印",
+        "关键词",
         "持续",
-        "地区对抗",
-        "关键词"
+        "替代",
+        "事件",
+        "封印",
+        "地区对抗"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -25453,6 +25630,14 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "常态屏障",
+        "禁止步骤外抓牌",
+        "入墓改封印",
+        "个人资产图标条件",
+        "非检索封印",
+        "略过地区对抗"
       ]
     },
     {
@@ -26238,7 +26423,11 @@
         "anchor": "WM065",
         "reason": "地区跳步、逆转比较及对抗奖励"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "结附宿主",
+        "略过地区对抗"
+      ]
     },
     {
       "id": "JZ76",
@@ -27899,9 +28088,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "预测",
+        "关键词",
         "封印",
-        "关键词"
+        "预测"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -27917,7 +28106,12 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "常态屏障",
+        "非检索封印",
+        "预测"
+      ]
     },
     {
       "id": "LC18",
@@ -29023,14 +29217,15 @@
         "隐秘",
         "构筑",
         "牌序",
-        "模式"
+        "模式",
+        "持续"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
         "构筑",
-        "牌序",
-        "模式"
+        "持续",
+        "模式",
+        "牌序"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -29053,7 +29248,13 @@
         "anchor": "JC111",
         "reason": "目标玩家检视与私有牌序"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "秘社构筑条件",
+        "持续展示修正",
+        "模式及各自目标",
+        "私密检视"
+      ]
     },
     {
       "id": "MSCQ01",
@@ -29950,15 +30151,17 @@
         "替代",
         "构筑",
         "封印",
-        "移动"
+        "移动",
+        "持续",
+        "牌序"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "抓弃",
-        "替代",
         "构筑",
+        "替代",
         "封印",
-        "移动"
+        "持续",
+        "牌序"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -29978,6 +30181,13 @@
       "firstUse": null,
       "specificationQuestions": [
         "conditionalActivation"
+      ],
+      "requiredCapabilities": [
+        "秘社构筑条件",
+        "改从库底抓牌",
+        "非检索封印",
+        "先手条件",
+        "墓地置顶"
       ]
     },
     {
@@ -31491,20 +31701,22 @@
         "费用",
         "标志",
         "横置翻面",
-        "检索"
+        "检索",
+        "场外发动"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "构筑",
         "费用",
         "标志",
-        "横置翻面"
+        "场外发动"
       ],
       "irNote": "主母构筑、免紫忠诚、复苏计数、行动内免费打出或现身和具名检索须能组合。",
       "longTailMechanics": [
         "费用",
         "标志",
-        "横置翻面"
+        "横置翻面",
+        "场外发动"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -31521,6 +31733,13 @@
       "specificationQuestions": [
         "dreamMotherInlinePlay",
         "dreamMotherEightSymbol"
+      ],
+      "requiredCapabilities": [
+        "秘社构筑条件",
+        "忠诚替代",
+        "秘社标志增减",
+        "移除标志付费",
+        "结算中打出或现身"
       ]
     },
     {
@@ -31938,8 +32157,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "一致",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "原图隐秘栏为展示值+1，规格转写为地区势力。两库缺卡。",
       "printedFieldDifferences": {},
       "comparisonScope": "仅规格／原图，无可比外库正文",
       "underworldEffects": [],
@@ -31984,6 +32203,10 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "结附宿主",
+        "封印区打出"
       ]
     },
     {
@@ -32055,11 +32278,11 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
         "秘社结附",
-        "封印",
         "事件",
-        "费用",
-        "关键词"
+        "封印",
+        "费用"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -32076,7 +32299,15 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "日月条件关键词",
+        "结附宿主",
+        "观察本方死亡",
+        "非检索封印",
+        "结算可选付费",
+        "封印牌入手"
+      ]
     },
     {
       "id": "TEST052",
@@ -38068,7 +38299,10 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "逆转地区对抗"
+      ]
     },
     {
       "id": "WM066",
@@ -38280,20 +38514,23 @@
         "封印",
         "横置翻面",
         "抓弃",
-        "关键词"
+        "关键词",
+        "目标筛选"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
         "持续",
+        "目标筛选",
         "封印",
         "横置翻面",
-        "抓弃",
-        "关键词"
+        "抓弃"
       ],
       "irNote": null,
       "longTailMechanics": [
         "封印",
-        "横置翻面"
+        "横置翻面",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -38306,7 +38543,17 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "日月条件关键词",
+        "创伤关键词",
+        "隐秘栏失效",
+        "能力图标筛选",
+        "非检索封印",
+        "秘社标志条件",
+        "可选横置或重置",
+        "抓牌"
+      ]
     },
     {
       "id": "WM068",
@@ -38390,17 +38637,21 @@
       "primitives": [
         "事件",
         "标志",
-        "持续"
+        "持续",
+        "封印",
+        "关键词"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "标志",
-        "持续"
+        "封印",
+        "持续",
+        "关键词"
       ],
       "irNote": null,
       "longTailMechanics": [
-        "标志"
+        "标志",
+        "封印"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -38416,6 +38667,13 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "在场角色观察封印"
+      ],
+      "requiredCapabilities": [
+        "筛选封印宿主",
+        "宿主封印计数",
+        "地区条件",
+        "持续授予关键词",
+        "机动"
       ]
     },
     {
@@ -38537,6 +38795,14 @@
       "s2aCoverage": [
         "印刷灵体",
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "展示牌改去向",
+        "非检索封印",
+        "自身被封印与原宿主",
+        "个人资产图标条件",
+        "印刷文本失效",
+        "图标替换与转移"
       ]
     },
     {
@@ -38630,21 +38896,23 @@
         "封印",
         "事件",
         "持续",
-        "关键词"
+        "关键词",
+        "目标筛选"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
+        "事件",
+        "目标筛选",
         "图标",
         "费用",
-        "封印",
-        "事件",
-        "持续",
-        "关键词"
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [
         "费用",
-        "封印"
+        "封印",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -38656,7 +38924,16 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "混乱",
+        "角色迁入",
+        "同地区目标",
+        "图标替换与转移",
+        "封印支付",
+        "限时授予关键词",
+        "机动"
+      ]
     },
     {
       "id": "WM071",
@@ -38751,11 +39028,10 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
         "转生",
-        "检索扩展",
-        "模式",
         "事件",
-        "关键词"
+        "模式"
       ],
       "irNote": "需要转生入区顺序及私检后的三个去向；封印宿主声明时点与牌的展示权限见裁定。",
       "longTailMechanics": [
@@ -38780,6 +39056,14 @@
       "specificationQuestions": [
         "reincarnationEventOrder",
         "searchedOutcomeTargets"
+      ],
+      "requiredCapabilities": [
+        "混乱",
+        "日月条件关键词",
+        "机动",
+        "转生",
+        "结束步骤",
+        "检索后选择去向"
       ]
     },
     {
@@ -38879,6 +39163,10 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷非资产"
+      ],
+      "requiredCapabilities": [
+        "势力标志移除",
+        "声明地区放势力"
       ]
     },
     {
@@ -38962,16 +39250,19 @@
       "primaryPrimitive": "伤害",
       "primitives": [
         "伤害",
-        "关键词"
+        "关键词",
+        "目标筛选"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "伤害",
-        "关键词"
+        "关键词",
+        "目标筛选",
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
-        "伤害"
+        "伤害",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": false,
@@ -38981,7 +39272,13 @@
         "groups": []
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "日月条件关键词",
+        "传闻",
+        "能力图标筛选",
+        "放置创伤"
+      ]
     },
     {
       "id": "WM074",
@@ -39091,12 +39388,14 @@
         "隐秘",
         "持续",
         "预测",
-        "标志"
+        "标志",
+        "关键词"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "地区结附",
         "持续",
+        "关键词",
         "预测",
         "标志"
       ],
@@ -39117,6 +39416,13 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "结附宿主",
+        "持续授予关键词",
+        "迟缓",
+        "预测",
+        "秘社标志增减"
       ]
     },
     {
@@ -39219,9 +39525,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
         "角色结附",
-        "图标",
-        "关键词"
+        "图标"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -39237,6 +39543,11 @@
       "s2aCoverage": [
         "印刷非资产",
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "传闻",
+        "结附宿主",
+        "授予能力图标"
       ]
     },
     {
@@ -39318,12 +39629,15 @@
       "primitives": [
         "操控",
         "隐秘",
-        "牌序"
+        "牌序",
+        "事件",
+        "持续"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "事件",
         "操控",
-        "隐秘",
+        "持续",
         "牌序"
       ],
       "irNote": null,
@@ -39348,7 +39662,13 @@
         "anchor": "CQ33",
         "reason": "每席选择、控制权转移及各自的牌区"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "强制触发",
+        "交给指定敌席",
+        "持续展示修正",
+        "持续检视权限"
+      ]
     },
     {
       "id": "WM077",
@@ -39763,18 +40083,23 @@
       "primitives": [
         "封印",
         "伤害",
-        "关键词"
+        "关键词",
+        "目标筛选",
+        "事件"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
+        "目标筛选",
         "封印",
-        "伤害",
-        "关键词"
+        "事件",
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
         "封印",
-        "伤害"
+        "伤害",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": false,
@@ -39790,6 +40115,14 @@
       },
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "迟缓",
+        "同地区目标",
+        "非检索封印",
+        "强制触发",
+        "宿主封印计数",
+        "放置创伤"
       ]
     },
     {
@@ -39842,8 +40175,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "原图标题和墓地行动均作“井中厉鬼”，两库一致，规格正文误作“井中尸鬼”。",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -39877,13 +40210,17 @@
         "移动",
         "费用",
         "伤害",
-        "关键词"
+        "关键词",
+        "目标筛选",
+        "封印"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "场外发动",
-        "移动",
         "费用",
+        "移动",
+        "目标筛选",
+        "封印",
         "伤害"
       ],
       "irNote": null,
@@ -39891,7 +40228,9 @@
         "场外发动",
         "移动",
         "费用",
-        "伤害"
+        "伤害",
+        "目标筛选",
+        "封印"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -39914,6 +40253,14 @@
       ],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "墓地发动",
+        "横置指定对象",
+        "从场外放置进场",
+        "同地区目标",
+        "宿主封印计数",
+        "放置创伤"
       ]
     },
     {
@@ -40234,10 +40581,8 @@
       "missingPrimitives": [
         "逐席",
         "模式",
-        "抓弃",
-        "移动",
-        "费用",
-        "标志"
+        "标志",
+        "抓弃"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -40262,7 +40607,14 @@
         "anchor": "CQ33",
         "reason": "每席选择、控制权转移及各自的牌区"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "逐席执行",
+        "模式及各自目标",
+        "指定席选择",
+        "势力标志移除",
+        "抓牌"
+      ]
     },
     {
       "id": "WM085",
@@ -40824,8 +41176,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "持续",
-        "关键词"
+        "关键词",
+        "持续"
       ],
       "irNote": "本人展示固定+12与非资产可表达；传闻和禁止正面打出仍缺。",
       "longTailMechanics": [],
@@ -40845,6 +41197,10 @@
       "s2aCoverage": [
         "印刷非资产",
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "传闻",
+        "禁止正面打出"
       ]
     },
     {
@@ -40940,9 +41296,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "模式",
         "牌序",
-        "预测",
-        "模式"
+        "预测"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -40966,6 +41322,11 @@
       "s2aCoverage": [
         "印刷非资产",
         "自身展示的固定隐秘加值"
+      ],
+      "requiredCapabilities": [
+        "模式及各自目标",
+        "私密检视",
+        "预测"
       ]
     },
     {
@@ -41286,13 +41647,14 @@
         "秘社结附",
         "隐秘",
         "费用",
-        "持续"
+        "持续",
+        "逐席"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "秘社结附",
+        "逐席",
         "隐秘",
-        "费用",
         "持续"
       ],
       "irNote": null,
@@ -41315,7 +41677,13 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "结附宿主",
+        "公共行动与各席限次",
+        "发起隐秘对抗",
+        "派遣限制"
+      ]
     },
     {
       "id": "WM094",
@@ -41877,7 +42245,15 @@
         "anchor": "WM071",
         "reason": "封印或打出后的传闻、洗回与展示窗口"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "结附宿主",
+        "传闻改封枯井",
+        "非检索封印",
+        "自身离场",
+        "强制触发",
+        "分拥有者洗回"
+      ]
     },
     {
       "id": "XG01",
@@ -44363,6 +44739,10 @@
       "specificationQuestions": [],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "改换封印宿主",
+        "放置创伤"
       ]
     },
     {
@@ -44451,10 +44831,9 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "事件",
-        "替代",
-        "封印",
         "横置翻面",
-        "隐秘"
+        "隐秘",
+        "封印"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -44477,6 +44856,12 @@
       ],
       "s2aCoverage": [
         "在场角色观察封印"
+      ],
+      "requiredCapabilities": [
+        "筛选封印宿主",
+        "可选横置或重置",
+        "展示牌改去向",
+        "非检索封印"
       ]
     },
     {
@@ -44567,18 +44952,21 @@
       "primitives": [
         "费用",
         "伤害",
-        "关键词"
+        "关键词",
+        "目标筛选"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
+        "关键词",
+        "目标筛选",
         "费用",
-        "伤害",
-        "关键词"
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
         "费用",
-        "伤害"
+        "伤害",
+        "目标筛选"
       ],
       "tier": "需新原语",
       "has2v2Terms": true,
@@ -44595,6 +44983,13 @@
       ],
       "s2aCoverage": [
         "印刷灵体"
+      ],
+      "requiredCapabilities": [
+        "混乱",
+        "日月条件关键词",
+        "能力图标筛选",
+        "计数减费",
+        "放置创伤"
       ]
     },
     {
@@ -44683,8 +45078,8 @@
       "directlyExpressible": false,
       "missingPrimitives": [
         "构筑",
-        "标志",
-        "横置翻面"
+        "横置翻面",
+        "标志"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -44709,6 +45104,11 @@
       "specificationQuestions": [
         "martialLawRedCostRing",
         "NightmareMatriarchNameVariant"
+      ],
+      "requiredCapabilities": [
+        "同名张数例外",
+        "可选横置或重置",
+        "秘社标志增减"
       ]
     },
     {
@@ -44794,9 +45194,9 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
         "逐席",
         "伤害",
+        "隐秘",
         "消灭"
       ],
       "irNote": null,
@@ -44820,6 +45220,13 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "指定席选择",
+        "放置创伤",
+        "发起隐秘对抗",
+        "隐秘等级逐敌比较",
+        "创伤标志筛选"
       ]
     },
     {
@@ -44930,7 +45337,10 @@
         ]
       },
       "firstUse": null,
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "日月条件关键词"
+      ]
     },
     {
       "id": "XG35",
@@ -45015,12 +45425,14 @@
       "primitives": [
         "角色结附",
         "事件",
-        "检索"
+        "检索",
+        "持续"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "角色结附",
-        "事件"
+        "事件",
+        "持续"
       ],
       "irNote": null,
       "longTailMechanics": [],
@@ -45036,6 +45448,11 @@
       "firstUse": null,
       "specificationQuestions": [
         "martialLawRedCostRing"
+      ],
+      "requiredCapabilities": [
+        "结附宿主",
+        "宿主死亡",
+        "秘社标志条件"
       ]
     },
     {
@@ -45680,9 +46097,8 @@
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
-        "隐秘",
         "费用",
-        "标志"
+        "隐秘"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -45704,7 +46120,12 @@
         "anchor": "BQ098",
         "reason": "展示牌加减值、重复对抗与秘社标志的席位"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "移除标志付费",
+        "发起隐秘对抗",
+        "本次个人展示加值"
+      ]
     },
     {
       "id": "XG42",
@@ -48885,7 +49306,10 @@
         "anchor": "WM065",
         "reason": "地区跳步、逆转比较及对抗奖励"
       },
-      "specificationQuestions": []
+      "specificationQuestions": [],
+      "requiredCapabilities": [
+        "略过地区对抗"
+      ]
     },
     {
       "id": "XQ52",
@@ -49055,13 +49479,14 @@
       "primitives": [
         "图标",
         "伤害",
-        "转变"
+        "转变",
+        "事件"
       ],
       "directlyExpressible": false,
       "missingPrimitives": [
         "图标",
-        "伤害",
-        "转变"
+        "事件",
+        "伤害"
       ],
       "irNote": null,
       "longTailMechanics": [
@@ -49080,6 +49505,11 @@
       "firstUse": null,
       "specificationQuestions": [
         "woundKeywordEdition"
+      ],
+      "requiredCapabilities": [
+        "封印数决定防御",
+        "强制触发",
+        "放置创伤"
       ]
     },
     {

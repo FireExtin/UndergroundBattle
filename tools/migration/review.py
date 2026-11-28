@@ -35,6 +35,7 @@ PRIMITIVES = {
     "费用": (OTHER, 2, "固定或 X、横置/牺牲对象、忠诚替代、减免或可选、支付窗口", "effect_plan.rs · PlanCost；rules.rs · Cost、play_sources.rs"),
     "替代": (EVENT, 2, "将要发生的事件、原去向/新去向、可选与否、受影响对象", "death_continuation.rs；wm026.rs 死亡替代、rumor.rs 弃置替代"),
     "标志": (OTHER, 2, "势力/时间/创伤/秘社标志等类型、对象、数量、移动或移除", "effect_plan.rs · PlaceInfluence；marker_placement.rs、marker_transfer.rs、exposure.rs"),
+    "目标筛选": (OTHER, 1, "声明的同地区范围、角色上的黑白能力图标及其数量", "plan_exec.rs · PlanTarget 按 Anywhere 生成；rules.rs · Range"),
     "消灭": (OTHER, 1, "扩展消灭到单一声明目标或带动态条件的对象集，沿用响应后合法性", "effect_plan.rs · DestroyMatching / PlanTarget；resolution.rs"),
     "场外发动": (OTHER, 2, "手牌/墓地/封印/资产区、打出或发动、次数、正常费用与忠诚", "play_sources.rs、xq35.rs、wm057_borrow.rs"),
     "模式": (OTHER, 2, "选一/多项、付费时选或结算时选、各模式目标/步骤/可选费用", "rules.rs · Mode；mswm02.rs、bq062.rs"),
@@ -558,7 +559,10 @@ WM010|推进阈值分别为五和三
 XG06|日形生效条件有出入
 XQ06 WM017 WM019 JZ40|声明的目标及所在地区不同
 BQ071|回到原地区的控制关系或移回和重新进场不同
-CQ20 CQ21 CQ23 JC082 WM016 BQ102 BQ114 CQ35 CQ38 LC25 MSLC06|黑白图标的类别或场值不同
+BQ102|原图及两库为一黑刀一黑星，规格将本次获得的势力图标记作临时。
+TEST042|原图隐秘栏为展示值+1，规格转写为地区势力。两库缺卡。
+WM081|原图标题和墓地行动均作“井中厉鬼”，两库一致，规格正文误作“井中尸鬼”。
+CQ20 CQ21 CQ23 JC082 WM016 BQ114 CQ35 CQ38 LC25 MSLC06|黑白图标的类别或场值不同
 JC083 CQ34|是否强制不同
 LC05|公开和声望在参考卡文中缺失
 XQ33|两项以“或”或“和”连接

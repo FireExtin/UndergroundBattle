@@ -1,9 +1,10 @@
 """用编目身份、公开的逐卡名单和计划批次检查迁移清单。"""
 import unittest
 from collections import Counter
+from itertools import combinations
 from xml.etree import ElementTree as ET
 
-import batch01
+import batches as dream_batches
 import inventory as inv
 import review
 
@@ -88,15 +89,45 @@ class InventoryTests(unittest.TestCase):
         self.assertNotIn("事件", self.by_id["WM060"]["missingPrimitives"])
         self.assertEqual(self.by_id["BQ058"]["tier"], "需定制钩子")
 
+    def test_each_batch_capability_has_its_rule_parameters(self):
+        gaps = {g for _, needs, _ in dream_batches.CARDS.values() for g in needs}
+        self.assertEqual(gaps, set(dream_batches.CAPABILITY_PARAMETERS))
+        self.assertIn("宿主", dream_batches.CAPABILITY_PARAMETERS["非检索封印"])
+
     def test_first_batch_completion_counts_whole_cards(self):
-        self.assertEqual(list(batch01.CARDS), inv.schedule(self.records)[0][1])
-        frontier = batch01.priorities()
+        order = inv.schedule(self.records)[0][1]
+        frontier = dream_batches.priorities(order)
         self.assertEqual(frontier[0], (0, (), ("JZ62",)))
         self.assertEqual(set(frontier[2][2]), {"JZ62", "JC098", "WM083"})
         self.assertEqual(len(frontier[-1][2]), 15)
         for size, package, completed in frontier:
             self.assertEqual(size, len(package))
-            self.assertEqual(set(completed), {k for k, (_, gaps, _) in batch01.CARDS.items() if set(gaps) <= set(package)})
+            self.assertEqual(set(completed), {k for k in order if set(dream_batches.CARDS[k][1]) <= set(package)})
+
+    def test_numbered_batches_and_remaining_reuse(self):
+        batches = inv.schedule(self.records)[:4]
+        order = [k for _, batch in batches for k in batch]
+        self.assertEqual(list(dream_batches.CARDS), order)
+        for k in order:
+            self.assertEqual(self.by_id[k]["requiredCapabilities"], list(dream_batches.CARDS[k][1]))
+        remaining = order[len(batches[0][1]):]
+        counts = Counter(gap for k in remaining for gap in set(self.by_id[k]["requiredCapabilities"]))
+        self.assertEqual([(g, len(ids)) for g, ids in dream_batches.participation(remaining)],
+                         sorted(counts.items(), key=lambda pair: (-pair[1], pair[0])))
+        self.assertEqual(self.by_id["XG34"]["tier"], "补参数")
+        self.assertEqual(self.by_id["WM071"]["tier"], "需定制钩子")
+
+    def test_frontier_against_capability_combinations(self):
+        cards = ["XQ51", "JZ75", "JZ62", "XG34", "JC098"]
+        gaps = sorted({g for k in cards for g in dream_batches.CARDS[k][1]})
+        expected = []
+        for budget in range(len(gaps) + 1):
+            choices = [(package, tuple(k for k in cards if set(dream_batches.CARDS[k][1]) <= set(package)))
+                       for package in combinations(gaps, budget)]
+            package, done = min(choices, key=lambda pair: (-len(pair[1]), pair[0]))
+            if not expected or len(done) > len(expected[-1][2]):
+                expected.append((budget, package, done))
+        self.assertEqual(dream_batches.priorities(cards), expected)
 
     def test_numeric_face_differences_survive_equal_ability_text(self):
         cost = self.by_id['LC17']['printedFieldDifferences']['费用']
