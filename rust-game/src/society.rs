@@ -9,6 +9,8 @@ pub struct SocietyZone {
     pub exposure: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub secrecy: u32,
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub revival: u32,
     /// Shoggoth's separate loss-of-control marker, not exposure or destruction.
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub loss_control: u32,
@@ -28,6 +30,8 @@ pub struct SocietyZoneView {
     pub exposure: u32,
     pub secrecy: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub revival: u32,
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub loss_control: u32,
     pub hand_limit: usize,
     pub id: String,
@@ -38,6 +42,9 @@ pub struct SocietyZoneView {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SocietyDeckConstraint {
+    OneColorNeutral,
+    PurpleOnly,
+    PurpleNeutralSpiritDream,
     NotStartingSociety,
     RedPurpleNeutral,
     BlueGreenNeutral,
@@ -99,6 +106,18 @@ pub(crate) fn validate_construction(
 ) -> RuleResult<()> {
     for constraint in &society.deck_constraints {
         match constraint {
+            SocietyDeckConstraint::OneColorNeutral | SocietyDeckConstraint::PurpleOnly | SocietyDeckConstraint::PurpleNeutralSpiritDream => {
+                let mut colors = BTreeSet::new();
+                for c in entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id)) {
+                    match constraint {
+                        SocietyDeckConstraint::OneColorNeutral if c.color != "中立" => { colors.insert(&c.color); }
+                        SocietyDeckConstraint::PurpleOnly if c.color != "紫" => return Err("梦魔主母只允许紫色牌".into()),
+                        SocietyDeckConstraint::PurpleNeutralSpiritDream if !matches!(c.color.as_str(), "紫" | "中立") && !c.subtypes.iter().any(|s| s == "梦境") && !(c.kind == "character" && c.rule_traits.spirit) => return Err("梦魔族群的异色牌限灵体角色或梦境牌".into()),
+                        _ => {}
+                    }
+                }
+                if colors.len() > 1 { return Err("天闻山庄仅允许一个颜色派系加中立".into()); }
+            }
             SocietyDeckConstraint::NotStartingSociety=>return Err("末日钟不能作为初始秘社".into()),
             SocietyDeckConstraint::BlueGreenNeutral=>{if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"蓝"|"绿"|"中立")){return Err("龙之欢宴构筑仅蓝绿中立".into());}},
             SocietyDeckConstraint::RedPurpleNeutral=>{if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"红"|"紫"|"中立")){return Err("破茧者构筑仅红紫中立".into());}},
@@ -237,6 +256,7 @@ impl Game {
             .map(|p| SocietyZoneView {
                 exposure: p.society_zone.exposure,
                 secrecy: p.society_zone.secrecy,
+                revival: p.society_zone.revival,
                 loss_control: p.society_zone.loss_control,
                 hand_limit: self.hand_limit(p.seat),
                 id: format!("society:{}", player_id(p.seat)),
@@ -491,6 +511,17 @@ pub(crate) fn definitions() -> Vec<SocietyDefinition> {
         societies.push(crate::msjc16::society());
         societies.push(crate::mswm03::society());
         societies.push(crate::msjz03::society());
+        for row in crate::catalog::printed_json()["societies"].as_array().unwrap() {
+            let mut card: CardDefinition = serde_json::from_value(row.clone()).unwrap();
+            let rules = crate::rules::definition(&card.id);
+            card.rule_traits = rules.traits.clone();
+            card.abilities = rules.abilities.iter().map(|a| crate::catalog::AbilitySummary {
+                key: a.key.clone(), label: a.label.clone(), timing: "standard".into(), costs: a.costs.clone(), triggered: a.event.is_some()
+            }).collect();
+            societies.push(SocietyDefinition { subtitle: card.subtitle.take().unwrap_or_default(), card, printed_cost: None,
+                starting_hand: row["startingHand"].as_u64().unwrap() as usize, deck_constraints: serde_json::from_value(row["deckConstraints"].clone()).unwrap(),
+                unresolved_abilities: BTreeMap::new() });
+        }
         societies
     }
     #[cfg(feature = "society-fixtures")]
@@ -562,7 +593,7 @@ mod tests {
                     .iter()
                     .map(|s| s.card.id.as_str())
                     .collect::<Vec<_>>(),
-                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03"]
+                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04"]
             );
         }
         assert_eq!(

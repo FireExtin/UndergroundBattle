@@ -12,6 +12,8 @@ const REWARD_TITLE: &str = "隐秘对抗胜利：选择本人的秘社标志奖�
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MysticShown {
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub boxes_blank: bool,
     #[serde(default,skip_serializing_if="Option::is_none")]
     pub mswm01: Option<crate::mswm01::ShownWitness>,
     #[serde(default,skip_serializing_if="Option::is_none")]
@@ -237,8 +239,7 @@ impl Game {
         let vampire = printed.subtypes.iter().any(|s| s == "吸血鬼")
             || shown.manor.is_some() && printed.kind == "character" && printed.subtypes.iter().any(|s| s == "人类");
         let added = bonuses.iter().filter(|b| b.frame.actor == shown.seat).try_fold(0u32, |a,b| a.checked_add(b.amount)).ok_or("隐秘加值溢出")?;
-        printed.cost.checked_add(Self::mystic_printed_bonus(shown))
-            .and_then(|n| n.checked_add(self.mystic_extra_shown_bonus(shown)))
+        printed.cost.checked_add(if shown.boxes_blank { 0 } else { Self::mystic_printed_bonus(shown) + self.mystic_extra_shown_bonus(shown) })
             .and_then(|n| n.checked_add(self.bq001_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(self.bq055_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(u32::from(shown.mswm01.is_some())))
@@ -261,13 +262,21 @@ impl Game {
                         crate::effect_plan::PlanOp::MysticContest { enemy_penalty, .. } => Some(*enemy_penalty),
                         _ => None,
                     }).unwrap_or(0);
-                i64::from(n) - if self.team(actor) != self.team(shown.seat) { i64::from(penalty) } else { 0 }
+                let shown_modifier: i64 = self.in_play_cards().into_iter().map(|(_, c)| c)
+                    .chain(self.players[shown.seat].society_zone.card.iter())
+                    .filter(|c| c.controller == shown.seat && !c.face_down && !self.text_blanked(c))
+                    .flat_map(crate::plan_continuous::grants).filter_map(|g| match g {
+                        crate::effect_plan::Grant::ShownModifier { amount, initiative_only } if !initiative_only || self.team(shown.seat) == self.first_team => Some(i64::from(*amount)),
+                        _ => None,
+                    }).sum();
+                i64::from(n) + shown_modifier - if self.team(actor) != self.team(shown.seat) { i64::from(penalty) } else { 0 }
             })
             .ok_or_else(|| "隐秘对抗数值超出表示范围".into())
     }
     fn mystic_reveal_all(&mut self, committed: &[(usize, String)]) -> RuleResult<()> {
         let state = self.mystic_contest.as_ref().unwrap().clone();
         let mut shown = vec![]; let mut totals = [0i64; 2];
+        let boxes_blank = self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && !c.exhausted && self.text_rules(c).modifiers.iter().any(|m| matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::MysticBoxes {}))));
         for (seat, id) in committed {
             let c = self.players[*seat].hand.iter().find(|c| c.id == *id).unwrap().clone();
             let vampire = self.current_subtypes(&c).iter().any(|s| s == "吸血鬼");
@@ -284,7 +293,7 @@ impl Game {
             let manor = if self.xq15_owner_aura(&c) { self.attachments.iter().find(|a| a.card.definition == "XQ15" && !a.card.face_down
                 && a.card.controller == c.owner && self.society_host_seat(&a.host_id) == Some(c.owner) && self.attachment_host_valid(a)).cloned() } else { None };
             let politician_asset = if c.definition=="XG20" { self.players[*seat].assets.iter().find(|a| catalog::card(&a.definition).subtypes.iter().any(|s|s=="政治家")).cloned() } else {None};
-            let mut item = MysticShown { mswm01: self.mswm01_shown(*seat,&c), core_support: self.bq055_shown_witness(*seat), anchor_witness: self.bq001_shown_witness(*seat), politician_asset, seat: *seat, card: c, manor, vampire_observers, value: 0,
+            let mut item = MysticShown { boxes_blank, mswm01: self.mswm01_shown(*seat,&c), core_support: self.bq055_shown_witness(*seat), anchor_witness: self.bq001_shown_witness(*seat), politician_asset, seat: *seat, card: c, manor, vampire_observers, value: 0,
                 destroyed_regions: self.regions.iter().filter(|r| !r.vacant && r.destroyed).map(|r| r.card.id.clone()).collect(),
                 destruction_markers: self.players[*seat].destruction_markers };
             item.value = self.mystic_value(&item, state.frame.actor, state.actor_bonus, &state.bonuses, &state.frame.source, &state.frame.ability_key)?;
@@ -301,8 +310,19 @@ impl Game {
         // submitted card ID, definition, cost or a teammate's private choice.
         for s in &outcome.shown { self.note(format!("{} 隐秘对抗展示 {}，数值 {}", self.players[s.seat].name, catalog::card(&s.card.definition).name, s.value)); }
         self.note(format!("隐秘对抗：团队1 {}，团队2 {}；{}", totals[0], totals[1], winner_team.map_or("平局，无胜方".into(), |t| format!("团队{}获胜",t+1))));
-        let mut shuffled = BTreeSet::new();
-        for s in &outcome.shown {
+        self.mystic_dispose_shown(outcome, 0, BTreeSet::new())
+    }
+    pub(crate) fn mystic_dispose_shown(&mut self, outcome: ContestOutcome, start: usize, mut shuffled: BTreeSet<usize>) -> RuleResult<()> {
+        for (index,s) in outcome.shown.iter().enumerate().skip(start) {
+            if !s.boxes_blank && outcome.winner_team == Some(self.team(s.seat)) && crate::plan_continuous::grants(&s.card).iter().any(|g| matches!(g, crate::effect_plan::Grant::SealShownWin {})) {
+                let source = self.source_snapshot(&s.card, None);
+                let options = self.binding_options(s.seat, &source, &crate::rules::target(crate::rules::Zone::Board, crate::rules::EntityKind::Character, crate::rules::Relation::Any, crate::rules::Range::Anywhere));
+                if !options.is_empty() {
+                    self.choice(s.seat, "shownSeal", "将展示牌封印在目标角色上".into(), options, 1, 1, None,
+                        ChoiceResolution::ShownSeal { outcome: Box::new(outcome), index, shuffled });
+                    return Ok(());
+                }
+            }
             let index = self.players[s.seat].hand.iter().position(|c| c.id == s.card.id).unwrap();
             let c = self.players[s.seat].hand.remove(index); let c = self.reset_zone_card(c); let owner = c.owner;
             self.players[owner].deck.push(c); shuffled.insert(owner);
@@ -358,7 +378,7 @@ impl Game {
         if let MysticPhase::After { outcome, next_shown, .. } = state.phase {
             if let Some(shown) = outcome.shown.get(next_shown) {
                 self.effects.push_front(Effect::MysticContinue { contest_id: state.contest_id });
-                let post = matches!(shown.card.definition.as_str(), "WM061" | "BQ081").then(|| ResolutionFrame { resource_payments: vec![],
+                let post = (!shown.boxes_blank && matches!(shown.card.definition.as_str(), "WM061" | "BQ081")).then(|| ResolutionFrame { resource_payments: vec![],
                     frame_id: self.id(), ability_key: if shown.card.definition == "BQ081" { crate::import20_broker::SHOWN } else { crate::pack_a_contest::EARTH_SHOWN }.into(), actor: shown.seat,
                     source: self.source_snapshot(&shown.card, None), targets: vec![], already_paid: vec![],
                     guard: GuardState::Accepted, cursor: 1,
@@ -372,7 +392,7 @@ impl Game {
                 self.mystic_effect_scope(|g| {
                     if !g.players[shown.seat].eliminated {
                         if let Some(frame) = post { g.mill_cards_with_cause(shown.seat, 1, Some(&frame))?; }
-                        else { g.mystic_shown_after(&outcome, next_shown)?; }
+                        else if !shown.boxes_blank { g.mystic_shown_after(&outcome, next_shown)?; }
                     }
                     Ok(())
                 })?;

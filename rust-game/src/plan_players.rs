@@ -1,0 +1,295 @@
+use crate::{
+    catalog::{card, has_kind},
+    effect_plan::{InspectZone, SeatAction},
+    engine::RuleResult,
+    model::*,
+    rules::{DeckEnd, Op, PlayerRef},
+};
+
+impl SeatAction {
+    fn label(self) -> &'static str {
+        match self {
+            Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
+            Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
+            Self::SacrificeDraw => "牺牲一个附属，然后抓一张牌",
+            Self::CharacterAsset => "将一个角色横置并置于本人资产区",
+            Self::InfluenceRecover => "移除两个本方势力，将本人墓地目标角色置于手中",
+        }
+    }
+}
+
+impl Game {
+    pub(crate) fn seat_grave_options(&self, seat: usize) -> Vec<ChoiceOption> {
+        self.players[seat]
+            .graveyard
+            .iter()
+            .filter(|c| card(&c.definition).kind == "character")
+            .map(|c| self.option(c, seat, None, None))
+            .collect()
+    }
+
+    fn seat_options(
+        &self,
+        frame: &ResolutionFrame,
+        seat: usize,
+        action: SeatAction,
+    ) -> Vec<ChoiceOption> {
+        if action == SeatAction::InfluenceRecover {
+            let team = self.team(seat);
+            return self
+                .regions
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| !r.vacant)
+                .flat_map(|(i, r)| {
+                    (0..r.influence[team].min(2)).map(move |n| ChoiceOption {
+                        id: format!("{i}:{n}"),
+                        label: format!("地区{}的第{}个势力", i + 1, n + 1),
+                        card: None,
+                    })
+                })
+                .collect();
+        }
+        self.in_play_cards()
+            .into_iter()
+            .filter(|(region, c)| {
+                if c.controller != seat {
+                    return false;
+                }
+                let d = card(&c.definition);
+                let character = !c.face_down && d.kind == "character";
+                let attachment =
+                    has_kind(d, "attachment") && (!c.face_down || crate::batch4_plans::secret(c));
+                match action {
+                    SeatAction::ReturnOtherCharacter => {
+                        character && region.is_some() && *region != frame.source.region
+                    }
+                    SeatAction::SealPermanent => {
+                        (character || attachment) && c.id != frame.source.card.id
+                    }
+                    SeatAction::SacrificeDraw => attachment,
+                    SeatAction::CharacterAsset => character,
+                    SeatAction::InfluenceRecover => false,
+                }
+            })
+            .map(|(r, c)| self.option(c, seat, r, None))
+            .collect()
+    }
+
+    pub(crate) fn seat_modes(
+        &mut self,
+        frame: &ResolutionFrame,
+        seat: usize,
+        actions: &[SeatAction],
+    ) -> bool {
+        if let [action] = actions {
+            return self.seat_selection(frame, seat, *action, None);
+        }
+        if self.players[seat].eliminated {
+            return false;
+        }
+        let options = actions
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| {
+                let options = self.seat_options(frame, seat, **a);
+                if **a == SeatAction::InfluenceRecover {
+                    options.len() >= 2 && !self.seat_grave_options(seat).is_empty()
+                } else {
+                    !options.is_empty()
+                }
+            })
+            .map(|(i, a)| ChoiceOption {
+                id: i.to_string(),
+                label: a.label().into(),
+                card: None,
+            })
+            .collect::<Vec<_>>();
+        if options.is_empty() {
+            return false;
+        }
+        let max = options.len();
+        self.choice(
+            seat,
+            "seatModes",
+            "选择一项或多项，按印刷顺序执行".into(),
+            options,
+            1,
+            max,
+            None,
+            ChoiceResolution::Frame {
+                frame: Box::new(frame.clone()),
+                choice: FrameChoice::SeatModes {
+                    choices: actions.into(),
+                },
+            },
+        );
+        true
+    }
+
+    pub(crate) fn insert_seat_modes(
+        frame: &mut ResolutionFrame,
+        seat: usize,
+        modes: Vec<SeatAction>,
+        grave_target: Option<&String>,
+    ) {
+        frame.steps.splice(
+            frame.cursor..frame.cursor,
+            modes.into_iter().map(|action| Step {
+                context: seat,
+                op: Op::SeatAction {
+                    action,
+                    grave_target: grave_target.cloned(),
+                },
+            }),
+        );
+    }
+
+    pub(crate) fn seat_selection(
+        &mut self,
+        frame: &ResolutionFrame,
+        seat: usize,
+        action: SeatAction,
+        grave_target: Option<String>,
+    ) -> bool {
+        if self.players[seat].eliminated
+            || (action == SeatAction::SealPermanent && !self.seal_host_valid(&frame.source.card.id))
+        {
+            return false;
+        }
+        if grave_target.as_ref().is_some_and(|id| {
+            action == SeatAction::InfluenceRecover
+                && !self.players[seat].graveyard.iter().any(|c| &c.id == id)
+        }) {
+            return false;
+        }
+        let options = self.seat_options(frame, seat, action);
+        let count = if action == SeatAction::InfluenceRecover {
+            2
+        } else {
+            1
+        };
+        if options.len() < count {
+            return false;
+        }
+        self.choice(
+            seat,
+            "seatSelection",
+            action.label().into(),
+            options,
+            count,
+            count,
+            None,
+            ChoiceResolution::Frame {
+                frame: Box::new(frame.clone()),
+                choice: FrameChoice::SeatSelection {
+                    action,
+                    grave_target,
+                },
+            },
+        );
+        true
+    }
+
+    pub(crate) fn apply_seat_selection(
+        &mut self,
+        frame: &mut ResolutionFrame,
+        seat: usize,
+        action: SeatAction,
+        grave_target: Option<String>,
+        selected: Vec<String>,
+    ) {
+        let id = &selected[0];
+        match action {
+            SeatAction::ReturnOtherCharacter => self.return_hand(id),
+            SeatAction::SealPermanent => {
+                let (_, c) = self.leave_in_play(id).unwrap();
+                self.seal_card_on_valid_host(c, seat, &frame.source.card.id);
+            }
+            SeatAction::SacrificeDraw => {
+                self.remove_dead(id, RemovalCause::Sacrifice);
+                frame.steps.insert(
+                    frame.cursor,
+                    Step {
+                        context: seat,
+                        op: Op::Draw {
+                            player: PlayerRef::Context,
+                            count: 1,
+                            end: DeckEnd::Top,
+                        },
+                    },
+                );
+            }
+            SeatAction::CharacterAsset => {
+                let (_, c) = self.leave_in_play(id).unwrap();
+                if !self.generated_disappears(&c) {
+                    let mut c = self.reset_zone_card(c);
+                    c.controller = seat;
+                    c.exhausted = true;
+                    self.players[seat].assets.push(c);
+                }
+            }
+            SeatAction::InfluenceRecover => {
+                for payment in selected {
+                    let (region, _) = payment.split_once(':').unwrap();
+                    self.remove_influence_recorded(region.parse().unwrap(), self.team(seat), 1);
+                }
+                let target = grave_target.unwrap();
+                let i = self.players[seat]
+                    .graveyard
+                    .iter()
+                    .position(|c| c.id == target)
+                    .unwrap();
+                let c = self.take_grave_observed(seat, i);
+                let mut c = self.reset_zone_card(c);
+                c.controller = seat;
+                self.players[seat].hand.push(c);
+            }
+        }
+    }
+
+    pub(crate) fn inspect_plan_target(
+        &mut self,
+        frame: ResolutionFrame,
+        from: InspectZone,
+    ) -> RuleResult<()> {
+        let actor = frame.actor;
+        let target = &frame.targets[0].id;
+        let cards = match from {
+            InspectZone::Hand => self.players[target[1..].parse::<usize>().unwrap()]
+                .hand
+                .clone(),
+            InspectZone::DeckTop => self.players[target[1..].parse::<usize>().unwrap()]
+                .deck
+                .first()
+                .cloned()
+                .into_iter()
+                .collect(),
+            InspectZone::Hidden => {
+                if !crate::batch4_plans::secret(self.in_play(target).unwrap().1) {
+                    self.observe_hidden_inspection(actor, target);
+                }
+                vec![self.in_play(target).unwrap().1.revealed_face().into_owned()]
+            }
+        };
+        let preview = cards
+            .iter()
+            .map(|c| self.card_view(c, actor, None, None))
+            .collect();
+        self.choice(
+            actor,
+            "inspect",
+            "检视所选牌".into(),
+            vec![],
+            0,
+            0,
+            None,
+            ChoiceResolution::Frame {
+                frame: Box::new(frame),
+                choice: FrameChoice::Inspection,
+            },
+        );
+        self.pending.as_mut().unwrap().choice.preview_cards = preview;
+        Ok(())
+    }
+}

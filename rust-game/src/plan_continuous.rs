@@ -5,7 +5,7 @@ use crate::{
     rules::{self, Definition, StaticModifier},
 };
 
-pub(crate) fn grants(c: &Card) -> &[Grant] {
+pub(crate) fn grants(c: &Card) -> &'static [Grant] {
     plans().get(&c.definition).map_or(&[], |p| p.grants.as_slice())
 }
 
@@ -15,8 +15,12 @@ pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
 }
 
 impl Game {
+    pub(crate) fn society_grants(&self, seat: usize) -> &[Grant] {
+        self.players[seat].society_zone.card.as_ref().filter(|c| !self.text_blanked(c)).map_or(&[], grants)
+    }
+
     pub(crate) fn text_blanked(&self, c: &Card) -> bool {
-        c.text_was_blank
+        c.text_was_blank || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.blank_text && m.expires_turn == self.turn)
             || self.attachments.iter().any(|a| {
                 a.host_id == c.id
                     && !a.card.face_down
@@ -49,6 +53,7 @@ impl Game {
                 .iter()
                 .any(|grant| matches!(grant, Grant::Keyword { keyword, to } if keyword == &wanted && to == recipient))
         };
+        if gives(c, &Recipients::SelfWithExposure) && !self.text_blanked(c) && self.players[c.controller].society_zone.exposure > 0 { return true; }
         if gives(c, &Recipients::SelfWithSecrecy)
             && !self.text_blanked(c)
             && self.players[c.controller].society_zone.secrecy > 0
@@ -56,7 +61,7 @@ impl Game {
             return true;
         }
         match wanted {
-            GrantedKeyword::Renown | GrantedKeyword::Slow => false,
+            GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown | GrantedKeyword::Slow => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)

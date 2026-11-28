@@ -207,15 +207,27 @@ impl Game {
             let destination = if self.players[owner].eliminated {
                 DeathDestination::Removed
             } else {
-                self.commit_owner_grave(c, None);
+                self.commit_grave_destination(c, None);
                 DeathDestination::Grave { instance }
             };
             self.death_replacements[index].destination = Some(destination);
         }
     }
     pub(crate) fn finish_pregrave_death(&mut self, id: &str) {
-        // Decline, no candidate, cancelled/terminated frame, or lost target all
-        // use the same real fallback. No exception is used as a continuation.
+        if let Some(c) = self.death_replacements.iter().find(|d| d.source.card.id == id).unwrap().card.as_ref() {
+            if let Some(subtype) = self.grave_seal_subtype(c) {
+                let options = self.grave_seal_regions(c, subtype);
+                if !options.is_empty() {
+                    self.choice(c.owner, "graveSealRegion", "可改为封印在目标水域地区".into(), options, 0, 1, None,
+                        ChoiceResolution::DeathGraveSeal { dead: id.into() });
+                    return;
+                }
+            }
+        }
+        self.finish_grave_destination(id);
+    }
+
+    pub(crate) fn finish_grave_destination(&mut self, id: &str) {
         self.commit_pregrave_fallback(id);
         let index = self
             .death_replacements

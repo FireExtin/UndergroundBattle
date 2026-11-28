@@ -10,6 +10,7 @@ impl Game {
         frame: ResolutionFrame,
         from: SealFrom,
         host: SealHost,
+        filter: Option<&crate::effect_plan::PlanFilter>,
         control_subtype: Option<String>,
     ) -> RuleResult<()> {
         let actor = frame.actor;
@@ -18,6 +19,7 @@ impl Game {
             SealHost::Source {} => frame.source.card.id.clone(),
             SealHost::Target { slot } => frame.targets[slot].id.clone(),
         };
+        if !self.seal_host_valid(&host) { return Ok(()); }
         let from_hand = crate::plan_exec::hand_ability(&frame.source.card.definition, &frame.ability_key);
         let card = match from {
             SealFrom::GraveSource => {
@@ -28,7 +30,7 @@ impl Game {
                 Some(self.bq095_take_reference(src, &src.id)?)
             }
             SealFrom::HandFaceDown => {
-                if self.seal_host_valid(&host) && !self.players[actor].hand.is_empty() {
+                if !self.players[actor].hand.is_empty() {
                     let options = self.players[actor]
                         .hand
                         .iter()
@@ -61,6 +63,7 @@ impl Game {
                 let options = self
                     .bq095_reference_cards(&frame.source.card)
                     .iter()
+                    .filter(|c| filter.is_none_or(|f| f.matches(self, &frame.source.card, c, false)))
                     .map(|c| self.option(c, actor, None, None))
                     .collect::<Vec<_>>();
                 if !options.is_empty() {
@@ -82,7 +85,7 @@ impl Game {
                     );
                     return Ok(());
                 }
-                None
+                return Ok(());
             }
         };
         if let Some(c) = card {
@@ -173,20 +176,55 @@ impl Game {
         self.resolve_frame(frame)
     }
 
-    pub(crate) fn offer_free_sealed(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn exchange_dying_seal(&mut self, frame: ResolutionFrame, assets: u32) -> RuleResult<()> {
+        let actor = frame.actor;
+        let dead = frame.source.observed_instance.as_deref().unwrap();
+        if !self.death_replacements.iter().any(|d| d.source.card.id == dead && d.card.is_some()) { return Ok(()); }
+        let host = format!("society:p{actor}");
+        let others = self.sealed_cards.iter().filter(|s| s.host_id == host)
+            .map(|s| self.option(&s.card, actor, None, None)).collect::<Vec<_>>();
+        self.seal_pregrave(dead, actor, &host);
+        if self.resources(actor) >= assets {
+            self.pay(actor, assets)?;
+            if !others.is_empty() {
+                self.choice(actor, "recoverSeal", "将另一张封印牌置于本人手中".into(), others, 1, 1, None,
+                    ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RecoverOtherSeal });
+                return Ok(());
+            }
+        }
+        self.resolve_frame(frame)
+    }
+
+    pub(crate) fn finish_revival_play(&mut self, frame: ResolutionFrame, selected: Option<&String>) -> RuleResult<()> {
+        if let Some(id) = selected {
+            let action: crate::model::Action = serde_json::from_str(id).unwrap();
+            let card = action.card_id.as_deref().unwrap();
+            let c = if action.kind == "reveal" { self.board(card).unwrap().1.clone() }
+                else { self.players[frame.actor].hand.iter().find(|c| c.id == card).unwrap().clone() };
+            self.apply_command(frame.actor, action, Some(&c), None)?;
+        }
+        self.resolve_frame(frame)
+    }
+
+    pub(crate) fn offer_free_play(&mut self, frame: ResolutionFrame, revival: bool) -> RuleResult<()> {
         use crate::{catalog::card, model::Action, rules};
         let actor = frame.actor;
         let host = &frame.source.card.id;
         let mut revealed = Vec::new();
-        for s in self.sealed_cards.iter_mut().filter(|s| &s.host_id == host) {
+        if revival {
+            let limit = self.players[actor].society_zone.revival;
+            revealed.extend(self.players[actor].hand.iter().filter(|c| card(&c.definition).cost <= limit).cloned());
+            revealed.extend(self.regions.iter().flat_map(|r| &r.cards).filter(|c| c.controller == actor && c.face_down && card(&c.definition).kind == "character" && card(&c.definition).cost <= limit).cloned());
+        }
+        for s in self.sealed_cards.iter_mut().filter(|s| !revival && &s.host_id == host) {
             s.card.face_down = false;
             revealed.push(s.card.clone());
         }
         let mut options = Vec::new();
         for mut c in revealed {
-            self.note(format!("展示封印牌 {}", card(&c.definition).name));
+            if !revival { self.note(format!("展示封印牌 {}", card(&c.definition).name)); }
             c.controller = actor;
-            let actions = if card(&c.definition).kind == "character" {
+            let actions = if c.face_down { vec![(Action { card_id: Some(c.id.clone()), ..Action::new("reveal") }, "现身".into())] } else if card(&c.definition).kind == "character" {
                 let chaos = rules::definition(&c.definition).traits.chaos
                     || self.msbq02_chaos(&c)
                     || self.wm031_chaos(&c);
@@ -226,20 +264,20 @@ impl Game {
             }
         }
         if options.is_empty() {
-            self.return_sealed_cards(host);
+            if !revival { self.return_sealed_cards(host); }
             return self.resolve_frame(frame);
         }
         self.choice(
             actor,
-            "freeSealedPlay",
-            "可免费打出一张展示的封印牌".into(),
+            if revival { "freeRevivalPlay" } else { "freeSealedPlay" },
+            if revival { "可免费打出手牌或令暗藏者现身" } else { "可免费打出一张展示的封印牌" }.into(),
             options,
             0,
             1,
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice: FrameChoice::FreeSealedPlay,
+                choice: if revival { FrameChoice::FreeRevivalPlay } else { FrameChoice::FreeSealedPlay },
             },
         );
         Ok(())

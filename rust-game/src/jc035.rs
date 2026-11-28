@@ -69,13 +69,13 @@ pub(crate) fn definition() -> Definition {
     }
 }
 fn native_preparation(id: &str) -> bool { matches!(id, "BQ095" | "ZHWM026" | "CQ27" | "MSJC16" | "BQ052" | "WM028" | "LC16" | "XG16" | "BQ079" | "BQ087" | "JC064" | "XG28" | "JC035" | "JC048" | "WM034" | "BQ091" | "JC068" | "BQ085" | "JC055" | "CQ10") }
-pub(crate) fn preparation_forced(id: &str) -> bool { matches!(id, "WM028" | "BQ079" | "BQ087" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
+pub(crate) fn preparation_forced(id: &str) -> bool { crate::plan_exec::event_plan(id, crate::effect_plan::Activation::Prepare).is_some_and(|a| a.mandatory) || matches!(id, "WM028" | "BQ079" | "BQ087" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
 pub(crate) fn preparation_frame(f: &ResolutionFrame) -> bool { f.ability_key == KEY || f.ability_key.starts_with("batch20-prepare-") || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op))) }
 fn program(source: &mut SourceSnapshot, event_id: Option<String>) -> AbilitySpec {
     let id = source.card.definition.as_str();
     let mut a = crate::rules::definition(id).abilities.iter()
         .find(|a| a.event == Some(Event::Prepare)).unwrap().clone();
-    if matches!(a.ops[0], Op::Plan(_)) {
+    if plan_exec::event_plan(id, crate::effect_plan::Activation::Prepare).is_some() {
         source.search_event = Some(Box::new(SearchEvent::Prepare(event_id.unwrap())));
         return a;
     }

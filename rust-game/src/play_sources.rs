@@ -148,7 +148,7 @@ impl Game {
                 c.face_down = false;
                 Ok(c)
             }
-            PlaySource::FreeSealed => { let mut c = self.take_sealed(id); c.controller = actor; c.face_down = false; Ok(c) }
+            PlaySource::FreeSealed => { let mut c = self.take_free_play(actor, id); c.controller = actor; c.face_down = false; Ok(c) }
             PlaySource::Hand => self.remove_hand(actor, id),
             PlaySource::AssetByXG18(_) => {
                 let i = self.players[actor].assets.iter().position(|c| c.id == id).ok_or("资产出牌引用已失效")?;

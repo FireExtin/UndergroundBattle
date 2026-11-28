@@ -3,12 +3,16 @@
 use crate::{catalog, engine::RuleResult, model::*, rules::Event};
 
 impl Game {
+    pub(crate) fn take_free_play(&mut self, actor: usize, id: &str) -> Card {
+        if let Some(i) = self.players[actor].hand.iter().position(|c| c.id == id) { self.players[actor].hand.remove(i) }
+        else { self.take_sealed(id) }
+    }
     pub(crate) fn take_sealed(&mut self, id: &str) -> Card {
         let i = self.sealed_cards.iter().position(|s| s.card.id == id).unwrap();
         self.sealed_cards.remove(i).card
     }
     pub(crate) fn seal_host_valid(&self, host_id: &str) -> bool {
-        if self.society_host_seat(host_id).is_some() { return true; }
+        if self.society_host_seat(host_id).is_some() || self.regions.iter().any(|r| !r.vacant && r.card.id == host_id) { return true; }
         if self.attachments.iter().any(|a| a.card.id == host_id && !a.card.face_down && self.attachment_host_valid(a)) { return true; }
         self.board(host_id).is_some_and(|(_, c)| {
             !c.face_down
@@ -85,7 +89,17 @@ impl Game {
         self.batch3_register_entry_order(host_id,previous);
     }
 
+    fn observe_seal_count(&mut self, host_id: &str) {
+        if let Some((r, c)) = self.board(host_id) {
+            let count = self.sealed_cards.iter().filter(|s| s.host_id == host_id).count();
+            if crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::HostSealed(count)).is_some() {
+                self.emit_event(c.controller, self.source_snapshot(c, Some(r)), Event::HostSealed);
+            }
+        }
+    }
+
     pub(crate) fn emit_card_sealed(&mut self, mut source: SourceSnapshot, actor: usize, host_id: &str) {
+        self.observe_seal_count(host_id);
         // 封印公开牌面。本方按原主体的操控席判断，发动封印的席位可以是敌人。
         if let (Some(seat), Some(history)) = (self.society_host_seat(host_id), &mut self.society_sealed_this_turn) { history.insert(seat); }
         let subject = source.card.revealed_face();
@@ -117,6 +131,7 @@ impl Game {
             card: card.clone(),
             host_id: host_id.into(),
         });
+        self.observe_seal_count(host_id);
         self.note("一张手牌被背面封印".into());
         let observers = self.plan_observers(
             crate::effect_plan::ObservedEvent::Sealed,

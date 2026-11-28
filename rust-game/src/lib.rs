@@ -432,6 +432,7 @@ mod response_preview_tests;
 pub mod rules;
 pub mod effect_plan;
 mod plan_exec;
+mod plan_players;
 mod plan_seal;
 mod plan_continuous;
 #[cfg(test)]

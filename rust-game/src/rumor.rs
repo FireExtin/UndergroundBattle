@@ -23,14 +23,34 @@ pub enum TransferOutcome {
 }
 
 impl Game {
+    pub(crate) fn grave_seal_subtype(&self, c: &Card) -> Option<&'static str> {
+        crate::plan_continuous::grants(c).iter().find_map(|grant| match grant {
+            crate::effect_plan::Grant::GraveSeal { host_subtype, asset_color } if !self.players[c.owner].eliminated && self.players[c.owner].assets.iter().any(|a| &catalog::card(&a.definition).color == asset_color) => Some(host_subtype.as_str()),
+            _ => None,
+        })
+    }
+
+    pub(crate) fn grave_seal_regions(&self, c: &Card, subtype: &str) -> Vec<ChoiceOption> {
+        self.regions.iter().enumerate().filter(|(_, r)| !r.vacant && self.current_subtypes(&r.card).iter().any(|s| s == subtype))
+            .map(|(i, r)| self.option(&r.card, c.owner, Some(i), None)).collect()
+    }
+
+    pub(crate) fn offer_grave_seal(&mut self, c: Card) {
+        let options = self.grave_seal_subtype(&c).map(|s| self.grave_seal_regions(&c,s)).unwrap_or_default();
+        if options.is_empty() { self.bq095_commit_destination(c); }
+        else { self.choice(c.owner, "graveSealRegion", "可改为封印在目标地区上".into(), options, 0, 1, None, ChoiceResolution::GraveSeal { card: c }); }
+    }
+
     fn rumor_eligible(&self, c: &Card) -> bool {
-        !c.face_down && (self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Rumor) || crate::rules::definition(&c.definition).traits.rumor || matches!(c.definition.as_str(),"WM042"|"BQ047")
+        self.grave_seal_subtype(c).is_some() || !c.face_down && (self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Rumor) || crate::rules::definition(&c.definition).traits.rumor || matches!(c.definition.as_str(),"WM042"|"BQ047")
             || (matches!(c.definition.as_str(), "WM033" | "BQ087") && self.players.get(c.controller).is_some_and(|p| p.society_zone.secrecy > 0)))
     }
     fn rumor_title(c: &Card) -> String {
+        if crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::GraveSeal { .. })) { return format!("{}：可改为封印在目标水域地区", catalog::card(&c.definition).name); }
         format!("{}：可改为封印在目标角色上", catalog::card(&c.definition).name)
     }
     fn rumor_options(&self, c: &Card) -> Vec<ChoiceOption> {
+        if let Some(s) = self.grave_seal_subtype(c) { return self.grave_seal_regions(c, s); }
         self.binding_options(
             c.owner,
             &self.source_snapshot(c, None),
@@ -122,7 +142,7 @@ impl Game {
         let mut source = self.source_snapshot(&c, None);
         source.card.controller = batch.holder;
         let c = self.reset_zone_card(c);
-        self.commit_owner_grave(c.clone(), None);
+        self.commit_grave_destination(c.clone(), None);
         batch.outcomes.push(TransferOutcome::Grave(c));
         batch.cursor += 1;
         if !batch.from_deck {
@@ -139,9 +159,6 @@ impl Game {
             if self.rumor_eligible(c) && !self.players[c.owner].eliminated {
                 let options = self.rumor_options(c);
                 if !options.is_empty() {
-                    if batch.cause.is_none() {
-                        return Err("可暂停的传闻须有真实效应来源".into());
-                    }
                     self.choice(
                         c.owner,
                         "rumor",
@@ -206,7 +223,7 @@ impl Game {
             } else {
                 let c = self.take_transfer_card(&batch)?;
                 self.seal_card_on_valid_host(c, chooser, host);
-                let sealed = self.sealed_cards.last().ok_or("传闻未完成封印")?;
+                let sealed = self.sealed_cards.last().unwrap();
                 batch.outcomes.push(TransferOutcome::Sealed {
                     card: sealed.card.clone(),
                     host_id: host.clone(),

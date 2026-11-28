@@ -523,6 +523,7 @@ pub struct WinContext {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
+    GraveSeal { card: Card },
     MSJZ04Opening {seat:usize},
     MSWM03Opening {seat:usize},
     MSBQ01Opening {seat:usize},
@@ -689,6 +690,7 @@ pub struct BoundTarget {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaidCost {
+    RemovedRevival,
     SealedCards(Vec<String>),
     RemovedTimeCount(u32),
     CQ14Grave(Box<crate::cq14::GravePayment>),
@@ -792,11 +794,18 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    SeatModes { choices: Vec<crate::effect_plan::SeatAction> },
+    SeatGraveTarget { modes: Vec<crate::effect_plan::SeatAction> },
+    SeatSelection { action: crate::effect_plan::SeatAction, grave_target: Option<String> },
+    Inspection,
     OptionalContest,
     PlaceSeal,
     DestroyLowest,
     SealFaceDown { host: String },
     FreeSealedPlay,
+    FreeRevivalPlay,
+    RecoverOtherSeal,
+    ExhaustDraw { host: String },
     PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
     PlanGraveSeal { host: String, control_subtype: Option<String> },
     HostReadiness,
@@ -974,6 +983,10 @@ pub struct TurnAttributeModifier {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region_rule: Option<crate::effect_plan::RegionContestRule>,
     #[serde(default, skip_serializing_if = "is_false")]
+    pub blank_text: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub lose_icons: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub grants_spirit: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub influence_to_combat: bool,
@@ -1032,6 +1045,9 @@ pub enum RemovalCause {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum ChoiceResolution {
+    DeathGraveSeal { dead: String },
+    GraveSeal { card: Card },
+    ShownSeal { outcome: Box<crate::mystic_contest::ContestOutcome>, index: usize, shuffled: BTreeSet<usize> },
     PlanTimeCost { action: Action },
     SealedGrant { action: Action },
     CQ14Draft {draft:Box<crate::cq14::Draft>},

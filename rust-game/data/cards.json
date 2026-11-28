@@ -14274,6 +14274,584 @@
       "costAppearance": "absent",
       "threshold": 8,
       "points": 4
+    },
+    {
+      "id": "DQBQ06",
+      "name": "日月潭",
+      "kind": "region",
+      "subtypes": [
+        "水域",
+        "山脉"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "赢取触发 每位玩家各选择一个其所操控的位于其他地区的角色，将该角色移回其拥有者手中。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ06",
+        "image": "docs/factions/recovered-originals/DQBQ06 日月潭.png",
+        "imageSha256": "4963a763266a214d6f475c2978ea97a61d5c616962313dc85d4231b60dc7ee6e"
+      },
+      "subtitle": "海外别一洞天",
+      "costAppearance": "absent",
+      "threshold": 3,
+      "points": 2
+    },
+    {
+      "id": "WM076",
+      "name": "卧底",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "特工"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "进场强制触发 目标敌方玩家获得卧底的操控权。\n持续 在进行隐秘对抗时，你所展示的牌获得-3。\n持续 敌方玩家可以随时检视你的秘密计划和本地区的暗藏者。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM076",
+        "image": "resource/ymsj-fun.github.io/cards/WM076 卧底.jpg",
+        "imageSha256": "8745cb4abbcca3dd3d665682b4a72e77ec877af077fb4e84bdb0fb69738dbd17"
+      }
+    },
+    {
+      "id": "WM084",
+      "name": "命运无常",
+      "kind": "spell",
+      "subtypes": [
+        "命运"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "行动 每位玩家选择一项或多项，并各自进行：\n牺牲一个附属，然后抓一张牌。\n将一个本方角色横置并置于本方资产区作为一个资产。\n移除两个本方势力标志，然后将本方墓地中的目标角色牌置于你的手中。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM084",
+        "image": "resource/ymsj-fun.github.io/cards/WM084 命运无常.jpg",
+        "imageSha256": "05fc5f7b7bbe43888cd898cbd1f5e491c9bacc51d9787e2eeb5340fadbeb8dc7"
+      }
+    },
+    {
+      "id": "CQ33",
+      "name": "血肉之屋",
+      "kind": "character",
+      "subtypes": [
+        "梦魔"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "紫色",
+        "鲜血",
+        "鲜血"
+      ],
+      "loyaltyText": "紫鲜血鲜血",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "准备步骤强制触发 每位玩家各选择一个其所操控的角色或附属并将其封印在血肉之屋上。（不能选择血肉之屋自身）\n结束步骤强制触发 若你的隐秘等级高于敌方玩家，且有七张或更多牌封印在血肉之屋上，你赢得本地区。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ33",
+        "image": "resource/ymsj-fun.github.io/cards/CQ33 血肉之屋.jpg",
+        "imageSha256": "d28700c1445c48989f16ce9b916142811a37bffdca4ee8b6beeda5dddd1ffb07"
+      },
+      "subtitle": "心智吞噬者"
+    },
+    {
+      "id": "DQBQ04",
+      "name": "巴塞罗那",
+      "kind": "region",
+      "subtypes": [
+        "城市"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "赢取触发 每位玩家选择并弃掉任意数量的手牌，然后抓等量的牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ04",
+        "image": "docs/factions/recovered-originals/DQBQ04 巴塞罗那.png",
+        "imageSha256": "2672d8a0e542aeb56a46447a8fb771a205092c27a02e7eaabbbc2419899562e3"
+      },
+      "subtitle": "“猎场”",
+      "costAppearance": "absent",
+      "threshold": 4,
+      "points": 3
+    },
+    {
+      "id": "WM090",
+      "name": "茶叶占卜法",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "命运"
+      ],
+      "cost": 0,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "中立",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+4\n非资产\n行动 选择一项：\n检视目标玩家的手牌。\n检视目标暗藏者或秘密计划。\n预测1。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM090",
+        "image": "resource/ymsj-fun.github.io/cards/WM090 茶叶占卜法.jpg",
+        "imageSha256": "f83dcbe19d5d22397ce82ebbf517e906b722d7d950b00cc002012fba6e18aef1"
+      }
+    },
+    {
+      "id": "JC111",
+      "name": "混沌蝴蝶",
+      "kind": "character",
+      "subtypes": [
+        "昆虫"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "灵体　不能被装备结附\n【快速行动】1：检视目标玩家牌库顶的一张牌。\n【快速行动】【横置】将目标玩家的牌库洗牌。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC111",
+        "image": "resource/ymsj-fun.github.io/cards/JC111 混沌蝴蝶.jpg",
+        "imageSha256": "8361b12f4ef0c0d0a717ec7528b3da3ee100fd21f0cc7a95da78e3a86267e087"
+      }
+    },
+    {
+      "id": "JZ65",
+      "name": "葛丽特和汉塞尔",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "宿主"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【强制触发】当葛丽特和汉塞尔上封印着三张或更多牌时，转变。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ65",
+        "image": "resource/ymsj-fun.github.io/cards/JZ65 葛丽特和汉塞尔.jpg",
+        "imageSha256": "7c848a3ac655068dd593c8866e457d45d68da86adb3dca35e152cba1fff5950c"
+      },
+      "subtitle": "恐惧双子"
+    },
+    {
+      "id": "ZHJZ65",
+      "name": "葛丽特和汉塞尔",
+      "kind": "character",
+      "subtypes": [
+        "梦魔"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】其防御力等于葛丽特和汉塞尔上封印着的牌的数量。\n【准备步骤强制触发】对本地区的所有非灵体角色造成1点创伤。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "ZHJZ65",
+        "image": "resource/ymsj-fun.github.io/cards/ZHJZ65 葛丽特和汉塞尔.jpg",
+        "imageSha256": "f51c66b98506abf16854052f6d7c7a177b9af392bc7fb164c51dac93cc7e6233"
+      },
+      "subtitle": "恐惧双子",
+      "costAppearance": "absent"
+    },
+    {
+      "id": "JZ66",
+      "name": "沉眠的海拉忒密沃森",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "海怪",
+        "异界"
+      ],
+      "cost": 7,
+      "loyalty": [
+        "紫色",
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 5,
+      "text": "屏障\n持续 所有玩家在非抓牌步骤不能抓牌。\n触发 当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有紫色图标，你可以改为将其封印在目标水域地区。\n封印持续 封印着沉眠的海拉忒密沃森的地区略过调查对抗。",
+      "keywords": [
+        "屏障"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ66",
+        "image": "resource/ymsj-fun.github.io/cards/JZ66 沉眠的海拉忒密沃森.jpg",
+        "imageSha256": "e85e4bbfa53bff7340047cb642c1a18830ccfefa9cc1a283e4a260490be75d20"
+      },
+      "subtitle": "沉沦者最终归宿"
+    },
+    {
+      "id": "LC17",
+      "name": "江莲",
+      "kind": "character",
+      "subtypes": [
+        "妖",
+        "阴"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "鲜血",
+        "心灵",
+        "星辰"
+      ],
+      "loyaltyText": "鲜血心灵星辰",
+      "color": "紫",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        }
+      },
+      "defense": 2,
+      "text": "屏障\n准备步骤触发 将一张你墓地中的法术牌或阴牌封印在江莲上，然后预测1。",
+      "keywords": [
+        "屏障"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC17",
+        "image": "resource/ymsj-fun.github.io/cards/LC17 江莲.jpg",
+        "imageSha256": "3101545db4896f43bff5bfdfc95026ca1b6deb2190fd04170c43ca143ef7810e"
+      },
+      "subtitle": "八尾狐"
+    },
+    {
+      "id": "TEST043",
+      "name": "意识漩涡",
+      "kind": "attachment",
+      "subtypes": [
+        "梦境"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "日形非资产\n结附于本方秘社\n触发 每当一个本方角色死亡时，你可以将其封印在本方秘社上并支付①，若你如此做，将另一张封印在本方秘社上的牌置于手中。",
+      "keywords": [
+        "日形非资产"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TEST043",
+        "image": "resource/ymsj-fun.github.io/cards/TEST043 意识漩涡.jpg",
+        "imageSha256": "42e59a25f12525779484900ce67264551891a7d47a79dd2facc2bfc7aca47ddb"
+      }
+    },
+    {
+      "id": "WM067",
+      "name": "尖鸣突变体",
+      "kind": "character",
+      "subtypes": [
+        "梦魔"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "月形创伤1\n持续 只要尖鸣突变体未横置，双方卡牌上的隐秘能力框视作空白。\n快速行动 横置：将尖鸣突变体封印在目标具有临时调查或永久调查能力图标的角色上。若本方秘社上有隐秘标志，则你可以横置该角色，然后抓一张牌。",
+      "keywords": [
+        "月形创伤1"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM067",
+        "image": "resource/ymsj-fun.github.io/cards/WM067 尖鸣突变体.jpg",
+        "imageSha256": "54d262fdb7942170bffd119ca47a40698a52d3650fbc33713785b7dc536428c0"
+      }
+    },
+    {
+      "id": "WM069",
+      "name": "蠕动的灾祸",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境",
+        "灾难"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 2,
+          "influence": 3
+        }
+      },
+      "defense": 1,
+      "text": "隐秘+1：若你赢得本次隐秘对抗，将蠕动的灾祸封印在目标角色上。\n灵体\n触发 当蠕动的灾祸被封印在一个角色上时，若你的资产区具有紫色图标，该角色的印刷文本框视作空白，且失去所有能力图标直到回合结束。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM069",
+        "image": "resource/ymsj-fun.github.io/cards/WM069 蠕动的灾祸.jpg",
+        "imageSha256": "968faff789d86cb99d83321a9ba49b5f086c839b54ddadf8c98404aa8e740c96"
+      }
     }
   ],
   "decks": [
@@ -14622,6 +15200,144 @@
     {
       "cardId": "DQJC116",
       "count": 1
+    }
+  ],
+  "societies": [
+    {
+      "id": "MSBQ04",
+      "name": "天闻山庄",
+      "kind": "society",
+      "subtypes": [
+        "宗门"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】构筑时你的牌组中只能包含任意一个颜色派系和【中立】派系的牌。\n【持续】若你具有【先手标志】，则在进行隐秘对抗时你所展示的牌获得【隐秘对抗+1】。\n【行动】2，【横置】：检视目标玩家的手牌，或检视目标暗藏者，或检视目标秘密计划。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSBQ04",
+        "image": "resource/ymsj-fun.github.io/cards/MSBQ04 天闻山庄.jpg",
+        "imageSha256": "f7c6ab2c3e73e1c5edd521bd73647016e059a1886f260da56c29655587936739"
+      },
+      "subtitle": "“无所不晓”",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "oneColorNeutral"
+        }
+      ]
+    },
+    {
+      "id": "MSJC17",
+      "name": "梦魔族群",
+      "kind": "society",
+      "subtypes": [
+        "群体",
+        "梦境"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】构筑时你的牌组中只能包含【紫】和【中立】派系的牌，以及其他派系的灵体角色或梦境牌。\n【持续】你从牌库底抓牌，而非牌库顶。\n【行动】3，【横置】：若你具有【先手标志】，则将你牌库顶的一张牌封印在目标角色上。\n【行动】4，【横置】：将你墓地中的目标灵体角色牌置于你的牌库顶。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSJC17",
+        "image": "resource/ymsj-fun.github.io/cards/MSJC17 梦魇族群.jpg",
+        "imageSha256": "5c468d00dd15d7066e8f5e922c35e9ac6bb41df647f3cf3a2f4ba87b92f754d6"
+      },
+      "subtitle": "深渊异族",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "purpleNeutralSpiritDream"
+        }
+      ]
+    },
+    {
+      "id": "MSWM04",
+      "name": "梦魔主母",
+      "kind": "society",
+      "subtypes": [
+        "神话"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】构筑时你的牌组中只能包含【紫】派系的牌。\n【持续】忽略所有本方卡牌上的所有【紫】忠诚需求。\n【行动】【横置】：在本方秘社上放置一个复苏标志。\n【行动】0：从你手中打出一张印刷费用小于或等于X的牌，或令一个印刷费用小于或等于X的本方角色从暗藏者状态翻面现身，你无需支付该牌费用，但需满足其忠诚需求。X为本方秘社上的复苏标志数量。该能力每回合只能发动一次。\n【行动】【横置】，从本方秘社上移除一个复苏标志：从你的牌库中寻找一张名为贝兰丹娜的牌，展示该牌后置于你的手中，然后洗牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSWM04",
+        "image": "resource/ymsj-fun.github.io/cards/MSWM04 梦魇主母.jpg",
+        "imageSha256": "334629ce1f16f5b5d452030079506e1846c69d458b8eae93eb60627defd5828e"
+      },
+      "subtitle": "贝兰丹娜和其子嗣",
+      "costAppearance": "absent",
+      "startingHand": 2,
+      "deckConstraints": [
+        {
+          "kind": "purpleOnly"
+        }
+      ]
     }
   ]
 }

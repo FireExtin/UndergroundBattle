@@ -21,6 +21,7 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    HostSealed,
     HostDeath,
     BQ044Sacrifice,
     MarkerPlaced,
@@ -324,6 +325,7 @@ pub enum SearchVisibility {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Op {
+    SeatAction { action: crate::effect_plan::SeatAction, grave_target: Option<String> },
     JZ42Convert,
     CQ14Summon { counts: Vec<u32>, grave: bool },
     LC04Sacrifices,

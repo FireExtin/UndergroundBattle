@@ -160,6 +160,7 @@ impl Game {
     }
     pub(crate) fn fresh(&mut self, mut c: Card) -> Card {
         c.text_was_blank = false;
+        if c.definition == "ZHJZ65" { c.definition = "JZ65".into(); }
         if c.definition==crate::wm026::FORM {c.definition=crate::wm026::ID.into();}
         if c.definition==crate::jc028::FORM {c.definition=crate::jc028::ID.into();c.blood_origin=None;c.controller=c.owner;}
         c.advancement_markers = 0;
@@ -296,7 +297,8 @@ impl Game {
             }
         }
         let mut needed: BTreeMap<String, usize> = BTreeMap::new();
-        for icon in &card(definition).loyalty {
+        let ignore_purple = self.society_grants(seat).iter().any(|g| matches!(g, crate::effect_plan::Grant::IgnorePurpleLoyalty {}));
+        for icon in card(definition).loyalty.iter().filter(|v| !ignore_purple || *v != "紫色") {
             *needed.entry(icon.clone()).or_default() += 1;
         }
         if needed.iter().all(|(icon,n)|available.get(icon).copied().unwrap_or(0)>=*n) {
@@ -316,7 +318,7 @@ impl Game {
                 let wild = colors.iter().any(|v| v.strip_suffix('色') == Some(d.color.as_str()));
                 (d.color.as_str(), d.magic.as_str(), wild)
             }).collect();
-            Self::assign_loyalty_symbols(&printed.loyalty, &mut assets)
+            Self::assign_loyalty_symbols(&printed.loyalty.iter().filter(|v| !ignore_purple || *v != "紫色").cloned().collect::<Vec<_>>(), &mut assets)
         })
     }
 
@@ -488,6 +490,7 @@ impl Game {
     }
     fn character_icon_parts(&self, c: &Card, region: usize) -> (Icons, Icons, Icons) {
         let d = card(&c.definition);
+        if self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.lose_icons && m.expires_turn == self.turn) { return Default::default(); }
         let (sealed_permanent, sealed_temporary) = self.jc066_sealed_printed_icons(c, region);
         let mut permanent_result = d.permanent_icons.add(sealed_permanent);
         permanent_result = permanent_result.add(self.wm030_cultist_icons(c, region));
@@ -629,7 +632,7 @@ impl Game {
         };
         (self
             .printed_defense_override(c)
-            .unwrap_or_else(|| card(&c.definition).defense.unwrap_or(0))
+            .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
             + self.tentacle_core_defense(c)
             + self.green_source_attribute_bonus(c, region).1
@@ -1009,7 +1012,7 @@ impl Game {
                 if c.controller != seat || !c.face_down {
                     return Err("只能现身自己的暗藏者".into());
                 }
-                if self.paid_reveal_prohibited(c) {
+                if free.is_none() && self.paid_reveal_prohibited(c) {
                     return Err("此暗藏者只能在本队的行动步骤付费翻面".into());
                 }
                 self.validate_core_action_fields(seat, &c, &a)?;
@@ -1030,9 +1033,9 @@ impl Game {
                 let snapshot = self.source_snapshot(c, Some(r));
                 let printed = c.clone();
                 self.xg20_check_play(seat,&printed)?;
-                if printed.definition=="CQ12"&&a.cost_selected.is_none(){return self.cq12_begin_cost(seat,&printed,&a);}
-                let mut paid = if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed(seat, &printed, false)?};
-                if printed.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
+                if free.is_none() && printed.definition=="CQ12"&&a.cost_selected.is_none(){return self.cq12_begin_cost(seat,&printed,&a);}
+                let mut paid = if free.is_some() { vec![] } else if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed(seat, &printed, false)?};
+                if free.is_none() && printed.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
                 let (_, mut c) = self.remove_board(id).unwrap();
                 c = self.fresh(c);
                 c.face_down = false;
@@ -1121,7 +1124,7 @@ impl Game {
                         if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime {}))) { vec![PaidCost::RemovedTimeCount(0)] }
                         else if c.definition == "JZ36" { vec![PaidCost::JZ36Sacrificed(vec![])] }
                         else { vec![] };
-                    let mut card = self.take_sealed(id); card.controller = seat; card.face_down = false;
+                    let mut card = self.take_free_play(seat, id); card.controller = seat; card.face_down = false;
                     (paid, card)
                 } else {
                     let mut paid = if c.definition==crate::jz42::ID{self.jz42_pay(seat,&c,&a)?}else{self.pay_printed(seat, &c, true)?};
@@ -1335,7 +1338,11 @@ impl Game {
         Ok(())
     }
     pub(crate) fn draw(&mut self, seat: usize, count: usize) -> RuleResult<()> {
-        if self.players[seat].eliminated {
+        self.draw_from_end(seat, count, false)
+    }
+    pub(crate) fn draw_from_end(&mut self, seat: usize, count: usize, bottom: bool) -> RuleResult<()> {
+        let bottom = bottom || self.society_grants(seat).iter().any(|g| matches!(g, crate::effect_plan::Grant::BottomDraw {}));
+        if self.players[seat].eliminated || self.window != Some(Window::Draw) && self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::DrawOutsideDrawStep {})))) {
             return Ok(());
         }
         for _ in 0..count {
@@ -1343,7 +1350,8 @@ impl Game {
                 self.eliminate(seat);
                 break;
             }
-            let c = self.players[seat].deck.remove(0);
+            let deck = &mut self.players[seat].deck;
+            let c = if bottom { deck.pop().unwrap() } else { deck.remove(0) };
             let c = self.fresh(c);
             self.players[seat].hand.push(c);
         }
@@ -1898,6 +1906,7 @@ impl Game {
             Effect::DeathFinish { death_instance } => self.finish_pregrave_death(&death_instance),
             Effect::DeathCaller { caller } => self.resume_death_caller(*caller)?,
             Effect::MysticQueueFence { .. } => return Err("临时隐秘队列边界不得作为效果执行".into()),
+            Effect::GraveSeal { card } => self.offer_grave_seal(card),
             Effect::MysticContinue { .. } => self.mystic_contest_resume()?,
             Effect::MysticFinish { .. } => self.mystic_finish_nested(),
             Effect::RegionConfrontationsEnded {
@@ -2128,6 +2137,7 @@ impl Game {
                 for team in 0..2 { self.remove_influence_recorded(region,team,u32::MAX); }
                 let definition = self.regions[region].card.definition.clone();
                 let mut scored = self.regions[region].card.clone();
+                self.return_sealed_cards(&scored.id);
                 scored.owner = seat;
                 scored.controller = seat;
                 scored = self.fresh(scored);
@@ -2454,8 +2464,9 @@ impl Game {
         enum Fields { Selected, Number, Order }
         use Fields::*;
         let (fields, error) = match resolution {
+            ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanTimeCost { .. } => (Selected, "请选择要移除的时间标志"),
-            ChoiceResolution::Frame { choice: FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -2612,6 +2623,25 @@ impl Game {
             ChoiceResolution::JC055TimePayment { source } => self.jc055_finish_payment(source, &a, &selected)?,
             ChoiceResolution::MSJC16Payment{draft}=>self.msjc16_finish_payment(*draft,&a,&selected)?,
             ChoiceResolution::JC055PreparationTarget { declaration, remaining } => self.jc055_preparation_target(declaration, remaining, &a, &selected)?,
+            ChoiceResolution::DeathGraveSeal { dead } => {
+                if let Some(host) = selected.first() { self.seal_pregrave(&dead, seat, host); }
+                self.finish_grave_destination(&dead);
+            }
+            ChoiceResolution::GraveSeal { card } => {
+                if let Some(host) = selected.first() { self.seal_card_on_valid_host(card, seat, host); }
+                else { self.bq095_commit_destination(card); }
+            }
+            ChoiceResolution::ShownSeal { outcome, index, mut shuffled } => {
+                let shown = &outcome.shown[index];
+                let c = self.remove_hand(seat, &shown.card.id)?;
+                if self.shield_stops(seat, &selected[0]) {
+                    let owner = c.owner;
+                    let c = self.reset_zone_card(c);
+                    self.players[owner].deck.push(c);
+                    shuffled.insert(owner);
+                } else { self.seal_card_on_valid_host(c, seat, &selected[0]); }
+                self.mystic_dispose_shown(*outcome, index + 1, shuffled)?;
+            }
             ChoiceResolution::Rumor { batch } => self.rumor_complete(batch, seat, &selected)?,
             ChoiceResolution::JC035PreparationOrder { declarations } => self.jc035_choose_order(declarations, &a, &selected)?,
             ChoiceResolution::JC054TriggerOrder { declarations } => self.jc054_choose_order(declarations, &a, &selected)?,

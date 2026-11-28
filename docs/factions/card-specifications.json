@@ -37887,7 +37887,7 @@
         "printedRuleTextLines": [
           "灵体　不能被装备结附",
           "【快速行动】1：检视目标玩家牌库顶的一张牌。",
-          "【标准行动】【横置】将目标玩家的牌库洗牌。"
+          "【快速行动】【横置】将目标玩家的牌库洗牌。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -37907,7 +37907,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "【标准行动】【横置】将目标玩家的牌库洗牌。",
+          "printedText": "【快速行动】【横置】将目标玩家的牌库洗牌。",
           "notExecutable": true
         }
       ],
@@ -48090,7 +48090,7 @@
         "printedRuleTextLines": [
           "屏障",
           "持续 所有玩家在非抓牌步骤不能抓牌。",
-          "触发 当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有紫色图标，你可以改为将其封印在目标永城地区。",
+          "触发 当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有紫色图标，你可以改为将其封印在目标水域地区。",
           "封印持续 封印着沉眠的海拉忒密沃森的地区略过调查对抗。"
         ],
         "additionalPrintedSymbols": [
@@ -48118,7 +48118,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "触发 当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有紫色图标，你可以改为将其封印在目标永城地区。",
+          "printedText": "触发 当沉眠的海拉忒密沃森从任何区域进入墓地时，若你的资产区具有紫色图标，你可以改为将其封印在目标水域地区。",
           "notExecutable": true
         },
         {
@@ -51308,7 +51308,7 @@
         ],
         "printedCollectorCode": "17/30",
         "seriesSymbol": "citySkyline",
-        "printedCost": 5,
+        "printedCost": 6,
         "loyalty": [
           {
             "kind": "domain",
@@ -51333,14 +51333,14 @@
           }
         ],
         "permanentIcons": {
-          "investigation": 0,
+          "investigation": 1,
           "combat": 1,
-          "influence": 0
+          "influence": 1
         },
         "temporaryIcons": {
-          "investigation": 2,
+          "investigation": 1,
           "combat": 1,
-          "influence": 2
+          "influence": 1
         },
         "defense": 2,
         "startingHand": null,
@@ -56547,7 +56547,7 @@
         "identityPolicy": "原图SHA、实读印刷号锁定观察版本；R字样保留，不推断其日期或别版等价。"
       },
       "fields": {
-        "name": "梦魇族群",
+        "name": "梦魔族群",
         "subtitle": "深渊异族",
         "nameInk": "gold",
         "colorKey": "紫",
@@ -58480,7 +58480,7 @@
         "identityPolicy": "原图SHA、印刷号和原图扩展符号锁定，不声称其他印次或最新出版版本。"
       },
       "fields": {
-        "name": "梦魇主母",
+        "name": "梦魔主母",
         "subtitle": "贝兰丹娜和其子嗣",
         "nameInk": "gold",
         "colorKey": "紫",
@@ -59352,10 +59352,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "非资产"
+          "日形非资产"
         ],
         "printedRuleTextLines": [
-          "非资产",
+          "日形非资产",
           "结附于本方秘社",
           "触发 每当一个本方角色死亡时，你可以将其封印在本方秘社上并支付①，若你如此做，将另一张封印在本方秘社上的牌置于手中。"
         ],
@@ -59365,7 +59365,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "非资产",
+          "printedText": "日形非资产",
           "notExecutable": true
         },
         {
@@ -68524,7 +68524,7 @@
         "colorKey": "紫",
         "basicType": "角色",
         "subtypes": [
-          "梦魇"
+          "梦魔"
         ],
         "printedCollectorCode": "67/98",
         "seriesSymbol": "帷幕之后眼形符号",
@@ -68557,10 +68557,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "创伤1"
+          "月形创伤1"
         ],
         "printedRuleTextLines": [
-          "创伤1",
+          "月形创伤1",
           "持续 只要尖鸣突变体未横置，双方卡牌上的隐秘能力框视作空白。",
           "快速行动 横置：将尖鸣突变体封印在目标具有临时调查或永久调查能力图标的角色上。若本方秘社上有隐秘标志，则你可以横置该角色，然后抓一张牌。"
         ],
@@ -68570,7 +68570,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "创伤1",
+          "printedText": "月形创伤1",
           "notExecutable": true
         },
         {
@@ -68773,7 +68773,7 @@
         "colorKey": "紫",
         "basicType": "角色",
         "subtypes": [
-          "梦魇",
+          "梦魔",
           "梦境",
           "灾难"
         ],
@@ -84206,7 +84206,7 @@
         "colorKey": "紫",
         "basicType": "角色",
         "subtypes": [
-          "梦魇"
+          "梦魔"
         ],
         "printedCollectorCode": "65/76",
         "seriesSymbol": "intermezzoBeast",

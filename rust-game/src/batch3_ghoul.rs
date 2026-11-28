@@ -23,6 +23,10 @@ impl Game {
     /// The caller has performed its original zone reset. This is the single
     /// physical graveyard commit; callers keep their own death/discard events.
     pub(crate) fn commit_owner_grave(&mut self,c:Card,frozen:Option<&[SourceSnapshot]>){
+        if self.grave_seal_subtype(&c).is_some() { self.effects.push_back(Effect::GraveSeal { card: c }); }
+        else { self.commit_grave_destination(c, frozen); }
+    }
+    pub(crate) fn commit_grave_destination(&mut self,c:Card,frozen:Option<&[SourceSnapshot]>){
         if self.generated_disappears(&c) { return; }
         let owner=c.owner;
         let observes=catalog::card(&c.definition).name=="无名尸体" && !self.players[owner].eliminated;

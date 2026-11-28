@@ -120,7 +120,7 @@ impl Game {
     }
     pub(crate) fn effective_wound(&self, c: &Card) -> u32 {
         if c.face_down || card(&c.definition).kind != "character" { return 0; }
-        let printed = self.text_rules(c).traits.wound;
+        let printed = self.text_rules(c).traits.wound.max(u32::from(self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Wound)));
         // Current printed LC16 and JZ56's three Undead subtypes do not overlap.
         // Combat follows the printed equal-marker replacement, not an X multiplier.
         (if printed > 0 { printed } else { self.jz56_aura(c).1 }).max(self.cq15_wound(c))

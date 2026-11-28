@@ -45,7 +45,7 @@ impl Game {
         let id = host.id(frame);
         self.seal_host_valid(id)
             && match host {
-                Entity::Observed {} | Entity::Target { .. } => true,
+                Entity::Host {} | Entity::Observed {} | Entity::Target { .. } => true,
                 Entity::Source {} => self
                     .board(id)
                     .is_some_and(|(_, c)| c.definition == frame.source.card.definition),

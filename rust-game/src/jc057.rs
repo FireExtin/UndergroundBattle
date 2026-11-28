@@ -23,7 +23,7 @@ impl Game {
         if self.status != "playing" || self.players.get(viewer).is_none_or(|p| p.eliminated) {
             return vec![];
         }
-        self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(region, r)| {
+        let mut inspections: Vec<_> = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).flat_map(|(region, r)| {
             r.cards.iter().filter(move |source| self.printed_as(source, "JC057")
                 && source.controller == viewer && !source.face_down && !source.exhausted)
                 .filter_map(move |source| {
@@ -36,7 +36,17 @@ impl Game {
                         source_instance_id: source.id.clone(), region, cards,
                     })
                 })
-        }).collect()
+        }).collect();
+        for (region, area) in self.regions.iter().enumerate() {
+            for source in area.cards.iter().filter(|c| !c.face_down && !self.text_blanked(c) && self.team(c.controller) != self.team(viewer)
+                && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::EnemyInspection {}))) {
+                let cards = area.cards.iter().filter(|c| c.face_down && !crate::batch4_plans::secret(c))
+                    .chain(self.in_play_cards().into_iter().map(|(_,c)|c).filter(|c| c.controller == source.controller && crate::batch4_plans::secret(c)))
+                    .map(|c| self.card_view(&c.revealed_face(), viewer, None, None)).collect::<Vec<_>>();
+                if !cards.is_empty() { inspections.push(PrivateInspectionView { source_instance_id: source.id.clone(), region, cards }); }
+            }
+        }
+        inspections
     }
     fn jc057_player(&self, f: &ResolutionFrame) -> RuleResult<usize> {
         let t = f.targets.first().ok_or("JC057缺少目标玩家")?;

@@ -77,7 +77,7 @@ impl Game{
             })));
         }
         let c = if d.free {
-            self.take_sealed(&d.card.id)
+            self.take_free_play(d.actor, &d.card.id)
         } else if d.grave.is_some() {
             self.bq095_take_reference(&d.card, &d.card.id)?
         } else {

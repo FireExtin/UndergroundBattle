@@ -257,3 +257,57 @@ fn dreamwalker_plan_loader_checks_new_references_and_grant_fields() {
     assert!(read(ability(json!({"op":"apply","effects":[{"op":"generate","token":"TK005","region":{"target":0}}]})), &[]).is_err());
     assert!(read(json!([{"id":"card","grants":[{"op":"hostSubtypes","values":["梦境"],"extra":1}]}]), &[]).is_err());
 }
+
+#[test]
+#[cfg(not(feature = "society-fixtures"))]
+fn private_dream_societies_apply_their_printed_construction_conditions() {
+    use crate::{catalog::{catalog, DeckEntry}, society};
+    let catalog = catalog();
+    for id in ["DQBQ06","WM076","WM084","CQ33","DQBQ04","WM090","JC111","JZ65","ZHJZ65","JZ66","LC17","TEST043","DQWM005","JZ75","XQ51","WM065","WM067","WM069"] {
+        let c = crate::catalog::card(id);
+        assert!(crate::catalog::runtime_implemented(c));
+        assert!(!c.supported);
+    }
+    for (id, hand, legal, illegal) in [
+        ("MSBQ04", 6, vec!["JC125", "JC003"], vec!["JC003", "JZ62"]),
+        ("MSJC17", 6, vec!["JZ62", "JC125", "JC111"], vec!["JC003"]),
+        ("MSWM04", 2, vec!["JZ62"], vec!["JC125"]),
+    ] {
+        let s = society::definition(id).unwrap();
+        assert_eq!(s.starting_hand,hand);
+        assert!(!s.card.supported);
+        assert!(!catalog.cards.iter().any(|c|c.id==id));
+        for (ids, expected) in [(legal,true),(illegal,false)] {
+            let entries = ids.iter().map(|i|DeckEntry{card_id:i.to_string(),count:1}).collect::<Vec<_>>();
+            assert_eq!(society::validate_construction(s,&entries,&catalog.cards).is_ok(),expected);
+        }
+    }
+}
+
+#[test]
+#[cfg(not(feature = "society-fixtures"))]
+fn clan_opens_and_replaces_from_bottom_before_shuffling_set_aside_cards() {
+    use crate::{deck, model::{Action, Game}, room::RoomEnvelope};
+    for (mode, seed) in [("duel", u64::MAX), ("teams", 9_007_199_254_740_993)] {
+        let start = |society: &str| {
+            let mut game = Game::new("12345678901234567890".into(), "CLAN".into(), mode.into(), "A".into(), "hunters".into(), seed).unwrap();
+            for s in 1..game.capacity() { game.join(s.to_string(), "hunters".into()).unwrap(); }
+            let mut decks = vec![deck::preset("hunters").unwrap(); game.capacity()];
+            decks[0].society_id = Some(society.into());
+            game.start_validated_decks(decks).unwrap();
+            game.drive().unwrap();
+            game
+        };
+        let top = start("MSBQ04");
+        let mut bottom = start("MSJC17");
+        let names = |cards: &[crate::model::Card]| cards.iter().map(|c|c.definition.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&bottom.players[0].hand), names(&top.players[0].deck).into_iter().rev().take(6).collect::<Vec<_>>());
+        let replacement = names(&bottom.players[0].deck).into_iter().rev().take(2).collect::<Vec<_>>();
+        let ids = bottom.players[0].hand.iter().take(2).map(|c|c.id.clone()).collect();
+        let state = serde_json::to_string(&RoomEnvelope::from_game(bottom)).unwrap();
+        bottom = RoomEnvelope::from_persisted(&state).unwrap().game;
+        bottom.apply(0, Action { choice_id: Some(bottom.pending.as_ref().unwrap().choice.id.clone()), selected: Some(ids), ..Action::new("choose") }).unwrap();
+        assert_eq!(names(&bottom.players[0].hand[4..]), replacement);
+        assert_eq!(bottom.players[0].hand.len()+bottom.players[0].deck.len(),50);
+    }
+}
