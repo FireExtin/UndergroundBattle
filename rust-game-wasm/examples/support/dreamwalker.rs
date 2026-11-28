@@ -35,23 +35,23 @@ pub(super) fn record(writer: &mut FixtureWriter) {
     }
 }
 
-fn command(kind: &str, source: &str, target: Option<&str>) -> Action {
+pub(super) fn command(kind: &str, source: &str, target: Option<&str>) -> Action {
     Action { card_id: Some(source.into()), target_id: target.map(str::to_owned), ..Action::new(kind) }
 }
 fn activate(source: &str, key: &str, target: &str) -> Action {
     Action { ability_id: Some(key.into()), ..command("activate", source, Some(target)) }
 }
-fn attach(g: &mut Game, id: &str, host: &str, seat: usize) -> String {
+pub(super) fn attach(g: &mut Game, id: &str, host: &str, seat: usize) -> String {
     let card = g.make_card(id, seat);
     let instance = card.id.clone();
     g.attachments.push(Attachment { card, host_id: host.into() });
     instance
 }
-fn pick(r: &mut RoomEnvelope, steps: &mut Vec<Value>, kind: &str, id: &str) {
+pub(super) fn pick(r: &mut RoomEnvelope, steps: &mut Vec<Value>, kind: &str, id: &str) {
     until(r, steps, kind);
     choose(r, steps, if id.is_empty() { vec![] } else { vec![id.into()] });
 }
-fn next_window(r: &mut RoomEnvelope, steps: &mut Vec<Value>, reached: impl Fn(&Window) -> bool) {
+pub(super) fn next_window(r: &mut RoomEnvelope, steps: &mut Vec<Value>, reached: impl Fn(&Window) -> bool) {
     for _ in 0..256 {
         if r.window.as_ref().is_some_and(&reached) {
             return;
@@ -65,7 +65,7 @@ fn next_window(r: &mut RoomEnvelope, steps: &mut Vec<Value>, reached: impl Fn(&W
     }
     panic!("window did not advance");
 }
-fn see<'a>(g: &'a Game, id: &str) -> Option<&'a Card> {
+pub(super) fn see<'a>(g: &'a Game, id: &str) -> Option<&'a Card> {
     g.regions.iter().flat_map(|r| &r.cards).find(|c| c.id == id)
 }
 
