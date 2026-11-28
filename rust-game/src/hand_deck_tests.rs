@@ -56,14 +56,6 @@ fn hand_deck_original_fields_and_finite_programs() {
     );
     assert_eq!(dog.temporary_icons.investigation, 1);
     assert_eq!(catalog::card("XQ17").temporary_icons.influence, 1);
-    assert!(matches!(
-        definition("JC131").abilities[0].ops[0],
-        Op::Search {
-            visibility: SearchVisibility::Private,
-            optional: false,
-            ..
-        }
-    ));
     assert_eq!(definition("XQ17").abilities[0].event, Some(Event::Death));
 }
 #[test]

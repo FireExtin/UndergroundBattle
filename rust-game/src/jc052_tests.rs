@@ -86,7 +86,7 @@ fn jc052_full_print_and_definition_are_closed_without_mandatory_entry_or_extra_t
             combat: 0
         }
     );
-    let d = crate::jc052::definition();
+    let d = crate::rules::definition("JC052");
     assert_eq!(d.abilities.len(), 1);
     let a = &d.abilities[0];
     assert_eq!(a.event, Some(Event::Enter));
@@ -94,7 +94,7 @@ fn jc052_full_print_and_definition_are_closed_without_mandatory_entry_or_extra_t
     assert!(a.costs.is_empty() && a.targets.is_empty());
     assert!(matches!(
         a.ops.as_slice(),
-        [Op::JC052DestroyOtherOriginalRegionCharacters]
+        [Op::Plan(_)]
     ));
 }
 #[test]

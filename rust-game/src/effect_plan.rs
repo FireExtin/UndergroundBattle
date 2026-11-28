@@ -21,6 +21,9 @@ pub struct CardPlan {
     pub continuous: Vec<Prohibition>,
     #[serde(default)]
     pub capture_region: bool,
+    pub fragment: Option<NativeFragment>,
+    #[serde(default)]
+    pub reveal_region: bool,
     pub character_input_error: Option<String>,
     #[serde(default)]
     pub abilities: Vec<AbilityPlan>,
@@ -57,6 +60,15 @@ pub enum Exception {
     EnemyActionStep,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NativeFragment {
+    pub key: String,
+    pub activation: Option<Activation>,
+    #[serde(default)]
+    pub at: usize,
+    pub op: Option<PlanOp>,
+}
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AbilityPlan {
@@ -122,6 +134,10 @@ pub struct PlanTarget {
     pub relation: Relation,
     pub subtype: Option<String>,
     pub filter: Option<PlanFilter>,
+    #[serde(default)]
+    pub exclude_source: bool,
+    #[serde(default)]
+    pub requires_magic: bool,
 }
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -130,7 +146,7 @@ pub enum PlanFilter {
     Any { items: Vec<PlanFilter> },
     Not { item: Box<PlanFilter> },
     Kind { value: PrintedKind },
-    Subtype { value: String },
+    Subtype { value: String, #[serde(default)] current: bool },
     Name { value: String },
     Id { value: String },
     Domain { value: Domain },
@@ -205,12 +221,14 @@ pub enum Effect {
         token: crate::generated::GeneratedKind,
         region: Region,
     },
-    BottomToHand {},
+    BottomToHand { count: Option<usize> },
     If {
         condition: PlanCondition,
         then: Vec<Effect>,
     },
     DestroyMatching {
+        #[serde(default, rename = "regionCharacters")]
+        region_characters: bool,
         filter: PlanFilter,
         region: Option<Region>,
     },
@@ -221,13 +239,14 @@ pub enum Effect {
     Move {
         entity: Entity,
         to: MoveDestination,
-        journal: String,
+        journal: Option<String>,
     },
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MoveDestination {
     OwnerHand {},
+    ActorHand {},
     ActorAsset { exhausted: bool },
 }
 #[derive(Debug, Deserialize)]
@@ -249,6 +268,7 @@ pub struct SearchSpec {
     pub skip_empty_deck: bool,
     #[serde(default)]
     pub allow_decline: bool,
+    pub no_match_journal: Option<String>,
     pub empty_description: Option<String>,
     pub choice_input_error: Option<String>,
     pub destination: SearchDestination,
@@ -269,6 +289,8 @@ pub enum SearchDestination {
     Attach { target: usize },
     ActorHand {
         reveal: String,
+        #[serde(default)]
+        preserve_state: bool,
     },
     OriginalRegion {
         #[serde(default)]
@@ -300,6 +322,27 @@ pub enum MissingHost {
 }
 
 impl PlanOp {
+    fn fits(&self, slots: usize) -> bool {
+        match self {
+            PlanOp::Apply { effects, .. } => {
+                !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
+            }
+            PlanOp::Search { spec, .. } => {
+                spec.min <= spec.max
+                    && match spec.destination {
+                        SearchDestination::Sealed { host, .. } => host.fits(slots),
+                        SearchDestination::Attach { target } => target < slots,
+                        SearchDestination::OriginalRegion { target, .. } => {
+                            target.is_none_or(|slot| slot < slots)
+                        }
+                        SearchDestination::OwnerGrave {}
+                        | SearchDestination::ActorHand { .. } => true,
+                    }
+            }
+            PlanOp::ChooseRegion { .. } => true,
+        }
+    }
+
     pub(crate) fn as_search(&self) -> Option<&SearchSpec> {
         match self {
             Self::Search { spec } => Some(spec),
@@ -321,7 +364,7 @@ impl Effect {
         match self {
             Self::Move { entity, .. } => entity.fits(slots),
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand {} => true,
+            Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }
@@ -341,9 +384,17 @@ fn load(
             }
             let base = handwritten.get(id);
             let positioned = match (base, plan.insert_at) {
-                (None, None) => true,
+                (None, None) => plan.fragment.is_none(),
+                (Some(d), None) => plan.fragment.as_ref().is_some_and(|part| {
+                    plan.abilities.is_empty() && d.abilities.iter().any(|a| a.key == part.key
+                        && match (&part.activation, &part.op) {
+                            (Some(Activation::Observed(_)), None) => true,
+                            (None, Some(op)) => part.at <= a.ops.len() && op.fits(a.targets.len()),
+                            _ => false,
+                        })
+                }),
                 (Some(d), Some(i)) => {
-                    i <= d.abilities.len()
+                    plan.fragment.is_none() && i <= d.abilities.len()
                         && !plan.abilities.is_empty()
                         && !plan
                             .abilities
@@ -355,7 +406,7 @@ fn load(
             if !positioned || plans.contains_key(id) {
                 return Err(format!("duplicate rule provider for {id}"));
             }
-            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty() && plan.continuous.is_empty()) {
+            if plan.vanilla != (plan.abilities.is_empty() && plan.traits.is_empty() && plan.continuous.is_empty() && plan.fragment.is_none()) {
                 return Err(format!(
                     "{id}: empty rules require an explicit vanilla marker"
                 ));
@@ -367,25 +418,7 @@ fn load(
                 }
                 for op in &a.ops {
                     let slots = a.targets.len();
-                    let fits = match op {
-                        PlanOp::Apply { effects, .. } => {
-                            !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
-                        }
-                        PlanOp::Search { spec, .. } => {
-                            spec.min <= spec.max
-                                && match spec.destination {
-                                    SearchDestination::Sealed { host, .. } => host.fits(slots),
-                                    SearchDestination::Attach { target } => target < slots,
-                                    SearchDestination::OriginalRegion { target, .. } => {
-                                        target.is_none_or(|slot| slot < slots)
-                                    }
-                                    SearchDestination::OwnerGrave {}
-                                    | SearchDestination::ActorHand { .. } => true,
-                                }
-                        }
-                        PlanOp::ChooseRegion { .. } => true,
-                    };
-                    if !fits {
+                    if !op.fits(slots) {
                         return Err(format!(
                             "{id}/{}: invalid slot, effect or quantity bounds",
                             a.key
@@ -413,22 +446,24 @@ pub(crate) fn plans() -> &'static BTreeMap<String, CardPlan> {
 #[serde(deny_unknown_fields)]
 pub struct PlanRef {
     pub card: String,
-    pub ability: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability: Option<usize>,
     pub slot: usize,
 }
 
 impl PlanRef {
-    pub(crate) fn ability(&self) -> &'static AbilityPlan {
-        &plans()[&self.card].abilities[self.ability]
-    }
     pub(crate) fn op(&self) -> &'static PlanOp {
-        &self.ability().ops[self.slot]
+        let plan = &plans()[&self.card];
+        match self.ability {
+            Some(i) => &plan.abilities[i].ops[self.slot],
+            None => plan.fragment.as_ref().unwrap().op.as_ref().unwrap(),
+        }
     }
     pub(crate) fn search(&self) -> &'static SearchSpec {
         self.op().as_search().unwrap()
     }
     pub(crate) fn filter(&self) -> &'static PlanFilter {
-        self.ability().targets[self.slot].filter.as_ref().unwrap()
+        plans()[&self.card].abilities[self.ability.unwrap()].targets[self.slot].filter.as_ref().unwrap()
     }
 }
 

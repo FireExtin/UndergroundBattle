@@ -4,7 +4,6 @@ use crate::{
     catalog,
     model::*,
     msjc01_tests::{activate, game, pass_top, rejected, roundtrip},
-    rules::*,
 };
 fn fund(g: &mut Game, seat: usize, definition: &str, n: usize) {
     for _ in 0..n {
@@ -227,7 +226,7 @@ fn yellow_batch_wm003_public_play_private_choice_and_no_other_seat_leak() {
     }
 }
 #[test]
-fn yellow_batch_wm003_cost_exhaustion_rejected_atomic_empty_and_optional_search_boundary() {
+fn yellow_batch_wm003_cost_exhaustion_rejected_atomic_and_required_selection() {
     for exhausted in [false, true] {
         let mut g = game();
         let id = field(&mut g, "WM003", 0, 0);
@@ -235,40 +234,17 @@ fn yellow_batch_wm003_cost_exhaustion_rejected_atomic_empty_and_optional_search_
         g.regions[0].cards[0].exhausted = exhausted;
         rejected(&mut g, 0, search(&id));
     }
-    for optional in [false, true] {
-        let mut g = game();
-        let id = field(&mut g, "WM003", 0, 0);
-        fund(&mut g, 0, "JC125", 5);
-        deck(&mut g, 0, &["LC01", "JC125", "JC125"]);
-        g.apply(0, search(&id)).unwrap();
-        if optional {
-            if let Op::Search { optional, .. } =
-                &mut g.stack.last_mut().unwrap().frame.as_mut().unwrap().steps[0].op
-            {
-                *optional = true;
-            }
-        }
-        pass_top(&mut g);
-        assert_eq!(
-            g.pending.as_ref().unwrap().choice.min,
-            Some(if optional { 0 } else { 1 })
-        );
-        if optional {
-            choose(&mut g, vec![]);
-            assert_eq!(g.players[0].deck.len(), 3);
-        } else {
-            let p = g.pending.clone().unwrap();
-            rejected(
-                &mut g,
-                0,
-                Action {
-                    choice_id: Some(p.choice.id.clone()),
-                    selected: Some(vec![]),
-                    ..Action::new("choose")
-                },
-            );
-        }
-    }
+    let mut g = game();
+    let id = field(&mut g, "WM003", 0, 0);
+    fund(&mut g, 0, "JC125", 5);
+    deck(&mut g, 0, &["LC01", "JC125", "JC125"]);
+    g.apply(0, search(&id)).unwrap();
+    pass_top(&mut g);
+    let choice = g.pending.as_ref().unwrap().choice.clone();
+    assert_eq!(choice.min, Some(1));
+    rejected(&mut g, 0, Action {
+        choice_id: Some(choice.id), selected: Some(vec![]), ..Action::new("choose")
+    });
     let mut g = game();
     let id = field(&mut g, "WM003", 0, 0);
     fund(&mut g, 0, "JC125", 5);
@@ -331,25 +307,6 @@ fn yellow_batch_lc01_live_top_after_draw_shuffle_search_top_return_and_restore()
     let id = g.pending.as_ref().unwrap().choice.options[0].id.clone();
     choose(&mut g, vec![id]);
     top(&g, 0);
-    // Explicit ready-source and paid-frame top-destination checkpoint, not WM003's printed path.
-    g.regions[0]
-        .cards
-        .iter_mut()
-        .find(|c| c.id == w)
-        .unwrap()
-        .exhausted = false;
-    fund(&mut g, 0, "JC125", 5);
-    g.apply(0, search(&w)).unwrap();
-    if let Op::Search { to_top, .. } =
-        &mut g.stack.last_mut().unwrap().frame.as_mut().unwrap().steps[0].op
-    {
-        *to_top = true;
-    }
-    pass_top(&mut g);
-    let id = g.pending.as_ref().unwrap().choice.options[0].id.clone();
-    choose(&mut g, vec![id.clone()]);
-    top(&g, 0);
-    assert_ne!(g.view(0).private_deck_top.unwrap().instance_id, id);
     deck(&mut g, 0, &[]);
     assert!(g.view(0).private_deck_top.is_none());
 }

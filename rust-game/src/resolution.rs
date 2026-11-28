@@ -509,7 +509,7 @@ impl Game {
                 snapshot
             },
             region,
-            source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"JZ53"|"CQ27"|"CQ11"|"TK008"|"TK003"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || c.definition==crate::bq001::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JZ24" | "JZ31" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC052" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "BQ080" | "JZ57" | "JC038" | "JC067" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
+            source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"TK008"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || c.definition==crate::bq001::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JZ24" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "JZ57" | "JC038" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
                 region.and_then(|r| self.regions.get(r)).filter(|r| !r.vacant).map(|r| r.card.id.clone())
             } else { None },
             attachment_host_instance: (c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "BQ065" | "WM045" | "WM046" | "WM047" | "XG21" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
@@ -802,7 +802,6 @@ impl Game {
                                 TargetPredicate::BQ088Industry => source.card.definition=="BQ088" && self.bq088_host(actor,c),
                                 TargetPredicate::MSBQ03Industry => self.msbq03_industry(actor,source,c),
                                 TargetPredicate::BQ086Corpse => self.bq086_corpse(source,c),
-                                TargetPredicate::JZ53OwnDeathCharacter => self.jz53_grave_target(source,c),
                                 TargetPredicate::CQ09OwnGraveCharacter => self.cq09_grave_target(source,c),
                                 TargetPredicate::BQ084OwnGraveCharacter => self.bq084_grave_target(source,c),
                                 TargetPredicate::Batch3OwnGraveCharacter => self.batch3_own_grave_character(actor, source, c),
@@ -1630,7 +1629,7 @@ impl Game {
         }
         None
     }
-    fn take_entity(&mut self, id: &str, frame:&ResolutionFrame) -> Option<Card> {
+    pub(crate) fn take_entity(&mut self, id: &str, frame:&ResolutionFrame) -> Option<Card> {
         if frame.targets.iter().any(|t|t.id==id && Self::bq095_own_grave_slot(&t.spec)) {return self.bq095_take_reference(&frame.source.card,id).ok();}
         if let Some((_, c)) = self.leave_in_play(id) {
             return Some(c);
@@ -1732,13 +1731,16 @@ impl Game {
                 Op::BQ062Lock=>self.bq062_lock(&frame)?,
                 Op::BQ060Shield | Op::BQ060Generate => self.bq060_step(&frame)?,
                 Op::BQ067Barrier => self.bq067_grant(&frame),
-                Op::CQ27Prepare{..}=>self.jc035_resolve(&frame)?,
+                Op::CQ27Prepare { .. } => {
+                    self.mark_preparation_resolved(&frame);
+                    if self.cq27_prepare(&frame) { return Ok(()); }
+                }
                 Op::CQ27GraveReturn=>self.cq27_return(&frame)?,
                 Op::BQ088(crate::bq088::Program::Start{..})=>return self.bq088_start(frame),
                 Op::BQ088(crate::bq088::Program::Mill|crate::bq088::Program::Generate)=>self.bq088_step(&frame)?,
                 Op::BQ088(crate::bq088::Program::Seal|crate::bq088::Program::Repeat)=>return self.bq088_wait(frame),
                 Op::XG19Resolve{mode,..} => self.xg19_step(&frame, mode),
-                Op::CQ11Generate | Op::TK008Destroy => self.cq11_step(&frame),
+                Op::TK008Destroy => self.cq11_step(&frame),
                 Op::BQ052PlaceCore => self.bq052_place_core(&frame),
                 Op::BQ063Repress=>{ self.bq063_repress(frame); return Ok(()); },
                 Op::CQ28Mode {mode,slot} => self.cq28_resolve_mode(&frame,mode,slot)?,
@@ -1860,7 +1862,7 @@ impl Game {
                 Op::JZ26Trap { .. } => self.jz26_resolve(&frame)?,
                 Op::BQ026Attach { .. } => self.bq026_attach(&frame),
                 Op::BQ029SelfFeed { observation } => { self.bq029_feed_start(frame, observation.unwrap().extra.is_some()); return Ok(()); },
-                Op::BQ037FeedPair { observation } => { self.bq037_feed_start(frame, observation.unwrap().entered.card.id); return Ok(()); }
+                Op::BQ037FeedPair { observation } => { self.bq037_feed_start(frame, observation.unwrap().entered); return Ok(()); }
                 Op::BQ037RevealVampire => { self.bq037_reveal_start(frame); return Ok(()); },
                 Op::XQ26Name => { self.xq26_name_start(frame); return Ok(()); },
                 Op::XQ26Wanted { observation } => self.xq26_wanted_resolve(&frame,observation.as_ref().unwrap()),
@@ -1870,11 +1872,10 @@ impl Game {
                 Op::BQ041BloodDemand { .. } => { self.bq041_demand(frame); return Ok(()); },
                 Op::WM060RevealInfluence => self.wm060_reveal_influence(&frame),
                 Op::WM060CriminalObservation { .. } => {},
-                Op::CQ13Entry{influence} => self.cq13_step(&frame,Some(influence)),
+                Op::CQ13Entry{influence} => self.cq13_step(&frame,influence),
                 Op::LC04Sacrifices => { self.lc04_offer(frame,crate::lc04::Picks{chosen:vec![]}); return Ok(()); },
                 Op::CQ14Summon{counts,..} => self.cq14_step(&frame, &counts),
                 Op::CQ12Omen{witness} => self.cq12_step(&frame, witness.unwrap()),
-                Op::CQ13Leave => self.cq13_step(&frame,None),
                 Op::MSJZ03Time | Op::MSJZ03Generate => self.msjz03_step(&frame)?,
                 Op::JZ42Convert => self.jz42_convert(&frame),
                 Op::BQ047Entry => { self.bq047_resolve(frame); return Ok(()); },
@@ -1911,7 +1912,6 @@ impl Game {
                 }
                 Op::JZ33ScorchDestroyedRegions => self.jz33_scorch()?,
                 Op::JZ37DestroyWorld => self.jz37_destroy_world(frame.actor),
-                Op::JC052DestroyOtherOriginalRegionCharacters => self.jc052_destroy_others(&frame),
                 Op::JC095ConvertEnemyInfluenceInOriginalRegion => self.jc095_convert_enemy_influence(&frame),
                 Op::JZ35SacrificeReturnControlledHosts => self.jz35_resolve(&frame)?,
                 Op::WM038AddOneTimeToOriginalHost => self.wm038_add_time(&frame),
@@ -2192,14 +2192,6 @@ impl Game {
                         });
                     }
                 }
-                Op::PlaceOneInfluenceInSourceRegion => {
-                    if let Some(region) = frame.source.region.filter(|&region| {
-                        self.regions.get(region).is_some_and(|r|
-                            !r.vacant && frame.source.source_region_instance.as_ref() == Some(&r.card.id))
-                    }) {
-                        self.place_influence(frame.actor, region, 1);
-                    }
-                }
                 Op::JC045AddOneTimeToOriginalSource => {
                     if let Some(live) = self.board_mut(&frame.source.card.id)
                         .filter(|c| matches!(c.definition.as_str(),"JC045"|"TK009") && !c.face_down)
@@ -2295,7 +2287,6 @@ impl Game {
                             let owner = c.owner;
                             match destination {
                                 Destination::OwnerHand => self.players[owner].hand.push(c),
-                                Destination::ActorHand => { c.controller=frame.actor; self.players[frame.actor].hand.push(c); },
                                 Destination::OwnerDeckBottom => self.players[owner].deck.push(c),
                                 Destination::HiddenInChosenRegion => {
                                     c.face_down = true;
@@ -2446,10 +2437,6 @@ impl Game {
                             }
                         }
                     }
-                }
-                Op::MoveBottomToHand { player, count } => {
-                    let seat = self.frame_player(&frame, step.context, player);
-                    self.move_bottom_to_hand(seat, count);
                 }
                 Op::Forecast { player, count } => {
                     let seat = self.frame_player(&frame, step.context, player);
@@ -2795,7 +2782,7 @@ impl Game {
             FrameChoice::BQ044Sacrifice { seat } => return self.bq044_finish(seat,chooser,&selected),
             FrameChoice::BQ086Sacrifice => return self.bq086_finish_sacrifice(*frame,chooser,&selected),
             FrameChoice::BQ088{repeat}=>return self.bq088_choose(*frame,repeat,chooser,&a,&selected),
-            FrameChoice::CQ27Bottom=>return self.cq27_bottom(&frame,chooser,&a,&selected),
+            FrameChoice::CQ27Bottom=>self.cq27_bottom(&frame,chooser,&a,&selected)?,
             FrameChoice::CQ10Discard => return self.cq10_discard(*frame,chooser,&selected),
             FrameChoice::BQ084Anchor => return self.bq084_finish(*frame,chooser,&a,&selected),
             FrameChoice::BQ001StarHand => return self.bq001_complete(*frame,chooser,&a,&selected),

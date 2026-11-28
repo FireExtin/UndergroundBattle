@@ -4,7 +4,7 @@ use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct VampireEntryObservation{pub event_id:String,pub turn:u32,pub entered:SourceSnapshot,pub subtypes:Vec<String>}
+pub struct VampireEntryObservation{pub event_id:String,pub entered:String}
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BloodFeedCursor{pub recipients:Vec<String>,pub cursor:usize,pub completed:Vec<BloodFeedStep>}
@@ -19,7 +19,7 @@ pub struct BQ029ExtraPayment{pub play_instance:String,pub play_frame:String,pub 
 pub struct BQ029EntryObservation{pub event_id:String,pub turn:u32,pub moon_at_entry:u32,pub extra:Option<BQ029ExtraPayment>}
 pub(crate) fn bq037_definition()->Definition{
     let mut a=ability("batch3-bq037-reveal","行动1：可令目标本方暗藏者的吸血鬼正面现身，每回合一次",Timing::Standard,vec![Cost::Assets(1)],vec![target(Zone::Board,EntityKind::Hidden,Relation::ControlledByActor,Range::Anywhere)],vec![Op::BQ037RevealVampire],None);a.activation_only=true;a.per_turn_limit=Some(1);
-    with_abilities(vec![ability("batch3-bq037-feed","另一个本方吸血鬼进场：该角色和本来源分别饮血1",Timing::Fast,vec![],vec![],vec![Op::BQ037FeedPair{observation:None}],Some(Event::BQ037OtherVampireEntered)),a])
+    with_abilities(vec![ability("batch3-bq037-feed","另一个本方吸血鬼进场：该角色和本来源分别饮血1",Timing::Fast,vec![],vec![],vec![Op::BQ037FeedPair{observation:None}],None),a])
 }
 pub(crate) fn bq029_definition()->Definition{
     with_abilities(vec![ability("raid-1","袭击1",Timing::Fast,vec![],vec![target(Zone::Board,EntityKind::Character,Relation::Any,Range::SourceRegion)],vec![Op::DamageTarget{slot:0,amount:1}],Some(Event::Reveal)),ability("batch3-bq029-feed","进场：已付额外1或本方隐秘时，饮血1",Timing::Fast,vec![],vec![],vec![Op::BQ029SelfFeed{observation:None}],Some(Event::BQ029QualifiedEntry))])
@@ -36,11 +36,15 @@ impl Game{
         let recipients=vec![f.source.card.id.clone()];self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})
     }
     pub(crate) fn bq037_observe_entry(&mut self,id:&str){
-        let Some((r,c))=self.board(id).filter(|(_,c)|!c.face_down && catalog::card(&c.definition).kind=="character")else{return;};
-        let subtypes=self.current_subtypes(c);if !subtypes.iter().any(|s|s=="吸血鬼"){return;}
-        let sources=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,region)|region.cards.iter().map(move|c|(r,c))).filter(|(_,s)|s.definition=="BQ037" && !s.face_down && s.controller==c.controller && s.id!=c.id && !self.players[s.controller].eliminated).map(|(r,s)|self.source_snapshot(s,Some(r))).collect::<Vec<_>>();if sources.is_empty(){return;}
-        let entered=self.source_snapshot(c,Some(r));let observation=VampireEntryObservation{event_id:self.id(),turn:self.turn,entered,subtypes};
-        for source in sources{let mut a=bq037_definition().abilities.remove(0);a.ops=vec![Op::BQ037FeedPair{observation:Some(observation.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});}
+        let Some((_, entered)) = self.board(id) else { return };
+        if self.players[entered.controller].eliminated { return; }
+        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Enter, entered, true);
+        if observers.is_empty() { return; }
+        let observation = VampireEntryObservation { event_id: self.id(), entered: id.into() };
+        for mut declaration in observers {
+            declaration.ability.ops = vec![Op::BQ037FeedPair { observation: Some(observation.clone()) }];
+            self.effects.push_back(Effect::Declare { declaration });
+        }
     }
     pub(crate) fn blood_drinker(&self,id:&str)->Option<&Card>{self.board(id).map(|(_,c)|c).filter(|c|!c.face_down && catalog::card(&c.definition).kind=="character" && !self.players[c.controller].eliminated && self.current_subtypes(c).iter().any(|s|s=="吸血鬼"))}
     pub(crate) fn blood_options(&self,seat:usize)->Vec<ChoiceOption>{

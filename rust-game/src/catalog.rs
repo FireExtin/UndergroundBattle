@@ -5,9 +5,9 @@ use std::sync::OnceLock;
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
 pub const POOL_VERSION: &str = "limited-v2.108-keyword-event";
 #[cfg(not(feature = "society-fixtures"))]
-pub const ENGINE_VERSION: &str = "rust-v0.2.116-plan-search";
+pub const ENGINE_VERSION: &str = "rust-v0.2.117-printed-steps";
 #[cfg(feature = "society-fixtures")]
-pub const ENGINE_VERSION: &str = "rust-v0.2.116-plan-search-fixture";
+pub const ENGINE_VERSION: &str = "rust-v0.2.117-printed-steps-fixture";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]

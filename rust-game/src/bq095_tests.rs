@@ -275,11 +275,12 @@ fn bq095_msbq03_seals_actual_headquarters_corpse_after_restore() {
 fn bq095_bound_own_grave_targets_follow_owner_not_control_and_generic_stays_physical() {
  use crate::{rules::*,unit_support::*};
  let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();
- let sid=field(&mut g,"JZ53",0);g.board_mut(&sid).unwrap().controller=2;let (r,c)=g.in_play(&sid).unwrap();let s=g.source_snapshot(c,r);let spec=crate::jz53::definition().abilities[0].targets[0].clone();
+ let sid=field(&mut g,"JZ53",0);g.board_mut(&sid).unwrap().controller=2;let (r,c)=g.in_play(&sid).unwrap();let s=g.source_snapshot(c,r);let spec=definition("JZ53").abilities[0].targets[0].clone();
  assert!(g.valid_binding(2,&s,&spec,&id));assert_eq!(g.binding_options(2,&s,&spec).iter().map(|o|o.id.as_str()).collect::<Vec<_>>(),[id.as_str()]);
  let public=g.public_target(2,&s,&spec,&id);assert_eq!(public.owner.as_deref(),Some("p0"));assert_eq!(public.controller.as_deref(),Some("p0"));
  let generic=target(Zone::Graveyard,EntityKind::Any,Relation::Any,Range::Anywhere);assert!(!g.valid_binding(2,&s,&generic,&id));assert!(g.binding_options(2,&s,&generic).is_empty());
- let mut borrowed=s.clone();borrowed.card.owner=2;borrowed.card.controller=0;assert!(!g.valid_binding(0,&borrowed,&spec,&id));
+ let other=field(&mut g,"JZ53",2);g.board_mut(&other).unwrap().controller=0;let (r,c)=g.in_play(&other).unwrap();
+ assert!(!g.valid_binding(0,&g.source_snapshot(c,r),&spec,&id));
 }
 
 #[test]

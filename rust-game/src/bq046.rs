@@ -7,7 +7,7 @@ pub(crate) const ACTION:&str="bq046-bottom-hand";
 pub(crate) const CORE:&str="bq046-core-forecast";
 pub(crate) fn definition()->Definition {
     let mut a=ability(ACTION,"支付1名誉：牌库底一张置于手中（每回合一次）",Timing::Standard,
-        vec![Cost::BQ046Honor],vec![],vec![Op::MoveBottomToHand{player:PlayerRef::Actor,count:1}],None);
+        vec![Cost::BQ046Honor],vec![],vec![],None);
     a.activation_only=true; a.per_turn_limit=Some(1);
     with_abilities(vec![a])
 }

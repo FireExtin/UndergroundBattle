@@ -1,0 +1,151 @@
+[
+  { "id": "TK003", "captureRegion": true, "traits": ["public"] },
+  { "id": "JC067", "captureRegion": true, "traits": ["public", "renown"] },
+  { "id": "XQ46", "traits": ["public"] },
+  {
+    "id": "JZ31", "captureRegion": true,
+    "abilities": [{
+      "key": "death-source-influence", "label": "死亡触发：本地区放置一个本方势力标志", "activation": "death", "timing": "Fast",
+      "ops": [{"op": "apply", "effects": [{"op": "placeInfluence", "region": "original", "amount": {"op": "const", "value": 1}}]}]
+    }]
+  },
+  {
+    "id": "JZ61",
+    "abilities": [{
+      "key": "death-find-nightmare", "label": "死亡触发", "activation": "death", "timing": "Fast",
+      "ops": [{"op": "search", "spec": {
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "name", "value": "噩梦残像"}]},
+        "min": 0, "max": 1, "allowDecline": true, "noMatchJournal": "{actor} 检索：没有符合条件的牌",
+        "choiceMeta": {"kind": "search", "title": "检索并洗牌"},
+        "destination": {"op": "actorHand", "reveal": "{actor} 展示检索的 {card}", "preserveState": true}
+      }}]
+    }]
+  },
+  {
+    "id": "JC007",
+    "abilities": [{
+      "key": "search-cheap-spell-book-entry", "label": "进场触发", "activation": "enter", "timing": "Fast",
+      "ops": [{"op": "search", "spec": {
+        "filter": {"op": "all", "items": [{"op": "costAtMost", "value": 2}, {"op": "any", "items": [
+          {"op": "subtype", "value": "法术"}, {"op": "subtype", "value": "事务-法术"},
+          {"op": "subtype", "value": "书籍"}, {"op": "subtype", "value": "事务-书籍"}
+        ]}]},
+        "min": 1, "max": 1, "noMatchJournal": "{actor} 检索：没有符合条件的牌",
+        "choiceMeta": {"kind": "search", "title": "检索并洗牌"},
+        "destination": {"op": "actorHand", "reveal": "{actor} 展示检索的 {card}", "preserveState": true}
+      }}]
+    }]
+  },
+  {
+    "id": "JC131",
+    "abilities": [{
+      "key": "airdrop", "label": "标准行动", "activation": "play", "timing": "Standard",
+      "ops": [{"op": "search", "spec": {
+        "filter": {"op": "all", "items": []}, "min": 1, "max": 1,
+        "noMatchJournal": "{actor} 检索：没有符合条件的牌", "choiceMeta": {"kind": "search", "title": "检索并洗牌"},
+        "destination": {"op": "actorHand", "reveal": "{actor} 完成私密检索", "preserveState": true}
+      }}]
+    }]
+  },
+  {
+    "id": "WM003", "traits": ["public"],
+    "abilities": [{
+      "key": "search-any-private", "label": "私密检索", "activation": "action", "timing": "Fast",
+      "costs": [{"op": "assets", "count": 5}, {"op": "exhaustSource"}],
+      "ops": [{"op": "search", "spec": {
+        "filter": {"op": "all", "items": []}, "min": 1, "max": 1,
+        "noMatchJournal": "{actor} 检索：没有符合条件的牌", "choiceMeta": {"kind": "search", "title": "检索并洗牌"},
+        "destination": {"op": "actorHand", "reveal": "{actor} 完成私密检索", "preserveState": true}
+      }}]
+    }]
+  },
+  {
+    "id": "JC006",
+    "abilities": [{
+      "key": "return-magic", "label": "快速行动", "activation": "action", "timing": "Fast",
+      "targets": [{"zone": "Board", "kind": "Character", "relation": "Any", "requiresMagic": true}],
+      "ops": [{"op": "apply", "effects": [{"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "ownerHand"}}]}]
+    }]
+  },
+  {
+    "id": "JC075", "traits": ["public"],
+    "abilities": [{
+      "key": "rescue", "label": "快速行动", "activation": "action", "timing": "Fast",
+      "costs": [{"op": "assets", "count": 2}, {"op": "exhaustSource"}],
+      "targets": [{"zone": "Board", "kind": "Character", "relation": "ControlledByActor", "excludeSource": true}],
+      "ops": [{"op": "apply", "effects": [{"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "ownerHand"}}]}]
+    }]
+  },
+  {
+    "id": "CQ11", "captureRegion": true, "characterInputError": "CQ11/TK008角色动作存在多余载荷",
+    "abilities": [{
+      "key": "cq11-generate-cultist", "label": "进场：本地区生成一个邪教徒", "activation": "enter", "timing": "Fast",
+      "ops": [{"op": "apply", "effects": [{"op": "generate", "token": "Cultist", "region": "original"}]}]
+    }]
+  },
+  {
+    "id": "BQ037",
+    "fragment": {"key": "batch3-bq037-feed", "activation": {"observed": [
+      {"event": "enter", "subject": {"op": "all", "items": [
+        {"op": "other"}, {"op": "controlled"}, {"op": "kind", "value": "character"},
+        {"op": "subtype", "value": "吸血鬼", "current": true}
+      ]}}
+    ]}}
+  },
+  {
+    "id": "CQ27", "captureRegion": true, "traits": ["immobile"],
+    "fragment": {"key": "cq27-prepare-bottom-walker", "at": 1, "op": {"op": "apply", "effects": [
+      {"op": "generate", "token": "Walker", "region": "original"}
+    ]}}
+  },
+  {
+    "id": "BQ046", "fragment": {"key": "bq046-bottom-hand", "op": {"op": "apply", "effects": [{"op": "bottomToHand"}]}}
+  },
+  {
+    "id": "JC049", "fragment": {"key": "take-bottom", "op": {"op": "apply", "effects": [{"op": "bottomToHand", "count": 2}]}}
+  },
+  {
+    "id": "WM037", "fragment": {"key": "clock-wm037-play", "at": 1, "op": {"op": "apply", "effects": [{"op": "bottomToHand", "count": 2}]}}
+  },
+  {
+    "id": "JC052", "captureRegion": true,
+    "abilities": [{
+      "key": "jc052-destroy-other-original-region-characters", "label": "进场触发：消灭原地区的所有其他角色和暗藏者",
+      "activation": "enter", "timing": "Fast",
+      "ops": [{"op": "apply", "effects": [{"op": "destroyMatching", "region": "original", "regionCharacters": true, "filter": {"op": "other"}}]}]
+    }]
+  },
+  {
+    "id": "CQ13", "fragment": {"key": "cq13-leave-destroy",
+      "op": {"op": "apply", "effects": [{"op": "destroyMatching", "region": "original", "regionCharacters": true, "filter": {"op": "other"}}]}}
+  },
+  {
+    "id": "JC086",
+    "abilities": [{
+      "key": "recover-entry", "label": "进场触发", "activation": "enter", "timing": "Fast",
+      "targets": [{"zone": "Graveyard", "kind": "Character", "relation": "OwnedByActor"}],
+      "ops": [{"op": "apply", "effects": [{"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "actorHand"}}]}]
+    }]
+  },
+  {
+    "id": "BQ080", "insertAt": 0, "captureRegion": true, "traits": ["public", "retreat"],
+    "abilities": [{
+      "key": "batch20-bq080-return", "label": "进场触发：回收自己的墓地目标角色", "activation": "enter", "timing": "Fast",
+      "targets": [{"zone": "Graveyard", "kind": "Character", "relation": "OwnedByActor"}],
+      "ops": [{"op": "apply", "effects": [{"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "actorHand"}}]}]
+    }]
+  },
+  {
+    "id": "JZ53", "insertAt": 0, "captureRegion": true,
+    "abilities": [{
+      "key": "jz53-entry-recover", "label": "进场：本人墓地死亡领域角色回手", "activation": "enter", "timing": "Fast",
+      "targets": [{"zone": "Graveyard", "kind": "Character", "relation": "OwnedByActor", "filter": {"op": "domain", "value": "death"}}],
+      "ops": [{"op": "apply", "effects": [{"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "actorHand"}}]}]
+    }]
+  },
+  {
+    "id": "XQ38", "fragment": {"key": "recover-grave-discard", "op": {"op": "apply", "effects": [
+      {"op": "move", "entity": {"op": "target", "slot": 0}, "to": {"op": "actorHand"}}
+    ]}}
+  }
+]

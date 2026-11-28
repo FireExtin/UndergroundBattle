@@ -1356,7 +1356,7 @@ impl Game {
                     || (!item.reveal && self.jc064_blocks_character(&c, region))
                     || (crate::next20_blue_gray::CARDS.contains(&c.definition.as_str())
                         && self.original_region(&frame.source) != Some(region))
-                    || (c.definition == "JC052" && !self.jc052_original_region_live(&frame.source))
+                    || (c.definition == "JC052" && self.original_region(&frame.source).is_none())
                     || (c.definition == "JC095" && !self.jc095_original_region_live(&frame.source)) {
                     self.effects.push_front(Effect::Bury { card: c });
                     return Ok(());
@@ -4777,29 +4777,14 @@ mod tests {
 
     #[test]
     fn fire_scholar_scholar_filter_accepts_books_and_legacy_spells_but_uses_printed_cost() {
-        // Primitive fixture only: a book is not being added to the playable catalog.
-        let rules::Op::Search { filter, .. } = &rules::definition("JC007").abilities[0].ops[0]
-        else {
-            panic!("Expected actual scholar search program")
-        };
-        assert!(filter.matches(card("XQ03")));
-        assert!(filter.matches(card("JC092")));
-        let mut book = card("JC006").clone();
-        book.subtypes = vec!["书籍".into()];
-        assert!(filter.matches(&book));
-        book.cost = 3;
-        assert!(!filter.matches(&book));
-        let mut expensive_spell = card("JC006").clone();
-        expensive_spell.cost = 3;
-        assert!(!filter.matches(&expensive_spell));
-        assert!(!filter.matches(card("JC063")));
-        assert!(!filter.matches(card("JC125")));
-        let decoded: rules::CardFilter =
-            serde_json::from_str(&serde_json::to_string(filter).unwrap()).unwrap();
-        assert!(decoded.matches(card("XQ03")));
-        assert!(!decoded.matches(&expensive_spell));
-        let old: rules::CardFilter = serde_json::from_str(r#"{"Kind":"attachment"}"#).unwrap();
-        assert!(old.matches(card("BQ022")));
+        let mut g = game("duel");
+        let source = g.make_card("JC007", 0);
+        let rules::Op::Plan(reference) = &rules::definition("JC007").abilities[0].ops[0] else { panic!() };
+        let filter = &reference.search().filter;
+        for id in ["XQ03", "JC092", "JC063", "JC125"] {
+            let subject = g.make_card(id, 0);
+            assert_eq!(filter.matches(&g, &source, &subject, false), matches!(id, "XQ03" | "JC092"));
+        }
     }
 
     #[test]

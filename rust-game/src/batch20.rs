@@ -11,7 +11,7 @@ pub struct AttachmentEntryObservation {
     pub attachment: Attachment,
 }
 
-pub(crate) const IMPLEMENTING: &[&str] = &["JZ33", "JZ37", "JC043", "BQ054", "JC048", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "BQ080", "JZ57", "JC033", "JC038", "CQ16", "JC034", "JC040", "JC067", "JC065", "JZ29"];
+pub(crate) const IMPLEMENTING: &[&str] = &["JZ33", "JZ37", "JC043", "BQ054", "JC048", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "BQ080", "JZ57", "JC033", "JC038", "CQ16", "JC034", "JC040", "JC065", "JZ29"];
 
 #[cfg(test)]
 mod tests {
@@ -108,7 +108,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
             vec![Op::JZ29ReturnOnVampireReveal { observation: None }], Some(Event::VampireRevealed)));
         return Some(d);
     }
-    if id == "JC067" { let mut d = Definition::default(); d.traits.public = true; d.traits.renown = true; return Some(d); }
     if id == "JC034" {
         let mut d = rules::attachment_definition(rules::target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
         d.abilities.push(rules::ability("batch20-jc034-combat", "本方吸血鬼参与并赢战斗：目标对手弃1", Timing::Fast,
@@ -139,15 +138,8 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         a.activation_only = true; return Some(rules::with_abilities(vec![a]));
     }
     if id == "BQ080" {
-        let mut d = rules::with_abilities(vec![
-            rules::ability("batch20-bq080-return", "进场触发：回收自己的墓地目标角色", Timing::Fast,
-                vec![], vec![rules::target(Zone::Graveyard, EntityKind::Character, Relation::OwnedByActor, Range::Anywhere)],
-                vec![Op::Move(EntityRef::Target(0), Destination::ActorHand)], Some(Event::Enter)),
-            rules::ability("batch20-bq080-hide", "本方圣甲虫产业附属进场：潜伏", Timing::Fast,
-                vec![], vec![], vec![Op::BQ080HideForAttachment { observation: None }], Some(Event::AttachmentEntered)),
-        ]);
-        d.traits.public = true; d.traits.retreat = true;
-        return Some(d);
+        return Some(rules::with_abilities(vec![rules::ability("batch20-bq080-hide", "本方圣甲虫产业附属进场：潜伏", Timing::Fast,
+            vec![], vec![], vec![Op::BQ080HideForAttachment { observation: None }], Some(Event::AttachmentEntered))]));
     }
     if id == "JZ57" {
         let mut host = rules::target(Zone::Board, EntityKind::Character, Relation::Any, Range::Anywhere);
@@ -240,7 +232,7 @@ impl Game {
         if observers.is_empty() { return; }
         let observation = AttachmentEntryObservation { event_id: self.id(), attachment: a };
         for source in observers {
-            let mut ability = definition("BQ080").unwrap().abilities[1].clone();
+            let mut ability = rules::definition("BQ080").abilities[1].clone();
             ability.ops = vec![Op::BQ080HideForAttachment { observation: Some(observation.clone()) }];
             self.effects.push_back(Effect::Declare { declaration: Declaration { actor, source, ability } });
         }

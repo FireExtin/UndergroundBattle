@@ -155,7 +155,7 @@ fn xq24_local_both_teams_zero_three_and_printed_cost_not_effective_cost() {
             g.board_mut(&already_hidden).unwrap().face_down = true;
             g.modifiers.push(CostModifier {
                 actor: owner,
-                filter: CardFilter::NamedCharacter("血族长老".into()),
+                filter: CardFilter::PrintedColor("蓝".into()),
                 amount: 5,
                 expires_turn: g.turn,
                 uses: 1,

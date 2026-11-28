@@ -3,21 +3,8 @@ use crate::{
     catalog,
     engine::RuleResult,
     model::*,
-    rules::{self, *},
 };
-const KEY: &str = "jc052-destroy-other-original-region-characters";
 const LEADER_TITLE: &str = "领袖：选择本方领袖角色中的一张牺牲";
-pub(crate) fn definition() -> Definition {
-    rules::with_abilities(vec![rules::ability(
-        KEY,
-        "进场触发：消灭原地区的所有其他角色和暗藏者",
-        Timing::Fast,
-        vec![],
-        vec![],
-        vec![Op::JC052DestroyOtherOriginalRegionCharacters],
-        Some(Event::Enter),
-    )])
-}
 pub(crate) fn validate_character_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "JC052"
         && (a.target_id.is_some()
@@ -102,33 +89,5 @@ impl Game {
             ChoiceResolution::Unique,
         );
         true
-    }
-    pub(crate) fn jc052_original_region_live(&self, source: &SourceSnapshot) -> bool {
-        source
-            .region
-            .and_then(|r| self.regions.get(r))
-            .is_some_and(|r| {
-                !r.vacant && source.source_region_instance.as_ref() == Some(&r.card.id)
-            })
-    }
-    pub(crate) fn jc052_destroy_others(&mut self, f: &ResolutionFrame) {
-        if !self.jc052_original_region_live(&f.source) {
-            return;
-        }
-        let region = f.source.region.unwrap();
-        let deaths = self.region_characters(region)
-            .filter(|c| {
-                c.id != f.source.card.id
-                    && (c.face_down || catalog::card(&c.definition).kind == "character")
-            })
-            .map(|c| {
-                (
-                    c.id.clone(),
-                    RemovalCause::Destroy,
-                    self.source_snapshot(c, Some(region)),
-                )
-            })
-            .collect();
-        self.destroy_wave_as(f.actor,deaths);
     }
 }

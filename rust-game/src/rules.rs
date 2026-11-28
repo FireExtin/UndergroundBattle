@@ -55,7 +55,6 @@ pub enum Event {
     CQ07SpellTargeted,
     WM035HostDeath,
     BQ079CorpseGrave,
-    BQ037OtherVampireEntered,
     JZ26HiddenObserved,
     BQ029QualifiedEntry,
     PeteAttachmentPlayed,
@@ -167,7 +166,6 @@ pub enum AttachmentHostCondition {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetPredicate {
-    JZ53OwnDeathCharacter,
     BQ088Industry,
     BQ045Locked,
     BQ050EnemySocietyAttachment,
@@ -263,7 +261,6 @@ pub enum PlayerRef {
 pub enum Destination {
     OwnerHand,
     OwnerDeckBottom,
-    ActorHand,
     HiddenInChosenRegion,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -284,7 +281,6 @@ pub enum CardFilter {
     MSBQ02Command,
     JC055Disaster,
     WM038BloodCard,
-    NamedCharacter(String),
     PrintedColor(String),
     PrintedSociety(String),
     Any,
@@ -296,10 +292,6 @@ pub enum CardFilter {
     SocietyOrMagic {
         society: String,
         magic: MagicIcon,
-    },
-    PrintedCostAndSubtypes {
-        max_cost: u32,
-        subtypes: Vec<String>,
     },
 }
 impl CardFilter {
@@ -319,19 +311,6 @@ impl CardFilter {
             Self::SocietyOrMagic { society, magic } => {
                 definition.society == *society || definition.magic_icon == *magic
             }
-            Self::NamedCharacter(name) => {
-                definition.kind == "character" && definition.name == *name
-            }
-            Self::PrintedCostAndSubtypes { max_cost, subtypes } => {
-                definition.cost <= *max_cost
-                    && subtypes.iter().any(|subtype| {
-                        definition.subtypes.iter().any(|printed| {
-                            // Early admitted spells retain the exact legacy "事务-法术" label.
-                            printed == subtype
-                                || printed.strip_prefix("事务-") == Some(subtype.as_str())
-                        })
-                    })
-            }
         }
     }
 }
@@ -348,7 +327,6 @@ pub enum Op {
     LC04Sacrifices,
     CQ12Omen { witness: Option<crate::cq12::OmenWitness> },
     CQ13Entry { influence: bool },
-    CQ13Leave,
     MSJZ03Time,
     MSJZ03Generate,
     BQ047Entry,
@@ -366,7 +344,6 @@ pub enum Op {
     CQ27GraveReturn,
     BQ088(crate::bq088::Program),
     XG19Resolve { mode:u8, exposure:Option<Vec<u32>> },
-    CQ11Generate,
     TK008Destroy,
     MSJZ04Release {observation:Option<crate::black_next20::BlackDeathObservation>},
     BQ049Sacrifice,
@@ -541,7 +518,6 @@ pub enum Op {
     JZ33ScorchDestroyedRegions,
     JZ37DestroyWorld,
     JC044AddOneTimeToOriginalSource,
-    JC052DestroyOtherOriginalRegionCharacters,
     JC095ConvertEnemyInfluenceInOriginalRegion,
     JZ35SacrificeReturnControlledHosts,
     WM038AddOneTimeToOriginalHost,
@@ -575,8 +551,6 @@ pub enum Op {
     // Closed XQ40 / XQ45 programs; both use their single declared character.
     SealOneActorHandCardOnTarget,
     DestroyTargetIfSealed,
-    // JZ31 only: one influence in the frozen source region, without parameters.
-    PlaceOneInfluenceInSourceRegion,
     // Two closed blue programs, with no configurable search/loop interpreter.
     JZ24LocalSacrificeSnapshot,
     // Finite MSJC11 programs; no generic keyword or quantity interpreter.
@@ -724,10 +698,6 @@ pub enum Op {
         amount: u32,
     },
     SkipRegionThisRound(RegionRef),
-    MoveBottomToHand {
-        player: PlayerRef,
-        count: usize,
-    },
     CostReduction {
         filter: CardFilter,
         amount: u32,
@@ -1094,10 +1064,6 @@ fn jz24_definition() -> Definition {
     with_abilities(vec![ability("local-enemy-sacrifice", "敌方本地牺牲", Timing::Fast,
         vec![], vec![], vec![Op::JZ24LocalSacrificeSnapshot], Some(Event::Reveal))])
 }
-fn jz31_definition() -> Definition {
-    with_abilities(vec![ability("death-source-influence", "死亡触发：本地区放置一个本方势力标志", Timing::Fast,
-        vec![], vec![], vec![Op::PlaceOneInfluenceInSourceRegion], Some(Event::Death))])
-}
 pub(crate) fn death_observer_definition(id: &str) -> Option<Definition> {
     let (label, op) = match id {
         "JC045" | "TK009" => ("角色死亡：在原钟摆祭司上放置一个时间标志", Op::JC045AddOneTimeToOriginalSource),
@@ -1328,8 +1294,8 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         register(crate::cq09::ID.into(),crate::cq09::definition());
         register("CQ27".into(),crate::cq27::definition());
         for id in ["BQ088","TK001"]{register(id.into(),crate::bq088::definition(id));}
-        for id in ["XG19","TK003"]{register(id.into(),crate::xg19::definition(id));}
-        for id in ["CQ11","TK008"]{register(id.into(),crate::cq11::definition(id));}
+        register("XG19".into(), crate::xg19::definition());
+        register("TK008".into(),crate::cq11::token_definition());
         register(crate::cq10::ID.into(),crate::cq10::definition());
         register(crate::bq084::ID.into(),crate::bq084::definition());
         register(crate::xq35::ID.into(),crate::xq35::definition());
@@ -1368,7 +1334,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         register("MSJC13".into(), crate::batch4_clock::society_definition());
         register("WM038".into(), crate::wm038::definition());
         register("JZ35".into(), crate::jz35::definition());
-        register("JC052".into(), crate::jc052::definition());
         register("JC046".into(), crate::jc046::definition());
         register("JC054".into(), crate::jc054::definition());
         register("JC095".into(), crate::jc095::definition());
@@ -1403,7 +1368,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             register(id.into(), sealing_definition(id).unwrap());
         }
         register("JZ24".into(), jz24_definition());
-        register("JZ31".into(), jz31_definition());
         for id in ["JC045", "TK009", "JC031", "JC090"] {
             register(id.into(), death_observer_definition(id).unwrap());
         }
@@ -1492,24 +1456,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 )],
                 ..Default::default()
             },
-        );
-        register(
-            "JZ61".into(),
-            with_abilities(vec![ability(
-                "death-find-nightmare",
-                "死亡触发",
-                Timing::Fast,
-                vec![],
-                vec![],
-                vec![Op::Search {
-                    player: PlayerRef::Actor,
-                    filter: CardFilter::NamedCharacter("噩梦残像".into()),
-                    to_top: false,
-                    optional: true,
-                    visibility: SearchVisibility::Reveal,
-                }],
-                Some(Event::Death),
-            )]),
         );
         register(
             "JZ59".into(),
@@ -1666,7 +1612,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Relation::OwnedByActor,
                 Range::Anywhere,
             )],
-            vec![Op::Move(Target(0), Destination::ActorHand)],
+            vec![],
             None,
         );
         recover.activation_only = true;
@@ -1748,23 +1694,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             spec.play_only = event.is_none();
             register(id.into(), with_abilities(vec![spec]));
         }
-        let mut supplies = ability(
-            "airdrop",
-            "标准行动",
-            Timing::Standard,
-            vec![],
-            vec![],
-            vec![Op::Search {
-                player: Actor,
-                filter: CardFilter::Any,
-                to_top: false,
-                optional: false,
-                visibility: SearchVisibility::Private,
-            }],
-            None,
-        );
-        supplies.play_only = true;
-        register("JC131".into(), with_abilities(vec![supplies]));
         let mut dog = ability(
             "sacrifice-draw",
             "快速行动",
@@ -2107,32 +2036,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        let mut another_own = target(
-            Zone::Board,
-            EntityKind::Character,
-            Relation::ControlledByActor,
-            Range::Anywhere,
-        );
-        another_own.exclude_source = true;
-        register(
-            "JC075".into(),
-            Definition {
-                traits: Traits {
-                    public: true,
-                    ..Default::default()
-                },
-                abilities: vec![ability(
-                    "rescue",
-                    "快速行动",
-                    Timing::Fast,
-                    vec![Cost::Assets(2), Cost::ExhaustSource],
-                    vec![another_own],
-                    vec![Op::Move(Target(0), Destination::OwnerHand)],
-                    None,
-                )],
-                ..Default::default()
-            },
-        );
         register(
             "JC104".into(),
             with_abilities(vec![ability(
@@ -2168,29 +2071,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 None,
             )]),
         );
-        register(
-            "JC007".into(),
-            with_abilities(vec![ability(
-                "search-cheap-spell-book-entry",
-                "进场触发",
-                Timing::Fast,
-                vec![],
-                vec![],
-                vec![Op::Search {
-                    player: Actor,
-                    filter: CardFilter::PrintedCostAndSubtypes {
-                        max_cost: 2,
-                        subtypes: vec!["法术".into(), "书籍".into()],
-                    },
-                    to_top: false,
-                    optional: false,
-                    visibility: SearchVisibility::Reveal,
-                }],
-                Some(Event::Enter),
-            )]),
-        );
-        let mut magic_character = character.clone();
-        magic_character.requires_magic = true;
         let mut disintegrate_target = target(
             Zone::Board,
             EntityKind::Attachment,
@@ -2210,18 +2090,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 vec![],
                 vec![disintegrate_target],
                 vec![Op::Destroy(Target(0))],
-                None,
-            )]),
-        );
-        register(
-            "JC006".into(),
-            with_abilities(vec![ability(
-                "return-magic",
-                "快速行动",
-                Timing::Fast,
-                vec![],
-                vec![magic_character],
-                vec![Op::Move(Target(0), Destination::OwnerHand)],
                 None,
             )]),
         );
@@ -2846,18 +2714,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             ]),
         );
         register(
-            "JC086".into(),
-            with_abilities(vec![ability(
-                "recover-entry",
-                "进场触发",
-                Timing::Fast,
-                vec![],
-                vec![own_grave.clone()],
-                vec![Op::Move(Target(0), Destination::ActorHand)],
-                Some(Event::Enter),
-            )]),
-        );
-        register(
             "XQ12".into(),
             with_abilities(vec![ability(
                 "discard-death",
@@ -2925,10 +2781,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 Timing::Fast,
                 vec![Cost::SacrificeSelectedControlledCharacter],
                 vec![],
-                vec![Op::MoveBottomToHand {
-                    player: Actor,
-                    count: 2,
-                }],
+                vec![],
                 None,
             )]),
         );
@@ -3147,31 +3000,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             )]),
         );
         register(
-            "WM003".into(),
-            Definition {
-                traits: Traits {
-                    public: true,
-                    ..Traits::default()
-                },
-                abilities: vec![ability(
-                    "search-any-private",
-                    "私密检索",
-                    Timing::Fast,
-                    vec![Cost::Assets(5), Cost::ExhaustSource],
-                    vec![],
-                    vec![Op::Search {
-                        player: Actor,
-                        filter: CardFilter::Any,
-                        to_top: false,
-                        optional: false,
-                        visibility: SearchVisibility::Private,
-                    }],
-                    None,
-                )],
-                ..Definition::default()
-            },
-        );
-        register(
             "LC01".into(),
             Definition {
                 modifiers: vec![StaticModifier::PeekOwnDeckTop],
@@ -3377,10 +3205,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         for id in crate::black_next20::CARDS {
             register((*id).into(), crate::black_next20::definition(id).unwrap());
         }
-        register("XQ46".into(), Definition {
-            traits: Traits { public: true, ..Default::default() },
-            ..Default::default()
-        });
         for (id, plan) in crate::effect_plan::register_plans(&m) {
             plan.add_to(m.entry(id.clone()).or_default());
         }

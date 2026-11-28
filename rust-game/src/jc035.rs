@@ -79,7 +79,11 @@ fn program(source: &mut SourceSnapshot, event_id: Option<String>) -> AbilitySpec
         source.search_event = Some(Box::new(SearchEvent::Prepare(event_id.unwrap())));
         return a;
     }
-    a.ops = if id == "BQ095" {vec![Op::BQ095Prepare{event_id}]} else if id == "ZHWM026" {vec![Op::WM026Prepare{event_id}]} else if id == "CQ27" {vec![Op::CQ27Prepare{event_id}]} else if id == "MSJC16" {vec![Op::MSJC16Prepare{event_id}]} else if id == "BQ052" { vec![Op::BQ052Prepare { event_id }] } else if id == "WM028" { vec![Op::WM028Prepare { event_id }] } else if id == "LC16" { vec![Op::LC16PrepareSearch { event_id }] } else if id == "XG16" { vec![Op::XG16PrepareTime { event_id }] } else if matches!(id, "XG28" | "JC064" | "BQ087" | "BQ079") { vec![Op::Batch3Prepare { event_id }] } else if id == "JC035" { vec![Op::JC035PreparedInfluence { event_id }] } else if id == "BQ085" { vec![Op::BQ085Prepare { event_id }] } else if id == "JC055" { vec![Op::JC055PrepareTime { event_id }] } else if id == "CQ10" { vec![Op::CQ10Prepare { event_id }] } else { vec![Op::Batch20Prepare { event_id }] };
+    if id == "CQ27" {
+        a.ops[0] = Op::CQ27Prepare { event_id };
+        return a;
+    }
+    a.ops = if id == "BQ095" {vec![Op::BQ095Prepare{event_id}]} else if id == "ZHWM026" {vec![Op::WM026Prepare{event_id}]} else if id == "MSJC16" {vec![Op::MSJC16Prepare{event_id}]} else if id == "BQ052" { vec![Op::BQ052Prepare { event_id }] } else if id == "WM028" { vec![Op::WM028Prepare { event_id }] } else if id == "LC16" { vec![Op::LC16PrepareSearch { event_id }] } else if id == "XG16" { vec![Op::XG16PrepareTime { event_id }] } else if matches!(id, "XG28" | "JC064" | "BQ087" | "BQ079") { vec![Op::Batch3Prepare { event_id }] } else if id == "JC035" { vec![Op::JC035PreparedInfluence { event_id }] } else if id == "BQ085" { vec![Op::BQ085Prepare { event_id }] } else if id == "JC055" { vec![Op::JC055PrepareTime { event_id }] } else if id == "CQ10" { vec![Op::CQ10Prepare { event_id }] } else { vec![Op::Batch20Prepare { event_id }] };
     a
 }
 pub(crate) fn validate_play_action(id: &str, a: &Action) -> RuleResult<()> {
@@ -231,7 +235,6 @@ impl Game {
         if f.source.card.definition == "WM028" { return Ok(()); }
         if f.source.card.definition=="MSJC16" {return self.mill_cards_with_cause(f.actor,3,Some(f));}
         if f.source.card.definition == "ZHWM026" {self.wm026_prepare_resolve(f); return Ok(());}
-        if f.source.card.definition == "CQ27" {self.cq27_prepare(f); return Ok(());}
         if f.source.card.definition == "BQ095" {self.effects.push_front(Effect::Discard{seat:f.actor,amount:1,redraw:false,optional:false});self.effects.push_front(Effect::Draw{seat:f.actor,count:2});return Ok(());}
         if f.source.card.definition == "BQ052" { self.bq052_generate(f.actor); return Ok(()); }
         if f.source.card.definition == "LC16" { self.lc16_search_start(f); return Ok(()); }

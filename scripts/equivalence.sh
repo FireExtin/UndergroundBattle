@@ -20,9 +20,14 @@ if [[ $mode == --record ]]; then
   (cd "$directory" && sha256sum commands.json commands.json.cases/*.json bq058.json death.json > SHA256SUMS)
 fi
 (cd "$directory" && sha256sum --check --status SHA256SUMS)
+temporary=$(mktemp -d)
+trap 'rm -rf "$temporary"' EXIT
+original=$directory
+directory=$(python3 scripts/printed-step-oracle.py "$original" "$temporary")
 "${runner[@]}" --replay "$directory"
 if [[ $mode == --wasm ]]; then
   bash rust-game-wasm/build.sh
+  if [[ $original != "$directory" ]]; then node rust-game-wasm/tests/retired-equivalence.mjs "$original"; fi
   node rust-game-wasm/tests/compare.mjs "$directory/commands.json"
   node rust-game-wasm/tests/compare-room.mjs "$directory/bq058.json" "$directory/death.json"
 fi

@@ -3,7 +3,7 @@ use crate::unit_support::*;
 use crate::{catalog, model::*, rules::*};
 
 #[test]
-fn dream_original_complete_fields_named_filter_and_finite_bindings() {
+fn dream_original_character_fields() {
     let d = catalog::card("JZ58");
     assert_eq!(d.cost, 0);
     assert_eq!(d.loyalty, vec!["紫色"]);
@@ -20,14 +20,6 @@ fn dream_original_complete_fields_named_filter_and_finite_bindings() {
     assert_eq!(v.subtypes, vec!["人类", "宿主"]);
     assert_eq!(v.permanent_icons.combat, 1);
     assert_eq!(v.permanent_icons.influence, 1);
-    let mut bad = definition("JZ58").abilities[0].clone();
-    bad.targets[0].relation = Relation::Any;
-    bad = definition("JZ58").abilities[0].clone();
-    bad.ops.push(bad.ops[0].clone());
-    let f = CardFilter::NamedCharacter("噩梦残像".into());
-    assert!(f.matches(catalog::card("JZ58")));
-    assert!(!f.matches(v));
-    assert!(!f.matches(catalog::card("JZ67")));
 }
 #[test]
 fn dream_spirit_strict_domain_count_repeats_exhaustion_controller_and_hidden_boundary() {

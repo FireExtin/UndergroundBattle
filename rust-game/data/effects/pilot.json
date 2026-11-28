@@ -49,7 +49,7 @@
     }]
   },
   {
-    "id": "XQ23", "traits": ["public", "retreat"], "captureRegion": true,
+    "id": "XQ23", "revealRegion": true, "traits": ["public", "retreat"], "captureRegion": true,
     "characterInputError": "XQ23派遣或现身不接受额外目标、选项或费用声明",
     "abilities": [{
       "key": "xq23-return-asset-become-asset", "label": "快速行动2，横置：退回本方资产，然后自身横置成为资产",

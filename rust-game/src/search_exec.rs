@@ -101,6 +101,13 @@ impl Game {
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
         let hits = spec.candidates(self, &frame, None);
+        if hits.is_empty() {
+            if let Some(journal) = &spec.no_match_journal {
+                self.shuffle_player(actor);
+                self.note(journal.replace("{actor}", &self.players[actor].name));
+                return self.resolve_frame(frame);
+            }
+        }
         let description = if hits.is_empty() {
             spec.empty_description
                 .as_ref()
@@ -234,14 +241,14 @@ impl Game {
                     ));
                     self.attach_card(c, &frame.targets[*target].id);
                 }
-                SearchDestination::ActorHand { reveal } => {
+                SearchDestination::ActorHand { reveal, preserve_state } => {
                     let c = self.players[actor].deck.remove(i);
                     self.note(
                         reveal
                             .replace("{card}", &card(&c.definition).name)
                             .replace("{actor}", &self.players[actor].name),
                     );
-                    let c = self.reset_zone_card(c);
+                    let c = if *preserve_state { self.fresh(c) } else { self.reset_zone_card(c) };
                     self.players[actor].hand.push(c);
                 }
                 SearchDestination::Sealed { host, .. } => {

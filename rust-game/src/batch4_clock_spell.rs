@@ -10,7 +10,7 @@ const TARGET_TITLE:&str="戴森的计谋：计时者在目标角色或附属放�
 pub(crate) fn definition()->Definition {
     let mut a=ability(PLAY,"行动：弃1，牌库底两张入手；场上时间至少4可隐秘对抗",Timing::Standard,vec![],vec![],
         vec![Op::Discard{player:PlayerRef::Actor,count:Some(1),redraw:false,optional:false},
-            Op::MoveBottomToHand{player:PlayerRef::Actor,count:2},Op::MysticContest{actor_bonus:0}],None);
+            Op::MysticContest{actor_bonus:0}],None);
     a.play_only=true;with_abilities(vec![a])
 }
 pub(crate) fn validate_action(a:&Action)->RuleResult<()> {
