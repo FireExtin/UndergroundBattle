@@ -45,3 +45,12 @@ test('forecast exposes only the deck options recorded for the choosing seat', ()
   assert.throws(() => checkPrivacy(g, 0, forecast(0, second)), /pendingChoice/);
   assert.throws(() => checkPrivacy(g, 1, forecast(1, top)), /pendingChoice/);
 });
+
+test('shown cards remain public during seal host selection', () => {
+  const shown = players.map(p => ({ seat: p.seat, card: card('i'+(150+p.seat), 'JC125', p.seat, false) }));
+  const pending = { seat: 0, choice: { options: [] }, resolution: { ShownSeal: { outcome: { shown } } } };
+  const g = { ...game, pending };
+  const reveal = cards => ({ revealedHands: [{ playerId: 'p0', cards: cards.map(front) }] });
+  for (const p of players) checkPrivacy(g, p.seat, view(p.seat, reveal(shown.map(s => s.card))));
+  assert.throws(() => checkPrivacy(g, 1, view(1, reveal([card('i200', 'JC125', 0)]))), /revealedHands/);
+});
