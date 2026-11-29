@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 const abi = new URL(process.env.HEGEMONY_WASM_TEST_ABI || '../pkg/hegemony_wasm.js', import.meta.url);
 const { initSync, catalog, newGame, newGameWithDeck, joinGame, joinGameWithDeck, apply, applyRoom, pollRoom, quoteRoom, view } = await import(abi.href);
 
@@ -42,7 +43,17 @@ async function compareScenario(entry) {
     else if (step.operation === 'newGameWithDeck') serialized = newGameWithDeck(...step.args);
     else if (step.operation === 'joinGame') serialized = joinGame(state, ...step.args);
     else if (step.operation === 'joinGameWithDeck') serialized = joinGameWithDeck(state, ...step.args);
-    else if (step.operation === 'applyRoom') serialized = applyRoom(state, step.args[0], JSON.stringify(step.args[1]), step.args[2]);
+    else if (step.operation === 'applyRoom') {
+      const [seat, command, now] = step.args;
+      if (step.webActionId) {
+        const { tsImport } = createRequire(new URL('../../sites/package.json', import.meta.url))('tsx/esm/api');
+        const { actionForRoom } = await tsImport('../../web/src/game/api.ts', import.meta.url);
+        const projection = JSON.parse(view(state, seat));
+        const shown = projection.legalActions.find(a => a.id === step.webActionId);
+        command.action = actionForRoom(projection, shown);
+      }
+      serialized = applyRoom(state, seat, JSON.stringify(command), now);
+    }
     else if (step.operation === 'pollRoom') serialized = pollRoom(state, ...step.args);
     else serialized = apply(state, step.args[0], JSON.stringify(step.args[1]));
     const result = JSON.parse(serialized); // Parse ONLY the outer envelope; .state stays an opaque string.

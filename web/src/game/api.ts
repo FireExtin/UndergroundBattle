@@ -330,8 +330,8 @@ export async function pollState(session: SavedSession, version: number, signal: 
 }
 
 export function actionPayload(action: Action | (Action & { id: string; label: string; description?: string })): Action {
-  const { kind, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId } = action;
-  return { kind, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId,
+  const { kind, amount, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId } = action;
+  return { kind, amount, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId,
     ...(action.action ? { action: actionPayload(action.action) } : {}) };
 }
 const sessionKinds = new Set(['game', 'beginResponse', 'passResponse', 'cancelAndPass', 'submitResponse', 'pauseRoom', 'resumeRoom']);

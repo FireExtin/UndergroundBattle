@@ -2804,6 +2804,7 @@ fn main() {
                 dreamwalker02::record(&mut writer);
                 dreamwalker03::record(&mut writer);
                 writer.push(selfplay::jc061());
+                writer.push(selfplay::cq19());
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

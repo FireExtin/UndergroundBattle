@@ -40,6 +40,14 @@ describe('cloud table API', () => {
     expect(() => actionForRoom(pacedView('passed'), response)).toThrow();
     expect(() => actionForRoom(pacedView('passed'), { kind: 'pass' })).toThrow();
   });
+  it.each([0, 1])('sends the declared CQ19 amount %i in the room command', async amount => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(testView)));
+    vi.stubGlobal('fetch', fetchMock);
+    const shot = { kind: 'activate', abilityId: 'import20-cq19-fire', cardId: 'i370', targetId: 'i385', amount };
+    const view = { ...testView, serverNowMs: 0, responseWindow: null };
+    await sendCommand(session, testView.version, actionForRoom(view, shot), 'cq19');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).action).toEqual({ kind: 'game', action: shot });
+  });
   it('stores a complete response wrapper without UI labels and retries its original body after a lost ACK', async () => {
     const fetchMock = vi.fn().mockRejectedValueOnce(new Error('lost ACK')).mockResolvedValueOnce(new Response(JSON.stringify({ ...pacedView('composing'), version: 8 }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
