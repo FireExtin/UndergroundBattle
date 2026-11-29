@@ -23,3 +23,25 @@ test('a continuous inspection grants enemy seats the local hidden cards and the 
   assert.throws(() => inspect(2, remote), /privateInspections/);
   assert.throws(() => inspect(3, otherPlan), /privateInspections/);
 });
+
+test('a private inspection authorizes exactly the recorded preview in the chooser’s prompt', () => {
+  const top = card('i150', 'WM065', 1), second = card('i151', 'JC055', 1);
+  const previewCards = [front(top)];
+  const pending = { seat: 0, choice: { options: [], previewCards }, resolution: { Frame: { frame: { actor: 0 }, choice: 'Inspection' } } };
+  const g = { ...game, players: players.map(p => p.seat === 1 ? { ...p, deck: [top, second] } : p), pending };
+  const prompt = (seat, cards) => view(seat, { pendingChoice: { playerId: `p${seat}`, previewCards: cards } });
+  checkPrivacy(g, 0, prompt(0, previewCards));
+  assert.throws(() => checkPrivacy(g, 0, prompt(0, [front(second)])), /pendingChoice/);
+  assert.throws(() => checkPrivacy(g, 1, prompt(1, previewCards)), /pendingChoice/);
+  assert.throws(() => checkPrivacy(g, 0, { ...prompt(0, previewCards), log: [top.id] }), /log/);
+});
+
+test('forecast exposes only the deck options recorded for the choosing seat', () => {
+  const top = card('i152', 'LC17', 0), second = card('i153', 'WM090', 0);
+  const pending = { seat: 0, choice: { options: [{ id: top.id }] }, resolution: { Frame: { choice: { Forecast: { seat: 0 } } } } };
+  const g = { ...game, players: [{ ...players[0], deck: [top, second] }, ...players.slice(1)], pending };
+  const forecast = (seat, c) => view(seat, { pendingChoice: { playerId: `p${seat}`, options: [{ id: c.id, card: front(c) }] } });
+  checkPrivacy(g, 0, forecast(0, top));
+  assert.throws(() => checkPrivacy(g, 0, forecast(0, second)), /pendingChoice/);
+  assert.throws(() => checkPrivacy(g, 1, forecast(1, top)), /pendingChoice/);
+});

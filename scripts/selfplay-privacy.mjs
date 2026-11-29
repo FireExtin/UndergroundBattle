@@ -1,5 +1,6 @@
 // The observer alone reads D1. Clients receive one authenticated HTTP view each.
 import { readFileSync, readdirSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import catalog from '../rust-game/data/cards.json' with { type: 'json' };
 
 const effects = new URL('../rust-game/data/effects/', import.meta.url);
@@ -92,7 +93,9 @@ export function checkPrivacy(g, seat, view) {
       }
       for (const [k,v] of Object.entries(node)) {
         if (privateIds.has(k) && !allowed?.has(k) && !publicIds.has(k)) fail(field,privateIds.get(k));
-        scan(v,field,allowed,fronts);
+        if (node === view.pendingChoice && k === 'previewCards' && frameChoice === 'Inspection') {
+          if (g.pending.resolution.Frame.frame.actor !== seat || !isDeepStrictEqual(v, g.pending.choice.previewCards)) fail(field);
+        } else scan(v,field,allowed,fronts);
       }
     }
   }
