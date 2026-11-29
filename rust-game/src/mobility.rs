@@ -37,7 +37,7 @@ impl Game {
         self.board(&c.id).is_some_and(|(_, live)| {
             !live.face_down && !self.attached_character(&live.id)
                 && catalog::card(&live.definition).kind == "character"
-                && (!self.text_blanked(live) && (printed(&live.definition) || matches!(live.definition.as_str(), "WM040" | "XG18") && self.society_exposure(live.controller) > 0) || self.bq035_mobility_witness(&live.id).is_some() || self.xg12_mobility_grant(live).is_some() || self.bq049_mobility(live).is_some() || self.bq058_mobility(live).is_some())
+                && (self.gained_keyword(live, crate::effect_plan::GrantedKeyword::Mobility) || !self.text_blanked(live) && (printed(&live.definition) || matches!(live.definition.as_str(), "WM040" | "XG18") && self.society_exposure(live.controller) > 0) || self.bq035_mobility_witness(&live.id).is_some() || self.xg12_mobility_grant(live).is_some() || self.bq049_mobility(live).is_some() || self.bq058_mobility(live).is_some())
         })
     }
     pub(crate) fn mobility_source(&self, c: &Card, region: usize) -> SourceSnapshot {

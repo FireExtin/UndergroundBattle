@@ -60,8 +60,18 @@ impl Game {
         {
             return true;
         }
+        for grant in grants(c) {
+            if let Grant::Keyword { keyword, to: Recipients::SelfWhen(condition) } = grant {
+                if *keyword == wanted && !self.text_blanked(c) && self.board(&c.id).is_some_and(|(r, _)| {
+                    self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(r)), None)
+                }) { return true; }
+            }
+        }
         match wanted {
-            GrantedKeyword::Retreat | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown | GrantedKeyword::Slow => false,
+            GrantedKeyword::Mobility => self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_mobility),
+            GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
+                !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
+            GrantedKeyword::Retreat | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)

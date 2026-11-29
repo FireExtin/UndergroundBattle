@@ -2,7 +2,7 @@
   {"id":"WM075","attachTo":"character","traits":["nonAsset","rumor",{"mysticBonus":4}],"grants":[
     {"op":"icons","to":{"host":{"op":"subtype","value":"宿主","current":true}},"permanent":{"investigation":1}},
     {"op":"icons","to":{"host":{"op":"not","item":{"op":"subtype","value":"宿主","current":true}}},"temporary":{"investigation":1}}]},
-  {"id":"XG34","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+  {"id":"XG34","traits":["public"],"grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
     {"key":"search","label":"从牌库顶十张中展示任意张梦魔牌入手，然后洗牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[
       {"op":"search","spec":{"filter":{"op":"subtype","value":"梦魔"},"top":10,"min":0,"max":10,"destination":{"op":"actorHand","reveal":"{actor} 展示检索的 {card}"},"choiceMeta":{"kind":"search","title":"从牌库顶十张中选择梦魔牌"}}}]}]},
   {"id":"WM089","traits":["nonAsset","rumor",{"mysticBonus":12}]},
@@ -16,5 +16,38 @@
     {"key":"transfer","label":"将本牌上的封印移至另一目标角色","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"},"targets":[{"zone":"SourceSeals","kind":"Any","relation":"Any"},{"zone":"Board","kind":"Character","relation":"Any","excludeSource":true}],"ops":[
       {"op":"seal","from":"sourceSeal","host":{"op":"target","slot":1},"woundHostIfSubtype":"梦魔"}]}]},
   {"id":"XG31","traits":["spirit","chaos"],"grants":[{"op":"keyword","keyword":"retreat","to":"selfWithSecrecy"},{"op":"discountPerEnemy","filter":{"op":"investigationIcon"}}],"abilities":[
-    {"key":"wound","label":"对有调查图标的目标角色造成一点创伤","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"investigationIcon"}}],"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0}}]}]}]}
+    {"key":"wound","label":"对有调查图标的目标角色造成一点创伤","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"investigationIcon"}}],"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0}}]}]}]},
+  {"id":"DQWM004","abilities":[
+    {"key":"freeze","label":"每位玩家将本人库顶牌封印在亚伯拉罕湖上","activation":"enter","timing":"Fast","mandatory":true,"ops":[{"op":"seal","from":"deckTop","host":{"op":"source"},"eachPlayer":true}]},
+    {"key":"thaw","label":"将原地区上的全部封印洗回各自拥有者牌库","activation":"regionWon","timing":"Fast","ops":[{"op":"shuffleSeals","owners":"all"}]}]},
+  {"id":"WM080","traits":["slow"],"abilities":[
+    {"key":"seal","label":"封印本地区另一个有魔法领域的角色","activation":"activate","timing":"Fast","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion","excludeSource":true,"requiresMagic":true}],"ops":[{"op":"seal","from":"target","host":{"op":"source"}}]},
+    {"key":"wound","label":"其上有封印时，自身受到一点创伤","activation":"prepare","timing":"Fast","mandatory":true,"condition":{"op":"sourceSeals","minimum":1},"ops":[{"op":"apply","effects":[{"op":"if","condition":{"op":"sourceSeals","minimum":1},"then":[{"op":"wound","entity":{"op":"source"}}]}]}]}]},
+  {"id":"WM081","captureRegion":true,"traits":["spirit","immobile"],"abilities":[
+    {"key":"rise","label":"从墓地进入所横置枯井的地区","activation":"graveAction","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"assets","count":2},{"op":"exhaustAttachment","name":"枯井"}],"ops":[{"op":"placeCharacter","from":"graveSource","region":"paidAttachment"}]},
+    {"key":"wound","label":"对本地区角色造成等同当地本方枯井封印总数的创伤","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion"}],"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0},"sealsOnLocalAttachments":"枯井"}]}]}]},
+  {"id":"WM098","attachTo":"region","abilities":[
+    {"key":"intercept","label":"抑制敌方传闻并将原牌封印在枯井上","activation":"enemyRumor","timing":"Fast","mandatory":true,"ops":[{"op":"seal","from":"observedRumor","host":{"op":"source"}}]},
+    {"key":"release","label":"将封印在本井上的敌方牌洗回拥有者牌库","activation":"leave","timing":"Fast","mandatory":true,"ops":[{"op":"shuffleSeals","owners":"enemy"}]}]},
+  {"id":"WM068","captureRegion":true,"grants":[
+    {"op":"keyword","keyword":"spirit","to":{"selfWhen":{"op":"any","conditions":[{"op":"regionSubtype","value":"黄昏"},{"op":"localSubtype","value":"梦境"},{"op":"sourceSeals","minimum":1}]}}},
+    {"op":"keyword","keyword":"mobility","to":{"selfWhen":{"op":"any","conditions":[{"op":"regionSubtype","value":"黄昏"},{"op":"localSubtype","value":"梦境"},{"op":"sourceSeals","minimum":1}]}}}],
+    "abilities":[{"key":"influence","label":"在封印发生时的地区放置一点本方势力","activation":{"observed":[{"event":"sealed","subject":{"op":"other"},"host":{"op":"self"}}]},"timing":"Fast","perTurnLimit":3,"ops":[{"op":"apply","effects":[{"op":"placeInfluence","region":"original","amount":{"op":"const","value":1}}]}]}]},
+  {"id":"WM074","attachTo":"region","traits":[{"mysticBonus":6}],"grants":[{"op":"keyword","keyword":"slow","to":"regionCharacters"}],"abilities":[
+    {"key":"forecast","label":"预测一，然后在本人秘社上放置一个暴露标志","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"assets","count":1},{"op":"exhaustSource"}],"ops":[{"op":"forecast","count":1,"actorOnly":true},{"op":"apply","effects":[{"op":"addExposure"}]}]}]},
+  {"id":"XG30","abilities":[
+    {"key":"exhaust","label":"横置本人牌被封印时的敌方角色宿主","activation":{"observed":[{"event":"sealed","subject":{"op":"owned"},"host":{"op":"all","items":[{"op":"enemy"},{"op":"kind","value":"character"}]}}]},"timing":"Fast","ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"host"}}]}]},
+    {"key":"shown","label":"将本人在本回合首次隐秘对抗的展示牌封至目标角色","activation":"firstMysticEnd","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"ops":[{"op":"seal","from":"shown","host":{"op":"target","slot":0}}]}]},
+  {"id":"XG32","grants":[{"op":"unlimitedCopiesWith","society":"MSWM04"}],"abilities":[
+    {"key":"exhaust","label":"横置目标角色，本人梦魔实际横置后可加一复苏标志","activation":"play","timing":"Standard","input":{"op":"printed"},"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"target","slot":0}}],"revivalIfExhausted":{"op":"all","items":[{"op":"controlled"},{"op":"subtype","value":"梦魔","current":true}]}}]}]},
+  {"id":"WM071","captureRegion":true,"traits":["chaos","reincarnation"],"grants":[{"op":"keyword","keyword":"mobility","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"search","label":"可声明封印宿主，检索梦境或梦魔角色后选择去向","activation":"endStep","timing":"Fast","modes":[
+      {"key":"withoutHost","label":"不指定宿主","targets":[],"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"any","items":[{"op":"subtype","value":"梦境"},{"op":"subtype","value":"梦魔"}]}]},"min":0,"max":1,"destination":{"op":"choosePlacement"},"choiceMeta":{"kind":"search","title":"寻找梦境或梦魔角色"}}}]},
+      {"key":"withHost","label":"声明可选封印宿主","targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"any","items":[{"op":"subtype","value":"梦境"},{"op":"subtype","value":"梦魔"}]}]},"min":0,"max":1,"destination":{"op":"choosePlacement","host":0},"choiceMeta":{"kind":"search","title":"寻找梦境或梦魔角色"}}}]}]}]},
+  {"id":"XG33","abilities":[{"key":"torment","label":"目标敌人选择角色受创伤，隐秘对抗后比较各敌席隐秘等级","activation":"play","timing":"Standard","input":{"op":"printed"},"targets":[{"zone":"Player","kind":"Any","relation":"EnemyTeam"}],"ops":[{"op":"eachPlayer","player":0,"choices":["woundCharacter"]},{"op":"mysticContest"},{"op":"apply","effects":[{"op":"if","condition":{"op":"higherSecrecy"},"then":[{"op":"destroyMatching","regionCharacters":true,"filter":{"op":"wounded"}}]}]}]}]},
+  {"id":"XG35","captureRegion":true,"attachTo":"ownCharacter","hostSubtype":"人类","abilities":[
+    {"key":"replace","label":"宿主死亡，若本人秘社有隐秘，可寻找非人类角色进入原地区","activation":"hostDeath","timing":"Fast","condition":{"op":"secrecy"},"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"not","item":{"op":"subtype","value":"人类"}}]},"min":0,"max":1,"destination":{"op":"originalRegion","hidden":false,"reveal":true,"missing":{"op":"skipAndShuffle","journal":"原地区已离场，洗牌"}},"choiceMeta":{"kind":"search","title":"寻找非人类角色"}}}]}]},
+  {"id":"WM070","captureRegion":true,"traits":["chaos"],"abilities":[
+    {"key":"stars","label":"移入或进场时移取当地目标角色的黑白势力图标至回合末","activation":"enterRegion","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion"}],"ops":[{"op":"apply","effects":[{"op":"transferInfluenceIcons","entity":{"op":"target","slot":0}}]}]},
+    {"key":"move","label":"封印一张人类手牌至本牌，获得机动至回合末","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"sealCards","from":"hand","count":1,"subtype":"人类","onSource":true}],"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"source"},"mobility":true}]}]}]}
 ]

@@ -180,6 +180,15 @@ impl Game {
         if !selected.iter().all(|id| hits.iter().any(|c| c.id == *id)) {
             return Err("请选择当前可检索的牌".into());
         }
+        if let (SearchDestination::ChoosePlacement { host }, [id]) = (&spec.destination, selected) {
+            let host = host.map(|i| frame.targets[i].id.clone());
+            let mut options = vec![ChoiceOption { id: "hand".into(), label: "置于手中".into(), card: None }];
+            if host.is_some() { options.push(ChoiceOption { id: "seal".into(), label: "封印在原目标上".into(), card: None }); }
+            if self.original_region(&frame.source).is_some() { options.push(ChoiceOption { id: "hidden".into(), label: "暗置于原地区".into(), card: None }); }
+            self.choice(actor, "searchPlacement", "为检索的角色选择去向".into(), options, 1, 1, None,
+                ChoiceResolution::Frame { frame: Box::new(frame.clone()), choice: FrameChoice::SearchPlacement { card: id.clone(), host } });
+            return Ok(());
+        }
         let mut entered = Vec::new();
         for id in selected {
             let i = self.players[actor]
@@ -188,6 +197,7 @@ impl Game {
                 .position(|c| c.id == *id)
                 .unwrap();
             match &spec.destination {
+                SearchDestination::ChoosePlacement { .. } => {}
                 SearchDestination::OwnerGrave {} => {
                     let c = self.players[actor].deck.remove(i);
                     let c = self.reset_zone_card(c);

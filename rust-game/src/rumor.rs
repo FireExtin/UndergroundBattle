@@ -19,6 +19,7 @@ pub struct GraveyardTransfer {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum TransferOutcome {
     Grave(Card),
+    Intercepted,
     Sealed { card: Card, host_id: String },
 }
 
@@ -42,8 +43,31 @@ impl Game {
     }
 
     fn rumor_eligible(&self, c: &Card) -> bool {
-        self.grave_seal_subtype(c).is_some() || !c.face_down && (self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Rumor) || crate::rules::definition(&c.definition).traits.rumor || matches!(c.definition.as_str(),"WM042"|"BQ047")
+        self.grave_seal_subtype(c).is_some() || self.has_rumor(c)
+    }
+    fn has_rumor(&self, c: &Card) -> bool {
+        !c.face_down && (self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Rumor) || crate::rules::definition(&c.definition).traits.rumor || matches!(c.definition.as_str(),"WM042"|"BQ047")
             || (matches!(c.definition.as_str(), "WM033" | "BQ087") && self.players.get(c.controller).is_some_and(|p| p.society_zone.secrecy > 0)))
+    }
+    pub(crate) fn rumor_interceptors(&self, holder: usize, c: &Card) -> Vec<SourceSnapshot> {
+        self.attachments.iter().filter(|a| !a.card.face_down && self.team(holder) != self.team(a.card.controller)
+            && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::EnemyRumor).is_some()
+            && !self.text_blanked(&a.card) && self.has_rumor(c)).map(|a| self.source_snapshot(&a.card, self.attachment_region(a))).collect()
+    }
+
+    pub(crate) fn intercept_rumor(&mut self, c: Card, wells: Vec<SourceSnapshot>, transfer: Option<Box<GraveyardTransfer>>) {
+        let previous = self.effects.len();
+        for well in wells {
+            self.queue_observed_plan(well, Event::EnemyRumor, &c.id);
+        }
+        self.batch3_register_entry_order(&c.id, previous);
+        self.effects.push_back(Effect::FinishRumor { instance: c.id.clone(), card: Some(c), transfer });
+    }
+    pub(crate) fn take_intercepted_rumor(&mut self, id: &str) -> Option<Card> {
+        self.effects.iter_mut().find_map(|e| match e {
+            Effect::FinishRumor { instance, card, .. } if instance == id => card.take(),
+            _ => None,
+        })
     }
     fn rumor_title(c: &Card) -> String {
         if crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::GraveSeal { .. })) { return format!("{}：可改为封印在目标水域地区", catalog::card(&c.definition).name); }
@@ -139,6 +163,10 @@ impl Game {
     }
     fn commit_transfer_grave(&mut self, batch: &mut GraveyardTransfer) -> RuleResult<()> {
         let c = self.take_transfer_card(batch)?;
+        self.bury_transfer_card(batch, c);
+        Ok(())
+    }
+    fn bury_transfer_card(&mut self, batch: &mut GraveyardTransfer, c: Card) {
         let mut source = self.source_snapshot(&c, None);
         source.card.controller = batch.holder;
         let c = self.reset_zone_card(c);
@@ -148,6 +176,21 @@ impl Game {
         if !batch.from_deck {
             self.emit_event(batch.holder, source, Event::HandDiscard);
         }
+    }
+    pub(crate) fn finish_intercepted_rumor(&mut self, card: Option<Card>, transfer: Option<Box<GraveyardTransfer>>) -> RuleResult<()> {
+        if let Some(mut batch) = transfer {
+            if let Some(c) = card {
+                self.bury_transfer_card(&mut batch, c);
+            } else {
+                batch.outcomes.push(TransferOutcome::Intercepted);
+                batch.cursor += 1;
+            }
+            return self.advance_graveyard_transfer(*batch);
+        }
+        if let Some(c) = card {
+            let c = self.reset_zone_card(c);
+            self.commit_owner_grave(c, None);
+        }
         Ok(())
     }
     pub(crate) fn advance_graveyard_transfer(
@@ -156,6 +199,12 @@ impl Game {
     ) -> RuleResult<()> {
         while batch.cursor < batch.originals.len() {
             let c = &batch.originals[batch.cursor];
+            let wells = self.rumor_interceptors(batch.holder, c);
+            if !wells.is_empty() {
+                let card = self.take_transfer_card(&batch)?;
+                self.intercept_rumor(card, wells, Some(Box::new(batch)));
+                return Ok(());
+            }
             if self.rumor_eligible(c) && !self.players[c.owner].eliminated {
                 let options = self.rumor_options(c);
                 if !options.is_empty() {

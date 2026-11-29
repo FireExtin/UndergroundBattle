@@ -566,13 +566,28 @@ impl Game {
         self.plan_icons(c, &mut permanent_result, &mut temporary_result);
         let (mut black, mut white, mut granted) =
             self.xq13_icons(c, self.xg15_double_icons(c, region, (permanent_result, temporary_result, ordinary)));
-        if self.turn_attribute_modifiers.iter().any(|m|
-            m.target_instance == c.id && m.expires_turn == self.turn && m.influence_to_combat)
-        {
-            black.combat += std::mem::take(&mut black.influence)
-                + std::mem::take(&mut white.influence) + std::mem::take(&mut granted.influence);
+        for m in self.turn_attribute_modifiers.iter().filter(|m| m.target_instance == c.id && m.expires_turn == self.turn) {
+            if m.influence_to_combat {
+                black.combat += std::mem::take(&mut black.influence)
+                    + std::mem::take(&mut white.influence) + std::mem::take(&mut granted.influence);
+            }
+            if m.lose_influence { black.influence = 0; white.influence = 0; granted.influence = 0; }
+            black.influence += m.black_influence;
+            white.influence += m.white_influence;
         }
         (black, white, granted)
+    }
+
+    pub(crate) fn transfer_influence_icons(&mut self, target: &str, source: &str) {
+        let (r, c) = self.board(target).unwrap();
+        let (black, white, ordinary) = self.character_icon_parts(c, r);
+        let mut black = black.influence + ordinary.influence;
+        let mut white = white.influence;
+        if self.region_converts_temporary(c, r) { black += std::mem::take(&mut white); }
+        self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: target.into(), expires_turn: self.turn, lose_influence: true, ..Default::default() });
+        if self.board(source).is_some_and(|(_, c)| !c.face_down) {
+            self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: source.into(), expires_turn: self.turn, black_influence: black, white_influence: white, ..Default::default() });
+        }
     }
     pub(crate) fn investigation_icons(&self, c: &Card, r: usize) -> u32 {
         let (black, white, ordinary) = self.character_icon_parts(c, r);
@@ -1198,6 +1213,12 @@ impl Game {
                 if source.card.definition == "JC055" { return self.jc055_begin_payment(source, &a); }
                 if source.card.definition == "XG21" && spec.key == crate::batch4_phantom::KEY { self.phantom_validate_activation(&source)?; }
                 let paid = self.pay_ability_costs(seat, &source, &spec, &a)?;
+                if spec.costs.iter().any(|cost| matches!(cost, rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustAttachment { .. }))) {
+                    let well = &a.cost_selected.as_ref().unwrap()[0];
+                    let region = self.in_play(well).unwrap().0.unwrap();
+                    source.region = Some(region);
+                    source.source_region_instance = Some(self.regions[region].card.id.clone());
+                }
                 let label = format!("{}：{}", crate::batch4_plans::label(&source.card), spec.label);
                 let frame = self.make_frame(seat, source, &spec, targets, paid, a.region);
                 self.note(format!("{} 发动 {}", self.players[seat].name, label));
@@ -1315,6 +1336,7 @@ impl Game {
         self.turn = 1;
         self.privilege_used = false;
         self.mscq02_observe_start();
+        for r in 0..self.regions.len() { self.region_entry_event(r); }
         for seat in 0..self.players.len() {
             self.players[seat].asset_used = false;
             self.players[seat].conceal_used = false;
@@ -1543,6 +1565,13 @@ impl Game {
         });
         Ok(())
     }
+    fn region_entry_event(&mut self, region: usize) {
+        let c = &self.regions[region].card;
+        if crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::Enter).is_some() {
+            self.emit_event(self.living(self.first_team)[0], self.source_snapshot(c, Some(region)), Event::Enter);
+        }
+    }
+
     pub(crate) fn enter_triggers(&mut self, seat: usize, definition: &str, id: &str, reveal: bool) { self.enter_triggers_with_extra(seat,definition,id,reveal,None,None,false); }
     pub(crate) fn enter_triggers_with_extra(&mut self,seat:usize,definition:&str,id:&str,reveal:bool,extra:Option<crate::batch3_blood::BQ029ExtraPayment>,carmen:Option<crate::import20_carmen::ExtraPayment>,final_region:bool) {
         let previous=self.effects.len();
@@ -1558,7 +1587,7 @@ impl Game {
         }
         // Intermezzo slow is an entry requirement, not an optional trigger or
         // an exhaust cost. Apply it before freezing the entry declaration.
-        if rules::definition(definition).traits.slow {
+        if rules::definition(definition).traits.slow || self.board(id).is_some_and(|(_, c)| self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Slow)) {
             if let Some(c) = self.board_mut(id).filter(|c| !c.face_down) {
                 c.exhausted = true;
             }
@@ -1890,6 +1919,13 @@ impl Game {
             { break; }
             if matches!(self.effects.front(), Some(Effect::DeathFinish { death_instance }) if self.death_boundary_waits(death_instance)) { break; }
             if matches!(self.effects.front(), Some(Effect::MysticContinue { .. } | Effect::MysticFinish { .. })) && self.mystic_responses_pending() { break; }
+            if self.effects.front().is_some_and(|e| match e {
+                Effect::ReleaseHostSeals { host } => self.stack.iter().filter_map(|i| i.frame.as_ref()).any(|f|
+                    f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
+                Effect::FinishRumor { instance, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
+                    .any(|f| f.source.observed_instance.as_ref() == Some(instance)),
+                _ => false,
+            }) { break; }
             let Some(effect) = self.effects.pop_front() else {
                 break;
             };
@@ -1905,6 +1941,21 @@ impl Game {
     pub(crate) fn effect(&mut self, e: Effect) -> RuleResult<()> {
         match e {
             Effect::BQ044CoreResume{frame,state}=>self.bq044_core_after(*frame,state)?,
+            Effect::Reincarnate { owner, instance, sealed } => {
+                let c = if sealed {
+                    self.sealed_cards.iter().position(|s| s.card.id == instance).map(|i| self.sealed_cards.remove(i).card)
+                } else {
+                    self.players[owner].graveyard.iter().position(|c| c.id == instance).map(|i| self.take_grave_observed(owner, i))
+                };
+                if let Some(c) = c {
+                    let c = self.reset_zone_card(c);
+                    self.players[owner].deck.push(c);
+                    self.shuffle_player(owner);
+                    self.note("转生：洗入拥有者牌库".into());
+                }
+            }
+            Effect::ReleaseHostSeals { host } => self.return_sealed_cards(&host),
+            Effect::FinishRumor { card, transfer, .. } => self.finish_intercepted_rumor(card, transfer)?,
             Effect::CoreReturn{departure}=>self.core_departure_choice(*departure),
             Effect::DeathFinish { death_instance } => self.finish_pregrave_death(&death_instance),
             Effect::DeathCaller { caller } => self.resume_death_caller(*caller)?,
@@ -1916,7 +1967,11 @@ impl Game {
                 region,
                 region_instance,
             } => self.declare_region_renown(region, &region_instance),
-            Effect::Declare { declaration } => self.declare_trigger(declaration)?,
+            Effect::Declare { declaration } => {
+                if declaration.ability.event != Some(Event::PlanObserved) || !self.turn_limit_reached(&declaration.source, &declaration.ability, &declaration.ability.key) {
+                    self.declare_trigger(declaration)?;
+                }
+            }
             Effect::Frame { frame } => self.resolve_frame(*frame)?,
             Effect::Draw { seat, count } => self.draw(seat, count)?,
             Effect::MSWM03Opening{seat}=>self.mswm03_open(seat)?,
@@ -2140,7 +2195,10 @@ impl Game {
                 for team in 0..2 { self.remove_influence_recorded(region,team,u32::MAX); }
                 let definition = self.regions[region].card.definition.clone();
                 let mut scored = self.regions[region].card.clone();
-                self.return_sealed_cards(&scored.id);
+                let seal_host = crate::plan_exec::event_plan(&definition, crate::effect_plan::Activation::RegionWon)
+                    .filter(|a| a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::ShuffleSeals { .. })))
+                    .map(|_| scored.id.clone());
+                if seal_host.is_none() { self.return_sealed_cards(&scored.id); }
                 scored.owner = seat;
                 scored.controller = seat;
                 scored = self.fresh(scored);
@@ -2178,13 +2236,16 @@ impl Game {
                 }
                 self.check_win();
                 if self.status == "playing" {
-                    let source = self.source_snapshot(
+                    let mut source = self.source_snapshot(
                         self.players[seat].score_cards.last().unwrap(),
                         Some(region),
                     );
+                    source.observed_instance.clone_from(&seal_host);
                     self.emit_event(seat, source, Event::RegionWon);
+                    if !self.regions[region].vacant { self.region_entry_event(region); }
                     if destroyed { self.mscq02_observe_win(seat); }
-                }
+                    if let Some(host) = seal_host { self.effects.push_back(Effect::ReleaseHostSeals { host }); }
+                } else if let Some(host) = seal_host { self.return_sealed_cards(&host); }
             }
             Effect::Unique { seat } => {
                 if self.offer_leader_choice(seat) { return Ok(()); }
@@ -2469,7 +2530,7 @@ impl Game {
         let (fields, error) = match resolution {
             ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanTimeCost { .. } => (Selected, "请选择要移除的时间标志"),
-            ChoiceResolution::Frame { choice: FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -2636,7 +2697,7 @@ impl Game {
             }
             ChoiceResolution::ShownSeal { outcome, index, mut shuffled } => {
                 let shown = &outcome.shown[index];
-                let c = self.remove_hand(seat, &shown.card.id)?;
+                let c = self.take_shown_card(seat, &shown.card.id).unwrap();
                 if self.shield_stops(seat, &selected[0]) {
                     let owner = c.owner;
                     let c = self.reset_zone_card(c);

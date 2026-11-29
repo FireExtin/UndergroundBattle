@@ -68905,7 +68905,7 @@
         "colorKey": "紫",
         "basicType": "角色",
         "subtypes": [
-          "梦魇",
+          "梦魔",
           "女妖"
         ],
         "printedCollectorCode": "70/98",
@@ -68918,7 +68918,12 @@
             "count": 2
           }
         ],
-        "domains": [],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
         "permanentIcons": {
           "investigation": 1,
           "combat": 1,
@@ -69019,12 +69024,12 @@
       },
       "fields": {
         "name": "贝兰丹娜",
-        "subtitle": "梦魇主母",
+        "subtitle": "梦魔主母",
         "nameInk": "gold",
         "colorKey": "紫",
         "basicType": "角色",
         "subtypes": [
-          "梦魇",
+          "梦魔",
           "化身"
         ],
         "printedCollectorCode": "71/98",
@@ -69066,7 +69071,7 @@
         "printedRuleTextLines": [
           "领袖　混乱　【隐秘】机动",
           "转生（当该牌从任何区域进入墓地或被封印时，将其洗入其拥有者牌库。）",
-          "【结束步骤触发】从你的牌库中寻找一张梦境或梦魇角色牌，你可以将该牌置于手中，或封印在目标角色上，或以暗藏者状态放置于本地区，然后洗牌。"
+          "【结束步骤触发】从你的牌库中寻找一张梦境或梦魔角色牌，你可以将该牌置于手中，或封印在目标角色上，或以暗藏者状态放置于本地区，然后洗牌。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -69092,13 +69097,13 @@
         {
           "id": "endSearch",
           "kind": "optionalEndStepTrigger",
-          "printedText": "从你的牌库中寻找一张梦境或梦魇角色牌，你可以将该牌置于手中，或封印在目标角色上，或以暗藏者状态放置于本地区，然后洗牌。",
+          "printedText": "从你的牌库中寻找一张梦境或梦魔角色牌，你可以将该牌置于手中，或封印在目标角色上，或以暗藏者状态放置于本地区，然后洗牌。",
           "search": {
             "source": "controllerDeck",
             "category": "characterCard",
             "subtypeAny": [
               "梦境",
-              "梦魇"
+              "梦魔"
             ]
           },
           "chooseOutcomeAny": [
@@ -69448,12 +69453,7 @@
             "count": 1
           }
         ],
-        "domains": [
-          {
-            "id": "mind",
-            "count": 1
-          }
-        ],
+        "domains": [],
         "permanentIcons": {
           "investigation": 0,
           "combat": 0,
@@ -70323,7 +70323,7 @@
         ],
         "printedRuleTextLines": [
           "灵体；不能移动",
-          "墓地行动②，横置一个名为枯井的本方附属：将井中尸鬼从墓地中放置进场并位于枯井所在的地区上。",
+          "墓地行动②，横置一个名为枯井的本方附属：将井中厉鬼从墓地中放置进场并位于枯井所在的地区上。",
           "行动 横置：对本地区上的目标角色造成X点创伤，X等于本地区上名为枯井的本方附属上所封印着的卡牌数量。"
         ],
         "additionalPrintedSymbols": []
@@ -70338,7 +70338,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "墓地行动②，横置一个名为枯井的本方附属：将井中尸鬼从墓地中放置进场并位于枯井所在的地区上。",
+          "printedText": "墓地行动②，横置一个名为枯井的本方附属：将井中厉鬼从墓地中放置进场并位于枯井所在的地区上。",
           "notExecutable": true
         },
         {
@@ -76397,7 +76397,7 @@
         "printedKeywords": [],
         "printedRuleTextLines": [
           "持续 若本方秘社为梦魔主母，则名为贝兰丹娜的抚触的牌，构筑时在牌组中的数量没有限制。",
-          "行动 横置目标角色。若横置的是本方梦魔角色，你可以在本方秘社上放置一个梦标志。"
+          "行动 横置目标角色。若横置的是本方梦魔角色，你可以在本方秘社上放置一个复苏标志。"
         ],
         "additionalPrintedSymbols": [
           {
@@ -76418,7 +76418,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "行动 横置目标角色。若横置的是本方梦魔角色，你可以在本方秘社上放置一个梦标志。",
+          "printedText": "行动 横置目标角色。若横置的是本方梦魔角色，你可以在本方秘社上放置一个复苏标志。",
           "notExecutable": true
         }
       ],

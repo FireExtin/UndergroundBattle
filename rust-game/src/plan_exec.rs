@@ -23,6 +23,8 @@ impl CardPlan {
         }
         for k in &self.traits {
             match k {
+                Keyword::Slow => d.traits.slow = true,
+                Keyword::Reincarnation => d.traits.reincarnation = true,
                 Keyword::Chaos => d.traits.chaos = true,
                 Keyword::Shield(n) => d.traits.shield = *n,
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
@@ -71,7 +73,7 @@ impl CardPlan {
                 .costs
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
-                    PlanCost::DiscardSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::DiscardSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
                     PlanCost::Assets { count } => Cost::Assets(*count),
                     PlanCost::ExhaustSource {} => Cost::ExhaustSource,
                     PlanCost::SacrificeSource {} => Cost::SacrificeSource,
@@ -80,12 +82,16 @@ impl CardPlan {
             let ops = |printed: &[PlanOp], mode| printed.iter().enumerate().map(|(i, op)| match op {
                 PlanOp::Draw { each_player: true } => Op::ForEachLivingPlayer(vec![
                     Op::Draw { player: PlayerRef::Context, count: 1, end: DeckEnd::Top }]),
-                PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { .. } =>
+                PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>
                     Op::ForEachLivingPlayer(vec![Op::Plan(reference(i, mode))]),
                 _ => Op::Plan(reference(i, mode)),
             }).collect();
             let event = match a.activation {
                 Activation::EndStep => Some(Event::EndStep),
+                Activation::EnterRegion => Some(Event::EnterRegion),
+                Activation::Leave => Some(Event::Leave),
+                Activation::EnemyRumor => Some(Event::EnemyRumor),
+                Activation::FirstMysticEnd => Some(Event::FirstMysticEnd),
                 Activation::HostDeath => Some(Event::HostDeath),
                 Activation::GraveMysticWin | Activation::MysticWin => Some(Event::MysticContestWon),
                 Activation::RegionWon => Some(Event::RegionWon),
@@ -154,7 +160,7 @@ pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
             match (&a.input, &a.activation) {
                 (Some(InputShape::Printed {}), on) if (action.kind == "play") == (*on == Activation::Play)
                     && action.ability_id.as_ref().is_none_or(|key| *key == a.key) => {
-                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustCharacter { .. }));
+                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
                     let pair = slots.first().is_some_and(|s| s.zone == Zone::SourceSeals);
@@ -228,6 +234,9 @@ impl PlanFilter {
             Self::Unique {} => !hidden && d.unique,
             Self::SecretPlan {} => crate::batch4_plans::secret(subject),
             Self::Hidden {} => hidden,
+            Self::Owned {} => source.controller == subject.owner,
+            Self::Enemy {} => game.is_enemy(source.controller, subject),
+            Self::Wounded {} => !hidden && game.effective_marker_count(subject, crate::batch4_markers::MarkerKind::Wound) > 0,
             Self::Controlled {} => source.controller == subject.controller,
             Self::This {} => source.id == subject.id,
             Self::Other {} => source.id != subject.id,
@@ -257,12 +266,14 @@ impl Game {
     ) -> Vec<&'a Card> {
         match cost {
             PlanCost::SealCards {
-                from: CostZone::Hand, ..
-            } => self.players[actor].hand.iter().collect(),
+                from: CostZone::Hand, subtype, ..
+            } => self.players[actor].hand.iter().filter(|c| subtype.as_ref().is_none_or(|s| card(&c.definition).subtypes.contains(s))).collect(),
             PlanCost::SealCards {
                 from: CostZone::Graveyard,
                 ..
             } => self.bq095_reference_cards(&source.card).iter().collect(),
+            PlanCost::ExhaustAttachment { name } => self.attachments.iter().map(|a| &a.card)
+                .filter(|c| c.controller == actor && !c.face_down && !c.exhausted && card(&c.definition).name == *name).collect(),
             PlanCost::ExhaustCharacter {
                 seats: CostSeats::Actor,
                 local,
@@ -344,8 +355,8 @@ impl Game {
         if selected.len() != count || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
             return Err("所选对象不满足本能力的支付条件".into());
         }
-        if let PlanCost::SealCards { from, .. } = cost {
-            let host = format!("society:p{actor}");
+        if let PlanCost::SealCards { from, on_source, .. } = cost {
+            let host = if *on_source { source.card.id.clone() } else { format!("society:p{actor}") };
             for id in selected {
                 let c = match from {
                     CostZone::Hand => self.remove_hand(actor, id)?,
@@ -379,6 +390,9 @@ impl Game {
                     && e.subject.matches(self, observer, subject, false)
                     && e.host.as_ref().is_none_or(|f| host.is_some_and(|h| f.matches(self, observer, h, false)))) { continue; }
                 let mut source = self.source_snapshot(observer, region);
+                if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {} }))))) {
+                    source.attachment_host_instance = host.map(|c| c.id.clone());
+                }
                 if event == ObservedEvent::Death || printed.is_some_and(|p| p.ops.iter().any(|op|
                     matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e|
                         matches!(e, Effect::UntilTurnEnd {entity: Entity::Observed {}, ..}))))) {
@@ -423,6 +437,15 @@ impl Game {
         }
         for source in sources {
             self.emit_event(source.card.controller, source, event);
+        }
+    }
+
+    pub(crate) fn queue_observed_plan(&mut self, mut source: SourceSnapshot, event: Event, subject: &str) {
+        source.observed_instance = Some(subject.into());
+        for ability in self.text_rules(&source.card).abilities.iter().filter(|a| a.event == Some(event)) {
+            let mut ability = ability.clone();
+            ability.observed_subject = Some(subject.into());
+            self.effects.push_back(crate::model::Effect::Declare { declaration: Declaration { actor: source.card.controller, source: source.clone(), ability } });
         }
     }
 
@@ -485,6 +508,10 @@ impl Game {
         chosen: Option<usize>,
     ) -> bool {
         match cond {
+            PlanCondition::Any { conditions } => conditions.iter().any(|c| self.plan_condition(c, actor, source, chosen)),
+            PlanCondition::RegionSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)),
+            PlanCondition::LocalSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)
+                || self.in_play_cards().iter().any(|(region, c)| *region == Some(r) && !c.face_down && self.current_subtypes(c).contains(value))),
             PlanCondition::SourceSeals { minimum } => self.sealed_cards.iter().filter(|s| s.host_id == source.card.id).count() >= *minimum,
             PlanCondition::HigherSecrecy {} => self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(actor))
                 .all(|p| self.players[actor].society_zone.secrecy > p.society_zone.secrecy),
@@ -549,7 +576,16 @@ impl Game {
                         self.settle_deaths();
                     }
                 }
-                Effect::Wound { entity } => self.place_wounds([(entity.id(f).to_owned(), 1)].into())?,
+                Effect::Wound { entity, seals_on_local_attachments } => {
+                    let count = seals_on_local_attachments.as_ref().map_or(1, |name| {
+                        self.original_region(&f.source).into_iter().flat_map(|r| self.region_attachment_cards(r))
+                            .filter(|c| c.controller == f.actor && !c.face_down && card(&c.definition).name == *name)
+                            .map(|c| self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32).sum()
+                    });
+                    self.place_wounds([(entity.id(f).to_owned(), count)].into())?;
+                }
+                Effect::AddExposure {} => self.add_society_markers(f.actor, 1, 0),
+                Effect::TransferInfluenceIcons { entity } => self.transfer_influence_icons(entity.id(f), &f.source.card.id),
                 Effect::WoundMatching { filter, all_regions, amount } => {
                     let region = self.original_region(&f.source);
                     let allocations = (0..self.regions.len()).filter(|r| *all_regions || Some(*r) == region)
@@ -575,13 +611,15 @@ impl Game {
                     }
                 }
                 Effect::Damage { entity, amount } => self.damage(std::collections::BTreeMap::from([(entity.id(f).into(), *amount)]))?,
-                Effect::Exhaust { entity } => self.board_mut(entity.id(f)).unwrap().exhausted = true,
+                Effect::Exhaust { entity } => {
+                    if let Some(c) = self.board_mut(entity.id(f)).filter(|c| !c.face_down) { c.exhausted = true; }
+                }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, influence_to_combat, barrier, defense, icons } => {
+                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, defense, icons } => {
                     let id = entity.id(f);
                     if self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
-                            target_instance: id.into(), expires_turn: self.turn, grants_spirit: *spirit,
+                            target_instance: id.into(), expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
                             blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()
                         });

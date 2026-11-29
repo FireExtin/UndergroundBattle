@@ -67,6 +67,7 @@ pub enum MysticPhase {
     /// The integration hook can enqueue ordinary respondable bonus triggers
     /// before the single MysticContinue effect. Nothing has been moved yet.
     BeforeSelection,
+    Disposing { outcome: Box<ContestOutcome>, aside: Vec<Card> },
     Selecting { committed: Vec<(usize, String)> },
     Rewards { outcome: Box<ContestOutcome>, awarded: Vec<(usize, MysticReward)>, society_before: Vec<(u32, u32)> },
     After { outcome: Box<ContestOutcome>, next_shown: usize, post_frame: Option<Box<ResolutionFrame>> },
@@ -97,6 +98,13 @@ pub struct MysticContest {
 
 
 impl Game {
+    pub fn shown_aside(&self) -> impl Iterator<Item = &Card> {
+        self.mystic_states().flat_map(|state| match &state.phase {
+            MysticPhase::Disposing { aside, .. } => aside.as_slice(),
+            _ => &[],
+        })
+    }
+
     pub(crate) fn mystic_states(&self) -> impl Iterator<Item = &MysticContest> {
         std::iter::successors(self.mystic_contest.as_ref(), |s| s.parent.as_deref())
     }
@@ -157,7 +165,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn mystic_responses_pending(&self) -> bool {
-        self.mystic_contest.as_ref().is_some_and(|s| matches!(s.phase,MysticPhase::BeforeSelection | MysticPhase::After { .. } | MysticPhase::Finishing { .. } | MysticPhase::FinishingUnshown { .. })
+        self.mystic_contest.as_ref().is_some_and(|s| matches!(s.phase,MysticPhase::Disposing { .. } | MysticPhase::BeforeSelection | MysticPhase::After { .. } | MysticPhase::Finishing { .. } | MysticPhase::FinishingUnshown { .. })
             && self.stack.iter().any(|f| !s.response_base.contains(&f.id)))
     }
     pub(crate) fn mystic_add_bonus(&mut self, frame: ResolutionFrame, amount: u32) {
@@ -166,6 +174,9 @@ impl Game {
     }
     pub(crate) fn mystic_contest_resume(&mut self) -> RuleResult<()> {
         let state = self.mystic_contest.as_ref().unwrap();
+        if let MysticPhase::Disposing { outcome, .. } = &state.phase {
+            return self.mystic_dispose_shown(*outcome.clone(), 0, BTreeSet::new());
+        }
         if matches!(state.phase, MysticPhase::After { .. }) { return self.mystic_after_next(); }
         let participants = state.participants.iter().copied().filter(|s| !self.players[*s].eliminated).collect::<Vec<_>>();
         self.mystic_contest.as_mut().unwrap().participants = participants.clone();
@@ -310,10 +321,34 @@ impl Game {
         // submitted card ID, definition, cost or a teammate's private choice.
         for s in &outcome.shown { self.note(format!("{} 隐秘对抗展示 {}，数值 {}", self.players[s.seat].name, catalog::card(&s.card.definition).name, s.value)); }
         self.note(format!("隐秘对抗：团队1 {}，团队2 {}；{}", totals[0], totals[1], winner_team.map_or("平局，无胜方".into(), |t| format!("团队{}获胜",t+1))));
+        if !self.mystic_history.iter().any(|o| o.turn == self.turn)
+            && !self.mystic_states().any(|s| matches!(s.phase, MysticPhase::Disposing { .. })) {
+            let observers: Vec<_> = self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down
+                && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::FirstMysticEnd).is_some() && !self.text_blanked(c))
+                .filter_map(|(r, c)| outcome.shown.iter().find(|s| s.seat == c.controller).map(|s| (self.source_snapshot(c, r), s.card.id.clone()))).collect();
+            if !observers.is_empty() {
+                let aside = outcome.shown.iter().map(|s| self.remove_hand(s.seat, &s.card.id)).collect::<RuleResult<Vec<_>>>()?;
+                let id = outcome.contest_id.clone();
+                self.mystic_contest.as_mut().unwrap().phase = MysticPhase::Disposing { outcome: Box::new(outcome), aside };
+                let previous = self.effects.len();
+                for (source, shown) in observers { self.queue_observed_plan(source, crate::rules::Event::FirstMysticEnd, &shown); }
+                self.batch3_register_entry_order(&id, previous);
+                self.effects.push_back(Effect::MysticContinue { contest_id: id });
+                return Ok(());
+            }
+        }
         self.mystic_dispose_shown(outcome, 0, BTreeSet::new())
+    }
+    pub(crate) fn take_shown_card(&mut self, seat: usize, id: &str) -> Option<Card> {
+        let cards = match &mut self.mystic_contest.as_mut().unwrap().phase {
+            MysticPhase::Disposing { aside, .. } => aside,
+            _ => &mut self.players[seat].hand,
+        };
+        cards.iter().position(|c| c.id == id).map(|i| cards.remove(i))
     }
     pub(crate) fn mystic_dispose_shown(&mut self, outcome: ContestOutcome, start: usize, mut shuffled: BTreeSet<usize>) -> RuleResult<()> {
         for (index,s) in outcome.shown.iter().enumerate().skip(start) {
+            if matches!(&self.mystic_contest.as_ref().unwrap().phase, MysticPhase::Disposing { aside, .. } if !aside.iter().any(|c| c.id == s.card.id)) { continue; }
             if !s.boxes_blank && outcome.winner_team == Some(self.team(s.seat)) && crate::plan_continuous::grants(&s.card).iter().any(|g| matches!(g, crate::effect_plan::Grant::SealShownWin {})) {
                 let source = self.source_snapshot(&s.card, None);
                 let options = self.binding_options(s.seat, &source, &crate::rules::target(crate::rules::Zone::Board, crate::rules::EntityKind::Character, crate::rules::Relation::Any, crate::rules::Range::Anywhere));
@@ -323,8 +358,7 @@ impl Game {
                     return Ok(());
                 }
             }
-            let index = self.players[s.seat].hand.iter().position(|c| c.id == s.card.id).unwrap();
-            let c = self.players[s.seat].hand.remove(index); let c = self.reset_zone_card(c); let owner = c.owner;
+            let c = self.take_shown_card(s.seat, &s.card.id).unwrap(); let c = self.reset_zone_card(c); let owner = c.owner;
             self.players[owner].deck.push(c); shuffled.insert(owner);
         }
         for owner in shuffled { self.shuffle_player(owner); }
@@ -415,7 +449,7 @@ impl Game {
     pub(crate) fn mystic_revealed_hands(&self, viewer: usize) -> Vec<RevealedHandView> {
         let outcome = match (&self.pending, &self.mystic_contest) {
             (Some(Pending { resolution: ChoiceResolution::ShownSeal { outcome, .. }, .. }), _) => outcome,
-            (_, Some(MysticContest { phase: MysticPhase::Rewards { outcome, .. } | MysticPhase::After { outcome, .. } | MysticPhase::Finishing { outcome }, .. })) => outcome,
+            (_, Some(MysticContest { phase: MysticPhase::Disposing { outcome, .. } | MysticPhase::Rewards { outcome, .. } | MysticPhase::After { outcome, .. } | MysticPhase::Finishing { outcome }, .. })) => outcome,
             _ => return vec![],
         };
         outcome.shown.iter().map(|s| RevealedHandView { player_id: player_id(s.seat), cards: vec![self.card_view(&s.card,viewer,None,None)] }).collect()

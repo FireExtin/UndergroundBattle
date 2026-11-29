@@ -124,6 +124,14 @@ pub fn deal(g: &mut Game) {
 }
 
 pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
+    for card in g.shown_aside() {
+        visit(card);
+    }
+    for effect in &g.effects {
+        if let Effect::FinishRumor { card: Some(card), .. } = effect {
+            visit(card);
+        }
+    }
     for p in &g.players {
         for c in p
             .hand

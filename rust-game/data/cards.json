@@ -15154,6 +15154,511 @@
         "imageSha256": "bdc714101f991530da59688a08c82214581e86ecf3cd968312c3906ef32ea6de"
       },
       "subtitle": "笑面人"
+    },
+    {
+      "id": "DQWM004",
+      "name": "亚伯拉罕湖",
+      "kind": "region",
+      "subtypes": [
+        "荒野",
+        "水域"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【进场强制触发】每位玩家各将其牌库顶牌封印在该地区上。\n【赢取触发】你可以将封印在该地区上的所有牌洗入其拥有者的牌库。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQWM004",
+        "image": "resource/ymsj-fun.github.io/cards/DQWM004 亚伯拉罕湖.jpg",
+        "imageSha256": "5670e92ff73a13174959d90c59e568d06753d0507ecf95a78003344fe0507976"
+      },
+      "subtitle": "冰封奇观",
+      "costAppearance": "absent",
+      "threshold": 3,
+      "points": 2
+    },
+    {
+      "id": "WM080",
+      "name": "米娅·格雷",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "宿主"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "迟缓\n快速行动 横置：将另一个位于本地区，且具有魔法领域图标的目标角色封印在米娅·格雷上。\n准备步骤强制触发 若其上封印有卡牌，对米娅·格雷造成1点创伤。",
+      "keywords": [
+        "迟缓"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM080",
+        "image": "resource/ymsj-fun.github.io/cards/WM080 米娅·格雷.jpg",
+        "imageSha256": "a52c83b680ffd9f79e821b5ec0f31f1536654f19813d7623643a83f19df7f6ad"
+      },
+      "subtitle": "失眠症患者"
+    },
+    {
+      "id": "WM081",
+      "name": "井中厉鬼",
+      "kind": "character",
+      "subtypes": [
+        "鬼",
+        "怪谈"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "灵体；不能移动\n墓地行动②，横置一个名为枯井的本方附属：将井中厉鬼从墓地中放置进场并位于枯井所在的地区上。\n行动 横置：对本地区上的目标角色造成X点创伤，X等于本地区上名为枯井的本方附属上所封印着的卡牌数量。",
+      "keywords": [
+        "灵体",
+        "不能移动"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM081",
+        "image": "resource/ymsj-fun.github.io/cards/WM081 井中厉鬼.jpg",
+        "imageSha256": "c2845d3d772040bd684468800188bdb4095ce2e547f001eca5af641667d17836"
+      }
+    },
+    {
+      "id": "WM098",
+      "name": "枯井",
+      "kind": "attachment",
+      "subtypes": [
+        "设施"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标地区\n强制触发 每当敌方玩家从手中弃掉一张传闻卡牌，或有传闻卡牌从敌方牌库置入墓地时，其传闻能力不能发动，改为将该牌封印在枯井上。\n离场强制触发 将封印在枯井上的所有敌方卡牌洗入其拥有者的牌库。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM098",
+        "image": "resource/ymsj-fun.github.io/cards/WM098 枯井.jpg",
+        "imageSha256": "8eacec9c4f40fa398f7a538b4bfe4a4cce79d31b9f6991eb386fcb9626538e33"
+      }
+    },
+    {
+      "id": "WM068",
+      "name": "幽明生",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "宿主",
+        "阴"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色",
+        "心灵"
+      ],
+      "loyaltyText": "紫心灵",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "触发 每当有卡牌被封印在幽明生上时，在本地区放置一个本方势力标志。该能力每回合至多发动三次。\n持续 若位于黄昏地区，或本地区有梦境，或其上封印有卡牌，幽明生获得灵体和机动。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM068",
+        "image": "resource/ymsj-fun.github.io/cards/WM068 幽明生.jpg",
+        "imageSha256": "50fae867519f922ac4a837d6335376919cc2920e9cdbbe756417683cc175e696"
+      },
+      "subtitle": "玉中窥鬼神"
+    },
+    {
+      "id": "WM074",
+      "name": "小径分叉的花园",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "结界",
+        "梦境"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+6\n结附于目标地区\n持续 所有本地区的角色获得迟缓。\n行动①，横置：预测1。在本方秘社上放置一个暴露标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM074",
+        "image": "resource/ymsj-fun.github.io/cards/WM074 小径分叉的花园.jpg",
+        "imageSha256": "f2f66d090ecdd3b26367f6113c1014da651ce499274cfc1fdea91a00b27f3798"
+      }
+    },
+    {
+      "id": "XG30",
+      "name": "乔治·帕佐，幻象大师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "超能力者",
+        "演出"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "紫色",
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "触发 当一张本方卡牌被封印在敌方角色上时，横置该角色。\n触发 每个回合的首次隐秘对抗结束时，将用于此次隐秘对抗的本方卡牌封印在目标角色上，而非洗入牌库。",
+      "keywords": [],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG30",
+        "image": "resource/ymsj-fun.github.io/cards/XG30 乔治·帕佐，幻象大师.jpg",
+        "imageSha256": "d4e1aac8fec086e70ff53fd30a62e557b115d252370d97f47bfbb0590342ed34"
+      },
+      "subtitle": "迷失自我"
+    },
+    {
+      "id": "XG32",
+      "name": "贝兰丹娜的抚触",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵",
+        "神话生物"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "持续 若本方秘社为梦魔主母，则名为贝兰丹娜的抚触的牌，构筑时在牌组中的数量没有限制。\n行动 横置目标角色。若横置的是本方梦魔角色，你可以在本方秘社上放置一个复苏标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG32",
+        "image": "resource/ymsj-fun.github.io/cards/XG32 贝兰丹娜的抚触.jpg",
+        "imageSha256": "a48a8c698ab49aee62eabcc4ea2b14b2ba87e6faf2a0a2e4f8460fa701ca6fd8"
+      }
+    },
+    {
+      "id": "WM071",
+      "name": "贝兰丹娜",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "化身"
+      ],
+      "cost": 8,
+      "loyalty": [
+        "紫色",
+        "紫色",
+        "紫色",
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫紫紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 4,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 5,
+      "text": "领袖　混乱　【隐秘】机动\n转生（当该牌从任何区域进入墓地或被封印时，将其洗入其拥有者牌库。）\n【结束步骤触发】从你的牌库中寻找一张梦境或梦魔角色牌，你可以将该牌置于手中，或封印在目标角色上，或以暗藏者状态放置于本地区，然后洗牌。",
+      "keywords": [
+        "领袖",
+        "混乱",
+        "隐秘机动",
+        "转生"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM071",
+        "image": "resource/ymsj-fun.github.io/cards/WM071 贝兰丹娜.jpg",
+        "imageSha256": "c46593436d373593846be64ac2347e6b0be9d89044df2b12a510dd5c2958181b"
+      },
+      "subtitle": "梦魔主母"
+    },
+    {
+      "id": "XG33",
+      "name": "精神折磨",
+      "kind": "spell",
+      "subtypes": [
+        "诅咒",
+        "隐秘对抗"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "行动 目标敌方玩家选择一个其所操控的角色，该角色受到1点创伤伤害。进行一次隐秘对抗。然后若你的隐秘等级高于敌方玩家，消灭所有其上有创伤标志的角色。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG33",
+        "image": "resource/ymsj-fun.github.io/cards/XG33 精神折磨.jpg",
+        "imageSha256": "8d117cd727185ddb7e0c1f4c60151a972f5bc573a9798729a696e37620416c43"
+      }
+    },
+    {
+      "id": "XG35",
+      "name": "痛苦的转变",
+      "kind": "attachment",
+      "subtypes": [
+        "状态",
+        "诅咒"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标本方人类角色\n触发 当受此结附的角色死亡时，若本方秘社上有隐秘〔月形〕标志，你可以从本方牌库中寻找一张非人类角色牌，将其放置进场并位于本地区，然后洗牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG35",
+        "image": "resource/ymsj-fun.github.io/cards/XG35 痛苦的转变.jpg",
+        "imageSha256": "e7087b69fdf952b2902d88d85ff0be69910719511b756b685115b652b74a5ba6"
+      }
+    },
+    {
+      "id": "WM070",
+      "name": "丝琪",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "女妖"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "混乱\n触发 当丝琪进入一个地区时，本地区上的目标角色失去所有永久势力和临时势力能力图标，丝琪获得这些图标直到回合结束。\n行动 将一张你手中的人类牌封印在丝琪上：丝琪获得机动直到本回合结束。",
+      "keywords": [
+        "混乱"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM070",
+        "image": "resource/ymsj-fun.github.io/cards/WM070 丝琪.jpg",
+        "imageSha256": "d4dc2136af0ac53b10565e5cbe5ae5eab0512b71d4a777e95a3b42fdec9a5863"
+      },
+      "subtitle": "吸精女妖"
     }
   ],
   "decks": [

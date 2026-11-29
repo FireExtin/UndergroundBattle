@@ -150,7 +150,12 @@ impl Game {
     pub(crate) fn bq095_commit_destination(&mut self,card:Card) {
         if let Some(z)=self.bq095_headquarters.iter_mut().find(|z|z.seat==card.owner) {
             z.cards.push(card);
-        } else {self.players[card.owner].graveyard.push(card);}
+        } else {
+            if crate::rules::definition(&card.definition).traits.reincarnation {
+                self.effects.push_back(crate::model::Effect::Reincarnate { owner: card.owner, instance: card.id.clone(), sealed: false });
+            }
+            self.players[card.owner].graveyard.push(card);
+        }
     }
     pub(crate) fn bq095_views(&self,viewer:usize)->Vec<HeadquartersView> {
         self.bq095_headquarters.iter().map(|z|HeadquartersView {

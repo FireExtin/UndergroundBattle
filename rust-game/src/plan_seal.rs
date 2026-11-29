@@ -8,13 +8,13 @@ impl Game {
     pub(crate) fn plan_seal(
         &mut self,
         frame: ResolutionFrame,
+        actor: usize,
         from: SealFrom,
         host: SealHost,
         filter: Option<&crate::effect_plan::PlanFilter>,
         control_subtype: Option<String>,
         wound_host_if_subtype: Option<&str>,
     ) -> RuleResult<()> {
-        let actor = frame.actor;
         let host = match host {
             SealHost::OwnSociety {} => format!("society:p{actor}"),
             SealHost::Source {} => frame.source.card.id.clone(),
@@ -23,13 +23,18 @@ impl Game {
         if !self.seal_host_valid(&host) { return Ok(()); }
         let from_hand = crate::plan_exec::hand_ability(&frame.source.card.definition, &frame.ability_key);
         let card = match from {
+            SealFrom::Target => self.leave_in_play(&frame.targets[0].id).map(|(_, c)| c),
+            SealFrom::ObservedRumor => self.take_intercepted_rumor(frame.source.observed_instance.as_deref().unwrap()),
+            SealFrom::Shown => self.take_shown_card(actor, frame.source.observed_instance.as_deref().unwrap()),
             SealFrom::SourceSeal => {
                 let seal = self.sealed_cards.iter_mut().find(|s| s.card.id == frame.targets[0].id).unwrap();
                 seal.host_id.clone_from(&host);
                 seal.card.face_down = false;
                 let card = seal.card.clone();
                 let wounds = wound_host_if_subtype.is_some_and(|s| crate::catalog::card(&card.definition).subtypes.iter().any(|t| t == s));
+                let previous = self.effects.len();
                 self.emit_card_sealed(self.source_snapshot(&card, None), actor, &host);
+                self.batch3_register_entry_order(&host, previous);
                 if wounds { self.place_wounds([(host, 1)].into())?; }
                 return self.resolve_frame(frame);
             }
@@ -109,7 +114,7 @@ impl Game {
         self.resolve_frame(frame)
     }
 
-    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom) -> RuleResult<()> {
+    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>) -> RuleResult<()> {
         let actor = frame.actor;
         match from {
             PlaceFrom::SocietySeals => {
@@ -137,6 +142,14 @@ impl Game {
                         },
                     );
                     return Ok(());
+                }
+            }
+            PlaceFrom::GraveSource if region.is_some() => {
+                let src = &frame.source.card;
+                if let Some(r) = self.original_region(&frame.source) {
+                    if self.bq095_reference_cards(src).iter().any(|c| c.id == src.id) {
+                        self.black_grave_entry(src, actor, &src.id, r, false, false)?;
+                    }
                 }
             }
             PlaceFrom::GraveSource => {

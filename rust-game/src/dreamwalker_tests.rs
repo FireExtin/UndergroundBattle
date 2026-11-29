@@ -15,12 +15,22 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "BQ099","JC119","TEST042","BQ100","BQ101","CQ29","CQ31","JC105","JC106","JZ63",
         "XQ51","JZ75","WM065","DQWM005",
         "WM075","XG34","WM089","WM072","WM073","XG29","XG31",
+        "DQWM004","WM080","WM081","WM098","WM068","WM074","XG30","XG32","WM071","XG33","XG35","WM070",
     ] {
         assert!(!catalog::card(id).supported, "{id}");
         let mut draft = deck::preset("hunters").unwrap();
         draft.cards.push(catalog::DeckEntry { card_id: id.into(), count: 1 });
         assert!(deck::validate(draft).is_err(), "{id}");
     }
+}
+
+#[test]
+fn unlimited_touch_depends_on_the_starting_society() {
+    let touch = catalog::card("XG32");
+    assert_eq!(deck::copy_limit_for_society(touch, Some("MSWM04")), None);
+    assert_eq!(deck::copy_limit_for_society(touch, None), Some(3));
+    assert_eq!(deck::copy_limit_for_society(touch, Some("MSWM01")), Some(3));
+    assert_eq!(deck::copy_limit_for_society(catalog::card("XG33"), Some("MSWM04")), Some(3));
 }
 
 #[test]
@@ -177,7 +187,7 @@ fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
     let ability = &crate::rules::definition("JC108").abilities[0];
     let frame = g.make_frame(2, source, ability, vec![], vec![], None);
     g.plan_effects(&frame, &[Effect::UntilTurnEnd { blank_text: false, lose_icons: false,
-        entity: Entity::Source {}, spirit: true, influence_to_combat: true, barrier: false,
+        entity: Entity::Source {}, spirit: true, mobility: false, influence_to_combat: true, barrier: false,
         defense: 0, icons: None,
     }]).unwrap();
     let c = g.board(&id).unwrap().1;

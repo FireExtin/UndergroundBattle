@@ -523,6 +523,9 @@ pub struct WinContext {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
+    Reincarnate { owner: usize, instance: String, sealed: bool },
+    ReleaseHostSeals { host: String },
+    FinishRumor { instance: String, card: Option<Card>, transfer: Option<Box<crate::rumor::GraveyardTransfer>> },
     GraveSeal { card: Card },
     MSJZ04Opening {seat:usize},
     MSWM03Opening {seat:usize},
@@ -794,6 +797,8 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    AddRevival,
+    SearchPlacement { card: String, host: Option<String> },
     SeatModes { choices: Vec<crate::effect_plan::SeatAction> },
     SeatGraveTarget { modes: Vec<crate::effect_plan::SeatAction> },
     SeatSelection { action: crate::effect_plan::SeatAction, grave_target: Option<String> },
@@ -992,6 +997,14 @@ pub struct TurnAttributeModifier {
     pub influence_to_combat: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_barrier: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub grants_mobility: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub lose_influence: bool,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub black_influence: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub white_influence: u32,
     #[serde(default, skip_serializing_if = "is_false")]
     pub prevents_damage: bool,
     pub expires_turn: u32,

@@ -21,6 +21,8 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    EnemyRumor,
+    FirstMysticEnd,
     HostSealed,
     HostDeath,
     BQ044Sacrifice,
@@ -772,6 +774,8 @@ pub struct Traits {
     pub wound: u32,
     pub retreat: bool,
     pub unlimited_copies: bool,
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub reincarnation: bool,
     #[serde(default)]
     pub cannot_be_equipped: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]

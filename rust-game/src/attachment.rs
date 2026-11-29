@@ -151,8 +151,8 @@ impl Game {
         let observations=ids.iter().flat_map(|id|self.capture_cq18_departure(id)).collect::<Vec<_>>();
         let mut cards = std::collections::BTreeMap::new();
         for id in removing {
-            self.return_sealed_cards(&id);
-            let (_, c) = self.remove_board(&id).ok_or("赢区回底对象已失效")?;
+            let (_, c) = self.remove_board(&id).unwrap();
+            self.release_departing_seals(&c);
             cards.insert(id, c);
         }
         self.effects.extend(observations.into_iter().map(|declaration|Effect::Declare{declaration}));
@@ -224,7 +224,8 @@ impl Game {
     }
     pub(crate) fn host_leaves(&mut self, host_id: &str) {
         let blood_departure=self.capture_msbq01_host(host_id);
-        self.return_sealed_cards(host_id);
+        if let Some((_, c)) = self.in_play(host_id) { let c = c.clone(); self.release_departing_seals(&c); }
+        else { self.return_sealed_cards(host_id); }
         let children = self.attachments.iter().filter(|a| a.host_id == host_id && card(&a.card.definition).kind == "character")
             .map(|a| (a.card.id.clone(), RemovalCause::Destroy, self.source_snapshot(&a.card, self.attachment_region(a)))).collect::<Vec<_>>();
         if !children.is_empty() { self.remove_death_batch(children); }
@@ -234,6 +235,7 @@ impl Game {
             .partition(|attachment| attachment.host_id == host_id);
         self.attachments = staying;
         for attachment in departing {
+            self.release_departing_seals(&attachment.card);
             if let Some(context)=&blood_departure {if crate::msbq01::blood(&attachment.card)&&rules::definition(&attachment.card.definition).attachment.as_ref().is_some_and(|s|matches!(s.host_leaves,HostLeaveDestination::OwnerGraveyard))&&!self.players[attachment.card.owner].eliminated{self.hold_msbq01_attachment(attachment,context.clone());continue;}}
             let owner = attachment.card.owner;
             let name = card(&attachment.card.definition).name.clone();
@@ -298,6 +300,7 @@ impl Game {
                 // A host losing its required type is not departure. Neither this
                 // cleanup nor destroying an attachment itself invokes recycling.
                 let attachment = self.attachments.remove(index);
+                self.release_departing_seals(&attachment.card);
                 let owner = attachment.card.owner;
                 self.note(format!(
                     "{}：结附条件不再满足，附属进入拥有者墓地",

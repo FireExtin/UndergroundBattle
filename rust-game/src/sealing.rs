@@ -87,6 +87,7 @@ impl Game {
         let previous=self.effects.len();
         self.emit_card_sealed(source, actor, host_id);
         self.batch3_register_entry_order(host_id,previous);
+        self.queue_seal_reincarnation();
     }
 
     fn observe_seal_count(&mut self, host_id: &str) {
@@ -144,7 +145,41 @@ impl Game {
                 .into_iter()
                 .map(|declaration| Effect::Declare { declaration }),
         );
+        self.queue_seal_reincarnation();
     }
+    fn queue_seal_reincarnation(&mut self) {
+        let c = &self.sealed_cards.last().unwrap().card;
+        if crate::rules::definition(&c.definition).traits.reincarnation {
+            self.effects.push_back(Effect::Reincarnate { owner: c.owner, instance: c.id.clone(), sealed: true });
+        }
+    }
+
+    pub(crate) fn shuffle_host_seals(&mut self, host: &str, actor: usize, owners: crate::effect_plan::SealOwners) {
+        let (returning, staying): (Vec<_>, Vec<_>) = std::mem::take(&mut self.sealed_cards).into_iter()
+            .partition(|s| s.host_id == host && (matches!(owners, crate::effect_plan::SealOwners::All) || self.team(s.card.owner) != self.team(actor)));
+        self.sealed_cards = staying;
+        let mut shuffled = std::collections::BTreeSet::new();
+        for s in returning {
+            let owner = s.card.owner;
+            if !self.players[owner].eliminated && !self.generated_disappears(&s.card) {
+                let c = self.reset_zone_card(s.card);
+                self.players[owner].deck.push(c);
+                shuffled.insert(owner);
+            }
+        }
+        for seat in shuffled { self.shuffle_player(seat); }
+    }
+
+    pub(crate) fn release_departing_seals(&mut self, c: &Card) {
+        if !c.face_down && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::Leave).is_some()
+            && !self.text_blanked(c) {
+            self.emit_event(c.controller, self.source_snapshot(c, None), Event::Leave);
+            self.effects.push_back(Effect::ReleaseHostSeals { host: c.id.clone() });
+        } else {
+            self.return_sealed_cards(&c.id);
+        }
+    }
+
     pub(crate) fn return_sealed_cards(&mut self, host_id: &str) {
         self.release_seals(host_id, None);
     }

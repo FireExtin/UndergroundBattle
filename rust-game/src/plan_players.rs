@@ -9,6 +9,7 @@ use crate::{
 impl SeatAction {
     fn label(self) -> &'static str {
         match self {
+            Self::WoundCharacter => "选择本人操控的一个角色受到一点创伤",
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
             Self::SacrificeDraw => "牺牲一个附属，然后抓一张牌",
@@ -61,6 +62,7 @@ impl Game {
                 let attachment =
                     has_kind(d, "attachment") && (!c.face_down || crate::batch4_plans::secret(c));
                 match action {
+                    SeatAction::WoundCharacter => character,
                     SeatAction::ReturnOtherCharacter => {
                         character && region.is_some() && *region != frame.source.region
                     }
@@ -198,9 +200,10 @@ impl Game {
         action: SeatAction,
         grave_target: Option<String>,
         selected: Vec<String>,
-    ) {
+    ) -> RuleResult<()> {
         let id = &selected[0];
         match action {
+            SeatAction::WoundCharacter => self.place_wounds([(id.clone(), 1)].into())?,
             SeatAction::ReturnOtherCharacter => self.return_hand(id),
             SeatAction::SealPermanent => {
                 let (_, c) = self.leave_in_play(id).unwrap();
@@ -246,6 +249,7 @@ impl Game {
                 self.players[seat].hand.push(c);
             }
         }
+        Ok(())
     }
 
     pub(crate) fn inspect_plan_target(

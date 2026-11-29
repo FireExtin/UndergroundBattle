@@ -183,7 +183,7 @@ impl Game {
                 };
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
-                        c @ (crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
+                        c @ (crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
                     _ => None,
@@ -1059,6 +1059,17 @@ impl Game {
             })
             .collect()
     }
+    pub(crate) fn turn_limit_reached(&self, source: &SourceSnapshot, spec: &AbilitySpec, key: &str) -> bool {
+        spec.per_turn_limit.is_some_and(|limit| {
+            self.turn_ability_usage.iter().any(|u| {
+                u.source_instance == source.card.id
+                    && u.ability_key == key
+                    && u.turn == self.turn
+                    && u.uses >= limit
+            })
+        })
+    }
+
     pub(crate) fn pay_ability_costs(
         &mut self,
         actor: usize,
@@ -1072,14 +1083,7 @@ impl Game {
         let public = crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
             .is_some_and(|a| a.activation == crate::effect_plan::Activation::PublicAction);
         let usage_key = if public { format!("{}:p{actor}", spec.key) } else { spec.key.clone() };
-        if spec.per_turn_limit.is_some_and(|limit| {
-            self.turn_ability_usage.iter().any(|u| {
-                u.source_instance == source.card.id
-                    && u.ability_key == usage_key
-                    && u.turn == self.turn
-                    && u.uses >= limit
-            })
-        }) {
+        if self.turn_limit_reached(source, spec, &usage_key) {
             return Err("此能力本回合已达发动上限".into());
         }
         if spec.once_per_game {
@@ -1182,23 +1186,23 @@ impl Game {
             self.consume_society_usage(&source.card.id, &spec.key)?;
         }
         if spec.per_turn_limit.is_some() {
-            if let Some(usage) = self.turn_ability_usage.iter_mut().find(|u| {
-                u.source_instance == source.card.id
-                    && u.ability_key == usage_key
-                    && u.turn == self.turn
-            }) {
-                usage.uses += 1;
-            } else {
-                self.turn_ability_usage.push(TurnAbilityUsage {
-                    source_instance: source.card.id.clone(),
-                    ability_key: usage_key,
-                    turn: self.turn,
-                    uses: 1,
-                });
-            }
+            self.record_turn_use(&source.card.id, usage_key);
         }
         Ok(paid)
     }
+
+    fn record_turn_use(&mut self, source: &str, key: String) {
+        if let Some(usage) = self.turn_ability_usage.iter_mut().find(|u|
+            u.turn == self.turn && u.source_instance == source && u.ability_key == key
+        ) {
+            usage.uses += 1;
+        } else {
+            self.turn_ability_usage.push(TurnAbilityUsage {
+                source_instance: source.into(), ability_key: key, turn: self.turn, uses: 1,
+            });
+        }
+    }
+
     pub(crate) fn make_frame(
         &self,
         actor: usize,
@@ -1283,6 +1287,11 @@ impl Game {
         transaction: Option<Card>,
         policy: ResponsePolicy,
     ) {
+        if crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key).is_some_and(|p|
+            p.per_turn_limit.is_some() && matches!(p.activation, crate::effect_plan::Activation::Observed(_)) && p.costs.is_empty()
+        ) {
+            self.record_turn_use(&frame.source.card.id, frame.ability_key.clone());
+        }
         match policy {
             ResponsePolicy::Respondable => self.push_frame(frame, label, transaction),
             ResponsePolicy::Immediate => {
@@ -1321,7 +1330,7 @@ impl Game {
                     && u.source_instance == source.card.id && u.turn == self.turn) {
                 return;
             }
-            let ability = if !self.text_blanked(&source.card) && crate::mobility::printed(&source.card.definition)
+            let ability = if self.gained_keyword(&source.card, crate::effect_plan::GrantedKeyword::Mobility) || !self.text_blanked(&source.card) && crate::mobility::printed(&source.card.definition)
                 || source.observed_exposure.is_some() || source.observed_mobility_grant.is_some() {
                 crate::mobility::ability()
             } else if let Some(grant) = self.xg12_mobility_grant(&source.card) {
@@ -1585,8 +1594,11 @@ impl Game {
         let old_instance = c.id.clone();
         let mut source = self.source_snapshot(&c, None);
         source.card.controller = holder;
-        let c = self.reset_zone_card(c);
-        self.commit_owner_grave(c, None);
+        let wells = self.rumor_interceptors(holder, &c);
+        if wells.is_empty() {
+            let c = self.reset_zone_card(c);
+            self.commit_owner_grave(c, None);
+        } else { self.intercept_rumor(c, wells, None); }
         self.emit_event(holder, source, Event::HandDiscard);
         Ok(PaidCost::Discarded {
             old_instance,
@@ -1797,8 +1809,12 @@ impl Game {
                     if self.seat_selection(&frame, step.context, action, grave_target) { return Ok(()); }
                 }
                 Op::Plan(reference) => match reference.op() {
-                    crate::effect_plan::PlanOp::EachPlayer { choices } => {
-                        if self.seat_modes(&frame, step.context, choices) { return Ok(()); }
+                    crate::effect_plan::PlanOp::EachPlayer { choices, player } => {
+                        let seat = player.map_or(step.context, |i| self.frame_player(&frame, step.context, PlayerRef::Target(i)));
+                        if self.seat_modes(&frame, seat, choices) { return Ok(()); }
+                    }
+                    crate::effect_plan::PlanOp::ShuffleSeals { owners } => {
+                        self.shuffle_host_seals(frame.source.observed_instance.as_deref().unwrap_or(&frame.source.card.id), frame.actor, *owners);
                     }
                     crate::effect_plan::PlanOp::WinRegion {} => {
                         if let Some((region, _)) = self.board(&frame.source.card.id) {
@@ -1812,9 +1828,10 @@ impl Game {
                             player: PlayerRef::Context, count: None, optional: true, redraw: true } });
                     }
                     crate::effect_plan::PlanOp::Draw { .. } => self.draw(frame.actor, 1)?,
-                    crate::effect_plan::PlanOp::Seal { from, host, filter, condition, control_until_turn_end_if_subtype, wound_host_if_subtype } => {
+                    crate::effect_plan::PlanOp::Seal { from, host, filter, condition, control_until_turn_end_if_subtype, wound_host_if_subtype, each_player } => {
                         if condition.as_ref().is_none_or(|c| self.plan_condition(c, frame.actor, &frame.source, None)) {
-                            return self.plan_seal(frame, *from, *host, filter.as_ref(), control_until_turn_end_if_subtype.clone(), wound_host_if_subtype.as_deref());
+                            let seat = if *each_player { step.context } else { frame.actor };
+                            return self.plan_seal(frame, seat, *from, *host, filter.as_ref(), control_until_turn_end_if_subtype.clone(), wound_host_if_subtype.as_deref());
                         }
                     }
                     crate::effect_plan::PlanOp::ChooseHostReadiness { draw_on_exhaust, condition } => {
@@ -1846,13 +1863,25 @@ impl Game {
                             if let PaidCost::RemovedTimeCount(n) = p { Some(*n) } else { None }).unwrap() } else { 0 };
                         return self.mystic_contest_start(frame, bonus);
                     }
-                    crate::effect_plan::PlanOp::PlaceCharacter { from } => return self.place_plan_character(frame, *from),
+                    crate::effect_plan::PlanOp::PlaceCharacter { from, region } => return self.place_plan_character(frame, *from, *region),
                     crate::effect_plan::PlanOp::DestroyLowest {} => return self.destroy_lowest(frame),
                     crate::effect_plan::PlanOp::PlayOneSealed {} => return self.offer_free_play(frame, false),
                     crate::effect_plan::PlanOp::Forecast { count, .. } => {
                         return self.forecast_frame(frame, step.context, *count);
                     }
-                    crate::effect_plan::PlanOp::Apply {effects,..} => self.plan_effects(&frame, effects)?,
+                    crate::effect_plan::PlanOp::Apply { effects, revival_if_exhausted, .. } => {
+                        let offer = revival_if_exhausted.as_ref().is_some_and(|filter| {
+                            let (_, target) = self.in_play(&frame.targets[0].id).unwrap();
+                            !target.exhausted && filter.matches(self, &frame.source.card, target, false)
+                        });
+                        self.plan_effects(&frame, effects)?;
+                        if offer {
+                            self.choice(frame.actor, "revival", "可在本人秘社上放置一个复苏标志".into(),
+                                vec![ChoiceOption { id: "add".into(), label: "放置复苏标志".into(), card: None }], 0, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::AddRevival });
+                            return Ok(());
+                        }
+                    }
                     crate::effect_plan::PlanOp::ChooseRegion { choice_meta } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title); return Ok(()); }
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
@@ -2913,7 +2942,10 @@ impl Game {
                 Self::insert_seat_modes(&mut frame, chooser, modes, None);
             }
             FrameChoice::SeatGraveTarget { modes } => Self::insert_seat_modes(&mut frame, chooser, modes, selected.first()),
-            FrameChoice::SeatSelection { action, grave_target } => self.apply_seat_selection(&mut frame, chooser, action, grave_target, selected),
+            FrameChoice::SeatSelection { action, grave_target } => self.apply_seat_selection(&mut frame, chooser, action, grave_target, selected)?,
+            FrameChoice::AddRevival => {
+                if !selected.is_empty() { self.plan_effects(&frame, &[crate::effect_plan::Effect::AddRevival {}])?; }
+            }
             FrameChoice::Inspection => {}
             FrameChoice::FreeRevivalPlay => return self.finish_revival_play(*frame, selected.first()),
             FrameChoice::RecoverOtherSeal => {
@@ -2947,7 +2979,27 @@ impl Game {
                     self.board_mut(host).unwrap().exhausted = mode == "exhaust";
                 }
             }
-            FrameChoice::PlanSearch { reference, inspected_ids, .. } => self.finish_search(&frame, reference.search(), &inspected_ids, &selected)?,
+            FrameChoice::PlanSearch { reference, inspected_ids, .. } => {
+                self.finish_search(&frame, reference.search(), &inspected_ids, &selected)?;
+                if self.pending.is_some() { return Ok(()); }
+            }
+            FrameChoice::SearchPlacement { card, host } => {
+                let i = self.players[chooser].deck.iter().position(|c| c.id == card).unwrap();
+                let c = self.players[chooser].deck.remove(i);
+                match selected[0].as_str() {
+                    "seal" => self.seal_card_on_valid_host(c, chooser, host.as_deref().unwrap()),
+                    "hidden" => {
+                        let r = self.original_region(&frame.source).unwrap();
+                        let mut c = self.reset_zone_card(c);
+                        c.face_down = true;
+                        c.controller = chooser;
+                        self.apply_hidden_entry_slow(&mut c, r);
+                        self.regions[r].cards.push(c);
+                    }
+                    _ => { let c = self.reset_zone_card(c); self.players[chooser].hand.push(c); }
+                }
+                self.shuffle_player(chooser);
+            }
             FrameChoice::LC16Search => return self.lc16_search_complete(&frame, chooser, &a, &selected),
             FrameChoice::XG21RenownSearch => {
                 self.phantom_search_complete(&frame, &selected)?;

@@ -55,6 +55,8 @@ pub enum Keyword {
     Renown,
     Immobile,
     Chaos,
+    Slow,
+    Reincarnation,
     Shield(u32),
     NonAsset,
     Spirit,
@@ -113,6 +115,7 @@ pub enum Grant {
     ExtraRenown {},
     PlaySealed { cards: SealedPermission },
     DiscountPerSocietySeal {},
+    UnlimitedCopiesWith { society: String },
     DiscountPerEnemy { filter: PlanFilter },
     UniqueLoyalty { colors: Vec<String> },
     ConcealWithSocietyMarks {},
@@ -123,7 +126,7 @@ pub enum Grant {
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Rumor, Spirit, Renown, Slow, NonAsset, Wound, Retreat }
+pub enum GrantedKeyword { Rumor, Spirit, Renown, Slow, NonAsset, Wound, Retreat, Mobility }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -133,7 +136,7 @@ pub enum SealedPermission { OwnedCharacter, SelfCard, SelfAnyHost }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub enum Recipients { LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
+pub enum Recipients { SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -210,6 +213,10 @@ pub enum Activation {
     Observed(Vec<Observation>),
     Action,
     Enter,
+    EnterRegion,
+    EnemyRumor,
+    FirstMysticEnd,
+    Leave,
     Reveal,
 }
 #[derive(Debug, PartialEq, Eq, Deserialize)]
@@ -241,7 +248,8 @@ pub enum PlanCost {
     DiscardSource {},
     RemoveTime {},
     RemoveRevival {},
-    SealCards { from: CostZone, count: usize },
+    SealCards { from: CostZone, count: usize, subtype: Option<String>, #[serde(default, rename = "onSource")] on_source: bool },
+    ExhaustAttachment { name: String },
     ExhaustCharacter { seats: CostSeats, #[serde(default)] local: bool, subtype: Option<String> },
     SacrificeSource {},
 }
@@ -285,6 +293,9 @@ pub enum PlanFilter {
     Hidden {},
     SecretPlan {},
     ActorAsset {},
+    Wounded {},
+    Owned {},
+    Enemy {},
     InvestigationIcon {},
     Controlled {},
     #[serde(rename = "self")]
@@ -304,9 +315,12 @@ pub enum PrintedKind {
 pub enum Domain {
     Death,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCondition {
+    Any { conditions: Vec<PlanCondition> },
+    RegionSubtype { value: String },
+    LocalSubtype { value: String },
     CharacterHost {},
     SocietySealedThisTurn {},
     AssetColor { value: String },
@@ -335,13 +349,13 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { ReturnOtherCharacter, SealPermanent, SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeDraw, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum InspectZone { Hand, Hidden, DeckTop }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Region {
     Original,
@@ -365,24 +379,25 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    ShuffleSeals { owners: SealOwners },
     MysticContest { shown_bonus: Option<ShownBonus>, #[serde(default)] optional: bool,
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
     Draw { #[serde(default)] each_player: bool },
-    EachPlayer { choices: Vec<SeatAction> },
+    EachPlayer { choices: Vec<SeatAction>, player: Option<usize> },
     DiscardRedraw {},
     Inspect { from: InspectZone },
     Shuffle {},
     WinRegion {},
     Forecast { count: usize, #[serde(default, rename = "actorOnly")] actor_only: bool },
-    PlaceCharacter { from: PlaceFrom },
+    PlaceCharacter { from: PlaceFrom, region: Option<PlaceRegion> },
     DestroyLowest {},
     PlayOneSealed {},
-    Seal { from: SealFrom, host: SealHost, filter: Option<PlanFilter>, condition: Option<PlanCondition>, control_until_turn_end_if_subtype: Option<String>, wound_host_if_subtype: Option<String> },
+    Seal { from: SealFrom, host: SealHost, filter: Option<PlanFilter>, condition: Option<PlanCondition>, control_until_turn_end_if_subtype: Option<String>, wound_host_if_subtype: Option<String>, #[serde(default)] each_player: bool },
     ChooseHostReadiness { #[serde(default)] draw_on_exhaust: bool, condition: Option<PlanCondition> },
     FreePlayByRevival {},
     ExchangeDyingSeal { assets: u32 },
     ChooseRegion { choice_meta: ChoiceMeta },
-    Apply { effects: Vec<Effect>, optional_assets: Option<u32> },
+    Apply { effects: Vec<Effect>, optional_assets: Option<u32>, revival_if_exhausted: Option<PlanFilter> },
     Search { spec: SearchSpec },
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize)]
@@ -398,6 +413,8 @@ pub enum Effect {
         #[serde(default, rename = "blankText")] blank_text: bool,
         #[serde(default, rename = "loseIcons")] lose_icons: bool,
         #[serde(default)] spirit: bool,
+        #[serde(default)]
+        mobility: bool,
         #[serde(default, rename = "influenceToCombat")] influence_to_combat: bool,
         #[serde(default)] barrier: bool,
         #[serde(default)] defense: i32,
@@ -405,7 +422,9 @@ pub enum Effect {
     },
     Transform { face: String },
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
-    Wound { entity: Entity },
+    Wound { entity: Entity, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
+    TransferInfluenceIcons { entity: Entity },
+    AddExposure {},
     AddRevival {},
     GiveControl { player: usize },
     ClearSocietyMarks {},
@@ -468,10 +487,18 @@ pub struct ShownBonus {
 pub enum SealHost { Source {}, Target { slot: usize }, OwnSociety {} }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SealFrom { SourceSeal, DeckTop, Source, Graveyard, GraveSource, HandFaceDown }
+pub enum SealFrom { Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PlaceFrom { SocietySeals, GraveSource }
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PlaceRegion { PaidAttachment }
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SealOwners { All, Enemy }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -509,6 +536,7 @@ pub struct SearchSpec {
     deny_unknown_fields
 )]
 pub enum SearchDestination {
+    ChoosePlacement { host: Option<usize> },
     OwnerGrave {},
     Attach { target: usize },
     ActorHand {
@@ -548,14 +576,15 @@ pub enum MissingHost {
 impl PlanOp {
     fn fits(&self, slots: usize) -> bool {
         match self {
-            PlanOp::Apply { effects, .. } => {
-                !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
+            PlanOp::Apply { effects, revival_if_exhausted, .. } => {
+                (revival_if_exhausted.is_none() || slots > 0) && !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
             }
             PlanOp::Search { spec, .. } => {
                 spec.min <= spec.max
                     && match spec.destination {
                         SearchDestination::Sealed { host, .. } => host.fits(slots),
                         SearchDestination::Attach { target } => target < slots,
+                        SearchDestination::ChoosePlacement { host } => host.is_none_or(|i| i < slots),
                         SearchDestination::OriginalRegion { target, .. } => {
                             target.is_none_or(|slot| slot < slots)
                         }
@@ -563,9 +592,10 @@ impl PlanOp {
                         | SearchDestination::ActorHand { .. } => true,
                     }
             }
-            PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal) || slots > 0) && !matches!(host, SealHost::Target { slot } if *slot >= slots),
+            PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } if *slot >= slots),
             PlanOp::Shuffle {} | PlanOp::Inspect { .. } => slots >= 1,
-            PlanOp::EachPlayer { choices } => !choices.is_empty(),
+            PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
+            PlanOp::ShuffleSeals { .. } => true,
             PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::Forecast { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::ChooseRegion { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
@@ -590,12 +620,12 @@ impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
             Self::GiveControl { player } => *player < slots,
-            Self::Wound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::AddExposure {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }
