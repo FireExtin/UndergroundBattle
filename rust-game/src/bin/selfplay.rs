@@ -494,6 +494,26 @@ mod tests {
     }
 
     #[test]
+    fn grave_seal_counts_the_owners_card_until_it_reaches_its_destination() {
+        let mut g = setup::opening("duel", 8).unwrap();
+        let asset = g.make_card("LC17", 1);
+        g.players[1].assets.push(asset);
+        g.regions[0].card = g.make_card("DQJC107", 0);
+        let card = g.make_card("JZ66", 1);
+        g.effects.push_front(hegemony_server::model::Effect::GraveSeal { card });
+        let expected = setup::counts(&g).0;
+        assert_eq!(expected[1], 52);
+        for kind in ["mulligan", "graveSealRegion"] {
+            let p = g.pending.as_ref().unwrap();
+            assert_eq!(p.choice.kind, kind);
+            let choice = Action { choice_id: Some(p.choice.id.clone()), selected: Some(vec![]), ..Action::new("choose") };
+            g.apply(p.seat, choice).unwrap();
+            assert_eq!(setup::counts(&g).0, expected);
+        }
+        assert_eq!(g.players[1].graveyard.last().unwrap().definition, "JZ66");
+    }
+
+    #[test]
     fn localization_stops_at_the_first_rejected_player_command() {
         let g = setup::opening("duel", 0).unwrap();
         let (s, actions) = options(&g, &mut Rng(5)).unwrap();

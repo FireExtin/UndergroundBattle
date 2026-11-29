@@ -1,7 +1,7 @@
 use hegemony_server::{
     catalog::{self, DeckEntry},
     deck,
-    model::{Action, Card, ChoiceOption, Effect, Game},
+    model::{Action, Card, ChoiceOption, ChoiceResolution, Effect, Game},
 };
 use std::collections::BTreeSet;
 
@@ -169,9 +169,12 @@ pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
         visit(c);
     }
     for e in &g.effects {
-        if let Effect::Bury { card } = e {
+        if let Effect::Bury { card } | Effect::GraveSeal { card } = e {
             visit(card);
         }
+    }
+    if let Some(ChoiceResolution::GraveSeal { card }) = g.pending.as_ref().map(|p| &p.resolution) {
+        visit(card);
     }
 }
 
