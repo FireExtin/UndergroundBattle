@@ -2808,8 +2808,9 @@ fn main() {
                 dreamwalker03::record(&mut writer);
                 writer.push(selfplay::jc061());
                 writer.push(selfplay::cq19());
-                dreamwalker04::record(&mut writer);
             }
+            #[cfg(not(feature = "society-fixtures"))]
+            dreamwalker04::record(&mut writer);
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;
         }
