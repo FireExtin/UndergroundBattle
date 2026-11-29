@@ -816,7 +816,6 @@ impl Game {
         crate::cq10::validate_action(definition, action)?;
         crate::bq084::validate_action(definition, action)?;
         crate::test034::validate_action(definition, action)?;
-        crate::bq001::validate_action(definition, action)?;
         crate::next20_blue_vampires::validate_action(definition, action)?;
         crate::next20_black_wraiths::validate_action(definition, action)?;
         Ok(())
@@ -1136,13 +1135,26 @@ impl Game {
                     return Err("请选择合法地区".into());
                 }
                 if a.option.as_deref()!=Some("secret-plan") { self.xg20_check_play(seat,&c)?; }
+                let discount_cost = spec.costs.iter().find_map(|c| match c {
+                    rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. }) => Some(r.cost()),
+                    _ => None,
+                });
+                if let Some(cost) = discount_cost.filter(|_| free.is_none() && a.cost_selected.is_none()) {
+                    let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).iter().map(|c| self.option(c,seat,None,None)).collect();
+                    let min = self.effective_cost(seat,&c).saturating_sub(self.resources(seat)) as usize;
+                    let n = options.len();
+                    if min > n { return Err("可用费用和就绪法师不足".into()); }
+                    self.choice(seat, "exhaustCost", "选择横置以减费的本方法师".into(), options, min, n, None,
+                        ChoiceResolution::PlanCostSelection { action: a });
+                    return Ok(());
+                }
                 if free.is_none() && a.cost_selected.is_none() && spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
                     if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime {}))) {
                     if self.resources(seat) < self.effective_cost(seat, &c) { return Err("可用费用不足".into()); }
                     let options = self.time_cost_options(seat);
                     let n = options.len();
                     self.choice(seat, "timeCost", "选择要移除的时间标志".into(), options, 0, n, None,
-                        ChoiceResolution::PlanTimeCost { action: a });
+                        ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
                 let (paid, c) = if free.is_some() {
@@ -1153,7 +1165,9 @@ impl Game {
                     let mut card = self.take_free_play(seat, id); card.controller = seat; card.face_down = false;
                     (paid, card)
                 } else {
-                    let mut paid = if c.definition==crate::jz42::ID{self.jz42_pay(seat,&c,&a)?}else{self.pay_printed(seat, &c, true)?};
+                    let mut paid = if c.definition==crate::jz42::ID{self.jz42_pay(seat,&c,&a)?}else if discount_cost.is_some() {
+                        self.pay_printed_reduced(seat, &c, true, false, a.cost_selected.as_ref().unwrap().len() as u32)?
+                    } else { self.pay_printed(seat, &c, true)? };
                     paid.extend(self.pay_ability_costs(seat, &source, &spec, &a)?);
                     (paid, self.remove_hand(seat, id)?)
                 };
@@ -1297,6 +1311,7 @@ impl Game {
             self.players[seat].destruction_markers = 0;
             self.players[seat].society_zone = Default::default();
             self.players[seat].eliminated = false;
+            self.players[seat].cannot_draw = false;
             let snapshot = decks[seat].clone();
             let entries = snapshot.cards.clone();
             if let Some(id) = &snapshot.society_id {
@@ -1375,7 +1390,7 @@ impl Game {
     }
     pub(crate) fn draw_from_end(&mut self, seat: usize, count: usize, bottom: bool) -> RuleResult<()> {
         let bottom = bottom || self.society_grants(seat).iter().any(|g| matches!(g, crate::effect_plan::Grant::BottomDraw {}));
-        if self.players[seat].eliminated || self.window != Some(Window::Draw) && self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::DrawOutsideDrawStep {})))) {
+        if self.players[seat].cannot_draw || self.players[seat].eliminated || self.window != Some(Window::Draw) && self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::DrawOutsideDrawStep {})))) {
             return Ok(());
         }
         for _ in 0..count {
@@ -2537,8 +2552,8 @@ impl Game {
         use Fields::*;
         let (fields, error) = match resolution {
             ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
-            ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanTimeCost { .. } => (Selected, "请选择要移除的时间标志"),
-            ChoiceResolution::Frame { choice: FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
+            ChoiceResolution::Frame { choice: FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -2558,10 +2573,6 @@ impl Game {
                 (Selected, "精神锚点续体不能夹带其他行动或费用载荷"),
             ChoiceResolution::Frame { frame: f, choice } if f.source.card.definition == crate::next20_anchor::ID =>
                 (if matches!(choice, FrameChoice::Forecast { .. }) { Order } else { Selected }, "精神锚点续体不能夹带其他行动或费用载荷"),
-            ChoiceResolution::Declare { declaration: d, .. } if crate::bq001::related(&d.ability) =>
-                (Selected, "BQ001待选只能提交原选择，不能夹带数量、排序、目标或费用"),
-            ChoiceResolution::Frame { frame: f, choice } if crate::bq001::frame_related(f) || matches!(choice, FrameChoice::BQ001StarHand) =>
-                (Selected, "BQ001待选只能提交原选择，不能夹带数量、排序、目标或费用"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::next20_blue_vampires::CARDS.contains(&d.source.card.definition.as_str()) || crate::next20_blue_vampires::related(&d.ability) =>
                 (Selected, "蓝色新卡待选只接受原选项，不接受额外费用、数量或目标"),
             ChoiceResolution::Frame { frame: f, choice } if matches!(choice, FrameChoice::Next20Blue(_)) || f.ability_key.starts_with("next20-bq03") =>
@@ -2867,7 +2878,7 @@ impl Game {
             }
             ChoiceResolution::CQ24Reattach { draft } => self.cq24_choose_host(*draft, seat, &a, &selected)?,
             ChoiceResolution::SealedGrant { action } => return self.apply_command(seat, action, None, Some(selected[0].clone())),
-            ChoiceResolution::PlanTimeCost { mut action } => { action.cost_selected = Some(selected); return self.apply_inner(seat, action); }
+            ChoiceResolution::PlanCostSelection { mut action } => { action.cost_selected = Some(selected); return self.apply_inner(seat, action); }
             ChoiceResolution::Unique => {
                 self.remove_dead(&selected[0], RemovalCause::Sacrifice);
             }

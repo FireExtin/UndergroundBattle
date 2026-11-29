@@ -1,9 +1,49 @@
 [
   {"id":"CQ34","traits":["nonAsset"],"grants":[{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"}],"abilities":[
-    {"key":"contest","label":"进行隐秘对抗，本人展示牌获得+2","activation":"reveal","timing":"Fast","ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"controlled"},"amount":2}}]},
+    {"key":"contest","label":"进行隐秘对抗，本人展示牌获得+2","activation":"reveal","timing":"Fast","ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"all","items":[]},"amount":2}}]},
     {"key":"inspect","label":"检视目标敌人的手牌及牌库顶牌","activation":"prepare","timing":"Fast","condition":{"op":"secrecy"},"targets":[{"zone":"Player","kind":"Any","relation":"EnemyTeam"}],"ops":[{"op":"inspect","from":"hand"},{"op":"inspect","from":"deckTop"}]}]},
   {"id":"JC122","continuous":[{"forbid":"flipLocked"}],"abilities":[
     {"key":"lock","label":"在目标角色或暗藏者上放置一个锁定标志","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":2}],"input":{"op":"printed"},"targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Lock"}]}]}]},
   {"id":"JC123","continuous":[{"forbid":"influenceIconsLocked"}],"abilities":[
-    {"key":"lock","label":"在目标角色或暗藏者上放置一个锁定标志","activation":"activate","timing":"Fast","costsFrom":"JC122","input":{"op":"printed"},"targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Lock"}]}]}]}
+    {"key":"lock","label":"在目标角色或暗藏者上放置一个锁定标志","activation":"activate","timing":"Fast","costsFrom":"JC122","input":{"op":"printed"},"targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Lock"}]}]}]},
+  {"id":"BQ001","captureRegion":true,"characterInputError":"脑叶专家只接受印刷派遣地区或现身","grants":[{"op":"shownPerSeal","name":"精神锚点"}],"abilities":[
+    {"key":"bq001-reveal-star-seal-draw","label":"现身：封印一张星辰手牌，然后抓一张牌","activation":"reveal","timing":"Fast","ops":[{"op":"seal","from":"hand","host":{"op":"ownSociety"},"filter":{"op":"domain","value":"stars"}},{"op":"draw"}]}]},
+  {"id":"BQ004","traits":[{"mysticBonus":5}],"abilities":[
+    {"key":"dream","label":"可封印一张星辰手牌，然后抓一张","activation":{"observed":[{"event":"enter","subject":{"op":"all","items":[{"op":"controlled"},{"op":"subtype","value":"梦境","current":true}]}}]},"timing":"Fast","ops":[{"op":"seal","from":"hand","host":{"op":"ownSociety"},"filter":{"op":"domain","value":"stars"},"optional":true},{"op":"draw"}]}]},
+  {"id":"BQ006","grants":[{"op":"keyword","keyword":"spirit","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"dream","label":"寻找费用不超过本人秘社封印数的梦境角色，放入目标地区","activation":"reveal","timing":"Fast","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"subtype","value":"梦境"}]},"min":0,"max":1,"destination":{"op":"originalRegion","target":0,"hidden":false,"reveal":false,"missing":{"op":"keepUnrevealed"}},"choiceMeta":{"kind":"search","title":"寻找梦境角色"},"costBySocietySeals":true}}]}]},
+  {"id":"BQ007","traits":["spirit",{"shield":1}],"abilities":[
+    {"key":"anchors","label":"将墓地中所有精神锚点封到本方秘社","activation":"enter","timing":"Fast","ops":[{"op":"seal","from":"graveyard","host":{"op":"ownSociety"},"all":true,"filter":{"op":"name","value":"精神锚点"}}]},
+    {"key":"shown","label":"将本次本人展示牌封到本方秘社","activation":"mysticEnd","timing":"Fast","ops":[{"op":"seal","from":"shown","host":{"op":"ownSociety"}}]}]},
+  {"id":"BQ008","traits":["spirit"],"grants":[{"op":"keyword","keyword":"leader","to":"selfWithExposure"},{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"},{"op":"doubleSealCount","name":"精神锚点"}],"abilities":[
+    {"key":"mage","label":"将目标已横置角色封在本方秘社上","activation":{"observed":[{"event":"enter","subject":{"op":"all","items":[{"op":"controlled"},{"op":"kind","value":"character"},{"op":"subtype","value":"法师","current":true}]}}]},"timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"exhausted"}}],"ops":[{"op":"seal","from":"target","host":{"op":"ownSociety"}}]}]},
+  {"id":"BQ010","traits":[{"mysticBonus":2}],"grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"},{"op":"sealShownOnSociety","condition":{"op":"assetColor","value":"黄"}}],"abilities":[
+    {"key":"read","label":"检视目标玩家手牌，抓一张牌","activation":"play","timing":"Standard","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"inspect","from":"hand"},{"op":"draw"}]},
+    {"key":"sealed","label":"检视目标玩家手牌","activation":"sealed","timing":"Fast","condition":{"op":"ownSocietyHost"},"targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"inspect","from":"hand"}]}]},
+  {"id":"BQ005","traits":["nonAsset"],"abilities":[
+    {"key":"ready","label":"重置多重梦境迷宫","activation":{"observed":[{"event":"sealed","subject":{"op":"all","items":[]},"ownSocietyHost":true}]},"timing":"Fast","ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"source"},"ready":true}]}]},
+    {"key":"exhaust","label":"横置目标角色、附属或资产","activation":"activate","timing":"Fast","costs":[{"op":"exhaustSource"}],"targets":[{"zone":"CharacterAttachmentOrAsset","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"target","slot":0}}]}]}]},
+  {"id":"BQ011","abilities":[
+    {"key":"search","label":"检索一张牌封入本方秘社，有隐秘时改为三张","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[]},"min":1,"max":1,"destination":{"op":"ownSociety"},"choiceMeta":{"kind":"search","title":"选择封入本人秘社的牌"},"countWithSecrecy":3}}]},
+    {"key":"gamble","label":"神秘学博弈②","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}]},
+  {"id":"BQ003","abilities":[
+    {"key":"spell","label":"封印本人库顶牌","activation":{"observed":[{"event":"play","subject":{"op":"all","items":[{"op":"controlled"},{"op":"subtype","value":"法术"}]}}]},"timing":"Fast","ops":[{"op":"seal","from":"deckTop","host":{"op":"ownSociety"}}]},
+    {"key":"anchor","label":"寻找精神锚点，展示、洗牌后置顶","activation":"enter","timing":"Fast","ops":[{"op":"search","spec":{"filter":{"op":"name","value":"精神锚点"},"min":0,"max":1,"destination":{"op":"deckTop","reveal":"展示检索的{card}"},"choiceMeta":{"kind":"search","title":"寻找精神锚点"}}}]}]},
+  {"id":"BQ014","traits":["nonAsset"],"grants":[{"op":"discountPerSecrecy"}],"abilities":[
+    {"key":"topology","label":"抓三张牌，然后封印一张手牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"draw","count":3},{"op":"seal","from":"hand","host":{"op":"ownSociety"}}]}]},
+  {"id":"XG43","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"discard","label":"目标玩家弃两张手牌","activation":"play","timing":"Standard","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"discard","player":0,"count":2}]}]},
+  {"id":"BQ002","traits":["cannotBeEquipped"],"grants":[{"op":"icons","to":{"selfWhen":{"op":"secrecy"}},"temporary":{"investigation":1}}],"abilities":[
+    {"key":"gamble","label":"神秘学博弈②","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}]},
+  {"id":"BQ015","traits":["nonAsset","rumor"],"abilities":[
+    {"key":"vision","label":"将本人全库封至本方秘社，本局本人不能抓牌","activation":"play","timing":"Standard","responsePolicy":"Immediate","input":{"op":"printed"},"ops":[{"op":"seal","from":"deckTop","host":{"op":"ownSociety"},"all":true},{"op":"prohibitDraw"}]}]},
+  {"id":"BQ012","abilities":[
+    {"key":"divine","label":"加一卜卦，按卜卦数预测并抓牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"addDivination"}]},{"op":"forecast","divinationDraw":true,"actorOnly":true}]}]},
+  {"id":"WM078","traits":["cannotBeEquipped",{"wound":2}],"grants":[{"op":"icons","to":{"selfWhen":{"op":"localEnemy","filter":{"op":"marked","markers":["Lock","Wound"]}}},"permanent":{"investigation":1}}],"abilities":[
+    {"key":"move","label":"移动到相邻地区","activation":"activate","timing":"Standard","perTurnLimit":1,"costs":[{"op":"assets","count":2}],"input":{"op":"printed"},"ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"moveSourceAdjacent":true}]}]},
+  {"id":"BQ013","abilities":[
+    {"key":"thunder","label":"对当地横置角色造成四点伤害，再横置其余角色","activation":"play","timing":"Standard","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"costs":[{"op":"exhaustCharacter","seats":"actor","subtype":"法师","discountEach":true}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"regionCharacters","region":0,"exhausted":true,"effect":{"damage":4}}]},{"op":"apply","effects":[{"op":"regionCharacters","region":0,"exhausted":false,"effect":"exhaust"}]}]}]},
+  {"id":"BQ009","grants":[{"op":"unlimitedCopiesWith","society":"MSJC10"}],"abilities":[
+    {"key":"next20-anchor-no-effect","label":"结算此牌没有效果","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"next20-anchor-sealed","label":"被封印在本方秘社：可遏制1或预测1","activation":"sealed","timing":"Fast","condition":{"op":"ownSocietyHost"},"modes":[{"key":"repress","label":"遏制1","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"repress","player":0}]},{"key":"forecast","label":"预测1","targets":[],"ops":[{"op":"forecast","count":1,"actorOnly":true}]}]}]}
 ]

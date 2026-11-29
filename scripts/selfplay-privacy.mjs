@@ -53,7 +53,8 @@ export function checkPrivacy(g, seat, view) {
   const phase = Object.values(g.mystic_contest?.phase??{})[0];
   const reveals = frameChoice?.RevealedHandDiscard;
   const outcome = g.pending?.resolution.ShownSeal?.outcome ?? phase?.outcome;
-  const publicIds = new Set((reveals?.revealed ?? outcome?.shown.map(s=>s.card) ?? []).map(c=>c.id));
+  const weighing = frameChoice?.ShownWeights?.committed.map(([,id]) => id);
+  const publicIds = new Set(weighing ?? (reveals?.revealed ?? outcome?.shown.map(s=>s.card) ?? []).map(c=>c.id));
   for (const h of view.revealedHands??[]) for (const c of h.cards)
     if (!publicIds.has(c.instanceId)) fail('revealedHands',c.cardId);
 

@@ -2326,7 +2326,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "持续 在进行隐秘对抗时，你所展示的牌获得地区势力+X，X等于封印在本方秘社上的名为精神锚点之卡牌的数量。",
+          "持续 在进行隐秘对抗时，你所展示的牌获得隐秘+X，X等于封印在本方秘社上的名为精神锚点之卡牌的数量。",
           "现身触发 从你手中选择一张星辰领域的牌，将其封印在本方秘社上，然后抓一张牌。"
         ],
         "additionalPrintedSymbols": []
@@ -2335,7 +2335,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "持续 在进行隐秘对抗时，你所展示的牌获得地区势力+X，X等于封印在本方秘社上的名为精神锚点之卡牌的数量。",
+          "printedText": "持续 在进行隐秘对抗时，你所展示的牌获得隐秘+X，X等于封印在本方秘社上的名为精神锚点之卡牌的数量。",
           "notExecutable": true
         },
         {
@@ -2670,7 +2670,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "隐秘地区势力+5",
+          "隐秘+5",
           "触发 当一个本方梦境进场时，你可以从手中选择一张星辰领域的牌，将其封印在本方秘社上，然后抓一张牌。"
         ],
         "additionalPrintedSymbols": [
@@ -2678,7 +2678,7 @@
             "id": "hidden-contest-bonus",
             "status": "confirmed",
             "printedText": "隐秘 +5",
-            "interpretation": "隐秘地区势力+5，独立于临时势力图标。"
+            "interpretation": "隐秘+5，独立于临时势力图标。"
           }
         ]
       },
@@ -2686,7 +2686,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "隐秘地区势力+5",
+          "printedText": "隐秘+5",
           "notExecutable": true
         },
         {
@@ -2913,10 +2913,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "灵体"
+          "月形灵体"
         ],
         "printedRuleTextLines": [
-          "灵体",
+          "月形灵体",
           "现身触发 选择目标地区，自你的牌库中寻找一张印刷费用小于或等于X的梦境角色牌，将其放置进场并置于该地区，然后洗牌。X等于封印在本方秘社上的卡牌数量。"
         ],
         "additionalPrintedSymbols": []
@@ -2925,7 +2925,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "灵体",
+          "printedText": "月形灵体",
           "notExecutable": true
         },
         {
@@ -3016,12 +3016,12 @@
           }
         ],
         "permanentIcons": {
-          "investigation": 2,
+          "investigation": 1,
           "combat": 0,
           "influence": 1
         },
         "temporaryIcons": {
-          "investigation": 0,
+          "investigation": 1,
           "combat": 0,
           "influence": 0
         },
@@ -3035,7 +3035,7 @@
         ],
         "printedRuleTextLines": [
           "灵体　护盾1",
-          "【进场强制触发】将本方墓地中所有名为精神锚点的牌封印在本方秘社上。",
+          "【进场触发】将本方墓地中所有名为精神锚点的牌封印在本方秘社上。",
           "【触发】当隐秘对抗结束时，将用于展示的本方卡牌封印在本方秘社上，而非洗入牌库。"
         ],
         "additionalPrintedSymbols": []
@@ -3049,14 +3049,14 @@
           "shieldProtectionIsForcedEnemyTargetTrigger": true
         },
         {
-          "id": "forceSealAnchors",
-          "kind": "forcedEnterTrigger",
+          "id": "sealAnchors",
+          "kind": "enterTrigger",
           "printedText": "将本方墓地中所有名为精神锚点的牌封印在本方秘社上。",
           "sourceZone": "controllersGraveyard",
           "exactName": "精神锚点",
           "count": "allMatching",
           "destination": "sealedOnControllersSociety",
-          "optional": false
+          "optional": true
         },
         {
           "id": "sealDisplayedCard",
@@ -3191,12 +3191,12 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "领袖",
-          "非资产",
+          "日形领袖",
+          "日形非资产",
           "灵体"
         ],
         "printedRuleTextLines": [
-          "领袖；非资产；灵体",
+          "日形领袖；日形非资产；灵体",
           "触发 每当一个本方法师角色进场时，将目标已横置的角色封印在本方秘社上。",
           "持续 当计算本方秘社上封印的牌之数量时，每张封印在其上的精神锚点可视作两张牌。"
         ],
@@ -3206,7 +3206,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "领袖；非资产；灵体",
+          "printedText": "日形领袖；日形非资产；灵体",
           "notExecutable": true
         },
         {
@@ -3436,11 +3436,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "非资产"
+          "日形非资产"
         ],
         "printedRuleTextLines": [
-          "隐秘地区势力+2；在本次隐秘对抗后，若你的资产区具有黄色派系资产，则将读心术封印在本方秘社上。",
-          "非资产",
+          "隐秘+2；在本次隐秘对抗后，若你的资产区具有黄色派系资产，则将读心术封印在本方秘社上。",
+          "日形非资产",
           "行动 检视目标玩家的手牌。抓一张牌。",
           "触发 当读心术被封印在本方秘社上时，检视目标玩家的手牌。"
         ],
@@ -3457,13 +3457,13 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "隐秘地区势力+2；在本次隐秘对抗后，若你的资产区具有黄色派系资产，则将读心术封印在本方秘社上。",
+          "printedText": "隐秘+2；在本次隐秘对抗后，若你的资产区具有黄色派系资产，则将读心术封印在本方秘社上。",
           "notExecutable": true
         },
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "非资产",
+          "printedText": "日形非资产",
           "notExecutable": true
         },
         {

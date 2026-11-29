@@ -103,12 +103,14 @@ impl Game {
         );
         true
     }
-    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str) {
+    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, move_source_adjacent: bool) {
         let options = self
             .regions
             .iter()
             .enumerate()
-            .filter(|(_, reg)| !reg.vacant)
+            .filter(|(r, reg)| !reg.vacant && (!move_source_adjacent ||
+                self.board(&frame.source.card.id).is_some_and(|(from, c)| self.regions_adjacent(from, *r)
+                    && !self.attached_character(&c.id) && !self.immobile(c) && !self.jc064_blocks_character(c, *r))))
             .map(|(r, reg)| ChoiceOption {
                 id: format!("region:{r}"),
                 label: format!("地区{}：{}", r + 1, card(&reg.card.definition).name),
@@ -124,7 +126,7 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice: FrameChoice::Region,
+                choice: if move_source_adjacent { FrameChoice::MoveSource } else { FrameChoice::Region },
             },
         );
     }

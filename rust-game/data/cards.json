@@ -15779,6 +15779,630 @@
         "imageSha256": "1851a81381744266f5cf4b5c809659c4347a76b1da9d38a9eb4e005a057fe5fd"
       },
       "subtitle": "可靠的助手"
+    },
+    {
+      "id": "BQ004",
+      "name": "奇兽设计师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 2
+        }
+      },
+      "defense": 1,
+      "text": "隐秘+5\n触发 当一个本方梦境进场时，你可以从手中选择一张星辰领域的牌，将其封印在本方秘社上，然后抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ004",
+        "image": "resource/ymsj-fun.github.io/cards/BQ004 奇兽设计师.jpg",
+        "imageSha256": "e30db270f63e88bc7b1cb3e35fb145ef78757221dd9e5b4bd2fb3880efa6d82d"
+      }
+    },
+    {
+      "id": "BQ006",
+      "name": "梦境塑造师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "月形灵体\n现身触发 选择目标地区，自你的牌库中寻找一张印刷费用小于或等于X的梦境角色牌，将其放置进场并置于该地区，然后洗牌。X等于封印在本方秘社上的卡牌数量。",
+      "keywords": [
+        "月形灵体"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ006",
+        "image": "resource/ymsj-fun.github.io/cards/BQ006 梦境塑造师.jpg",
+        "imageSha256": "7fb69223d51fc3d7afba405dc107518afcc9e2d34f3e76dc061f282541d1f41f"
+      }
+    },
+    {
+      "id": "BQ007",
+      "name": "塞西莉亚",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "超能力者"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "灵体　护盾1\n【进场触发】将本方墓地中所有名为精神锚点的牌封印在本方秘社上。\n【触发】当隐秘对抗结束时，将用于展示的本方卡牌封印在本方秘社上，而非洗入牌库。",
+      "keywords": [
+        "灵体",
+        "护盾1"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ007",
+        "image": "resource/ymsj-fun.github.io/cards/BQ007 塞西莉亚.jpg",
+        "imageSha256": "c5382f9e4e60a496571b4dd119534419f6d8e831a52adcf8595e9c888a9a7f6a"
+      },
+      "subtitle": "呓语者"
+    },
+    {
+      "id": "BQ008",
+      "name": "费南迪尔·哈里曼",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "日形领袖；日形非资产；灵体\n触发 每当一个本方法师角色进场时，将目标已横置的角色封印在本方秘社上。\n持续 当计算本方秘社上封印的牌之数量时，每张封印在其上的精神锚点可视作两张牌。",
+      "keywords": [
+        "日形领袖",
+        "日形非资产",
+        "灵体"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ008",
+        "image": "resource/ymsj-fun.github.io/cards/BQ008 费南迪尔·哈里曼.jpg",
+        "imageSha256": "b50a82db31fbc25557673d69b71d8dd54271de20739c1bff7cc9f02b60db4310"
+      },
+      "subtitle": "梦魇终结者"
+    },
+    {
+      "id": "BQ010",
+      "name": "读心术",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+2；在本次隐秘对抗后，若你的资产区具有黄色派系资产，则将读心术封印在本方秘社上。\n日形非资产\n行动 检视目标玩家的手牌。抓一张牌。\n触发 当读心术被封印在本方秘社上时，检视目标玩家的手牌。",
+      "keywords": [
+        "日形非资产"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ010",
+        "image": "resource/ymsj-fun.github.io/cards/BQ010 读心术.jpg",
+        "imageSha256": "03ca24007d2230830dbbf0a62bac4d88c1ba33f54c4764e60b4ce87c834424de"
+      }
+    },
+    {
+      "id": "BQ005",
+      "name": "多重梦境迷宫",
+      "kind": "character",
+      "subtypes": [
+        "梦境",
+        "造物"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "非资产\n触发 当一张牌被封印在本方秘社上，重置多重梦境迷宫。\n快速行动 横置：横置目标角色、附属或资产。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ005",
+        "image": "resource/ymsj-fun.github.io/cards/BQ005 多重梦境迷宫.jpg",
+        "imageSha256": "8b847e1e9a96865d472e402bb9242e200ed9bdad65407a3ae9c135e388af177e"
+      }
+    },
+    {
+      "id": "BQ011",
+      "name": "藏于深层意识",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "行动 从你的牌库中寻找一张牌，将该牌封印在本方秘社上，然后洗牌。若本方秘社上有隐秘标志，则改为寻找三张牌。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ011",
+        "image": "resource/ymsj-fun.github.io/cards/BQ011 藏于深层意识.jpg",
+        "imageSha256": "6f9e466ccc6bce0b6c500dfeb1d1eb30c959d23b3b0ff72ba9c7d72709eeb8ad"
+      }
+    },
+    {
+      "id": "BQ003",
+      "name": "领航员",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "触发 当你打出一张法术牌时，将你的牌库顶牌封印在本方秘社上。\n进场触发 从你的牌库中寻找一张名为精神锚点的牌，展示该牌，然后洗牌并将该牌置于牌库顶。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ003",
+        "image": "resource/ymsj-fun.github.io/cards/BQ003 领航员.jpg",
+        "imageSha256": "2bc954adefe9a0809d69523be65a8fab0a9ea0b638d1cf8f81b43d7ca69ddb36"
+      },
+      "subtitle": "识海引路"
+    },
+    {
+      "id": "BQ014",
+      "name": "心灵拓扑学",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n额外费用 本方秘社上每有一个隐秘标志，心灵拓扑学的所需费用就减少①。\n行动 抓三张牌，然后将一张手牌封印在本方秘社上。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ014",
+        "image": "resource/ymsj-fun.github.io/cards/BQ014 心灵拓扑学.jpg",
+        "imageSha256": "64d7393891ea01f74223f9c33b0ad047db80a11d65d54e0b25dc5ddbba737654"
+      }
+    },
+    {
+      "id": "XG43",
+      "name": "暗夜密谋",
+      "kind": "spell",
+      "subtypes": [
+        "阴谋"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开〔日形〕非资产\n行动 目标玩家弃两张手牌。",
+      "keywords": [
+        "公开〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG43",
+        "image": "resource/ymsj-fun.github.io/cards/XG43 暗夜密谋.jpg",
+        "imageSha256": "f992f1881b37422fc69654c49044ff6dcd9abcfc6aa532cbc3908cd043597fef"
+      }
+    },
+    {
+      "id": "BQ002",
+      "name": "敏锐的猫头鹰",
+      "kind": "character",
+      "subtypes": [
+        "鸟"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "不能被装备结附\n持续 若本方秘社上有隐秘标志，则敏锐的猫头鹰获得临时调查1。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ002",
+        "image": "resource/ymsj-fun.github.io/cards/BQ002 敏锐的猫头鹰.jpg",
+        "imageSha256": "87bc08dd33413c9304d78475cf4327ed74544a48da2506fb2896996b1b1beaa0"
+      }
+    },
+    {
+      "id": "BQ015",
+      "name": "“愿景”",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵",
+        "仪式"
+      ],
+      "cost": 9,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "唯一；非资产；传闻\n“愿景”不能被响应。\n行动 将你牌库中的所有牌封印在本方秘社上。本局游戏中，你不能抓牌。",
+      "keywords": [
+        "唯一",
+        "非资产",
+        "传闻"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ015",
+        "image": "resource/ymsj-fun.github.io/cards/BQ015 “愿景”.jpg",
+        "imageSha256": "9587c6b8970e20a5c68fd15b87fb01e18e6e400abc23edfec374388c83c76ff4"
+      },
+      "subtitle": "极端状况预案"
+    },
+    {
+      "id": "BQ012",
+      "name": "水镜占卜",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "命运"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "行动 在本方秘社上放置一个卜卦标志。预测X，抓X张牌，X等于本方秘社上卜卦标志的数量。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ012",
+        "image": "resource/ymsj-fun.github.io/cards/BQ012 水镜占卜.jpg",
+        "imageSha256": "2e9b5d867c1762c4bf40052a2149020c0c3cd689d1c33e2c2bcac784e88bf7f6"
+      }
+    },
+    {
+      "id": "WM078",
+      "name": "觅血猎犬",
+      "kind": "character",
+      "subtypes": [
+        "狗"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "不能被装备结附；创伤2\n持续 若本地区上的敌方角色或暗藏者上有锁定或创伤标志，则觅血猎犬获得永久调查1。\n行动②：将觅血猎犬移动到一个相邻地区上。该能力每回合只能发动一次。",
+      "keywords": [
+        "不能被装备结附",
+        "创伤2"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM078",
+        "image": "resource/ymsj-fun.github.io/cards/WM078 觅血猎犬.jpg",
+        "imageSha256": "a1f1c538fd98a49bdd38dbc3099acdea8b94221070a823e71493b72d1863ac5b"
+      }
+    },
+    {
+      "id": "BQ013",
+      "name": "召现雷霆",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "力场",
+        "灾难"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "额外费用 横置任意数量的本方法师角色，你每横置一个角色，打出召现雷霆的费用就减少①。\n行动 选择目标地区，对该地区上所有已横置的角色造成4点伤害，然后横置所有未横置的角色。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ013",
+        "image": "resource/ymsj-fun.github.io/cards/BQ013 召现雷霆.jpg",
+        "imageSha256": "b1922d3a3a2e4d9e442b9f0851ff39d1c845b009f79691a942e6804e84659114"
+      }
     }
   ],
   "decks": [

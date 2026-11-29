@@ -317,7 +317,7 @@ impl Natural {
         if p.choice.kind == "mulligan" || p.choice.kind == crate::mystic_contest::REWARD_KIND {
             return vec![];
         }
-        if p.choice.kind == crate::bq001::CHOICE {
+        if p.choice.kind == "handSeal" {
             return vec![options
                 .iter()
                 .find(|o| self.definition(&o.id) == Some("BQ009"))
@@ -580,17 +580,7 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
                 assert_eq!(t.room.game.mystic_history.len(), 1);
                 let o = &t.room.game.mystic_history[0];
                 let shown = o.shown.iter().find(|s| s.seat == 0).unwrap();
-                let w = shown.anchor_witness.as_ref().unwrap();
-                assert_eq!((w.sources.len(), w.anchors.len()), (1, 1));
-                assert_eq!(t.room.game.bq001_shown_bonus(shown).unwrap(), 1);
                 assert_eq!(shown.value, i64::from(catalog::card(&shown.card.definition).cost) + 1);
-                assert!(o
-                    .shown
-                    .iter()
-                    .find(|s| s.seat == 1)
-                    .unwrap()
-                    .anchor_witness
-                    .is_none());
                 contest = serde_json::to_value(o).unwrap();
                 t.stage = 3;
             }

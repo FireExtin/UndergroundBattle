@@ -22,6 +22,7 @@ pub enum ResponsePolicy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     EnemyRumor,
+    MysticEnd,
     FirstMysticEnd,
     HostSealed,
     HostDeath,
@@ -138,6 +139,7 @@ pub enum Zone {
     SourceSeals,
     Society,
     AttachmentOrAsset,
+    CharacterAttachmentOrAsset,
     Board,
     Graveyard,
     Player,
@@ -382,7 +384,6 @@ pub enum Op {
     BQ060Generate,
     BQ067Barrier,
     BQ052PlaceCore,
-    BQ001SealStarHandOnSociety,
     Next20Wraith(crate::next20_black_wraiths::WraithProgram),
     Next20Blue(crate::next20_blue_vampires::BlueProgram),
     XQ19FromHand { witnesses: Option<Vec<crate::import20_entropy::TimeWitness>> },
@@ -791,7 +792,6 @@ pub enum StaticModifier {
     BQ052TentacleInfluence,
     BQ055CoreSupport,
     TentacleCoreSupport,
-    BQ001MysticAnchorShown,
     WM064HostLeaderRenownCriminal,
     JZ56ChosenUndeadAura,
     XG18RenownAssetPlay,
@@ -1312,8 +1312,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         register(crate::cq10::ID.into(),crate::cq10::definition());
         register(crate::bq084::ID.into(),crate::bq084::definition());
         register(crate::xq35::ID.into(),crate::xq35::definition());
-        register(crate::bq001::ID.into(),crate::bq001::definition());
-        register(crate::next20_anchor::ID.into(),crate::next20_anchor::definition());
         for id in crate::next20_blue_vampires::CARDS { register((*id).into(), crate::next20_blue_vampires::definition(id).unwrap()); }
         for id in crate::import20_industry::CARDS { register((*id).into(),crate::import20_industry::definition(id).unwrap()); }
         register(crate::import20_carmen::ID.into(), crate::import20_carmen::definition());

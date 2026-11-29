@@ -437,6 +437,8 @@ pub struct Attachment {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Player {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub cannot_draw: bool,
     /// Hegemony printed hand marker; independent from region victory points.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub honor: u32,
@@ -462,6 +464,7 @@ pub struct Player {
 impl Player {
     pub fn new(seat: usize, name: String, deck_id: String) -> Self {
         Self {
+            cannot_draw: false,
             seat,
             name,
             deck_id,
@@ -741,6 +744,7 @@ pub enum PaidCost {
     },
     Assets(Vec<String>),
     Exhausted(String),
+    ExhaustedCharacters(Vec<String>),
     Sacrificed {
         old_instance: String,
         controller: usize,
@@ -840,7 +844,9 @@ pub enum FrameChoice {
     CQ27Bottom,
     CQ10Discard,
     BQ084Anchor,
-    BQ001StarHand,
+    SealHand { host: String },
+    SearchWeight { reference: crate::effect_plan::PlanRef, base: usize },
+    ShownWeights { committed: Vec<(usize,String)>, reads: Vec<(usize,String)>, bonus: Vec<u32> },
     Next20Wraith(crate::next20_black_wraiths::WraithChoice),
     Next20Blue(crate::next20_blue_vampires::BlueChoice),
     CQ15Search { search: crate::import20_swords::SwordSearch },
@@ -942,6 +948,7 @@ pub enum FrameChoice {
         seat: usize,
     },
     Region,
+    MoveSource,
     GraveyardEntry {
         seat: usize,
         region: usize,
@@ -952,6 +959,8 @@ pub enum FrameChoice {
         committed: Vec<(usize, Option<String>)>,
     },
     PlanSearch {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cost_limit: Option<usize>,
         #[serde(flatten)]
         reference: crate::effect_plan::PlanRef,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1061,7 +1070,8 @@ pub enum ChoiceResolution {
     DeathGraveSeal { dead: String },
     GraveSeal { card: Card },
     ShownSeal { outcome: Box<crate::mystic_contest::ContestOutcome>, index: usize, shuffled: BTreeSet<usize> },
-    PlanTimeCost { action: Action },
+    #[serde(rename = "PlanTimeCost")]
+    PlanCostSelection { action: Action },
     SealedGrant { action: Action },
     CQ14Draft {draft:Box<crate::cq14::Draft>},
     CQ12Payment {draft:Box<crate::cq12::CostDraft>},

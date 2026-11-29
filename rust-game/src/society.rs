@@ -11,6 +11,8 @@ pub struct SocietyZone {
     pub secrecy: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub revival: u32,
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub divination: u32,
     /// Shoggoth's separate loss-of-control marker, not exposure or destruction.
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub loss_control: u32,
@@ -31,6 +33,8 @@ pub struct SocietyZoneView {
     pub secrecy: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub revival: u32,
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub divination: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub loss_control: u32,
     pub hand_limit: usize,
@@ -257,6 +261,7 @@ impl Game {
                 exposure: p.society_zone.exposure,
                 secrecy: p.society_zone.secrecy,
                 revival: p.society_zone.revival,
+                divination: p.society_zone.divination,
                 loss_control: p.society_zone.loss_control,
                 hand_limit: self.hand_limit(p.seat),
                 id: format!("society:{}", player_id(p.seat)),

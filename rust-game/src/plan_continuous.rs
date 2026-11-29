@@ -71,7 +71,7 @@ impl Game {
             GrantedKeyword::Mobility => self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_mobility),
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
                 !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
-            GrantedKeyword::Retreat | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Leader | GrantedKeyword::Retreat | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
@@ -106,6 +106,22 @@ impl Game {
         }
     }
 
+    pub(crate) fn society_seal_weights(&self, seat: usize, name: Option<&str>) -> (usize, Vec<crate::model::ChoiceOption>) {
+        let double = self.in_play_cards().into_iter().filter(|(_,c)| !c.face_down && c.controller == seat && !self.text_blanked(c))
+            .flat_map(|(_,c)| grants(c)).find_map(|g| match g { Grant::DoubleSealCount { name } => Some(name.as_str()), _ => None });
+        let host = format!("society:p{seat}");
+        let mut n = 0;
+        let mut options = vec![];
+        for seal in self.sealed_cards.iter().filter(|s| s.host_id == host) {
+            let c = &seal.card;
+            let printed = (!c.face_down).then(|| card(&c.definition).name.as_str());
+            if name.is_some() && name != printed { continue; }
+            n += 1;
+            if double.is_some() && double == printed { options.push(self.option(c,seat,None,None)); }
+        }
+        (n, options)
+    }
+
     pub(crate) fn society_seals(&self, actor: usize) -> usize {
         let host = format!("society:p{actor}");
         self.sealed_cards.iter().filter(|s| s.host_id == host).count()
@@ -135,6 +151,8 @@ impl Game {
                 } = grant
                 {
                     let applies = match to {
+                        IconRecipients::SelfWhen(cond) => source.id == c.id && self.board(&c.id).is_some_and(|(r, _)|
+                            self.plan_condition(cond, c.controller, &self.source_snapshot(c,Some(r)), None)),
                         IconRecipients::Host(filter) => filter.matches(self, source, c, false),
                         IconRecipients::SelfWithSocietySeals(n) => {
                             source.id == c.id && self.society_seals(c.controller) >= *n
@@ -195,11 +213,9 @@ impl Game {
     }
 
     pub(crate) fn locked_prohibition(&self, c: &Card, rule: impl Fn(&Prohibition) -> bool) -> bool {
-        self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card))
-            .any(|s| !s.face_down && rules::definition(&s.definition).modifiers.iter().any(|m|
-                matches!(m, StaticModifier::Prohibit(p) if rule(p)))
-                && !self.text_blanked(s))
-            && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0
+        self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0
+            && self.in_play_cards().iter().any(|(_, source)| !source.face_down &&
+                self.text_rules(source).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(p) if rule(p))))
     }
 
     pub(crate) fn step_ready_prohibited(&self, c: &Card) -> bool {

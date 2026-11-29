@@ -104,7 +104,7 @@ impl Game {
         // 封印公开牌面。本方按原主体的操控席判断，发动封印的席位可以是敌人。
         if let (Some(seat), Some(history)) = (self.society_host_seat(host_id), &mut self.society_sealed_this_turn) { history.insert(seat); }
         let subject = source.card.revealed_face();
-        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Sealed, &subject, self.in_play(host_id).map(|(_, c)| c), false);
+        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Sealed, &subject, Some(host_id), false);
         self.effects.extend(observers.into_iter().map(|declaration| Effect::Declare { declaration }));
         let original_controller = subject.controller;
         source.card.controller = actor;
@@ -114,11 +114,6 @@ impl Game {
             source.card.controller = original_controller;
             source.attachment_host_instance = Some(host_id.into());
             self.emit_event(original_controller, source, Event::Sealed);
-        } else if source.card.definition == crate::next20_anchor::ID {
-            if host_id == format!("society:p{actor}") {
-                source.attachment_host_instance = Some(host_id.into());
-                self.emit_event(actor, source, Event::Sealed);
-            }
         } else {
             self.emit_event(actor, source, Event::Sealed);
         }
@@ -137,7 +132,7 @@ impl Game {
         let observers = self.plan_observers(
             crate::effect_plan::ObservedEvent::Sealed,
             &card,
-            self.in_play(host_id).map(|(_, host)| host),
+            Some(host_id),
             false,
         );
         self.effects.extend(

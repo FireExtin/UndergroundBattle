@@ -26,6 +26,7 @@ impl CardPlan {
                 Keyword::Slow => d.traits.slow = true,
                 Keyword::Reincarnation => d.traits.reincarnation = true,
                 Keyword::Chaos => d.traits.chaos = true,
+                Keyword::Wound(n) => d.traits.wound = *n,
                 Keyword::Shield(n) => d.traits.shield = *n,
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
                 Keyword::NonAsset => d.traits.non_asset = true,
@@ -80,8 +81,8 @@ impl CardPlan {
                 })
                 .collect();
             let ops = |printed: &[PlanOp], mode| printed.iter().enumerate().map(|(i, op)| match op {
-                PlanOp::Draw { each_player: true } => Op::ForEachLivingPlayer(vec![
-                    Op::Draw { player: PlayerRef::Context, count: 1, end: DeckEnd::Top }]),
+                PlanOp::Draw { each_player: true, count } => Op::ForEachLivingPlayer(vec![
+                    Op::Draw { player: PlayerRef::Context, count: count.unwrap_or(1), end: DeckEnd::Top }]),
                 PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>
                     Op::ForEachLivingPlayer(vec![Op::Plan(reference(i, mode))]),
                 _ => Op::Plan(reference(i, mode)),
@@ -91,6 +92,7 @@ impl CardPlan {
                 Activation::EnterRegion => Some(Event::EnterRegion),
                 Activation::Leave => Some(Event::Leave),
                 Activation::EnemyRumor => Some(Event::EnemyRumor),
+                Activation::MysticEnd => Some(Event::MysticEnd),
                 Activation::FirstMysticEnd => Some(Event::FirstMysticEnd),
                 Activation::HostDeath => Some(Event::HostDeath),
                 Activation::GraveMysticWin | Activation::MysticWin => Some(Event::MysticContestWon),
@@ -110,6 +112,7 @@ impl CardPlan {
             spec.modes = a.modes.iter().enumerate().map(|(m, mode)| Mode {
                 key: mode.key.clone(), label: mode.label.clone(), targets: targets(&mode.targets, Some(m)), ops: ops(&mode.ops, Some(m))
             }).collect();
+            spec.response_policy = a.response_policy;
             spec.per_turn_limit = a.per_turn_limit;
             spec.play_only = matches!(a.activation, Activation::Play);
             spec.activation_only = matches!(a.activation, Activation::Activate | Activation::Hand | Activation::PublicAction | Activation::GraveAction);
@@ -225,6 +228,7 @@ impl PlanFilter {
             Self::Domain { value } => {
                 !hidden
                     && match value {
+                        Domain::Stars => d.magic == "星辰",
                         Domain::Death => d.magic_icon == MagicIcon::Death,
                     }
             }
@@ -236,6 +240,8 @@ impl PlanFilter {
             Self::Hidden {} => hidden,
             Self::Owned {} => source.controller == subject.owner,
             Self::Enemy {} => game.is_enemy(source.controller, subject),
+            Self::Exhausted {} => subject.exhausted,
+            Self::Marked { markers } => markers.iter().any(|m| game.effective_marker_count(subject, *m) > 0),
             Self::Wounded {} => !hidden && game.effective_marker_count(subject, crate::batch4_markers::MarkerKind::Wound) > 0,
             Self::Controlled {} => source.controller == subject.controller,
             Self::This {} => source.id == subject.id,
@@ -277,7 +283,7 @@ impl Game {
             PlanCost::ExhaustCharacter {
                 seats: CostSeats::Actor,
                 local,
-                subtype,
+                subtype, ..
             } => self
                 .in_play_cards()
                 .into_iter()
@@ -352,7 +358,8 @@ impl Game {
             1
         };
         let candidates = self.plan_cost_cards(cost, actor, source);
-        if selected.len() != count || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
+        let discount = matches!(cost, PlanCost::ExhaustCharacter { discount_each: true, .. });
+        if (!discount && selected.len() != count) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
             return Err("所选对象不满足本能力的支付条件".into());
         }
         if let PlanCost::SealCards { from, on_source, .. } = cost {
@@ -365,14 +372,18 @@ impl Game {
                 self.seal_card_on_valid_host(c, actor, &host);
             }
             Ok(PaidCost::SealedCards(selected.to_vec()))
+        } else if discount {
+            for id in selected { self.board_mut(id).unwrap().exhausted = true; }
+            Ok(PaidCost::ExhaustedCharacters(selected.to_vec()))
         } else {
             self.board_mut(&selected[0]).unwrap().exhausted = true;
             Ok(PaidCost::Exhausted(selected[0].clone()))
         }
     }
 
-    pub(crate) fn plan_observers(&self, event: ObservedEvent, subject: &Card, host: Option<&Card>, native: bool) -> Vec<Declaration> {
+    pub(crate) fn plan_observers(&self, event: ObservedEvent, subject: &Card, host_id: Option<&str>, native: bool) -> Vec<Declaration> {
         let mut declarations = Vec::new();
+        let host = host_id.and_then(|id| self.in_play(id).map(|(_, c)| c));
         let on_board = self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down).map(|(r,c)| (r,c,false));
         // An explicit self-sealed trigger reads the card's last face and controller.
         let departing = (event == ObservedEvent::Sealed && !subject.face_down).then_some((None, subject, true));
@@ -388,9 +399,10 @@ impl Game {
                 if !events.iter().any(|e| e.event == event
                     && (!departed || matches!(e.subject, PlanFilter::This {}))
                     && e.subject.matches(self, observer, subject, false)
+                    && (!e.own_society_host || host_id.and_then(|id| self.society_host_seat(id)) == Some(observer.controller))
                     && e.host.as_ref().is_none_or(|f| host.is_some_and(|h| f.matches(self, observer, h, false)))) { continue; }
                 let mut source = self.source_snapshot(observer, region);
-                if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {} }))))) {
+                if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {}, .. }))))) {
                     source.attachment_host_instance = host.map(|c| c.id.clone());
                 }
                 if event == ObservedEvent::Death || printed.is_some_and(|p| p.ops.iter().any(|op|
@@ -509,6 +521,9 @@ impl Game {
     ) -> bool {
         match cond {
             PlanCondition::Any { conditions } => conditions.iter().any(|c| self.plan_condition(c, actor, source, chosen)),
+            PlanCondition::OwnSocietyHost {} => source.attachment_host_instance.as_deref().and_then(|id| self.society_host_seat(id)) == Some(actor),
+            PlanCondition::LocalEnemy { filter } => source.region.is_some_and(|r| self.in_play_cards().iter().any(|(region, c)|
+                *region == Some(r) && self.is_enemy(actor,c) && !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character") && filter.matches(self,&source.card,c,false))),
             PlanCondition::RegionSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)),
             PlanCondition::LocalSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)
                 || self.in_play_cards().iter().any(|(region, c)| *region == Some(r) && !c.face_down && self.current_subtypes(c).contains(value))),
@@ -568,6 +583,7 @@ impl Game {
                 Effect::AddMarker { entity, marker } => {
                     self.place_board_markers(entity.id(f), *marker, 1);
                 }
+                Effect::AddDivination {} => self.players[f.actor].society_zone.divination += 1,
                 Effect::AddRevival {} => {
                     let marks = &mut self.players[f.actor].society_zone.revival;
                     *marks = (*marks + 1).min(8);
@@ -614,8 +630,22 @@ impl Game {
                     }
                 }
                 Effect::Damage { entity, amount } => self.damage(std::collections::BTreeMap::from([(entity.id(f).into(), *amount)]))?,
-                Effect::Exhaust { entity } => {
-                    if let Some(c) = self.board_mut(entity.id(f)).filter(|c| !c.face_down) { c.exhausted = true; }
+                Effect::Exhaust { entity, ready } => {
+                    let id = entity.id(f);
+                    if let Some((s, i)) = self.asset_location(id) {
+                        self.players[s].assets[i].exhausted = !ready;
+                    } else if let Some(c) = self.board_mut(id) {
+                        c.exhausted = !ready;
+                    }
+                }
+                Effect::RegionCharacters { region, exhausted, effect } => {
+                    let r = f.targets[*region].public.region.unwrap();
+                    let ids: Vec<_> = self.region_characters(r).filter(|c| !c.face_down && c.exhausted == *exhausted)
+                        .map(|c| c.id.clone()).collect();
+                    match effect {
+                        RegionCharacterEffect::Damage(n) => self.damage(ids.into_iter().map(|id| (id, *n)).collect())?,
+                        RegionCharacterEffect::Exhaust => for id in ids { self.board_mut(&id).unwrap().exhausted = true; },
+                    }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
                 Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, defense, icons } => {

@@ -146,7 +146,7 @@ pub fn catalog() -> &'static Catalog {
                     })
                     .unwrap_or_default();
                 // Preserve old definitions; expose only individually reviewed subtitles.
-                if !["LC04", "CQ13", "BQ095", "WM026", "ZHWM026", "BQ044", "BQ045", "BQ052", "BQ046", "BQ086", "CQ09", "CQ10", "BQ034", "CQ15", "BQ057", "CQ18", "CQ19", "BQ092", "BQ093", "CQ24", "XG13", "LC16", "BQ082", "BQ031", "BQ036", "XG18", "XG16", "XQ15", "WM058", "WM060", "CQ07", "BQ037", "WM041", "BQ087", "XQ22", "WM035", "JC051", "JC055", "JZ34", "BQ085", "CQ26", "XG27", "XQ39", "JZ27", "JC096", "JC114", "XQ38", "LC06", "LC30", "JZ02", "WM059", "JC094", "WM023", "JC052", "JC037", "JC095", "JC066", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "WM066", "JC108", "JC109", "JC110", "CQ32", "DQBQ03", "JC039", "JZ28", "BQ059", "CQ17", "CQ30", "XQ51", "DQWM005", "DQBQ06", "DQBQ04", "CQ33", "JZ65", "ZHJZ65", "LC17", "JZ66", "XG31", "DQWM004", "WM080", "WM068", "WM070", "WM071", "XG30", "CQ34", "JC122", "JC123"]
+                if !["LC04", "CQ13", "BQ095", "WM026", "ZHWM026", "BQ044", "BQ045", "BQ052", "BQ046", "BQ086", "CQ09", "CQ10", "BQ034", "CQ15", "BQ057", "CQ18", "CQ19", "BQ092", "BQ093", "CQ24", "XG13", "LC16", "BQ082", "BQ031", "BQ036", "XG18", "XG16", "XQ15", "WM058", "WM060", "CQ07", "BQ037", "WM041", "BQ087", "XQ22", "WM035", "JC051", "JC055", "JZ34", "BQ085", "CQ26", "XG27", "XQ39", "JZ27", "JC096", "JC114", "XQ38", "LC06", "LC30", "JZ02", "WM059", "JC094", "WM023", "JC052", "JC037", "JC095", "JC066", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "WM066", "JC108", "JC109", "JC110", "CQ32", "DQBQ03", "JC039", "JZ28", "BQ059", "CQ17", "CQ30", "XQ51", "DQWM005", "DQBQ06", "DQBQ04", "CQ33", "JZ65", "ZHJZ65", "LC17", "JZ66", "XG31", "DQWM004", "WM080", "WM068", "WM070", "WM071", "XG30", "CQ34", "JC122", "JC123", "BQ003", "BQ007", "BQ008", "BQ015"]
                     .contains(&definition.id.as_str())
                 {
                     definition.subtitle = None;
@@ -254,8 +254,6 @@ pub(crate) fn has_kind(d: &CardDefinition, kind: &str) -> bool {
 pub(crate) fn runtime_implemented(d: &CardDefinition) -> bool {
     if matches!(d.id.as_str(), "BQ058"|"LC04"|"CQ12"|"CQ14"|"CQ13"|"MSJZ03"|"JZ42"|"TK009"|"BQ047"|"MSWM03"|"WM063"|"BQ095"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"WM036"|"WM027"|"XQ13"|"JC053"|"JC028"|"JC097"|"JZ53"|"CQ27" | "BQ088" | "TK001" | "XG19" | "TK003" | "CQ11" | "TK008" | "BQ062" | "BQ060" | "BQ067" | "BQ065" | "MSJZ04" | "BQ049" | "BQ061" | "BQ045" | "BQ052" | "TK010" | "BQ063" | "BQ050" | "BQ051" | "TEST034" | "MSCQ02" | "MSWM02" | "MSWM01" | "MSJC12" | "MSBQ02" | crate::bq056::ID | crate::bq048::ID | crate::bq055::ID | crate::bq046::ID | crate::xq35::ID | crate::bq084::ID | crate::cq10::ID | crate::cq09::ID | crate::bq086::ID) { return true; }
     if crate::next20_black_wraiths::CARDS.contains(&d.id.as_str()) { return true; }
-    if d.id==crate::bq001::ID { return true; }
-    if d.id==crate::next20_anchor::ID { return true; }
     if crate::next20_blue_vampires::CARDS.contains(&d.id.as_str()) { return true; }
     if d.id=="XQ19" { return true; }
     if d.id=="CQ28" { return true; }

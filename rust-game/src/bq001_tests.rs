@@ -2,7 +2,7 @@
 //! engine actions. These cases do not claim a public construction trajectory.
 use crate::{catalog, model::*, rules::*, unit_support::*};
 const ID: &str = "BQ001";
-const CHOICE: &str = "bq001-star-hand";
+const CHOICE: &str = "handSeal";
 fn require_card() {
     assert!(
         catalog::catalog().cards.iter().any(|c| c.id == ID),
@@ -73,10 +73,6 @@ fn bq001_printed_whole_card_is_registered_closed_and_image_specific() {
     );
     assert_eq!(d.temporary_icons, Icons::default());
     let program = serde_json::to_value(definition(ID)).unwrap();
-    assert_eq!(
-        program["modifiers"],
-        serde_json::json!(["BQ001MysticAnchorShown"])
-    );
     assert_eq!(program["abilities"].as_array().unwrap().len(), 1);
     assert_eq!(program["abilities"][0]["event"], "Reveal");
 }
@@ -252,12 +248,7 @@ fn bq001_continuous_uses_own_shown_seat_all_face_up_copies_and_actual_society_an
             .collect::<Vec<_>>(),
         [(0, 4), (1, 1), (2, 0), (3, 0)]
     );
-    let w = o.shown[0].anchor_witness.as_ref().unwrap();
-    assert_eq!(w.sources.len(), 2);
-    assert_eq!(w.anchors.len(), 2);
-    assert!(w.sources.iter().any(|s| s.card.exhausted));
     assert_eq!(o.totals, [5, 0]);
-    assert!(o.shown[2].anchor_witness.is_none());
     // The printed permanent influence icon is unchanged by the contest modifier.
     assert_eq!(catalog::card(ID).permanent_icons.influence, 1);
 }
@@ -272,16 +263,10 @@ fn bq001_continuous_zero_anchor_and_hidden_source_do_not_add_shown_value() {
     actual_hand_contest(&mut g);
     let o = &g.mystic_history[0];
     assert!(o.shown.iter().all(|s| s.value == 0));
-    assert!(o.shown[0]
-        .anchor_witness
-        .as_ref()
-        .unwrap()
-        .anchors
-        .is_empty());
-    assert!(o.shown[1].anchor_witness.is_none());
+
 }
 #[test]
-fn bq001_history_keeps_reveal_time_bonus_after_actual_source_destruction_and_rejects_forged_witness(
+fn bq001_history_keeps_reveal_time_bonus_after_actual_source_destruction(
 ) {
     require_card();
     let mut g = game();

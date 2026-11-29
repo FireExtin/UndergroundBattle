@@ -327,7 +327,7 @@ fn jz50_deck_to_graveyard_resets_owner_state_and_never_emits_death() {
     c.wounds = 4;
     c.shield = 3;
     let ChoiceResolution::Frame { frame, choice: FrameChoice::PlanSearch { reference, inspected_ids, .. } } = g.pending.take().unwrap().resolution else { panic!("expected JZ50 search") };
-    g.finish_search(&frame, reference.search(), &inspected_ids, &[id]).unwrap();
+    g.finish_search(&frame, reference.search(), &inspected_ids, None, &[id]).unwrap();
     let c = &g.players[2].graveyard[0];
     assert_eq!((c.owner, c.controller), (2, 2));
     assert!(!c.face_down && !c.exhausted);

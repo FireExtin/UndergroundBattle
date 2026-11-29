@@ -13,11 +13,13 @@ impl SearchSpec {
         game: &'a Game,
         frame: &ResolutionFrame,
         inspected: Option<&[String]>,
+        cost_limit: Option<usize>,
     ) -> Vec<&'a Card> {
         let deck = &game.players[frame.actor].deck;
         deck.iter()
             .take(self.top.unwrap_or(deck.len()))
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
+            .filter(|c| cost_limit.is_none_or(|n| card(&c.definition).cost as usize <= n))
             .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
             .filter(|c| match self.destination {
                 SearchDestination::Attach { target } => game.attachment_host_valid(&Attachment {
@@ -28,7 +30,8 @@ impl SearchSpec {
             })
             .collect()
     }
-    fn bounds(&self, hits: usize) -> (usize, usize) {
+    fn bounds(&self, hits: usize, secrecy: u32) -> (usize, usize) {
+        if let Some(n) = self.count_with_secrecy.filter(|_| secrecy > 0) { return (n.min(hits), n.min(hits)); }
         (
             self.min.min(hits),
             if self.fixed_max {
@@ -54,10 +57,24 @@ impl Game {
 
     pub(crate) fn start_search(
         &mut self,
-        mut frame: ResolutionFrame,
+        frame: ResolutionFrame,
         reference: PlanRef,
         spec: &SearchSpec,
     ) -> RuleResult<()> {
+        let limit = if spec.cost_by_society_seals {
+            let (base, options) = self.society_seal_weights(frame.actor, None);
+            if !options.is_empty() {
+                let n = options.len();
+                self.choice(frame.actor, "anchorWeight", "选择本次计为两张的精神锚点".into(), options, 0, n, None,
+                    ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SearchWeight { reference, base } });
+                return Ok(());
+            }
+            Some(base)
+        } else { None };
+        self.offer_search(frame, reference, spec, limit)
+    }
+
+    pub(crate) fn offer_search(&mut self, mut frame: ResolutionFrame, reference: PlanRef, spec: &SearchSpec, cost_limit: Option<usize>) -> RuleResult<()> {
         let actor = frame.actor;
         let event = frame.source.search_event.take();
         if matches!(event.as_deref(), Some(SearchEvent::Prepare(_))) {
@@ -100,7 +117,7 @@ impl Game {
             .take(spec.top.unwrap_or(0))
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
-        let hits = spec.candidates(self, &frame, None);
+        let hits = spec.candidates(self, &frame, None, cost_limit);
         if hits.is_empty() {
             if let Some(journal) = &spec.no_match_journal {
                 self.shuffle_player(actor);
@@ -115,7 +132,7 @@ impl Game {
         } else {
             spec.description.as_ref()
         };
-        let (min, max) = spec.bounds(hits.len());
+        let (min, max) = spec.bounds(hits.len(), self.players[actor].society_zone.secrecy);
         let options = hits
             .into_iter()
             .map(|c| self.option(c, actor, None, None))
@@ -133,6 +150,7 @@ impl Game {
                 choice: FrameChoice::PlanSearch {
                     reference,
                     inspected_ids,
+                    cost_limit,
                     event,
                 },
             },
@@ -150,6 +168,7 @@ impl Game {
         frame: &ResolutionFrame,
         spec: &SearchSpec,
         inspected: &[String],
+        cost_limit: Option<usize>,
         selected: &[String],
     ) -> RuleResult<()> {
         let actor = frame.actor;
@@ -172,8 +191,8 @@ impl Game {
             }
             _ => None,
         };
-        let hits = spec.candidates(self, frame, spec.top.map(|_| inspected));
-        let (min, max) = spec.bounds(hits.len());
+        let hits = spec.candidates(self, frame, spec.top.map(|_| inspected), cost_limit);
+        let (min, max) = spec.bounds(hits.len(), self.players[actor].society_zone.secrecy);
         if !(min..=max).contains(&selected.len()) {
             return Err("请选择提示数量的牌".into());
         }
@@ -189,6 +208,7 @@ impl Game {
                 ChoiceResolution::Frame { frame: Box::new(frame.clone()), choice: FrameChoice::SearchPlacement { card: id.clone(), host } });
             return Ok(());
         }
+        let mut top_after_shuffle = None;
         let mut entered = Vec::new();
         for id in selected {
             let i = self.players[actor]
@@ -198,6 +218,15 @@ impl Game {
                 .unwrap();
             match &spec.destination {
                 SearchDestination::ChoosePlacement { .. } => {}
+                SearchDestination::DeckTop { reveal } => {
+                    let c = self.players[actor].deck.remove(i);
+                    self.note(reveal.replace("{card}", &card(&c.definition).name));
+                    top_after_shuffle = Some(c);
+                }
+                SearchDestination::OwnSociety {} => {
+                    let c = self.players[actor].deck.remove(i);
+                    self.seal_card_on_valid_host(c, actor, &format!("society:p{actor}"));
+                }
                 SearchDestination::OwnerGrave {} => {
                     let c = self.players[actor].deck.remove(i);
                     let c = self.reset_zone_card(c);
@@ -279,6 +308,7 @@ impl Game {
             self.enter_triggers(actor, &definition, &id, false);
         }
         self.shuffle_player(actor);
+        if let Some(c) = top_after_shuffle { self.players[actor].deck.insert(0, c); }
         if let Some(journal) = &spec.completion_journal {
             self.note(
                 journal

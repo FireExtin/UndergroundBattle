@@ -11,6 +11,8 @@ impl Game {
         actor: usize,
         from: SealFrom,
         host: SealHost,
+        all: bool,
+        optional: bool,
         filter: Option<&crate::effect_plan::PlanFilter>,
         control_subtype: Option<String>,
         wound_host_if_subtype: Option<&str>,
@@ -45,29 +47,39 @@ impl Game {
                 }
                 Some(self.bq095_take_reference(src, &src.id)?)
             }
-            SealFrom::HandFaceDown => {
-                if !self.players[actor].hand.is_empty() {
-                    let options = self.players[actor]
-                        .hand
-                        .iter()
-                        .map(|c| self.option(c, actor, None, None))
-                        .collect();
-                    self.choice(
-                        actor,
-                        "handSeal",
-                        "将一张手牌背面封印".into(),
-                        options,
-                        1,
-                        1,
-                        None,
-                        ChoiceResolution::Frame {
-                            frame: Box::new(frame),
-                            choice: FrameChoice::SealFaceDown { host },
-                        },
-                    );
+            SealFrom::Hand | SealFrom::HandFaceDown => {
+                let options: Vec<_> = self.players[actor].hand.iter()
+                    .filter(|c| filter.is_none_or(|f| f.matches(self, &frame.source.card, c, false)))
+                    .map(|c| self.option(c, actor, None, None)).collect();
+                if options.is_empty() {
+                    if optional { return Ok(()); }
+                } else {
+                    let (title, choice) = if matches!(from, SealFrom::HandFaceDown) {
+                        ("将一张手牌背面封印", FrameChoice::SealFaceDown { host })
+                    } else {
+                        ("选择要封印的手牌", FrameChoice::SealHand { host })
+                    };
+                    self.choice(actor, "handSeal", title.into(), options, usize::from(!optional), 1, None,
+                        ChoiceResolution::Frame { frame: Box::new(frame), choice });
                     return Ok(());
                 }
                 None
+            }
+            SealFrom::DeckTop if all => {
+                for card in std::mem::take(&mut self.players[actor].deck) {
+                    self.seal_card_on_valid_host(card, actor, &host);
+                }
+                return self.resolve_frame(frame);
+            }
+            SealFrom::Graveyard if all => {
+                let ids: Vec<_> = self.bq095_reference_cards(&frame.source.card).iter()
+                    .filter(|c| filter.is_none_or(|f| f.matches(self,&frame.source.card,c,false)))
+                    .map(|c| c.id.clone()).collect();
+                for id in ids {
+                    let c = self.bq095_take_reference(&frame.source.card, &id)?;
+                    self.seal_card_on_valid_host(c, actor, &host);
+                }
+                return self.resolve_frame(frame);
             }
             SealFrom::DeckTop => {
                 let deck = &mut self.players[actor].deck;

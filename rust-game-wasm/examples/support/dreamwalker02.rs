@@ -51,7 +51,7 @@ pub(super) fn record(writer: &mut FixtureWriter) {
     }
 }
 
-fn sealed(g: &mut Game, id: &str, owner: usize, host: &str) -> String {
+pub(super) fn sealed(g: &mut Game, id: &str, owner: usize, host: &str) -> String {
     let card = g.make_card(id, owner);
     let instance = card.id.clone();
     g.sealed_cards.push(SealedCard {
@@ -61,7 +61,7 @@ fn sealed(g: &mut Game, id: &str, owner: usize, host: &str) -> String {
     instance
 }
 
-fn deploy(card: &str, region: Option<usize>) -> Action {
+pub(super) fn deploy(card: &str, region: Option<usize>) -> Action {
     Action {
         region,
         ..command("deploy", card, None)
@@ -76,7 +76,7 @@ fn ability(card: &str, key: &str, target: Option<&str>, cost: &[&str]) -> Action
     }
 }
 
-fn commits(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
+pub(super) fn commits(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
     for _ in 0..r.players.iter().filter(|p| !p.eliminated).count() {
         until(r, t, "mystic-commit");
         let id = r.pending.as_ref().unwrap().choice.options[0].id.clone();
@@ -84,7 +84,7 @@ fn commits(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
     }
 }
 
-fn rewards(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
+pub(super) fn rewards(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
     while r
         .pending
         .as_ref()
@@ -94,7 +94,7 @@ fn rewards(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
     }
 }
 
-fn priority(r: &mut RoomEnvelope, t: &mut Vec<Value>, seat: usize) {
+pub(super) fn priority(r: &mut RoomEnvelope, t: &mut Vec<Value>, seat: usize) {
     while r.priority_team != r.team(seat) {
         pass(r, t);
     }

@@ -58,7 +58,6 @@ mod bq084_tests;
 mod xq35;
 #[cfg(test)]
 mod xq35_tests;
-mod bq001;
 #[cfg(test)]
 mod bq001_tests;
 mod next20_black_wraiths;

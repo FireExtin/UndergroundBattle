@@ -41,7 +41,7 @@ fn mswm01_conversion_hide_owner_and_repeated_grant_are_not_stacked(){
 fn mswm01_printed_specter_bonus_and_later_grant_preserve_old_witness(){
  use crate::mystic_contest::MysticShown;
  let mut g=setup();let def=catalog::catalog().cards.iter().find(|c|c.subtypes.iter().any(|s|s=="阴魂")).unwrap().id.clone();let c=g.make_card(&def,0);
- let mut shown=MysticShown{boxes_blank:false,mswm01:g.mswm01_shown(0,&c),core_support:None,anchor_witness:None,politician_asset:None,seat:0,card:c,manor:None,vampire_observers:vec![],destroyed_regions:vec![],destruction_markers:0,value:0};assert!(shown.mswm01.as_ref().unwrap().grant.is_none());assert!(shown.mswm01.is_some());
+ let mut shown=MysticShown{boxes_blank:false,mswm01:g.mswm01_shown(0,&c),core_support:None,politician_asset:None,seat:0,card:c,manor:None,vampire_observers:vec![],destroyed_regions:vec![],destruction_markers:0,value:0};assert!(shown.mswm01.as_ref().unwrap().grant.is_none());assert!(shown.mswm01.is_some());
  g.players[0].society_zone.card.as_mut().unwrap().face_down=true;assert!(g.mswm01_shown(0,&shown.card).is_none());assert!(shown.mswm01.is_some());
  g.players[0].society_zone.card.as_mut().unwrap().face_down=false;shown.card=g.make_card("JC029",0);shown.mswm01=None;assert!(shown.mswm01.is_none());grant(&mut g);assert!(shown.mswm01.is_none());assert!(g.mswm01_shown(0,&shown.card).unwrap().grant.is_some());
 }
