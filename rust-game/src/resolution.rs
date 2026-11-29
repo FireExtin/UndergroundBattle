@@ -42,6 +42,9 @@ impl Game {
         self.hide_in_place_successor_in_batch(id, None)
     }
     pub(crate) fn hide_in_place_successor_in_batch(&mut self, id: &str, event: Option<&str>) -> Option<Card> {
+        if self.board(id).is_some_and(|(_, c)| self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))) {
+            return None;
+        }
         let observation = self.board(id).filter(|(_, c)| self.printed_as(c, "JC054") && !c.face_down).map(|(r, c)| {
             let baseline = self.control_baselines.iter().find(|b| b.target_instance == id).cloned();
             let base_seat = baseline.as_ref().map_or(c.controller, |b| b.controller);

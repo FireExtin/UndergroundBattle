@@ -20493,7 +20493,12 @@
         "seriesSymbol": "传奇面具形符号",
         "printedCost": 3,
         "loyalty": [],
-        "domains": [],
+        "domains": [
+          {
+            "id": "mind",
+            "count": 1
+          }
+        ],
         "permanentIcons": {
           "investigation": 0,
           "combat": 0,
@@ -20514,8 +20519,8 @@
         ],
         "printedRuleTextLines": [
           "非资产；隐秘〔月形〕传闻",
-          "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的艺术家牌获得隐秘+2。",
-          "准备步骤强制触发 若本方秘社上有隐秘〔月形〕标志，检视目标敌方玩家的手牌和牌库顶牌。"
+          "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得隐秘+2。",
+          "准备步骤触发 若本方秘社上有隐秘〔月形〕标志，检视目标敌方玩家的手牌和牌库顶牌。"
         ],
         "additionalPrintedSymbols": [
           {
@@ -20536,13 +20541,13 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的艺术家牌获得隐秘+2。",
+          "printedText": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得隐秘+2。",
           "notExecutable": true
         },
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "准备步骤强制触发 若本方秘社上有隐秘〔月形〕标志，检视目标敌方玩家的手牌和牌库顶牌。",
+          "printedText": "准备步骤触发 若本方秘社上有隐秘〔月形〕标志，检视目标敌方玩家的手牌和牌库顶牌。",
           "notExecutable": true
         }
       ],

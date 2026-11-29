@@ -184,12 +184,12 @@ impl Game {
             self.jc035_decline(&siblings);
             ds = remaining;
         }
-        if matches!(d.source.card.definition.as_str(), "CQ10" | "LC16" | "JC055" | "BQ087" | "XG16") {
+        if !d.ability.targets.is_empty() {
             let options = self.binding_options(d.actor, &d.source, &d.ability.targets[0]);
             if options.is_empty() {
                 self.jc035_decline(&[d]); if !ds.is_empty() { self.jc035_offer_order(ds); }
             } else {
-                let (kind,title)=if d.source.card.definition=="CQ10" {("cq10-preparation-target","选择朱苏德拉准备效果的目标地区")} else if d.source.card.definition=="BQ087" {("batch3-bq087-target","选择本方墓地角色，结算时进入随机地区")} else if d.source.card.definition=="LC16" {("lc16-preparation-target","选择江月准备效果的目标地区")} else {("jc055-preparation-target","选择放置时间标志的角色或附属")};
+                let (kind,title)=if d.ability.targets[0].zone == Zone::Player {("prepare-target","选择准备触发的目标玩家")} else if d.source.card.definition=="CQ10" {("cq10-preparation-target","选择朱苏德拉准备效果的目标地区")} else if d.source.card.definition=="BQ087" {("batch3-bq087-target","选择本方墓地角色，结算时进入随机地区")} else if d.source.card.definition=="LC16" {("lc16-preparation-target","选择江月准备效果的目标地区")} else {("jc055-preparation-target","选择放置时间标志的角色或附属")};
                 self.choice(d.actor, kind, title.into(), options, 1, 1, None,
                     ChoiceResolution::JC055PreparationTarget { declaration: d, remaining: ds });
             }
@@ -204,7 +204,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn jc055_preparation_target(&mut self, d: Declaration, ds: Vec<Declaration>, a: &Action, selected: &[String]) -> RuleResult<()> {
-        if !matches!(d.source.card.definition.as_str(), "CQ10" | "LC16" | "JC055" | "BQ087" | "XG16") || selected.len() != 1 || *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") }) {
+        if selected.len() != 1 || *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") }) {
             return Err("JC055准备目标不能夹带额外声明".into());
         }
         if let Some(id) = selected.first() {

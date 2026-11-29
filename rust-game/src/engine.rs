@@ -426,7 +426,7 @@ impl Game {
     pub fn current_icons(&self, c: &Card, region: usize) -> Icons {
         if c.face_down {
             return Icons {
-                influence: 1,
+                influence: u32::from(!self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::InfluenceIconsLocked {}))),
                 ..Icons::default()
             };
         }
@@ -574,6 +574,11 @@ impl Game {
             if m.lose_influence { black.influence = 0; white.influence = 0; granted.influence = 0; }
             black.influence += m.black_influence;
             white.influence += m.white_influence;
+        }
+        if self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::InfluenceIconsLocked {})) {
+            black.influence = 0;
+            white.influence = 0;
+            granted.influence = 0;
         }
         (black, white, granted)
     }
@@ -1029,6 +1034,9 @@ impl Game {
                 self.msbq02_allow_play(seat,c)?;
                 if c.controller != seat || !c.face_down {
                     return Err("只能现身自己的暗藏者".into());
+                }
+                if self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {})) {
+                    return Err("有锁定标志，不能翻面".into());
                 }
                 if free.is_none() && self.paid_reveal_prohibited(c) {
                     return Err("此暗藏者只能在本队的行动步骤付费翻面".into());

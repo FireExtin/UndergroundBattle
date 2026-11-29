@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.112-dreamwalker",
-  "engineVersion": "rust-v0.2.121-dreamwalker",
+  "cardPoolVersion": "limited-v2.113-veil",
+  "engineVersion": "rust-v0.2.122-veil",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -15659,6 +15659,126 @@
         "imageSha256": "d4dc2136af0ac53b10565e5cbe5ae5eab0512b71d4a777e95a3b42fdec9a5863"
       },
       "subtitle": "吸精女妖"
+    },
+    {
+      "id": "CQ34",
+      "name": "灵能海豚基森",
+      "kind": "character",
+      "subtypes": [
+        "海豚",
+        "超能力者"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "非资产；隐秘〔月形〕传闻\n现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得隐秘+2。\n准备步骤触发 若本方秘社上有隐秘〔月形〕标志，检视目标敌方玩家的手牌和牌库顶牌。",
+      "keywords": [
+        "非资产",
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ34",
+        "image": "resource/ymsj-fun.github.io/cards/CQ34 灵能海豚基森.jpg",
+        "imageSha256": "691e1462bea1fedc8d9ce86407bbbb712b98505da09f1e77c5d4cc19072caaf7"
+      },
+      "subtitle": "样本B2388"
+    },
+    {
+      "id": "JC122",
+      "name": "哈克·亚当斯",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "特工"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【快速行动】2：在目标角色或暗藏者上放置一个锁定标志。\n【持续】只要哈克·亚当斯在场，所有具有锁定标志的角色或暗藏者不能翻面。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC122",
+        "image": "resource/ymsj-fun.github.io/cards/JC122 哈克·亚当斯.jpg",
+        "imageSha256": "ae7a8c658fdf86173480ef0b016e6af698a6fb2ed3fb08aa2f919866d8ccc584"
+      },
+      "subtitle": "通灵侦探"
+    },
+    {
+      "id": "JC123",
+      "name": "饮魂者朱迪",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼",
+        "法师"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "【快速行动】2：在目标角色或暗藏者上放置一个锁定标志。\n【持续】只要饮魂者朱迪在场，所有具有锁定标志的角色或暗藏者失去所有永久势力和临时势力能力图标。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC123",
+        "image": "resource/ymsj-fun.github.io/cards/JC123 饮魂者朱迪.jpg",
+        "imageSha256": "1851a81381744266f5cf4b5c809659c4347a76b1da9d38a9eb4e005a057fe5fd"
+      },
+      "subtitle": "可靠的助手"
     }
   ],
   "decks": [

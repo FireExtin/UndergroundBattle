@@ -194,6 +194,14 @@ impl Game {
                 Prohibition::Domains { affected: DomainScope::SealedEnemy, source_ready } if !source_ready || !source.exhausted))
     }
 
+    pub(crate) fn locked_prohibition(&self, c: &Card, rule: impl Fn(&Prohibition) -> bool) -> bool {
+        self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card))
+            .any(|s| !s.face_down && rules::definition(&s.definition).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(p) if rule(p)))
+                && !self.text_blanked(s))
+            && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0
+    }
+
     pub(crate) fn step_ready_prohibited(&self, c: &Card) -> bool {
         self.sealed_enemy_prohibited(c, |p, _| matches!(p, Prohibition::SealedEnemyStepReady {}))
     }

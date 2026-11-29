@@ -57,7 +57,7 @@ impl Game {
     }
     pub(crate) fn jc041_reveal_hidden(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let id = &f.source.card.id;
-        if !self.board(id).is_some_and(|(r,c)| self.region_live(r) && c.face_down && c.definition == "JC041") { return Ok(()); }
+        if !self.board(id).is_some_and(|(r,c)| self.region_live(r) && c.face_down && c.definition == "JC041" && !self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))) { return Ok(()); }
         // Water is an activation condition, not a resolution target predicate.
         // Reset the original UID even if it moved; a replacement is never used.
         let controller = self.controller_after_reset(id).ok_or("JC041原暗藏者已失效")?;

@@ -74,6 +74,8 @@ pub enum Prohibition {
         #[serde(default, rename = "sourceReady", skip_serializing_if = "crate::model::is_false")]
         source_ready: bool,
     },
+    FlipLocked {},
+    InfluenceIconsLocked {},
     TerminatePlay {},
     Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
     HostPrintedText {},
@@ -423,6 +425,7 @@ pub enum Effect {
     Transform { face: String },
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
     Wound { entity: Entity, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
+    AddMarker { entity: Entity, marker: crate::batch4_markers::MarkerKind },
     TransferInfluenceIcons { entity: Entity },
     AddExposure {},
     AddRevival {},
@@ -620,7 +623,7 @@ impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
             Self::GiveControl { player } => *player < slots,
-            Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,

@@ -1,0 +1,9 @@
+[
+  {"id":"CQ34","traits":["nonAsset"],"grants":[{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"contest","label":"进行隐秘对抗，本人展示牌获得+2","activation":"reveal","timing":"Fast","ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"controlled"},"amount":2}}]},
+    {"key":"inspect","label":"检视目标敌人的手牌及牌库顶牌","activation":"prepare","timing":"Fast","condition":{"op":"secrecy"},"targets":[{"zone":"Player","kind":"Any","relation":"EnemyTeam"}],"ops":[{"op":"inspect","from":"hand"},{"op":"inspect","from":"deckTop"}]}]},
+  {"id":"JC122","continuous":[{"forbid":"flipLocked"}],"abilities":[
+    {"key":"lock","label":"在目标角色或暗藏者上放置一个锁定标志","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":2}],"input":{"op":"printed"},"targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Lock"}]}]}]},
+  {"id":"JC123","continuous":[{"forbid":"influenceIconsLocked"}],"abilities":[
+    {"key":"lock","label":"在目标角色或暗藏者上放置一个锁定标志","activation":"activate","timing":"Fast","costsFrom":"JC122","input":{"op":"printed"},"targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Lock"}]}]}]}
+]

@@ -17,6 +17,7 @@ impl Game {
             .filter(|(_, c)| {
                 c.controller == seat
                     && c.face_down
+                    && !self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))
                     && (!require_loyalty || self.loyalty(seat, &c.definition))
             })
             .map(|(r, c)| self.option(c, seat, Some(r), None))
@@ -52,6 +53,7 @@ impl Game {
             .board(id)
             .filter(|(_, c)| c.controller == seat && c.face_down)
             .ok_or("免费翻面角色已失效")?;
+        if self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {})) { return Ok(()); }
         if require_loyalty && !self.loyalty(seat, &c.definition) {
             return Err("忠诚不足".into());
         }

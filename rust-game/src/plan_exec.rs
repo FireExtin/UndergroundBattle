@@ -565,6 +565,9 @@ impl Game {
                         });
                     }
                 }
+                Effect::AddMarker { entity, marker } => {
+                    self.place_board_markers(entity.id(f), *marker, 1);
+                }
                 Effect::AddRevival {} => {
                     let marks = &mut self.players[f.actor].society_zone.revival;
                     *marks = (*marks + 1).min(8);
