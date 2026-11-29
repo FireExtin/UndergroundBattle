@@ -1,5 +1,5 @@
 use super::{
-    dreamwalker::{attach, command, pick, see},
+    dreamwalker::{attach, command, next_window, pick, see},
     dreamwalker02::{commits, deploy, priority, rewards, sealed},
     next20::{choose, deck, field, fund, grave, held, initial, pass, reject, settle, until},
     *,
@@ -8,12 +8,18 @@ use super::{
 const CASES: &[(&str, &[&str])] = &[
     ("BQ001", &["seal", "empty", "weight-one", "weight-two"]),
     ("BQ004", &["attachment", "decline", "empty"]),
-    ("BQ006", &["weight-one", "weight-two", "decline"]),
+    (
+        "BQ006",
+        &["weight-one", "weight-two", "decline", "lost-region"],
+    ),
     ("BQ007", &["grave", "decline", "win", "lose", "moved"]),
     ("BQ008", &["sun", "moon", "other-seat"]),
     ("BQ005", &["character", "attachment", "asset", "other-host"]),
     ("BQ011", &["one", "three", "short", "gamble"]),
-    ("BQ003", &["top", "miss", "spell", "terminated"]),
+    (
+        "BQ003",
+        &["top", "miss", "spell", "transaction-spell", "terminated"],
+    ),
     ("BQ014", &["full", "discount", "free"]),
     ("XG43", &["self", "other", "short"]),
     ("BQ002", &["gamble", "moon", "sun"]),
@@ -34,8 +40,11 @@ const CASES: &[(&str, &[&str])] = &[
     ),
     ("BQ010", &["inspect", "yellow", "no-yellow"]),
     ("CQ34", &["show", "inspect", "sun"]),
-    ("JC122", &["hidden", "character", "response"]),
-    ("JC123", &["hidden", "character", "response"]),
+    (
+        "JC122",
+        &["hidden", "character", "response", "hide", "release"],
+    ),
+    ("JC123", &["hidden", "character", "response", "release"]),
 ];
 
 pub(super) fn record(writer: &mut FixtureWriter) {
@@ -131,13 +140,25 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
                     assert!(r.pending.is_none());
                     pass(&mut r, &mut t);
                 }
+                assert!(r.pending.is_none());
             }
             (r, t)
         }
         "JC122" | "JC123" => {
             let src = field(&mut g, id, 0, 0);
             fund(&mut g, 0, "JC125", 2);
-            let target = if branch == "character" {
+            let spell = if branch == "hide" {
+                fund(&mut g, enemy, "JC063", 2);
+                Some(held(&mut g, "JC063", enemy))
+            } else if branch == "release" {
+                fund(&mut g, enemy, "BQ009", 2);
+                Some(held(&mut g, "JC006", enemy))
+            } else {
+                None
+            };
+            let target = if branch == "hide" || id == "JC123" && branch == "release" {
+                field(&mut g, "BQ001", enemy, 1)
+            } else if branch == "character" {
                 field(&mut g, "JC122", enemy, 1)
             } else {
                 hidden(&mut g, "JC125", enemy, 1)
@@ -157,6 +178,34 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
                 assert_eq!(c.lock_markers, 1);
                 if id == "JC123" {
                     assert_eq!(r.current_icons(c, 1).influence, 0);
+                }
+                if let Some(spell) = spell {
+                    priority(&mut r, &mut t, enemy);
+                    if branch == "hide" {
+                        apply_game(
+                            &mut r,
+                            &mut t,
+                            enemy,
+                            Action {
+                                option: Some("hide".into()),
+                                ..command("play", &spell, Some(&target))
+                            },
+                        );
+                        settle(&mut r, &mut t);
+                        assert!(!see(&r, &target).unwrap().face_down);
+                    } else {
+                        apply_game(&mut r, &mut t, enemy, command("play", &spell, Some(&src)));
+                        settle(&mut r, &mut t);
+                        assert!(see(&r, &src).is_none());
+                        if id == "JC123" {
+                            assert_eq!(r.current_icons(see(&r, &target).unwrap(), 1).influence, 1);
+                        } else {
+                            priority(&mut r, &mut t, enemy);
+                            apply_game(&mut r, &mut t, enemy, command("reveal", &target, None));
+                            settle(&mut r, &mut t);
+                            assert!(!r.regions[1].cards[0].face_down);
+                        }
+                    }
                 }
                 if id == "JC122" && branch == "hidden" {
                     reject(&mut r, &mut t, enemy, command("reveal", &target, None));
@@ -229,6 +278,57 @@ fn contest_cards(g: &mut Game, own: &str, other: &str) -> String {
 
 fn weights(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
     fund(&mut g, 0, "BQ009", 3);
+    if branch == "lost-region" {
+        g.world.clear();
+        let source = hidden(&mut g, id, 0, 0);
+        let winner = hidden(&mut g, "XQ37", 0, 1);
+        fund(&mut g, 0, "XQ37", 2);
+        g.regions[1].influence[0] = hegemony_server::catalog::card(&g.regions[1].card.definition)
+            .threshold
+            .unwrap()
+            - 1;
+        deck(&mut g, 0, &["BQ102"]);
+        sealed(&mut g, "JC125", 0, "society:p0");
+        let (mut r, mut t) = initial(g);
+        apply_game(&mut r, &mut t, 0, command("reveal", &winner, None));
+        pick(&mut r, &mut t, "trigger", "accept");
+        for _ in 0..50 {
+            if r.regions[1].vacant
+                && r.game.legal_actions(0).iter().any(|a| {
+                    a.action.kind == "reveal" && a.action.card_id.as_ref() == Some(&source)
+                })
+            {
+                break;
+            }
+            if r.pending.is_some() {
+                let (seat, action) = pick_choice(&r);
+                apply_game(&mut r, &mut t, seat, action);
+            } else {
+                pass(&mut r, &mut t);
+            }
+        }
+        assert!(r.regions[1].vacant);
+        apply_game(&mut r, &mut t, 0, command("reveal", &source, None));
+        until(&mut r, &mut t, "trigger");
+        let choice = r.pending.as_ref().unwrap().choice.clone();
+        assert!(choice.options.iter().all(|o| o.id != "region:1"));
+        reject(
+            &mut r,
+            &mut t,
+            0,
+            Action {
+                choice_id: Some(choice.id),
+                selected: Some(vec!["region:1".into()]),
+                ..Action::new("choose")
+            },
+        );
+        pick(&mut r, &mut t, "trigger", "region:0");
+        until(&mut r, &mut t, "search");
+        let dream = r.pending.as_ref().unwrap().choice.options[0].id.clone();
+        choose(&mut r, &mut t, vec![dream]);
+        assert!(r.regions[0].cards.iter().any(|c| c.definition == "BQ102"));
+        return (r, t);
+    }
     if id == "BQ001" && !branch.starts_with("weight") {
         let src = hidden(&mut g, id, 0, 0);
         let star = (branch == "seal").then(|| held(&mut g, "BQ009", 0));
@@ -410,18 +510,27 @@ fn entries(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
         assert_eq!(seals(&r, 0, "JC125"), usize::from(branch != "other-seat"));
         return (r, t);
     }
-    if id == "BQ003" && matches!(branch, "spell" | "terminated") {
+    if id == "BQ003" && matches!(branch, "spell" | "transaction-spell" | "terminated") {
         field(&mut g, id, 0, 0);
         let spell = held(
             &mut g,
-            if branch == "terminated" {
-                "JC008"
-            } else {
-                "BQ009"
+            match branch {
+                "terminated" => "JC008",
+                "transaction-spell" => "XQ03",
+                _ => "BQ009",
             },
             0,
         );
-        let target = field(&mut g, "WM058", enemy, 0);
+        let target = field(
+            &mut g,
+            if branch == "terminated" {
+                "WM058"
+            } else {
+                "JC125"
+            },
+            enemy,
+            0,
+        );
         let (mut r, mut t) = initial(g);
         apply_game(
             &mut r,
@@ -430,7 +539,7 @@ fn entries(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
             command(
                 "play",
                 &spell,
-                (branch == "terminated").then_some(target.as_str()),
+                (branch != "spell").then_some(target.as_str()),
             ),
         );
         pick(&mut r, &mut t, "trigger", "accept");
@@ -520,6 +629,15 @@ fn field_actions(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
         fund(&mut g, 0, "JC125", 4);
         let equip = held(&mut g, "JC116", 0);
         let (mut r, mut t) = initial(g);
+        assert_eq!(
+            r.game.view(0).regions[0]
+                .characters
+                .iter()
+                .find(|c| c.instance_id == src)
+                .unwrap()
+                .current_wound,
+            Some(2)
+        );
         let eyes = r.current_icons(see(&r, &src).unwrap(), 0).investigation;
         reject(&mut r, &mut t, 0, command("play", &equip, Some(&src)));
         apply_game(&mut r, &mut t, 0, act(&src, "move", None));
@@ -816,6 +934,7 @@ fn hand_actions(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
     } else {
         deck(&mut g, 0, &["BQ009", "BQ009", "JC125"]);
     }
+    let gamble = contest_cards(&mut g, "JC125", "JC125");
     let draw = held(&mut g, "BQ012", 0);
     fund(&mut g, 0, "BQ009", 2);
     let (mut r, mut t) = initial(g);
@@ -833,9 +952,19 @@ fn hand_actions(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
     }
     settle(&mut r, &mut t);
     priority(&mut r, &mut t, 0);
+    apply_game(&mut r, &mut t, 0, act(&gamble, "gamble", None));
+    commits(&mut r, &mut t);
+    settle(&mut r, &mut t);
+    assert_eq!(r.players[0].deck.len(), 1);
+    priority(&mut r, &mut t, 0);
     apply_game(&mut r, &mut t, 0, command("play", &draw, None));
     settle(&mut r, &mut t);
-    assert_eq!(r.players[0].hand.len(), 0);
+    assert!(r.players[0].hand.is_empty() && !r.players[0].eliminated);
+    assert_eq!(r.players[0].deck.len(), 1);
+    next_window(&mut r, &mut t, |w| matches!(w, Window::Draw));
+    next_window(&mut r, &mut t, |w| matches!(w, Window::Action(_)));
+    assert!(r.players[0].hand.is_empty() && !r.players[0].eliminated);
+    assert!(r.players[1..].iter().all(|p| !p.hand.is_empty()));
     (r, t)
 }
 

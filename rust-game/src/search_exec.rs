@@ -61,6 +61,17 @@ impl Game {
         reference: PlanRef,
         spec: &SearchSpec,
     ) -> RuleResult<()> {
+        if matches!(frame.source.search_event.as_deref(), Some(SearchEvent::Prepare(_))) {
+            self.mark_preparation_resolved(&frame);
+        }
+        if self.players[frame.actor].eliminated {
+            return self.resolve_frame(frame);
+        }
+        if self.in_play_cards().into_iter().any(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter()
+            .any(|m| matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::SearchOwnDeck {})))) {
+            self.shuffle_player(frame.actor);
+            return self.resolve_frame(frame);
+        }
         let limit = if spec.cost_by_society_seals {
             let (base, options) = self.society_seal_weights(frame.actor, None);
             if !options.is_empty() {
@@ -77,12 +88,6 @@ impl Game {
     pub(crate) fn offer_search(&mut self, mut frame: ResolutionFrame, reference: PlanRef, spec: &SearchSpec, cost_limit: Option<usize>) -> RuleResult<()> {
         let actor = frame.actor;
         let event = frame.source.search_event.take();
-        if matches!(event.as_deref(), Some(SearchEvent::Prepare(_))) {
-            self.mark_preparation_resolved(&frame);
-        }
-        if self.players[actor].eliminated {
-            return self.resolve_frame(frame);
-        }
         let skip = match &spec.destination {
             SearchDestination::OriginalRegion {
                 missing: MissingRegion::SkipAndShuffle { journal },

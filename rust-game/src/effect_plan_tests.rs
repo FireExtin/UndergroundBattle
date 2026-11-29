@@ -313,3 +313,12 @@ fn clan_opens_and_replaces_from_bottom_before_shuffling_set_aside_cards() {
         assert_eq!(bottom.players[0].hand.len()+bottom.players[0].deck.len(),50);
     }
 }
+
+
+#[test]
+fn own_deck_search_prohibition_compiles_as_a_continuous_rule() {
+    let plans = read(json!([{"id":"card","continuous":[{"forbid":"searchOwnDeck"}]}]), &[]).unwrap();
+    let mut definition = Definition::default();
+    plans["card"].add_to(&mut definition);
+    assert!(matches!(definition.modifiers.as_slice(), [crate::rules::StaticModifier::Prohibit(Prohibition::SearchOwnDeck {})]));
+}

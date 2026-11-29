@@ -27,7 +27,7 @@
     {"key":"search","label":"检索一张牌封入本方秘社，有隐秘时改为三张","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[]},"min":1,"max":1,"destination":{"op":"ownSociety"},"choiceMeta":{"kind":"search","title":"选择封入本人秘社的牌"},"countWithSecrecy":3}}]},
     {"key":"gamble","label":"神秘学博弈②","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}]},
   {"id":"BQ003","abilities":[
-    {"key":"spell","label":"封印本人库顶牌","activation":{"observed":[{"event":"play","subject":{"op":"all","items":[{"op":"controlled"},{"op":"subtype","value":"法术"}]}}]},"timing":"Fast","ops":[{"op":"seal","from":"deckTop","host":{"op":"ownSociety"}}]},
+    {"key":"spell","label":"封印本人库顶牌","activation":{"observed":[{"event":"play","subject":{"op":"all","items":[{"op":"controlled"},{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]}]}}]},"timing":"Fast","ops":[{"op":"seal","from":"deckTop","host":{"op":"ownSociety"}}]},
     {"key":"anchor","label":"寻找精神锚点，展示、洗牌后置顶","activation":"enter","timing":"Fast","ops":[{"op":"search","spec":{"filter":{"op":"name","value":"精神锚点"},"min":0,"max":1,"destination":{"op":"deckTop","reveal":"展示检索的{card}"},"choiceMeta":{"kind":"search","title":"寻找精神锚点"}}}]}]},
   {"id":"BQ014","traits":["nonAsset"],"grants":[{"op":"discountPerSecrecy"}],"abilities":[
     {"key":"topology","label":"抓三张牌，然后封印一张手牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"draw","count":3},{"op":"seal","from":"hand","host":{"op":"ownSociety"}}]}]},

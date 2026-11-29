@@ -75,6 +75,7 @@ pub enum Prohibition {
         #[serde(default, rename = "sourceReady", skip_serializing_if = "crate::model::is_false")]
         source_ready: bool,
     },
+    SearchOwnDeck {},
     FlipLocked {},
     InfluenceIconsLocked {},
     TerminatePlay {},

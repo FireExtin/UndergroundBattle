@@ -1299,8 +1299,8 @@ impl Game {
         ) {
             self.record_turn_use(&frame.source.card.id, frame.ability_key.clone());
         }
-        if transaction.is_some() {
-            self.observe_plan_event(crate::effect_plan::ObservedEvent::Play, &frame.source.card);
+        if let Some(played) = &transaction {
+            self.observe_plan_event(crate::effect_plan::ObservedEvent::Play, played);
         }
         match policy {
             ResponsePolicy::Respondable => self.push_frame(frame, label, transaction),
