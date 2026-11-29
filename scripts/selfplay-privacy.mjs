@@ -1,4 +1,11 @@
 // The observer alone reads D1. Clients receive one authenticated HTTP view each.
+import { readFileSync, readdirSync } from 'node:fs';
+import catalog from '../rust-game/data/cards.json' with { type: 'json' };
+
+const effects = new URL('../rust-game/data/effects/', import.meta.url);
+const plans = new Map(readdirSync(effects).filter(name => name.endsWith('.json'))
+  .flatMap(name => JSON.parse(readFileSync(new URL(name, effects), 'utf8'))).map(p => [p.id, p]));
+const secretPlans = new Set(catalog.cards.filter(c => c.keywords?.some(k => k.includes('秘密计划'))).map(c => c.id));
 const playerFields = new Set('id seat name team deckId deckName ready eliminated handCount deckCount score honor stepResources destructionMarkers'.split(' '));
 const viewFields = new Set(('roomId inviteCode version mode status you players firstTeam activeTeam priorityTeam turn phase step winScore ' +
   'winnerTeam regions societyZones coreZones headquarters attachments sealedCards hand revealedHands privateDeckTop privateInspections ' +
@@ -29,7 +36,8 @@ export function checkPrivacy(g, seat, view) {
   }
   for (const c of g.world) privateIds.set(c.id, c.definition);
   const masked = new Map();
-  for (const c of [...g.regions.flatMap(r=>r.cards), ...(g.attachments??[]).map(a=>a.card), ...(g.sealed_cards??[]).map(s=>s.card)])
+  const inPlay = [...g.regions.flatMap(r=>r.cards), ...g.attachments.map(a=>a.card)];
+  for (const c of [...inPlay, ...(g.sealed_cards??[]).map(s=>s.card)])
     if (c.face_down && c.controller !== seat) masked.set(c.id,c.definition);
 
   const frameChoice = g.pending?.resolution.Frame?.choice;
@@ -52,11 +60,22 @@ export function checkPrivacy(g, seat, view) {
       g.regions.some(r=>r.cards.some(c=>c.controller===seat && !c.face_down && c.definition==='LC01')))) fail('privateDeckTop',peek.cardId);
   const inspected = new Set();
   for (const group of view.privateInspections??[]) {
-    const r=g.regions[group.region], source=r.cards.find(c=>c.id===group.sourceInstanceId);
+    const r = g.regions[group.region], source = r?.cards.find(c => c.id === group.sourceInstanceId);
+    if (g.status !== 'playing' || me.eliminated || !source || r.vacant || source.face_down || source.text_was_blank ||
+        g.turn_attribute_modifiers.some(m => m.target_instance === source.id && m.blank_text && m.expires_turn === g.turn) ||
+        g.attachments.some(a => a.hostId === source.id && !a.card.face_down &&
+          plans.get(a.card.definition)?.continuous?.some(m => m.forbid === 'hostPrintedText'))) fail('privateInspections');
+    const team = s => g.mode === 'teams' ? Math.floor(s / 2) : s;
+    const enemyGrant = team(source.controller) !== team(seat) &&
+      plans.get(source.definition)?.grants?.some(grant => grant.op === 'enemyInspection');
     for (const c of group.cards) {
-      if (!(source?.definition==='JC057' && source.controller===seat && !source.exhausted && !source.face_down &&
-          r.cards.some(b=>b.id===c.instanceId && b.face_down) && g.inspection_receipts?.some(i=>i.inspector===seat &&
-          i.hidden===c.instanceId && i.source===source.id && i.region_instance===r.card.id))) fail('privateInspections',c.cardId);
+      const target = inPlay.find(b => b.id === c.instanceId);
+      if (!target?.face_down || target.definition !== c.cardId) fail('privateInspections', c.cardId);
+      const local = r.cards.includes(target);
+      const receipt = local && source.controller === seat && !source.exhausted && g.inspection_receipts?.some(i =>
+        i.inspector === seat && i.hidden === target.id && i.source === source.id && i.region_instance === r.card.id);
+      if (!receipt && !(enemyGrant && (secretPlans.has(target.definition) ? target.controller === source.controller : local)))
+        fail('privateInspections', c.cardId);
       inspected.add(c.instanceId);
     }
   }
