@@ -577,8 +577,7 @@ impl Game {
     }
     pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
         let secrecy_discount = if crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DiscountPerSecrecy {})) { self.players[actor].society_zone.secrecy } else { 0 };
-        let seal_discount = if crate::plan_continuous::grants(c).iter().any(|g|
-            matches!(g, crate::effect_plan::Grant::DiscountPerSocietySeal {})) { self.society_seals(actor) as u32 } else { 0 };
+        let seal_discount = if crate::plan_continuous::discounts_society_seals(c) { self.society_seals(actor) as u32 } else { 0 };
         card(&c.definition).cost.saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
             self.modifiers
                 .iter()
@@ -612,8 +611,7 @@ impl Game {
         actor: usize,
         c: &Card,
         face_up_play: bool,
-    ) -> RuleResult<Vec<PaidCost>> {self.pay_printed_choice(actor,c,face_up_play,false)}
-    pub(crate) fn pay_printed_choice(&mut self,actor:usize,c:&Card,face_up_play:bool,honor_rest:bool)->RuleResult<Vec<PaidCost>> {self.pay_printed_reduced(actor,c,face_up_play,honor_rest,0)}
+    ) -> RuleResult<Vec<PaidCost>> {self.pay_printed_reduced(actor,c,face_up_play,false,0)}
     pub(crate) fn pay_printed_reduced(&mut self,actor:usize,c:&Card,face_up_play:bool,honor_rest:bool,reduction:u32)->RuleResult<Vec<PaidCost>> {
         self.msjz03_allow_play(actor,c)?;
         let rest=self.core_zones.iter().find(|z|z.owner==actor&&z.card.as_ref().is_some_and(|core|core.id==c.id)).map_or(0,|z|z.rest);

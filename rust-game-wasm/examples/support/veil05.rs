@@ -13,7 +13,17 @@ const CASES: &[(&str, &[&str])] = &[
         &["weight-one", "weight-two", "decline", "lost-region"],
     ),
     ("BQ007", &["grave", "decline", "win", "lose", "moved"]),
-    ("BQ008", &["sun", "moon", "other-seat"]),
+    (
+        "BQ008",
+        &[
+            "sun",
+            "moon",
+            "other-seat",
+            "palace-one",
+            "palace-mixed",
+            "palace-double",
+        ],
+    ),
     ("BQ005", &["character", "attachment", "asset", "other-host"]),
     ("BQ011", &["one", "three", "short", "gamble"]),
     (
@@ -402,6 +412,44 @@ fn weights(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
 }
 
 fn entries(mut g: Game, id: &str, branch: &str, enemy: usize) -> Trace {
+    if id == "BQ008" && branch.starts_with("palace-") {
+        field(&mut g, id, 0, 0);
+        let first = sealed(&mut g, "BQ009", 0, "society:p0");
+        let second = sealed(&mut g, "BQ009", 0, "society:p0");
+        let palace = held(&mut g, "BQ100", 0);
+        let extra = match branch {
+            "palace-double" => 2,
+            "palace-mixed" => 1,
+            _ => 0,
+        };
+        fund(&mut g, 0, "JZ62", 6 - extra);
+        let (mut r, mut t) = initial(g);
+        apply_game(&mut r, &mut t, 0, deploy(&palace, Some(1)));
+        until(&mut r, &mut t, "anchorWeight");
+        let prompt = &r.pending.as_ref().unwrap().choice;
+        assert_eq!(prompt.min, Some(extra));
+        if extra == 2 {
+            let short = Action {
+                choice_id: Some(prompt.id.clone()),
+                selected: Some(vec![first.clone()]),
+                ..Action::new("choose")
+            };
+            reject(&mut r, &mut t, 0, short);
+        }
+        choose(
+            &mut r,
+            &mut t,
+            [first, second].into_iter().take(extra).collect(),
+        );
+        settle(&mut r, &mut t);
+        assert!(r.regions[1].cards.iter().any(|c| c.definition == "BQ100"));
+        assert_eq!(
+            r.players[0].assets.iter().filter(|c| c.exhausted).count(),
+            6 - extra
+        );
+        assert_eq!(seals(&r, 0, "BQ009"), 2);
+        return (r, t);
+    }
     fund(&mut g, 0, "BQ009", 6);
     if id == "BQ004" {
         field(&mut g, id, 0, 0);

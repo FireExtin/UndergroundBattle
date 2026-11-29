@@ -254,7 +254,7 @@ impl Game {
             selected: Some(d.targets),
             ..Action::new("play")
         };
-        self.apply_command(actor, play, d.free.then_some(&d.source), None)
+        self.apply_command(actor, play, d.free.then_some(&d.source), None, None)
     }
     pub(crate) fn cq28_bind(
         &self,

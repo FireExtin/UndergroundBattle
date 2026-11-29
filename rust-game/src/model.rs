@@ -1072,6 +1072,7 @@ pub enum ChoiceResolution {
     ShownSeal { outcome: Box<crate::mystic_contest::ContestOutcome>, index: usize, shuffled: BTreeSet<usize> },
     #[serde(rename = "PlanTimeCost")]
     PlanCostSelection { action: Action },
+    DeploySealWeight { action: Action, grant: Option<String> },
     SealedGrant { action: Action },
     CQ14Draft {draft:Box<crate::cq14::Draft>},
     CQ12Payment {draft:Box<crate::cq12::CostDraft>},

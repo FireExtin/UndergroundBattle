@@ -237,7 +237,7 @@ impl Game {
             let card = action.card_id.as_deref().unwrap();
             let c = if action.kind == "reveal" { self.board(card).unwrap().1.clone() }
                 else { self.players[frame.actor].hand.iter().find(|c| c.id == card).unwrap().clone() };
-            self.apply_command(frame.actor, action, Some(&c), None)?;
+            self.apply_command(frame.actor, action, Some(&c), None, None)?;
         }
         self.resolve_frame(frame)
     }
@@ -288,7 +288,7 @@ impl Game {
             for (action, label) in actions {
                 if self
                     .clone()
-                    .apply_command(actor, action.clone(), Some(&c), None)
+                    .apply_command(actor, action.clone(), Some(&c), None, None)
                     .is_ok()
                 {
                     options.push(ChoiceOption {
@@ -334,7 +334,7 @@ impl Game {
                 .card
                 .clone();
             c.controller = frame.actor;
-            self.apply_command(frame.actor, action, Some(&c), None)?;
+            self.apply_command(frame.actor, action, Some(&c), None, None)?;
             self.release_seals(&frame.source.card.id, Some(&c.id));
         } else {
             self.return_sealed_cards(&frame.source.card.id);

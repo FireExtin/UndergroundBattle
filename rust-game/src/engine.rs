@@ -822,10 +822,10 @@ impl Game {
     }
 
     pub(crate) fn apply_inner(&mut self, seat: usize, a: Action) -> RuleResult<()> {
-        self.apply_command(seat, a, None, None)
+        self.apply_command(seat, a, None, None, None)
     }
 
-    pub(crate) fn apply_command(&mut self, seat: usize, a: Action, free: Option<&Card>, grant: Option<String>) -> RuleResult<()> {
+    pub(crate) fn apply_command(&mut self, seat: usize, a: Action, free: Option<&Card>, grant: Option<String>, anchor_discount: Option<u32>) -> RuleResult<()> {
         if a.amount.is_some() && !self.xg20_numeric_action(&a) && !(a.kind == "activate" && a.ability_id.as_deref() == Some(crate::import20_sentinel::FIRE) && a.card_id.as_ref().is_some_and(|id| self.in_play(id).is_some_and(|(_,c)|c.definition=="CQ19"))) { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
         if a.kind=="inspect-hidden" {return self.inspect_hidden_command(seat,&a);}
         if self.pending.is_some() {
@@ -964,16 +964,27 @@ impl Game {
                         return self.cq12_begin_cost(seat,&c,&a);
                     }
                     if matches!(play_source, PlaySource::Sealed { grant: Some(_) }) {
-                        if let Some(id) = grant { play_source = PlaySource::Sealed { grant: Some(id) }; }
+                        if let Some(id) = &grant { play_source = PlaySource::Sealed { grant: Some(id.clone()) }; }
                         else {
                             let options: Vec<_> = self.sealed_play_grants(seat)
                                 .map(|g| self.option(g, seat, None, None)).collect();
                             if options.len() > 1 {
-                                self.clone().apply_command(seat, a.clone(), None, Some(options[0].id.clone()))?;
+                                self.clone().apply_command(seat, a.clone(), None, Some(options[0].id.clone()), None)?;
                                 self.choice(seat, "sealedGrant", "选择本回合使用的封印出牌许可".into(),
                                     options, 1, 1, None, ChoiceResolution::SealedGrant { action: a });
                                 return Ok(());
                             }
+                        }
+                    }
+                    if free.is_none() && anchor_discount.is_none() && crate::plan_continuous::discounts_society_seals(&c) {
+                        let (_, options) = self.society_seal_weights(seat, None);
+                        if !options.is_empty() {
+                            let min = self.effective_cost(seat, &c).saturating_sub(self.resources(seat)) as usize;
+                            let max = options.len();
+                            if min > max { return Err("可用费用不足".into()); }
+                            self.choice(seat, "anchorWeight", "选择本次计为两张的精神锚点".into(), options, min, max,
+                                None, ChoiceResolution::DeploySealWeight { action: a, grant });
+                            return Ok(());
                         }
                     }
                     let paid = if free.is_some() {
@@ -983,7 +994,7 @@ impl Game {
                             _ => vec![],
                         }
                     } else {
-                        let mut paid = if c.definition=="CQ12"{self.cq12_pay(seat,&c,&a)?}else{self.pay_printed_choice(seat, &c, true,a.option.as_deref()==Some("honor-rest"))?};
+                        let mut paid = if c.definition=="CQ12"{self.cq12_pay(seat,&c,&a)?}else{self.pay_printed_reduced(seat, &c, true, a.option.as_deref()==Some("honor-rest"), anchor_discount.unwrap_or(0))?};
                         if c.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
                         if c.definition=="BQ029" && a.option.as_deref()==Some("pay-extra-1") { paid.push(self.bq029_pay_extra(seat)?); }
                         if c.definition=="CQ24" && a.option.as_deref()==Some("pay-extra-3") { paid.push(self.cq24_pay_extra(seat)?); }
@@ -2552,7 +2563,7 @@ impl Game {
         use Fields::*;
         let (fields, error) = match resolution {
             ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
-            ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
+            ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
             ChoiceResolution::Frame { choice: FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
@@ -2877,7 +2888,8 @@ impl Game {
                 }
             }
             ChoiceResolution::CQ24Reattach { draft } => self.cq24_choose_host(*draft, seat, &a, &selected)?,
-            ChoiceResolution::SealedGrant { action } => return self.apply_command(seat, action, None, Some(selected[0].clone())),
+            ChoiceResolution::SealedGrant { action } => return self.apply_command(seat, action, None, Some(selected[0].clone()), None),
+            ChoiceResolution::DeploySealWeight { action, grant } => return self.apply_command(seat, action, None, grant, Some(selected.len() as u32)),
             ChoiceResolution::PlanCostSelection { mut action } => { action.cost_selected = Some(selected); return self.apply_inner(seat, action); }
             ChoiceResolution::Unique => {
                 self.remove_dead(&selected[0], RemovalCause::Sacrifice);

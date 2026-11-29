@@ -9,6 +9,10 @@ pub(crate) fn grants(c: &Card) -> &'static [Grant] {
     plans().get(&c.definition).map_or(&[], |p| p.grants.as_slice())
 }
 
+pub(crate) fn discounts_society_seals(c: &Card) -> bool {
+    grants(c).iter().any(|g| matches!(g, Grant::DiscountPerSocietySeal {}))
+}
+
 pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
     item.card.as_ref().is_some_and(|c| !rules::definition(&c.definition).modifiers.iter()
         .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::TerminatePlay {}))))
