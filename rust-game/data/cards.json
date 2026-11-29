@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.111-dreamwalker",
-  "engineVersion": "rust-v0.2.120-dreamwalker",
+  "cardPoolVersion": "limited-v2.112-dreamwalker",
+  "engineVersion": "rust-v0.2.121-dreamwalker",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -14852,6 +14852,308 @@
         "image": "resource/ymsj-fun.github.io/cards/WM069 蠕动的灾祸.jpg",
         "imageSha256": "968faff789d86cb99d83321a9ba49b5f086c839b54ddadf8c98404aa8e740c96"
       }
+    },
+    {
+      "id": "WM075",
+      "name": "第六感",
+      "kind": "attachment",
+      "subtypes": [
+        "状态",
+        "心灵"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+4\n非资产；传闻\n结附于目标角色\n持续 受此结附的角色获得临时调查1，若该角色是宿主，则改为获得永久调查1。",
+      "keywords": [
+        "非资产",
+        "传闻"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM075",
+        "image": "resource/ymsj-fun.github.io/cards/WM075 第六感.jpg",
+        "imageSha256": "e963453b8a37badd02fccc205508756604cd30d4fdfbb394437f02ccabcf0436"
+      }
+    },
+    {
+      "id": "XG34",
+      "name": "血中孕生",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "生命"
+      ],
+      "cost": 8,
+      "loyalty": [
+        "紫色",
+        "紫色",
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫紫紫",
+      "color": "紫",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "公开〔日形〕非资产\n行动 自你牌库顶的十张牌中寻找任意数量的梦魔牌，将这些牌展示后置于你的手中，然后将其余的牌洗回牌库。",
+      "keywords": [
+        "公开〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG34",
+        "image": "resource/ymsj-fun.github.io/cards/XG34 血中孕生.jpg",
+        "imageSha256": "91197c4e888d51dabea6ecf36835e88e9e0db19b0a25a3d9360097854dd6ea0f"
+      }
+    },
+    {
+      "id": "WM089",
+      "name": "未解之谜",
+      "kind": "spell",
+      "subtypes": [
+        "超自然",
+        "隐秘对抗"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+12\n非资产；传闻\n未解之谜不能正面打出。",
+      "keywords": [
+        "非资产",
+        "传闻"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM089",
+        "image": "resource/ymsj-fun.github.io/cards/WM089 未解之谜.jpg",
+        "imageSha256": "563665b012c84e306fd35b254e3826f7193c4379cc6f34d236a58d231a562b34"
+      },
+      "costAppearance": "dash"
+    },
+    {
+      "id": "WM072",
+      "name": "虚实翻转",
+      "kind": "spell",
+      "subtypes": [
+        "阴谋"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "非资产\n行动 移除目标地区上的所有敌方势力标志，然后在该地区上放置等量的本方势力标志。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM072",
+        "image": "resource/ymsj-fun.github.io/cards/WM072 虚实翻转.jpg",
+        "imageSha256": "a0b333ac8c30e107cbb6cc865292f786fd95197256682708ac5e13c63fa0efa3"
+      }
+    },
+    {
+      "id": "WM073",
+      "name": "深渊的呼唤",
+      "kind": "spell",
+      "subtypes": [
+        "灾难"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "月形传闻\n行动 对所有具有永久调查或临时调查能力图标的角色造成X点创伤，X为该角色上永久调查和临时调查能力图标的数量之和加1。",
+      "keywords": [
+        "月形传闻"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM073",
+        "image": "resource/ymsj-fun.github.io/cards/WM073 深渊的呼唤.jpg",
+        "imageSha256": "f6f51d88294773c0dd795e05e66a97348d3ca5591b2fca6f19cf4a96cc72db65"
+      }
+    },
+    {
+      "id": "XG29",
+      "name": "昔日阴影",
+      "kind": "character",
+      "subtypes": [
+        "幽灵",
+        "诅咒"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n行动②，横置：将封印在昔日阴影上的目标牌移动并封印在另一个目标角色上。若移动的是梦魔牌，则对该目标角色造成1点创伤。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG29",
+        "image": "resource/ymsj-fun.github.io/cards/XG29 昔日阴影.jpg",
+        "imageSha256": "8b218bbffbb9c37c2bb6c09d819c1c57dfed0134abb98c4d87e39dc6a71557a8"
+      }
+    },
+    {
+      "id": "XG31",
+      "name": "谜之崔米拉奎亚",
+      "kind": "character",
+      "subtypes": [
+        "梦魔",
+        "梦境"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "紫色",
+        "紫色"
+      ],
+      "loyaltyText": "紫紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "灵体；混乱；隐秘〔月形〕撤回\n额外费用 每有一个具有永久调查或临时调查图标的敌方角色，打出或翻面谜之崔米拉奎亚所需的费用减少①。\n行动 横置：对目标具有永久调查或临时调查图标的角色造成1点创伤。",
+      "keywords": [
+        "灵体",
+        "混乱",
+        "隐秘〔月形〕撤回"
+      ],
+      "unique": true,
+      "society": "梦境行者",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG31",
+        "image": "resource/ymsj-fun.github.io/cards/XG31 谜之崔米拉奎亚.jpg",
+        "imageSha256": "bdc714101f991530da59688a08c82214581e86ecf3cd968312c3906ef32ea6de"
+      },
+      "subtitle": "笑面人"
     }
   ],
   "decks": [

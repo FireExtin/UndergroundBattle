@@ -1,0 +1,20 @@
+[
+  {"id":"WM075","attachTo":"character","traits":["nonAsset","rumor",{"mysticBonus":4}],"grants":[
+    {"op":"icons","to":{"host":{"op":"subtype","value":"宿主","current":true}},"permanent":{"investigation":1}},
+    {"op":"icons","to":{"host":{"op":"not","item":{"op":"subtype","value":"宿主","current":true}}},"temporary":{"investigation":1}}]},
+  {"id":"XG34","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"search","label":"从牌库顶十张中展示任意张梦魔牌入手，然后洗牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[
+      {"op":"search","spec":{"filter":{"op":"subtype","value":"梦魔"},"top":10,"min":0,"max":10,"destination":{"op":"actorHand","reveal":"{actor} 展示检索的 {card}"},"choiceMeta":{"kind":"search","title":"从牌库顶十张中选择梦魔牌"}}}]}]},
+  {"id":"WM089","traits":["nonAsset","rumor",{"mysticBonus":12}]},
+  {"id":"WM072","traits":["nonAsset"],"abilities":[
+    {"key":"reverse","label":"移除目标地区的全部敌方势力并放置等量本方势力","activation":"play","timing":"Standard","input":{"op":"printed"},"targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[
+      {"op":"apply","effects":[{"op":"placeInfluence","region":"chosen","amount":{"op":"removedEnemyInfluence"}}]}]}]},
+  {"id":"WM073","grants":[{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"wound","label":"对全场有眼的角色各造成其调查图标数加一的创伤","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[
+      {"op":"apply","effects":[{"op":"woundMatching","allRegions":true,"filter":{"op":"investigationIcon"},"amount":"investigationPlusOne"}]}]}]},
+  {"id":"XG29","traits":["spirit"],"abilities":[
+    {"key":"transfer","label":"将本牌上的封印移至另一目标角色","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"},"targets":[{"zone":"SourceSeals","kind":"Any","relation":"Any"},{"zone":"Board","kind":"Character","relation":"Any","excludeSource":true}],"ops":[
+      {"op":"seal","from":"sourceSeal","host":{"op":"target","slot":1},"woundHostIfSubtype":"梦魔"}]}]},
+  {"id":"XG31","traits":["spirit","chaos"],"grants":[{"op":"keyword","keyword":"retreat","to":"selfWithSecrecy"},{"op":"discountPerEnemy","filter":{"op":"investigationIcon"}}],"abilities":[
+    {"key":"wound","label":"对有调查图标的目标角色造成一点创伤","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"investigationIcon"}}],"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0}}]}]}]}
+]

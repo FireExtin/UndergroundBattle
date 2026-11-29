@@ -61,7 +61,7 @@ impl Game {
             return true;
         }
         match wanted {
-            GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown | GrantedKeyword::Slow => false,
+            GrantedKeyword::Retreat | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown | GrantedKeyword::Slow => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
@@ -108,11 +108,14 @@ impl Game {
         white: &mut crate::model::Icons,
     ) {
         use crate::effect_plan::IconRecipients;
+        let attachments = self.attachments.iter().filter(|a| a.host_id == c.id).map(|a| &a.card);
         for source in self
             .regions
             .iter()
             .flat_map(|r| &r.cards)
-            .filter(|s| !s.face_down && s.controller == c.controller)
+            .filter(|s| s.controller == c.controller)
+            .chain(attachments)
+            .filter(|s| !s.face_down)
         {
             for grant in grants(source) {
                 if let Grant::Icons {
@@ -122,6 +125,7 @@ impl Game {
                 } = grant
                 {
                     let applies = match to {
+                        IconRecipients::Host(filter) => filter.matches(self, source, c, false),
                         IconRecipients::SelfWithSocietySeals(n) => {
                             source.id == c.id && self.society_seals(c.controller) >= *n
                         }

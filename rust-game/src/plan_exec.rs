@@ -157,8 +157,10 @@ pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
                     let selects = a.costs.iter().any(|c| matches!(c, PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
+                    let pair = slots.first().is_some_and(|s| s.zone == Zone::SourceSeals);
                     if *action != (Action { card_id: action.card_id.clone(), ability_id: action.ability_id.clone(),
-                        target_id: slots.iter().any(|t| t.zone != Zone::Region).then(|| action.target_id.clone()).flatten(),
+                        selected: pair.then(|| action.selected.clone()).flatten(),
+                        target_id: (!pair && slots.iter().any(|t| t.zone != Zone::Region)).then(|| action.target_id.clone()).flatten(),
                         region: slots.iter().any(|t| t.zone == Zone::Region).then_some(action.region).flatten(),
                         option: mode.map(|m| m.key.clone()),
                         cost_selected: selects.then(|| action.cost_selected.clone()).flatten(), ..Action::new(&action.kind) }) {
@@ -547,12 +549,17 @@ impl Game {
                         self.settle_deaths();
                     }
                 }
-                Effect::WoundMatching { filter } => {
-                    if let Some(r) = self.original_region(&f.source) {
-                        let allocations = self.region_characters(r).filter(|c| !c.face_down && filter.matches(self, &f.source.card, c, false))
-                            .map(|c| (c.id.clone(), 1)).collect();
-                        self.place_wounds(allocations)?;
-                    }
+                Effect::Wound { entity } => self.place_wounds([(entity.id(f).to_owned(), 1)].into())?,
+                Effect::WoundMatching { filter, all_regions, amount } => {
+                    let region = self.original_region(&f.source);
+                    let allocations = (0..self.regions.len()).filter(|r| *all_regions || Some(*r) == region)
+                        .flat_map(|r| self.region_characters(r).map(move |c| (r, c)))
+                        .filter(|(_, c)| !c.face_down && filter.matches(self, &f.source.card, c, false))
+                        .map(|(r, c)| (c.id.clone(), match amount {
+                            Some(WoundAmount::InvestigationPlusOne) => self.investigation_icons(c, r) + 1,
+                            None => 1,
+                        })).collect();
+                    self.place_wounds(allocations)?;
                 }
                 Effect::GiveControl { player } => {
                     let id = &f.source.card.id;
@@ -616,6 +623,12 @@ impl Game {
                     if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
                         let count = match amount {
                             PlanQuantity::Const { value } => *value,
+                            PlanQuantity::RemovedEnemyInfluence {} => {
+                                let enemy = 1 - self.team(f.actor);
+                                let amount = self.regions[r].influence[enemy];
+                                self.remove_influence_recorded(r, enemy, amount);
+                                amount
+                            }
                             PlanQuantity::RegionInfluence { region } => self
                                 .plan_region(*region, &f.source, f.chosen_region)
                                 .map_or(0, |r| self.regions[r].influence[self.team(f.actor)]),

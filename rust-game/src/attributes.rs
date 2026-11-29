@@ -127,7 +127,7 @@ impl Game {
     }
     pub(crate) fn has_retreat(&self, c: &Card) -> bool {
         !c.face_down
-            && (self.cq24_retreat(c) || self.text_rules(c).traits.retreat
+            && (self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Retreat) || self.cq24_retreat(c) || self.text_rules(c).traits.retreat
                 || self.execution_turn_grants(c).1 || self.next_blue_gray_retreat(c))
     }
     pub(crate) fn grant_execution_traits(

@@ -3,11 +3,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
-pub const POOL_VERSION: &str = "limited-v2.111-dreamwalker";
+pub const POOL_VERSION: &str = "limited-v2.112-dreamwalker";
 #[cfg(not(feature = "society-fixtures"))]
-pub const ENGINE_VERSION: &str = "rust-v0.2.120-dreamwalker";
+pub const ENGINE_VERSION: &str = "rust-v0.2.121-dreamwalker";
 #[cfg(feature = "society-fixtures")]
-pub const ENGINE_VERSION: &str = "rust-v0.2.120-dreamwalker-fixture";
+pub const ENGINE_VERSION: &str = "rust-v0.2.121-dreamwalker-fixture";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]
@@ -146,7 +146,7 @@ pub fn catalog() -> &'static Catalog {
                     })
                     .unwrap_or_default();
                 // Preserve old definitions; expose only individually reviewed subtitles.
-                if !["LC04", "CQ13", "BQ095", "WM026", "ZHWM026", "BQ044", "BQ045", "BQ052", "BQ046", "BQ086", "CQ09", "CQ10", "BQ034", "CQ15", "BQ057", "CQ18", "CQ19", "BQ092", "BQ093", "CQ24", "XG13", "LC16", "BQ082", "BQ031", "BQ036", "XG18", "XG16", "XQ15", "WM058", "WM060", "CQ07", "BQ037", "WM041", "BQ087", "XQ22", "WM035", "JC051", "JC055", "JZ34", "BQ085", "CQ26", "XG27", "XQ39", "JZ27", "JC096", "JC114", "XQ38", "LC06", "LC30", "JZ02", "WM059", "JC094", "WM023", "JC052", "JC037", "JC095", "JC066", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "WM066", "JC108", "JC109", "JC110", "CQ32", "DQBQ03", "JC039", "JZ28", "BQ059", "CQ17", "CQ30", "XQ51", "DQWM005", "DQBQ06", "DQBQ04", "CQ33", "JZ65", "ZHJZ65", "LC17", "JZ66"]
+                if !["LC04", "CQ13", "BQ095", "WM026", "ZHWM026", "BQ044", "BQ045", "BQ052", "BQ046", "BQ086", "CQ09", "CQ10", "BQ034", "CQ15", "BQ057", "CQ18", "CQ19", "BQ092", "BQ093", "CQ24", "XG13", "LC16", "BQ082", "BQ031", "BQ036", "XG18", "XG16", "XQ15", "WM058", "WM060", "CQ07", "BQ037", "WM041", "BQ087", "XQ22", "WM035", "JC051", "JC055", "JZ34", "BQ085", "CQ26", "XG27", "XQ39", "JZ27", "JC096", "JC114", "XQ38", "LC06", "LC30", "JZ02", "WM059", "JC094", "WM023", "JC052", "JC037", "JC095", "JC066", "WM034", "BQ091", "JC068", "BQ094", "JZ52", "WM066", "JC108", "JC109", "JC110", "CQ32", "DQBQ03", "JC039", "JZ28", "BQ059", "CQ17", "CQ30", "XQ51", "DQWM005", "DQBQ06", "DQBQ04", "CQ33", "JZ65", "ZHJZ65", "LC17", "JZ66", "XG31"]
                     .contains(&definition.id.as_str())
                 {
                     definition.subtitle = None;

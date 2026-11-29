@@ -338,7 +338,16 @@ impl Game {
                                         )))))
                                     .unwrap_or_default() }
                             );
-                            result.push((a, label));
+                            if slots.first().is_some_and(|slot| slot.zone == Zone::SourceSeals) {
+                                for host in self.binding_options(actor, &source, &slots[1]) {
+                                    let mut pair = a.clone();
+                                    pair.selected = Some(vec![a.target_id.clone().unwrap(), host.id]);
+                                    pair.target_id = None;
+                                    result.push((pair, format!("{label} → {}", host.label)));
+                                }
+                            } else {
+                                result.push((a, label));
+                            }
                         }
                     }
                 }
@@ -359,6 +368,7 @@ impl Game {
         let located = asset
             .map(|(s, i)| (None, &self.players[s].assets[i]))
             .or_else(|| self.in_play(id))
+            .or_else(|| self.sealed_cards.iter().find(|s| s.card.id == id).map(|s| (None, &s.card)))
             .or_else(|| {
                 self.bq095_target_graves(&source.card,spec).into_iter()
                     .find(|c| c.id == id)
@@ -464,6 +474,7 @@ impl Game {
                     self.asset_location(&target.id).is_some()
                         || self.attachments.iter().any(|a| a.card.id == target.id)
                 }
+                Zone::SourceSeals => self.sealed_cards.iter().any(|s| s.card.id == target.id),
                 Zone::Board => self.in_play(&target.id).is_some(),
                 Zone::Society => self.society_host_seat(&target.id).is_some(),
                 Zone::Graveyard => self.bq095_target_graves(&frame.source.card,&target.spec).iter().any(|c|c.id==target.id),
@@ -550,10 +561,19 @@ impl Game {
     pub(crate) fn filter_card(&self, filter: &CardFilter, c: &Card) -> bool {
         filter.matches(card(&c.definition))
     }
+    fn enemy_character_discount(&self, actor: usize, c: &Card) -> u32 {
+        crate::plan_continuous::grants(c).iter().filter_map(|g| match g {
+            crate::effect_plan::Grant::DiscountPerEnemy { filter } => Some((0..self.regions.len())
+                .flat_map(|r| self.region_characters(r))
+                .filter(|enemy| self.is_enemy(actor, enemy) && filter.matches(self, c, enemy, false))
+                .count() as u32),
+            _ => None,
+        }).sum()
+    }
     pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
         let seal_discount = if crate::plan_continuous::grants(c).iter().any(|g|
             matches!(g, crate::effect_plan::Grant::DiscountPerSocietySeal {})) { self.society_seals(actor) as u32 } else { 0 };
-        card(&c.definition).cost.saturating_sub(seal_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
+        card(&c.definition).cost.saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -567,7 +587,7 @@ impl Game {
         )
     }
     pub(crate) fn paid_reveal_cost(&self, actor: usize, c: &Card) -> u32 {
-        card(&c.definition).cost.saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.wm025_reveal_reduction(actor, c)).saturating_sub(self.jc033_reveal_reduction(actor)).saturating_sub(
+        card(&c.definition).cost.saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.wm025_reveal_reduction(actor, c)).saturating_sub(self.jc033_reveal_reduction(actor)).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -761,6 +781,7 @@ impl Game {
                                 self.regions_adjacent(r, from) && !self.immobile(&source.card) && !self.jc064_blocks_character(&source.card, r)
                             }))
                 }),
+            Zone::SourceSeals => self.sealed_cards.iter().any(|s| s.card.id == id && s.host_id == source.card.id),
             Zone::Board | Zone::Graveyard => {
                 let located = if spec.zone == Zone::Board {
                     self.in_play(id)
@@ -893,6 +914,10 @@ impl Game {
         spec: &TargetSlotSpec,
     ) -> Vec<ChoiceOption> {
         let options: Vec<ChoiceOption> = match spec.zone {
+            Zone::SourceSeals => self.sealed_cards.iter().map(|s| {
+                let view = self.sealed_card_view(&s.card, actor);
+                ChoiceOption { id: s.card.id.clone(), label: view.name.clone(), card: Some(view) }
+            }).collect(),
             Zone::Society => self.players.iter().map(|p| ChoiceOption {
                 id: format!("society:p{}", p.seat), label: format!("{}的秘社", p.name), card: None,
             }).collect(),
@@ -999,10 +1024,14 @@ impl Game {
         if source.card.definition == "JC065" { return self.jc065_bind_action(actor, source, spec, a); }
         if source.card.definition == "JC062" { return self.jc062_bind(actor, source, spec, a); }
         if source.card.definition == "XQ20" { return self.xq20_bind(actor, source, spec, a); }
+        let pair = spec.targets.first().is_some_and(|slot| slot.zone == Zone::SourceSeals);
+        if pair && a.selected.as_ref().map(Vec::len) != Some(spec.targets.len()) {
+            return Err("请选择封印牌和新宿主".into());
+        }
         spec.targets
-            .iter()
-            .map(|slot| {
-                let id = if slot.zone == Zone::Region {
+            .iter().enumerate()
+            .map(|(i, slot)| {
+                let id = if pair { a.selected.as_ref().unwrap()[i].clone() } else if slot.zone == Zone::Region {
                     format!("region:{}", a.region.ok_or("请选择地区")?)
                 } else {
                     a.target_id.clone().ok_or("请选择目标")?
@@ -1783,9 +1812,9 @@ impl Game {
                             player: PlayerRef::Context, count: None, optional: true, redraw: true } });
                     }
                     crate::effect_plan::PlanOp::Draw { .. } => self.draw(frame.actor, 1)?,
-                    crate::effect_plan::PlanOp::Seal { from, host, filter, condition, control_until_turn_end_if_subtype } => {
+                    crate::effect_plan::PlanOp::Seal { from, host, filter, condition, control_until_turn_end_if_subtype, wound_host_if_subtype } => {
                         if condition.as_ref().is_none_or(|c| self.plan_condition(c, frame.actor, &frame.source, None)) {
-                            return self.plan_seal(frame, *from, *host, filter.as_ref(), control_until_turn_end_if_subtype.clone());
+                            return self.plan_seal(frame, *from, *host, filter.as_ref(), control_until_turn_end_if_subtype.clone(), wound_host_if_subtype.as_deref());
                         }
                     }
                     crate::effect_plan::PlanOp::ChooseHostReadiness { draw_on_exhaust, condition } => {

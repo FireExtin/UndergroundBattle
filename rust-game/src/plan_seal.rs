@@ -12,6 +12,7 @@ impl Game {
         host: SealHost,
         filter: Option<&crate::effect_plan::PlanFilter>,
         control_subtype: Option<String>,
+        wound_host_if_subtype: Option<&str>,
     ) -> RuleResult<()> {
         let actor = frame.actor;
         let host = match host {
@@ -22,6 +23,16 @@ impl Game {
         if !self.seal_host_valid(&host) { return Ok(()); }
         let from_hand = crate::plan_exec::hand_ability(&frame.source.card.definition, &frame.ability_key);
         let card = match from {
+            SealFrom::SourceSeal => {
+                let seal = self.sealed_cards.iter_mut().find(|s| s.card.id == frame.targets[0].id).unwrap();
+                seal.host_id.clone_from(&host);
+                seal.card.face_down = false;
+                let card = seal.card.clone();
+                let wounds = wound_host_if_subtype.is_some_and(|s| crate::catalog::card(&card.definition).subtypes.iter().any(|t| t == s));
+                self.emit_card_sealed(self.source_snapshot(&card, None), actor, &host);
+                if wounds { self.place_wounds([(host, 1)].into())?; }
+                return self.resolve_frame(frame);
+            }
             SealFrom::GraveSource => {
                 let src = &frame.source.card;
                 if !self.bq095_reference_cards(src).iter().any(|c| c.id == src.id) {

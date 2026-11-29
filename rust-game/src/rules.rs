@@ -133,6 +133,7 @@ pub enum Cost {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Zone {
+    SourceSeals,
     Society,
     AttachmentOrAsset,
     Board,

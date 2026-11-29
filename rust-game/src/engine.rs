@@ -574,9 +574,12 @@ impl Game {
         }
         (black, white, granted)
     }
-    pub(crate) fn has_investigation_icon(&self, c: &Card, r: usize) -> bool {
+    pub(crate) fn investigation_icons(&self, c: &Card, r: usize) -> u32 {
         let (black, white, ordinary) = self.character_icon_parts(c, r);
-        black.investigation + white.investigation + ordinary.investigation > 0
+        black.investigation + white.investigation + ordinary.investigation
+    }
+    pub(crate) fn has_investigation_icon(&self, c: &Card, r: usize) -> bool {
+        self.investigation_icons(c, r) > 0
     }
     // MSJC11 black-bottom eligibility: duration does not change icon category.
     pub(crate) fn current_permanent_combat(&self, c: &Card, region: usize) -> u32 {
