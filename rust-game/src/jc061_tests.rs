@@ -144,22 +144,12 @@ fn jc061_paid_entry_all_seats_hidden_only_and_optional_decline() {
 }
 
 #[test]
-fn jc061_no_asset_accept_rejected_atomically_but_decline_is_free() {
+fn jc061_offers_no_target_when_deployment_spends_the_last_resource() {
     let mut g = game(0);
     let target = hidden(&mut g, 1, 2);
     deploy(&mut g, 0, 5);
-    let p = g.pending.clone().unwrap();
-    reject(
-        &mut g,
-        0,
-        Action {
-            choice_id: Some(p.choice.id),
-            selected: Some(vec![target.clone()]),
-            ..Action::new("choose")
-        },
-    );
     assert_eq!(g.resources(0), 0);
-    choose(&mut g, vec![]);
+    assert!(g.pending.is_none());
     assert!(g.board(&target).is_some());
 }
 

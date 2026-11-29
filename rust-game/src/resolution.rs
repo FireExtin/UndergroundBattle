@@ -1381,8 +1381,13 @@ impl Game {
         if self.death_observer_limit_reached(&declaration) {
             return Ok(());
         }
-        if (spec.event == Some(Event::HandDiscard) || spec.event == Some(Event::BQ044Sacrifice) || declaration.source.card.definition == "JZ23") && self.resources(actor) < spec.costs.iter().filter_map(|c|
-            if let Cost::Assets(n) = c { Some(*n) } else { None }).sum() {
+        let assets = spec.costs.iter().map(|cost| match cost {
+            Cost::Assets(n) => *n,
+            _ => 0,
+        }).sum();
+        if assets > 0 && !self.plan_condition(
+            &crate::effect_plan::PlanCondition::ResourcesAtLeast { count: assets }, actor, &declaration.source, None,
+        ) {
             return Ok(());
         }
         if spec.requires_ready_source
@@ -1504,13 +1509,8 @@ impl Game {
             crate::batch3_trap::source_label(&declaration.source),
             declaration.ability.label
         );
-        let paid = if declaration.ability.event == Some(Event::BQ044Sacrifice) || declaration.ability.key == crate::batch4_vampires::ATTACH_DISCARD || declaration.source.card.definition == "JZ23" || (declaration.source.card.definition == "XG27" && declaration.ability.event == Some(Event::BlackCharacterDeathObserved))
-            || declaration.ability.event == Some(Event::HandDiscard)
-            || (declaration.source.card.definition == "JC031"
-                && declaration.ability.event == Some(Event::CharacterDeathObserved))
-            || (declaration.source.card.definition == "JC061"
-                && declaration.ability.key == "enter-region-paid-hidden-destroy"
-                && declaration.ability.event == Some(Event::EnterRegion)) {
+        let paid = if !declaration.ability.costs.is_empty() || declaration.ability.key == crate::batch4_vampires::ATTACH_DISCARD
+            || (declaration.source.card.definition == "JC031" && declaration.ability.event == Some(Event::CharacterDeathObserved)) {
             self.pay_ability_costs(
                 declaration.actor,
                 &declaration.source,

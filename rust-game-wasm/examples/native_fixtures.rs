@@ -2771,6 +2771,10 @@ mod search_family;
 #[path = "support/effect_pilot.rs"]
 mod effect_pilot;
 
+#[cfg(not(feature = "society-fixtures"))]
+#[path = "support/selfplay.rs"]
+mod selfplay;
+
 #[path = "support/equivalence.rs"]
 mod equivalence;
 
@@ -2799,6 +2803,7 @@ fn main() {
                 dreamwalker::record(&mut writer);
                 dreamwalker02::record(&mut writer);
                 dreamwalker03::record(&mut writer);
+                writer.push(selfplay::jc061());
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

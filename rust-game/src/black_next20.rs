@@ -325,13 +325,8 @@ impl Game {
     }
     pub(crate) fn black_next20_trigger_available(&self, d: &Declaration) -> bool {
         match (d.source.card.definition.as_str(), d.ability.event) {
-            ("BQ077", Some(Event::DeckToGraveyardObserved)) => self.bq095_reference_cards(&d.source.card).iter()
-                .any(|c| c.id == d.source.card.id),
-            ("XG27", Some(Event::BlackCharacterDeathObserved)) => {
-                self.resources(d.actor) >= 1
-                    && self.bq095_reference_cards(&d.source.card).iter()
-                        .any(|c| c.id == d.source.card.id)
-            }
+            ("BQ077", Some(Event::DeckToGraveyardObserved)) | ("XG27", Some(Event::BlackCharacterDeathObserved)) =>
+                self.bq095_reference_cards(&d.source.card).iter().any(|c| c.id == d.source.card.id),
             _ => true,
         }
     }
