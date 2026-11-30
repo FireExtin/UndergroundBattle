@@ -2979,7 +2979,9 @@ impl Game {
                 && region.is_some()
                 && (self.execution_turn_grants(c).0 > 0 || self.jz39_host_kill(c) > 0))
                 .then(|| self.effective_kill(c)),
-            current_guard: region.and_then(|_| self.active_form(c)).filter(|f| f.guard > 0).map(|f| f.guard),
+            current_guard: region.and_then(|_| self.active_form(c)).filter(|f| f.guard > 0).map(|f| f.guard)
+                .or_else(|| (!asset && !c.face_down && region.is_some() && crate::plan_continuous::grants(c).iter().any(|g|
+                    matches!(g, crate::effect_plan::Grant::Keyword { keyword: crate::effect_plan::GrantedKeyword::Guard(_), .. }))).then(|| self.current_guard(c))),
             current_wound: (!asset && !c.face_down && region.is_some() && self.effective_wound(c) > 0)
                 .then(|| self.effective_wound(c)),
             current_retreat: (!asset

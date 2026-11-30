@@ -138,6 +138,7 @@ pub enum Grant {
     PlaySealed { cards: SealedPermission },
     DiscountPerSocietySeal {},
     UnlimitedCopiesWith { society: String },
+    RequiresSociety { faction: String },
     DiscountPerEnemy { filter: PlanFilter },
     UniqueLoyalty { colors: Vec<String> },
     ConcealWithSocietyMarks {},
@@ -149,7 +150,7 @@ pub enum Grant {
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
+pub enum GrantedKeyword { Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -243,6 +244,7 @@ pub enum Activation {
     EnemyRumor,
     FirstMysticEnd,
     MysticEnd,
+    ShownAfter,
     Leave,
     Reveal,
 }
@@ -280,6 +282,7 @@ pub enum PlanCost {
     Assets { count: u32 },
     ExhaustSource {},
     DiscardSource {},
+    DiscardHand {},
     RemoveTime {},
     RemoveRevival {},
     SealCards { from: CostZone, count: usize, subtype: Option<String>, #[serde(default, rename = "onSource")] on_source: bool },
@@ -334,6 +337,7 @@ pub enum PlanFilter {
     Owned {},
     Enemy {},
     InvestigationIcon {},
+    FewerPermanentCombat {},
     Controlled {},
     #[serde(rename = "self")]
     This {},
@@ -364,7 +368,9 @@ pub enum PlanCondition {
     OwnSocietyHost {},
     CharacterHost {},
     SocietySealedThisTurn {},
-    AssetColor { value: String },
+    AssetColor { value: String, minimum: Option<usize> },
+    AssetDomain { value: crate::rules::MagicIcon, minimum: usize },
+    AttachedSubtype { value: String },
     ResourcesAtLeast { count: u32 },
     SourceReady {},
     RegionHasInfluence { region: Region, minimum: u32 },
@@ -428,7 +434,7 @@ pub enum PlanOp {
     MysticContest { shown_bonus: Option<ShownBonus>, #[serde(default)] optional: bool,
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
     Draw { #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
-    Discard { player: usize, count: usize },
+    Discard { player: Option<usize>, count: usize },
     Repress { player: Option<usize> },
     DiscountNext { society: String, amount: u32 },
     ProhibitDraw {},
@@ -485,7 +491,7 @@ pub enum Effect {
     Blink { entity: Entity },
     Destroy { entity: Entity },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
-    RegionCharacters { region: Option<usize>, exhausted: Option<bool>, filter: Option<PlanFilter>, effect: RegionCharacterEffect },
+    RegionCharacters { region: Option<usize>, #[serde(default, rename = "currentSource")] current_source: bool, exhausted: Option<bool>, filter: Option<PlanFilter>, effect: RegionCharacterEffect },
     Damage { entity: Entity, amount: u32 },
     SealDying { host: Entity },
     HostDefenseUntilTurnEnd { amount: i32 },
@@ -659,7 +665,7 @@ impl PlanOp {
                     }
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } if *slot >= slots),
-            PlanOp::Discard { player, .. } => *player < slots,
+            PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Repress { player } => player.is_none_or(|i| i < slots),
             PlanOp::Shuffle {} | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),

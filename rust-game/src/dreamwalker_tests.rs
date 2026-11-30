@@ -19,6 +19,7 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "JZ05","JZ01","JC010","DQBQ01","JZ03","BQ103","JC013","JC009",
         "CQ39","CQ01","CQ03","CQ04","CQ35","JZ72","CQ02",
         "WM008","DQCQ02","JZ04","JC117","JZ06","WM002","LC28",
+        "WM004","WM005","WM001","WM007","LC18","CQ36",
         "WM075","XG34","WM089","WM072","WM073","XG29","XG31",
         "DQWM004","WM080","WM081","WM098","WM068","WM074","XG30","XG32","WM071","XG33","XG35","WM070",
     ] {
@@ -227,4 +228,16 @@ fn behemoth_cast_keeps_its_response_window_and_prohibits_termination() {
     assert!(!crate::plan_continuous::can_terminate(g.stack.last().unwrap()));
     assert!(g.legal_actions(2).iter().any(|a| a.action.kind == "pass")
         || g.legal_actions(0).iter().any(|a| a.action.kind == "pass"));
+}
+
+#[test]
+fn both_riot_constructs_are_unique_and_require_the_veil_society() {
+    for id in ["CQ36", "LC18"] {
+        let print = catalog::card(id);
+        assert!(print.unique);
+        assert_eq!(print.society, "帷幕守望");
+        assert_eq!(print.color, "中立");
+        assert!(crate::effect_plan::plans()[id].grants.iter().any(|g|
+            matches!(g, crate::effect_plan::Grant::RequiresSociety { faction } if faction == &print.society)));
+    }
 }

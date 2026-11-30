@@ -361,13 +361,13 @@ impl Game {
         }
         let option = ChoiceOption {
             id: "pay".into(),
-            label: format!("支付{assets}"),
+            label: if assets == 0 { "执行".into() } else { format!("支付{assets}") },
             card: None,
         };
         self.choice(
             frame.actor,
             "payAssets",
-            format!("可支付{assets}发动效果"),
+            if assets == 0 { "是否执行后续效果".into() } else { format!("可支付{assets}发动效果") },
             vec![option],
             0,
             1,

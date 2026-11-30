@@ -114,6 +114,10 @@ pub(crate) fn validate_with_registry(mut draft:DeckDraft,cards:&[CardDefinition]
         {
             return Err(format!("{}不能加入当前玩家卡组", card.name));
         }
+        if crate::effect_plan::plans().get(&card.id).is_some_and(|p| p.grants.iter().any(|g|
+            matches!(g, crate::effect_plan::Grant::RequiresSociety { faction } if !society.is_some_and(|s| s.card.society == *faction)))) {
+            return Err(format!("{}只能加入印刷派系的秘社", card.name));
+        }
         total = total
             .checked_add(entry.count)
             .ok_or("卡组数量溢出，超出服务容量")?;

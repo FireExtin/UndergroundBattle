@@ -1941,7 +1941,7 @@ impl Game {
                     crate::effect_plan::PlanOp::DestroyLowest {} => return self.destroy_lowest(frame),
                     crate::effect_plan::PlanOp::PlayOneSealed {} => return self.offer_free_play(frame, false),
                     crate::effect_plan::PlanOp::Discard { player, count } => frame.steps.insert(frame.cursor, Step { context: step.context,
-                        op: Op::Discard { player: PlayerRef::Target(*player), count: Some(*count), redraw: false, optional: false } }),
+                        op: Op::Discard { player: player.map_or(PlayerRef::Actor, PlayerRef::Target), count: Some(*count), redraw: false, optional: false } }),
                     crate::effect_plan::PlanOp::Repress { player: Some(player) } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::RepressOpponentOne { slot: *player } }),
                     crate::effect_plan::PlanOp::Repress { player: None } => {

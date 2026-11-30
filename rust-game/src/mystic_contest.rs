@@ -458,7 +458,11 @@ impl Game {
                 self.mystic_effect_scope(|g| {
                     if !g.players[shown.seat].eliminated {
                         if let Some(frame) = post { g.mill_cards_with_cause(shown.seat, 1, Some(&frame))?; }
-                        else if !shown.boxes_blank { g.mystic_shown_after(&outcome, next_shown)?; }
+                        else if !shown.boxes_blank {
+                            let source = g.source_snapshot(&shown.card, None);
+                            g.emit_event(shown.seat, source, crate::rules::Event::ShownAfter);
+                            g.mystic_shown_after(&outcome, next_shown)?;
+                        }
                     }
                     Ok(())
                 })?;

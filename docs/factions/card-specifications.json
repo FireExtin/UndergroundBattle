@@ -61117,11 +61117,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "护卫2"
+          "暴露〔日形〕护卫2"
         ],
         "printedRuleTextLines": [
           "隐秘：在本次隐秘对抗后，若你的资产区具有黄色图标及血脉领域图标，抓一张牌。",
-          "护卫2",
+          "暴露〔日形〕护卫2",
           "触发 当你赢得一次隐秘对抗时，抓一张牌。"
         ],
         "additionalPrintedSymbols": [
@@ -61143,7 +61143,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "护卫2",
+          "printedText": "暴露〔日形〕护卫2",
           "notExecutable": true
         },
         {

@@ -80,7 +80,7 @@ impl Game {
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
                 !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
-            GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)

@@ -23,6 +23,7 @@ pub enum ResponsePolicy {
 pub enum Event {
     EnemyRumor,
     MysticEnd,
+    ShownAfter,
     FirstMysticEnd,
     HostSealed,
     HostDeath,

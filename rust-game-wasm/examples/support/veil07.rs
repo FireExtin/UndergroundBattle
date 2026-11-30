@@ -16,6 +16,12 @@ const CASES: &[(&str, &[&str])] = &[
     ("JZ06", &["wave"]),
     ("WM002", &["exposure", "plain"]),
     ("LC28", &["immediate"]),
+    ("WM004", &["blink", "discard", "yellow", "short", "decline"]),
+    ("WM005", &["both", "yellow", "blood", "guard"]),
+    ("WM001", &["enter", "yellow", "short"]),
+    ("WM007", &["fire", "yellow", "mind", "short"]),
+    ("LC18", &["armed", "plain"]),
+    ("CQ36", &["cast", "decline", "win"]),
 ];
 
 #[test]
@@ -45,6 +51,13 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
         "DQCQ02" | "JZ04" | "JC117" => movement(g, id, branch),
         "JZ06" | "LC28" => region_removal(g, id),
         "WM002" => observer(g, branch),
+        "WM001" if branch == "enter" => student(g),
+        "WM004" if matches!(branch, "blink" | "discard") => phase(g, branch),
+        "WM007" if branch == "fire" => fire(g),
+        "WM005" if branch == "guard" => guard(g),
+        "LC18" => machine_nine(g, branch),
+        "CQ36" if branch != "win" => machine_eight(g, branch),
+        "WM001" | "WM004" | "WM005" | "WM007" | "CQ36" => shown(g, id, branch),
         _ => panic!("missing fixture {id}"),
     };
     json!({"name":format!("p3b07-{id}-{branch}-{mode}"),"seed":seed.to_string(),"steps":steps,
@@ -224,5 +237,156 @@ fn observer(mut g: Game, branch: &str) -> Tape {
     pick(&mut r,&mut t,"trigger","accept");
     settle(&mut r,&mut t);
     assert_eq!(r.mystic_history.len(),1);
+    (r,t)
+}
+
+fn finish(r: &mut RoomEnvelope, t: &mut Vec<Value>, decline: bool, target: Option<&str>) {
+    for _ in 0..120 {
+        if let Some(p) = &r.pending {
+            let kind = p.choice.kind.clone();
+            if kind == "mystic-commit" { let selected=vec![p.choice.options[0].id.clone()]; super::next20::choose(r,t,selected); } else if kind == "trigger" || kind == "payAssets" {
+                let selected = if decline && p.choice.min == Some(0) { vec![] } else {
+                    let o = p.choice.options.iter().find(|o| Some(o.id.as_str()) == target).unwrap_or(&p.choice.options[0]);
+                    vec![o.id.clone()]
+                };
+                super::next20::choose(r,t,selected);
+            } else {
+                let (s,a) = pick_choice(&r.game);
+                apply_game(r,t,s,a);
+            }
+        } else if !r.stack.is_empty() { attachment_pass_top(r,t); }
+        else { return; }
+    }
+    panic!("unfinished card effect");
+}
+
+fn student(mut g: Game) -> Tape {
+    fund(&mut g,0,"WM004",1);
+    let student=held(&mut g,"WM001",0);
+    held(&mut g,"JC125",0);
+    deck(&mut g,0,&["JC006","JC125"]);
+    let (mut r,mut t)=initial(g);
+    apply_game(&mut r,&mut t,0,deploy(&student,Some(0)));
+    pick(&mut r,&mut t,"trigger","accept");
+    super::next20::until(&mut r,&mut t,"discard");
+    let drawn=r.players[0].hand.last().unwrap().id.clone();
+    pick(&mut r,&mut t,"discard",&drawn);
+    assert_eq!(r.players[0].graveyard.last().unwrap().definition,"JC006");
+    (r,t)
+}
+
+fn phase(mut g: Game, b: &str) -> Tape {
+    let src=field(&mut g,"WM004",0,0);
+    let pay=held(&mut g,"JC125",0);
+    fund(&mut g,0,"JC125",2);
+    let (mut r,mut t)=initial(g);
+    let action=if b=="blink" { act(&src,"blink",None) } else {
+        reject(&mut r,&mut t,0,act(&src,"return",None));
+        Action{cost_selected:Some(vec![pay]),..act(&src,"return",None)}
+    };
+    apply_game(&mut r,&mut t,0,action);
+    if b=="discard" { assert_eq!(r.players[0].graveyard.last().unwrap().definition,"JC125"); }
+    settle(&mut r,&mut t);
+    assert!(see(&r,&src).is_none());
+    if b=="blink" { assert!(!r.regions[0].cards[0].face_down); }
+    else { assert_eq!(r.players[0].hand[0].definition,"WM004"); }
+    (r,t)
+}
+
+fn fire(mut g: Game) -> Tape {
+    let enemy=g.players.len()-1;
+    let target=field(&mut g,"JC125",enemy,0);
+    let ready=field(&mut g,"JC125",enemy,0);
+    g.regions[0].cards[0].exhausted=true;
+    fund(&mut g,0,"WM007",2);
+    let c=held(&mut g,"WM007",0);
+    let (mut r,mut t)=initial(g);
+    reject(&mut r,&mut t,0,command("play",&c,Some(&ready)));
+    apply_game(&mut r,&mut t,0,command("play",&c,Some(&target)));
+    settle(&mut r,&mut t);
+    assert!(see(&r,&target).is_none() && see(&r,&ready).is_some());
+    (r,t)
+}
+
+fn guard(mut g: Game) -> Tape {
+    g.players[0].society_zone.exposure=1;
+    let src=field(&mut g,"WM005",0,0);
+    let other=field(&mut g,"WM005",1,0);
+    let (mut r,mut t)=initial(g);
+    let v=r.game.view(0);
+    assert_eq!(v.regions[0].characters.iter().find(|c|c.instance_id==src).unwrap().current_guard,Some(2));
+    assert_eq!(v.regions[0].characters.iter().find(|c|c.instance_id==other).unwrap().current_guard.unwrap_or(0),0);
+    super::next20::pass(&mut r,&mut t);
+    (r,t)
+}
+
+fn machine_nine(mut g:Game,b:&str)->Tape{
+    let target=field(&mut g,"LC18",0,0);
+    if b=="armed" {attach(&mut g,"BQ022",&target,0); fund(&mut g,0,"WM004",2);}
+    else {fund(&mut g,0,"WM004",1);}
+    let ally=field(&mut g,"WM005",0,0);
+    let enemy=g.players.len()-1;
+    let foe=field(&mut g,"WM005",enemy,0);
+    let remote=field(&mut g,"WM005",enemy,1);
+    g.regions[0].cards[0].exhausted=true;
+    let shot=held(&mut g,"WM007",0);
+    fund(&mut g,0,"WM007",2);
+    let (mut r,mut t)=initial(g);
+    let view=r.game.view(0);
+    assert_eq!(view.regions[0].characters[0].current_wound.unwrap_or(0),u32::from(b=="armed"));
+    apply_game(&mut r,&mut t,0,command("play",&shot,Some(&target)));
+    finish(&mut r,&mut t,false,None);
+    assert!(see(&r,&target).is_none());
+    for id in [&foe,&ally] {assert_eq!(see(&r,id).unwrap().damage,u32::from(b=="armed"));}
+    assert_eq!(see(&r,&remote).unwrap().damage,0);
+    (r,t)
+}
+
+fn machine_eight(mut g:Game,b:&str)->Tape{
+    let src=field(&mut g,"CQ36",0,0);
+    let enemies:Vec<_>=(0..g.players.len()).filter(|&s|g.team(s)!=0).collect();
+    let targets:Vec<_>=enemies.iter().map(|&s|field(&mut g,"JC125",s,0)).collect();
+    let tied=field(&mut g,"CQ36",enemies[0],0);
+    g.regions[0].cards.last_mut().unwrap().permanent_combat_markers=1;
+    let remote=field(&mut g,"JC125",enemies[0],1);
+    let spell=held(&mut g,"JZ05",0);
+    let ally=field(&mut g,"JC125",0,1);
+    fund(&mut g,0,"JZ05",4);
+    let (mut r,mut t)=initial(g);
+    apply_game(&mut r,&mut t,0,command("play",&spell,Some(&ally)));
+    pick(&mut r,&mut t,"trigger","accept");
+    pick(&mut r,&mut t,"payAssets",if b=="decline"{""}else{"pay"});
+    settle(&mut r,&mut t);
+    assert_eq!(see(&r,&src).unwrap().permanent_combat_markers,1);
+    for id in targets{assert_eq!(see(&r,&id).unwrap().exhausted,b=="cast");}
+    assert!(!see(&r,&tied).unwrap().exhausted && !see(&r,&remote).unwrap().exhausted);
+    (r,t)
+}
+
+fn shown(mut g: Game,id:&str,b:&str)->Tape{
+    let src=held(&mut g,"BQ002",0);
+    fund(&mut g,0,"JC125",2);
+    if matches!(b,"yellow"|"both"|"decline"){fund(&mut g,0,"WM001",if id=="WM004"{3}else{1});}
+    if b=="short" && id=="WM004"{fund(&mut g,0,"WM001",2);}
+    if matches!(b,"blood"|"both"){fund(&mut g,0,"JC029",1);}
+    if b=="mind" || (b=="short" && id=="WM007"){fund(&mut g,0,"JC122",if b=="mind"{2}else{1});}
+    let target=field(&mut g,"JC125",0,0);
+    let eight=if id=="CQ36" {Some(field(&mut g,id,0,0))}else{None};
+    if id=="WM005" {field(&mut g,id,0,1);}
+    for s in 0..g.players.len() {held(&mut g,if s==0 {if id=="CQ36"{"WM007"}else{id}}else{"JC125"},s);}
+    let (mut r,mut t)=initial(g);
+    apply_game(&mut r,&mut t,0,act(&src,"gamble",None));
+    finish(&mut r,&mut t,b=="decline",Some(&target));
+    let outcome=r.mystic_history.last().unwrap();
+    let value=outcome.shown.iter().find(|s|s.seat==0).unwrap().value;
+    let saw=|kind:&str| t.iter().any(|s|s["views"][0]["pendingChoice"]["kind"]==kind);
+    match id {
+        "WM001"=>{assert_eq!(value,4);assert_eq!(saw("investigation"),b=="yellow");}
+        "WM004"=>assert_eq!(see(&r,&target).is_none(),b=="yellow"),
+        "WM005"=>assert_eq!(r.players[0].hand.len(),2+usize::from(b=="both")),
+        "WM007"=>{assert_eq!(value,3);assert_eq!(see(&r,&target).unwrap().exhausted,b!="short");}
+        "CQ36"=>assert_eq!(see(&r,&eight.unwrap()).unwrap().permanent_combat_markers,1),
+        _=>panic!("unknown shown ability"),
+    }
     (r,t)
 }

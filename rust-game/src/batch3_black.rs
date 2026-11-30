@@ -14,7 +14,12 @@ impl Game {
                     .is_some_and(|p| p.society_zone.secrecy > 0),
             );
         }
-        self.text_rules(c).traits.guard.max(self.active_form(c).map_or(0, |f| f.guard))
+        let granted = crate::plan_continuous::grants(c).iter().filter_map(|g| match g {
+            crate::effect_plan::Grant::Keyword { keyword: crate::effect_plan::GrantedKeyword::Guard(n), .. }
+                if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Guard(*n)) => Some(*n),
+            _ => None,
+        }).max().unwrap_or(0);
+        self.text_rules(c).traits.guard.max(self.active_form(c).map_or(0, |f| f.guard)).max(granted)
     }
     pub(crate) fn xg26_local_influence(&self, c: &Card, region: usize) -> bool {
         self.printed_as(c, "XG26")

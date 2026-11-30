@@ -77,6 +77,7 @@ impl CardPlan {
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
                     PlanCost::DiscardSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::DiscardHand {} => Cost::DiscardSelectedHandCard,
                     PlanCost::Assets { count } => Cost::Assets(*count),
                     PlanCost::ExhaustSource {} => Cost::ExhaustSource,
                     PlanCost::SacrificeSource {} => Cost::SacrificeSource,
@@ -94,6 +95,7 @@ impl CardPlan {
                 Activation::EnterRegion => Some(Event::EnterRegion),
                 Activation::Leave => Some(Event::Leave),
                 Activation::EnemyRumor => Some(Event::EnemyRumor),
+                Activation::ShownAfter => Some(Event::ShownAfter),
                 Activation::MysticEnd => Some(Event::MysticEnd),
                 Activation::FirstMysticEnd => Some(Event::FirstMysticEnd),
                 Activation::HostDeath => Some(Event::HostDeath),
@@ -174,7 +176,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
             match (&a.input, &a.activation) {
                 (Some(InputShape::Printed {}), on) if (action.kind == "play") == (*on == Activation::Play)
                     && action.ability_id.as_ref().is_none_or(|key| *key == a.key) => {
-                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
+                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::DiscardHand {} | PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
                     let slots = &slots[..first_unmet_target(slots, c.advancement_markers).unwrap_or(slots.len())];
@@ -271,6 +273,10 @@ impl PlanFilter {
             Self::This {} => source.id == subject.id,
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
+            Self::FewerPermanentCombat {} => !hidden && game.board(&source.id).is_some_and(|(_, live)| {
+                let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
+                combat(subject) < combat(live)
+            }),
             Self::InvestigationIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r, c)| game.has_investigation_icon(c, r)),
             Self::ActorAsset {} => actor_asset && !hidden,
         }
@@ -588,7 +594,9 @@ impl Game {
             PlanCondition::SocietySealedThisTurn {} => self.society_sealed_this_turn.as_ref().is_some_and(|s| s.contains(&actor)),
             PlanCondition::CharacterHost {} => source.attachment_host_instance.as_deref()
                 .and_then(|id| self.board(id)).is_some_and(|(_, c)| !c.face_down && card(&c.definition).kind == "character"),
-            PlanCondition::AssetColor { value } => self.players[actor].assets.iter().any(|c| card(&c.definition).color == *value),
+            PlanCondition::AssetColor { value, minimum } => self.players[actor].assets.iter().filter(|c| card(&c.definition).color == *value).count() >= minimum.unwrap_or(1),
+            PlanCondition::AssetDomain { value, minimum } => self.actor_has_asset_domain(actor, value, *minimum),
+            PlanCondition::AttachedSubtype { value } => self.attachments.iter().any(|a| a.host_id == source.card.id && !a.card.face_down && self.current_subtypes(&a.card).contains(value)),
             PlanCondition::ResourcesAtLeast { count } => self.resources(actor) >= *count,
             PlanCondition::SourceReady {} => self
                 .ability_source(&source.card.id)
@@ -718,9 +726,10 @@ impl Game {
                         }
                     }
                 }
-                Effect::RegionCharacters { region, exhausted, filter, effect } => {
+                Effect::RegionCharacters { region, current_source, exhausted, filter, effect } => {
                     let district = match region {
                         Some(slot) => f.targets[*slot].public.region,
+                        None if *current_source => self.source_region_now(&f.source),
                         None => self.original_region(&f.source),
                     };
                     let Some(r) = district else { continue };
