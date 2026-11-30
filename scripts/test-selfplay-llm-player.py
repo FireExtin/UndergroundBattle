@@ -80,10 +80,11 @@ def single_seat(binary, server, tmp, url):
         run = subprocess.run([*game, "exec " + shlex.join([*args, "--base-url", url])],
                              capture_output=True, text=True, check=True, timeout=30)
         rows = list(map(json.loads, log.read_text().splitlines()))
-        assert 0 < len(rows) == len(server.calls) < json.loads(run.stdout)["steps"]
+        queried = [r for r in rows if r["legal_count"] > 1]
+        assert 0 < len(queried) == len(server.calls) <= len(rows) < json.loads(run.stdout)["steps"]
         prompts = [body["messages"][0]["content"] for body, _ in server.calls]
-        assert [row["prompt"] for row in rows] == prompts
-        assert all(r["seat"] == 2 and r["prompt"].startswith("你是p2") for r in rows)
+        assert [row["prompt"] for row in queried] == prompts
+        assert all(r["seat"] == 2 for r in rows) and all(r["prompt"].startswith("你是p2") for r in queried)
         assert all(r["legal_count"] > r["index"] and "kind" in r["chosen"] for r in rows)
         traces.append(prompts)
     assert traces[0] == traces[1]
@@ -115,14 +116,17 @@ def short_duel(binary):
         assert game.returncode == 0, (game.stdout, game.stderr)
         result = json.loads(game.stdout)
         rows = list(map(json.loads, log.read_text().splitlines()))
-        assert result["outcome"] == "finished" and result["steps"] == len(rows) == len(calls), result
+        assert result["outcome"] == "finished" and result["steps"] == len(rows), result
         assert {r["seat"] for r in rows} == {0, 1} and any(r["index"] > 0 for r in rows)
         assert len(game.stderr.splitlines()) == 2 and all("固定编号0" in s for s in game.stderr.splitlines())
         opening = [body["messages"][0]["content"] for body, _ in calls[:2]]
         for seat, prompt in enumerate(opening):
             hand_ids = re.findall(r"^手牌 [^\n]+?\[(i\d+)\]", prompt, re.M)
             assert len(hand_ids) == 6 and all(f"[{i}]" not in opening[1-seat] for i in hand_ids)
-        for n, (row, (body, reply)) in enumerate(zip(rows, calls)):
+        forced = [r for r in rows if r["legal_count"] == 1]
+        assert forced and all(r["index"] == 0 and r["reply"] is None and r["prompt_bytes"] == 0 for r in forced)
+        queried = [r for r in rows if r["legal_count"] > 1]
+        for n, (row, (body, reply)) in enumerate(zip(queried, calls, strict=True)):
             prompt = body["messages"][0]["content"]
             assert body["model"] == "fake" and body["temperature"] == 0.25
             assert row["prompt_bytes"] == len(prompt.encode()) <= 8192

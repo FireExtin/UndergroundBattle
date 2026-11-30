@@ -250,6 +250,8 @@ def query(args, prompt):
 
 
 def choose(heading, details, relevant, menu, ask, calls, log_prompts=False):
+    if len(menu) == 1:
+        return 0
     heading = shorten(heading, PROMPT_BYTES // 2)
     capacity = PROMPT_BYTES - len(f"{heading}\n{INSTRUCTION}\n".encode())
     if sum(len(f"{i}. {s}\n".encode()) for i, s in menu.items()) > capacity:
@@ -294,7 +296,7 @@ def play(packet, catalog, args):
         row = {"seat": packet["seat"], "turn": packet["view"]["turn"], "step": packet["view"]["step"],
                "version": packet["view"]["version"], "legal_count": len(menu),
                "chosen": packet["legal"][index], "choice_kind": choice["kind"] if choice else None,
-               **calls[-1], "index": index, "action": menu[index],
+               **(calls[-1] if calls else {"prompt_bytes": 0, "reply": None}), "index": index, "action": menu[index],
                "elapsed_ms": round((time.monotonic() - start) * 1000, 2)}
         if len(calls) > 1:
             row["calls"] = calls
