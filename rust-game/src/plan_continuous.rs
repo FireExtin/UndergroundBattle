@@ -172,9 +172,10 @@ impl Game {
                         IconRecipients::SelfWhen(cond) => source.id == c.id && self.board(&c.id).is_some_and(|(r, _)|
                             self.plan_condition(cond, c.controller, &self.source_snapshot(c,Some(r)), None)),
                         IconRecipients::Host(filter) => filter.matches(self, source, c, false),
-                        IconRecipients::SelfWithSocietySeals(n) => {
-                            source.id == c.id && self.society_seals(c.controller) >= *n
-                        }
+                        IconRecipients::SelfWithSocietySeals(n) => source.id == c.id && {
+                            let (cards, anchors) = self.society_seal_weights(c.controller, None);
+                            cards + anchors.len() >= *n
+                        },
                         IconRecipients::OtherControlledSpirits => source.id != c.id && self.current_spirit(c),
                     };
                     if applies && !self.text_blanked(source) {

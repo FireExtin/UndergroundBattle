@@ -47,6 +47,7 @@ const CASES: &[(&str, &[&str])] = &[
         "JC012",
         &["play", "reveal", "exhaust", "loyalty", "zero-loyalty"],
     ),
+    ("BQ008", &["BQ096-BQ097-continuous"]),
 ];
 
 pub(super) fn record(writer: &mut FixtureWriter) {
@@ -98,10 +99,44 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
         "DQBQ02" | "DQBQ08" | "DQBQ09" => district(g, id, branch),
         "JC011" => demosthenes(g, branch),
         "JC012" => badge(g, branch),
+        "BQ008" => anchor_icons(g),
         _ => panic!("missing fixture {id}"),
     };
     json!({"name":format!("p3b06-{id}-{branch}-{mode}"),"seed":seed.to_string(),"steps":steps,
         "syntheticInitialLayout":true,"postInitialStateInjection":false,"effectCards":[id]})
+}
+
+fn anchor_icons(mut g: Game) -> Tape {
+    field(&mut g, "BQ096", 0, 0);
+    field(&mut g, "BQ097", 0, 0);
+    sealed(&mut g, "BQ009", 0, "society:p0");
+    for _ in 0..5 {
+        sealed(&mut g, "JC125", 0, "society:p0");
+    }
+    let guide = held(&mut g, "BQ008", 0);
+    let bounce = held(&mut g, "JC006", 0);
+    fund(&mut g, 0, "JC012", 8);
+    let (mut r, mut t) = initial(g);
+    let icons = |room: &Game| {
+        let view = room.view(0);
+        let cards = &view.regions[0].characters;
+        let nymph = cards[0].icons.unwrap();
+        let gray = cards[1].icons.unwrap();
+        (nymph.investigation, gray.investigation, gray.influence)
+    };
+    assert_eq!(icons(&r), (0, 0, 0));
+    apply_game(&mut r, &mut t, 0, deploy(&guide, Some(1)));
+    settle(&mut r, &mut t);
+    assert_eq!(icons(&r), (3, 1, 1));
+    priority(&mut r, &mut t, 0);
+    let target = r.regions[1].cards[0].id.clone();
+    apply_game(&mut r, &mut t, 0, command("play", &bounce, Some(&target)));
+    settle(&mut r, &mut t);
+    assert_eq!(r.sealed_cards.len(), 6);
+    assert_eq!(icons(&r), (0, 0, 0));
+    assert!(t.iter().flat_map(|s| s["views"].as_array().unwrap())
+        .all(|v| v["pendingChoice"]["kind"] != "anchorWeight"));
+    (r, t)
 }
 
 fn district(mut g: Game, id: &str, branch: &str) -> Tape {
@@ -231,7 +266,7 @@ mod tests {
     }
     cards!(
         cq35, cq39, cq01, bq103, dqbq01, dqbq02, dqbq08, dqbq09, jz72, cq02, cq03, cq04, jc009,
-        jc010, jc011, jc012, jc013, jz01, jz03, jz05
+        jc010, jc011, jc012, jc013, jz01, jz03, jz05, bq008
     );
 }
 fn los_angeles(mut g: Game) -> Tape {
