@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""JSONL selfplay player for a text-only OpenAI-compatible chat endpoint."""
+"""JSONL selfplay player for Strata, Codex and random seats."""
 import argparse
-from collections import Counter
+from collections import Counter, deque
+from functools import partial
 from http.client import HTTPException
 import json
 from pathlib import Path
 import random
 import re
+import subprocess
 import sys
 import time
 from urllib.request import ProxyHandler, Request, build_opener
@@ -15,6 +17,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 CATALOG = Path(__file__).resolve().parents[1] / "rust-game/data/cards.json"
 PROMPT_BYTES = 8192
 INSTRUCTION = "赢取地区可为本队得分，横置资产可支付费用。从以下合法动作中选一项，只回复行首的十进制编号。"
+MEMORY_TITLE = "本席最近的决策"
 HTTP = build_opener(ProxyHandler({}))
 STEPS = {"start": "开始", "prepare": "准备", "draw": "抓牌", "action": "行动", "team": "队",
          "confrontation": "对抗", "mobility": "机动", "investigation": "调查", "combat": "战斗",
@@ -55,8 +58,36 @@ def visible_cards(view):
             yield f"地区{inspection['region'] + 1} 检视", c
     if view.get("privateDeckTop"):
         yield "已知牌库顶", view["privateDeckTop"]
-    for c in view["assets"] + view["graveyard"] + view["scoreCards"]:
-        yield "候选牌", c
+    for zone, key in (("资产", "assets"), ("墓地", "graveyard"), ("得分牌", "scoreCards")):
+        for c in view[key]:
+            yield zone, c
+    if choice := view["pendingChoice"]:
+        for option in choice["options"]:
+            if "card" in option:
+                yield "待选牌", option["card"]
+        for c in choice.get("previewCards", []):
+            yield "待选预览", c
+
+
+class DecisionMemory:
+    def __init__(self, backend):
+        self.backend = backend
+        self.lines = deque(maxlen=20)
+        self.visible = {}
+        self.gained = {}
+
+    def observe(self, rows):
+        visible = dict.fromkeys(f"{zone} {c['name']}[{c['instanceId']}]" for zone, c in rows if c.get("cardId"))
+        self.gained.update((card, None) for card in visible if card not in self.visible)
+        self.visible = visible
+
+    def notes(self):
+        gained, self.gained = self.gained, {}
+        if self.backend == "codex":
+            return "本席在自动步骤中新见（当时可见）", [card for card in gained if card not in self.visible]
+        if self.lines and gained:
+            self.lines[-1] += "；随后新见 " + "、".join(gained)
+        return MEMORY_TITLE, self.lines
 
 
 def card_line(zone, c, catalog):
@@ -167,9 +198,6 @@ def position(packet, catalog):
         counts = Counter(o["label"] for o in choice["options"])
         for o in choice["options"]:
             names[o["id"]] = o["label"] + (f"[{o['id']}]" if counts[o["label"]] > 1 else "")
-            if "card" in o:
-                rows.append(("待选牌", o["card"]))
-        rows.extend(("待选预览", c) for c in choice.get("previewCards", []))
         lines = [choice_line(a, names) for a in legal]
     else:
         cards = {c["instanceId"]: c for _, c in rows}
@@ -190,7 +218,7 @@ def position(packet, catalog):
         if zone == "待选预览":
             relevant.add(i)
         face = (i, c.get("cardId"))
-        if face not in seen and (zone != "候选牌" or i in relevant):
+        if face not in seen and (zone not in ("资产", "墓地", "得分牌") or i in relevant):
             if "hostId" in c:
                 zone = f"{c['controller']} {zone}于{names.get(c['hostId'], c['hostId'])}"
             details.append((i, card_line(zone, c, catalog)))
@@ -221,7 +249,7 @@ def pages(menu, capacity):
         yield page
 
 
-def prompt_for(heading, details, relevant, page):
+def prompt_for(heading, details, relevant, page, history=(), title=MEMORY_TITLE):
     menu = "\n".join(f"{i}. {label}" for i, label in page.items())
     end = f"{INSTRUCTION}\n{menu}"
     room = PROMPT_BYTES - len(f"{heading}\n{end}".encode())
@@ -233,25 +261,95 @@ def prompt_for(heading, details, relevant, page):
         if size <= room:
             kept.append(line)
             room -= size
+    recent = []
+    room -= len(title.encode()) + 1
+    if sum(len(line.encode()) + 1 for line in history) > room:
+        history = [shorten(line, 384) for line in history]
+    for line in reversed(history):
+        room -= len(line.encode()) + 1
+        if room < 0:
+            break
+        recent.append(line)
+    if recent:
+        kept.extend([title, *reversed(recent)])
     return "\n".join([*kept, end])
 
 
+def thinking_reply(response):
+    seconds = 0.0
+    reply = ""
+    for line in response:
+        if not line.startswith(b"data:"):
+            continue
+        event = json.loads(line[5:])
+        kind = event["type"]
+        if kind == "response.output_item.added" and event["item"]["type"] == "reasoning":
+            start = time.monotonic()
+        elif kind == "response.output_item.done" and event["item"]["type"] == "reasoning":
+            seconds += time.monotonic() - start
+        elif kind == "response.output_text.done":
+            reply = event["text"]
+        elif kind in ("response.completed", "response.incomplete"):
+            tokens = event["response"]["usage"]["output_tokens_details"]["reasoning_tokens"]
+            return {"reply": reply, "reasoning_tokens": tokens, "thinking_ms": round(seconds * 1000, 2)}
+        elif kind == "response.failed":
+            raise HTTPException(event["response"]["error"]["message"])
+    raise HTTPException("短思考响应流提前结束")
+
+
 def query(args, prompt):
-    body = {"model": args.model, "messages": [{"role": "user", "content": prompt}],
-            "temperature": args.temperature, "max_tokens": 16, "stream": False,
-            "chat_template_kwargs": {"enable_thinking": False}}
-    req = Request(args.base_url.rstrip("/") + "/chat/completions",
+    body = {"model": args.model, "temperature": args.temperature}
+    if args.think_tokens:
+        path = "/responses"
+        # Strata IQ3_XXS spends 18 tokens closing a full thinking budget before it can answer.
+        body.update(input=prompt, reasoning={"effort": "low"}, reasoning_budget_tokens=args.think_tokens,
+                    max_output_tokens=args.think_tokens + 18 + 16, stream=True)
+    else:
+        path = "/chat/completions"
+        body.update(messages=[{"role": "user", "content": prompt}], max_tokens=16, stream=False,
+                    chat_template_kwargs={"enable_thinking": False})
+    req = Request(args.base_url.rstrip("/") + path,
                   data=json.dumps(body, ensure_ascii=False).encode(), headers={"Content-Type": "application/json"})
     with HTTP.open(req, timeout=args.timeout) as response:
+        if args.think_tokens:
+            return thinking_reply(response)
         result = json.load(response)
         if "error" in result:
             raise HTTPException(str(result["error"]))
-        return result["choices"][0]["message"]["content"]
+        return {"reply": result["choices"][0]["message"]["content"], "reasoning_tokens": 0, "thinking_ms": 0}
 
 
-def choose(heading, details, relevant, menu, ask, calls, log_prompts=False):
+class Codex:
+    def __init__(self, args):
+        self.cmd = ["taskset", "-c", "0-7,16-23", args.codex_bin, "exec", "--json", "--sandbox", "read-only",
+                    "--disable", "shell_tool",
+                    "--model", args.codex_model, "-c", f"model_reasoning_effort={json.dumps(args.codex_effort)}",
+                    "-c", 'developer_instructions="只依据本席收到的局面和合法动作作答，不调用工具，最终只回复编号。"']
+        self.timeout = args.timeout
+        self.thread = None
+
+    def __call__(self, prompt):
+        resume = ["resume", self.thread] if self.thread else []
+        run = subprocess.run([*self.cmd, *resume, "-"], input=prompt, capture_output=True, encoding="utf-8",
+                             timeout=self.timeout, check=True)
+        answer = {"reply": None}
+        for line in run.stdout.splitlines():
+            event = json.loads(line)
+            if event["type"] == "thread.started":
+                self.thread = event["thread_id"]
+            elif event["type"] == "item.completed" and event["item"]["type"] == "agent_message":
+                answer["reply"] = event["item"]["text"]
+            elif event["type"] == "turn.completed":
+                answer["reasoning_tokens"] = event["usage"].get("reasoning_output_tokens")
+        if not self.thread:
+            raise SystemExit("codex 未返回 thread.started，无法续接本席线程")
+        return {**answer, "thread_id": self.thread}
+
+
+def choose(heading, details, relevant, menu, ask, calls, log_prompts=False, memory=None, thinking=False):
     if len(menu) == 1:
         return 0
+    pattern = r"(?<![\w.+-])([0-9]+)[。.!！]?$" if thinking else r"^([0-9]+)$"
     heading = shorten(heading, PROMPT_BYTES // 2)
     capacity = PROMPT_BYTES - len(f"{heading}\n{INSTRUCTION}\n".encode())
     if sum(len(f"{i}. {s}\n".encode()) for i, s in menu.items()) > capacity:
@@ -261,15 +359,18 @@ def choose(heading, details, relevant, menu, ask, calls, log_prompts=False):
     while True:
         winners = {}
         for page in pages(menu, capacity):
-            prompt = prompt_for(heading, details, relevant, page)
+            title, history = memory.notes() if memory else (MEMORY_TITLE, ())
+            prompt = prompt_for(heading, details, relevant, page, history, title)
             call = {"prompt_bytes": len(prompt.encode()), "reply": None}
             if log_prompts:
                 call["prompt"] = prompt
             calls.append(call)
-            reply = call["reply"] = ask(prompt)
-            if not isinstance(reply, str) or not re.fullmatch(r"[0-9]+", reply.strip()):
-                raise ValueError(f"回复不是单个编号 {reply!r:.80}")
-            index = int(reply)
+            call.update(ask(prompt))
+            reply = call["reply"]
+            match = re.search(pattern, reply.strip(), re.ASCII) if isinstance(reply, str) else None
+            if not match:
+                raise ValueError(f"回复缺少有效编号 {reply!r:.80}")
+            index = int(match[1])
             if index not in page:
                 raise ValueError(f"编号{index}不在本次候选内")
             winners[index] = page[index]
@@ -278,25 +379,35 @@ def choose(heading, details, relevant, menu, ask, calls, log_prompts=False):
         menu = winners
 
 
-def play(packet, catalog, args):
+def play(packet, catalog, args, ask, memory):
     start = time.monotonic()
+    backend = memory.backend
+    memory.observe(visible_cards(packet["view"]))
     heading, details, relevant, menu = position(packet, catalog)
     calls = []
     error = None
     try:
-        index = choose(heading, details, relevant, menu, lambda p: query(args, p), calls, args.log_prompts)
-    except (ValueError, KeyError, IndexError, TypeError, OSError, HTTPException) as exc:
-        if args.stop_on_http_error and isinstance(exc, (OSError, HTTPException)):
+        index = choose(heading, details, relevant, menu, ask, calls, args.log_prompts,
+                       memory, backend == "strata" and args.think_tokens > 0)
+    except (ValueError, KeyError, IndexError, TypeError, OSError, HTTPException, subprocess.SubprocessError) as exc:
+        request_failed = isinstance(exc, (OSError, HTTPException, subprocess.SubprocessError))
+        if request_failed and (backend == "codex" or args.stop_on_http_error):
             stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            raise SystemExit(f"{stamp} Strata 请求失败 p{packet['seat']}：{exc}")
+            reason = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else str(exc)
+            name = "Strata" if backend == "strata" else "codex"
+            raise SystemExit(f"{stamp} {name} 请求失败 p{packet['seat']}：{reason}")
         index, error = 0, str(exc)
         print(f"p{packet['seat']} 选用固定编号0：{' '.join(error.splitlines())}", file=sys.stderr, flush=True)
+    choice = packet["view"]["pendingChoice"]
+    if backend == "strata" and calls:
+        action = f"{choice['title']}：{menu[index]}" if choice else menu[index]
+        memory.lines.append(f"第{packet['view']['turn']}回合 {action}")
     if args.log:
-        choice = packet["view"]["pendingChoice"]
-        row = {"seat": packet["seat"], "turn": packet["view"]["turn"], "step": packet["view"]["step"],
+        row = {"seat": packet["seat"], "backend": backend, "turn": packet["view"]["turn"], "step": packet["view"]["step"],
                "version": packet["view"]["version"], "legal_count": len(menu),
                "chosen": packet["legal"][index], "choice_kind": choice["kind"] if choice else None,
-               **(calls[-1] if calls else {"prompt_bytes": 0, "reply": None}), "index": index, "action": menu[index],
+               **(calls[-1] if calls else {"prompt_bytes": 0, "reply": None, "reasoning_tokens": 0, "thinking_ms": 0}),
+               "index": index, "action": menu[index],
                "elapsed_ms": round((time.monotonic() - start) * 1000, 2)}
         if len(calls) > 1:
             row["calls"] = calls
@@ -307,25 +418,51 @@ def play(packet, catalog, args):
     return index
 
 
+def seat_backends(value):
+    seats = {}
+    for item in value.split(","):
+        match = re.fullmatch(r"([0-3])=(strata|codex)", item.strip())
+        if not match:
+            raise argparse.ArgumentTypeError(f"席位分派须为 0=strata,1=codex 这样的列表：{item}")
+        seat = int(match[1])
+        if seat in seats:
+            raise argparse.ArgumentTypeError(f"席位 p{seat} 重复")
+        seats[seat] = match[2]
+    return seats
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--backend", choices=("strata", "codex"), default="strata", help="backend for --seat or all seats")
     parser.add_argument("--base-url", default="http://127.0.0.1:18080/v1")
-    parser.add_argument("--model", default="qwen3.8-flash-next-iq3_xxs")
+    parser.add_argument("--model", default="qwen3.8-flash-next-iq3_xxs", help="Strata model")
     parser.add_argument("--temperature", type=float, default=0.0)
-    parser.add_argument("--timeout", type=float, default=120, help="HTTP timeout in seconds (default 120)")
-    parser.add_argument("--seat", type=int, choices=range(4), help="model seat; other seats draw uniform random indices")
+    parser.add_argument("--think-tokens", type=int, default=0, help="Strata thinking budget (0 disables thinking)")
+    parser.add_argument("--codex-bin", default="/usr/lib/chatgpt/resources/codex")
+    parser.add_argument("--codex-model", default="gpt-6.2-astra")
+    parser.add_argument("--codex-effort", default="high")
+    parser.add_argument("--timeout", type=float, default=120, help="backend timeout in seconds (default 120)")
+    seats = parser.add_mutually_exclusive_group()
+    seats.add_argument("--seat", type=int, choices=range(4), help="model seat; other seats draw uniform random indices")
+    seats.add_argument("--seat-backend", type=seat_backends, metavar="0=strata,1=codex",
+                       help="assign a backend to each listed seat; other seats play randomly")
     parser.add_argument("--stop-on-http-error", action="store_true", help="exit on API or transport failure")
     parser.add_argument("--log", type=argparse.FileType("a", encoding="utf-8", errors="backslashreplace"),
                         help="append one JSON line per move")
     parser.add_argument("--log-prompts", action="store_true", help="include exact private prompts in the move log")
     args = parser.parse_args()
+    if args.think_tokens < 0:
+        parser.error("--think-tokens 须大于或等于 0")
     data = json.loads(CATALOG.read_text(encoding="utf-8"))
     catalog = {c["id"]: c for c in data["cards"] + data["societies"]}
+    backends = args.seat_backend or dict.fromkeys(range(4) if args.seat is None else [args.seat], args.backend)
+    players = {s: (Codex(args) if backend == "codex" else partial(query, args), DecisionMemory(backend))
+               for s, backend in backends.items()}
     rng = None
     for line in sys.stdin:
         packet = json.loads(line)
-        if args.seat is None or packet["seat"] == args.seat:
-            index = play(packet, catalog, args)
+        if packet["seat"] in players:
+            index = play(packet, catalog, args, *players[packet["seat"]])
         else:
             if rng is None:
                 rng = random.Random(f"{packet['view']['roomId']}/{packet['seat']}")
