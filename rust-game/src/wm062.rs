@@ -80,9 +80,9 @@ impl Game {
             .iter()
             .find(|b| b.target_instance == before.id)
             .cloned();
-        let hidden = self
-            .hide_in_place_successor(&before.id)
-            .ok_or("WM062潜伏未完成")?;
+        let Some(hidden) = self.hide_in_place_successor(&before.id) else {
+            return Ok(());
+        };
         // Hide has completed before the optional second step is persisted.
         // Losing another criminal can make JZ48's existing damage lethal.
         // Use the shared cleanup; emitted triggers still wait for this effect.

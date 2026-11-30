@@ -53,6 +53,9 @@ mod veil05;
 #[path = "support/veil06.rs"]
 mod veil06;
 #[cfg(not(feature = "society-fixtures"))]
+#[path = "support/veil07.rs"]
+mod veil07;
+#[cfg(not(feature = "society-fixtures"))]
 #[path = "support/identity_overlap.rs"]
 mod identity_overlap;
 
@@ -2822,6 +2825,7 @@ fn main() {
                 veil05::record(&mut writer);
                 selfplay::cq19_http(&mut writer);
                 veil06::record(&mut writer);
+                veil07::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;
