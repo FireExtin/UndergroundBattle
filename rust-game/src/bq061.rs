@@ -17,7 +17,7 @@ pub(crate) fn validate_action(c: &Card, a: &Action) -> RuleResult<()> {
 impl Game {
     fn bq061_options(&self, f:&ResolutionFrame)->Vec<ChoiceOption> {
         self.bq095_reference_cards(&f.source.card).iter().filter(|c|catalog::catalog().cards.iter().find(|d|d.id==c.definition)
-            .is_some_and(|d|d.subtypes.iter().any(|s|matches!(s.as_str(),"计划"|"任务"|"命令"))))
+            .is_some_and(|d|catalog::has_kind(d,"task") || d.subtypes.iter().any(|s|matches!(s.as_str(),"计划"|"任务"|"命令"))))
             .map(|c|self.option(c,f.actor,None,None)).collect()
     }
     pub(crate) fn bq061_start(&mut self,f:ResolutionFrame) {

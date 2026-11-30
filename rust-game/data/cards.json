@@ -16943,6 +16943,304 @@
         "image": "resource/ymsj-fun.github.io/cards/JC009 远东六号科研所.jpg",
         "imageSha256": "2bff2ff4905ccd1d776efdf4f0f46408acca16f2e5fb8662efc0c198a31352f8"
       }
+    },
+    {
+      "id": "CQ39",
+      "name": "超元域",
+      "kind": "region",
+      "subtypes": [
+        "异界",
+        "互联网",
+        "媒体"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】所有本地区的工程师获得【临时调查】【永久势力】。\n【持续】若超元域在本方计分区内，则视作你操控一个具有互联网/媒体子类别的附属。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ39",
+        "image": "resource/ymsj-fun.github.io/cards/CQ39 超元域.jpg",
+        "imageSha256": "2f650d256b9c84f0d1859bab2cf0d440901b0dd31f2536bffaf930b062a0a1bb"
+      },
+      "subtitle": "虚拟社交平台",
+      "threshold": 4,
+      "points": 2,
+      "additionalKinds": [
+        "task"
+      ]
+    },
+    {
+      "id": "CQ01",
+      "name": "导灵员裴恩熙",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "工程师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续 所有本方人工智能角色获得永久调查1。\n持续 所有本方机械和魔像角色获得永久战斗1。\n持续 若你操控人工智能角色，导灵员裴恩熙获得屏障。若你操控机械或魔像角色，导灵员裴恩熙获得机动。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ01",
+        "image": "resource/ymsj-fun.github.io/cards/CQ01 导灵员裴恩熙.jpg",
+        "imageSha256": "b0d209b45252cefbd083bb3135a85110e0fd173679cf0b0cff6c72a57303bbb6"
+      },
+      "defense": 1,
+      "subtitle": "灵能驭手"
+    },
+    {
+      "id": "CQ03",
+      "name": "空间转移术",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "空间"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "额外费用 你可以横置一个本方法师角色。\n行动 将目标敌方角色移动至另一个地区。若你已支付额外费用，横置该角色。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ03",
+        "image": "resource/ymsj-fun.github.io/cards/CQ03 空间转移术.jpg",
+        "imageSha256": "b2232c6a037fb9abfa4c0b7550c91574f599a2d54c5e95a88d4a89e0d7852f98"
+      }
+    },
+    {
+      "id": "CQ04",
+      "name": "计划：诸界博物学",
+      "kind": "attachment",
+      "subtypes": [
+        "研究",
+        "计划"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产；隐秘〔月形〕秘密计划；可推进\n结附于本方秘社\n行动 牺牲计划：诸界博物学：\n若达成推进1，抓一张牌。\n若达成推进3，将目标角色移回其拥有者手上。\n若达成推进5，消灭目标附属。",
+      "keywords": [
+        "非资产",
+        "隐秘〔月形〕秘密计划",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ04",
+        "image": "resource/ymsj-fun.github.io/cards/CQ04 计划：诸界博物学.jpg",
+        "imageSha256": "eb8f93f2262e6b51f18b92f0b81d4201191dcbada8c65e39b871c3f3dc51c7ac"
+      }
+    },
+    {
+      "id": "CQ35",
+      "name": "多功能人型作战平台",
+      "kind": "character",
+      "subtypes": [
+        "机械",
+        "载具"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开；非资产\n进场触发 选择一项，多功能人型作战平台获得所选择的能力图标和效果：\n战斗模式：永久战斗2，创伤2。\n侦察模式：永久调查1、永久势力1，撤回。\n壁垒模式：永久战斗1、永久势力1、防御力+1，护卫3。\n支援模式：临时调查1、临时战斗1、临时势力1，机动。",
+      "keywords": [
+        "公开",
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ35",
+        "image": "resource/ymsj-fun.github.io/cards/CQ35 多功能人型作战平台.jpg",
+        "imageSha256": "c2d315a7a96dc1b9071e8b84053c237223c1d39cff33d5380c7f4323155ce82e"
+      },
+      "defense": 2
+    },
+    {
+      "id": "JZ72",
+      "name": "稻荷神社童子",
+      "kind": "character",
+      "subtypes": [
+        "式神"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开；不能移动；护卫1\n结附于目标地区\n持续 若所结附的地区有神社附属，则稻荷神社童子获得永久战斗1。\n持续 双方玩家都不能从自己的牌库寻找牌。",
+      "keywords": [
+        "公开",
+        "不能移动",
+        "护卫1"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ72",
+        "image": "resource/ymsj-fun.github.io/cards/JZ72 稻荷神社童子.jpg",
+        "imageSha256": "d75098e25ed4b1d492c9ec842461bce9804d286fd8743deb7e9e4ac09bbf5c85"
+      },
+      "defense": 1,
+      "additionalKinds": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "CQ02",
+      "name": "本杰明·富兰克林",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "化身"
+      ],
+      "cost": 8,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 2,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "进场触发 自你牌库顶的四张牌中寻找任意数量的法术牌，将这些牌展示后置于你的手中，然后将其余的牌洗回牌库。若你的隐秘等级高于敌方玩家，则改为从牌库顶的八张牌中寻找。\n触发 当你打出一张法术牌时，对目标角色造成1点伤害。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ02",
+        "image": "resource/ymsj-fun.github.io/cards/CQ02 本杰明·富兰克林.jpg",
+        "imageSha256": "4c4e2fa55bb2725c9c43fab7effcdb0a0096bfad57d491e260ccd708a5b5a595"
+      },
+      "defense": 3,
+      "subtitle": "“闪电君王”"
     }
   ],
   "decks": [

@@ -21,7 +21,6 @@ impl SearchSpec {
     ) -> Vec<&'a Card> {
         let deck = &game.players[self.player(frame)].deck;
         deck.iter()
-            .take(self.top.unwrap_or(deck.len()))
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
             .filter(|c| cost_limit.is_none_or(|n| card(&c.definition).cost as usize <= n))
             .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
@@ -59,6 +58,17 @@ impl Game {
             }
     }
 
+    pub(crate) fn own_search_forbidden(&self) -> bool {
+        self.attachments.iter().any(|a| !a.card.face_down && self.text_rules(&a.card).modifiers.iter()
+            .any(|m| matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::SearchOwnDeck {}))))
+    }
+
+    pub(crate) fn skip_own_search(&mut self, seat: usize) -> bool {
+        let forbidden = self.own_search_forbidden();
+        if forbidden { self.shuffle_player(seat); }
+        forbidden
+    }
+
     pub(crate) fn start_search(
         &mut self,
         frame: ResolutionFrame,
@@ -72,9 +82,7 @@ impl Game {
         if self.players[actor].eliminated {
             return self.resolve_frame(frame);
         }
-        if self.in_play_cards().into_iter().any(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter()
-            .any(|m| matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::SearchOwnDeck {})))) {
-            self.shuffle_player(actor);
+        if self.skip_own_search(actor) {
             return self.resolve_frame(frame);
         }
         let limit = if spec.cost_by_society_seals {
@@ -122,12 +130,14 @@ impl Game {
         if spec.skip_empty_deck && deck.is_empty() {
             return self.resolve_frame(frame);
         }
+        let top = spec.top_if_higher_secrecy.filter(|_| self.plan_condition(
+            &crate::effect_plan::PlanCondition::HigherSecrecy {}, actor, &frame.source, None)).or(spec.top);
         let inspected_ids = deck
             .iter()
-            .take(spec.top.unwrap_or(0))
+            .take(top.unwrap_or(0))
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
-        let hits = spec.candidates(self, &frame, None, cost_limit);
+        let hits = spec.candidates(self, &frame, top.map(|_| inspected_ids.as_slice()), cost_limit);
         if hits.is_empty() {
             if let Some(journal) = &spec.no_match_journal {
                 self.shuffle_player(actor);

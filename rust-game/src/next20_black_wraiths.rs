@@ -237,6 +237,7 @@ impl Game {
             catalog::card(&c.definition).name == "伥鬼"
                 && catalog::card(&c.definition).kind == "character"
         };
+        let forbidden = self.own_search_forbidden();
         self.bq095_reference_cards(source).iter()
             .filter(matches)
             .map(|c| self.option(c, actor, None, Some("伥鬼（墓地）")))
@@ -244,7 +245,7 @@ impl Game {
                 self.players[actor]
                     .deck
                     .iter()
-                    .filter(matches)
+                    .filter(|c| !forbidden && matches(c))
                     .map(|c| self.option(c, actor, None, Some("伥鬼（牌库）"))),
             )
             .collect()
@@ -253,7 +254,7 @@ impl Game {
         let mut options = self.cq25_search_options(actor,source);
         // Match the current bounded-search kernel: a matching card cannot be
         // silently ignored in a searched deck. Empty-deck search still shuffles.
-        if !self.players[actor].deck.iter().any(|c| {
+        if self.own_search_forbidden() || !self.players[actor].deck.iter().any(|c| {
             catalog::card(&c.definition).name == "伥鬼"
                 && catalog::card(&c.definition).kind == "character"
         }) {

@@ -14,7 +14,7 @@ impl Game {
                     .is_some_and(|p| p.society_zone.secrecy > 0),
             );
         }
-        self.text_rules(c).traits.guard
+        self.text_rules(c).traits.guard.max(self.active_form(c).map_or(0, |f| f.guard))
     }
     pub(crate) fn xg26_local_influence(&self, c: &Card, region: usize) -> bool {
         self.printed_as(c, "XG26")

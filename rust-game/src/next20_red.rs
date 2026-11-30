@@ -162,6 +162,7 @@ impl Game {
         self.binding_options(f.actor, &self.source_snapshot(badge, None), &a.host)
     }
     pub(crate) fn jc051_search(&mut self, f: ResolutionFrame) {
+        if self.skip_own_search(f.actor) { return; }
         let options = self.jc051_badge_options(&f);
         if options.is_empty() { self.shuffle_player(f.actor); return; }
         self.choice(f.actor, "search", "选择一张徽章附属".into(), options, 0, 1, None,

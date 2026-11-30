@@ -53,7 +53,7 @@ pub fn deal(g: &mut Game) {
     let catalog = catalog::catalog();
     let mut pool = vec![];
     for c in &catalog.cards {
-        if matches!(c.kind.as_str(), "character" | "spell" | "attachment")
+        if (matches!(c.kind.as_str(), "character" | "spell" | "attachment") || catalog::has_kind(c, "task"))
             && !c.id.starts_with("TK")
             && !c.id.starts_with("ZH")
         {
@@ -97,7 +97,7 @@ pub fn deal(g: &mut Game) {
     let mut world: Vec<_> = catalog
         .cards
         .iter()
-        .filter(|c| c.kind == "region")
+        .filter(|c| c.kind == "region" && !catalog::has_kind(c, "task"))
         .collect();
     rng.shuffle(&mut world);
     let regions = g.regions.len();

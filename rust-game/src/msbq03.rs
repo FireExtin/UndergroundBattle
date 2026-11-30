@@ -32,6 +32,7 @@ impl Game{
  }
  pub(crate) fn msbq03_resolve(&mut self,f:ResolutionFrame,search:bool) {
   if !search&&(!self.valid_bound_target(f.actor,&f.source,&f.targets[0])||!self.seal_host_valid(&f.targets[0].id)){return;}
+        if search && !self.players[f.actor].eliminated && self.skip_own_search(f.actor) { return; }
   let options=self.msbq03_options(&f,search);if options.is_empty(){if search&&!self.players[f.actor].eliminated{self.shuffle_player(f.actor);}return;}
   self.choice(f.actor,if search{"search"}else{"msbq03-corpse"},if search{"检索产业，展示入手后洗牌"}else{"选择墓地一张无名尸体封印"}.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::MSBQ03{search}});
  }

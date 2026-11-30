@@ -89,7 +89,7 @@ fn resolve_inspection(g: &mut Game, target: usize) {
 #[test]
 fn jc057_paid_reveal_can_inspect_each_player_and_empty_hands_privately() {
     for target in 0..4 {for empty in [false,true] {
-        let mut g=u::game();if !empty{u::held(&mut g,"JC094",target);u::held(&mut g,"JC125",target);}
+        let mut g=u::game();if !empty{u::held(&mut g,"JC094",target);u::held(&mut g,"CQ39",target);}
         reveal_trigger(&mut g);resolve_inspection(&mut g,target);
         let preview=&g.view(0).pending_choice.unwrap().preview_cards;
         assert_eq!(preview.len(),if empty{0}else{2});

@@ -86,7 +86,7 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if id == "WM029" { return crate::batch4_politician::validate_action(a); }
     if id == "XG11" { return crate::batch4_spectral::validate_action(a); }
     if id == "XG17" { return crate::batch4_conference::validate_action(a); }
-    if crate::batch4_plans::CARDS.contains(&id) { return crate::batch4_plans::validate_action(a); }
+    if crate::batch4_plans::CARDS.contains(&id) || crate::rules::definition(id).traits.secret_plan && (a.kind == "play" || a.ability_id.as_deref() == Some(crate::batch4_plans::ADVANCE)) { return crate::batch4_plans::validate_action(a); }
     if id == "JZ38" { return crate::batch4_statue::validate_action(a); }
     if id == "BQ041" { return crate::batch4_feast::validate_action(a); }
     if id == "WM060" { return crate::batch4_dahlia::validate_action(a); }

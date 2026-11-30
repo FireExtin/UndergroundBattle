@@ -115,6 +115,8 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_kill: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_guard: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_wound: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_retreat: Option<bool>,
@@ -384,6 +386,8 @@ pub struct PrivateInspectionView {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<crate::effect_plan::Form>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub text_was_blank: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -950,6 +954,7 @@ pub enum FrameChoice {
     },
     Region,
     MoveSource,
+    MoveTarget { slot: usize },
     GraveyardEntry {
         seat: usize,
         region: usize,
@@ -1265,7 +1270,8 @@ impl Game {
     }
     pub(crate) fn regions_adjacent(&self, a: usize, b: usize) -> bool {
         a < self.regions.len() && b < self.regions.len() && a != b
-            && (self.mode == "duel" || a.abs_diff(b) == 1)
+            && (self.mode == "duel" || self.regions[a.min(b) + 1..a.max(b)].iter().all(|r|
+                r.vacant && crate::catalog::has_kind(crate::catalog::card(&r.card.definition), "task")))
     }
 }
 

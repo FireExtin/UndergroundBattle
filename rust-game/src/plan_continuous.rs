@@ -48,6 +48,10 @@ impl Game {
         }
     }
 
+    pub(crate) fn active_form<'a>(&self, c: &'a Card) -> Option<&'a crate::effect_plan::Form> {
+        c.form.as_ref().filter(|_| !c.face_down && !self.text_blanked(c))
+    }
+
     pub(crate) fn gained_keyword(&self, c: &Card, wanted: GrantedKeyword) -> bool {
         if c.face_down {
             return false;
@@ -72,10 +76,11 @@ impl Game {
             }
         }
         match wanted {
-            GrantedKeyword::Mobility => self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_mobility),
+            GrantedKeyword::Mobility => self.active_form(c).is_some_and(|f| f.mobility) || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_mobility),
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
                 !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
-            GrantedKeyword::Leader | GrantedKeyword::Retreat | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
+            GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
@@ -134,17 +139,24 @@ impl Game {
     pub(crate) fn plan_icons(
         &self,
         c: &Card,
+        region: usize,
         black: &mut crate::model::Icons,
         white: &mut crate::model::Icons,
     ) {
         use crate::effect_plan::IconRecipients;
-        let attachments = self.attachments.iter().filter(|a| a.host_id == c.id).map(|a| &a.card);
+        if let Some(f) = self.active_form(c) {
+            *black = black.add(f.permanent.into());
+            *white = white.add(f.temporary.into());
+        }
+        let district = &self.regions[region].card;
+        let attachments = self.attachments.iter().filter(|a| a.host_id == c.id || a.card.id == c.id).map(|a| &a.card);
         for source in self
             .regions
             .iter()
             .flat_map(|r| &r.cards)
             .filter(|s| s.controller == c.controller)
             .chain(attachments)
+            .chain(std::iter::once(district))
             .filter(|s| !s.face_down)
         {
             for grant in grants(source) {
@@ -155,6 +167,8 @@ impl Game {
                 } = grant
                 {
                     let applies = match to {
+                        IconRecipients::Controlled(filter) => source.controller == c.controller && filter.matches(self,source,c,false),
+                        IconRecipients::Region(filter) => source.id == district.id && filter.matches(self,source,c,false),
                         IconRecipients::SelfWhen(cond) => source.id == c.id && self.board(&c.id).is_some_and(|(r, _)|
                             self.plan_condition(cond, c.controller, &self.source_snapshot(c,Some(r)), None)),
                         IconRecipients::Host(filter) => filter.matches(self, source, c, false),

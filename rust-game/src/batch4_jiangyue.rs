@@ -25,6 +25,7 @@ impl Game {
             .map(|c|self.option(c,actor,None,None)).collect()
     }
     pub(crate) fn lc16_search_start(&mut self,f:&ResolutionFrame) {
+        if self.skip_own_search(f.actor) { return; }
         let options=self.lc16_candidates(f.actor);
         // Even zero hits uses an actor-private prompt: other seats do not learn
         // library composition from whether a search prompt was skipped.

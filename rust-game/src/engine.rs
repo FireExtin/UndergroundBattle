@@ -167,6 +167,7 @@ impl Game {
         c.named_character = None;
         c.chosen_number = None;
         c.chosen_subtype = None;
+        c.form = None;
         c.time_markers = 0;
         c.charge_markers = 0;
         c.permanent_combat_markers = 0; c.permanent_investigation_markers = 0;
@@ -199,6 +200,7 @@ impl Game {
             named_character: None,
             chosen_number: None,
             chosen_subtype: None,
+            form: None,
             permanent_combat_markers: 0,
             permanent_investigation_markers: 0,
             permanent_defense_markers: 0,
@@ -274,7 +276,7 @@ impl Game {
                 || if seat % 2 == 0 {
                     region <= 2
                 } else {
-                    region >= 2
+                    region >= 2 && self.regions[region + 1..].iter().filter(|r| !r.vacant).count() < 3
                 })
     }
     pub(crate) fn resources(&self, seat: usize) -> u32 {
@@ -392,7 +394,7 @@ impl Game {
     }
     pub(crate) fn has_barrier(&self, c: &Card) -> bool {
         !c.face_down
-            && (self.bq067_barrier(c) || self.wm029_barrier(c) || self.secrecy_barrier(c) || self.text_rules(c).traits.barrier
+            && (self.bq067_barrier(c) || self.wm029_barrier(c) || self.secrecy_barrier(c) || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Barrier) || self.text_rules(c).traits.barrier
                 || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_barrier)
                 || self.attachments.iter().any(|a| {
                     a.host_id == c.id
@@ -563,7 +565,7 @@ impl Game {
                     temporary_result.add(spec.host_temporary_icons.unwrap_or_default());
             }
         }
-        self.plan_icons(c, &mut permanent_result, &mut temporary_result);
+        self.plan_icons(c, region, &mut permanent_result, &mut temporary_result);
         let (mut black, mut white, mut granted) =
             self.xq13_icons(c, self.xg15_double_icons(c, region, (permanent_result, temporary_result, ordinary)));
         for m in self.turn_attribute_modifiers.iter().filter(|m| m.target_instance == c.id && m.expires_turn == self.turn) {
@@ -657,6 +659,7 @@ impl Game {
             .printed_defense_override(c)
             .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
+            + self.active_form(c).map_or(0, |f| f.defense)
             + self.tentacle_core_defense(c)
             + self.green_source_attribute_bonus(c, region).1
             + u32::from(self.jz48_other_controlled_criminal_active(c, region))
@@ -1108,7 +1111,7 @@ impl Game {
                 if c.definition=="CQ28" && a.option.is_none() { return self.cq28_begin(seat,&c,&a,free.is_some()); }
                 let d = card(&c.definition);
                 if d.kind == "spell" && self.xq22_spell_banned() { return Err("未横置的州议员禁止所有玩家打出事务牌".into()); }
-                if d.kind != "spell" && d.kind != "attachment" {
+                if d.kind != "spell" && d.kind != "attachment" && !crate::catalog::has_kind(d,"task") {
                     return Err("该牌不是事务或附属".into());
                 }
                 self.validate_core_action_fields(seat, &c, &a)?;
@@ -1121,7 +1124,7 @@ impl Game {
                 crate::wm038::validate_play_action(&c.definition, &a)?;
                 crate::jz35::validate_play_action(&c.definition, &a)?;
                 crate::jc035::validate_play_action(&c.definition, &a)?;
-                crate::plan_exec::ability_input(&c.definition, &a)?;
+                crate::plan_exec::ability_input(&c, &a)?;
                 self.msbq02_allow_play(seat,&c)?;
                 self.bq_command_action(seat,&c,&a)?;
                 let spec = self.ability_for_action(&c.definition, &a)?;
@@ -1150,12 +1153,16 @@ impl Game {
                     rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. }) => Some(r.cost()),
                     _ => None,
                 });
-                if let Some(cost) = discount_cost.filter(|_| free.is_none() && a.cost_selected.is_none()) {
+                let exhaust_cost = discount_cost.or_else(|| spec.costs.iter().find_map(|c| match c {
+                    rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. }) => Some(r.cost()),
+                    _ => None,
+                }));
+                if let Some(cost) = exhaust_cost.filter(|_| free.is_none() && a.cost_selected.is_none()) {
                     let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).iter().map(|c| self.option(c,seat,None,None)).collect();
                     let min = self.effective_cost(seat,&c).saturating_sub(self.resources(seat)) as usize;
-                    let n = options.len();
-                    if min > n { return Err("可用费用和就绪法师不足".into()); }
-                    self.choice(seat, "exhaustCost", "选择横置以减费的本方法师".into(), options, min, n, None,
+                    let n = if discount_cost.is_some() { options.len() } else { options.len().min(1) };
+                    if (discount_cost.is_none() && min > 0) || min > n { return Err("可用费用和就绪法师不足".into()); }
+                    self.choice(seat, "exhaustCost", if discount_cost.is_some() {"选择横置以减费的本方法师"} else {"可横置一个本方法师"}.into(), options, min, n, None,
                         ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
@@ -1217,7 +1224,9 @@ impl Game {
                 let from_hand = hand.is_some();
                 let public = crate::plan_exec::event_plan(&c.definition, Activation::PublicAction)
                     .is_some_and(|p| a.ability_id.as_ref().is_none_or(|k| *k == p.key));
-                if (!from_hand && !public && c.controller != seat && c.definition != "XQ22" && !self.wm057_borrow_command(seat,c,&a) && !self.wm063_borrow(seat,c)) || (c.face_down && !crate::jc041::hidden_action(c, &a) && !(crate::batch4_plans::secret(c) && a.ability_id.as_deref() == Some(crate::batch4_plans::ADVANCE))) {
+                if (!from_hand && !public && c.controller != seat && c.definition != "XQ22" && !self.wm057_borrow_command(seat,c,&a) && !self.wm063_borrow(seat,c)) || (c.face_down && !crate::jc041::hidden_action(c, &a) && !(crate::batch4_plans::secret(c) && (a.ability_id.as_deref() == Some(crate::batch4_plans::ADVANCE)
+                    || a.ability_id.as_deref().and_then(|key| crate::plan_exec::ability_plan(&c.definition,key))
+                        .is_some_and(|p| p.costs.iter().any(|k| matches!(k,crate::effect_plan::PlanCost::SacrificeSource {})))))) {
                     return Err("只能发动自己操控的正面角色或完整准入的暗藏者能力".into());
                 }
                 if self.text_blanked(c) { return Err("该角色的印刷文本框为空白".into()); }
@@ -1234,7 +1243,9 @@ impl Game {
                 self.jc041_check_activation(seat, region, c, &a)?;
                 let mut source = self.source_snapshot(c, region);
                 if from_hand { source.card.controller = seat; }
-                let spec = self.ability_for_action(&c.definition, &a)?;
+                crate::plan_exec::ability_input(c, &a)?;
+                let mut spec = self.ability_for_action(&c.definition, &a)?;
+                spec.targets.truncate(crate::plan_exec::active_targets(c, &spec.key, &spec.targets).len());
                 if from_hand != crate::plan_exec::hand_ability(&c.definition, &spec.key)
                     || grave.is_some() != crate::plan_exec::ability_plan(&c.definition, &spec.key)
                         .is_some_and(|a| a.activation == Activation::GraveAction) {
@@ -1559,6 +1570,8 @@ impl Game {
                     || (!item.reveal && self.jc064_blocks_character(&c, region))
                     || (crate::next20_blue_gray::CARDS.contains(&c.definition.as_str())
                         && self.original_region(&frame.source) != Some(region))
+                    || (rules::definition(&c.definition).attachment.as_ref().is_some_and(|a| a.host.zone == rules::Zone::Region)
+                        && self.original_region(&frame.source) != Some(region))
                     || (c.definition == "JC052" && self.original_region(&frame.source).is_none())
                     || (c.definition == "JC095" && !self.jc095_original_region_live(&frame.source)) {
                     self.effects.push_front(Effect::Bury { card: c });
@@ -1578,6 +1591,10 @@ impl Game {
                     self.effects.push_front(Effect::Bury { card: c });
                     return Ok(());
                 }
+            } else if crate::catalog::has_kind(card(&c.definition), "task") {
+                let card = self.fresh(c);
+                self.regions.push(Region { card, vacant: false, destroyed: false, influence: [0; 2], cards: vec![], skip: false });
+                self.region_entry_event(self.regions.len()-1);
             } else if card(&c.definition).kind == "attachment" {
                 if self.accept_frame_guard(&mut frame) {
                     let target = frame.targets.first().ok_or("附属缺少宿主目标")?;
@@ -1611,6 +1628,11 @@ impl Game {
         let previous=self.effects.len();
         if !final_region { self.route_chaos_entry(id); }
         if definition == "XG14" { if let Some(c) = self.board_mut(id).filter(|c| !c.face_down) { let placement_before = c.time_markers; let placement_id = c.id.clone(); c.time_markers = c.time_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Time, placement_before); } }
+        if card(definition).kind == "character" && rules::definition(definition).attachment.as_ref().is_some_and(|a| a.host.zone == rules::Zone::Region) {
+            let (region, card) = self.remove_board(id).unwrap();
+            self.attachments.push(Attachment { card, host_id: self.regions[region].card.id.clone() });
+            self.observe_attachment_committed(id);
+        }
         self.batch3_entry_keywords(definition, id);
         let shield = rules::definition(definition).traits.shield;
         if shield > 0 {
@@ -2233,7 +2255,8 @@ impl Game {
                     .filter(|a| a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::ShuffleSeals { .. })))
                     .map(|_| scored.id.clone());
                 if seal_host.is_none() { self.return_sealed_cards(&scored.id); }
-                scored.owner = seat;
+                let task = crate::catalog::has_kind(card(&definition), "task");
+                if !task { scored.owner = seat; }
                 scored.controller = seat;
                 scored = self.fresh(scored);
                 let score_id=scored.id.clone();
@@ -2248,7 +2271,7 @@ impl Game {
                     card(&definition).name,
                     card(&definition).points.unwrap_or(0).saturating_sub(u32::from(destroyed))
                 ));
-                if !self.world.is_empty() {
+                if !task && !self.world.is_empty() {
                     let c = self.world.remove(0);
                     let c = self.fresh(c);
                     self.regions[region] = Region {
@@ -2940,12 +2963,13 @@ impl Game {
                 && region.is_some()
                 && (self.execution_turn_grants(c).0 > 0 || self.jz39_host_kill(c) > 0))
                 .then(|| self.effective_kill(c)),
+            current_guard: region.and_then(|_| self.active_form(c)).filter(|f| f.guard > 0).map(|f| f.guard),
             current_wound: (!asset && !c.face_down && region.is_some() && self.effective_wound(c) > 0)
                 .then(|| self.effective_wound(c)),
             current_retreat: (!asset
                 && !c.face_down
                 && region.is_some()
-                && (self.execution_turn_grants(c).1 || self.cq24_retreat(c)))
+                && (self.execution_turn_grants(c).1 || self.cq24_retreat(c) || self.active_form(c).is_some_and(|f| f.retreat)))
                 .then_some(true),
             converted_temporary_icons: if hidden || asset || c.face_down {
                 None
@@ -3442,7 +3466,7 @@ impl Game {
                             ));
                         }
                     }
-                } else if d.kind == "spell" || d.kind == "attachment" {
+                } else if d.kind == "spell" || d.kind == "attachment" || crate::catalog::has_kind(d,"task") {
                     candidates.extend(self.rule_action_candidates(seat, c, None, "play"));
                     if crate::batch4_plans::is_plan(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), target_id: Some(format!("society:p{seat}")), option: Some("secret-plan".into()), ..Action::new("play") }, format!("秘密打出 {}", d.name)));

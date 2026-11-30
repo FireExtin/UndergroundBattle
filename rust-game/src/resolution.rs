@@ -165,7 +165,7 @@ impl Game {
                 ability.modes.iter().map(Some).collect()
             };
             for mode in modes {
-                let slots = mode.map_or(&ability.targets, |m| &m.targets);
+                let slots = mode.map_or_else(|| crate::plan_exec::active_targets(c,&ability.key,&ability.targets), |m| m.targets.as_slice());
                 let targets = slots
                     .first()
                     .map(|s| {
@@ -186,7 +186,7 @@ impl Game {
                 };
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
-                        crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } => None,
+                        crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
                         c @ (crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
@@ -342,7 +342,7 @@ impl Game {
                                         )))))
                                     .unwrap_or_default() }
                             );
-                            if slots.first().is_some_and(|slot| slot.zone == Zone::SourceSeals) {
+                            if slots.len() == 2 && (slots[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&c.definition, &ability.key).is_some()) {
                                 for host in self.binding_options(actor, &source, &slots[1]) {
                                     let mut pair = a.clone();
                                     pair.selected = Some(vec![a.target_id.clone().unwrap(), host.id]);
@@ -545,7 +545,7 @@ impl Game {
             source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"TK008"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JZ24" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "JZ57" | "JC038" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
                 region.and_then(|r| self.regions.get(r)).filter(|r| !r.vacant).map(|r| r.card.id.clone())
             } else { None },
-            attachment_host_instance: (c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "BQ065" | "WM045" | "WM046" | "WM047" | "XG21" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
+            attachment_host_instance: (crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
                 .abilities
                 .iter()
                 .any(|a| {
@@ -654,7 +654,6 @@ impl Game {
         if definition == "WM043" { crate::wm043::validate_action(a)?; }
         crate::next20_blue_gray::validate_action(definition, a)?;
         if definition==crate::jc053::ID&&*a!=(Action{card_id:a.card_id.clone(),ability_id:a.ability_id.clone(),target_id:if a.kind=="play"{a.target_id.clone()}else{None},..Action::new(&a.kind)}){return Err("鸣钟徽记只声明原来源、能力及结附宿主".into());}
-        if a.kind == "activate" { crate::plan_exec::ability_input(definition, a)?; }
         if definition == "WM023" && *a != (Action {
             card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), region: a.region,
             ..Action::new(&a.kind)
@@ -1029,9 +1028,9 @@ impl Game {
         if source.card.definition == "JC065" { return self.jc065_bind_action(actor, source, spec, a); }
         if source.card.definition == "JC062" { return self.jc062_bind(actor, source, spec, a); }
         if source.card.definition == "XQ20" { return self.xq20_bind(actor, source, spec, a); }
-        let pair = spec.targets.first().is_some_and(|slot| slot.zone == Zone::SourceSeals);
+        let pair = spec.targets.len() == 2 && (spec.targets[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&source.card.definition, &spec.key).is_some());
         if pair && a.selected.as_ref().map(Vec::len) != Some(spec.targets.len()) {
-            return Err("请选择封印牌和新宿主".into());
+            return Err(if spec.targets[0].zone == Zone::SourceSeals {"请选择封印牌和新宿主"} else {"请选择角色和附属"}.into());
         }
         spec.targets
             .iter().enumerate()
@@ -1167,7 +1166,7 @@ impl Game {
                         .in_play(&id)
                         .filter(|(r, c)| {
                             c.controller == actor
-                                && !c.face_down
+                                && (!c.face_down || (matches!(cost, Cost::SacrificeSource) && crate::batch4_plans::secret(c)))
                                 && (!matches!(cost, Cost::SacrificeSelectedOtherLocalControlledCharacter)
                                     || (*r == source.region && c.id != source.card.id))
                                 && (card(&c.definition).kind == "character"
@@ -1860,6 +1859,13 @@ impl Game {
                     if self.seat_selection(&frame, step.context, action, grave_target) { return Ok(()); }
                 }
                 Op::Plan(reference) => match reference.op() {
+                    crate::effect_plan::PlanOp::Apply {minimum_advancement: Some(n), ..} | crate::effect_plan::PlanOp::Draw {minimum_advancement: Some(n), ..}
+                        if frame.source.card.advancement_markers < *n => {}
+                    crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
+                        if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::Form(form) => {
+                        if let Some(c) = self.board_mut(&frame.source.card.id) { c.form = Some(*form); }
+                    }
                     crate::effect_plan::PlanOp::EachPlayer { choices, player } => {
                         let seat = player.map_or(step.context, |i| self.frame_player(&frame, step.context, PlayerRef::Target(i)));
                         if self.seat_modes(&frame, seat, choices) { return Ok(()); }
@@ -1960,7 +1966,7 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, move_source_adjacent } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *move_source_adjacent); return Ok(()); }
+                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, move_source_adjacent, move_target } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *move_source_adjacent, *move_target); return Ok(()); }
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
@@ -1989,7 +1995,7 @@ impl Game {
                 Op::MSJZ04Release{..}=>{ self.msjz04_release(frame); return Ok(()); },
                 Op::BQ049Sacrifice=>{ self.bq049_sacrifice(frame); return Ok(()); },
                 Op::BQ049Grant=>self.bq049_grant(&frame)?,
-                Op::BQ049Generate=>self.bq049_generate(&frame)?,
+                Op::BQ049Generate=>self.bq049_generate(&frame),
                 Op::BQ061Recover=>{ self.bq061_start(frame); return Ok(()); },
                 Op::BQ063Sweep{hide}=>self.bq063_sweep(&frame,hide),
                 Op::BQ063InvokeCore=>return self.bq063_invoke(frame),
@@ -2700,7 +2706,7 @@ impl Game {
                     visibility,
                 } => {
                     let seat = self.frame_player(&frame, step.context, player);
-                    if !self.players[seat].eliminated {
+                    if !self.players[seat].eliminated && !self.skip_own_search(seat) {
                         let options = self.players[seat]
                             .deck
                             .iter()
@@ -2819,7 +2825,7 @@ impl Game {
                     }
                 }
                 Op::ChooseRegion => {
-                    self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false);
+                    self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None);
                     return Ok(());
                 }
                 Op::GraveyardEntry { player, region } => {
@@ -2949,8 +2955,8 @@ impl Game {
             FrameChoice::JZ46InspectHidden { inspected } => {
                 self.jz46_inspect_complete(&frame, inspected, chooser, &a, &selected)?;
             }
-            FrameChoice::JC057InspectHand { inspected, .. } => {
-                self.jc057_inspect_complete(&frame, &inspected, chooser, &a, &selected)?;
+            FrameChoice::JC057InspectHand { .. } => {
+                self.jc057_inspect_complete(&frame, chooser, &a, &selected)?;
             }
             FrameChoice::BQ028InspectAttachments { seat, inspected } => {
                 self.bq028_inspect_complete( seat, inspected, &selected)?;
@@ -3227,14 +3233,16 @@ impl Game {
             FrameChoice::WM056InfluenceOrigin { regions } => {
                 self.wm056_move(&frame, chooser, &regions, &selected)?;
             }
-            FrameChoice::Region | FrameChoice::MoveSource => {
+            FrameChoice::Region | FrameChoice::MoveSource | FrameChoice::MoveTarget { .. } => {
                 let region = selected
                     .first()
                     .and_then(|id| id.strip_prefix("region:"))
                     .and_then(|r| r.parse::<usize>().ok())
                     .filter(|r| self.region_live(*r))
                     .ok_or("地区选择已失效")?;
-                if matches!(choice, FrameChoice::MoveSource) {
+                if let FrameChoice::MoveTarget { slot } = choice {
+                    self.move_on_board_instance(&frame.targets[slot].id, region);
+                } else if matches!(choice, FrameChoice::MoveSource) {
                     self.move_on_board_instance(&frame.source.card.id, region);
                 } else {
                     frame.chosen_region = Some(region);

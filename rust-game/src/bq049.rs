@@ -1,4 +1,4 @@
-//! Closed original BQ049: three original modes (positive task-region input is not yet available); generated TK010 retains its own ruling.
+//! Closed original BQ049: three original modes; generated TK010 retains its own ruling.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="BQ049";
@@ -17,6 +17,17 @@ impl Game{
  pub(crate) fn bq049_finish(&mut self,f:&ResolutionFrame,seat:usize,a:&Action,ids:&[String])->RuleResult<()>{if seat!=f.actor||ids.len()!=1||*a!=(Action{choice_id:a.choice_id.clone(),selected:Some(ids.to_vec()),..Action::new("choose")})||!self.bq049_options(seat).iter().any(|o|o.id==ids[0]){return Err("吞噬蔓延须牺牲当前本人操控的一个明置角色".into());}self.remove_dead(&ids[0],RemovalCause::Sacrifice);self.players[seat].honor=self.players[seat].honor.checked_add(4).ok_or("名誉溢出")?;Ok(())}
  fn bq049_recipient(&self,c:&Card,actor:usize)->bool{!c.face_down&&c.controller==actor&&self.board(&c.id).is_some()&&(crate::tentacle::character(c)||c.owner==actor&&self.selected_core_card(c))}
  pub(crate) fn bq049_grant(&mut self,f:&ResolutionFrame)->RuleResult<()>{if self.players[f.actor].eliminated{return Ok(());}let cards=self.regions.iter().flat_map(|r|&r.cards).filter(|c|self.bq049_recipient(c,f.actor)).cloned().collect::<Vec<_>>();for c in cards{self.bq049_grants.push(Grant{frame:Box::new(f.clone()),recipient:c,turn:self.turn});}self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?;Ok(())}
- pub(crate) fn bq049_generate(&mut self,f:&ResolutionFrame)->RuleResult<()>{let t=&f.targets[0];if self.players[f.actor].eliminated||!self.valid_bound_target(f.actor,&f.source,t){return Ok(());}let r=t.id.strip_prefix("region:").and_then(|s|s.parse::<usize>().ok()).ok_or("目标地区无效")?;let c=self.make_generated(crate::generated::GeneratedKind::Tentacle,f.actor);let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,crate::tentacle::ID,&id,false);if self.regions[r].card.owner==f.actor&&catalog::card(&self.regions[r].card.definition).kind=="region"&&catalog::card(&self.regions[r].card.definition).subtypes.iter().any(|s|s=="任务"){self.place_influence(f.actor,r,1);}Ok(())}
+ pub(crate) fn bq049_generate(&mut self, f: &ResolutionFrame) {
+     if self.players[f.actor].eliminated { return; }
+     let region: usize = f.targets[0].id["region:".len()..].parse().unwrap();
+     let token = self.make_generated(crate::generated::GeneratedKind::Tentacle, f.actor);
+     let id = token.id.clone();
+     self.regions[region].cards.push(token);
+     self.enter_triggers(f.actor, crate::tentacle::ID, &id, false);
+     let district = &self.regions[region].card;
+     if district.owner == f.actor && catalog::has_kind(catalog::card(&district.definition), "task") {
+         self.place_influence(f.actor, region, 1);
+     }
+ }
  pub(crate) fn bq049_mobility(&self,c:&Card)->Option<Grant>{if c.face_down||self.board(&c.id).is_none(){return None;}self.bq049_grants.iter().find(|g|g.turn==self.turn&&g.recipient.id==c.id).cloned()}
 }

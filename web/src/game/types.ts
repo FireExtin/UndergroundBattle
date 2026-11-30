@@ -25,6 +25,7 @@ export type Card = {
   currentEnemySpellProtection?: boolean;
   currentDomains?: { magic: string; count: number }[];
   currentKill?: number;
+  currentGuard?: number;
   currentWound?: number;
   currentRetreat?: boolean;
   convertedTemporaryIcons?: Icons;

@@ -66,7 +66,7 @@ fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
                                 .iter()
                                 .any(|z| z.player_id == c.controller && z.secrecy > 0),
                         ),
-                        Some(id) => catalog::card(id).rule_traits.guard,
+                        Some(id) => c.current_guard.unwrap_or_else(|| catalog::card(id).rule_traits.guard),
                         None => 0,
                     };
                     let paid = left.min(guard);

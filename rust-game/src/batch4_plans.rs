@@ -9,17 +9,21 @@ pub(crate) const COMPLETE: &str = "batch4-plan-complete";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecretPlay { pub turn: u32, pub controller: usize, pub concealment: u32 }
-pub(crate) fn is_plan(c: &Card) -> bool { CARDS.contains(&c.definition.as_str()) }
+pub(crate) fn is_plan(c: &Card) -> bool { crate::rules::definition(&c.definition).traits.secret_plan }
 pub(crate) fn secret(c: &Card) -> bool { c.face_down && is_plan(c) }
 pub(crate) fn threshold(id: &str) -> Option<u32> { match id { "WM045" => Some(3), "WM046" => Some(2), "WM047" => Some(5), _ => None } }
 pub(crate) fn label(c: &Card) -> &str { if secret(c) { "秘密计划" } else { &catalog::card(&c.definition).name } }
-pub(crate) fn definition(id: &str) -> Option<Definition> {
-    if !CARDS.contains(&id) { return None; }
-    let mut d = crate::rules::attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
+pub(crate) fn add_advancement(d: &mut Definition) {
+    d.traits.secret_plan = true;
     d.abilities[0].ops = vec![Op::PlanPlayed { secrecy: None }];
     let mut advance = ability(ADVANCE, "推进1", Timing::Standard, vec![Cost::Assets(1)], vec![], vec![Op::PlanAdvance], None);
     advance.activation_only = true;
     d.abilities.push(advance);
+}
+pub(crate) fn definition(id: &str) -> Option<Definition> {
+    if !CARDS.contains(&id) { return None; }
+    let mut d = crate::rules::attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
+    add_advancement(&mut d);
     if id == "XG21" {
         let mut search = ability(crate::batch4_phantom::KEY, "牺牲本计划：检索费用小于推进数的声望角色置于地区一并洗牌", Timing::Standard,
             vec![Cost::SacrificeSource], vec![], vec![Op::XG21RenownSearch], None);

@@ -30,6 +30,7 @@ impl Game {
     }
     pub(crate) fn phantom_search_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
         if self.players[frame.actor].eliminated { return Ok(()); }
+        if self.skip_own_search(frame.actor) { return Ok(()); }
         let options = self.phantom_candidates(&frame)?;
         let count = usize::from(!options.is_empty());
         // Keep even an empty search private and explicitly completable, like

@@ -27,6 +27,8 @@ impl CardPlan {
                 Keyword::Reincarnation => d.traits.reincarnation = true,
                 Keyword::Chaos => d.traits.chaos = true,
                 Keyword::Wound(n) => d.traits.wound = *n,
+                Keyword::SecretPlan => crate::batch4_plans::add_advancement(d),
+                Keyword::Guard(n) => d.traits.guard = *n,
                 Keyword::Shield(n) => d.traits.shield = *n,
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
                 Keyword::NonAsset => d.traits.non_asset = true,
@@ -81,7 +83,7 @@ impl CardPlan {
                 })
                 .collect();
             let ops = |printed: &[PlanOp], mode| printed.iter().enumerate().map(|(i, op)| match op {
-                PlanOp::Draw { each_player: true, count } => Op::ForEachLivingPlayer(vec![
+                PlanOp::Draw { each_player: true, count, .. } => Op::ForEachLivingPlayer(vec![
                     Op::Draw { player: PlayerRef::Context, count: count.unwrap_or(1), end: DeckEnd::Top }]),
                 PlanOp::Search { spec: SearchSpec { each_player: true, .. } } | PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>
                     Op::ForEachLivingPlayer(vec![Op::Plan(reference(i, mode))]),
@@ -157,8 +159,17 @@ pub(crate) fn character_input(id: &str, action: &Action) -> RuleResult<()> {
     Ok(())
 }
 
-pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
-    if let Some(card) = plans().get(id) {
+fn printed_target_count(targets: &[PlanTarget], markers: u32) -> usize {
+    targets.iter().take_while(|t| t.minimum_advancement.is_none_or(|n| markers >= n)).count()
+}
+
+pub(crate) fn active_targets<'a>(c: &Card, key: &str, slots: &'a [TargetSlotSpec]) -> &'a [TargetSlotSpec] {
+    let end = ability_plan(&c.definition, key).map_or(slots.len(), |p| printed_target_count(&p.targets, c.advancement_markers));
+    &slots[..end]
+}
+
+pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
+    if let Some(card) = plans().get(&c.definition) {
         for a in &card.abilities {
             match (&a.input, &a.activation) {
                 (Some(InputShape::Printed {}), on) if (action.kind == "play") == (*on == Activation::Play)
@@ -166,7 +177,8 @@ pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
                     let selects = a.costs.iter().any(|c| matches!(c, PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
-                    let pair = slots.first().is_some_and(|s| s.zone == Zone::SourceSeals);
+                    let slots = &slots[..printed_target_count(slots, c.advancement_markers)];
+                    let pair = slots.len() == 2;
                     if *action != (Action { card_id: action.card_id.clone(), ability_id: action.ability_id.clone(),
                         selected: pair.then(|| action.selected.clone()).flatten(),
                         target_id: (!pair && slots.iter().any(|t| t.zone != Zone::Region)).then(|| action.target_id.clone()).flatten(),
@@ -202,6 +214,18 @@ pub(crate) fn ability_input(id: &str, action: &Action) -> RuleResult<()> {
 }
 
 impl PlanFilter {
+    fn scored_attachment(&self, subtypes: &[String]) -> bool {
+        match self {
+            Self::Kind { value } => *value == PrintedKind::Attachment,
+            Self::Subtype { value, .. } => subtypes.contains(value),
+            Self::Controlled {} => true,
+            Self::All { items } => items.iter().all(|f| f.scored_attachment(subtypes)),
+            Self::Any { items } => items.iter().any(|f| f.scored_attachment(subtypes)),
+            Self::Not { item } => !item.scored_attachment(subtypes),
+            _ => false,
+        }
+    }
+
     pub(crate) fn matches(&self, game: &Game, source: &Card, subject: &Card, actor_asset: bool) -> bool {
         let d = card(&subject.definition);
         let hidden = subject.face_down;
@@ -359,7 +383,8 @@ impl Game {
         };
         let candidates = self.plan_cost_cards(cost, actor, source);
         let discount = matches!(cost, PlanCost::ExhaustCharacter { discount_each: true, .. });
-        if (!discount && selected.len() != count) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
+        let optional = matches!(cost, PlanCost::ExhaustCharacter { optional: true, .. });
+        if (!discount && (selected.len() > count || (!optional && selected.len() < count))) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
             return Err("所选对象不满足本能力的支付条件".into());
         }
         if let PlanCost::SealCards { from, on_source, .. } = cost {
@@ -372,7 +397,7 @@ impl Game {
                 self.seal_card_on_valid_host(c, actor, &host);
             }
             Ok(PaidCost::SealedCards(selected.to_vec()))
-        } else if discount {
+        } else if discount || optional {
             for id in selected { self.set_exhausted(id, true); }
             Ok(PaidCost::ExhaustedCharacters(selected.to_vec()))
         } else {
@@ -537,6 +562,8 @@ impl Game {
             PlanCondition::LocalEnemy { filter } => source.region.is_some_and(|r| self.in_play_cards().iter().any(|(region, c)|
                 *region == Some(r) && self.is_enemy(actor,c) && !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character") && filter.matches(self,&source.card,c,false))),
             PlanCondition::RegionSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)),
+            PlanCondition::RegionAttachment { subtype } => source.region.is_some_and(|r| self.attachments.iter()
+                .any(|a| !a.card.face_down && a.host_id == self.regions[r].card.id && self.current_subtypes(&a.card).contains(subtype))),
             PlanCondition::LocalSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)
                 || self.in_play_cards().iter().any(|(region, c)| *region == Some(r) && !c.face_down && self.current_subtypes(c).contains(value))),
             PlanCondition::SourceSeals { minimum } => self.sealed_cards.iter().filter(|s| s.host_id == source.card.id).count() >= *minimum,
@@ -560,16 +587,10 @@ impl Game {
                 !p.eliminated && self.team(p.seat) != self.team(actor) && p.hand.len() <= *count
             }),
             PlanCondition::ControlAtLeast { count, filter } => {
-                self.regions
-                    .iter()
-                    .flat_map(|r| &r.cards)
-                    .filter(|c| {
-                        c.controller == actor
-                            && filter.matches(self, &source.card, c, false)
-                    })
-                    .take(*count)
-                    .count()
-                    == *count
+                self.in_play_cards().into_iter().map(|(_, c)| c).filter(|c| c.controller == actor
+                    && filter.matches(self, &source.card, c, false)).count()
+                    + self.players[actor].score_cards.iter().filter(|c| crate::plan_continuous::grants(c).iter().any(|g|
+                        matches!(g, Grant::ScoredAttachment { subtypes } if filter.scored_attachment(subtypes)))).count() >= *count
             }
             PlanCondition::SourceAlive {} => self.source_region_now(source).is_some(),
         }

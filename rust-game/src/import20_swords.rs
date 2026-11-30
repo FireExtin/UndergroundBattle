@@ -177,10 +177,11 @@ impl Game {
             returned,
         })))
     }
-    fn cq15_search_ids(&self, s: &SwordSearch) -> Vec<String> {
+    fn cq15_search_ids(&self, actor: usize, s: &SwordSearch) -> Vec<String> {
         let p = &self.players[s.controller];
+        let forbidden = actor == s.controller && self.own_search_forbidden();
         p.deck
-            .iter()
+            .iter().filter(|_| !forbidden)
             .chain(&p.hand)
             .chain(&p.graveyard).chain(self.bq095_headquarters.iter().filter(|z|z.seat==p.seat).flat_map(|z|&z.cards))
             .filter(|c| {
@@ -236,7 +237,7 @@ impl Game {
         if self.players[f.actor].eliminated || self.players[search.controller].eliminated {
             return;
         }
-        search.offered = self.cq15_search_ids(&search);
+        search.offered = self.cq15_search_ids(f.actor, &search);
         let opts = self.cq15_search_options(f.actor, &search);
         let max = 3.min(opts.len());
         self.choice(

@@ -322,3 +322,19 @@ fn own_deck_search_prohibition_compiles_as_a_continuous_rule() {
     plans["card"].add_to(&mut definition);
     assert!(matches!(definition.modifiers.as_slice(), [crate::rules::StaticModifier::Prohibit(Prohibition::SearchOwnDeck {})]));
 }
+
+#[test]
+fn scored_task_counts_one_attachment_for_the_scoring_seat() {
+    let mut game = crate::unit_support::game();
+    let mut task = game.make_card("CQ39", 3);
+    task.controller = 0;
+    let source = game.source_snapshot(&task, None);
+    game.players[0].score_cards.push(task);
+    let filter = json!({"op":"all","items":[{"op":"kind","value":"attachment"},
+        {"op":"subtype","value":"互联网"},{"op":"subtype","value":"媒体"}]});
+    for (seat, count, expected) in [(0, 1, true), (0, 2, false), (1, 1, false), (3, 1, false)] {
+        let condition = serde_json::from_value(json!({"op":"controlAtLeast","count":count,"filter":filter})).unwrap();
+        assert_eq!(game.plan_condition(&condition, seat, &source, None), expected);
+    }
+    assert!(game.in_play(&source.card.id).is_none());
+}
