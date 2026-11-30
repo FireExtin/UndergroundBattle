@@ -101,7 +101,7 @@ impl CardPlan {
                 Activation::RegionWon => Some(Event::RegionWon),
                 Activation::HostSealed(_) => Some(Event::HostSealed),
                 Activation::Sealed => Some(Event::Sealed),
-                Activation::PublicAction | Activation::GraveAction | Activation::Hand => None,
+                Activation::RegionCharacterAction | Activation::PublicAction | Activation::GraveAction | Activation::Hand => None,
                 Activation::Enter => Some(Event::Enter),
                 Activation::Observed(_) => Some(Event::PlanObserved),
                 Activation::Death => Some(Event::Death),
@@ -117,7 +117,7 @@ impl CardPlan {
             spec.response_policy = a.response_policy;
             spec.per_turn_limit = a.per_turn_limit;
             spec.play_only = matches!(a.activation, Activation::Play);
-            spec.activation_only = matches!(a.activation, Activation::Activate | Activation::Hand | Activation::PublicAction | Activation::GraveAction);
+            spec.activation_only = matches!(a.activation, Activation::Activate | Activation::Hand | Activation::PublicAction | Activation::GraveAction | Activation::RegionCharacterAction);
             d.abilities
                 .insert(self.insert_at.unwrap_or(usize::from(self.attach_to.is_some())) + index, spec);
         }
@@ -182,7 +182,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
                     if *action != (Action { card_id: action.card_id.clone(), ability_id: action.ability_id.clone(),
                         selected: pair.then(|| action.selected.clone()).flatten(),
                         target_id: (!pair && slots.iter().any(|t| t.zone != Zone::Region)).then(|| action.target_id.clone()).flatten(),
-                        region: slots.iter().any(|t| t.zone == Zone::Region).then_some(action.region).flatten(),
+                        region: (!pair && slots.iter().any(|t| t.zone == Zone::Region)).then_some(action.region).flatten(),
                         option: mode.map(|m| m.key.clone()),
                         cost_selected: selects.then(|| action.cost_selected.clone()).flatten(), ..Action::new(&action.kind) }) {
                         return Err("该能力只接受印刷目标和费用".into());
@@ -532,6 +532,19 @@ impl Game {
         }
     }
 
+    pub(crate) fn bury_stack_card(&mut self, index: usize) {
+        let c = self.stack.remove(index).card.unwrap();
+        if !self.players[c.owner].eliminated {
+            let c = self.fresh(c);
+            self.commit_owner_grave(c, None);
+        }
+    }
+
+    pub(crate) fn region_granted_action(&self, c: &Card, r: usize) -> Option<&'static AbilityPlan> {
+        if c.face_down || card(&c.definition).kind != "character" { return None; }
+        event_plan(&self.regions[r].card.definition, Activation::RegionCharacterAction)
+    }
+
     fn source_region_now(&self, source: &SourceSnapshot) -> Option<usize> {
         self.board(&source.card.id)
             .filter(|(_, c)| !c.face_down && c.definition == source.card.definition)
@@ -604,6 +617,29 @@ impl Game {
                         .filter(|c| !c.face_down && card(&c.definition).kind == "character")
                         .map(|c| c.id.clone()).collect::<Vec<_>>();
                     for id in ids { self.return_hand(&id); }
+                }
+                Effect::Move { entity: MoveEntities::Group(MoveGroup::ChosenRegionOccupants), .. } => {
+                    let r = f.chosen_region.unwrap();
+                    let ids: Vec<_> = self.region_attachment_cards(r).chain(&self.regions[r].cards)
+                        .filter(|c| !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character"))
+                        .map(|c| c.id.clone()).collect();
+                    for id in ids { self.return_hand(&id); }
+                }
+                Effect::MoveToRegion { entity, region } => {
+                    self.move_on_board_instance(entity.id(f), f.targets[*region].public.region.unwrap());
+                }
+                Effect::ClearRegionMarkers {} => {
+                    let region = &mut self.regions[f.chosen_region.unwrap()];
+                    region.destroyed = false;
+                    for marker in crate::batch4_markers::MarkerKind::ALL {
+                        *marker.field(&mut region.card) = 0;
+                    }
+                }
+                Effect::Terminate { slot } => {
+                    let id = &f.targets[*slot].id;
+                    if let Some(i) = self.stack.iter().position(|s| s.id == *id && crate::plan_continuous::can_terminate(s)) {
+                        self.bury_stack_card(i);
+                    }
                 }
                 Effect::RegionUntilTurnEnd { rule } => {
                     if let Some(r) = self.original_region(&f.source) {

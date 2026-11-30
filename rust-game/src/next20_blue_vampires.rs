@@ -384,11 +384,7 @@ impl Game {
             .iter()
             .position(|s| s.id == tx && crate::plan_continuous::can_terminate(s))
         {
-            let c = self.stack.remove(i).card.unwrap();
-            if !self.players[c.owner].eliminated {
-                let c = self.fresh(c);
-                self.commit_owner_grave(c, None);
-            }
+            self.bury_stack_card(i);
         }
         Ok(())
     }

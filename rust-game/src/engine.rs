@@ -952,7 +952,7 @@ impl Game {
                     ));
                     self.reset_passes();
                 } else {
-                    if rules::definition(&c.definition).traits.stealth {return Err("隐匿角色不能正面打出".into());}
+                    if rules::definition(&c.definition).traits.stealth || self.gained_keyword(&c, crate::effect_plan::GrantedKeyword::Stealth) {return Err("隐匿角色不能正面打出".into());}
                     if r.is_some_and(|r| self.jc064_blocks_character(&c, r)) { return Err("戒严地区不能正面打出非国家机构角色".into()); }
                     if rules::definition(&c.definition).traits.city_play_only
                         && r.is_some_and(|r| !card(&self.regions[r].card.definition).subtypes.iter().any(|s| s == "城市"))
@@ -1221,6 +1221,19 @@ impl Game {
                         (Some(r), &district.card)
                     }
                     else { self.ability_source(id).ok_or("实体引用已失效")? };
+                if let Some(grant) = region.and_then(|r| self.region_granted_action(c, r))
+                    .filter(|p| a.ability_id.as_ref() == Some(&p.key)) {
+                    if c.controller != seat { return Err("只能发动本方角色获得的行动".into()); }
+                    let district = &self.regions[region.unwrap()].card;
+                    crate::plan_exec::ability_input(district, &a)?;
+                    let spec = rules::definition(&district.definition).abilities.iter().find(|s| s.key == grant.key).unwrap();
+                    self.check_timing(seat, spec)?;
+                    let source = self.source_snapshot(c, region);
+                    let paid = self.pay_ability_costs(seat, &source, spec, &a)?;
+                    let frame = self.make_frame(seat, source, spec, vec![], paid, None);
+                    self.dispatch_frame(frame, spec.label.clone(), None, spec.response_policy);
+                    return Ok(());
+                }
                 let from_hand = hand.is_some();
                 let public = crate::plan_exec::event_plan(&c.definition, Activation::PublicAction)
                     .is_some_and(|p| a.ability_id.as_ref().is_none_or(|k| *k == p.key));
@@ -1246,6 +1259,9 @@ impl Game {
                 crate::plan_exec::ability_input(c, &a)?;
                 let mut spec = self.ability_for_action(&c.definition, &a)?;
                 spec.targets.truncate(crate::plan_exec::active_targets(c, &spec.key, &spec.targets).len());
+                if crate::plan_exec::ability_plan(&c.definition, &spec.key).is_some_and(|p| p.activation == Activation::RegionCharacterAction) {
+                    return Err("该行动由地区内角色发动".into());
+                }
                 if from_hand != crate::plan_exec::hand_ability(&c.definition, &spec.key)
                     || grave.is_some() != crate::plan_exec::ability_plan(&c.definition, &spec.key)
                         .is_some_and(|a| a.activation == Activation::GraveAction) {
@@ -3545,6 +3561,9 @@ impl Game {
             for (r, c) in &board {
                 if c.controller != seat && !(c.definition == "XQ22" && !c.face_down) && !self.wm057_borrow_available(seat,c) {
                     continue;
+                }
+                if let Some(grant) = self.region_granted_action(c, *r) {
+                    candidates.push((Action { card_id: Some(c.id.clone()), ability_id: Some(grant.key.clone()), ..Action::new("activate") }, grant.label.clone()));
                 }
                 if c.face_down {
                     if crate::tentacle::generated(c) { continue; }

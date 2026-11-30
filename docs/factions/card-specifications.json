@@ -60743,11 +60743,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "隐匿",
+          "暴露〔日形〕隐匿",
           "撤回"
         ],
         "printedRuleTextLines": [
-          "隐匿；撤回",
+          "暴露〔日形〕隐匿；撤回",
           "进场触发 进行一次隐秘对抗。"
         ],
         "additionalPrintedSymbols": []
@@ -60756,7 +60756,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "隐匿；撤回",
+          "printedText": "暴露〔日形〕隐匿；撤回",
           "notExecutable": true
         },
         {

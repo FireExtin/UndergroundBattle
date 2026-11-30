@@ -404,6 +404,8 @@ impl Game {
                 Some(player_id(c.controller)),
                 region,
             )
+        } else if let Some(item) = self.stack.iter().find(|s| spec.zone == Zone::StackCard && s.id == id) {
+            (item.label.clone(), "stackCard".into(), item.card.as_ref().map(|c| player_id(c.owner)), Some(player_id(item.controller)), None)
         } else if let Some(seat) = self.society_host_seat(id) {
             (format!("{}的秘社", self.players[seat].name), "society".into(),
                 Some(player_id(seat)), Some(player_id(seat)), None)
@@ -479,6 +481,7 @@ impl Game {
                         || self.attachments.iter().any(|a| a.card.id == target.id)
                 }
                 Zone::CharacterAttachmentOrAsset => self.in_play(&target.id).is_some() || self.asset_location(&target.id).is_some(),
+                Zone::StackCard => self.stack.iter().any(|s| s.id == target.id),
                 Zone::SourceSeals => self.sealed_cards.iter().any(|s| s.card.id == target.id),
                 Zone::Board => self.in_play(&target.id).is_some(),
                 Zone::Society => self.society_host_seat(&target.id).is_some(),
@@ -729,6 +732,8 @@ impl Game {
         }
         if spec.predicate == Some(TargetPredicate::Next20XG25AdjacentEnemy) { return self.xg25_adjacent_target(actor,source,id); }
         match spec.zone {
+            Zone::StackCard => self.stack.iter().find(|s| s.id == id).and_then(|s| s.card.as_ref())
+                .is_some_and(|c| matches!(&spec.predicate, Some(TargetPredicate::Plan(p)) if p.filter().matches(self, &source.card, c, false))),
             Zone::Society => self.society_host_seat(id).is_some_and(|seat| match spec.relation {
                 Relation::Any => true,
                 Relation::ControlledByActor | Relation::OwnedByActor => seat == actor,
@@ -917,6 +922,9 @@ impl Game {
         spec: &TargetSlotSpec,
     ) -> Vec<ChoiceOption> {
         let options: Vec<ChoiceOption> = match spec.zone {
+            Zone::StackCard => self.stack.iter().filter_map(|item| item.card.as_ref().map(|_| ChoiceOption {
+                id: item.id.clone(), label: item.label.clone(), card: None,
+            })).collect(),
             Zone::SourceSeals => self.sealed_cards.iter().map(|s| {
                 let view = self.sealed_card_view(&s.card, actor);
                 ChoiceOption { id: s.card.id.clone(), label: view.name.clone(), card: Some(view) }
@@ -1053,9 +1061,12 @@ impl Game {
                     return Err("不能原地移动".into());
                 }
                 let public = self.public_target(actor, source, slot, &id);
+                if pair && slot.zone == Zone::Region && self.board(&a.selected.as_ref().unwrap()[0]).map(|(r, _)| r) == public.region {
+                    return Err("不能原地移动".into());
+                }
                 Ok(BoundTarget {
                     region_instance: Self::requires_region_instance(source, slot)
-                        .then(|| self.regions[a.region.unwrap()].card.id.clone()),
+                        .then(|| self.regions[public.region.unwrap()].card.id.clone()),
                     id,
                     spec: slot.clone(),
                     public,
@@ -1083,7 +1094,7 @@ impl Game {
     ) -> RuleResult<Vec<PaidCost>> {
         self.xg13_check_cost(source, a)?;
         self.validate_wm038_activation_cost(actor, source, spec, a)?;
-        self.jc044_check_activation(source, a)?;
+        if spec.key == crate::jc044::ACTIVATE { self.jc044_check_activation(source, a)?; }
         let public = crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
             .is_some_and(|a| a.activation == crate::effect_plan::Activation::PublicAction);
         let usage_key = if public { format!("{}:p{actor}", spec.key) } else { spec.key.clone() };

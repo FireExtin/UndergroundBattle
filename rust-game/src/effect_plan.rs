@@ -149,7 +149,7 @@ pub enum Grant {
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
+pub enum GrantedKeyword { Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -223,6 +223,7 @@ pub enum Activation {
     Play,
     Activate,
     PublicAction,
+    RegionCharacterAction,
     GraveAction,
     HostDeath,
     GraveMysticWin,
@@ -478,6 +479,9 @@ pub enum Effect {
     AddRevival {},
     GiveControl { player: usize },
     ClearSocietyMarks {},
+    ClearRegionMarkers {},
+    MoveToRegion { entity: Entity, region: usize },
+    Terminate { slot: usize },
     Blink { entity: Entity },
     Destroy { entity: Entity },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
@@ -527,7 +531,7 @@ pub enum MoveDestination {
 pub enum MoveEntities { One(Entity), Group(MoveGroup) }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum MoveGroup { OtherRegionCharacters }
+pub enum MoveGroup { OtherRegionCharacters, ChosenRegionOccupants }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -687,11 +691,13 @@ impl Effect {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
             Self::GiveControl { player } => *player < slots,
             Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::MoveToRegion { entity, region } => entity.fits(slots) && *region < slots,
+            Self::Terminate { slot } => *slot < slots,
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::AddDivination {} | Self::AddExposure {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::AddDivination {} | Self::AddExposure {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

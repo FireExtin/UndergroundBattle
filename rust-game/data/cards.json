@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.114-veil",
-  "engineVersion": "rust-v0.2.123-veil",
+  "cardPoolVersion": "limited-v2.115-veil",
+  "engineVersion": "rust-v0.2.124-veil",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -17241,6 +17241,286 @@
       },
       "defense": 3,
       "subtitle": "“闪电君王”"
+    },
+    {
+      "id": "WM008",
+      "name": "扭曲命运",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "命运"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n快速行动 终止目标堆叠中的事务牌。（将被终止的卡牌置于其拥有者的墓地且不生效。）",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM008",
+        "image": "resource/ymsj-fun.github.io/cards/WM008 扭曲命运.jpg",
+        "imageSha256": "ef293c7ff6ec40470cfec895980c4d22ac95caef45038af0676f0ec46aa719db"
+      }
+    },
+    {
+      "id": "DQCQ02",
+      "name": "加州一号公路",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "交通枢纽"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】所有本地区的角色获得“【行动】【横置】：移动至相邻地区”的能力。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQCQ02",
+        "image": "resource/ymsj-fun.github.io/cards/DQCQ02 加州一号公路.jpg",
+        "imageSha256": "9c8803be486e15b45c05d03d0894b0b051f44294ec959482d86b6e57d7c2e7d2"
+      },
+      "subtitle": "“在路上”",
+      "costAppearance": "absent",
+      "threshold": 3,
+      "points": 3
+    },
+    {
+      "id": "JZ04",
+      "name": "传送门",
+      "kind": "attachment",
+      "subtypes": [
+        "法器",
+        "空间"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n行动 横置：选择本地区的目标本方角色或本方暗藏者，将其移动到另一个地区。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ04",
+        "image": "resource/ymsj-fun.github.io/cards/JZ04 传送门.jpg",
+        "imageSha256": "df9b43a2d4f972bdff06c56f138a2917ff9171c304ab095fd5720cf1d9caf822"
+      }
+    },
+    {
+      "id": "JC117",
+      "name": "红眼航班",
+      "kind": "attachment",
+      "subtypes": [
+        "资源",
+        "交通工具"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n【快速行动】1，【横置】：将目标本方角色移到目标地区。该能力只能在行动阶段发动。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC117",
+        "image": "resource/ymsj-fun.github.io/cards/JC117 红眼航班.jpg",
+        "imageSha256": "4ecba691186f022c9923e892fbb02d015d56f3917b36b88fe67f2aad4a576080"
+      }
+    },
+    {
+      "id": "JZ06",
+      "name": "时空浪潮",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "空间"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "行动 选择一个地区，将该地区上的所有角色和暗藏者移回其拥有者手中，然后移除该地区上的所有指示物标志，但势力标志除外。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ06",
+        "image": "resource/ymsj-fun.github.io/cards/JZ06 时空浪潮.jpg",
+        "imageSha256": "68fcf82c6364748f049b05cf03932ddb08d5b574936e667b0a3c2677327787f7"
+      }
+    },
+    {
+      "id": "WM002",
+      "name": "联会观察员",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "雇员"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "暴露〔日形〕隐匿；撤回\n进场触发 进行一次隐秘对抗。",
+      "keywords": [
+        "暴露〔日形〕隐匿",
+        "撤回"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM002",
+        "image": "resource/ymsj-fun.github.io/cards/WM002 联会观察员.jpg",
+        "imageSha256": "4617a415fce1bff58c1a7b7be9ff5b2396f498977040eaf86e7072b75dd3bffe"
+      },
+      "defense": 1
+    },
+    {
+      "id": "LC28",
+      "name": "刑讯",
+      "kind": "spell",
+      "subtypes": [
+        "阴谋"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n刑讯不能被响应。\n行动 消灭目标暗藏者。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC28",
+        "image": "resource/ymsj-fun.github.io/cards/LC28 刑讯.jpg",
+        "imageSha256": "74a6a21c625269b6982bc89e770393a1707bd50d8d43eb59e46c06122f808309"
+      }
     }
   ],
   "decks": [
