@@ -51,7 +51,8 @@ async function compareScenario(entry) {
         const { actionForRoom } = await tsImport('../../web/src/game/api.ts', import.meta.url);
         const projection = JSON.parse(view(state, seat));
         const shown = projection.legalActions.find(a => a.id === step.webActionId);
-        command.action = normalizedAction(actionForRoom(projection, shown));
+        const wire = JSON.stringify(actionForRoom(projection, shown));
+        command.action = normalizedAction(JSON.parse(wire));
       }
       serialized = applyRoom(state, seat, JSON.stringify(command), now);
     }
