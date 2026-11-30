@@ -61243,12 +61243,12 @@
         "points": null,
         "printedKeywords": [
           "领袖",
-          "传闻"
+          "隐秘〔月形〕传闻"
         ],
         "printedRuleTextLines": [
-          "领袖；传闻",
+          "领袖；隐秘〔月形〕传闻",
           "持续 阿兰斯托曼v3.0获得防御+X，且你在隐秘对抗时获得+X，X等于你所操控的其他互联网、媒体、工程师数量之和。",
-          "触发 当对手在其抓牌步骤抓牌时，若本方秘社上没有暴露标志，你可以抓等量的牌。"
+          "触发 当对手在非抓牌步骤抓牌时，若本方秘社上没有暴露标志，你可以抓等量的牌。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -61256,7 +61256,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "领袖；传闻",
+          "printedText": "领袖；隐秘〔月形〕传闻",
           "notExecutable": true
         },
         {
@@ -61268,7 +61268,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "触发 当对手在其抓牌步骤抓牌时，若本方秘社上没有暴露标志，你可以抓等量的牌。",
+          "printedText": "触发 当对手在非抓牌步骤抓牌时，若本方秘社上没有暴露标志，你可以抓等量的牌。",
           "notExecutable": true
         }
       ],

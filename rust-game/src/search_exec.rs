@@ -79,7 +79,8 @@ impl Game {
             self.mark_preparation_resolved(&frame);
         }
         let actor = spec.player(&frame);
-        if self.players[actor].eliminated {
+        if self.players[actor].eliminated || spec.condition.as_ref().is_some_and(|c|
+            !self.plan_condition(c, actor, &frame.source, None)) {
             return self.resolve_frame(frame);
         }
         if self.skip_own_search(actor) {
@@ -237,6 +238,21 @@ impl Game {
                 .position(|c| c.id == *id)
                 .unwrap();
             match &spec.destination {
+                SearchDestination::MostEnemies {} => {
+                    let counts: Vec<_> = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).map(|(r, _)|
+                        (r, self.region_characters(r).filter(|c| !c.face_down && self.team(c.controller) != self.team(actor)).count())).collect();
+                    let maximum = counts.iter().map(|(_, n)| *n).max().unwrap();
+                    let leaders: Vec<_> = counts.into_iter().filter(|(_, n)| *n == maximum).map(|(r, _)| r).collect();
+                    if leaders.len() > 1 {
+                        let options = leaders.into_iter().map(|r| ChoiceOption { id: r.to_string(),
+                            label: card(&self.regions[r].card.definition).name.clone(), card: None }).collect();
+                        self.choice(actor, "mostEnemies", "选择敌方角色最多的地区".into(), options, 1, 1, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame.clone()), choice: FrameChoice::MostEnemies { card: id.clone() } });
+                        return Ok(());
+                    }
+                    let c = self.players[actor].deck.remove(i);
+                    self.place_character(c, actor, leaders[0], false, false);
+                }
                 SearchDestination::ChoosePlacement { .. } => {}
                 SearchDestination::DeckTop { reveal } => {
                     let c = self.players[actor].deck.remove(i);

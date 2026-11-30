@@ -112,6 +112,10 @@ impl Game {
         d.declaration_choice = Some(choice);
     }
     pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) {
+        if d.ability.event == Some(crate::rules::Event::HostBlink) {
+            self.awaiting_collection.remove(&d.source.card.id);
+            self.settle_attachments();
+        }
         if d.ability.event == Some(crate::rules::Event::Death) && crate::plan_exec::releases_at_death(&d.source.card) {
             self.return_sealed_cards(&d.source.card.id);
         }

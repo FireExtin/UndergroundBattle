@@ -115,12 +115,15 @@ impl Game {
             || d.ability.key != CHARGE_ENTRY
             || self.wm044_has_sentinel(d.actor)
     }
-    pub(crate) fn cq19_amount_range(&self, a: &Action) -> Option<AmountRange> {
-        if a.kind != "activate" || a.ability_id.as_deref() != Some(FIRE) {
-            return None;
-        }
+    pub(crate) fn activation_amount_range(&self, a: &Action) -> Option<AmountRange> {
+        if a.kind != "activate" { return None; }
         let (_, c) = self.in_play(a.card_id.as_deref()?)?;
-        (c.definition == "CQ19").then(|| AmountRange {
+        let key = a.ability_id.as_deref()?;
+        if crate::plan_exec::ability_plan(&c.definition, key).is_some_and(|p|
+            p.costs.iter().any(|cost| matches!(cost, crate::effect_plan::PlanCost::AssetsX {}))) {
+            return Some(AmountRange { min: 0, max: self.resources(c.controller) });
+        }
+        (c.definition == "CQ19" && key == FIRE).then(|| AmountRange {
             min: 0,
             max: self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Charge),
         })

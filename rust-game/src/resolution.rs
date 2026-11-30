@@ -39,11 +39,20 @@ impl Game {
     // Return the actual newly allocated object for effects that explicitly
     // continue to refer to the card after it has become a new hidden entity.
     pub(crate) fn hide_in_place_successor(&mut self, id: &str) -> Option<Card> {
-        self.hide_in_place_successor_in_batch(id, None)
+        self.hide_in_place_successor_in_batch(id, None, false)
     }
-    pub(crate) fn hide_in_place_successor_in_batch(&mut self, id: &str, event: Option<&str>) -> Option<Card> {
+    pub(crate) fn hide_in_place_successor_in_batch(&mut self, id: &str, event: Option<&str>, blink: bool) -> Option<Card> {
         if self.board(id).is_some_and(|(_, c)| self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))) {
             return None;
+        }
+        if blink {
+            let books: Vec<_> = self.attachments.iter().filter(|a| a.host_id == id && !a.card.face_down
+                && self.text_rules(&a.card).abilities.iter().any(|s| s.event == Some(Event::HostBlink)))
+                .map(|a| self.source_snapshot(&a.card, self.attachment_region(a))).collect();
+            for source in books {
+                self.awaiting_collection.insert(source.card.id.clone());
+                self.emit_event(source.card.controller, source, Event::HostBlink);
+            }
         }
         let observation = self.board(id).filter(|(_, c)| self.printed_as(c, "JC054") && !c.face_down).map(|(r, c)| {
             let baseline = self.control_baselines.iter().find(|b| b.target_instance == id).cloned();
@@ -75,9 +84,8 @@ impl Game {
         let Some(attachment) = self.attachments.iter().find(|a| a.card.id == id) else {
             return false;
         };
-        let live_society = rules::definition(&attachment.card.definition).attachment.as_ref()
-            .is_some_and(|spec| spec.host.zone == Zone::Society) && self.attachment_host_valid(attachment);
-        if self.attachment_region(attachment).is_none() && !live_society {
+        let live_society = self.society_host_seat(&attachment.host_id).is_some() && self.attachment_host_valid(attachment);
+        if self.attachment_region(attachment).is_none() && !live_society && !self.awaiting_collection.contains(id) {
             return false;
         }
         match condition {
@@ -187,14 +195,14 @@ impl Game {
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
                         crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
-                        c @ (crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
+                        c @ (crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
                     _ => None,
                 });
                 let costs = if let Some(cost) = select {
                     let cards = self.plan_cost_cards(cost, actor, &source);
-                    if matches!(cost, crate::effect_plan::PlanCost::SealCards { count: 2, .. }) {
+                    if matches!(cost, crate::effect_plan::PlanCost::SealCards { count: 2, .. } | crate::effect_plan::PlanCost::BottomSeals { count: 2 }) {
                         cards.iter().enumerate().flat_map(|(i, c)| cards[i+1..].iter()
                             .map(move |other| Some(vec![c.id.clone(), other.id.clone()]))).collect()
                     } else { cards.iter().map(|c| Some(vec![c.id.clone()])).collect() }
@@ -267,6 +275,9 @@ impl Game {
                                 cost_selected: cost.clone(),
                                 ..Action::new(kind)
                             };
+                            if ability.costs.iter().any(|c| matches!(c, Cost::Plan(p) if matches!(p.cost(), crate::effect_plan::PlanCost::AssetsX {}))) {
+                                a.amount = Some(self.resources(actor));
+                            }
                             if ability.key == crate::import20_sentinel::FIRE { a.amount=Some(self.effective_marker_count(c,crate::batch4_markers::MarkerKind::Charge)); }
                             if let Some(t) = target {
                                 if slots[0].zone == Zone::Region {
@@ -548,7 +559,7 @@ impl Game {
             source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"TK008"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JZ24" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "JZ57" | "JC038" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
                 region.and_then(|r| self.regions.get(r)).filter(|r| !r.vacant).map(|r| r.card.id.clone())
             } else { None },
-            attachment_host_instance: (crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
+            attachment_host_instance: (crate::effect_plan::plans().get(&c.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety))) || crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
                 .abilities
                 .iter()
                 .any(|a| {
@@ -1752,7 +1763,7 @@ impl Game {
                 .iter()
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
-                    .filter(|a| a.activation == crate::effect_plan::Activation::Sealed || (a.activation == crate::effect_plan::Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {}))))
+                    .filter(|a| matches!(a.activation, crate::effect_plan::Activation::Sealed | crate::effect_plan::Activation::EnemyDraw | crate::effect_plan::Activation::ShownAfter) || (a.activation == crate::effect_plan::Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {}))))
                     .and_then(|a| a.condition.as_ref())
                     .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
                 || !self.xg19_targets_current(frame)
@@ -1877,6 +1888,36 @@ impl Game {
                     crate::effect_plan::PlanOp::Form(form) => {
                         if let Some(c) = self.board_mut(&frame.source.card.id) { c.form = Some(*form); }
                     }
+                    crate::effect_plan::PlanOp::CollectOnSociety {} => {
+                        let book = &frame.source.card.id;
+                        self.awaiting_collection.remove(book);
+                        if !self.attachments.iter().any(|a| a.card.id == *book && Some(&a.host_id) == frame.source.attachment_host_instance.as_ref())
+                            || self.players[frame.actor].eliminated { return Ok(()); }
+                        self.reattach_source(book, &format!("society:p{}", frame.actor));
+                    }
+                    crate::effect_plan::PlanOp::SpiritUntilEnd { slot } => {
+                        let target = frame.targets[*slot].id.clone();
+                        self.choice(frame.actor, "spirit", "灵体直到回合结束".into(), vec![
+                            ChoiceOption { id: "gain".into(), label: "获得灵体".into(), card: None },
+                            ChoiceOption { id: "lose".into(), label: "失去灵体".into(), card: None }], 1, 1, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SpiritUntilEnd { target } });
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::RevealLockPayment {} => {
+                        let item = frame.source.observed_instance.as_ref().unwrap().clone();
+                        if let Some(i) = self.stack.iter().position(|s| s.id == item) {
+                            let reveal = &self.stack[i];
+                            let count = reveal.frame.as_ref().unwrap().source.card.lock_markers;
+                            let seat = reveal.controller;
+                            if count > self.resources(seat) { self.bury_stack_card(i); }
+                            else if count > 0 {
+                                self.choice(seat, "revealLocks", format!("支付{count}使暗藏者现身"), vec![
+                                    ChoiceOption { id: "pay".into(), label: format!("支付{count}"), card: None }], 0, 1, None,
+                                    ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RevealLocks { item, count } });
+                                return Ok(());
+                            }
+                        }
+                    }
                     crate::effect_plan::PlanOp::EachPlayer { choices, player } => {
                         let seat = player.map_or(step.context, |i| self.frame_player(&frame, step.context, PlayerRef::Target(i)));
                         if self.seat_modes(&frame, seat, choices) { return Ok(()); }
@@ -1902,10 +1943,10 @@ impl Game {
                     }),
                     crate::effect_plan::PlanOp::Draw { count, .. } => self.draw(frame.actor, count.unwrap_or(1))?,
                     crate::effect_plan::PlanOp::ProhibitDraw {} => self.players[frame.actor].cannot_draw = true,
-                    crate::effect_plan::PlanOp::Seal { from, host, filter, condition, control_until_turn_end_if_subtype, wound_host_if_subtype, each_player, all, optional } => {
+                    crate::effect_plan::PlanOp::Seal { from, host, filter, required_for_next, condition, control_until_turn_end_if_subtype, wound_host_if_subtype, each_player, all, optional } => {
                         if condition.as_ref().is_none_or(|c| self.plan_condition(c, frame.actor, &frame.source, None)) {
                             let seat = if *each_player { step.context } else { frame.actor };
-                            return self.plan_seal(frame, seat, *from, *host, *all, *optional, filter.as_ref(), control_until_turn_end_if_subtype.clone(), wound_host_if_subtype.as_deref());
+                            return self.plan_seal(frame, seat, *from, *host, *all, *optional, *required_for_next, filter.as_ref(), control_until_turn_end_if_subtype.clone(), wound_host_if_subtype.as_deref());
                         }
                     }
                     crate::effect_plan::PlanOp::ChooseHostReadiness { draw_on_exhaust, condition } => {
@@ -1932,8 +1973,12 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::MysticContest { paid_time_bonus, .. } => {
-                        let bonus = if *paid_time_bonus { frame.already_paid.iter().find_map(|p|
+                    crate::effect_plan::PlanOp::MysticContest { paid_time_bonus, divination_bonus, .. } => {
+                        let bonus = if *divination_bonus {
+                            let count = self.players[frame.actor].society_zone.divination;
+                            if count == 0 { continue; }
+                            count
+                        } else if *paid_time_bonus { frame.already_paid.iter().find_map(|p|
                             if let PaidCost::RemovedTimeCount(n) = p { Some(*n) } else { None }).unwrap() } else { 0 };
                         return self.mystic_contest_start(frame, bonus);
                     }
@@ -2978,7 +3023,7 @@ impl Game {
             FrameChoice::OptionalContest => if !selected.is_empty() { return self.mystic_contest_start(*frame, 0); },
             FrameChoice::PlaceSeal => if let Some(id) = selected.first() {
                 let c = self.take_sealed(id);
-                self.place_character(c, frame.actor, self.original_region(&frame.source).unwrap(), false, false);
+                self.place_character(c, frame.actor, frame.targets.iter().find(|t| t.spec.zone == Zone::Region).and_then(|t| t.public.region).or_else(|| self.original_region(&frame.source)).unwrap(), false, false);
             },
             FrameChoice::DestroyLowest => self.destroy_as(frame.actor, &selected[0]),
             FrameChoice::SealFaceDown { host } => {
@@ -3000,7 +3045,11 @@ impl Game {
             FrameChoice::AddRevival => {
                 if !selected.is_empty() { self.plan_effects(&frame, &[crate::effect_plan::Effect::AddRevival {}])?; }
             }
-            FrameChoice::Inspection => {}
+            FrameChoice::InspectCrisis if !selected.is_empty() => {
+                let c = self.crisis_hand[0].clone();
+                return self.show_inspection(*frame, &[c]);
+            }
+            FrameChoice::Inspection | FrameChoice::InspectCrisis => {}
             FrameChoice::FreeRevivalPlay => return self.finish_revival_play(*frame, selected.first()),
             FrameChoice::RecoverOtherSeal => {
                 let c = self.take_sealed(&selected[0]);
@@ -3015,6 +3064,17 @@ impl Game {
                 }
             }
             FrameChoice::FreeSealedPlay => return self.finish_free_sealed(*frame, selected.first()),
+            FrameChoice::SpiritUntilEnd { target } => {
+                let gain = selected[0] == "gain";
+                self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: target,
+                    grants_spirit: gain, loses_spirit: !gain, expires_turn: self.turn, ..Default::default() });
+            }
+            FrameChoice::RevealLocks { item, count } => {
+                if selected.is_empty() {
+                    let i = self.stack.iter().position(|s| s.id == item).unwrap();
+                    self.bury_stack_card(i);
+                } else { self.pay(chooser, count)?; }
+            }
             FrameChoice::PlanPayment { assets, reference } => {
                 if !selected.is_empty() {
                     self.pay(frame.actor, assets)?;
@@ -3036,6 +3096,12 @@ impl Game {
             FrameChoice::PlanSearch { reference, inspected_ids, cost_limit, .. } => {
                 self.finish_search(&frame, reference.search(), &inspected_ids, cost_limit, &selected)?;
                 if self.pending.is_some() { return Ok(()); }
+            }
+            FrameChoice::MostEnemies { card } => {
+                let i = self.players[chooser].deck.iter().position(|c| c.id == card).unwrap();
+                let c = self.players[chooser].deck.remove(i);
+                self.place_character(c, chooser, selected[0].parse().unwrap(), false, false);
+                self.shuffle_player(chooser);
             }
             FrameChoice::SearchPlacement { card, host } => {
                 let i = self.players[chooser].deck.iter().position(|c| c.id == card).unwrap();

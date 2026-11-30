@@ -60,13 +60,9 @@ impl Game {
         if !self.board(id).is_some_and(|(r,c)| self.region_live(r) && c.face_down && c.definition == "JC041" && !self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))) { return Ok(()); }
         // Water is an activation condition, not a resolution target predicate.
         // Reset the original UID even if it moved; a replacement is never used.
-        let controller = self.controller_after_reset(id).ok_or("JC041原暗藏者已失效")?;
-        let (r, c) = self.leave_board(id).ok_or("JC041原暗藏者已失效")?;
-        let mut c = self.fresh(c); c.face_down = false; c.controller = controller;
-        c.damage = 0; c.wounds = 0; c.shield = 0;
-        let next = c.id.clone(); self.regions[r].cards.push(c);
-        self.note("禁婆通过水域暗藏者行动现身".into());
-        self.enter_triggers(controller, "JC041", &next, true);
+        let controller = self.controller_after_reset(id).unwrap();
+        let (r, c) = self.leave_board(id).unwrap();
+        self.reveal_from_effect(controller, r, c, "禁婆通过水域暗藏者行动现身".into());
         Ok(())
     }
     pub(crate) fn validate_jc041_choice(&self, f: &ResolutionFrame, seat: usize, a: &Action, selected: &[String]) -> RuleResult<()> {

@@ -22,11 +22,13 @@ pub enum ResponsePolicy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     EnemyRumor,
+    EnemyDraw,
     MysticEnd,
     ShownAfter,
     FirstMysticEnd,
     HostSealed,
     HostDeath,
+    HostBlink,
     BQ044Sacrifice,
     MarkerPlaced,
     JZ53GraveDeparture,

@@ -279,7 +279,8 @@ impl Game {
                 let shown_modifier: i64 = self.in_play_cards().into_iter().map(|(_, c)| c)
                     .chain(self.players[shown.seat].society_zone.card.iter())
                     .filter(|c| c.controller == shown.seat && !c.face_down && !self.text_blanked(c))
-                    .flat_map(crate::plan_continuous::grants).filter_map(|g| match g {
+                    .flat_map(|c| crate::plan_continuous::grants(c).iter().map(move |g| (c, g))).filter_map(|(c, g)| match g {
+                        crate::effect_plan::Grant::DefenseAndShownPerOther { .. } => Some(i64::from(self.defense_and_shown_bonus(c))),
                         crate::effect_plan::Grant::ShownModifier { amount, initiative_only } if !initiative_only || self.team(shown.seat) == self.first_team => Some(i64::from(*amount)),
                         _ => None,
                     }).sum();

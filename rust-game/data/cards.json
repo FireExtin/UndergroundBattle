@@ -17776,6 +17776,127 @@
       },
       "defense": 2,
       "subtitle": "强袭级"
+    },
+    {
+      "id": "WM094",
+      "name": "临时指挥部",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "互联网"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n行动X，横置：在目标暗藏者上放置X个锁定标志。该能力不能被响应。\n强制触发 每当一个暗藏者现身时，除非其操控者为每个在其上的锁定标志支付①，否则终止之。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM094",
+        "image": "resource/ymsj-fun.github.io/cards/WM094 临时指挥部.jpg",
+        "imageSha256": "dbdaf50f95078e7563a1d74c473b33e5f99af9f88da8542e90df871479c941a7"
+      },
+      "subtitle": "前线调度中心"
+    },
+    {
+      "id": "JZ07",
+      "name": "咒法古卷",
+      "kind": "attachment",
+      "subtypes": [
+        "书籍"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "选择一项：\n借阅：结附于目标角色\n触发 当受此结附的角色闪烁时，将咒法古卷改为收藏，然后抓两张牌。\n收藏：结附于本方秘社\n行动①，横置：预测1。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ07",
+        "image": "resource/ymsj-fun.github.io/cards/JZ07 咒法古卷.jpg",
+        "imageSha256": "149876859a43bf06a65f305e45ab92bd78bd379e3dcf1c7b8a6b962cf30d8cc2"
+      }
+    },
+    {
+      "id": "WM006",
+      "name": "阿兰斯托曼v3.0",
+      "kind": "character",
+      "subtypes": [
+        "人工智能",
+        "互联网"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖；隐秘〔月形〕传闻\n持续 阿兰斯托曼v3.0获得防御+X，且你在隐秘对抗时获得+X，X等于你所操控的其他互联网、媒体、工程师数量之和。\n触发 当对手在非抓牌步骤抓牌时，若本方秘社上没有暴露标志，你可以抓等量的牌。",
+      "keywords": [
+        "领袖",
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM006",
+        "image": "resource/ymsj-fun.github.io/cards/WM006 阿兰斯托曼v3．0.jpg",
+        "imageSha256": "f2c567c25abe36e096a93187a34c2b6747dc5404c9c7ba9a9640ab27ec5bee2e"
+      },
+      "defense": 2,
+      "subtitle": "数据流程序迭代"
     }
   ],
   "decks": [
@@ -18260,6 +18381,147 @@
       "deckConstraints": [
         {
           "kind": "purpleOnly"
+        }
+      ]
+    },
+    {
+      "id": "MSCQ01",
+      "name": "水月",
+      "kind": "society",
+      "subtypes": [
+        "法师结社",
+        "宗门"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中只能包含【黄】和【中立】派系的牌，以及其他派系的法师和法术牌。\n【行动】2：在水月上放置一个卦标志。\n【触发】当你打出一张法术牌时，预测X。X等于水月上的卦标志数量。\n【行动】3，【横置】：若水月上有卦标志，进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得【隐秘对抗+X】。X等于水月上的卦标志的数量。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSCQ01",
+        "image": "resource/ymsj-fun.github.io/cards/MSCQ01 水月.jpg",
+        "imageSha256": "6d8d39705e082cdf29061a5dc143f5da40a5c44185eae96be4675bd394d0cfd8"
+      },
+      "subtitle": "消隐的宗门",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "yellowNeutral",
+          "exceptions": [
+            "法师",
+            "法术",
+            "事务-法术"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MSJC10",
+      "name": "貘组",
+      "kind": "society",
+      "subtypes": [
+        "法师结社",
+        "分支"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中只能包含【黄】和【中立】派系的牌，以及其他派系【星辰】领域的牌。\n【行动】2，【横置】：从你的手中选择一张【星辰】领域的牌，将其封印在貘组上，然后抓一张牌。\n【行动】2，【横置】，将一张封印在貘组上的牌置于你的牌库底：目标角色获得或失去灵体能力直到回合结束。\n【行动】4，【横置】，将两张封印在貘组上的牌置于你的牌库底：选择目标地区，令一张封印在貘组上的角色牌正面进场并置于该地区，且由你操控。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSJC10",
+        "image": "resource/ymsj-fun.github.io/cards/MSJC10 貘组.jpg",
+        "imageSha256": "76e0b6845b3f64466ff5780742126d354c42e55d02c5c8376967db19f4f63776"
+      },
+      "subtitle": "众梦的牧者",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "yellowNeutral",
+          "domain": "星辰"
+        }
+      ]
+    },
+    {
+      "id": "MSLC01",
+      "name": "联席会议观察员",
+      "kind": "society",
+      "subtypes": [
+        "法师结社",
+        "机构"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中只能包含【黄】和【中立】派系的牌。\n【准备步骤强制触发】若你具有【先手标志】，则你可以检视危机方手牌区顶的一张牌。\n【行动】2，【横置】：预测1。\n【行动】6，【横置】：若敌方角色数量大于本方角色，则从你的牌库中寻找一张名为防爆构装体的角色牌，将该牌放置于敌方角色最多的地区，然后将你的牌库洗牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSLC01",
+        "image": "resource/ymsj-fun.github.io/cards/MSLC01 联席会议观察员.jpg",
+        "imageSha256": "10959af5c3636389efbe53988717baf7192157dce34aceb93d1bc31b9fdc49ac"
+      },
+      "subtitle": "洛杉矶支部",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "yellowNeutral"
         }
       ]
     }

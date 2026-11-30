@@ -702,6 +702,7 @@ pub struct BoundTarget {
 pub enum PaidCost {
     RemovedRevival,
     SealedCards(Vec<String>),
+    BottomSeals(Vec<String>),
     RemovedTimeCount(u32),
     CQ14Grave(Box<crate::cq14::GravePayment>),
     CQ12Sacrifice(Box<crate::cq12::SacrificePayment>),
@@ -811,6 +812,8 @@ pub enum FrameChoice {
     SeatGraveTarget { modes: Vec<crate::effect_plan::SeatAction> },
     SeatSelection { action: crate::effect_plan::SeatAction, grave_target: Option<String> },
     Inspection,
+    InspectCrisis,
+    MostEnemies { card: String },
     OptionalContest,
     PlaceSeal,
     DestroyLowest,
@@ -819,6 +822,8 @@ pub enum FrameChoice {
     FreeRevivalPlay,
     RecoverOtherSeal,
     ExhaustDraw { host: String },
+    SpiritUntilEnd { target: String },
+    RevealLocks { item: String, count: u32 },
     PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
     PlanGraveSeal { host: String, control_subtype: Option<String> },
     HostReadiness,
@@ -1008,6 +1013,8 @@ pub struct TurnAttributeModifier {
     pub lose_icons: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_spirit: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub loses_spirit: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub influence_to_combat: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -1211,6 +1218,10 @@ pub struct Game {
     // Public, blank, out-of-play cards. They are deliberately absent from board().
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sealed_cards: Vec<SealedCard>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crisis_hand: Vec<Card>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub awaiting_collection: BTreeSet<String>,
     #[serde(default)]
     pub region_return: Option<RegionReturnBatch>,
     pub world: Vec<Card>,

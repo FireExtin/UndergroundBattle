@@ -172,6 +172,9 @@ impl Game {
         let Some(spec) = rules::definitions().get(&attachment.card.definition).and_then(|d| d.attachment.as_ref()) else {
             return false;
         };
+        if self.awaiting_collection.contains(&attachment.card.id) { return true; }
+        if crate::effect_plan::plans().get(&attachment.card.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety))) &&
+            self.society_host_seat(&attachment.host_id) == Some(attachment.card.controller) { return true; }
         if spec.host.zone == Zone::Region {
             return self.attachment_region(attachment).is_some_and(|r|
                 spec.host.subtype.as_ref().is_none_or(|s| self.current_subtypes(&self.regions[r].card).contains(s)));
@@ -232,7 +235,7 @@ impl Game {
         let all = std::mem::take(&mut self.attachments);
         let (departing, staying): (Vec<_>, Vec<_>) = all
             .into_iter()
-            .partition(|attachment| attachment.host_id == host_id);
+            .partition(|a| a.host_id == host_id && !self.awaiting_collection.contains(&a.card.id));
         self.attachments = staying;
         for attachment in departing {
             self.release_departing_seals(&attachment.card);

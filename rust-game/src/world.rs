@@ -43,6 +43,31 @@ impl Game {
         );
         true
     }
+    pub(crate) fn reveal_from_effect(&mut self, seat: usize, region: usize, mut card: Card, label: String) {
+        card.controller = seat;
+        let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &card, None, false);
+        if observers.is_empty() {
+            self.finish_free_reveal(seat, region, card, label);
+        } else {
+            let mut source = self.source_snapshot(&card, Some(region));
+            source.source_region_instance = Some(self.regions[region].card.id.clone());
+            self.push_observed_reveal(source, card, seat, region, vec![], observers, Some(label));
+        }
+    }
+
+    pub(crate) fn finish_free_reveal(&mut self, seat: usize, region: usize, card: Card, label: String) {
+        let mut c = self.fresh(card);
+        c.face_down = false;
+        c.damage = 0;
+        c.wounds = 0;
+        c.shield = 0;
+        let id = c.id.clone();
+        let definition = c.definition.clone();
+        self.regions[region].cards.push(c);
+        self.note(label);
+        self.enter_triggers(seat, &definition, &id, true);
+    }
+
     pub(crate) fn world_reveal(
         &mut self,
         seat: usize,
@@ -57,21 +82,9 @@ impl Game {
         if require_loyalty && !self.loyalty(seat, &c.definition) {
             return Err("忠诚不足".into());
         }
-        let (region, c) = self.remove_board(id).ok_or("暗藏者已离场")?;
-        let mut c = self.fresh(c);
-        c.face_down = false;
-        c.damage = 0;
-        c.wounds = 0;
-        c.shield = 0;
-        let id = c.id.clone();
-        let definition = c.definition.clone();
-        self.regions[region].cards.push(c);
-        self.note(format!(
-            "{} 通过地区效果免费翻面 {}",
-            self.players[seat].name,
-            card(&definition).name
-        ));
-        self.enter_triggers(seat, &definition, &id, true);
+        let (region, c) = self.remove_board(id).unwrap();
+        let label = format!("{} 通过地区效果免费翻面 {}", self.players[seat].name, card(&c.definition).name);
+        self.reveal_from_effect(seat, region, c, label);
         Ok(())
     }
     pub(crate) fn world_sacrifice_choice(&mut self, frame: ResolutionFrame, seat: usize) -> bool {
@@ -210,7 +223,7 @@ impl Game {
         let mut selected=selected;
         selected.sort_by_key(|id| !self.attached_character(id));
         for id in selected {
-            self.hide_in_place_successor_in_batch(&id, conceal_event.as_deref());
+            self.hide_in_place_successor_in_batch(&id, conceal_event.as_deref(), false);
         }
         if let Some(event) = conceal_event { self.jc054_sort_batch(&event); }
         if mix_hidden {

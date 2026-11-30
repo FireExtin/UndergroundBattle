@@ -103,6 +103,8 @@ impl Game {
             attachments: vec![],
             inspection_receipts: vec![],
             sealed_cards: vec![],
+            crisis_hand: vec![],
+            awaiting_collection: Default::default(),
             region_return: None,
             world: vec![],
             stack: vec![],
@@ -659,6 +661,7 @@ impl Game {
             .printed_defense_override(c)
             .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
+            + self.defense_and_shown_bonus(c)
             + self.active_form(c).map_or(0, |f| f.defense)
             + self.tentacle_core_defense(c)
             + self.green_source_attribute_bonus(c, region).1
@@ -829,7 +832,7 @@ impl Game {
     }
 
     pub(crate) fn apply_command(&mut self, seat: usize, a: Action, free: Option<&Card>, grant: Option<String>, anchor_discount: Option<u32>) -> RuleResult<()> {
-        if a.amount.is_some() && !self.xg20_numeric_action(&a) && !(a.kind == "activate" && a.ability_id.as_deref() == Some(crate::import20_sentinel::FIRE) && a.card_id.as_ref().is_some_and(|id| self.in_play(id).is_some_and(|(_,c)|c.definition=="CQ19"))) { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
+        if a.amount.is_some() && !self.xg20_numeric_action(&a) && self.activation_amount_range(&a).is_none() { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
         if a.kind=="inspect-hidden" {return self.inspect_hidden_command(seat,&a);}
         if self.pending.is_some() {
             if a.kind != "choose" {
@@ -1065,7 +1068,6 @@ impl Game {
                 crate::jc054::validate_character_action(&c.definition, &a)?;
                 crate::jc095::validate_character_action(&c.definition, &a)?;
                 crate::bq035::validate_character_action(&c.definition, &a)?;
-                let d = card(&c.definition);
                 if !self.meets_loyalty(seat, &c.definition, true) {
                     return Err("忠诚不足".into());
                 }
@@ -1075,32 +1077,11 @@ impl Game {
                 if free.is_none() && printed.definition=="CQ12"&&a.cost_selected.is_none(){return self.cq12_begin_cost(seat,&printed,&a);}
                 let mut paid = if free.is_some() { vec![] } else if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed(seat, &printed, false)?};
                 if free.is_none() && printed.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
-                let (_, mut c) = self.remove_board(id).unwrap();
-                c = self.fresh(c);
-                c.face_down = false;
-                self.note(format!("{} 宣告现身 {}", self.players[seat].name, d.name));
-                self.push_stack(
-                    seat,
-                    format!("现身 {}", d.name),
-                    Some(c),
-                    Some(r),
-                    true,
-                    None,
-                );
-                let (paid,resource_payments)=crate::step_resources::unpack_payments(paid);
-                    self.stack.last_mut().unwrap().frame = Some(ResolutionFrame { resource_payments,
-                    frame_id: self.stack.last().unwrap().id.clone(),
-                    ability_key: "reveal".into(),
-                    actor: seat,
-                    source: snapshot,
-                    targets: vec![],
-                    already_paid: paid,
-                    guard: GuardState::Unchecked,
-                    cursor: 0,
-                    steps: vec![],
-                    chosen_region: Some(r),
-                });
-                let paid=self.stack.last().unwrap().frame.as_ref().unwrap().clone();self.msbq02_observe_play(&paid);
+                let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &printed, None, false);
+                let (_, c) = self.remove_board(id).unwrap();
+                self.push_observed_reveal(snapshot, c, seat, r, paid, observers, None);
+                let paid = self.stack.last().unwrap().frame.as_ref().unwrap().clone();
+                self.msbq02_observe_play(&paid);
             }
             "play" => {
                 let id = a.card_id.as_deref().ok_or("请选择事务或附属")?;
@@ -1262,6 +1243,11 @@ impl Game {
                 if crate::plan_exec::ability_plan(&c.definition, &spec.key).is_some_and(|p| p.activation == Activation::RegionCharacterAction) {
                     return Err("该行动由地区内角色发动".into());
                 }
+                if crate::plan_exec::ability_plan(&c.definition, &spec.key).is_some_and(|p|
+                    p.activation == Activation::Activate && matches!(p.condition, Some(crate::effect_plan::PlanCondition::OwnSocietyHost {}))
+                    && self.society_host_seat(source.attachment_host_instance.as_deref().unwrap()) != Some(seat)) {
+                    return Err("该能力需要结附于本方秘社".into());
+                }
                 if from_hand != crate::plan_exec::hand_ability(&c.definition, &spec.key)
                     || grave.is_some() != crate::plan_exec::ability_plan(&c.definition, &spec.key)
                         .is_some_and(|a| a.activation == Activation::GraveAction) {
@@ -1293,6 +1279,27 @@ impl Game {
         }
         Ok(())
     }
+    pub(crate) fn push_observed_reveal(&mut self, source: SourceSnapshot, card: Card, seat: usize, region: usize,
+        paid: Vec<PaidCost>, observers: Vec<Declaration>, effect_label: Option<String>) {
+        let name = crate::catalog::card(&card.definition).name.clone();
+        let mut c = self.fresh(card);
+        c.face_down = false;
+        self.note(format!("{} 宣告现身 {}", self.players[seat].name, name));
+        let key = if effect_label.is_some() { "freeReveal" } else { "reveal" };
+        self.push_stack(seat, effect_label.unwrap_or_else(|| format!("现身 {name}")), Some(c), Some(region), true, None);
+        let item = self.stack.last_mut().unwrap();
+        let id = item.id.clone();
+        let (already_paid, resource_payments) = crate::step_resources::unpack_payments(paid);
+        item.frame = Some(ResolutionFrame { frame_id: id.clone(), ability_key: key.into(), actor: seat, source,
+            targets: vec![], already_paid, resource_payments, guard: GuardState::Unchecked, cursor: 0, steps: vec![], chosen_region: Some(region) });
+        let before = self.effects.len();
+        for mut d in observers {
+            d.source.observed_instance = Some(id.clone());
+            self.effects.push_back(Effect::Declare { declaration: d });
+        }
+        self.batch3_register_entry_order(&id, before);
+    }
+
     pub(crate) fn remove_hand(&mut self, seat: usize, id: &str) -> RuleResult<Card> {
         let p = self.players[seat]
             .hand
@@ -1326,6 +1333,8 @@ impl Game {
         self.regions.clear();
         self.attachments.clear();
         self.sealed_cards.clear();
+        self.awaiting_collection.clear();
+        self.crisis_hand.clear();
         self.society_sealed_this_turn = None;
         self.region_return = None;
         self.win_contexts.clear();
@@ -1431,6 +1440,7 @@ impl Game {
         if self.players[seat].cannot_draw || self.players[seat].eliminated || self.window != Some(Window::Draw) && self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::DrawOutsideDrawStep {})))) {
             return Ok(());
         }
+        let drawn = count.min(self.players[seat].deck.len());
         for _ in 0..count {
             if self.players[seat].deck.is_empty() {
                 self.eliminate(seat);
@@ -1441,6 +1451,7 @@ impl Game {
             let c = self.fresh(c);
             self.players[seat].hand.push(c);
         }
+        if drawn > 0 && self.window != Some(Window::Draw) { self.observe_draw(seat, drawn); }
         Ok(())
     }
     pub(crate) fn eliminate(&mut self, seat: usize) {
@@ -1569,6 +1580,15 @@ impl Game {
     }
     pub(crate) fn resolve_stack_with_core_region(&mut self, mut item: StackItem, core_region:Option<usize>) -> RuleResult<()> {
 
+        if item.reveal && item.frame.as_ref().unwrap().ability_key == "freeReveal" {
+            let c = item.card.unwrap();
+            if let Some(r) = self.original_region(&item.frame.unwrap().source) {
+                self.finish_free_reveal(item.controller, r, c, item.label);
+            } else {
+                self.effects.push_front(Effect::Bury { card: c });
+            }
+            return Ok(());
+        }
         if item.card.as_ref().is_some_and(|c| c.definition == crate::xq35::ID) {
             return Err("白骨仆人不能正面打出或付费现身".into());
         }
@@ -2603,7 +2623,7 @@ impl Game {
         let (fields, error) = match resolution {
             ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
-            ChoiceResolution::Frame { choice: FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -3623,7 +3643,7 @@ impl Game {
                 if trial.apply_inner(seat, action.clone()).is_ok() {
                     let id = serde_json::to_string(&action).unwrap();
                     Some(LegalAction {
-                        amount_range: self.cq19_amount_range(&action),
+                        amount_range: self.activation_amount_range(&action),
                         source_zone_id: self.society_source_zone(action.card_id.as_deref()),
                         action,
                         id,

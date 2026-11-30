@@ -20,6 +20,7 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "CQ39","CQ01","CQ03","CQ04","CQ35","JZ72","CQ02",
         "WM008","DQCQ02","JZ04","JC117","JZ06","WM002","LC28",
         "WM004","WM005","WM001","WM007","LC18","CQ36",
+        "WM094","JZ07","WM006",
         "WM075","XG34","WM089","WM072","WM073","XG29","XG31",
         "DQWM004","WM080","WM081","WM098","WM068","WM074","XG30","XG32","WM071","XG33","XG35","WM070",
     ] {
@@ -239,5 +240,23 @@ fn both_riot_constructs_are_unique_and_require_the_veil_society() {
         assert_eq!(print.color, "中立");
         assert!(crate::effect_plan::plans()[id].grants.iter().any(|g|
             matches!(g, crate::effect_plan::Grant::RequiresSociety { faction } if faction == &print.society)));
+    }
+}
+
+#[test]
+fn veil_societies_use_their_printed_deck_exceptions() {
+    let cards = &catalog::catalog().cards;
+    for (id, allowed) in [
+        ("JC125", [true, true, true]), ("WM004", [true, true, true]),
+        ("JZ27", [true, false, false]), ("JC049", [true, false, false]),
+        ("JC092", [true, false, false]), ("JC104", [true, true, false]),
+        ("JC111", [false, true, false]),
+    ] {
+        let entry = catalog::DeckEntry { card_id: id.into(), count: 1 };
+        for (society, allowed) in ["MSCQ01", "MSJC10", "MSLC01"].into_iter().zip(allowed) {
+            let def = crate::society::definition(society).unwrap();
+            assert_eq!((def.starting_hand, def.card.supported), (6, false));
+            assert_eq!(crate::society::validate_construction(def, std::slice::from_ref(&entry), cards).is_ok(), allowed, "{society} {id}");
+        }
     }
 }

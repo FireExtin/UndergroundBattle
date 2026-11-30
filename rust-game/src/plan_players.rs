@@ -259,24 +259,37 @@ impl Game {
         from: InspectZone,
     ) -> RuleResult<()> {
         let actor = frame.actor;
-        let target = &frame.targets[0].id;
         let cards = match from {
-            InspectZone::Hand => self.players[target[1..].parse::<usize>().unwrap()]
+            InspectZone::CrisisHandTop => {
+                self.mark_preparation_resolved(&frame);
+                if self.crisis_hand.is_empty() { return self.resolve_frame(frame); }
+                self.choice(actor, "inspectCrisis", "可查看危机方手牌区顶一张".into(), vec![
+                    ChoiceOption { id: "look".into(), label: "查看".into(), card: None }], 0, 1, None,
+                    ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::InspectCrisis });
+                return Ok(());
+            }
+            InspectZone::Hand => self.players[frame.targets[0].id[1..].parse::<usize>().unwrap()]
                 .hand
                 .clone(),
-            InspectZone::DeckTop => self.players[target[1..].parse::<usize>().unwrap()]
+            InspectZone::DeckTop => self.players[frame.targets[0].id[1..].parse::<usize>().unwrap()]
                 .deck
                 .first()
                 .cloned()
                 .into_iter()
                 .collect(),
             InspectZone::Hidden => {
+                let target = &frame.targets[0].id;
                 if !crate::batch4_plans::secret(self.in_play(target).unwrap().1) {
                     self.observe_hidden_inspection(actor, target);
                 }
                 vec![self.in_play(target).unwrap().1.revealed_face().into_owned()]
             }
         };
+        self.show_inspection(frame, &cards)
+    }
+
+    pub(crate) fn show_inspection(&mut self, frame: ResolutionFrame, cards: &[Card]) -> RuleResult<()> {
+        let actor = frame.actor;
         let preview = cards
             .iter()
             .map(|c| self.card_view(c, actor, None, None))

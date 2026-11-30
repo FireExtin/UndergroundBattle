@@ -48,6 +48,7 @@ pub struct SocietyZoneView {
 pub enum SocietyDeckConstraint {
     OneColorNeutral,
     PurpleOnly,
+    YellowNeutral { #[serde(default, skip_serializing_if = "Vec::is_empty")] exceptions: Vec<String>, #[serde(skip_serializing_if = "Option::is_none")] domain: Option<String> },
     PurpleNeutralSpiritDream,
     NotStartingSociety,
     RedPurpleNeutral,
@@ -121,6 +122,11 @@ pub(crate) fn validate_construction(
                     }
                 }
                 if colors.len() > 1 { return Err("天闻山庄仅允许一个颜色派系加中立".into()); }
+            }
+            SocietyDeckConstraint::YellowNeutral { exceptions, domain } => {
+                if entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id)).any(|c|
+                    !matches!(c.color.as_str(), "黄" | "中立") && !c.subtypes.iter().any(|s| exceptions.contains(s))
+                        && domain.as_ref() != Some(&c.magic)) { return Err("该异色牌不符合本秘社的构筑条件".into()); }
             }
             SocietyDeckConstraint::NotStartingSociety=>return Err("末日钟不能作为初始秘社".into()),
             SocietyDeckConstraint::BlueGreenNeutral=>{if entries.iter().filter_map(|e|cards.iter().find(|c|c.id==e.card_id)).any(|c|!matches!(c.color.as_str(),"蓝"|"绿"|"中立")){return Err("龙之欢宴构筑仅蓝绿中立".into());}},
@@ -598,7 +604,7 @@ mod tests {
                     .iter()
                     .map(|s| s.card.id.as_str())
                     .collect::<Vec<_>>(),
-                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04"]
+                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01"]
             );
         }
         assert_eq!(

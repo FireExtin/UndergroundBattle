@@ -231,8 +231,7 @@ fn next20_anchor_core_copy_limit_is_conditional_and_public_admission_remains_clo
         crate::deck::copy_limit_for_society(c, Some("MSJC09")),
         Some(3)
     );
-    // MSJC10 and the actual supply cards remain outside this implementation.
-    assert!(crate::society::definition("MSJC10").is_err());
+    assert!(!crate::society::definition("MSJC10").unwrap().card.supported);
     assert!(["BQ033", "BQ009"]
         .iter()
         .all(|id| !catalog::card(id).supported));

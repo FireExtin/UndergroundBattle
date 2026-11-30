@@ -13,6 +13,7 @@ impl Game {
         host: SealHost,
         all: bool,
         optional: bool,
+        required_for_next: bool,
         filter: Option<&crate::effect_plan::PlanFilter>,
         control_subtype: Option<String>,
         wound_host_if_subtype: Option<&str>,
@@ -52,18 +53,16 @@ impl Game {
                     .filter(|c| filter.is_none_or(|f| f.matches(self, &frame.source.card, c, false)))
                     .map(|c| self.option(c, actor, None, None)).collect();
                 if options.is_empty() {
-                    if optional { return Ok(()); }
-                } else {
-                    let (title, choice) = if matches!(from, SealFrom::HandFaceDown) {
-                        ("将一张手牌背面封印", FrameChoice::SealFaceDown { host })
-                    } else {
-                        ("选择要封印的手牌", FrameChoice::SealHand { host })
-                    };
-                    self.choice(actor, "handSeal", title.into(), options, usize::from(!optional), 1, None,
-                        ChoiceResolution::Frame { frame: Box::new(frame), choice });
-                    return Ok(());
+                    return if optional || required_for_next { Ok(()) } else { self.resolve_frame(frame) };
                 }
-                None
+                let (title, choice) = if matches!(from, SealFrom::HandFaceDown) {
+                    ("将一张手牌背面封印", FrameChoice::SealFaceDown { host })
+                } else {
+                    ("选择要封印的手牌", FrameChoice::SealHand { host })
+                };
+                self.choice(actor, "handSeal", title.into(), options, usize::from(!optional), 1, None,
+                    ChoiceResolution::Frame { frame: Box::new(frame), choice });
+                return Ok(());
             }
             SealFrom::DeckTop if all => {
                 for card in std::mem::take(&mut self.players[actor].deck) {
@@ -139,13 +138,14 @@ impl Game {
                     })
                     .map(|s| self.option(&s.card, actor, None, None))
                     .collect::<Vec<_>>();
-                if self.original_region(&frame.source).is_some() && !options.is_empty() {
+                let targeted = matches!(region, Some(crate::effect_plan::PlaceRegion::Target));
+                if (targeted || self.original_region(&frame.source).is_some()) && !options.is_empty() {
                     self.choice(
                         actor,
                         "sealed",
-                        "可选择一个封印角色放到原地区".into(),
+                        if targeted { "选择一个封印角色放到目标地区".into() } else { "可选择一个封印角色放到原地区".into() },
                         options,
-                        0,
+                        usize::from(targeted),
                         1,
                         None,
                         ChoiceResolution::Frame {
