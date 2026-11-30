@@ -769,7 +769,7 @@ pub struct Traits {
     pub renown: bool,
     pub public: bool,
     pub barrier: bool,
-    #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    #[serde(skip)]
     pub secret_plan: bool,
     pub guard: u32,
     pub kill: u32,
