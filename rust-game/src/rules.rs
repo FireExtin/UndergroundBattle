@@ -877,10 +877,6 @@ pub(crate) fn same<T: serde::Serialize>(a: &T, b: &T) -> bool {
     serde_json::to_value(a).unwrap() == serde_json::to_value(b).unwrap()
 }
 
-
-
-
-
 pub(crate) fn target(zone: Zone, kind: EntityKind, relation: Relation, range: Range) -> TargetSlotSpec {
     TargetSlotSpec {
         zone,

@@ -69,7 +69,6 @@ impl Game{
     #[test] fn batch3_xq22_unpaid_forged_actor_and_polluted_choices_are_rejected(){
         let mut g=game();let source=field(&mut g,"XQ22",2);reject(&mut g,0,action(&source));fund(&mut g,0,"JC125",2);act(&mut g,0,action(&source));
 
-
         pending(&mut g);let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec!["exhaust".into()]),option:Some("ready".into()),..Action::new("choose")});
 
     }

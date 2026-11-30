@@ -149,7 +149,6 @@ fn jc057_declare_each_actor_keeps_optional_skip_and_target_after_restore() {
     }}
 }
 
-
 // Compiler-bound offline Room84 witness. Explicit layouts, real commands,
 // strict restoration, complete journals and four private views per checkpoint.
 struct Trace { name: String, room: crate::room::RoomEnvelope, initial: serde_json::Value, steps: Vec<serde_json::Value> }
@@ -332,7 +331,6 @@ fn source_bindings() -> serde_json::Value {
         ("rust-game/src/death_observer_tests.rs", include_bytes!("death_observer_tests.rs")),
         ("rust-game/src/death_observers.rs", include_bytes!("death_observers.rs")),
         ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
-
 
         ("rust-game/src/deck_seal_search_tests.rs", include_bytes!("deck_seal_search_tests.rs")),
         ("rust-game/src/defence_equipment_tests.rs", include_bytes!("defence_equipment_tests.rs")),

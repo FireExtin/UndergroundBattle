@@ -1264,7 +1264,6 @@ impl Game {
         serde_json::from_str(state).map_err(|_| "v2持久状态字段无效".into())
     }
 
-
     pub(crate) fn region_live(&self, region: usize) -> bool {
         self.regions.get(region).is_some_and(|r| !r.vacant)
     }

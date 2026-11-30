@@ -94,7 +94,6 @@ pub struct MysticContest {
     pub phase: MysticPhase,
 }
 
-
 impl Game {
     pub fn shown_aside(&self) -> impl Iterator<Item = &Card> {
         self.mystic_states().flat_map(|state| match &state.phase {

@@ -661,7 +661,6 @@ fn jz50_private_choice_hides_candidate_hits_from_all_other_seats_even_when_empty
     }
 }
 
-
 #[test]
 fn jz50_optional_trigger_stack_and_private_search_pause_resume_real_room_chain() {
     let mut g = game(0);

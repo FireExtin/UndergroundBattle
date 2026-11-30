@@ -250,7 +250,6 @@ fn regional_investigation_prohibition_and_mystic_contest_load() {
     assert!(matches!(d.modifiers[..], [crate::rules::StaticModifier::Prohibit(Prohibition::Investigation { source_ready: false })]));
 }
 
-
 #[test]
 fn dreamwalker_plan_loader_checks_new_references_and_grant_fields() {
     assert!(read(ability(json!({"op":"seal","from":"deckTop","host":{"op":"target","slot":0}})), &[]).is_err());
@@ -313,7 +312,6 @@ fn clan_opens_and_replaces_from_bottom_before_shuffling_set_aside_cards() {
         assert_eq!(bottom.players[0].hand.len()+bottom.players[0].deck.len(),50);
     }
 }
-
 
 #[test]
 fn own_deck_search_prohibition_compiles_as_a_continuous_rule() {
