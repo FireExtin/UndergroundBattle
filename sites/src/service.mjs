@@ -25,7 +25,7 @@ const name = value => {
   if (!result || Array.from(result).length > 40) bad('昵称长度须为1至40字');
   return result;
 };
-const commandFields = new Set(['kind','cardId','targetId','region','option','choiceId','selected','top','bottom','allocations','abilityId','costSelected','deckDraft']);
+const commandFields = new Set(['kind','amount','cardId','targetId','region','option','choiceId','selected','top','bottom','allocations','abilityId','costSelected','deckDraft']);
 const sessionFields = {
   pauseRoom: ['kind'], resumeRoom: ['kind'],
   game: ['kind', 'action'], beginResponse: ['kind', 'windowId', 'intentId'],

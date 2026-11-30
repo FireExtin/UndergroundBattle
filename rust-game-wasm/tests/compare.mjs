@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { normalizedAction } from '../../sites/src/service.mjs';
 const abi = new URL(process.env.HEGEMONY_WASM_TEST_ABI || '../pkg/hegemony_wasm.js', import.meta.url);
 const { initSync, catalog, newGame, newGameWithDeck, joinGame, joinGameWithDeck, apply, applyRoom, pollRoom, quoteRoom, view } = await import(abi.href);
 
@@ -50,7 +51,7 @@ async function compareScenario(entry) {
         const { actionForRoom } = await tsImport('../../web/src/game/api.ts', import.meta.url);
         const projection = JSON.parse(view(state, seat));
         const shown = projection.legalActions.find(a => a.id === step.webActionId);
-        command.action = actionForRoom(projection, shown);
+        command.action = normalizedAction(actionForRoom(projection, shown));
       }
       serialized = applyRoom(state, seat, JSON.stringify(command), now);
     }

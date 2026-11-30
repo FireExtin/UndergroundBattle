@@ -2815,7 +2815,10 @@ fn main() {
             #[cfg(not(feature = "society-fixtures"))]
             dreamwalker04::record(&mut writer);
             #[cfg(not(feature = "society-fixtures"))]
-            veil05::record(&mut writer);
+            {
+                veil05::record(&mut writer);
+                selfplay::cq19_http(&mut writer);
+            }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;
         }
