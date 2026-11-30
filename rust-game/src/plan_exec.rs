@@ -159,12 +159,12 @@ pub(crate) fn character_input(id: &str, action: &Action) -> RuleResult<()> {
     Ok(())
 }
 
-fn printed_target_count(targets: &[PlanTarget], markers: u32) -> usize {
-    targets.iter().take_while(|t| t.minimum_advancement.is_none_or(|n| markers >= n)).count()
+fn first_unmet_target(targets: &[PlanTarget], markers: u32) -> Option<usize> {
+    targets.iter().position(|t| t.minimum_advancement.is_some_and(|n| markers < n))
 }
 
 pub(crate) fn active_targets<'a>(c: &Card, key: &str, slots: &'a [TargetSlotSpec]) -> &'a [TargetSlotSpec] {
-    let end = ability_plan(&c.definition, key).map_or(slots.len(), |p| printed_target_count(&p.targets, c.advancement_markers));
+    let end = ability_plan(&c.definition, key).and_then(|p| first_unmet_target(&p.targets, c.advancement_markers)).unwrap_or(slots.len());
     &slots[..end]
 }
 
@@ -177,7 +177,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
                     let selects = a.costs.iter().any(|c| matches!(c, PlanCost::RemoveTime {} | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
-                    let slots = &slots[..printed_target_count(slots, c.advancement_markers)];
+                    let slots = &slots[..first_unmet_target(slots, c.advancement_markers).unwrap_or(slots.len())];
                     let pair = slots.len() == 2;
                     if *action != (Action { card_id: action.card_id.clone(), ability_id: action.ability_id.clone(),
                         selected: pair.then(|| action.selected.clone()).flatten(),
