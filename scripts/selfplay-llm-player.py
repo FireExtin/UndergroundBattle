@@ -5,6 +5,7 @@ from collections import Counter
 from http.client import HTTPException
 import json
 from pathlib import Path
+import random
 import re
 import sys
 import time
@@ -242,10 +243,13 @@ def query(args, prompt):
     req = Request(args.base_url.rstrip("/") + "/chat/completions",
                   data=json.dumps(body, ensure_ascii=False).encode(), headers={"Content-Type": "application/json"})
     with HTTP.open(req, timeout=args.timeout) as response:
-        return json.load(response)["choices"][0]["message"]["content"]
+        result = json.load(response)
+        if "error" in result:
+            raise HTTPException(str(result["error"]))
+        return result["choices"][0]["message"]["content"]
 
 
-def choose(heading, details, relevant, menu, ask, calls):
+def choose(heading, details, relevant, menu, ask, calls, log_prompts=False):
     heading = shorten(heading, PROMPT_BYTES // 2)
     capacity = PROMPT_BYTES - len(f"{heading}\n{INSTRUCTION}\n".encode())
     if sum(len(f"{i}. {s}\n".encode()) for i, s in menu.items()) > capacity:
@@ -257,6 +261,8 @@ def choose(heading, details, relevant, menu, ask, calls):
         for page in pages(menu, capacity):
             prompt = prompt_for(heading, details, relevant, page)
             call = {"prompt_bytes": len(prompt.encode()), "reply": None}
+            if log_prompts:
+                call["prompt"] = prompt
             calls.append(call)
             reply = call["reply"] = ask(prompt)
             if not isinstance(reply, str) or not re.fullmatch(r"[0-9]+", reply.strip()):
@@ -276,12 +282,18 @@ def play(packet, catalog, args):
     calls = []
     error = None
     try:
-        index = choose(heading, details, relevant, menu, lambda p: query(args, p), calls)
+        index = choose(heading, details, relevant, menu, lambda p: query(args, p), calls, args.log_prompts)
     except (ValueError, KeyError, IndexError, TypeError, OSError, HTTPException) as exc:
+        if args.stop_on_http_error and isinstance(exc, (OSError, HTTPException)):
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            raise SystemExit(f"{stamp} Strata 请求失败 p{packet['seat']}：{exc}")
         index, error = 0, str(exc)
         print(f"p{packet['seat']} 选用固定编号0：{' '.join(error.splitlines())}", file=sys.stderr, flush=True)
     if args.log:
+        choice = packet["view"]["pendingChoice"]
         row = {"seat": packet["seat"], "turn": packet["view"]["turn"], "step": packet["view"]["step"],
+               "version": packet["view"]["version"], "legal_count": len(menu),
+               "chosen": packet["legal"][index], "choice_kind": choice["kind"] if choice else None,
                **calls[-1], "index": index, "action": menu[index],
                "elapsed_ms": round((time.monotonic() - start) * 1000, 2)}
         if len(calls) > 1:
@@ -299,13 +311,23 @@ def main():
     parser.add_argument("--model", default="qwen3.8-flash-next-iq3_xxs")
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--timeout", type=float, default=120, help="HTTP timeout in seconds (default 120)")
+    parser.add_argument("--seat", type=int, choices=range(4), help="model seat; other seats draw uniform random indices")
+    parser.add_argument("--stop-on-http-error", action="store_true", help="exit on API or transport failure")
     parser.add_argument("--log", type=argparse.FileType("a", encoding="utf-8", errors="backslashreplace"),
                         help="append one JSON line per move")
+    parser.add_argument("--log-prompts", action="store_true", help="include exact private prompts in the move log")
     args = parser.parse_args()
     data = json.loads(CATALOG.read_text(encoding="utf-8"))
     catalog = {c["id"]: c for c in data["cards"] + data["societies"]}
+    rng = None
     for line in sys.stdin:
-        index = play(json.loads(line), catalog, args)
+        packet = json.loads(line)
+        if args.seat is None or packet["seat"] == args.seat:
+            index = play(packet, catalog, args)
+        else:
+            if rng is None:
+                rng = random.Random(f"{packet['view']['roomId']}/{packet['seat']}")
+            index = rng.randrange(len(packet["legal"]))
         print(json.dumps({"index": index}), flush=True)
 
 

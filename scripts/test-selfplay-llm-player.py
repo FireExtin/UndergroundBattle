@@ -69,6 +69,31 @@ class FakeChat(BaseHTTPRequestHandler):
         pass
 
 
+def single_seat(binary, server, tmp, url):
+    log = Path(tmp) / "p2.jsonl"
+    args = [sys.executable, str(PLAYER), "--seat", "2", "--log", str(log), "--log-prompts", "--stop-on-http-error"]
+    game = [binary, "--mode", "teams", "--seed", "42", "--max-steps", "40", "--out", tmp, "--player-cmd"]
+    traces = []
+    for _ in range(2):
+        server.calls = []
+        log.write_text("")
+        run = subprocess.run([*game, "exec " + shlex.join([*args, "--base-url", url])],
+                             capture_output=True, text=True, check=True, timeout=30)
+        rows = list(map(json.loads, log.read_text().splitlines()))
+        assert 0 < len(rows) == len(server.calls) < json.loads(run.stdout)["steps"]
+        prompts = [body["messages"][0]["content"] for body, _ in server.calls]
+        assert [row["prompt"] for row in rows] == prompts
+        assert all(r["seat"] == 2 and r["prompt"].startswith("你是p2") for r in rows)
+        assert all(r["legal_count"] > r["index"] and "kind" in r["chosen"] for r in rows)
+        traces.append(prompts)
+    assert traces[0] == traces[1]
+
+    run = subprocess.run([*game, "exec " + shlex.join([*args, "--base-url", url + "/unavailable"])],
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode != 0 and "Strata 请求失败 p2" in run.stderr and "404" in run.stderr
+    assert json.loads(run.stdout)["outcome"] == "failed"
+
+
 def short_duel(binary):
     with HTTPServer(("127.0.0.1", 0), FakeChat) as server, tempfile.TemporaryDirectory() as tmp:
         server.calls = []
@@ -76,33 +101,38 @@ def short_duel(binary):
         thread.start()
         try:
             log = Path(tmp) / "moves.jsonl"
-            cmd = shlex.join([sys.executable, str(PLAYER), "--base-url", f"http://127.0.0.1:{server.server_port}/v1",
+            url = f"http://127.0.0.1:{server.server_port}/v1"
+            cmd = shlex.join([sys.executable, str(PLAYER), "--base-url", url,
                               "--model", "fake", "--temperature", "0.25", "--timeout", "5", "--log", str(log)])
-            game = subprocess.run([binary, "--mode", "duel", "--seed", "2", "--games", "1", "--max-steps", "300",
+            game = subprocess.run([binary, "--mode", "duel", "--seed", "2", "--games", "1", "--max-steps", "500",
                                    "--player-cmd", "exec " + cmd, "--out", tmp],
                                   capture_output=True, text=True, timeout=120)
+            calls = server.calls
+            single_seat(binary, server, tmp, url)
         finally:
             server.shutdown()
             thread.join()
         assert game.returncode == 0, (game.stdout, game.stderr)
         result = json.loads(game.stdout)
         rows = list(map(json.loads, log.read_text().splitlines()))
-        assert result["outcome"] == "finished" and result["steps"] == len(rows) == len(server.calls), result
+        assert result["outcome"] == "finished" and result["steps"] == len(rows) == len(calls), result
         assert {r["seat"] for r in rows} == {0, 1} and any(r["index"] > 0 for r in rows)
         assert len(game.stderr.splitlines()) == 2 and all("固定编号0" in s for s in game.stderr.splitlines())
-        opening = [body["messages"][0]["content"] for body, _ in server.calls[:2]]
-        assert "手牌 烬归烬" in opening[0] and "初拥" not in opening[0]
-        assert "手牌 初拥" in opening[1] and "烬归烬" not in opening[1]
-        for n, (row, (body, reply)) in enumerate(zip(rows, server.calls)):
+        opening = [body["messages"][0]["content"] for body, _ in calls[:2]]
+        for seat, prompt in enumerate(opening):
+            hand_ids = re.findall(r"^手牌 [^\n]+?\[(i\d+)\]", prompt, re.M)
+            assert len(hand_ids) == 6 and all(f"[{i}]" not in opening[1-seat] for i in hand_ids)
+        for n, (row, (body, reply)) in enumerate(zip(rows, calls)):
             prompt = body["messages"][0]["content"]
             assert body["model"] == "fake" and body["temperature"] == 0.25
             assert row["prompt_bytes"] == len(prompt.encode()) <= 8192
             assert row["elapsed_ms"] >= 0 and row["reply"] == reply
+            assert "prompt" not in row
             assert row["index"] == (0 if n < 2 else int(reply))
             assert f"{row['index']}. {row['action']}" in prompt.splitlines()
             assert ("error" in row) == (n < 2)
         print(f"duel seed 2: finished in {len(rows)} steps, 2 invalid replies")
-        return server.calls, rows
+        return calls, rows
 
 
 if __name__ == "__main__":
