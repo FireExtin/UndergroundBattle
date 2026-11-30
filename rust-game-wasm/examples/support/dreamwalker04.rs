@@ -371,7 +371,7 @@ fn batch_four_commands() {
 }
 type Tape = (RoomEnvelope, Vec<Value>);
 
-fn advance(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
+pub(super) fn advance(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
     if r.pending.is_some() {
         let (seat, a) = pick_choice(&r.game);
         apply_game(r, t, seat, a);
@@ -380,7 +380,7 @@ fn advance(r: &mut RoomEnvelope, t: &mut Vec<Value>) {
     }
 }
 
-fn winning_layout(g: &mut Game, id: &str) -> String {
+pub(super) fn winning_layout(g: &mut Game, id: &str) -> String {
     g.regions[0].card = g.make_card(id, 0);
     g.regions[0].influence[0] = catalog::card(id).threshold.unwrap() - 1;
     field(g, "JC002", 0, 0);

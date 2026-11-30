@@ -1835,6 +1835,11 @@ impl Game {
                         frame.steps.insert(frame.cursor, Step { context: step.context, op: Op::Discard {
                             player: PlayerRef::Context, count: None, optional: true, redraw: true } });
                     }
+                    crate::effect_plan::PlanOp::DiscountNext { society, amount } => frame.steps.insert(frame.cursor, Step {
+                        context: step.context, op: Op::CostReductionOnFaceUpOrPaidReveal {
+                            filter: CardFilter::PrintedSociety(society.clone()), amount: *amount
+                        }
+                    }),
                     crate::effect_plan::PlanOp::Draw { count, .. } => self.draw(frame.actor, count.unwrap_or(1))?,
                     crate::effect_plan::PlanOp::ProhibitDraw {} => self.players[frame.actor].cannot_draw = true,
                     crate::effect_plan::PlanOp::Seal { from, host, filter, condition, control_until_turn_end_if_subtype, wound_host_if_subtype, each_player, all, optional } => {

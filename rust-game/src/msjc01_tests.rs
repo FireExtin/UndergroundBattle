@@ -163,14 +163,6 @@ fn msjc01_printed_program_and_registry_admission() {
     assert!(
         matches!(&specs[1].ops[0],Op::Search{filter:CardFilter::PrintedColorAndUnique{color},to_top:false,optional:false,..} if color=="黄")
     );
-    assert_eq!(
-        catalog::catalog()
-            .cards
-            .iter()
-            .filter(|c| c.color == "黄" && c.unique)
-            .count(),
-        5
-    );
 }
 #[test]
 fn msjc01_24_25_27_yellow_and_society_excluded_from_both_counts() {
@@ -318,7 +310,7 @@ fn msjc01_printed_color_and_unique_filter_accepts_all_kinds_not_unique_keyword()
             .filter(|d| f.matches(d))
             .map(|d| d.id.as_str())
             .collect::<Vec<_>>(),
-        ["WM003", "LC01", "JZ02", "BQ007", "BQ008"]
+        ["WM003", "LC01", "JZ02", "BQ007", "BQ008", "JC011", "JC012"]
     );
 }
 #[test]

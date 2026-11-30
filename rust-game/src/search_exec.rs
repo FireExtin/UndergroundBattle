@@ -8,6 +8,10 @@ use crate::{
 };
 
 impl SearchSpec {
+    fn player(&self, frame: &ResolutionFrame) -> usize {
+        if self.each_player { frame.steps[frame.cursor - 1].context } else { frame.actor }
+    }
+
     fn candidates<'a>(
         &self,
         game: &'a Game,
@@ -15,7 +19,7 @@ impl SearchSpec {
         inspected: Option<&[String]>,
         cost_limit: Option<usize>,
     ) -> Vec<&'a Card> {
-        let deck = &game.players[frame.actor].deck;
+        let deck = &game.players[self.player(frame)].deck;
         deck.iter()
             .take(self.top.unwrap_or(deck.len()))
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
@@ -64,19 +68,20 @@ impl Game {
         if matches!(frame.source.search_event.as_deref(), Some(SearchEvent::Prepare(_))) {
             self.mark_preparation_resolved(&frame);
         }
-        if self.players[frame.actor].eliminated {
+        let actor = spec.player(&frame);
+        if self.players[actor].eliminated {
             return self.resolve_frame(frame);
         }
         if self.in_play_cards().into_iter().any(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter()
             .any(|m| matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::SearchOwnDeck {})))) {
-            self.shuffle_player(frame.actor);
+            self.shuffle_player(actor);
             return self.resolve_frame(frame);
         }
         let limit = if spec.cost_by_society_seals {
-            let (base, options) = self.society_seal_weights(frame.actor, None);
+            let (base, options) = self.society_seal_weights(actor, None);
             if !options.is_empty() {
                 let n = options.len();
-                self.choice(frame.actor, "anchorWeight", "选择本次计为两张的精神锚点".into(), options, 0, n, None,
+                self.choice(actor, "anchorWeight", "选择本次计为两张的精神锚点".into(), options, 0, n, None,
                     ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SearchWeight { reference, base } });
                 return Ok(());
             }
@@ -86,7 +91,7 @@ impl Game {
     }
 
     pub(crate) fn offer_search(&mut self, mut frame: ResolutionFrame, reference: PlanRef, spec: &SearchSpec, cost_limit: Option<usize>) -> RuleResult<()> {
-        let actor = frame.actor;
+        let actor = spec.player(&frame);
         let event = frame.source.search_event.take();
         let skip = match &spec.destination {
             SearchDestination::OriginalRegion {
@@ -176,7 +181,7 @@ impl Game {
         cost_limit: Option<usize>,
         selected: &[String],
     ) -> RuleResult<()> {
-        let actor = frame.actor;
+        let actor = spec.player(&frame);
         let region = match &spec.destination {
             SearchDestination::OriginalRegion {
                 target: Some(slot), ..

@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.113-veil",
-  "engineVersion": "rust-v0.2.122-veil",
+  "cardPoolVersion": "limited-v2.114-veil",
+  "engineVersion": "rust-v0.2.123-veil",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -16403,6 +16403,216 @@
         "image": "resource/ymsj-fun.github.io/cards/BQ013 召现雷霆.jpg",
         "imageSha256": "b1922d3a3a2e4d9e442b9f0851ff39d1c845b009f79691a942e6804e84659114"
       }
+    },
+    {
+      "id": "DQBQ02",
+      "name": "墨尔本",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "水域"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "赢取触发 每位玩家自他的牌库中寻找一张事务牌，将该牌展示后置于其手中，然后洗牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ02",
+        "image": "docs/factions/recovered-originals/DQBQ02 墨尔本.png",
+        "imageSha256": "8be5f13be2a2f9cf5bdc44e37cb3cffb588c2a30f17591f249fcec195884a3fa"
+      },
+      "subtitle": "新枢纽",
+      "costAppearance": "absent",
+      "threshold": 3,
+      "points": 2
+    },
+    {
+      "id": "DQBQ08",
+      "name": "失落的神庙",
+      "kind": "region",
+      "subtypes": [
+        "遗迹",
+        "森林"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "赢取触发 每位玩家自他的牌库中寻找一张牌，将该牌置于他的手中，然后洗牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ08",
+        "image": "docs/factions/recovered-originals/DQBQ08 失落的神庙.png",
+        "imageSha256": "655f83e72f8708d9e6b5bda91383288ec8006e63d11f5be5f1df59ccddbe9266"
+      },
+      "subtitle": "探寻密林",
+      "costAppearance": "absent",
+      "threshold": 4,
+      "points": 3
+    },
+    {
+      "id": "DQBQ09",
+      "name": "长滩",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "水域"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "赢取触发 每位玩家自他的牌库中寻找一张附属牌，将该牌展示后置于其手中，然后洗牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ09",
+        "image": "docs/factions/recovered-originals/DQBQ09 长滩.png",
+        "imageSha256": "a9fe153740d4ed78814729cc1cf55d590b98280069e5ba40ded55df38ef7f934"
+      },
+      "subtitle": "长滩港码头",
+      "costAppearance": "absent",
+      "threshold": 3,
+      "points": 2
+    },
+    {
+      "id": "JC011",
+      "name": "德莫斯提尼，大魔法师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "学者"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖　声望\n【现身触发】横置所有本地区的敌方角色。",
+      "keywords": [
+        "领袖",
+        "声望"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC011",
+        "image": "resource/ymsj-fun.github.io/cards/JC011 德莫斯提尼，大魔法师.jpg",
+        "imageSha256": "9bd1bee070004654d9f2850c05d23595a76543ed2e305e6e33c4e1db79bf68fe"
+      },
+      "defense": 2,
+      "subtitle": "法师联合首席"
+    },
+    {
+      "id": "JC012",
+      "name": "帷幕守望徽记",
+      "kind": "attachment",
+      "subtypes": [
+        "徽章"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n【快速行动】【横置】本回合中你下一张正面打出或翻面的帷幕守望牌的所需费用减少1。\n【快速行动】1，【横置】，牺牲此牌：令目标角色横置。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC012",
+        "image": "resource/ymsj-fun.github.io/cards/JC012 帷幕守望徽记.jpg",
+        "imageSha256": "47aafc91d5dd46e5064d3cf13b720d943cc86828aa84c4fa974ba974ee784123"
+      },
+      "subtitle": "世界法师联会"
     }
   ],
   "decks": [

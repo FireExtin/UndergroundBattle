@@ -407,6 +407,7 @@ pub enum PlanOp {
     Draw { #[serde(default)] each_player: bool, count: Option<usize> },
     Discard { player: usize, count: usize },
     Repress { player: usize },
+    DiscountNext { society: String, amount: u32 },
     ProhibitDraw {},
     EachPlayer { choices: Vec<SeatAction>, player: Option<usize> },
     DiscardRedraw {},
@@ -456,7 +457,7 @@ pub enum Effect {
     GiveControl { player: usize },
     ClearSocietyMarks {},
     Exhaust { entity: Entity, #[serde(default)] ready: bool },
-    RegionCharacters { region: usize, exhausted: bool, effect: RegionCharacterEffect },
+    RegionCharacters { region: Option<usize>, exhausted: Option<bool>, filter: Option<PlanFilter>, effect: RegionCharacterEffect },
     Damage { entity: Entity, amount: u32 },
     SealDying { host: Entity },
     HostDefenseUntilTurnEnd { amount: i32 },
@@ -537,6 +538,8 @@ pub struct ChoiceMeta {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SearchSpec {
+    #[serde(default)]
+    pub each_player: bool,
     pub filter: PlanFilter,
     pub min: usize,
     pub max: usize,
@@ -631,7 +634,7 @@ impl PlanOp {
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, .. } => count.is_some() != *divination_draw,
             PlanOp::ShuffleSeals { .. } => true,
-            PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::ChooseRegion { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::ChooseRegion { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -654,7 +657,8 @@ impl Entity {
 impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
-            Self::RegionCharacters { region: player, .. } | Self::GiveControl { player } => *player < slots,
+            Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
+            Self::GiveControl { player } => *player < slots,
             Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),

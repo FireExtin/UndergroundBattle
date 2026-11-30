@@ -1,0 +1,9 @@
+[
+  {"id":"DQBQ02","abilities":[{"key":"search","label":"每位玩家展示一张检索到的事务入手并洗牌","activation":"regionWon","timing":"Fast","ops":[{"op":"search","spec":{"eachPlayer":true,"filter":{"op":"kind","value":"spell"},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"{actor} 展示并取得 {card}"},"choiceMeta":{"kind":"search","title":"选择一张事务"}}}]}]},
+  {"id":"DQBQ08","abilities":[{"key":"search","label":"每位玩家私下检索一张牌入手并洗牌","activation":"regionWon","timing":"Fast","ops":[{"op":"search","spec":{"eachPlayer":true,"filter":{"op":"all","items":[]},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"{actor} 将一张牌置于手中"},"choiceMeta":{"kind":"search","title":"选择一张牌"}}}]}]},
+  {"id":"DQBQ09","abilities":[{"key":"search","label":"每位玩家展示一张检索到的附属入手并洗牌","activation":"regionWon","timing":"Fast","ops":[{"op":"search","spec":{"eachPlayer":true,"filter":{"op":"kind","value":"attachment"},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"{actor} 展示并取得 {card}"},"choiceMeta":{"kind":"search","title":"选择一张附属"}}}]}]},
+  {"id":"JC011","traits":["renown"],"captureRegion":true,"abilities":[{"key":"exhaust","label":"横置本地区所有敌方角色","activation":"reveal","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"regionCharacters","filter":{"op":"enemy"},"effect":"exhaust"}]}]}]},
+  {"id":"JC012","attachTo":"ownSociety","abilities":[
+    {"key":"discount","label":"下一张正面打出或付费现身的帷幕守望牌减1费","activation":"activate","timing":"Fast","costs":[{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"discountNext","society":"帷幕守望","amount":1}]},
+    {"key":"exhaust","label":"付1并横置、牺牲徽记，横置目标角色","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":1},{"op":"exhaustSource"},{"op":"sacrificeSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"target","slot":0}}]}]}]}
+]
