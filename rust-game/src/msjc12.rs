@@ -38,7 +38,7 @@ impl Game {
   let ids=a.cost_selected.as_ref().filter(|ids|ids.len()==3&&ids.iter().collect::<BTreeSet<_>>().len()==3).ok_or("须横置三个不同的本方角色")?;
   let candidates=self.msjc12_candidates(actor,&spec.key);
   let mut receipt=vec![];for id in ids {let c=candidates.iter().find(|c|c.id==*id).ok_or("三角色费用须均未横置且符合本方类别")?;receipt.push(ExhaustedCharacter{card:(*c).clone(),subtypes:self.current_subtypes(c)});}
-  for id in ids {self.board_mut(id).ok_or("费用角色已离场")?.exhausted=true;}
+  for id in ids {self.set_exhausted(id,true);}
   Ok(PaidCost::MSJC12Trio(receipt))
  }
 }

@@ -16613,6 +16613,336 @@
         "imageSha256": "47aafc91d5dd46e5064d3cf13b720d943cc86828aa84c4fa974ba974ee784123"
       },
       "subtitle": "世界法师联会"
+    },
+    {
+      "id": "JZ05",
+      "name": "闪烁",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "空间"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【快速】行动：令目标本方角色闪烁。（将该角色翻面为暗藏者，然后将其翻面现身至正面）",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ05",
+        "image": "resource/ymsj-fun.github.io/cards/JZ05 闪烁.jpg",
+        "imageSha256": "5be52f2facbaa09b3b730e25d483cc4a546edc349f1eae23e54c95e48101c6c8"
+      }
+    },
+    {
+      "id": "JZ01",
+      "name": "芙瑞雅·迪",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "触发 每当一个敌方角色被横置时，你可以支付②，若你如此做，令目标本方法师角色闪烁。",
+      "keywords": [],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ01",
+        "image": "resource/ymsj-fun.github.io/cards/JZ01 芙瑞雅·迪.jpg",
+        "imageSha256": "d99160f10b9426a5a58554d23da9423d02a6aa7d5db9bc3f2058e2170f8c7b36"
+      },
+      "defense": 2,
+      "subtitle": "相位专家"
+    },
+    {
+      "id": "JC010",
+      "name": "青手费南迪尔",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖　灵体\n【快速】行动【横置】：消灭目标已横置的角色。",
+      "keywords": [
+        "领袖",
+        "灵体"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC010",
+        "image": "resource/ymsj-fun.github.io/cards/JC010 青手费南迪尔.jpg",
+        "imageSha256": "b0df023307d0924a8bd5e793e7652f6c3e76cb459fc82395827b1c4482f3cd33"
+      },
+      "defense": 1,
+      "subtitle": "貘组的统领"
+    },
+    {
+      "id": "DQBQ01",
+      "name": "洛杉矶",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "学校"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "赢取触发 每位玩家预测X。X为该玩家操控的所有角色拥有的永久调查和临时调查图标数量之和加2。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ01",
+        "image": "docs/factions/recovered-originals/DQBQ01 洛杉矶.png",
+        "imageSha256": "1adf03035f1d6852bf0cbc77d49891353f5a32a9b46d7311c42399bb8cecbd0a"
+      },
+      "subtitle": "加州理工学院",
+      "costAppearance": "absent",
+      "threshold": 3,
+      "points": 3
+    },
+    {
+      "id": "JZ03",
+      "name": "雪鸮信使",
+      "kind": "character",
+      "subtypes": [
+        "鸟",
+        "魔宠"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "不能被装备结附\n进场触发 预测1。\n触发 每当一个敌方非人类角色进入本地区时，你可以支付①，然后令雪鸮信使闪烁。",
+      "keywords": [
+        "不能被装备结附"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ03",
+        "image": "resource/ymsj-fun.github.io/cards/JZ03 雪鸮信使.jpg",
+        "imageSha256": "9e105892604aff0025aeab4294d18b751064bec21113ee86f9f85dbd974daffc"
+      },
+      "defense": 1
+    },
+    {
+      "id": "BQ103",
+      "name": "雪原狼",
+      "kind": "character",
+      "subtypes": [
+        "狼"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产；隐秘〔月形〕机动；不能被装备结附\n现身触发 从你的牌库中寻找一张名为雪原狼的牌，展示该牌后置于你的手中，然后洗牌。",
+      "keywords": [
+        "非资产",
+        "隐秘〔月形〕机动",
+        "不能被装备结附"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ103",
+        "image": "resource/ymsj-fun.github.io/cards/BQ103 雪原狼.jpg",
+        "imageSha256": "ac24c24873a733e53d905e003d9c0eb260ad946bb9fb3c04835ada80673488f4"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JC013",
+      "name": "貘",
+      "kind": "character",
+      "subtypes": [
+        "貘"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "灵体　不能被装备结附\n【标准行动】牺牲此牌：令目标角色或附属横置，然后消灭所有封印在其上的牌。",
+      "keywords": [
+        "灵体",
+        "不能被装备结附"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC013",
+        "image": "resource/ymsj-fun.github.io/cards/JC013 貘.jpg",
+        "imageSha256": "71525bc9c2390e70f8091d80067de9146622b233a2b3eac4346722ae3ea28363"
+      },
+      "defense": 1,
+      "subtitle": "食梦者"
+    },
+    {
+      "id": "JC009",
+      "name": "远东六号科研所",
+      "kind": "attachment",
+      "subtypes": [
+        "机构"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n【进场触发】将目标角色封印在此牌上，然后遏制1。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC009",
+        "image": "resource/ymsj-fun.github.io/cards/JC009 远东六号科研所.jpg",
+        "imageSha256": "2bff2ff4905ccd1d776efdf4f0f46408acca16f2e5fb8662efc0c198a31352f8"
+      }
     }
   ],
   "decks": [

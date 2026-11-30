@@ -29,7 +29,7 @@ impl Game {
   if a.key!=DRAW{return Err("阴魂费用仅供原抓牌能力".into());}
   let ids=input.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("须横置一个本方阴魂角色")?;
   let c=(*self.mswm01_candidates(actor).iter().find(|c|c.id==ids[0]).ok_or("费用须为本方未横置明置阴魂角色")?).clone();
-  let receipt=crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&c),card:c};self.board_mut(&ids[0]).ok_or("阴魂已离场")?.exhausted=true;Ok(PaidCost::MSWM01Specter(receipt))
+  let receipt=crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&c),card:c};self.set_exhausted(&ids[0],true);Ok(PaidCost::MSWM01Specter(receipt))
  }
  pub(crate) fn mswm01_resolve(&mut self,f:&ResolutionFrame,grant:bool)->RuleResult<()> {
   if grant {if !self.mswm01_grants.iter().any(|v|v.actor==f.actor){self.mswm01_grants.push(f.clone());}}

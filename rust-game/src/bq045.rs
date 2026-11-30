@@ -22,7 +22,7 @@ impl Game{
   let ids=a.cost_selected.as_ref().filter(|v|v.len()==1).ok_or("须横置恰好一个本方触手")?;
   if !self.bq045_cost_candidates(actor).contains(&ids[0]){return Err("触手费用须未横置、明置且由本人操控".into());}
   let(r,c)=self.board(&ids[0]).unwrap();let mut paid=self.source_snapshot(c,Some(r));paid.source_region_instance=Some(self.regions[r].card.id.clone());
-  self.board_mut(&ids[0]).unwrap().exhausted=true;Ok(PaidCost::BQ045Exhausted(Box::new(paid)))
+  self.set_exhausted(&ids[0],true);Ok(PaidCost::BQ045Exhausted(Box::new(paid)))
  }
  pub(crate) fn bq045_forced(&mut self,d:&Declaration) -> bool {if d.source.card.definition!=ID&&!related(&d.ability){return false;}
   if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true

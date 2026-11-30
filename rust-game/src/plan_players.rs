@@ -224,6 +224,7 @@ impl Game {
                 );
             }
             SeatAction::CharacterAsset => {
+                self.set_exhausted(id, true);
                 let (_, c) = self.leave_in_play(id).unwrap();
                 if !self.generated_disappears(&c) {
                     let mut c = self.reset_zone_card(c);

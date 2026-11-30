@@ -1143,9 +1143,8 @@ impl Game {
                     if !self.plan_condition(&ready, controller, source, None) {
                         return Err("来源不可横置支付".into());
                     }
-                    let c = self.ability_source_mut(&source.card.id).unwrap();
-                    c.exhausted = true;
-                    paid.push(PaidCost::Exhausted(c.id.clone()));
+                    self.set_exhausted(&source.card.id, true);
+                    paid.push(PaidCost::Exhausted(source.card.id.clone()));
                 }
                 Cost::DiscardSelectedHandCard => {
                     let ids = a.cost_selected.as_ref().ok_or("请选择弃手牌费用")?;
@@ -1328,6 +1327,9 @@ impl Game {
     }
     pub(crate) fn emit_event(&mut self, actor: usize, source: SourceSnapshot, event: Event) {
         if event==Event::Death && source.card.definition==crate::wm026::ID {return;}
+        if event == Event::EnterRegion {
+            self.observe_plan_event(crate::effect_plan::ObservedEvent::EnterRegion, &source.card);
+        }
         if event == Event::Enter {
             self.observe_bq056_core_entry(&source);
             self.observe_plan_event(crate::effect_plan::ObservedEvent::Enter, &source.card);
@@ -1775,6 +1777,47 @@ impl Game {
         }
         true
     }
+    fn offer_repress_one(&mut self, frame: &ResolutionFrame, seat: usize) -> bool {
+        let team = self.team(seat);
+        let regions: Vec<_> = self
+            .regions
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| !r.vacant && r.influence[team] > 0)
+            .map(|(r, region)| (r, region.card.id.clone()))
+            .collect();
+        if !regions.is_empty() {
+            let options = regions
+                .iter()
+                .map(|(r, _)| ChoiceOption {
+                    id: format!("region:{r}"),
+                    label: format!(
+                        "地区{}：{}（本方势力{}）",
+                        r + 1,
+                        card(&self.regions[*r].card.definition).name,
+                        self.regions[*r].influence[team]
+                    ),
+                    card: None,
+                })
+                .collect();
+            self.choice(
+                seat,
+                "target",
+                "遏制1：选择移除本方势力的地区".into(),
+                options,
+                1,
+                1,
+                None,
+                ChoiceResolution::Frame {
+                    frame: Box::new(frame.clone()),
+                    choice: FrameChoice::RepressOne { seat, regions },
+                },
+            );
+            return true;
+        }
+        false
+    }
+
     fn forecast_frame(&mut self, frame: ResolutionFrame, seat: usize, count: usize) -> RuleResult<()> {
         let options: Vec<_> = self.players[seat]
             .deck
@@ -1882,10 +1925,23 @@ impl Game {
                     crate::effect_plan::PlanOp::PlayOneSealed {} => return self.offer_free_play(frame, false),
                     crate::effect_plan::PlanOp::Discard { player, count } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::Discard { player: PlayerRef::Target(*player), count: Some(*count), redraw: false, optional: false } }),
-                    crate::effect_plan::PlanOp::Repress { player } => frame.steps.insert(frame.cursor, Step { context: step.context,
+                    crate::effect_plan::PlanOp::Repress { player: Some(player) } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::RepressOpponentOne { slot: *player } }),
-                    crate::effect_plan::PlanOp::Forecast { count, divination_draw, .. } => {
-                        let n = count.unwrap_or(self.players[step.context].society_zone.divination as usize);
+                    crate::effect_plan::PlanOp::Repress { player: None } => {
+                        let options = self.players.iter().filter(|p| !p.eliminated).map(|p| ChoiceOption {
+                            id: player_id(p.seat), label: p.name.clone(), card: None
+                        }).collect();
+                        self.choice(frame.actor, "repressPlayer", "选择遏制的玩家".into(), options, 1, 1, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RepressPlayer });
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::Forecast { count, divination_draw, add_investigation, .. } => {
+                        let mut n = count.unwrap_or(self.players[step.context].society_zone.divination as usize);
+                        if *add_investigation {
+                            n += (0..self.regions.len()).flat_map(|r| self.region_characters(r)
+                                .filter(move |c| !c.face_down && c.controller == step.context)
+                                .map(move |c| (r,c))).map(|(r,c)| self.investigation_icons(c,r) as usize).sum::<usize>();
+                        }
                         if *divination_draw {
                             frame.steps.insert(frame.cursor, Step { context: step.context, op: Op::Draw { player: PlayerRef::Context, count: n, end: DeckEnd::Top } });
                         }
@@ -2225,43 +2281,7 @@ impl Game {
                 Op::JC044AddOneTimeToOriginalSource => self.jc044_add_time(&frame),
                 Op::RepressOpponentOne { slot } => {
                     let seat = self.frame_player(&frame, step.context, PlayerRef::Target(slot));
-                    let team = self.team(seat);
-                    let regions: Vec<_> = self
-                        .regions
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, r)| !r.vacant && r.influence[team] > 0)
-                        .map(|(r, region)| (r, region.card.id.clone()))
-                        .collect();
-                    if !regions.is_empty() {
-                        let options = regions
-                            .iter()
-                            .map(|(r, _)| ChoiceOption {
-                                id: format!("region:{r}"),
-                                label: format!(
-                                    "地区{}：{}（本方势力{}）",
-                                    r + 1,
-                                    card(&self.regions[*r].card.definition).name,
-                                    self.regions[*r].influence[team]
-                                ),
-                                card: None,
-                            })
-                            .collect();
-                        self.choice(
-                            seat,
-                            "target",
-                            "遏制1：选择移除本方势力的地区".into(),
-                            options,
-                            1,
-                            1,
-                            None,
-                            ChoiceResolution::Frame {
-                                frame: Box::new(frame),
-                                choice: FrameChoice::RepressOne { seat, regions },
-                            },
-                        );
-                        return Ok(());
-                    }
+                    if self.offer_repress_one(&frame, seat) { return Ok(()); }
                 }
                 Op::MoveActorDeckTopToAsset => {
                     let seat = frame.actor;
@@ -2473,9 +2493,7 @@ impl Game {
                 }
                 Op::Exhaust(entity) => {
                     if let Some(id) = Self::frame_entity(&frame, entity) {
-                        if let Some(c) = self.board_mut(id) {
-                            c.exhausted = true;
-                        }
+                        self.set_exhausted(id, true);
                     }
                 }
                 Op::HealWounds(entity) => {
@@ -2751,9 +2769,7 @@ impl Game {
                 Op::ExhaustMatching(selector) => {
                     let ids = self.matching_board(&frame, &selector);
                     for id in ids {
-                        if let Some(c) = self.board_mut(&id) {
-                            c.exhausted = true;
-                        }
+                        self.set_exhausted(&id, true);
                     }
                 }
                 Op::DamageMatching { selector, amount } => {
@@ -2977,7 +2993,7 @@ impl Game {
             }
             FrameChoice::ExhaustDraw { host } => {
                 if !selected.is_empty() {
-                    self.board_mut(&host).unwrap().exhausted = true;
+                    self.set_exhausted(&host, true);
                     self.draw(chooser, 1)?;
                 }
             }
@@ -2997,7 +3013,7 @@ impl Game {
             FrameChoice::HostReadiness => {
                 if let Some(mode) = selected.first() {
                     let host = frame.source.attachment_host_instance.as_deref().unwrap();
-                    self.board_mut(host).unwrap().exhausted = mode == "exhaust";
+                    self.set_exhausted(host, mode == "exhaust");
                 }
             }
             FrameChoice::PlanSearch { reference, inspected_ids, cost_limit, .. } => {
@@ -3180,6 +3196,10 @@ impl Game {
                 let amount = self.defense(c, region) as usize;
                 self.remove_dead(id, RemovalCause::Sacrifice);
                 self.draw(seat, amount)?;
+            }
+            FrameChoice::RepressPlayer => {
+                let seat = selected[0][1..].parse().unwrap();
+                if self.offer_repress_one(&frame, seat) { return Ok(()); }
             }
             FrameChoice::RepressOne { seat, regions } => {
                 let region = selected

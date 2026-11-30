@@ -373,10 +373,10 @@ impl Game {
             }
             Ok(PaidCost::SealedCards(selected.to_vec()))
         } else if discount {
-            for id in selected { self.board_mut(id).unwrap().exhausted = true; }
+            for id in selected { self.set_exhausted(id, true); }
             Ok(PaidCost::ExhaustedCharacters(selected.to_vec()))
         } else {
-            self.board_mut(&selected[0]).unwrap().exhausted = true;
+            self.set_exhausted(&selected[0], true);
             Ok(PaidCost::Exhausted(selected[0].clone()))
         }
     }
@@ -398,6 +398,7 @@ impl Game {
                 let Some(Activation::Observed(events)) = on else { continue };
                 if !events.iter().any(|e| e.event == event
                     && (!departed || matches!(e.subject, PlanFilter::This {}))
+                    && (!e.local || self.board(&subject.id).is_some_and(|(r, _)| Some(r) == region))
                     && e.subject.matches(self, observer, subject, false)
                     && (!e.own_society_host || host_id.and_then(|id| self.society_host_seat(id)) == Some(observer.controller))
                     && e.host.as_ref().is_none_or(|f| host.is_some_and(|h| f.matches(self, observer, h, false)))) { continue; }
@@ -459,6 +460,17 @@ impl Game {
             ability.observed_subject = Some(subject.into());
             self.effects.push_back(crate::model::Effect::Declare { declaration: Declaration { actor: source.card.controller, source: source.clone(), ability } });
         }
+    }
+
+    pub(crate) fn set_exhausted(&mut self, id: &str, exhausted: bool) -> bool {
+        let Some(c) = self.ability_source_mut(id) else { return false };
+        if c.exhausted == exhausted { return false; }
+        c.exhausted = exhausted;
+        if exhausted && !c.face_down && card(&c.definition).kind == "character" {
+            let subject = c.clone();
+            self.observe_plan_event(ObservedEvent::Exhaust, &subject);
+        }
+        true
     }
 
     pub(crate) fn observe_plan_event(&mut self, event: ObservedEvent, subject: &Card) {
@@ -630,12 +642,23 @@ impl Game {
                     }
                 }
                 Effect::Damage { entity, amount } => self.damage(std::collections::BTreeMap::from([(entity.id(f).into(), *amount)]))?,
-                Effect::Exhaust { entity, ready } => {
+                Effect::Blink { entity } => {
+                    if let Some(hidden) = self.hide_in_place_successor(entity.id(f)) {
+                        self.board_mut(&hidden.id).unwrap().controller = hidden.owner;
+                        self.world_reveal(hidden.owner, &hidden.id, false)?;
+                    }
+                }
+                Effect::Destroy { entity } => self.destroy_from_frame(f, entity.id(f)),
+                Effect::Exhaust { entity, ready, destroy_seals } => {
                     let id = entity.id(f);
                     if let Some((s, i)) = self.asset_location(id) {
                         self.players[s].assets[i].exhausted = !ready;
-                    } else if let Some(c) = self.board_mut(id) {
-                        c.exhausted = !ready;
+                    } else if self.set_exhausted(id, !ready) && *destroy_seals {
+                        let seals: Vec<_> = self.sealed_cards.extract_if(.., |s| s.host_id == id).collect();
+                        for seal in seals {
+                            let c = self.reset_zone_card(seal.card);
+                            self.commit_owner_grave(c, None);
+                        }
                     }
                 }
                 Effect::RegionCharacters { region, exhausted, filter, effect } => {
@@ -650,7 +673,7 @@ impl Game {
                         .map(|c| c.id.clone()).collect();
                     match effect {
                         RegionCharacterEffect::Damage(n) => self.damage(ids.into_iter().map(|id| (id, *n)).collect())?,
-                        RegionCharacterEffect::Exhaust => for id in ids { self.board_mut(&id).unwrap().exhausted = true; },
+                        RegionCharacterEffect::Exhaust => for id in ids { self.set_exhausted(&id, true); },
                     }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),

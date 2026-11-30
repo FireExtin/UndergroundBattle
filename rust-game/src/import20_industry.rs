@@ -142,7 +142,7 @@ impl Game {
             })
             .ok_or("产业横置费用须为另一个未横置本方产业附属")?;
         let receipt = self.source_snapshot(c, self.in_play(&c.id).and_then(|(r, _)| r));
-        self.board_mut(&ids[0]).unwrap().exhausted = true;
+        self.set_exhausted(&ids[0], true);
         Ok(PaidCost::IndustryExhausted(Box::new(receipt)))
     }
     fn industry_sources(&self, actor: usize) -> Vec<SourceSnapshot> {

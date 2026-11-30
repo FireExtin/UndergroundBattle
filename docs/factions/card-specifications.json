@@ -14571,11 +14571,11 @@
         "points": null,
         "printedKeywords": [
           "非资产",
-          "机动",
+          "隐秘〔月形〕机动",
           "不能被装备结附"
         ],
         "printedRuleTextLines": [
-          "非资产；机动；不能被装备结附",
+          "非资产；隐秘〔月形〕机动；不能被装备结附",
           "现身触发 从你的牌库中寻找一张名为雪原狼的牌，展示该牌后置于你的手中，然后洗牌。"
         ],
         "additionalPrintedSymbols": []
@@ -14584,7 +14584,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "非资产；机动；不能被装备结附",
+          "printedText": "非资产；隐秘〔月形〕机动；不能被装备结附",
           "notExecutable": true
         },
         {
@@ -25822,19 +25822,20 @@
         "permanentIcons": {
           "investigation": 0,
           "combat": 0,
-          "influence": 1
+          "influence": 0
         },
         "temporaryIcons": {
           "investigation": 1,
           "combat": 0,
-          "influence": 0
+          "influence": 1
         },
         "defense": 1,
         "startingHand": null,
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "灵体"
+          "灵体",
+          "不能被装备结附"
         ],
         "printedRuleTextLines": [
           "灵体　不能被装备结附",

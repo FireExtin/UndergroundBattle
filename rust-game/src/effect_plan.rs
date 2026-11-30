@@ -235,6 +235,8 @@ pub enum Activation {
 pub struct Observation {
     pub event: ObservedEvent,
     pub subject: PlanFilter,
+    #[serde(default)]
+    pub local: bool,
     pub host: Option<PlanFilter>,
     #[serde(default, rename = "ownSocietyHost")]
     pub own_society_host: bool,
@@ -242,6 +244,8 @@ pub struct Observation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ObservedEvent {
+    Exhaust,
+    EnterRegion,
     Play,
     Death,
     Enter,
@@ -406,7 +410,7 @@ pub enum PlanOp {
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
     Draw { #[serde(default)] each_player: bool, count: Option<usize> },
     Discard { player: usize, count: usize },
-    Repress { player: usize },
+    Repress { player: Option<usize> },
     DiscountNext { society: String, amount: u32 },
     ProhibitDraw {},
     EachPlayer { choices: Vec<SeatAction>, player: Option<usize> },
@@ -414,7 +418,7 @@ pub enum PlanOp {
     Inspect { from: InspectZone },
     Shuffle {},
     WinRegion {},
-    Forecast { count: Option<usize>, #[serde(default)] divination_draw: bool, #[serde(default, rename = "actorOnly")] actor_only: bool },
+    Forecast { count: Option<usize>, #[serde(default)] add_investigation: bool, #[serde(default)] divination_draw: bool, #[serde(default, rename = "actorOnly")] actor_only: bool },
     PlaceCharacter { from: PlaceFrom, region: Option<PlaceRegion> },
     DestroyLowest {},
     PlayOneSealed {},
@@ -456,7 +460,9 @@ pub enum Effect {
     AddRevival {},
     GiveControl { player: usize },
     ClearSocietyMarks {},
-    Exhaust { entity: Entity, #[serde(default)] ready: bool },
+    Blink { entity: Entity },
+    Destroy { entity: Entity },
+    Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
     RegionCharacters { region: Option<usize>, exhausted: Option<bool>, filter: Option<PlanFilter>, effect: RegionCharacterEffect },
     Damage { entity: Entity, amount: u32 },
     SealDying { host: Entity },
@@ -629,7 +635,8 @@ impl PlanOp {
                     }
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } if *slot >= slots),
-            PlanOp::Discard { player, .. } | PlanOp::Repress { player } => *player < slots,
+            PlanOp::Discard { player, .. } => *player < slots,
+            PlanOp::Repress { player } => player.is_none_or(|i| i < slots),
             PlanOp::Shuffle {} | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, .. } => count.is_some() != *divination_draw,
@@ -659,7 +666,7 @@ impl Effect {
         match self {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
             Self::GiveControl { player } => *player < slots,
-            Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
+            Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } | Self::Move { entity: MoveEntities::One(entity), .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::Group(_), to, journal } =>
                 matches!(to, MoveDestination::OwnerHand {}) && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,

@@ -309,7 +309,7 @@ impl Game {
         self.mill_cards_with_cause(seat, count, None).unwrap();
     }
     fn jc068_exhaust(&mut self, id: &str) {
-        if let Some(c) = self.board_mut(id) { c.exhausted = true; }
+        self.set_exhausted(id, true);
     }
     fn jc068_upkeep_options(&self, seat: usize) -> Vec<ChoiceOption> {
         let mut options = vec![ChoiceOption { id: "exhaust".into(), label: "横置阿格斯IV".into(), card: None }];
