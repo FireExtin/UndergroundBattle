@@ -17574,9 +17574,9 @@
       "cost": 5,
       "loyalty": [
         "黄色",
-        "blood色"
+        "鲜血"
       ],
-      "loyaltyText": "黄blood",
+      "loyaltyText": "黄鲜血",
       "color": "黄",
       "magic": "心灵",
       "icons": {
@@ -17765,7 +17765,7 @@
         "帷幕守望徽记·秘社限定",
         "唯一"
       ],
-      "unique": true,
+      "unique": false,
       "society": "帷幕守望",
       "supported": false,
       "source": {

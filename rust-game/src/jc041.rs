@@ -5,19 +5,6 @@ use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 pub(crate) const HIDDEN: &str = "jc041-water-hidden-reveal";
 pub(crate) const REVEAL: &str = "jc041-reveal-each-discard";
 pub(crate) const DISCARD_TITLE: &str = "禁婆：弃 1 张手牌";
-fn uses(ops: &[Op]) -> bool {
-    ops.iter().any(|op| match op {
-        Op::JC041RevealOriginalHidden => true,
-        Op::ForEachLivingPlayer(body) | Op::ForEachLivingPlayerFromActor(body) => uses(body),
-        Op::IfTargetExhausted { exhausted, ready, .. } =>
-            uses(std::slice::from_ref(exhausted)) || uses(std::slice::from_ref(ready)),
-        _ => false,
-    })
-}
-fn related(f: &ResolutionFrame) -> bool {
-    f.source.card.definition == "JC041" || matches!(f.ability_key.as_str(), HIDDEN | REVEAL)
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-}
 pub(crate) fn definition() -> Definition {
     let mut action = rules::ability(HIDDEN, "快速暗藏者行动2：水域现身", Timing::Fast,
         vec![Cost::Assets(2)], vec![], vec![Op::JC041RevealOriginalHidden], None);
@@ -66,7 +53,7 @@ impl Game {
         Ok(())
     }
     pub(crate) fn validate_jc041_choice(&self, f: &ResolutionFrame, seat: usize, a: &Action, selected: &[String]) -> RuleResult<()> {
-        if !related(f) { return Ok(()); }
+        if f.ability_key != REVEAL { return Ok(()); }
         if *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") })
             || selected.len() != 1 || !self.players[seat].hand.iter().any(|c| c.id == selected[0]) {
             return Err("JC041必须选择自己的一张当前手牌弃掉".into());

@@ -235,7 +235,8 @@ fn behemoth_cast_keeps_its_response_window_and_prohibits_termination() {
 fn both_riot_constructs_are_unique_and_require_the_veil_society() {
     for id in ["CQ36", "LC18"] {
         let print = catalog::card(id);
-        assert!(print.unique);
+        assert_eq!(crate::deck::copy_limit(print), Some(1));
+        assert_eq!(print.unique, id == "LC18");
         assert_eq!(print.society, "帷幕守望");
         assert_eq!(print.color, "中立");
         assert!(crate::effect_plan::plans()[id].grants.iter().any(|g|

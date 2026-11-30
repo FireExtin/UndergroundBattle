@@ -694,9 +694,6 @@ impl Game {
                         .map(|c| c.id.clone()).collect();
                     for id in ids { self.return_hand(&id); }
                 }
-                Effect::MoveToRegion { entity, region } => {
-                    self.move_on_board_instance(entity.id(f), f.targets[*region].public.region.unwrap());
-                }
                 Effect::ClearRegionMarkers {} => {
                     let region = &mut self.regions[f.chosen_region.unwrap()];
                     region.destroyed = false;
@@ -891,11 +888,13 @@ impl Game {
                     self.destroy_wave_as(f.actor, deaths);
                 }
                 Effect::Move {
-                    entity: MoveEntities::One(entity),
-                    to,
-                    journal,
+                    entity: MoveEntities::One(entity), to, region, journal,
                 } => {
                     let id = entity.id(f);
+                    if let Some(slot) = region {
+                        self.move_on_board_instance(id, f.targets[*slot].public.region.unwrap());
+                        continue;
+                    }
                     let moved = if let Some((seat, i)) = self.asset_location(id) {
                         Some(self.players[seat].assets.remove(i))
                     } else {
@@ -903,7 +902,7 @@ impl Game {
                     };
                     if let Some(c) = moved {
                         let mut c = self.reset_zone_card(c);
-                        match to {
+                        match to.as_ref().unwrap() {
                             MoveDestination::OwnerHand {} => self.players[c.owner].hand.push(c),
                             MoveDestination::ActorHand {} => {
                                 c.controller = f.actor;

@@ -21,12 +21,6 @@ fn uses(ops: &[Op]) -> bool {
 fn own_ability(a: &AbilitySpec) -> bool {
     a.key == KEY || uses(&a.ops) || a.modes.iter().any(|m| uses(&m.ops))
 }
-fn related(f: &ResolutionFrame) -> bool {
-    if crate::wm036::related(f) { return false; }
-    f.source.card.definition == "JC046"
-        || f.ability_key == KEY
-        || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op)))
-}
 pub(crate) fn definition() -> Definition {
     let mut d = rules::with_abilities(vec![rules::ability(
         KEY,
@@ -94,7 +88,7 @@ impl Game {
         a: &Action,
         selected: &[String],
     ) -> RuleResult<()> {
-        if !related(f) {
+        if f.ability_key != KEY {
             return Ok(());
         }
         if a.kind != "choose"

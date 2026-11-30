@@ -32,14 +32,25 @@ const CASES: &[(&str, &[&str])] = &[
     ),
     ("WM062", &["locked"]),
     ("WM008", &["counter", "gone", "character", "ability"]),
-    ("DQCQ02", &["endpoint", "immobile"]),
+    ("DQCQ02", &["endpoint", "immobile", "JC041", "JC046"]),
     ("JC117", &["response", "lost", "phase"]),
     ("JZ04", &["character", "hidden"]),
     ("JZ06", &["wave"]),
     ("WM002", &["exposure", "plain"]),
     ("LC28", &["immediate"]),
     ("WM004", &["blink", "discard", "yellow", "short", "decline"]),
-    ("WM005", &["both", "yellow", "blood", "lose", "guard"]),
+    (
+        "WM005",
+        &[
+            "both",
+            "yellow",
+            "blood",
+            "lose",
+            "guard",
+            "deploy",
+            "missingBlood",
+        ],
+    ),
     ("WM001", &["enter", "yellow", "short"]),
     ("WM007", &["fire", "yellow", "mind", "short"]),
     ("LC18", &["armed", "plain"]),
@@ -92,6 +103,7 @@ fn case(id: &str, branch: &str, mode: &str) -> Value {
         "WM001" if branch == "enter" => student(g),
         "WM004" if matches!(branch, "blink" | "discard") => phase(g, branch),
         "WM007" if branch == "fire" => fire(g),
+        "WM005" if matches!(branch, "deploy" | "missingBlood") => emissary(g, branch),
         "WM005" if branch == "guard" => guard(g),
         "LC18" => machine_nine(g, branch),
         "CQ36" if branch != "win" => machine_eight(g, branch),
@@ -185,6 +197,7 @@ fn movement(mut g: Game, id: &str, branch: &str) -> Tape {
     let target = match branch {
         "hidden" => hidden(&mut g, "JC125", 0, 0),
         "immobile" => field(&mut g, "JZ72", 0, 0),
+        "JC041" | "JC046" => field(&mut g, branch, 0, 0),
         _ => field(&mut g, "WM002", 0, 0),
     };
     let region = g.regions[0].card.id.clone();
@@ -432,6 +445,24 @@ fn fire(mut g: Game) -> Tape {
     apply_game(&mut r, &mut t, 0, command("play", &c, Some(&target)));
     settle(&mut r, &mut t);
     assert!(see(&r, &target).is_none() && see(&r, &ready).is_some());
+    (r, t)
+}
+
+fn emissary(mut g: Game, branch: &str) -> Tape {
+    let c = held(&mut g, "WM005", 0);
+    fund(&mut g, 0, "WM001", 1);
+    fund(&mut g, 0, "JC125", 4);
+    let seat = if branch == "deploy" { 0 } else { 1 };
+    fund(&mut g, seat, "JC029", 1);
+    let (mut r, mut t) = initial(g);
+    let action = deploy(&c, Some(0));
+    if branch == "deploy" {
+        apply_game(&mut r, &mut t, 0, action);
+        settle(&mut r, &mut t);
+        assert!(r.regions[0].cards.iter().any(|c| c.definition == "WM005"));
+    } else {
+        reject(&mut r, &mut t, 0, action);
+    }
     (r, t)
 }
 
