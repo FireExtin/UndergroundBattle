@@ -800,6 +800,11 @@ fn bq035_every_admitted_human_or_vampire_uses_its_existing_validator_with_real_g
             "current grant {id}"
         );
         start_mobility(&mut g);
+        if id == "XQ01" {
+            assert!(g.pending.as_ref().is_none_or(|p| !matches!(&p.resolution,
+                ChoiceResolution::Declare { declaration, .. } if declaration.source.card.id == host)));
+            continue;
+        }
         assert_eq!(
             pending_declaration(&mut g).source.card.id,
             host,

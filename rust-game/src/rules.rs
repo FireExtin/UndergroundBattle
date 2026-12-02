@@ -334,6 +334,7 @@ pub enum SearchVisibility {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Op {
+    ShuffleGraveyard { source: Option<crate::model::Card> },
     SeatAction { action: crate::effect_plan::SeatAction, grave_target: Option<String> },
     JZ42Convert,
     CQ14Summon { counts: Vec<u32>, grave: bool },

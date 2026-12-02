@@ -1179,6 +1179,9 @@ impl Game {
                 self.dispatch_frame(frame, label, Some(c), spec.response_policy);
             }
             "activate" => {
+                if a.card_id.as_deref().is_some_and(|id| self.local_abilities_silenced(id)) {
+                    return Err("该地区的角色不能发动行动能力".into());
+                }
                 if a.ability_id.as_deref()==Some(crate::cq27::GRAVE){return self.cq27_begin(seat,&a);}
                 if a.ability_id.as_deref()==Some(crate::xq35::KEY) {return self.xq35_begin(seat,&a);}
                 if a.ability_id.as_deref()==Some(crate::cq12::OMEN){return self.cq12_begin(seat,&a);}
@@ -1643,8 +1646,11 @@ impl Game {
                     self.effects.push_front(Effect::Bury { card: c });
                 }
             } else {
-                // Transactions enter the graveyard after executing their effect.
-                self.effects.push_front(Effect::Bury { card: c });
+                if matches!(frame.steps.first().map(|s| &s.op), Some(rules::Op::ShuffleGraveyard { .. })) && self.accept_frame_guard(&mut frame) {
+                    if let rules::Op::ShuffleGraveyard { source } = &mut frame.steps[0].op { *source = Some(c); }
+                } else {
+                    self.effects.push_front(Effect::Bury { card: c });
+                }
             }
         }
         self.effects.push_front(Effect::Frame {

@@ -92,6 +92,7 @@ impl CardPlan {
                 })
                 .collect();
             let ops = |printed: &[PlanOp], mode| printed.iter().enumerate().map(|(i, op)| match op {
+                PlanOp::Shuffle { graveyard_and_self: true } => Op::ShuffleGraveyard { source: None },
                 PlanOp::Draw { each_player: true, count, .. } => Op::ForEachLivingPlayer(vec![
                     Op::Draw { player: PlayerRef::Context, count: count.unwrap_or(1), end: DeckEnd::Top }]),
                 PlanOp::Search { spec: SearchSpec { each_player: true, .. } } | PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>

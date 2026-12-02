@@ -357,7 +357,7 @@ fn observer(mut g: Game, branch: &str) -> Tape {
     (r, t)
 }
 
-fn finish(r: &mut RoomEnvelope, t: &mut Vec<Value>, decline: bool, target: Option<&str>) {
+pub(super) fn finish(r: &mut RoomEnvelope, t: &mut Vec<Value>, decline: bool, target: Option<&str>) {
     for _ in 0..120 {
         if let Some(p) = &r.pending {
             let kind = p.choice.kind.clone();

@@ -48,6 +48,12 @@ impl Game {
         }
     }
 
+    pub(crate) fn local_abilities_silenced(&self, instance: &str) -> bool {
+        self.board(instance).is_some_and(|(region, c)| !c.face_down && card(&c.definition).kind == "character"
+            && self.region_characters(region).any(|s| !s.face_down && self.text_rules(s).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(Prohibition::LocalCharacterAbilities { source_ready }) if !source_ready || !s.exhausted))))
+    }
+
     pub(crate) fn active_form<'a>(&self, c: &'a Card) -> Option<&'a crate::effect_plan::Form> {
         c.form.as_ref().filter(|_| !c.face_down && !self.text_blanked(c))
     }

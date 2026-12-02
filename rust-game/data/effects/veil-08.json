@@ -1,0 +1,18 @@
+[
+  {"id":"XQ05","abilities":[
+    {"key":"flame","label":"横置目标角色","activation":{"observed":[{"event":"enter","subject":{"op":"any","items":[{"op":"self"},{"op":"all","items":[{"op":"controlled"},{"op":"kind","value":"character"},{"op":"subtype","value":"法师"}]}]}}]},"timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"perTurnLimit":1,"ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"target","slot":0}}]}]}
+  ]},
+  {"id":"XQ01","continuous":[{"forbid":"localCharacterAbilities","sourceReady":true}]},
+  {"id":"XG01","abilities":[
+    {"key":"study","label":"抓一张牌","activation":{"observed":[{"event":"play","subject":{"op":"all","items":[{"op":"controlled"},{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]}]}}]},"timing":"Fast","ops":[{"op":"draw","count":1}]}
+  ]},
+  {"id":"XQ04","abilities":[
+    {"key":"erase","label":"终止堆叠中的目标卡牌","activation":"play","timing":"Fast","targets":[{"zone":"StackCard","kind":"Any","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"terminate","slot":0}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"XG04","traits":["nonAsset"],"abilities":[
+    {"key":"sever","label":"进行隐秘对抗，若隐秘等级高于敌方则终止目标角色牌","activation":"play","timing":"Fast","targets":[{"zone":"StackCard","kind":"Any","relation":"Any","filter":{"op":"kind","value":"character"}}],"ops":[{"op":"mysticContest"},{"op":"apply","effects":[{"op":"if","condition":{"op":"higherSecrecy"},"then":[{"op":"terminate","slot":0}]}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"XQ02","abilities":[
+    {"key":"ritual","label":"将本牌和目标墓地各洗回拥有者牌库，然后遏制1","activation":"play","timing":"Standard","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"shuffle","graveyardAndSelf":true},{"op":"repress"}],"input":{"op":"printed"}}
+  ]}
+]

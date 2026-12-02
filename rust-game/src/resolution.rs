@@ -743,8 +743,12 @@ impl Game {
         }
         if spec.predicate == Some(TargetPredicate::Next20XG25AdjacentEnemy) { return self.xg25_adjacent_target(actor,source,id); }
         match spec.zone {
-            Zone::StackCard => self.stack.iter().find(|s| s.id == id).and_then(|s| s.card.as_ref())
-                .is_some_and(|c| matches!(&spec.predicate, Some(TargetPredicate::Plan(p)) if p.filter().matches(self, &source.card, c, false))),
+            Zone::StackCard => self.stack.iter().find(|s| s.id == id).is_some_and(|s| s.card.as_ref().is_some_and(|c|
+                !c.face_down && !crate::plan_exec::hand_ability(&c.definition, &s.frame.as_ref().unwrap().ability_key)
+                    && match &spec.predicate {
+                        Some(TargetPredicate::Plan(p)) => p.filter().matches(self, &source.card, c, false),
+                        _ => true,
+                    })),
             Zone::Society => self.society_host_seat(id).is_some_and(|seat| match spec.relation {
                 Relation::Any => true,
                 Relation::ControlledByActor | Relation::OwnedByActor => seat == actor,
@@ -1424,6 +1428,7 @@ impl Game {
         self.declare_trigger_ordered(declaration)
     }
     pub(crate) fn declare_trigger_ordered(&mut self, mut declaration: Declaration) -> RuleResult<()> {
+        if self.local_abilities_silenced(&declaration.source.card.id) { return Ok(()); }
         self.bq044_prepare(&mut declaration);
         if self.lc04_forced(&declaration) || self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration) || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration) || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
         if self.jc054_declare(declaration.clone()) { return Ok(()); }
@@ -1877,6 +1882,20 @@ impl Game {
             let step = frame.steps[frame.cursor].clone();
             frame.cursor += 1;
             match step.op {
+                Op::ShuffleGraveyard { source } => {
+                    let seat = self.frame_player(&frame, step.context, PlayerRef::Target(0));
+                    let mut owners = BTreeSet::new();
+                    let mut cards = Vec::new();
+                    while !self.players[seat].graveyard.is_empty() {
+                        cards.push(self.take_grave_observed(seat, 0));
+                    }
+                    for c in cards.into_iter().chain(source) {
+                        let c = self.reset_zone_card(c);
+                        owners.insert(c.owner);
+                        self.players[c.owner].deck.push(c);
+                    }
+                    for owner in owners { self.shuffle_player(owner); }
+                }
                 Op::SeatAction { action, grave_target } => {
                     if self.seat_selection(&frame, step.context, action, grave_target) { return Ok(()); }
                 }
@@ -1931,7 +1950,7 @@ impl Game {
                         }
                     }
                     crate::effect_plan::PlanOp::Inspect { from } => return self.inspect_plan_target(frame, *from),
-                    crate::effect_plan::PlanOp::Shuffle {} => self.shuffle_player(frame.targets[0].id[1..].parse().unwrap()),
+                    crate::effect_plan::PlanOp::Shuffle { .. } => self.shuffle_player(frame.targets[0].id[1..].parse().unwrap()),
                     crate::effect_plan::PlanOp::DiscardRedraw {} => {
                         frame.steps.insert(frame.cursor, Step { context: step.context, op: Op::Discard {
                             player: PlayerRef::Context, count: None, optional: true, redraw: true } });

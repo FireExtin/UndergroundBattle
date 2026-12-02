@@ -21,6 +21,7 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "WM008","DQCQ02","JZ04","JC117","JZ06","WM002","LC28",
         "WM004","WM005","WM001","WM007","LC18","CQ36",
         "WM094","JZ07","WM006",
+        "XQ05","XQ01","XG01","XQ04","XG04","XQ02",
         "WM075","XG34","WM089","WM072","WM073","XG29","XG31",
         "DQWM004","WM080","WM081","WM098","WM068","WM074","XG30","XG32","WM071","XG33","XG35","WM070",
     ] {

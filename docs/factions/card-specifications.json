@@ -78411,7 +78411,7 @@
         "identityPolicy": "原图SHA与实读编号/系列符号锁定；不从文件ID或set字段推断印次。"
       },
       "fields": {
-        "name": "联会禁言使",
+        "name": "联会禁音使",
         "subtitle": null,
         "nameInk": "white",
         "colorKey": "黄",
@@ -78452,7 +78452,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "【持续】只要联会禁言使未横置，所有本地区的角色不能发动触发能力和行动能力。"
+          "【持续】只要联会禁音使未横置，所有本地区的角色不能发动触发能力和行动能力。"
         ],
         "additionalPrintedSymbols": [
           {
@@ -78466,7 +78466,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "【持续】只要联会禁言使未横置，所有本地区的角色不能发动触发能力和行动能力。",
+          "printedText": "【持续】只要联会禁音使未横置，所有本地区的角色不能发动触发能力和行动能力。",
           "notExecutable": true
         }
       ],
