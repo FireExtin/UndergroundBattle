@@ -61733,13 +61733,13 @@
         "points": null,
         "printedKeywords": [
           "非资产",
-          "秘密计划",
+          "隐秘〔月形〕秘密计划",
           "可推进"
         ],
         "printedRuleTextLines": [
-          "非资产；秘密计划；可推进",
+          "非资产；隐秘〔月形〕秘密计划；可推进",
           "结附于本方秘社",
-          "强制触发 达成推进2时，牺牲计划：萨尔贡之笛，将目标印刷费用大于或等于⑤的角色置于其拥有者的牌库顶。",
+          "强制触发 达成推进2时，牺牲计划：萨尔贡之笛，将目标印刷费用大于或等于③的角色置于其拥有者的牌库顶。",
           "墓地触发 当你赢得隐秘对抗时，你可以将计划：萨尔贡之笛从墓地置于你的手中。"
         ],
         "additionalPrintedSymbols": []
@@ -61748,7 +61748,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "非资产；秘密计划；可推进",
+          "printedText": "非资产；隐秘〔月形〕秘密计划；可推进",
           "notExecutable": true
         },
         {
@@ -61760,7 +61760,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "强制触发 达成推进2时，牺牲计划：萨尔贡之笛，将目标印刷费用大于或等于⑤的角色置于其拥有者的牌库顶。",
+          "printedText": "强制触发 达成推进2时，牺牲计划：萨尔贡之笛，将目标印刷费用大于或等于③的角色置于其拥有者的牌库顶。",
           "notExecutable": true
         },
         {
@@ -71640,11 +71640,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "秘密计划",
+          "隐秘〔月形〕秘密计划",
           "可推进"
         ],
         "printedRuleTextLines": [
-          "结附于本方秘社；秘密计划；可推进",
+          "结附于本方秘社；隐秘〔月形〕秘密计划；可推进",
           "快速行动 牺牲计划：神秘学研究：本回合的下一次隐秘对抗中你获得+X，X等于本附属上的推进标志数量。",
           "秘密计划触发 当计划：神秘学研究在秘密状态被敌方玩家检视或消灭时，你抓两张牌。"
         ],
@@ -71654,7 +71654,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "结附于本方秘社；秘密计划；可推进",
+          "printedText": "结附于本方秘社；隐秘〔月形〕秘密计划；可推进",
           "notExecutable": true
         },
         {
@@ -72526,8 +72526,8 @@
       },
       "fields": {
         "name": "无瑕的索菲娅",
-        "subtitle": "法师联合次席",
-        "nameInk": "white",
+        "subtitle": "法师联会次席",
+        "nameInk": "gold",
         "colorKey": "黄",
         "basicType": "角色",
         "subtypes": [
@@ -72565,10 +72565,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开〔日形〕领袖"
+          "暴露〔日形〕领袖"
         ],
         "printedRuleTextLines": [
-          "公开〔日形〕领袖",
+          "暴露〔日形〕领袖",
           "触发 当你打出一张法术牌时，将其复制并进入堆叠，你可以为之选择新目标。",
           "快速行动 弃一张法术牌：无瑕的索菲娅获得屏障直到回合结束，将其横置。"
         ],
@@ -72576,7 +72576,7 @@
           {
             "id": "sun-ability",
             "status": "confirmed",
-            "printedText": "领袖前日形公开标志",
+            "printedText": "领袖前日形暴露标志",
             "interpretation": "独立印刷条件/栏位；不计入角色能力图标或忠诚。"
           }
         ]
@@ -72585,7 +72585,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开〔日形〕领袖",
+          "printedText": "暴露〔日形〕领袖",
           "notExecutable": true
         },
         {
@@ -73087,7 +73087,7 @@
           {
             "id": "sun-ability",
             "status": "confirmed",
-            "printedText": "非资产前日形公开标志",
+            "printedText": "非资产前日形暴露标志",
             "interpretation": "独立印刷条件/栏位；不计入角色能力图标或忠诚。"
           }
         ]
@@ -77605,7 +77605,7 @@
           {
             "id": "sun-ability",
             "status": "confirmed",
-            "printedText": "非资产前日形公开标志",
+            "printedText": "非资产前日形暴露标志",
             "interpretation": "独立印刷条件/栏位；不计入角色能力图标或忠诚。"
           }
         ]

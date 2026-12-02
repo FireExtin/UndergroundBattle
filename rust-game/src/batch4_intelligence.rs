@@ -68,7 +68,7 @@ impl Game {
     }
     pub(crate) fn wm044_inspect_start(&mut self, f: ResolutionFrame) -> RuleResult<()> {
         let c = self.in_play(&f.targets[0].id).map(|(_, c)| c.clone()).ok_or("检视原目标已离场")?;
-        if !crate::batch4_plans::is_plan(&c) { self.observe_hidden_inspection(f.actor, &c.id); }
+        self.observe_hidden_inspection(f.actor, &c.id);
         self.choice(f.actor, KIND, TITLE.into(), vec![], 0, 0, None,
             ChoiceResolution::Frame { frame: Box::new(f), choice: FrameChoice::WM044Inspection { inspected: c } });
         self.pending.as_mut().unwrap().choice.allow_decline = Some(false);

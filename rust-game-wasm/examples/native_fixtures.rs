@@ -41,6 +41,7 @@ mod dreamwalker;
 #[cfg(not(feature = "society-fixtures"))]
 #[path = "support/dreamwalker02.rs"]
 mod dreamwalker02;
+#[cfg(not(feature = "society-fixtures"))]
 #[path = "support/dreamwalker03.rs"]
 mod dreamwalker03;
 #[cfg(not(feature = "society-fixtures"))]
@@ -55,6 +56,7 @@ mod veil06;
 #[cfg(not(feature = "society-fixtures"))]
 #[path = "support/veil07.rs"]
 mod veil07;
+#[cfg(not(feature = "society-fixtures"))]
 #[path = "support/veil08.rs"]
 mod veil08;
 #[cfg(not(feature = "society-fixtures"))]
@@ -1317,7 +1319,7 @@ fn world_fixture(id: &str, generic_search: bool) -> Value {
             declaration: Declaration {
                 actor,
                 source: SourceSnapshot {
-                    observed_instance: None,
+                    observed_spell: None, observed_instance: None,
                     search_event: None,
                     death_echo: None,
                     observed_exposure: None,

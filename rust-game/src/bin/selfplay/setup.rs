@@ -190,7 +190,7 @@ pub fn counts(g: &Game) -> ([usize; 5], usize) {
     let mut ordinary = [0; 5];
     let mut generated = 0;
     physical(g, |c| {
-        if c.generated.is_some() {
+        if c.is_generated() {
             generated += 1;
         } else if c.definition.starts_with("DQ") {
             ordinary[4] += 1;

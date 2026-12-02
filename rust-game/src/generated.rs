@@ -28,7 +28,6 @@ impl GeneratedKind {
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GeneratedOrigin {pub kind:GeneratedKind,pub birth_instance:String,pub owner:usize}
-pub(crate) fn is_generated(c:&Card)->bool{c.generated.is_some()}
 impl Game {
     pub(crate) fn make_generated(&mut self, kind: GeneratedKind, owner: usize) -> Card {
         let mut c = self.make_card(kind.definition(), owner);
@@ -37,8 +36,8 @@ impl Game {
     }
     /// Called after ordinary departure cleanup, before any physical-zone arrival.
     pub(crate) fn generated_disappears(&mut self,c:&Card)->bool{
-        if !is_generated(c){return false;}
-        self.note(if crate::catalog::card(&c.definition).kind == "attachment" {
+        if !c.is_generated(){return false;}
+        self.note(if c.spell_copy { "法术复制离场消失" } else if crate::catalog::card(&c.definition).kind == "attachment" {
             "生成附属离场消失，不进入实体牌区"
         } else { "生成角色离场消失，不进入实体牌区" }.into());
         true

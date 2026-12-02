@@ -215,7 +215,7 @@ impl Game {
         view.cost_appearance = None;
         view.effective_cost = None;
         if card.face_down { view.text = Some("背面封印".into()); return view; }
-        view.text = Some(if crate::generated::is_generated(card) { "封印生成角色：公开、场外、空白；载体离场或翻暗时生成角色消失，不进入手牌" } else { "封印牌：公开、场外、空白；载体离场或翻暗时回到拥有者手牌" }.into());
+        view.text = Some(if card.spell_copy { "封印的法术复制：公开、场外、空白；载体离场或翻暗时消失" } else if card.generated.is_some() { "封印生成角色：公开、场外、空白；载体离场或翻暗时生成角色消失，不进入手牌" } else { "封印牌：公开、场外、空白；载体离场或翻暗时回到拥有者手牌" }.into());
         view
     }
 

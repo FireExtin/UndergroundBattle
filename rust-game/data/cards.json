@@ -18479,6 +18479,220 @@
       },
       "subtitle": "捕梦者",
       "defense": 1
+    },
+    {
+      "id": "WM077",
+      "name": "智囊团",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "参谋"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "时间标志1\n行动 自智囊团上移除一个时间标志：从你的牌库中寻找一张策略、计划或阴谋牌，将你的牌库洗牌，然后展示该牌并将其置于你的牌库顶。\n行动 横置：目标计划推进2。",
+      "keywords": [
+        "时间标志1"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM077",
+        "image": "resource/ymsj-fun.github.io/cards/WM077 智囊团.jpg",
+        "imageSha256": "17f228518b7496558fa02114f9ef219d66c4ed7d44ceee781b10f943b8ee1f48"
+      },
+      "defense": 1
+    },
+    {
+      "id": "XG03",
+      "name": "阿里阿德涅的魔咒",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "空间"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n阿里阿德涅的魔咒不能被终止。\n行动 将目标具有魔法领域图标的角色、附属或资产置于其拥有者的牌库底。",
+      "keywords": [
+        "非资产",
+        "不能被终止"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG03",
+        "image": "resource/ymsj-fun.github.io/cards/XG03 阿里阿德涅的魔咒.jpg",
+        "imageSha256": "f1fb1ce7d10c3f08d01620d6b9c2baeb3cfe27e40c31a2062bbf59f446f06a9a"
+      }
+    },
+    {
+      "id": "WM092",
+      "name": "计划：神秘学研究",
+      "kind": "attachment",
+      "subtypes": [
+        "研究",
+        "计划"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社；隐秘〔月形〕秘密计划；可推进\n快速行动 牺牲计划：神秘学研究：本回合的下一次隐秘对抗中你获得+X，X等于本附属上的推进标志数量。\n秘密计划触发 当计划：神秘学研究在秘密状态被敌方玩家检视或消灭时，你抓两张牌。",
+      "keywords": [
+        "隐秘〔月形〕秘密计划",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM092",
+        "image": "resource/ymsj-fun.github.io/cards/WM092 计划：神秘学研究.jpg",
+        "imageSha256": "95ad983aecc19f553e9c54edec1f32f34be63b0b67d78c3443da345b85b1b0ba"
+      }
+    },
+    {
+      "id": "WM010",
+      "name": "计划：萨尔贡之笛",
+      "kind": "attachment",
+      "subtypes": [
+        "策略",
+        "计划"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产；隐秘〔月形〕秘密计划；可推进\n结附于本方秘社\n强制触发 达成推进2时，牺牲计划：萨尔贡之笛，将目标印刷费用大于或等于③的角色置于其拥有者的牌库顶。\n墓地触发 当你赢得隐秘对抗时，你可以将计划：萨尔贡之笛从墓地置于你的手中。",
+      "keywords": [
+        "非资产",
+        "隐秘〔月形〕秘密计划",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM010",
+        "image": "resource/ymsj-fun.github.io/cards/WM010 计划：萨尔贡之笛.jpg",
+        "imageSha256": "64df5823b1b329541e4854b735b225143e678bdd922398fe6900e89f1c359990"
+      },
+      "subtitle": "防暴构装体调用申请"
+    },
+    {
+      "id": "XG02",
+      "name": "无瑕的索菲娅",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 3,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "暴露〔日形〕领袖\n触发 当你打出一张法术牌时，将其复制并进入堆叠，你可以为之选择新目标。\n快速行动 弃一张法术牌：无瑕的索菲娅获得屏障直到回合结束，将其横置。",
+      "keywords": [
+        "暴露〔日形〕领袖"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG02",
+        "image": "resource/ymsj-fun.github.io/cards/XG02 无瑕的索菲娅.jpg",
+        "imageSha256": "9ab15c0bfcd00f0fc19264ef738386f1212b4ef079bfc374148a7d71d91921ce"
+      },
+      "subtitle": "法师联会次席",
+      "defense": 2
     }
   ],
   "decks": [

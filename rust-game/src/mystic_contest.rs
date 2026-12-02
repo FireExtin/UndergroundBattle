@@ -326,7 +326,7 @@ impl Game {
             let mut item = MysticShown { boxes_blank, mswm01: self.mswm01_shown(*seat,&c), core_support: self.bq055_shown_witness(*seat), politician_asset, seat: *seat, card: c, manor, vampire_observers, value: 0,
                 destroyed_regions: self.regions.iter().filter(|r| !r.vacant && r.destroyed).map(|r| r.card.id.clone()).collect(),
                 destruction_markers: self.players[*seat].destruction_markers };
-            item.value = i64::from(seal_bonus[*seat]) + self.mystic_value(&item, state.frame.actor, state.actor_bonus, &state.bonuses, &state.frame.source, &state.frame.ability_key)?;
+            item.value = i64::from(std::mem::take(&mut self.players[*seat].next_shown_bonus)) + i64::from(seal_bonus[*seat]) + self.mystic_value(&item, state.frame.actor, state.actor_bonus, &state.bonuses, &state.frame.source, &state.frame.ability_key)?;
             totals[self.team(*seat)] = totals[self.team(*seat)].checked_add(item.value).ok_or("隐秘队伍合计溢出")?;
             shown.push(item);
         }

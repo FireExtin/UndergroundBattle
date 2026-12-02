@@ -279,9 +279,7 @@ impl Game {
                 .collect(),
             InspectZone::Hidden => {
                 let target = &frame.targets[0].id;
-                if !crate::batch4_plans::secret(self.in_play(target).unwrap().1) {
-                    self.observe_hidden_inspection(actor, target);
-                }
+                self.observe_hidden_inspection(actor, target);
                 vec![self.in_play(target).unwrap().1.revealed_face().into_owned()]
             }
         };

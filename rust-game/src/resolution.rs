@@ -195,7 +195,7 @@ impl Game {
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
                         crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
-                        c @ (crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
+                        c @ (crate::effect_plan::PlanCost::DiscardHand { .. } | crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
                     _ => None,
@@ -542,7 +542,7 @@ impl Game {
     }
     pub(crate) fn source_snapshot(&self, c: &Card, region: Option<usize>) -> SourceSnapshot {
         SourceSnapshot {
-            observed_instance: None,
+            observed_spell: None, observed_instance: None,
             search_event: None,
             death_echo: None,
             observed_exposure: None,
@@ -762,6 +762,7 @@ impl Game {
                 Relation::EnemyTeam => self.team(seat) != self.team(actor),
             }),
             Zone::CharacterAttachmentOrAsset | Zone::AttachmentOrAsset => {
+                let magic = |c: &Card| !spec.requires_magic || self.current_magic_count(c) > 0;
                 if let Some(TargetPredicate::Plan(reference)) = &spec.predicate {
                     return self.asset_location(id).is_some_and(|(seat, index)| {
                         let c = &self.players[seat].assets[index];
@@ -769,14 +770,14 @@ impl Game {
                     });
                 }
                 self.asset_location(id)
-                    .is_some_and(|(s, i)| !self.players[s].assets[i].face_down)
-                    || self.board(id).is_some_and(|(_, c)| !c.face_down && (c.definition == "BQ026" || spec.zone == Zone::CharacterAttachmentOrAsset && card(&c.definition).kind == "character") && self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c))
+                    .is_some_and(|(s, i)| !self.players[s].assets[i].face_down && magic(&self.players[s].assets[i]))
+                    || self.board(id).is_some_and(|(_, c)| magic(c) && !c.face_down && (c.definition == "BQ026" || spec.zone == Zone::CharacterAttachmentOrAsset && card(&c.definition).kind == "character") && self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c))
                     || self
                         .attachments
                         .iter()
                         .find(|a| a.card.id == id)
                         .is_some_and(|a| {
-                            (!a.card.face_down || crate::batch4_plans::secret(&a.card))
+                            magic(&a.card) && (!a.card.face_down || crate::batch4_plans::secret(&a.card))
                                 && self.attachment_host_valid(a)
                                 && self.targetable(actor, &a.card) && self.bq026_spell_targetable(actor, source, &a.card)
                         })
@@ -1298,6 +1299,62 @@ impl Game {
             chosen_region,
         }
     }
+    fn copy_spell_targets(&mut self, mut frame: ResolutionFrame, start: usize, changed: bool) {
+        let spell = frame.source.observed_spell.as_ref().unwrap();
+        for slot in start..spell.targets.len() {
+            let bound = &spell.targets[slot];
+            let mut options = self.binding_options(spell.actor, &spell.source, &bound.spec);
+            // Soul Channel binds two different carriers controlled by the same seat.
+            let mut keep = true;
+            if bound.spec.predicate == Some(TargetPredicate::XQ20MarkerCarrier) {
+                let other = &spell.targets[1 - slot];
+                let controller = |id: &str, original: &BoundTarget| {
+                    self.in_play(id).map(|(_, c)| player_id(c.controller)).or_else(|| original.public.controller.clone())
+                };
+                if slot == 0 {
+                    let carriers = &options;
+                    options = carriers.iter().filter(|o| carriers.iter().any(|p| o.id != p.id && self.in_play(&o.id).unwrap().1.controller == self.in_play(&p.id).unwrap().1.controller)
+                        || (o.id != other.id && controller(&o.id,bound) == controller(&other.id,other))).cloned().collect();
+                } else {
+                    let compatible = |id: &str| other.id != id && controller(&other.id,other) == controller(id,bound);
+                    options.retain(|o| compatible(&o.id));
+                    keep = !changed || compatible(&bound.id);
+                }
+            }
+            if spell.ability_key == crate::cq14::KEY {
+                // The original distribution keeps one distinct district per count.
+                let used = |uid: &str| spell.targets[..slot].iter()
+                    .any(|t| t.region_instance.as_deref() == Some(uid));
+                let district = |o: &ChoiceOption| &self.regions[o.id["region:".len()..].parse::<usize>().unwrap()].card.id;
+                options.retain(|o| !used(district(o)));
+                keep = !used(bound.region_instance.as_ref().unwrap());
+                let needed = spell.targets[slot + 1..].iter().filter(|t| {
+                    let uid = t.region_instance.as_ref().unwrap();
+                    used(uid) || options.iter().any(|o| district(o) == uid)
+                }).count();
+                if options.len() <= needed { options.clear(); }
+            }
+            if card(&spell.source.card.definition).kind == "attachment" {
+                options.retain(|o| !self.forbids_attachments(&o.id));
+            }
+            let replaced = bound.region_instance.as_ref().is_some_and(|uid|
+                self.regions[bound.public.region.unwrap()].card.id != *uid);
+            options.retain(|o| o.id != bound.id || replaced);
+            if !options.is_empty() {
+                self.choice(frame.actor, "copyTarget", format!("复制目标 {}（原目标：{}）", slot + 1, bound.public.label),
+                    options, usize::from(!keep), 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::CopyTarget { slot, changed } });
+                return;
+            }
+        }
+        let mut spell = *frame.source.observed_spell.take().unwrap();
+        let mut copy = spell.source.card.clone();
+        copy.spell_copy = true;
+        copy.id = self.id();
+        spell.source.card = copy.clone();
+        let label = format!("{}的复制", card(&copy.definition).name);
+        self.push_frame(spell, label, Some(copy));
+        self.effects.push_front(Effect::Frame { frame: Box::new(frame) });
+    }
     pub(crate) fn push_frame(
         &mut self,
         mut frame: ResolutionFrame,
@@ -1305,7 +1362,7 @@ impl Game {
         transaction: Option<Card>,
     ) {
         let previous = self.effects.len();
-        let observe_disaster = transaction.is_some();
+        let observe_disaster = transaction.as_ref().is_some_and(|c| !c.spell_copy);
         let observe_spell = transaction.as_ref().is_some_and(|c| card(&c.definition).kind == "spell");
         let target = frame.targets.first().map(|t| t.id.clone());
         let actor = frame.actor;
@@ -1331,7 +1388,14 @@ impl Game {
             self.record_turn_use(&frame.source.card.id, frame.ability_key.clone());
         }
         if let Some(played) = &transaction {
-            self.observe_plan_event(crate::effect_plan::ObservedEvent::Play, played);
+            let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Play, played, None, false);
+            for mut declaration in observers {
+                if crate::plan_exec::ability_plan(&declaration.source.card.definition, &declaration.ability.key)
+                    .is_some_and(|p| p.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::CopySpell {}))) {
+                    declaration.source.observed_spell = Some(Box::new(frame.clone()));
+                }
+                self.effects.push_back(Effect::Declare { declaration });
+            }
         }
         match policy {
             ResponsePolicy::Respondable => self.push_frame(frame, label, transaction),
@@ -1732,7 +1796,7 @@ impl Game {
             let observes_grave = replace_grave || self.grave_seal_subtype(&c).is_some();
             let deferred = character && (snapshot.card.definition == "XG25" || observes_grave);
             let core_return=self.selected_core_card(&c);
-            let grave_instance = if deferred||core_return||crate::generated::is_generated(&c) { String::new() } else { c.id.clone() };
+            let grave_instance = if deferred||core_return||c.is_generated() { String::new() } else { c.id.clone() };
             if deferred { self.hold_pregrave_death(&snapshot, c, observes_grave); }
             else if core_return {self.defer_core_departure(snapshot.clone(),c,crate::core_zone::Destination::Grave);}
             else { self.commit_owner_grave(c, ghoul_sources); }
@@ -1884,6 +1948,9 @@ impl Game {
         if !self.accept_frame_guard(&mut frame) {
             self.cancel_pregrave_frame(&frame);
             self.jc035_cancel_guarded_frame(&frame);
+            if let Some(Step { op: Op::ShuffleGraveyard { source: Some(card) }, .. }) = frame.steps.into_iter().next() {
+                self.effects.push_front(Effect::Bury { card });
+            }
             return Ok(());
         }
         while frame.cursor < frame.steps.len() && self.status == "playing" {
@@ -1913,6 +1980,13 @@ impl Game {
                         if frame.source.card.advancement_markers < *n => {}
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
                         if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::CopySpell {} => {
+                        self.copy_spell_targets(frame, 0, false);
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::NextShownBonus {} => {
+                        self.players[frame.actor].next_shown_bonus += frame.source.card.advancement_markers;
+                    }
                     crate::effect_plan::PlanOp::ChooseDomain {} => {
                         if self.in_play(&frame.source.card.id).is_some() {
                             let options = ["心灵", "星辰", "鲜血", "死亡", "神圣"].into_iter().map(|name|
@@ -3120,6 +3194,22 @@ impl Game {
                 let gain = selected[0] == "gain";
                 self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: target,
                     grants_spirit: gain, loses_spirit: !gain, expires_turn: self.turn, ..Default::default() });
+            }
+            FrameChoice::CopyTarget { slot, changed } => {
+                let spell = frame.source.observed_spell.as_mut().unwrap();
+                if let Some(id) = selected.first() {
+                    let target = &mut spell.targets[slot];
+                    target.public = self.public_target(spell.actor, &spell.source, &target.spec, id);
+                    if target.region_instance.is_some() {
+                        target.region_instance = Some(self.regions[target.public.region.unwrap()].card.id.clone());
+                    }
+                    if target.spec.zone == Zone::Region && spell.chosen_region.is_some() {
+                        spell.chosen_region = target.public.region;
+                    }
+                    target.id.clone_from(id);
+                }
+                self.copy_spell_targets(*frame, slot + 1, changed || !selected.is_empty());
+                return Ok(());
             }
             FrameChoice::Domain => {
                 self.ability_source_mut(&frame.source.card.id).unwrap().chosen_domain = Some(selected[0].clone());

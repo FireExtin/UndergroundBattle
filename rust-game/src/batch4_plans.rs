@@ -11,19 +11,20 @@ pub(crate) const COMPLETE: &str = "batch4-plan-complete";
 pub struct SecretPlay { pub turn: u32, pub controller: usize, pub concealment: u32 }
 pub(crate) fn is_plan(c: &Card) -> bool { crate::rules::definition(&c.definition).traits.secret_plan }
 pub(crate) fn secret(c: &Card) -> bool { c.face_down && is_plan(c) }
-pub(crate) fn threshold(id: &str) -> Option<u32> { match id { "WM045" => Some(3), "WM046" => Some(2), "WM047" => Some(5), _ => None } }
+pub(crate) fn threshold(id: &str) -> Option<u32> { match id { "WM045" => Some(3), "WM046" => Some(2), "WM047" => Some(5), _ => crate::effect_plan::plans().get(id)?.abilities.iter().find_map(|p| match p.activation { crate::effect_plan::Activation::PlanReached(n) => Some(n), _ => None }) } }
 pub(crate) fn label(c: &Card) -> &str { if secret(c) { "秘密计划" } else { &catalog::card(&c.definition).name } }
-pub(crate) fn add_advancement(d: &mut Definition) {
+pub(crate) fn add_advancement(d: &mut Definition, response: ResponsePolicy) {
     d.traits.secret_plan = true;
     d.abilities[0].ops = vec![Op::PlanPlayed { secrecy: None }];
     let mut advance = ability(ADVANCE, "推进1", Timing::Standard, vec![Cost::Assets(1)], vec![], vec![Op::PlanAdvance], None);
     advance.activation_only = true;
+    advance.response_policy = response;
     d.abilities.push(advance);
 }
 pub(crate) fn definition(id: &str) -> Option<Definition> {
     if !CARDS.contains(&id) { return None; }
     let mut d = crate::rules::attachment_definition(target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere));
-    add_advancement(&mut d);
+    add_advancement(&mut d, ResponsePolicy::Respondable);
     if id == "XG21" {
         let mut search = ability(crate::batch4_phantom::KEY, "牺牲本计划：检索费用小于推进数的声望角色置于地区一并洗牌", Timing::Standard,
             vec![Cost::SacrificeSource], vec![], vec![Op::XG21RenownSearch], None);
@@ -61,6 +62,7 @@ impl Game {
     pub(crate) fn plan_forced_declare(&mut self, d: &Declaration) -> RuleResult<bool> {
         if d.ability.event != Some(Event::PlanReached) { return Ok(false); }
         if d.source.card.definition=="BQ065" {return self.bq065_declare(d).map(|_|true);}
+        if !d.ability.targets.is_empty() { return Ok(false); }
         if !self.players[d.actor].eliminated {
             let f = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
             self.dispatch_frame(f, format!("{}：达成推进", label(&d.source.card)), None, ResponsePolicy::Respondable);

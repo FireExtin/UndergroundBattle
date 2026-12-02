@@ -201,6 +201,7 @@ impl Game {
             charge_markers: 0,
             advancement_markers: 0,
             named_character: None,
+            spell_copy: false,
             chosen_domain: None,
             chosen_number: None,
             chosen_subtype: None,
@@ -1150,7 +1151,7 @@ impl Game {
                     return Ok(());
                 }
                 if free.is_none() && a.cost_selected.is_none() && spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
-                    if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime {}))) {
+                    if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime { source: false }))) {
                     if self.resources(seat) < self.effective_cost(seat, &c) { return Err("可用费用不足".into()); }
                     let options = self.time_cost_options(seat);
                     let n = options.len();
@@ -1160,7 +1161,7 @@ impl Game {
                 }
                 let (paid, c) = if free.is_some() {
                     let paid = if spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
-                        if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime {}))) { vec![PaidCost::RemovedTimeCount(0)] }
+                        if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime { source: false }))) { vec![PaidCost::RemovedTimeCount(0)] }
                         else if c.definition == "JZ36" { vec![PaidCost::JZ36Sacrificed(vec![])] }
                         else { vec![] };
                     let mut card = self.take_free_play(seat, id); card.controller = seat; card.face_down = false;
@@ -1647,11 +1648,10 @@ impl Game {
                 } else {
                     self.effects.push_front(Effect::Bury { card: c });
                 }
-            } else {
-                if matches!(frame.steps.first().map(|s| &s.op), Some(rules::Op::ShuffleGraveyard { .. })) && self.accept_frame_guard(&mut frame) {
-                    if let rules::Op::ShuffleGraveyard { source } = &mut frame.steps[0].op { *source = Some(c); }
-                } else {
-                    self.effects.push_front(Effect::Bury { card: c });
+            } else if !c.spell_copy {
+                match frame.steps.first_mut().map(|s| &mut s.op) {
+                    Some(rules::Op::ShuffleGraveyard { source }) => *source = Some(c),
+                    _ => self.effects.push_front(Effect::Bury { card: c }),
                 }
             }
         }
@@ -1671,7 +1671,10 @@ impl Game {
     pub(crate) fn enter_triggers_with_extra(&mut self,seat:usize,definition:&str,id:&str,reveal:bool,extra:Option<crate::batch3_blood::BQ029ExtraPayment>,carmen:Option<crate::import20_carmen::ExtraPayment>,final_region:bool) {
         let previous=self.effects.len();
         if !final_region { self.route_chaos_entry(id); }
-        if definition == "XG14" { if let Some(c) = self.board_mut(id).filter(|c| !c.face_down) { let placement_before = c.time_markers; let placement_id = c.id.clone(); c.time_markers = c.time_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Time, placement_before); } }
+        let time = if definition == "XG14" { 1 } else { rules::definition(definition).traits.entry_time };
+        if time > 0 && self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
+            self.place_board_markers(id, crate::batch4_markers::MarkerKind::Time, time);
+        }
         if card(definition).kind == "character" && rules::definition(definition).attachment.as_ref().is_some_and(|a| a.host.zone == rules::Zone::Region) {
             let (region, card) = self.remove_board(id).unwrap();
             self.attachments.push(Attachment { card, host_id: self.regions[region].card.id.clone() });
@@ -2476,6 +2479,7 @@ impl Game {
                 self.first_team = 1 - self.first_team;
                 self.privilege_used = false;
                 for p in &mut self.players {
+                    p.next_shown_bonus = 0;
                     p.asset_used = false;
                     p.conceal_used = false;
                     if let Some(c) = &mut p.society_zone.card {
@@ -2491,6 +2495,7 @@ impl Game {
                 self.effects.push_front(Effect::BeginPreparation);
                 for e in ready.into_iter().rev() { self.effects.push_front(e); }
             }
+            Effect::PlaceMarker { target, kind } => { self.place_board_markers(&target, kind, 1); }
             Effect::StartReady { actor, target } => { self.orient_card(actor, &target, false); }
             Effect::FinishReady { target, allowed, .. } => { if allowed { self.set_exhausted(&target, false); } }
             Effect::BeginPreparation => {
@@ -2721,6 +2726,7 @@ impl Game {
                 let Some(error) = reference.search().choice_input_error.as_deref() else { return Ok(()); };
                 (Selected, error)
             }
+            ChoiceResolution::Frame { choice: FrameChoice::CopyTarget { .. } | FrameChoice::ReadyPayment { .. } | FrameChoice::Domain, .. } => (Selected, "此选择只接受所选项"),
             ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
             ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. } => (Selected, "幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用"),
             _ => return Ok(()),
@@ -2977,6 +2983,7 @@ impl Game {
         let hidden = c.face_down && c.controller != viewer;
         let asset = kind == Some("asset");
         CardView {
+            spell_copy: !hidden && !asset && c.spell_copy,
             charge_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.charge_markers > 0).then_some(c.charge_markers),
             current_leader: (!asset && !c.face_down && region.is_some() && self.current_leader(c)).then_some(true),
             advancement_markers: (!asset && (region.is_some() || kind == Some("attachment")) && (c.advancement_markers > 0 || crate::batch4_plans::is_plan(c))).then_some(c.advancement_markers),

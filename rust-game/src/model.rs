@@ -82,6 +82,8 @@ pub struct LegalAction {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CardView {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub spell_copy: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chosen_domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -388,6 +390,8 @@ pub struct PrivateInspectionView {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub spell_copy: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -429,6 +433,10 @@ pub struct Card {
     pub lock_markers: u32,
 }
 impl Card {
+    pub fn is_generated(&self) -> bool {
+        self.generated.is_some() || self.spell_copy
+    }
+
     pub(crate) fn revealed_face(&self) -> std::borrow::Cow<'_, Self> {
         if self.face_down {
             std::borrow::Cow::Owned(Self { face_down: false, ..self.clone() })
@@ -445,6 +453,8 @@ pub struct Attachment {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Player {
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub next_shown_bonus: u32,
     #[serde(default, skip_serializing_if = "is_false")]
     pub cannot_draw: bool,
     /// Hegemony printed hand marker; independent from region victory points.
@@ -472,6 +482,7 @@ pub struct Player {
 impl Player {
     pub fn new(seat: usize, name: String, deck_id: String) -> Self {
         Self {
+            next_shown_bonus: 0,
             cannot_draw: false,
             seat,
             name,
@@ -534,6 +545,7 @@ pub struct WinContext {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
+    PlaceMarker { target: String, kind: crate::batch4_markers::MarkerKind },
     StartReady { actor: usize, target: String },
     FinishReady { attempt: String, actor: usize, target: String, allowed: bool },
     BeginPreparation,
@@ -639,6 +651,8 @@ pub struct StackItem {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SourceSnapshot {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_spell: Option<Box<ResolutionFrame>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_instance: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -815,6 +829,7 @@ pub enum DeclareChoice {
 pub enum FrameChoice {
     Domain,
     ReadyPayment { attempt: String, assets: u32 },
+    CopyTarget { slot: usize, changed: bool },
     AddRevival,
     SearchPlacement { card: String, host: Option<String> },
     SeatModes { choices: Vec<crate::effect_plan::SeatAction> },

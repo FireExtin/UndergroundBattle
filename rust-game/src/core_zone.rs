@@ -57,7 +57,7 @@ impl Game {
 #[serde(deny_unknown_fields)]
 pub struct Departure {pub source:SourceSnapshot,pub card:Card,pub destination:Destination,pub turn:u32}
 #[derive(Clone,Debug,Serialize,Deserialize)]
-pub enum Destination {Hand,Bottom,Grave}
+pub enum Destination {Hand,Top,Bottom,Grave}
 fn options()->Vec<ChoiceOption>{vec![ChoiceOption{id:"core".into(),label:"回核心区并增加1休整标志".into(),card:None},ChoiceOption{id:"destination".into(),label:"保留原离场去向".into(),card:None}]}
 impl Game {
  pub(crate) fn selected_core_card(&self,c:&Card)->bool {is_core(&c.definition)&&self.core_zones.iter().any(|z|z.owner==c.owner&&z.definition==c.definition&&z.card.is_none())}
@@ -73,7 +73,7 @@ impl Game {
   let owner=d.card.owner;
   match selected[0].as_str(){
    "core"=>{let z=self.core_zones.iter_mut().find(|z|z.owner==owner).ok_or("核心区缺失")?;z.rest=z.rest.checked_add(1).ok_or("核心休整数量溢出")?;z.card=Some(d.card);},
-   "destination"=>match d.destination{Destination::Hand=>self.players[owner].hand.push(d.card),Destination::Bottom=>self.players[owner].deck.push(d.card),Destination::Grave=>self.commit_owner_grave(d.card,None)},
+   "destination"=>match d.destination{Destination::Hand=>self.players[owner].hand.push(d.card),Destination::Top=>self.players[owner].deck.insert(0,d.card),Destination::Bottom=>self.players[owner].deck.push(d.card),Destination::Grave=>self.commit_owner_grave(d.card,None)},
    _=>return Err("核心离场选项无效".into())
   }Ok(())
  }

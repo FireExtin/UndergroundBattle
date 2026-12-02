@@ -43,6 +43,8 @@ pub struct CardPlan {
     pub attach_to: Option<AttachmentHost>,
     pub host_subtype: Option<String>,
     #[serde(default)]
+    pub advance_response: crate::rules::ResponsePolicy,
+    #[serde(default)]
     pub grants: Vec<Grant>,
     pub insert_at: Option<usize>,
     #[serde(default)]
@@ -70,6 +72,7 @@ pub enum Keyword {
     Slow,
     Reincarnation,
     Guard(u32),
+    Time(u32),
     Shield(u32),
     Wound(u32),
     NonAsset,
@@ -234,6 +237,8 @@ pub enum Activation {
     GraveAction,
     HostDeath,
     HostBlink,
+    PlanReached(u32),
+    SecretAffected,
     GraveMysticWin,
     Hand,
     EndStep,
@@ -293,8 +298,8 @@ pub enum PlanCost {
     AssetsX {},
     ExhaustSource {},
     DiscardSource {},
-    DiscardHand {},
-    RemoveTime {},
+    DiscardHand { filter: Option<PlanFilter> },
+    RemoveTime { #[serde(default)] source: bool },
     RemoveRevival {},
     BottomSeals { count: usize },
     SealCards { from: CostZone, count: usize, subtype: Option<String>, #[serde(default, rename = "onSource")] on_source: bool },
@@ -325,7 +330,7 @@ pub struct PlanTarget {
     #[serde(default)]
     pub requires_magic: bool,
 }
-#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanFilter {
     All { items: Vec<PlanFilter> },
@@ -336,6 +341,7 @@ pub enum PlanFilter {
     Name { value: String },
     Id { value: String },
     Domain { value: Domain },
+    CostAtLeast { value: u32 },
     CostAtMost { value: u32 },
     CostEquals { value: u32 },
     Unique {},
@@ -356,14 +362,14 @@ pub enum PlanFilter {
     Other {},
     Spirit {},
 }
-#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum PrintedKind {
     Attachment,
     Character,
     Spell,
 }
-#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Domain {
     Stars,
@@ -443,6 +449,8 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    NextShownBonus {},
+    CopySpell {},
     ChooseDomain {},
     PayToReady { assets: u32 },
     CollectOnSociety {},
@@ -497,7 +505,8 @@ pub enum Effect {
     Transform { face: String },
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
     Wound { entity: Entity, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
-    AddMarker { entity: Entity, marker: crate::batch4_markers::MarkerKind, #[serde(default, rename = "paidX")] paid_x: bool },
+    Sacrifice { entity: Entity },
+    AddMarker { entity: Entity, count: Option<u32>, marker: crate::batch4_markers::MarkerKind, #[serde(default, rename = "paidX")] paid_x: bool },
     TransferInfluenceIcons { entity: Entity },
     AddExposure {},
     AddDivination {},
@@ -547,6 +556,7 @@ pub enum GenerateRegion { Context(Region), Target { target: usize } }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MoveDestination {
+    OwnerDeck { end: crate::rules::DeckEnd },
     ActorDeckTop {},
     OwnerHand {},
     ActorHand {},
@@ -631,7 +641,7 @@ pub struct SearchSpec {
 )]
 pub enum SearchDestination {
     MostEnemies {},
-    DeckTop { reveal: String },
+    DeckTop { reveal: String, #[serde(default, rename="afterShuffle")] after_shuffle: bool },
     OwnSociety {},
     ChoosePlacement { host: Option<usize> },
     OwnerGrave {},
@@ -701,7 +711,7 @@ impl PlanOp {
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
             PlanOp::ShuffleSeals { .. } => true,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
-            PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::NextShownBonus {} | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -727,7 +737,7 @@ impl Effect {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
             Self::DestroyMatching { attachments, filter, .. } => attachments.is_some() != filter.is_some(),
             Self::GiveControl { player } => *player < slots,
-            Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
+            Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
                 entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots),
             Self::Terminate { slot } => *slot < slots,

@@ -22,8 +22,8 @@ impl Game {
  pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame) {
   let Ok(source)=self.selected_core_source(f.actor) else{return;};
   if source.region.is_some(){
+   self.effects.push_front(Effect::PlaceMarker { target: source.card.id.clone(), kind: crate::batch4_markers::MarkerKind::PermanentCombat });
    self.orient_card(f.actor, &source.card.id, false);
-   self.place_board_markers(&source.card.id,crate::batch4_markers::MarkerKind::PermanentCombat,1);
   }else{
    // Explicit BQ048-only off-board exception; fresh()/zone departures still clear markers.
    let c=self.core_zones.iter_mut().find(|z|z.owner==f.actor).and_then(|z|z.card.as_mut()).unwrap();

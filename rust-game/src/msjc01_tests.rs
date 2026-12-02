@@ -310,7 +310,7 @@ fn msjc01_printed_color_and_unique_filter_accepts_all_kinds_not_unique_keyword()
             .filter(|d| f.matches(d))
             .map(|d| d.id.as_str())
             .collect::<Vec<_>>(),
-        ["WM003", "LC01", "JZ02", "BQ007", "BQ008", "JC011", "JC012", "JZ01", "JC010", "CQ01", "CQ02", "WM006", "XQ05", "XQ06"]
+        ["WM003", "LC01", "JZ02", "BQ007", "BQ008", "JC011", "JC012", "JZ01", "JC010", "CQ01", "CQ02", "WM006", "XQ05", "XQ06", "XG02"]
     );
 }
 #[test]

@@ -32,7 +32,13 @@ impl Game {
         o.event_id=self.id();let mut a=definition().abilities.remove(0);a.ops=vec![Op::JZ26Trap{observation:Some(o)}];
         self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});
     }
+    fn secret_observed(&self, by: usize, c: &Card) -> bool {
+        crate::batch4_plans::secret(c) && self.is_enemy(by, c)
+    }
     pub(crate) fn observe_hidden_inspection(&mut self,by:usize,id:&str){
+        if let Some((r, c)) = self.in_play(id).filter(|(_, c)| self.secret_observed(by, c)) {
+            self.emit_event(c.controller, self.source_snapshot(c, r), Event::SecretAffected);
+        }
         if let Some((s,o))=self.jz26_capture(by,id,HiddenEvent::Inspection){self.jz26_emit(s,o);}
     }
     pub(crate) fn destroy_from_frame(&mut self,f:&ResolutionFrame,id:&str){
@@ -41,14 +47,19 @@ impl Game {
         self.destroy_as(f.actor,id);
     }
     pub(crate) fn destroy_as(&mut self,by:usize,id:&str){
-        let observation=self.jz26_capture(by,id,HiddenEvent::Destruction);
-        self.remove_dead(id,RemovalCause::Destroy);
-        if self.in_play(id).is_none(){if let Some((s,o))=observation{self.jz26_emit(s,o);}}
+        if let Some((r,c)) = self.in_play(id) {
+            self.destroy_wave_as(by, vec![(id.into(), RemovalCause::Destroy, self.source_snapshot(c,r))]);
+        }
     }
     pub(crate) fn destroy_wave_as(&mut self,by:usize,deaths:Vec<(String,RemovalCause,SourceSnapshot)>){
         let observations=deaths.iter().filter(|(_,cause,_)|matches!(cause,RemovalCause::Destroy))
             .filter_map(|(id,_,_)|self.jz26_capture(by,id,HiddenEvent::Destruction)).collect::<Vec<_>>();
+        let secrets = deaths.iter().filter(|(_, cause, s)| matches!(cause, RemovalCause::Destroy) && self.secret_observed(by, &s.card))
+            .map(|(_, _, s)| s.clone()).collect::<Vec<_>>();
         self.remove_death_batch(deaths);
+        for s in secrets {
+            if self.in_play(&s.card.id).is_none() { self.emit_event(s.card.controller, s, Event::SecretAffected); }
+        }
         for(s,o)in observations{if self.in_play(&s.card.id).is_none(){self.jz26_emit(s,o);}}
     }
     pub(crate) fn jz26_resolve(&mut self,f:&ResolutionFrame)->RuleResult<()> {

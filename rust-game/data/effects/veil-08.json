@@ -40,5 +40,24 @@
   ]},
   {"id":"XQ06","traits":["spirit"],"captureRegion":true,"continuous":[{"forbid":"nonCombatDamage"}],"abilities":[
     {"key":"capture","label":"将同地已横置的目标角色封印在本方秘社","activation":"enter","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion","filter":{"op":"exhausted"}}],"ops":[{"op":"seal","from":"target","host":{"op":"ownSociety"}}]}
+  ]},
+  {"id":"WM077","traits":[{"time":1}],"abilities":[
+    {"key":"research","label":"移除一个时间标志以检索","activation":"activate","timing":"Standard","costs":[{"op":"removeTime","source":true}],"ops":[{"op":"search","spec":{"filter":{"op":"any","items":[{"op":"subtype","value":"策略"},{"op":"subtype","value":"事务-策略"},{"op":"subtype","value":"计划"},{"op":"subtype","value":"阴谋"}]},"min":0,"max":1,"destination":{"op":"deckTop","reveal":"展示{card}并置于牌库顶","afterShuffle":true},"choiceMeta":{"kind":"search","title":"寻找策略、计划或阴谋"}}}],"input":{"op":"printed"}},
+    {"key":"advance","label":"横置：目标计划推进2","activation":"activate","timing":"Standard","costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Attachment","relation":"Any","filter":{"op":"any","items":[{"op":"subtype","value":"计划"},{"op":"secretPlan"}]}}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Advancement","count":2}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"XG03","traits":["nonAsset"],"continuous":[{"forbid":"terminatePlay"}],"abilities":[
+    {"key":"curse","label":"将目标置于拥有者牌库底","activation":"play","timing":"Standard","targets":[{"zone":"CharacterAttachmentOrAsset","kind":"Any","relation":"Any","requiresMagic":true}],"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerDeck","end":"Bottom"}}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"WM092","traits":["secretPlan"],"attachTo":"ownSociety","abilities":[
+    {"key":"study","label":"牺牲：下次本人展示加本牌推进数","activation":"activate","timing":"Fast","costs":[{"op":"sacrificeSource"}],"ops":[{"op":"nextShownBonus"}],"input":{"op":"printed"}},
+    {"key":"discovered","label":"可抓两张牌","activation":"secretAffected","timing":"Fast","ops":[{"op":"draw","count":2}]}
+  ]},
+  {"id":"WM010","advanceResponse":"Immediate","traits":["nonAsset","secretPlan"],"attachTo":"ownSociety","abilities":[
+    {"key":"batch4-plan-complete","label":"达成推进2：牺牲并将目标角色置于库顶","activation":{"planReached":2},"timing":"Fast","mandatory":true,"targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"costAtLeast","value":3}}],"ops":[{"op":"apply","effects":[{"op":"sacrifice","entity":{"op":"source"}},{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerDeck","end":"Top"}}]}]},
+    {"key":"return","label":"从墓地回手","activation":"graveMysticWin","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"actorHand"}}]}]}
+  ]},
+  {"id":"XG02","grants":[{"op":"keyword","keyword":"leader","to":"selfWithExposure"}],"abilities":[
+    {"key":"copy","label":"复制所打出的法术，可改选目标","activation":{"observed":[{"event":"play","subject":{"op":"all","items":[{"op":"controlled"},{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]}]}}]},"timing":"Fast","ops":[{"op":"copySpell"}]},
+    {"key":"ward","label":"弃一张法术：获得屏障至回合末并横置","activation":"activate","timing":"Fast","costs":[{"op":"discardHand","filter":{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]}}],"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"source"},"barrier":true},{"op":"exhaust","entity":{"op":"source"}}]}],"input":{"op":"printed"}}
   ]}
 ]

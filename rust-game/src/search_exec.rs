@@ -254,10 +254,11 @@ impl Game {
                     self.place_character(c, actor, leaders[0], false, false);
                 }
                 SearchDestination::ChoosePlacement { .. } => {}
-                SearchDestination::DeckTop { reveal } => {
+                SearchDestination::DeckTop { reveal, after_shuffle } => {
                     let c = self.players[actor].deck.remove(i);
-                    self.note(reveal.replace("{card}", &card(&c.definition).name));
-                    top_after_shuffle = Some(c);
+                    let message = reveal.replace("{card}", &card(&c.definition).name);
+                    if !after_shuffle { self.note(message.clone()); }
+                    top_after_shuffle = Some((c, after_shuffle.then_some(message)));
                 }
                 SearchDestination::OwnSociety {} => {
                     let c = self.players[actor].deck.remove(i);
@@ -344,7 +345,10 @@ impl Game {
             self.enter_triggers(actor, &definition, &id, false);
         }
         self.shuffle_player(actor);
-        if let Some(c) = top_after_shuffle { self.players[actor].deck.insert(0, c); }
+        if let Some((c, reveal)) = top_after_shuffle {
+            if let Some(message) = reveal { self.note(message); }
+            self.players[actor].deck.insert(0, c);
+        }
         if let Some(journal) = &spec.completion_journal {
             self.note(
                 journal

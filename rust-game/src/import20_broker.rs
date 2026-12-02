@@ -124,7 +124,7 @@ let options=self.wm057_peek_options(&f);if options.is_empty(){return;}
         let t=f.targets.first().ok_or("检视缺少原目标")?;
         if !self.valid_bound_target(actor,&f.source,t){return Ok(());}
         let inspected=self.in_play(&t.id).map(|(_,c)|c.clone()).ok_or("原检视对象已离场")?;
-        if !crate::batch4_plans::is_plan(&inspected){self.observe_hidden_inspection(actor,&t.id);}
+        self.observe_hidden_inspection(actor,&t.id);
         self.choice(actor,CONFIRM,CONFIRM_TITLE.into(),vec![],0,0,None,
             ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::WM057Inspection{inspected}});
         self.pending.as_mut().unwrap().choice.allow_decline=Some(false);Ok(())
