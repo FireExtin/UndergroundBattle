@@ -29,6 +29,11 @@ pub(crate) fn definition() -> Definition {
 
 impl Game {
     pub(crate) fn cq07_observe_spell_targets(&mut self, frame: &ResolutionFrame) {
+        let books = self.attachments.iter().filter(|a| !a.card.face_down
+            && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::HostSpellTarget).is_some()
+            && frame.targets.iter().any(|t| t.id == a.host_id) && self.board(&a.host_id).is_some())
+            .map(|a| self.source_snapshot(&a.card, self.attachment_region(a))).collect::<Vec<_>>();
+        for source in books { self.emit_event(source.card.controller, source, crate::rules::Event::HostSpellTarget); }
         if frame.targets.is_empty() { return; }
         let mut sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))

@@ -52,7 +52,11 @@ impl Game {
             }
         }
         // Capture actual subtypes before host departure can remove conversion.
-        let deaths = deaths.into_iter().map(|(id, cause, source)| {
+        let deaths = deaths.into_iter().map(|(id, cause, mut source)| {
+            source.card.philosopher_stones = self.effective_marker_count(&source.card, crate::batch4_markers::MarkerKind::PhilosopherStone);
+            if source.card.philosopher_stones > 0 {
+                source.source_region_instance = source.region.map(|r| self.regions[r].card.id.clone());
+            }
             let statue_deaths = self.jz38_capture_death(&source);
             let vampire = self.board(&id).is_some_and(|(_, c)|
                 self.current_subtypes(c).iter().any(|s| s == "吸血鬼"));
@@ -108,7 +112,7 @@ impl Game {
         let mut simultaneous = self.effects.split_off(previous_effects).into_iter().collect::<Vec<_>>();
         simultaneous.sort_by_key(|e| match e {
             Effect::Declare { declaration } if matches!(declaration.ability.event,
-                Some(Event::HostDeath | Event::PlanObserved | Event::BQ044Sacrifice | Event::BQ086Death | Event::Next20WraithDeath | Event::JZ38HostDied | Event::Death | Event::CharacterDeathObserved | Event::BlackCharacterDeathObserved | Event::JZ34OtherDeath | Event::WM035HostDeath | Event::BQ079CorpseGrave)) =>
+                Some(Event::MarkedDeath | Event::HostDeath | Event::PlanObserved | Event::BQ044Sacrifice | Event::BQ086Death | Event::Next20WraithDeath | Event::JZ38HostDied | Event::Death | Event::CharacterDeathObserved | Event::BlackCharacterDeathObserved | Event::JZ34OtherDeath | Event::WM035HostDeath | Event::BQ079CorpseGrave)) =>
                 (self.team(declaration.actor) != self.first_team, declaration.actor),
             _ => (true, usize::MAX),
         });

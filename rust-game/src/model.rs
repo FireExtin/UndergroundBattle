@@ -104,6 +104,10 @@ pub struct CardView {
     pub permanent_investigation_markers: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub permanent_defense_markers: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub philosopher_stones: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permanent_influence_markers: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_public: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -422,6 +426,10 @@ pub struct Card {
     pub permanent_investigation_markers: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub permanent_defense_markers: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub philosopher_stones: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub permanent_influence_markers: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub time_markers: u32,
     pub id: String,

@@ -179,6 +179,8 @@ impl Game {
         c.charge_markers = 0;
         c.permanent_combat_markers = 0; c.permanent_investigation_markers = 0;
         c.permanent_defense_markers = 0;
+        c.philosopher_stones = 0;
+        c.permanent_influence_markers = 0;
         // Only the new finite grants are removed here; old attribute cleanup
         // retains its published timing. A replacement cannot inherit a grant.
         self.turn_attribute_modifiers
@@ -219,6 +221,8 @@ impl Game {
             permanent_combat_markers: 0,
             permanent_investigation_markers: 0,
             permanent_defense_markers: 0,
+            philosopher_stones: 0,
+            permanent_influence_markers: 0,
             time_markers: 0,
             id: self.id(),
             definition: definition.into(),
@@ -513,6 +517,7 @@ impl Game {
         permanent_result = permanent_result.add(self.wm030_cultist_icons(c, region));
         let core_support = self.bq058_bonus(c, region);
         permanent_result.combat += self.sealed_combat(c);
+        permanent_result.influence += self.effective_marker_count(c, crate::batch4_markers::MarkerKind::PermanentInfluence);
         permanent_result.investigation = permanent_result.investigation.saturating_add(core_support);
         permanent_result.combat = permanent_result.combat.saturating_add(core_support);
         permanent_result.investigation = permanent_result.investigation.saturating_add(self.effective_marker_count(c, crate::batch4_markers::MarkerKind::PermanentInvestigation));
@@ -1006,6 +1011,10 @@ impl Game {
                             return Ok(());
                         }
                     }
+                    let reduction = if free.is_none() {
+                        let Some(shown) = self.hand_discount(seat, &c, &a)? else { return Ok(()); };
+                        anchor_discount.unwrap_or(0) + shown
+                    } else { 0 };
                     let paid = if free.is_some() {
                         match c.definition.as_str() {
                             "CQ24" => vec![PaidCost::CQ24ExtraAssets(vec![])],
@@ -1013,7 +1022,7 @@ impl Game {
                             _ => vec![],
                         }
                     } else {
-                        let mut paid = if c.definition=="CQ12"{self.cq12_pay(seat,&c,&a)?}else{self.pay_printed_reduced(seat, &c, true, a.option.as_deref()==Some("honor-rest"), anchor_discount.unwrap_or(0))?};
+                        let mut paid = if c.definition=="CQ12"{self.cq12_pay(seat,&c,&a)?}else{self.pay_printed_reduced(seat, &c, true, a.option.as_deref()==Some("honor-rest"), reduction)?};
                         if c.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
                         if c.definition=="BQ029" && a.option.as_deref()==Some("pay-extra-1") { paid.push(self.bq029_pay_extra(seat)?); }
                         if c.definition=="CQ24" && a.option.as_deref()==Some("pay-extra-3") { paid.push(self.cq24_pay_extra(seat)?); }
@@ -1088,7 +1097,11 @@ impl Game {
                 let printed = c.clone();
                 self.xg20_check_play(seat,&printed)?;
                 if free.is_none() && printed.definition=="CQ12"&&a.cost_selected.is_none(){return self.cq12_begin_cost(seat,&printed,&a);}
-                let mut paid = if free.is_some() { vec![] } else if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed(seat, &printed, false)?};
+                let reduction = if free.is_none() {
+                    let Some(shown) = self.hand_discount(seat, &printed, &a)? else { return Ok(()); };
+                    shown
+                } else { 0 };
+                let mut paid = if free.is_some() { vec![] } else if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed_reduced(seat, &printed, false, false, reduction)?};
                 if free.is_none() && printed.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
                 let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &printed, None, false);
                 let (_, c) = self.remove_board(id).unwrap();
@@ -2248,6 +2261,10 @@ impl Game {
                     self.team(seat) + 1
                 ));
                 self.begin_window(Window::Win(region, seat));
+                let observers = self.region_characters(region).filter(|c| c.controller == seat && !c.face_down
+                    && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::LocalRegionWon).is_some())
+                    .map(|c| self.source_snapshot(c, Some(region))).collect::<Vec<_>>();
+                for source in observers { self.emit_event(seat, source, Event::LocalRegionWon); }
             }
             Effect::PrepareRegionReturn { region } => self.prepare_region_return(region)?,
             Effect::CommitRegionReturn { region } => self.commit_region_return(region)?,
@@ -3022,6 +3039,8 @@ impl Game {
             chosen_domain: if !asset && !c.face_down { c.chosen_domain.clone() } else { None },
             chosen_number: if !asset && !c.face_down && kind==Some("attachment") && c.definition=="XG20" { c.chosen_number } else { None },
             chosen_subtype: if !asset && !c.face_down && kind == Some("attachment") { c.chosen_subtype.map(|kind| kind.label().into()) } else { None },
+            permanent_influence_markers: (!asset && !c.face_down && (region.is_some() || kind == Some("attachment")) && c.permanent_influence_markers > 0).then_some(c.permanent_influence_markers),
+            philosopher_stones: (!asset && !c.face_down && (region.is_some() || kind == Some("attachment")) && c.philosopher_stones > 0).then_some(c.philosopher_stones),
             permanent_defense_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.permanent_defense_markers > 0).then_some(c.permanent_defense_markers),
             permanent_investigation_markers: (!asset && !c.face_down && (region.is_some() || kind == Some("attachment")) && c.permanent_investigation_markers > 0).then_some(c.permanent_investigation_markers),
             permanent_combat_markers: (!asset && (region.is_some() || kind == Some("attachment") || kind == Some("core")) && c.permanent_combat_markers > 0).then_some(c.permanent_combat_markers),

@@ -12,7 +12,7 @@ impl CardPlan {
     pub(crate) fn add_to(&self, d: &mut Definition) {
         if let Some(host) = &self.attach_to {
             let (zone, kind, relation) = match host {
-                AttachmentHost::OwnCharacter => (Zone::Board, EntityKind::Character, Relation::ControlledByActor),
+                AttachmentHost::OwnCharacter | AttachmentHost::OwnCharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::ControlledByActor),
                 AttachmentHost::Character | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
                 AttachmentHost::Region => (Zone::Region, EntityKind::Any, Relation::Any),
                 AttachmentHost::OwnSociety => (Zone::Society, EntityKind::Any, Relation::ControlledByActor),
@@ -20,7 +20,7 @@ impl CardPlan {
             let mut target = rules::target(zone, kind, relation, Range::Anywhere);
             target.subtype.clone_from(&self.host_subtype);
             *d = rules::attachment_definition(target);
-            if matches!(host, AttachmentHost::CharacterOrOwnSociety) {
+            if matches!(host, AttachmentHost::CharacterOrOwnSociety | AttachmentHost::OwnCharacterOrOwnSociety) {
                 let attach = &mut d.abilities[0];
                 attach.modes = vec![
                     Mode { key: "borrow".into(), label: "借阅".into(), targets: std::mem::take(&mut attach.targets), ops: vec![] },
@@ -52,7 +52,7 @@ impl CardPlan {
                 Keyword::Retreat => d.traits.retreat = true,
             }
         }
-        d.modifiers.extend(self.continuous.iter().copied().map(StaticModifier::Prohibit));
+        d.modifiers.extend(self.continuous.iter().cloned().map(StaticModifier::Prohibit));
         if let Some(part) = &self.fragment {
             let a = d.abilities.iter_mut().find(|a| a.key == part.key).unwrap();
             if part.activation.is_some() {
@@ -126,6 +126,10 @@ impl CardPlan {
                 Activation::Death => Some(Event::Death),
                 Activation::Reveal => Some(Event::Reveal),
                 Activation::Prepare => Some(Event::Prepare),
+                Activation::EnemyDiscardedSelf => Some(Event::EnemyDiscardedSelf),
+                Activation::LocalRegionWon => Some(Event::LocalRegionWon),
+                Activation::HostSpellTarget => Some(Event::HostSpellTarget),
+                Activation::MarkedDeath => Some(Event::MarkedDeath),
                 Activation::DiscardObserved => Some(Event::DiscardObserved),
                 Activation::Play | Activation::Activate | Activation::Action => None,
             };
@@ -164,11 +168,12 @@ pub(crate) fn releases_at_death(c: &Card) -> bool {
 }
 
 pub(crate) fn character_input(id: &str, action: &Action) -> RuleResult<()> {
-    if let Some(CardPlan { character_input_error: Some(error), reveal_region, .. }) = plans().get(id) {
+    if let Some(CardPlan { character_input_error: Some(error), reveal_region, grants, .. }) = plans().get(id) {
         if *action
             != (Action {
                 card_id: action.card_id.clone(),
                 region: if action.kind == "reveal" && !*reveal_region { None } else { action.region },
+                cost_selected: grants.iter().any(|g| matches!(g, Grant::RevealHandDiscount { .. })).then(|| action.cost_selected.clone()).flatten(),
                 ..Action::new(&action.kind)
             })
         {
@@ -267,11 +272,14 @@ impl PlanFilter {
             } else {
                 d.subtypes.contains(value)
             },
+            Self::Subtitle { value } => !hidden && d.subtitle.as_ref() == Some(value),
+            Self::Society { value } => !hidden && d.society == *value,
             Self::Name { value } => !hidden && d.name == *value,
             Self::Id { value } => !hidden && d.id == *value,
             Self::Domain { value } => {
                 !hidden
                     && match value {
+                        Domain::Holy => d.magic.contains("神圣"),
                         Domain::Stars => d.magic == "星辰",
                         Domain::Death => d.magic_icon == MagicIcon::Death,
                     }
@@ -642,6 +650,9 @@ impl Game {
     ) -> bool {
         match cond {
             PlanCondition::Any { conditions } => conditions.iter().any(|c| self.plan_condition(c, actor, source, chosen)),
+            PlanCondition::GraveAtLeast { count } => self.bq095_reference_cards(&source.card).len() >= *count,
+            PlanCondition::WonMysticThisTurn {} => self.mystic_history.iter().any(|o| o.turn == self.turn
+                && o.winner_team == Some(self.team(actor)) && o.participants.contains(&actor)),
             PlanCondition::OwnSocietyHost {} => source.attachment_host_instance.as_deref().and_then(|id| self.society_host_seat(id)) == Some(actor),
             PlanCondition::LocalEnemy { filter } => source.region.is_some_and(|r| self.in_play_cards().iter().any(|(region, c)|
                 *region == Some(r) && self.is_enemy(actor,c) && !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character") && filter.matches(self,&source.card,c,false))),
@@ -957,7 +968,13 @@ impl Game {
                     let core = if matches!(to, Some(MoveDestination::OwnerDeck { .. })) {
                         self.board(id).filter(|(_, c)| self.selected_core_card(c)).map(|(r, c)| self.source_snapshot(c, Some(r)))
                     } else { None };
-                    let moved = if matches!(entity, Entity::Source {}) && ability_plan(&f.source.card.definition, &f.ability_key)
+                    if matches!(to, Some(MoveDestination::FirstRegion {})) && !self.region_live(0) { continue; }
+                    if matches!(to, Some(MoveDestination::ActorScore {})) && self.original_region(&f.source)
+                        .is_none_or(|r| !self.board(id).is_some_and(|(site,c)| site == r && c.controller == f.actor)) { continue; }
+                    let moved = if matches!(to, Some(MoveDestination::FirstRegion {})) {
+                        self.players[f.source.card.owner].graveyard.iter().position(|c| c.id == id)
+                            .map(|i| self.players[f.source.card.owner].graveyard.remove(i))
+                    } else if matches!(entity, Entity::Source {}) && ability_plan(&f.source.card.definition, &f.ability_key)
                         .is_some_and(|a| a.activation == Activation::GraveMysticWin) {
                         self.bq095_take_reference(&f.source.card, id).ok()
                     } else if let Some((seat, i)) = self.asset_location(id) {
@@ -968,6 +985,15 @@ impl Game {
                     if let Some(c) = moved {
                         let mut c = self.reset_zone_card(c);
                         match to.as_ref().unwrap() {
+                            MoveDestination::FirstRegion {} => {
+                                c.controller = f.actor;
+                                self.attach_card(c, &self.regions[0].card.id.clone());
+                            }
+                            MoveDestination::ActorScore {} => {
+                                c.controller = f.actor;
+                                self.players[f.actor].score_cards.push(c);
+                                self.check_win();
+                            }
                             MoveDestination::OwnerDeck { end } => {
                                 if let Some(source) = core {
                                     self.defer_core_departure(source, c, match end { DeckEnd::Top => crate::core_zone::Destination::Top, DeckEnd::Bottom => crate::core_zone::Destination::Bottom });

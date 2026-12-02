@@ -243,6 +243,15 @@ impl Game {
         if batch.from_deck {
             self.observe_black_deck_to_graveyard(batch.holder, &graves);
         } else {
+            if batch.cause.as_ref().is_some_and(|f| self.team(f.actor) != self.team(batch.holder) && catalog::card(&f.source.card.definition).kind != "region") {
+                for c in &graves {
+                    if crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::EnemyDiscardedSelf).is_some() {
+                        let mut source = self.source_snapshot(c, None);
+                        source.card.controller = batch.holder;
+                        self.emit_event(batch.holder, source, Event::EnemyDiscardedSelf);
+                    }
+                }
+            }
             let discarded = batch
                 .originals
                 .into_iter()

@@ -18899,6 +18899,299 @@
         "image": "resource/ymsj-fun.github.io/cards/BQ074 病理探究.jpg",
         "imageSha256": "f384761e13f5938e6a3e960b9774bb0b1479c750a40799a65bdec26377b04f48"
       }
+    },
+    {
+      "id": "BQ075",
+      "name": "病理化验室",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "研究"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n准备步骤触发 若本方墓地中有七张或更多牌，抓一张牌。\n手牌触发 当对手的卡牌或能力令你弃掉病理化验室时，你可以将其放置进场，且置于地区一。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ075",
+        "image": "resource/ymsj-fun.github.io/cards/BQ075 病理化验室.jpg",
+        "imageSha256": "89c4cc69e446a52fc6aa7fcfab0d845876d4d1a14a6137af34fd623729068420"
+      },
+      "subtitle": "圣甲虫产业"
+    },
+    {
+      "id": "JC081",
+      "name": "亚洛尔",
+      "kind": "character",
+      "subtypes": [
+        "天使",
+        "异界"
+      ],
+      "cost": 7,
+      "loyalty": [
+        "白色",
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体　除装备与祝福外不受附属\n【额外费用】展示任意数量的手牌，你每展示一张圣贤牌或具有神圣1图标的牌，亚洛尔的所需费用就减少1。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC081",
+        "image": "resource/ymsj-fun.github.io/cards/JC081 亚洛尔.jpg",
+        "imageSha256": "d85875dbe6f9639d942ffe0acb902e94eb0fb7f551f481e044827669c3a1b219"
+      },
+      "subtitle": "奉召天使",
+      "defense": 2
+    },
+    {
+      "id": "JC079",
+      "name": "圣婴",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "圣者"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开（该角色不能被秘密派遣为暗藏者）\n【触发】当你赢取本地区时，将圣婴置入你的计分区，而非置入其拥有者的牌库底。",
+      "keywords": [
+        "公开"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC079",
+        "image": "resource/ymsj-fun.github.io/cards/JC079 圣婴.jpg",
+        "imageSha256": "33482f67086f8380c27933a3158ae28febd55a70b9e5f654b0e7828ede4875ba"
+      },
+      "subtitle": "天命之子",
+      "points": 1,
+      "defense": 1
+    },
+    {
+      "id": "JC124",
+      "name": "尼古拉斯·勒梅",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 5,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【标准行动】3：在目标角色上放置一个哲人石标志。\n【强制触发】当具有哲人石标志的角色死亡时，将其从墓地移回场上，并由其拥有者操控。该能力在尼古拉斯·勒梅离场后仍然生效。",
+      "keywords": [],
+      "unique": true,
+      "society": "炼金师学会",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC124",
+        "image": "resource/ymsj-fun.github.io/cards/JC124 尼古拉斯·勒梅.jpg",
+        "imageSha256": "6434d8b3cce859ec4f3da4e92c374361f4619cd2cdbee96c0ce33dfc4804d34f"
+      },
+      "subtitle": "炼金术大师",
+      "defense": 1
+    },
+    {
+      "id": "CQ20",
+      "name": "湖中夫人",
+      "kind": "character",
+      "subtypes": [
+        "化身",
+        "女巫"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "非资产；隐秘〔月形〕传闻\n额外费用 若你操控名为阿瓦隆隐士的角色，则湖中夫人的费用减少②。\n行动⓪：在另一个目标角色上放置一个永久调查1、永久战斗1或永久势力1能力图标标志。该能力每回合只能发动一次。",
+      "keywords": [
+        "非资产",
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ20",
+        "image": "resource/ymsj-fun.github.io/cards/CQ20 湖中夫人.jpg",
+        "imageSha256": "2ab4038a1f09e007c2d705870a9ec81a5a3b5c2fb5b2741ff9b9774655143e14"
+      },
+      "subtitle": "赐剑者",
+      "defense": 1
+    },
+    {
+      "id": "BQ072",
+      "name": "卢锡安博士",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "学者"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "进场触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的白色或黑色牌获得隐秘+2。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，从你牌库顶的五张牌中寻找一张研究附属牌或副名为圣甲虫产业的附属牌，将其放置进场并结附于本地区，将其余的牌洗回牌库。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ072",
+        "image": "resource/ymsj-fun.github.io/cards/BQ072 卢锡安博士.jpg",
+        "imageSha256": "60b1af426b31c1de7db16e26a88f35be2baac2b80c06f3ce9895b84bc1deafa1"
+      },
+      "subtitle": "遗传病学专家",
+      "defense": 2
+    },
+    {
+      "id": "CQ22",
+      "name": "费卢蒙德抄本",
+      "kind": "attachment",
+      "subtypes": [
+        "书籍"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "选择一项：\n借阅：结附于目标本方角色\n触发 当受此结附的角色成为事务牌的目标时，你抓一张牌。\n收藏：结附于本方秘社\n持续 在隐秘对抗时你所展示的白色牌获得隐秘+1。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ22",
+        "image": "resource/ymsj-fun.github.io/cards/CQ22 费卢蒙德抄本.jpg",
+        "imageSha256": "05d3f758a16dead0661a80c9989a2b0229e77b5a056b7e362003de4630d930e1"
+      },
+      "subtitle": "超几何学范式"
     }
   ],
   "decks": [

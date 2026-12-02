@@ -8,7 +8,7 @@ use crate::{
 
 impl Game {
     pub(crate) fn attach_card(&mut self, c: Card, host_id: &str) {
-        if self.forbids_attachments(host_id) {
+        if self.forbids_attachments(host_id, &c.definition) {
             if !self.generated_disappears(&c) {
                 let c = self.reset_zone_card(c);
                 self.commit_owner_grave(c, None);
@@ -78,7 +78,7 @@ impl Game {
     }
 
     pub(crate) fn reattach_source(&mut self, source_id: &str, target_id: &str) {
-        if self.forbids_attachments(target_id) { return; }
+        if self.in_play(source_id).is_some_and(|(_, c)| self.forbids_attachments(target_id, &c.definition)) { return; }
         if !self.attachments.iter().any(|a| a.card.id == source_id) {
             if self.board(source_id).is_some_and(|(_,c)| c.definition == "BQ026" && !c.face_down) {
                 if let Some((_,card)) = self.remove_board(source_id) {
@@ -181,7 +181,7 @@ impl Game {
             return false;
         };
         if self.awaiting_collection.contains(&attachment.card.id) { return true; }
-        if crate::effect_plan::plans().get(&attachment.card.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety))) &&
+        if crate::effect_plan::plans().get(&attachment.card.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety | crate::effect_plan::AttachmentHost::OwnCharacterOrOwnSociety))) &&
             self.society_host_seat(&attachment.host_id) == Some(attachment.card.controller) { return true; }
         if spec.host.zone == Zone::Region {
             return self.attachment_region(attachment).is_some_and(|r|
@@ -213,7 +213,7 @@ impl Game {
             Relation::FriendlyTeam => !self.is_enemy(attachment.card.controller, host),
             Relation::EnemyTeam => self.is_enemy(attachment.card.controller, host),
         };
-        kind && relation && !self.forbids_attachments(&host.id)
+        kind && relation && !self.forbids_attachments(&host.id, &attachment.card.definition)
             && (!card(&attachment.card.definition)
                 .subtypes
                 .iter()

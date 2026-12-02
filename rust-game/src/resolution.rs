@@ -560,7 +560,7 @@ impl Game {
             source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"TK008"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JZ24" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "JZ57" | "JC038" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
                 region.and_then(|r| self.regions.get(r)).filter(|r| !r.vacant).map(|r| r.card.id.clone())
             } else { None },
-            attachment_host_instance: (crate::effect_plan::plans().get(&c.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety))) || crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
+            attachment_host_instance: (crate::effect_plan::plans().get(&c.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety | crate::effect_plan::AttachmentHost::OwnCharacterOrOwnSociety))) || crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
                 .abilities
                 .iter()
                 .any(|a| {
@@ -599,7 +599,7 @@ impl Game {
             })).sum();
         let secrecy_discount = if crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DiscountPerSecrecy {})) { self.players[actor].society_zone.secrecy } else { 0 };
         let seal_discount = if crate::plan_continuous::discounts_society_seals(c) { self.society_seals(actor) as u32 } else { 0 };
-        card(&c.definition).cost.saturating_sub(domain_discount).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
+        card(&c.definition).cost.saturating_sub(self.named_discount(actor,c)).saturating_sub(domain_discount).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -613,7 +613,7 @@ impl Game {
         )
     }
     pub(crate) fn paid_reveal_cost(&self, actor: usize, c: &Card) -> u32 {
-        card(&c.definition).cost.saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.wm025_reveal_reduction(actor, c)).saturating_sub(self.jc033_reveal_reduction(actor)).saturating_sub(
+        card(&c.definition).cost.saturating_sub(self.named_discount(actor,c)).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.wm025_reveal_reduction(actor, c)).saturating_sub(self.jc033_reveal_reduction(actor)).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -1049,7 +1049,7 @@ impl Game {
         spec: &AbilitySpec,
         a: &Action,
     ) -> RuleResult<Vec<BoundTarget>> {
-        if a.kind == "play" && card(&source.card.definition).kind == "attachment" && a.target_id.as_deref().is_some_and(|id| self.forbids_attachments(id)) {
+        if a.kind == "play" && card(&source.card.definition).kind == "attachment" && a.target_id.as_deref().is_some_and(|id| self.forbids_attachments(id, &source.card.definition)) {
             return Err("该角色不能被结附".into());
         }
         if source.card.definition=="BQ088"{return self.bq088_bind(actor,source,a);}
@@ -1336,7 +1336,7 @@ impl Game {
                 if options.len() <= needed { options.clear(); }
             }
             if card(&spell.source.card.definition).kind == "attachment" {
-                options.retain(|o| !self.forbids_attachments(&o.id));
+                options.retain(|o| !self.forbids_attachments(&o.id, &spell.source.card.definition));
             }
             let replaced = bound.region_instance.as_ref().is_some_and(|uid|
                 self.regions[bound.public.region.unwrap()].card.id != *uid);
@@ -1520,7 +1520,7 @@ impl Game {
             self.decline_pregrave_declaration(&declaration);
             return Ok(());
         }
-        let mandatory = crate::plan_exec::ability_plan(&declaration.source.card.definition, &spec.key).is_some_and(|a| a.mandatory);
+        let mandatory = spec.event == Some(Event::MarkedDeath) || crate::plan_exec::ability_plan(&declaration.source.card.definition, &spec.key).is_some_and(|a| a.mandatory);
         if mandatory && spec.targets.is_empty() && spec.modes.is_empty() {
             let frame = self.make_frame(actor, declaration.source.clone(), spec, vec![], vec![], None);
             self.dispatch_frame(frame, spec.label.clone(), None, spec.response_policy);
@@ -1811,6 +1811,9 @@ impl Game {
             if deferred && exhausted_return {
                 snapshot.source_region_instance = snapshot.region.map(|r| self.regions[r].card.id.clone());
             }
+            if !deferred && character && snapshot.card.philosopher_stones > 0 && !grave_instance.is_empty() {
+                self.stone_return(snapshot.clone(), grave_instance.clone());
+            }
             if deferred { self.hold_pregrave_death(&snapshot, c, observes_grave); }
             else if core_return {self.defer_core_departure(snapshot.clone(),c,crate::core_zone::Destination::Grave);}
             else { self.commit_owner_grave(c, ghoul_sources); }
@@ -1855,7 +1858,7 @@ impl Game {
                 .iter()
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
-                    .filter(|a| matches!(a.activation, crate::effect_plan::Activation::Sealed | crate::effect_plan::Activation::EnemyDraw | crate::effect_plan::Activation::ShownAfter) || (a.activation == crate::effect_plan::Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {}))))
+                    .filter(|a| matches!(a.activation, crate::effect_plan::Activation::Sealed | crate::effect_plan::Activation::EnemyDraw | crate::effect_plan::Activation::ShownAfter) || matches!(a.condition, Some(crate::effect_plan::PlanCondition::GraveAtLeast { .. })) || (a.activation == crate::effect_plan::Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {}))))
                     .and_then(|a| a.condition.as_ref())
                     .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
                 || !self.xg19_targets_current(frame)
@@ -3163,7 +3166,7 @@ impl Game {
                 self.jc057_inspect_complete(&frame, chooser, &a, &selected)?;
             }
             FrameChoice::BQ028InspectAttachments { seat, inspected } => {
-                self.bq028_inspect_complete( seat, inspected, &selected)?;
+                self.bq028_inspect_complete(&frame, seat, inspected, &selected)?;
             }
             FrameChoice::BQ078CorpseReturn => {
                 self.bq078_return_complete(&frame, chooser, &selected)?;

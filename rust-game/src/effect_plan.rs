@@ -85,7 +85,7 @@ pub enum Keyword {
     SecretPlan,
 }
 
-#[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, Deserialize)]
 #[serde(tag = "forbid", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Prohibition {
     Investigation {
@@ -93,7 +93,7 @@ pub enum Prohibition {
         source_ready: bool,
     },
     LocalCharacterAbilities { #[serde(rename = "sourceReady")] source_ready: bool },
-    AttachmentHost {},
+    AttachmentHost { #[serde(default, skip_serializing_if = "Vec::is_empty")] except: Vec<String> },
     NonCombatDamage {},
     SearchOwnDeck {},
     FlipLocked {},
@@ -118,6 +118,7 @@ pub enum DomainScope {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AttachmentHost {
+    OwnCharacterOrOwnSociety,
     CharacterOrOwnSociety,
     OwnCharacter,
     Character,
@@ -129,8 +130,10 @@ pub enum AttachmentHost {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Grant {
     DefenseAndShownPerOther { filter: PlanFilter },
+    DiscountIfControlled { filter: PlanFilter, amount: u32 },
+    RevealHandDiscount { filter: PlanFilter },
     DiscountChosenDomain { filter: PlanFilter, amount: u32 },
-    ShownModifier { amount: i32, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
+    ShownModifier { amount: i32, color: Option<String>, #[serde(default, rename="onSociety")] on_society: bool, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
     EnemyInspection {},
     GraveSeal { #[serde(rename = "hostSubtype")] host_subtype: String, #[serde(rename = "assetColor")] asset_color: String },
     SealShownWin {},
@@ -248,6 +251,10 @@ pub enum Activation {
     Sealed,
     HostSealed(usize),
     Prepare,
+    EnemyDiscardedSelf,
+    LocalRegionWon,
+    MarkedDeath,
+    HostSpellTarget,
     DiscardObserved,
     Death,
     Observed(Vec<Observation>),
@@ -340,6 +347,8 @@ pub enum PlanFilter {
     Kind { value: PrintedKind },
     Subtype { value: String, #[serde(default)] current: bool },
     Name { value: String },
+    Subtitle { value: String },
+    Society { value: String },
     Id { value: String },
     Domain { value: Domain },
     CostAtLeast { value: u32 },
@@ -373,6 +382,7 @@ pub enum PrintedKind {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Domain {
+    Holy,
     Stars,
     Death,
 }
@@ -386,6 +396,8 @@ pub enum PlanCondition {
     LocalEnemy { filter: PlanFilter },
     OwnSocietyHost {},
     CharacterHost {},
+    GraveAtLeast { count: usize },
+    WonMysticThisTurn {},
     SocietySealedThisTurn {},
     AssetColor { value: String, minimum: Option<usize> },
     AssetDomain { value: crate::rules::MagicIcon, minimum: usize },
@@ -561,6 +573,8 @@ pub enum GenerateRegion { Context(Region), Target { target: usize } }
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MoveDestination {
     OwnerDeck { end: crate::rules::DeckEnd },
+    FirstRegion {},
+    ActorScore {},
     ActorDeckTop {},
     OwnerHand {},
     ActorHand {},
@@ -591,7 +605,7 @@ pub enum SealHost { Source {}, Target { slot: usize }, OwnSociety {} }
 pub enum SealFrom { Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum PlaceFrom { SocietySeals, GraveSource, GraveTarget { slot: usize } }
+pub enum PlaceFrom { MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -649,7 +663,7 @@ pub enum SearchDestination {
     OwnSociety {},
     ChoosePlacement { host: Option<usize> },
     OwnerGrave {},
-    Attach { target: usize },
+    Attach { target: Option<usize> },
     ActorHand {
         reveal: String,
         #[serde(default)]
@@ -697,7 +711,7 @@ impl PlanOp {
                     && match spec.destination {
                         SearchDestination::MostEnemies {} => true,
                         SearchDestination::Sealed { host, .. } => host.fits(slots),
-                        SearchDestination::Attach { target } => target < slots,
+                        SearchDestination::Attach { target } => target.is_none_or(|slot| slot < slots),
                         SearchDestination::ChoosePlacement { host } => host.is_none_or(|i| i < slots),
                         SearchDestination::OriginalRegion { target, .. } => {
                             target.is_none_or(|slot| slot < slots)

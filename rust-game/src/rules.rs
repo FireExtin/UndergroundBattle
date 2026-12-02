@@ -21,6 +21,10 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    EnemyDiscardedSelf,
+    LocalRegionWon,
+    HostSpellTarget,
+    MarkedDeath,
     InvestigationWin,
     SecretAffected,
     EnemyRumor,

@@ -12,6 +12,13 @@ impl SearchSpec {
         if self.each_player { frame.steps[frame.cursor - 1].context } else { frame.actor }
     }
 
+    fn attach_host<'a>(&self, game: &'a Game, frame: &'a ResolutionFrame, target: Option<usize>) -> Option<&'a str> {
+        match target {
+            Some(slot) => Some(&frame.targets[slot].id),
+            None => game.original_region(&frame.source).map(|r| game.regions[r].card.id.as_str()),
+        }
+    }
+
     fn candidates<'a>(
         &self,
         game: &'a Game,
@@ -25,10 +32,8 @@ impl SearchSpec {
             .filter(|c| cost_limit.is_none_or(|n| card(&c.definition).cost as usize <= n))
             .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
             .filter(|c| match self.destination {
-                SearchDestination::Attach { target } => game.attachment_host_valid(&Attachment {
-                    card: (*c).clone(),
-                    host_id: frame.targets[target].id.clone(),
-                }),
+                SearchDestination::Attach { target } => self.attach_host(game, frame, target).is_some_and(|host|
+                    game.attachment_host_valid(&Attachment { card: (*c).clone(), host_id: host.into() })),
                 _ => true,
             })
             .collect()
@@ -315,7 +320,8 @@ impl Game {
                         self.players[actor].name,
                         card(&c.definition).name
                     ));
-                    self.attach_card(c, &frame.targets[*target].id);
+                    let host = spec.attach_host(self, &frame, *target).unwrap().to_owned();
+                    self.attach_card(c, &host);
                 }
                 SearchDestination::ActorHand { reveal, preserve_state } => {
                     let c = self.players[actor].deck.remove(i);

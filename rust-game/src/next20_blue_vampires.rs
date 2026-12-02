@@ -242,7 +242,7 @@ impl Game {
         }
         let i = self.random_below(self.players[seat].hand.len());
         let discarded = self.players[seat].hand[i].id.clone();
-        self.discard_hand_card(seat, &discarded)?;
+        self.discard_effect_cards(seat, &[discarded], f, false)?;
         Ok(())
     }
     pub(crate) fn bq034_observe_card(&mut self, f: &ResolutionFrame) {

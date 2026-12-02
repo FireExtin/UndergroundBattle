@@ -133,6 +133,7 @@ impl Game {
 
     pub(crate) fn bq028_inspect_complete(
         &mut self,
+        frame: &ResolutionFrame,
         seat: usize,
         inspected: Vec<Card>,
         selected: &[String],
@@ -149,7 +150,7 @@ impl Game {
             {
                 return Err("密探只能选择所检视原手牌中的附属".into());
             }
-            self.discard_hand_card(seat, id)?;
+            self.discard_effect_cards(seat, std::slice::from_ref(id), frame, false)?;
         }
         Ok(())
     }

@@ -12,6 +12,16 @@ pub struct GraveReturn {
 }
 
 impl Game {
+    pub(crate) fn stone_return(&mut self, source: crate::model::SourceSnapshot, instance: String) {
+        let mut source = source;
+        source.observed_instance = Some(instance);
+        let ability = crate::rules::definition("JC124").abilities.iter()
+            .find(|a| a.event == Some(crate::rules::Event::MarkedDeath)).unwrap().clone();
+        self.effects.push_back(crate::model::Effect::Declare { declaration: crate::model::Declaration {
+            actor: source.card.controller, source, ability,
+        } });
+    }
+
     pub(crate) fn return_dead_character(&mut self, dead: &GraveReturn, exhausted: bool) {
         let region = self.regions.iter().position(|r| !r.vacant && r.card.id == dead.region);
         let card = self.players[dead.owner].graveyard.iter().position(|c| c.id == dead.instance);
@@ -171,6 +181,11 @@ impl Game {
                     );
                     return Ok(());
                 }
+            }
+            PlaceFrom::MarkedGrave => {
+                let dead = GraveReturn { owner: frame.source.card.owner, instance: frame.source.observed_instance.clone().unwrap(),
+                    region: frame.source.source_region_instance.clone().unwrap() };
+                self.return_dead_character(&dead, false);
             }
             PlaceFrom::GraveTarget { slot } => {
                 let region = frame.targets[0].public.region.unwrap();

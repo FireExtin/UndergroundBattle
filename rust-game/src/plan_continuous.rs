@@ -19,6 +19,41 @@ pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
 }
 
 impl Game {
+    pub(crate) fn named_discount(&self, actor: usize, c: &Card) -> u32 {
+        grants(c).iter().find_map(|g| match g {
+            Grant::DiscountIfControlled { filter, amount } if self.in_play_cards().iter().any(|(_, live)|
+                !live.face_down && live.controller == actor && filter.matches(self, c, live, false)) => Some(*amount),
+            _ => None,
+        }).unwrap_or(0)
+    }
+
+    pub(crate) fn hand_discount(&mut self, actor: usize, c: &Card, action: &crate::model::Action) -> crate::engine::RuleResult<Option<u32>> {
+        let Some(filter) = grants(c).iter().find_map(|g| match g { Grant::RevealHandDiscount { filter } => Some(filter), _ => None })
+            else { return Ok(Some(0)); };
+        let hand = &self.players[actor].hand;
+        if let Some(ids) = &action.cost_selected {
+            let mut seen = std::collections::BTreeSet::new();
+            let mut reduction = 0;
+            let mut names = vec![];
+            for id in ids {
+                let shown = hand.iter().find(|h| h.id == *id && h.id != c.id).filter(|_| seen.insert(id)).ok_or("请选择不同的本人手牌展示")?;
+                reduction += u32::from(filter.matches(self, c, shown, false));
+                names.push(card(&shown.definition).name.as_str());
+            }
+            if !names.is_empty() { self.note(format!("{} 展示 {}", self.players[actor].name, names.join("、"))); }
+            Ok(Some(reduction))
+        } else {
+            let options: Vec<_> = hand.iter().filter(|h| h.id != c.id).map(|h| self.option(h, actor, None, None)).collect();
+            let cost = if action.kind == "reveal" { self.paid_reveal_cost(actor,c) } else { self.effective_cost(actor,c) };
+            let eligible = hand.iter().filter(|h| h.id != c.id && filter.matches(self,c,h,false)).count();
+            if cost.saturating_sub(eligible as u32) > self.resources(actor) { return Err("可用费用与可展示手牌不足".into()); }
+            let max = options.len();
+            self.choice(actor, "showHand", "选择要公开展示的手牌".into(), options, 0, max, None,
+                crate::model::ChoiceResolution::PlanCostSelection { action: action.clone() });
+            Ok(None)
+        }
+    }
+
     pub(crate) fn society_grants(&self, seat: usize) -> &[Grant] {
         self.players[seat].society_zone.card.as_ref().filter(|c| !self.text_blanked(c)).map_or(&[], grants)
     }
@@ -48,9 +83,10 @@ impl Game {
         }
     }
 
-    pub(crate) fn forbids_attachments(&self, id: &str) -> bool {
+    pub(crate) fn forbids_attachments(&self, id: &str, attachment: &str) -> bool {
         self.board(id).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter()
-            .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::AttachmentHost {}))))
+            .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::AttachmentHost { except })
+                if !card(attachment).subtypes.iter().any(|s| except.contains(s)))))
     }
 
     pub(crate) fn local_abilities_silenced(&self, instance: &str) -> bool {

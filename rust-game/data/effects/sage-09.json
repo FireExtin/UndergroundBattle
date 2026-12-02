@@ -14,5 +14,27 @@
   {"id":"BQ074","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
     {"key":"study","label":"抓三张牌，然后弃一张手牌","activation":"play","timing":"Standard","ops":[{"op":"draw","count":3},{"op":"discard","count":1}],"input":{"op":"printed"}},
     {"key":"contest","label":"弃掉本牌，进行隐秘对抗","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}
+  ]},
+  {"id":"BQ075","attachTo":"region","abilities":[
+    {"key":"prepare","label":"墓地有七张或更多牌时抓一张","activation":"prepare","timing":"Fast","condition":{"op":"graveAtLeast","count":7},"ops":[{"op":"draw","count":1}]},
+    {"key":"install","label":"将被敌方迫弃的本牌放入地区一","activation":"enemyDiscardedSelf","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"firstRegion"}}]}]}
+  ]},
+  {"id":"JC081","traits":["spirit"],"continuous":[{"forbid":"attachmentHost","except":["装备","祝福"]}],"grants":[{"op":"revealHandDiscount","filter":{"op":"any","items":[{"op":"society","value":"圣贤"},{"op":"domain","value":"holy"}]}}],"characterInputError":"亚洛尔只接受角色、地区和展示手牌"},
+  {"id":"JC079","captureRegion":true,"traits":["public"],"abilities":[
+    {"key":"score","label":"将圣婴放入你的计分区","activation":"localRegionWon","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"actorScore"}}]}]}
+  ]},
+  {"id":"JC124","abilities":[
+    {"key":"stone","label":"在目标角色上放置一个哲人石标志","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":3}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"PhilosopherStone"}]}],"input":{"op":"printed"}},
+    {"key":"revive","label":"将带有哲人石的死亡角色移回原地区","activation":"markedDeath","timing":"Fast","mandatory":true,"ops":[{"op":"placeCharacter","from":"markedGrave"}]}
+  ]},
+  {"id":"CQ20","traits":["nonAsset"],"grants":[{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"},{"op":"discountIfControlled","filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"name","value":"阿瓦隆隐士"}]},"amount":2}],"abilities":[
+    {"key":"bestow","label":"在另一名角色上放置一枚能力图标标志","activation":"activate","timing":"Standard","perTurnLimit":1,"modes":[{"key":"eye","label":"黑眼","targets":[{"zone":"Board","kind":"Character","relation":"Any","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"PermanentInvestigation"}]}]},{"key":"blade","label":"黑刀","targets":[{"zone":"Board","kind":"Character","relation":"Any","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"PermanentCombat"}]}]},{"key":"star","label":"黑星","targets":[{"zone":"Board","kind":"Character","relation":"Any","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"PermanentInfluence"}]}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"BQ072","captureRegion":true,"abilities":[
+    {"key":"contest","label":"隐秘对抗，自己展示的白色或黑色牌加二","activation":"enter","timing":"Fast","ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"any","items":[{"op":"color","value":"白"},{"op":"color","value":"黑"}]},"amount":2}}]},
+    {"key":"research","label":"从顶五张找研究或圣甲虫产业附属结附本地区","activation":"endStep","timing":"Fast","condition":{"op":"wonMysticThisTurn"},"ops":[{"op":"search","spec":{"top":5,"filter":{"op":"all","items":[{"op":"kind","value":"attachment"},{"op":"any","items":[{"op":"subtype","value":"研究"},{"op":"subtitle","value":"圣甲虫产业"}]}]},"min":0,"max":1,"destination":{"op":"attach"},"choiceMeta":{"kind":"search","title":"选择结附本地区的研究或圣甲虫产业附属"}}}]}
+  ]},
+  {"id":"CQ22","attachTo":"ownCharacterOrOwnSociety","grants":[{"op":"shownModifier","color":"白","onSociety":true,"amount":1}],"abilities":[
+    {"key":"borrowed","label":"借阅角色成为事务目标，抓一张牌","activation":"hostSpellTarget","timing":"Fast","ops":[{"op":"draw","count":1}]}
   ]}
 ]
