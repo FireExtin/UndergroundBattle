@@ -1,18 +1,97 @@
 //! BQ044's command-invoked core, retaining the original paid command frame.
-use crate::{engine::RuleResult,model::*};
-use serde::{Serialize,Deserialize};
-#[derive(Clone,Debug,Serialize,Deserialize)]
+use crate::{engine::RuleResult, model::*};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct State{pub core:Box<SourceSnapshot>,pub phase:Phase}
-#[derive(Clone,Debug,Serialize,Deserialize)]
-pub enum Phase{Sacrifice,After{victim:Box<SourceSnapshot>},Opponent{victim:Box<SourceSnapshot>},Repress{victim:Box<SourceSnapshot>,seat:usize,regions:Vec<(usize,String,u32)>}}
-use crate::rules::same;
-impl Game{
- fn bq044_core_options(&self,f:&ResolutionFrame,s:&State)->RuleResult<(usize,&'static str,&'static str,Option<u32>,Vec<ChoiceOption>)>{Ok(match &s.phase{Phase::Sacrifice=>(f.actor,"bq044-core-sacrifice","核心：牺牲一个本方角色",None,self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|c.controller==f.actor&&!c.face_down&&crate::catalog::card(&c.definition).kind=="character").map(|(r,c)|self.option(c,f.actor,Some(r),None)).collect()),Phase::Opponent{..}=>(f.actor,"bq044-core-opponent","核心：选择遏制的敌方玩家",None,self.players.iter().filter(|p|!p.eliminated&&self.team(p.seat)!=self.team(f.actor)).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()),Phase::Repress{seat,regions,..}=>{if *seat>=self.players.len()||self.team(*seat)==self.team(f.actor)||regions.is_empty()||!same(regions,&self.batch20_repress_regions(*seat)){return Err("BQ044核心遏制地区变化".into())}(*seat,"bq044-core-repress","核心：移除1个本方势力",Some(1),self.batch20_repress_options(regions,1))},Phase::After{..}=>return Err("BQ044离场等待不能冒充玩家选择".into())})}
- pub(crate) fn bq044_core_offer(&mut self,f:ResolutionFrame,s:State)->RuleResult<()>{let(seat,kind,title,amount,options)=self.bq044_core_options(&f,&s)?;if options.is_empty(){self.effects.push_front(Effect::Frame{frame:Box::new(f)});}else{self.choice(seat,kind,title.into(),options,1,1,amount,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ044Core(s)});}Ok(())}
- pub(crate) fn bq044_core_start(&mut self,f:ResolutionFrame)->RuleResult<()>{let core=Box::new(self.selected_core_source(f.actor)?);self.bq044_core_offer(f,State{core,phase:Phase::Sacrifice})}
- pub(crate) fn bq044_core_after(&mut self,f:ResolutionFrame,mut s:State)->RuleResult<()>{let Phase::After{victim}=s.phase else{return Err("BQ044核心抽牌只能在原牺牲之后".into())};if self.death_replacements.iter().any(|d|d.source.card.id==victim.card.id||d.blood.as_ref().is_some_and(|b|b.host.card.id==victim.card.id))||self.effects.iter().any(|e|matches!(e,Effect::CoreReturn{departure}if departure.source.card.id==victim.card.id)){return Err("BQ044核心不能越过未决离场".into())}if self.players[f.actor].eliminated{return Ok(())}s.phase=Phase::Opponent{victim};
- if self.draw_before(f.actor,1,false,||Some(Effect::BQ044CoreOpponent{frame:Box::new(f.clone()),state:s.clone()})) || self.players[f.actor].eliminated{return Ok(())}
- self.bq044_core_offer(f,s)}
- pub(crate) fn bq044_core_choose(&mut self,f:ResolutionFrame,mut s:State,chooser:usize,a:&Action,ids:&[String])->RuleResult<()>{let(seat,_,_,_,options)=self.bq044_core_options(&f,&s)?;if chooser!=seat||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||ids.len()!=1||!options.iter().any(|o|o.id==ids[0]){return Err("BQ044核心选择不合法".into())}match s.phase{Phase::Sacrifice=>{let(r,c)=self.board(&ids[0]).ok_or("核心牺牲对象离场")?;let mut victim=self.source_snapshot(c,Some(r));victim.source_region_instance=Some(self.regions[r].card.id.clone());s.phase=Phase::After{victim:Box::new(victim)};let before=self.death_instances();let tail=std::mem::take(&mut self.effects);self.remove_dead(&ids[0],RemovalCause::Sacrifice);if !self.defer_death_caller(f.clone(),crate::death_continuation::DeathCallerKind::BQ044Core{state:s.clone()},&before){self.effects.push_back(Effect::BQ044CoreResume{frame:Box::new(f),state:s});}self.effects.extend(tail);Ok(())},Phase::Opponent{victim}=>{let seat=ids[0][1..].parse::<usize>().map_err(|_|"敌方席位无效")?;let regions=self.batch20_repress_regions(seat);if regions.is_empty(){self.effects.push_front(Effect::Frame{frame:Box::new(f)});Ok(())}else{s.phase=Phase::Repress{victim,seat,regions};self.bq044_core_offer(f,s)}},Phase::Repress{seat,regions,..}=>{self.wm040_repress_complete(seat,&regions,ids)?;self.effects.push_front(Effect::Frame{frame:Box::new(f)});Ok(())},Phase::After{..}=>Err("离场等待不是选择".into())}}
+pub struct State<P = Phase> {
+    pub core: Box<SourceSnapshot>,
+    pub phase: P,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum AfterSacrifice {
+    After { victim: Box<SourceSnapshot> },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Phase {
+    Sacrifice,
+    Opponent { victim: Box<SourceSnapshot> },
+    Repress { victim: Box<SourceSnapshot>, seat: usize, regions: Vec<(usize, String, u32)> },
+}
+
+impl Game {
+    pub(crate) fn bq044_core_offer(&mut self, frame: ResolutionFrame, state: State) {
+        let (seat, kind, title, amount, options) = match &state.phase {
+            Phase::Sacrifice => {
+                let options = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
+                    .flat_map(|(i, r)| r.cards.iter().map(move |c| (i, c)))
+                    .filter(|(_, c)| c.controller == frame.actor && !c.face_down && crate::catalog::card(&c.definition).kind == "character")
+                    .map(|(i, c)| self.option(c, frame.actor, Some(i), None)).collect();
+                (frame.actor, "bq044-core-sacrifice", "核心：牺牲一个本方角色", None, options)
+            }
+            Phase::Opponent { .. } => {
+                let options = self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(frame.actor))
+                    .map(|p| ChoiceOption { id: player_id(p.seat), label: p.name.clone(), card: None }).collect();
+                (frame.actor, "bq044-core-opponent", "核心：选择遏制的敌方玩家", None, options)
+            }
+            Phase::Repress { seat, regions, .. } => (*seat, "bq044-core-repress", "核心：移除1个本方势力",
+                Some(1), self.batch20_repress_options(regions, 1)),
+        };
+        if options.is_empty() {
+            self.effects.push_front(Effect::Frame { frame: Box::new(frame) });
+        } else {
+            self.choice(seat, kind, title.into(), options, 1, 1, amount,
+                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::BQ044Core(state) });
+        }
+    }
+
+    pub(crate) fn bq044_core_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
+        let core = Box::new(self.selected_core_source(frame.actor)?);
+        self.bq044_core_offer(frame, State { core, phase: Phase::Sacrifice });
+        Ok(())
+    }
+
+    pub(crate) fn bq044_core_after(&mut self, frame: ResolutionFrame, state: State<AfterSacrifice>) -> RuleResult<()> {
+        let AfterSacrifice::After { victim } = state.phase;
+        let next = State { core: state.core, phase: Phase::Opponent { victim } };
+        if !self.draw_before(frame.actor, 1, false, || Some(Effect::BQ044CoreOpponent {
+            frame: Box::new(frame.clone()), state: next.clone(),
+        })) && !self.players[frame.actor].eliminated {
+            self.bq044_core_offer(frame, next);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn bq044_core_choose(&mut self, frame: ResolutionFrame, state: State, action: &Action, ids: &[String]) -> RuleResult<()> {
+        if *action != (Action { choice_id: action.choice_id.clone(), selected: action.selected.clone(), ..Action::new("choose") }) {
+            return Err("BQ044核心选择不合法".into());
+        }
+        match state.phase {
+            Phase::Sacrifice => {
+                let (r, card) = self.board(&ids[0]).unwrap();
+                let mut victim = self.source_snapshot(card, Some(r));
+                victim.source_region_instance = Some(self.regions[r].card.id.clone());
+                let state = State { core: state.core, phase: AfterSacrifice::After { victim: Box::new(victim) } };
+                let before = self.death_instances();
+                let tail = std::mem::take(&mut self.effects);
+                self.remove_dead(&ids[0], RemovalCause::Sacrifice);
+                if !self.defer_death_caller(frame.clone(), crate::death_continuation::DeathCallerKind::BQ044Core { state: state.clone() }, &before) {
+                    self.effects.push_back(Effect::BQ044CoreResume { frame: Box::new(frame), state });
+                }
+                self.effects.extend(tail);
+            }
+            Phase::Opponent { victim } => {
+                let seat = ids[0][1..].parse().unwrap();
+                let regions = self.batch20_repress_regions(seat);
+                self.bq044_core_offer(frame, State { core: state.core, phase: Phase::Repress { victim, seat, regions } });
+            }
+            Phase::Repress { seat, regions, .. } => {
+                self.wm040_repress_complete(seat, &regions, ids)?;
+                self.effects.push_front(Effect::Frame { frame: Box::new(frame) });
+            }
+        }
+        Ok(())
+    }
 }

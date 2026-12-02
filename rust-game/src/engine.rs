@@ -2573,7 +2573,7 @@ impl Game {
             Effect::PlaceMarker { target, kind } => { self.place_board_markers(&target, kind, 1); }
             Effect::StartReady { actor, target } => { self.orient_card(actor, &target, false); }
             Effect::CQ10AfterDraw { frame } => self.cq10_run(*frame, true)?,
-            Effect::BQ044CoreOpponent { frame, state } => self.bq044_core_offer(*frame, state)?,
+            Effect::BQ044CoreOpponent { frame, state } => self.bq044_core_offer(*frame, state),
             Effect::MSWM03AfterDraw { frame } => self.mswm03_after_draw(&frame),
             Effect::FinishDraw { seat, count, bottom, .. } => {
                 if self.draw_allowed(seat) { self.draw_now(seat, count, bottom); }

@@ -38,7 +38,7 @@ pub struct DeathWait {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum DeathCallerKind {
-    BQ044Core {state:crate::bq044_core::State},
+    BQ044Core {state:crate::bq044_core::State<crate::bq044_core::AfterSacrifice>},
     Frame,
     CQ15Search {
         search: crate::import20_swords::SwordSearch,

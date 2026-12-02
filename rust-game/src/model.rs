@@ -573,7 +573,7 @@ pub enum Effect {
     MSJZ04Opening {seat:usize},
     MSWM03Opening {seat:usize},
     MSBQ01Opening {seat:usize},
-    BQ044CoreResume {frame:Box<ResolutionFrame>,state:crate::bq044_core::State},
+    BQ044CoreResume {frame:Box<ResolutionFrame>,state:crate::bq044_core::State<crate::bq044_core::AfterSacrifice>},
     CoreReturn {departure:Box<crate::core_zone::Departure>},
     DeathFinish { death_instance: String },
     DeathCaller { caller: Box<crate::death_continuation::DeathCaller> },

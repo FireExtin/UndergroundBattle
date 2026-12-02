@@ -3328,7 +3328,7 @@ impl Game {
                 self.phantom_search_complete(&frame, &selected)?;
                 return Ok(());
             }
-            FrameChoice::BQ044Core(s)=>return self.bq044_core_choose(*frame,s,chooser,&a,&selected),
+            FrameChoice::BQ044Core(s)=>return self.bq044_core_choose(*frame,s,&a,&selected),
             FrameChoice::LC04(p)=>return self.lc04_choose(*frame,p,chooser,&a,&selected),
             FrameChoice::BQ047Assets{chosen}=>return self.bq047_choose(*frame,chosen,chooser,&a,&selected),
             FrameChoice::BQ044Enemy => return self.bq044_enemy_choose(*frame,chooser,&selected),
