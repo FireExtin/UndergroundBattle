@@ -23,8 +23,11 @@ function localRoom(){
  const advance=done=>{for(let n=0;n<600;n++){const views=[view(0),view(1)];if(done(views))return;const chooser=views.findIndex(v=>v.pendingChoice);if(chooser>=0){const p=views[chooser].pendingChoice;game(chooser,{kind:'choose',choiceId:p.id,selected:p.allowDecline?[]:p.options.slice(0,p.min??1).map(o=>o.id)});}else{const passer=views.findIndex(v=>v.legalActions.some(a=>a.kind==='pass'));expect(passer).toBeGreaterThanOrEqual(0);game(passer,{kind:'pass'});}}throw Error('bounded normal Room progress failed');};
  for(const[seat,kind]of[[0,'ready'],[1,'ready'],[0,'start']])game(seat,{kind});return{view,game,advance};
 }
-it('retains actual MSJC06 original, metadata, two abilities and the real admitted white unique card',()=>{
- expect(definition).toMatchObject({name:'圣贤',subtitle:'热爱之道',kind:'society',type:'秘社/群体',subtypes:['群体'],color:'白',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'白',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-white-unique']);expect(catalog.cards.filter(c=>c.color==='白'&&c.unique)).toHaveLength(1);
+it('retains the MSJC06 scan, search abilities and deck eligibility of white unique cards',()=>{
+ expect(definition).toMatchObject({name:'圣贤',subtitle:'热爱之道',kind:'society',type:'秘社/群体',subtypes:['群体'],color:'白',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'白',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-white-unique']);
+ const whiteUnique=catalog.cards.filter(c=>c.color==='白'&&c.unique);
+ expect(whiteUnique.filter(c=>c.supported).map(c=>c.id)).toEqual(['LC06']);
+ expect(whiteUnique.filter(c=>!c.supported).map(c=>c.id).sort()).toEqual(['BQ072','CQ20','CQ21','CQ22','CQ23','JC081']);
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=originalScanHash('MSJC06');expect(scans.MSJC06).toEqual({url:'/cards/MSJC06.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC06 圣贤.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC06.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/27 white and excludes the society from 50 cards',()=>{
