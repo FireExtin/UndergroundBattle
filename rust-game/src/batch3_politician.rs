@@ -26,7 +26,7 @@ impl Game{
     pub(crate) fn xq22_orientation_complete(&mut self,f:&ResolutionFrame,chooser:usize,a:&Action,selected:&[String])->RuleResult<()>{
         if chooser!=f.actor || selected.len()!=1 || !matches!(selected[0].as_str(),"exhaust"|"ready")
             || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}){return Err("州议员只接受原付款者的横置或重置选择".into());}
-        if self.board(&f.source.card.id).is_some_and(|(_,c)| !c.face_down) { self.set_exhausted(&f.source.card.id, selected[0]=="exhaust"); }
+        if self.board(&f.source.card.id).is_some_and(|(_,c)| !c.face_down) { self.orient_card(f.actor, &f.source.card.id, selected[0]=="exhaust"); }
         Ok(())
     }
 }

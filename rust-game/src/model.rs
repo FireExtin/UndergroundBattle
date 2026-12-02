@@ -82,6 +82,8 @@ pub struct LegalAction {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CardView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chosen_domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_number: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -387,6 +389,8 @@ pub struct PrivateInspectionView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen_domain: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub form: Option<crate::effect_plan::Form>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub text_was_blank: bool,
@@ -530,6 +534,9 @@ pub struct WinContext {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
+    StartReady { actor: usize, target: String },
+    FinishReady { attempt: String, actor: usize, target: String, allowed: bool },
+    BeginPreparation,
     Reincarnate { owner: usize, instance: String, sealed: bool },
     ReleaseHostSeals { host: String },
     FinishRumor { instance: String, card: Option<Card>, transfer: Option<Box<crate::rumor::GraveyardTransfer>> },
@@ -806,6 +813,8 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    Domain,
+    ReadyPayment { attempt: String, assets: u32 },
     AddRevival,
     SearchPlacement { card: String, host: Option<String> },
     SeatModes { choices: Vec<crate::effect_plan::SeatAction> },

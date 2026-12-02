@@ -8,6 +8,13 @@ use crate::{
 
 impl Game {
     pub(crate) fn attach_card(&mut self, c: Card, host_id: &str) {
+        if self.forbids_attachments(host_id) {
+            if !self.generated_disappears(&c) {
+                let c = self.reset_zone_card(c);
+                self.commit_owner_grave(c, None);
+            }
+            return;
+        }
         let actor = c.controller;
         let id = c.id.clone();
         let definition = c.definition.clone();
@@ -71,6 +78,7 @@ impl Game {
     }
 
     pub(crate) fn reattach_source(&mut self, source_id: &str, target_id: &str) {
+        if self.forbids_attachments(target_id) { return; }
         if !self.attachments.iter().any(|a| a.card.id == source_id) {
             if self.board(source_id).is_some_and(|(_,c)| c.definition == "BQ026" && !c.face_down) {
                 if let Some((_,card)) = self.remove_board(source_id) {
@@ -205,7 +213,7 @@ impl Game {
             Relation::FriendlyTeam => !self.is_enemy(attachment.card.controller, host),
             Relation::EnemyTeam => self.is_enemy(attachment.card.controller, host),
         };
-        kind && relation
+        kind && relation && !self.forbids_attachments(&host.id)
             && (!card(&attachment.card.definition)
                 .subtypes
                 .iter()

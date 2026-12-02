@@ -18144,6 +18144,341 @@
         "image": "resource/ymsj-fun.github.io/cards/XQ02 轮回秘仪.jpg",
         "imageSha256": "fa16c2cc3c0563676d03ec78156b77d8f9928e61adea25bb7af879ab67755a5c"
       }
+    },
+    {
+      "id": "XG05",
+      "name": "德莫斯提尼的魔法立方",
+      "kind": "attachment",
+      "subtypes": [
+        "法器",
+        "空间"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+2\n结附于本方秘社\n进场触发 自你的牌库中寻找一张名为德莫斯提尼的角色牌，将其置于你的手中，然后洗牌。\n触发 当敌方玩家将要重置一个角色时，除非其支付①，否则该角色不能被重置。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG05",
+        "image": "resource/ymsj-fun.github.io/cards/XG05 德莫斯提尼的魔法立方.jpg",
+        "imageSha256": "97a679de72e59f9a5cbaf3caf7589a41ad5cad2febad0df01d65d5e8824c12ef"
+      }
+    },
+    {
+      "id": "BQ106",
+      "name": "若拉·雅罗文科大师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产；护盾1\n触发 当你打出一张法术牌，或赢得一次隐秘对抗时，在目标本方角色或暗藏者上放置一个护盾标志。",
+      "keywords": [
+        "非资产",
+        "护盾1"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ106",
+        "image": "resource/ymsj-fun.github.io/cards/BQ106 若拉·雅罗文科大师.jpg",
+        "imageSha256": "25abd45d499bcb9c0bedd7eed6f9396fdb4a0ddb28fc3ad9289358d557e2f54f"
+      },
+      "subtitle": "隐秘的守护者",
+      "defense": 1
+    },
+    {
+      "id": "XG42",
+      "name": "连环爆炸",
+      "kind": "spell",
+      "subtypes": [
+        "阴谋",
+        "灾难"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "暴露〔日形〕非资产\n行动 选择一项：\n消灭所有结附在秘社上的附属。\n消灭所有结附在已毁灭的地区上的附属。",
+      "keywords": [
+        "暴露〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG42",
+        "image": "resource/ymsj-fun.github.io/cards/XG42 连环爆炸.jpg",
+        "imageSha256": "744adcb777d326e916254800c6a0c7c45724466f29c8e6c50c2a7864a6aa4db8"
+      }
+    },
+    {
+      "id": "WM009",
+      "name": "尘归尘",
+      "kind": "spell",
+      "subtypes": [
+        "仪式",
+        "灾难"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：在本次隐秘对抗后，若你的资产区具有黄色图标，你可以支付②，然后消灭目标附属。\n非资产\n行动 消灭所有附属。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM009",
+        "image": "resource/ymsj-fun.github.io/cards/WM009 尘归尘.jpg",
+        "imageSha256": "b17e909cc7a438affb4d74ff53f8dbc314dba3a1b7ed40e6c4fe77b1081f9a23"
+      }
+    },
+    {
+      "id": "CQ37",
+      "name": "尼古拉斯·勒梅大师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "炼金"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "鲜血",
+        "死亡"
+      ],
+      "loyaltyText": "鲜血死亡",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘〔月形〕领袖；隐秘〔月形〕传闻\n进场触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得隐秘+4。\n触发 当你赢得一次隐秘对抗时，在目标地区上生成一个炼金巨像角色指示物。",
+      "keywords": [
+        "隐秘〔月形〕领袖",
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": true,
+      "society": "炼金师学会",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ37",
+        "image": "resource/ymsj-fun.github.io/cards/CQ37 尼古拉斯·勒梅大师.jpg",
+        "imageSha256": "2b88c4b829b49382f6db062767dd7b2209bb3c6732a51afe56c88d26a7640119"
+      },
+      "subtitle": "魔像困局",
+      "defense": 1
+    },
+    {
+      "id": "TK004",
+      "name": "炼金巨像",
+      "kind": "character",
+      "subtypes": [
+        "魔像",
+        "炼金"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "不能被附属结附\n持续 当你进行一次隐秘对抗时，你所展示的炼金师学会牌获得隐秘+1。",
+      "keywords": [],
+      "unique": false,
+      "society": "炼金师学会",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TK004",
+        "image": "docs/factions/recovered-originals/TK004 炼金巨像.png",
+        "imageSha256": "9e036be2f4d290e5fe4e3642aaa6853282c2e8724c923c03582119ea1ec49c8b"
+      },
+      "defense": 2,
+      "costAppearance": "absent"
+    },
+    {
+      "id": "XG06",
+      "name": "磁欧石残片遗物",
+      "kind": "attachment",
+      "subtypes": [
+        "法器"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "暴露〔日形〕非资产\n结附于本方秘社\n进场触发 选择一种魔法领域。\n持续 只要磁欧石残片遗物未横置，你打出的所选魔法领域之法术牌，其所需费用减少①。",
+      "keywords": [
+        "暴露〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG06",
+        "image": "resource/ymsj-fun.github.io/cards/XG06 磁欧石残片遗物.jpg",
+        "imageSha256": "035893438d946f81d15d9ba4ebd25348f09f75d9b291a20a09bf342d8f069bf0"
+      }
+    },
+    {
+      "id": "XQ06",
+      "name": "入梦的费南迪尔",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖　灵体\n【持续】防止入梦的费南迪尔将受到的所有非战斗伤害。\n【进场触发】将位于本地区且已横置的目标角色封印在本方秘社上。",
+      "keywords": [
+        "领袖",
+        "灵体"
+      ],
+      "unique": true,
+      "society": "帷幕守望",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ06",
+        "image": "resource/ymsj-fun.github.io/cards/XQ06 入梦的费南迪尔.jpg",
+        "imageSha256": "85b76a3bfc02282271d8a34451d8c456e8951bb97737162c069cb5c212fb4a7a"
+      },
+      "subtitle": "捕梦者",
+      "defense": 1
     }
   ],
   "decks": [

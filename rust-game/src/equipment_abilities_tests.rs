@@ -245,6 +245,7 @@ fn equipment_knife_refreshes_with_other_in_play_cards_at_next_turn() {
     assert!(g.board(&knife).unwrap().1.exhausted);
     assert!(g.board(&hidden).unwrap().1.exhausted);
     g.effect(Effect::NextTurn).unwrap();
+    g.drive().unwrap();
     assert!(!g.board(&knife).unwrap().1.exhausted);
     assert!(!g.board(&hidden).unwrap().1.exhausted);
     g.begin_window(Window::Action(0));

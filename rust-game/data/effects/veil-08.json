@@ -14,5 +14,31 @@
   ]},
   {"id":"XQ02","abilities":[
     {"key":"ritual","label":"将本牌和目标墓地各洗回拥有者牌库，然后遏制1","activation":"play","timing":"Standard","targets":[{"zone":"Player","kind":"Any","relation":"Any"}],"ops":[{"op":"shuffle","graveyardAndSelf":true},{"op":"repress"}],"input":{"op":"printed"}}
+  ]},
+  {"id":"XG05","traits":[{"mysticBonus":2}],"attachTo":"ownSociety","abilities":[
+    {"key":"find","label":"寻找德莫斯提尼","activation":"enter","timing":"Fast","ops":[{"op":"search","spec":{"filter":{"op":"id","value":"JC011"},"min":0,"max":1,"destination":{"op":"actorHand","reveal":"检索完成"},"choiceMeta":{"kind":"search","title":"寻找德莫斯提尼"}}}]},
+    {"key":"toll","label":"除非支付1，否则不能重置","activation":"enemyReady","timing":"Fast","ops":[{"op":"payToReady","assets":1}]}
+  ]},
+  {"id":"BQ106","traits":["nonAsset",{"shield":1}],"abilities":[
+    {"key":"spell","label":"给目标本方角色或暗藏者一个护盾标志","activation":{"observed":[{"event":"play","subject":{"op":"all","items":[{"op":"controlled"},{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]}]}}]},"timing":"Fast","targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"ControlledByActor"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Shield"}]}]},
+    {"key":"won","label":"给目标本方角色或暗藏者一个护盾标志","activation":"mysticWin","timing":"Fast","targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"ControlledByActor"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"Shield"}]}]}
+  ]},
+  {"id":"XG42","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"explode","label":"选择一组附属并消灭","activation":"play","timing":"Standard","modes":[{"key":"societies","label":"结附在秘社上的附属","ops":[{"op":"apply","effects":[{"op":"destroyMatching","attachments":"societies"}]}]},{"key":"destroyedRegions","label":"结附在已毁灭地区上的附属","ops":[{"op":"apply","effects":[{"op":"destroyMatching","attachments":"destroyedRegions"}]}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"WM009","traits":["nonAsset"],"abilities":[
+    {"key":"dust","label":"消灭所有附属","activation":"play","timing":"Standard","ops":[{"op":"apply","effects":[{"op":"destroyMatching","attachments":"all"}]}],"input":{"op":"printed"}},
+    {"key":"shown","label":"可支付2消灭目标附属","activation":"shownAfter","timing":"Fast","targets":[{"zone":"Board","kind":"Attachment","relation":"Any"}],"condition":{"op":"assetColor","value":"黄"},"mandatory":true,"responsePolicy":"Immediate","ops":[{"op":"apply","effects":[{"op":"destroy","entity":{"op":"target","slot":0}}],"optionalAssets":2}]}
+  ]},
+  {"id":"CQ37","grants":[{"op":"keyword","keyword":"leader","to":"selfWithSecrecy"},{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"contest","label":"进行隐秘对抗，本人展示的牌获得+4","activation":"enter","timing":"Fast","ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"all","items":[]},"amount":4}}]},
+    {"key":"golem","label":"在目标地区生成炼金巨像","activation":"mysticWin","timing":"Fast","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"generate","token":"TK004","region":{"target":0}}]}]}
+  ]},
+  {"id":"TK004","continuous":[{"forbid":"attachmentHost"}],"grants":[{"op":"shownModifier","amount":1,"society":"炼金师学会"}]},
+  {"id":"XG06","attachTo":"ownSociety","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"},{"op":"discountChosenDomain","filter":{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]},"amount":1}],"abilities":[
+    {"key":"domain","label":"选择一种魔法领域","activation":"enter","timing":"Fast","ops":[{"op":"chooseDomain"}]}
+  ]},
+  {"id":"XQ06","traits":["spirit"],"captureRegion":true,"continuous":[{"forbid":"nonCombatDamage"}],"abilities":[
+    {"key":"capture","label":"将同地已横置的目标角色封印在本方秘社","activation":"enter","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion","filter":{"op":"exhausted"}}],"ops":[{"op":"seal","from":"target","host":{"op":"ownSociety"}}]}
   ]}
 ]

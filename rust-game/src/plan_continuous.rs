@@ -48,6 +48,11 @@ impl Game {
         }
     }
 
+    pub(crate) fn forbids_attachments(&self, id: &str) -> bool {
+        self.board(id).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter()
+            .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::AttachmentHost {}))))
+    }
+
     pub(crate) fn local_abilities_silenced(&self, instance: &str) -> bool {
         self.board(instance).is_some_and(|(region, c)| !c.face_down && card(&c.definition).kind == "character"
             && self.region_characters(region).any(|s| !s.face_down && self.text_rules(s).modifiers.iter().any(|m|

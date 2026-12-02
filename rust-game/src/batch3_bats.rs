@@ -42,6 +42,7 @@ impl Game {
     }
     pub(crate) fn bq026_attach(&mut self, f: &ResolutionFrame) {
         let target = &f.targets[0].id;
+        if self.forbids_attachments(target) { return; }
         let Some((r, c)) = self.board(&f.source.card.id) else { return; };
         // The bound target uses the original region and current target guards.
         // A source which has since moved cannot jump back to that old region.

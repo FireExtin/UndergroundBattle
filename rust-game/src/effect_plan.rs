@@ -90,6 +90,8 @@ pub enum Prohibition {
         source_ready: bool,
     },
     LocalCharacterAbilities { #[serde(rename = "sourceReady")] source_ready: bool },
+    AttachmentHost {},
+    NonCombatDamage {},
     SearchOwnDeck {},
     FlipLocked {},
     InfluenceIconsLocked {},
@@ -124,7 +126,8 @@ pub enum AttachmentHost {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Grant {
     DefenseAndShownPerOther { filter: PlanFilter },
-    ShownModifier { amount: i32, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
+    DiscountChosenDomain { filter: PlanFilter, amount: u32 },
+    ShownModifier { amount: i32, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
     EnemyInspection {},
     GraveSeal { #[serde(rename = "hostSubtype")] host_subtype: String, #[serde(rename = "assetColor")] asset_color: String },
     SealShownWin {},
@@ -247,6 +250,7 @@ pub enum Activation {
     EnterRegion,
     EnemyRumor,
     EnemyDraw,
+    EnemyReady,
     FirstMysticEnd,
     MysticEnd,
     ShownAfter,
@@ -439,6 +443,8 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    ChooseDomain {},
+    PayToReady { assets: u32 },
     CollectOnSociety {},
     SpiritUntilEnd { slot: usize },
     RevealLockPayment {},
@@ -517,9 +523,10 @@ pub enum Effect {
         then: Vec<Effect>,
     },
     DestroyMatching {
+        attachments: Option<AttachmentGroup>,
         #[serde(default, rename = "regionCharacters")]
         region_characters: bool,
-        filter: PlanFilter,
+        filter: Option<PlanFilter>,
         region: Option<Region>,
     },
     PlaceInfluence {
@@ -548,6 +555,10 @@ pub enum MoveDestination {
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 pub enum MoveEntities { One(Entity), Group(MoveGroup) }
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AttachmentGroup { All, Societies, DestroyedRegions }
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MoveGroup { OtherRegionCharacters, ChosenRegionOccupants }
@@ -690,7 +701,7 @@ impl PlanOp {
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
             PlanOp::ShuffleSeals { .. } => true,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
-            PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -714,6 +725,7 @@ impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
+            Self::DestroyMatching { attachments, filter, .. } => attachments.is_some() != filter.is_some(),
             Self::GiveControl { player } => *player < slots,
             Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
@@ -723,7 +735,7 @@ impl Effect {
                 matches!(to, Some(MoveDestination::OwnerHand {})) && region.is_none() && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::AddDivination {} | Self::AddExposure {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::DestroyMatching { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::AddDivination {} | Self::AddExposure {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

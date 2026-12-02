@@ -590,9 +590,15 @@ impl Game {
         }).sum()
     }
     pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
+        let domain_discount: u32 = self.attachments.iter().map(|a| &a.card)
+            .filter(|s| s.controller == actor && !s.face_down && !s.exhausted && s.chosen_domain.as_ref().is_some_and(|v| v == &card(&c.definition).magic) && !self.text_blanked(s))
+            .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
+                crate::effect_plan::Grant::DiscountChosenDomain { filter, amount } if filter.matches(self, s, c, false) => Some(*amount),
+                _ => None,
+            })).sum();
         let secrecy_discount = if crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DiscountPerSecrecy {})) { self.players[actor].society_zone.secrecy } else { 0 };
         let seal_discount = if crate::plan_continuous::discounts_society_seals(c) { self.society_seals(actor) as u32 } else { 0 };
-        card(&c.definition).cost.saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
+        card(&c.definition).cost.saturating_sub(domain_discount).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -1041,6 +1047,9 @@ impl Game {
         spec: &AbilitySpec,
         a: &Action,
     ) -> RuleResult<Vec<BoundTarget>> {
+        if a.kind == "play" && card(&source.card.definition).kind == "attachment" && a.target_id.as_deref().is_some_and(|id| self.forbids_attachments(id)) {
+            return Err("该角色不能被结附".into());
+        }
         if source.card.definition=="BQ088"{return self.bq088_bind(actor,source,a);}
         if source.card.definition=="XG19"{return self.xg19_bind(actor,source,a);}
         if source.card.definition=="BQ050" && spec.targets.len()==2 {return self.bq050_bind(actor,source,spec,a);}
@@ -1904,6 +1913,30 @@ impl Game {
                         if frame.source.card.advancement_markers < *n => {}
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
                         if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::ChooseDomain {} => {
+                        if self.in_play(&frame.source.card.id).is_some() {
+                            let options = ["心灵", "星辰", "鲜血", "死亡", "神圣"].into_iter().map(|name|
+                                ChoiceOption { id: name.into(), label: name.into(), card: None }).collect();
+                            self.choice(frame.actor, "domain", "选择一种魔法领域".into(), options, 1, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::Domain });
+                            return Ok(());
+                        }
+                    }
+                    crate::effect_plan::PlanOp::PayToReady { assets } => {
+                        let attempt = frame.source.observed_instance.as_ref().unwrap();
+                        if let Some((actor, id)) = self.effects.iter().find_map(|e| match e {
+                            Effect::FinishReady { attempt: a, actor, target, allowed: true } if a == attempt => Some((*actor, target.as_str())), _ => None,
+                        }).filter(|(_, id)| self.board(id).is_some_and(|(_, c)| c.exhausted)) {
+                            if self.resources(actor) >= *assets {
+                                let choice = FrameChoice::ReadyPayment { attempt: attempt.clone(), assets: *assets };
+                                self.choice(actor, "readyPayment", format!("支付{assets}以重置{}", card(&self.board(id).unwrap().1.definition).name),
+                                    vec![ChoiceOption { id: "pay".into(), label: format!("支付{assets}"), card: None }], 0, 1, None,
+                                    ChoiceResolution::Frame { frame: Box::new(frame), choice });
+                                return Ok(());
+                            }
+                            self.cancel_ready(attempt);
+                        }
+                    }
                     crate::effect_plan::PlanOp::Form(form) => {
                         if let Some(c) = self.board_mut(&frame.source.card.id) { c.form = Some(*form); }
                     }
@@ -3088,6 +3121,12 @@ impl Game {
                 self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: target,
                     grants_spirit: gain, loses_spirit: !gain, expires_turn: self.turn, ..Default::default() });
             }
+            FrameChoice::Domain => {
+                self.ability_source_mut(&frame.source.card.id).unwrap().chosen_domain = Some(selected[0].clone());
+            }
+            FrameChoice::ReadyPayment { attempt, assets } => {
+                if selected.is_empty() { self.cancel_ready(&attempt); } else { self.pay(chooser, assets)?; }
+            }
             FrameChoice::RevealLocks { item, count } => {
                 if selected.is_empty() {
                     let i = self.stack.iter().position(|s| s.id == item).unwrap();
@@ -3109,7 +3148,7 @@ impl Game {
             FrameChoice::HostReadiness => {
                 if let Some(mode) = selected.first() {
                     let host = frame.source.attachment_host_instance.as_deref().unwrap();
-                    self.set_exhausted(host, mode == "exhaust");
+                    self.orient_card(frame.actor, host, mode == "exhaust");
                 }
             }
             FrameChoice::PlanSearch { reference, inspected_ids, cost_limit, .. } => {

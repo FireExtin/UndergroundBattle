@@ -103,6 +103,7 @@ impl CardPlan {
                 Activation::EndStep => Some(Event::EndStep),
                 Activation::EnterRegion => Some(Event::EnterRegion),
                 Activation::Leave => Some(Event::Leave),
+                Activation::EnemyReady => Some(Event::PlanObserved),
                 Activation::EnemyDraw => Some(Event::EnemyDraw),
                 Activation::EnemyRumor => Some(Event::EnemyRumor),
                 Activation::ShownAfter => Some(Event::ShownAfter),
@@ -530,6 +531,35 @@ impl Game {
         true
     }
 
+    pub(crate) fn orient_card(&mut self, actor: usize, id: &str, exhaust: bool) -> bool {
+        use crate::model::Effect as Queued;
+        if exhaust { return self.set_exhausted(id, true); }
+        let Some((_, subject)) = self.in_play(id) else { return false };
+        if !subject.exhausted { return false; }
+        let observers: Vec<_> = self.attachments.iter().filter(|a| !subject.face_down && card(&subject.definition).kind == "character"
+            && !a.card.face_down && self.is_enemy(actor, &a.card) && !self.text_blanked(&a.card))
+            .filter_map(|a| event_plan(&a.card.definition, Activation::EnemyReady).map(|plan| {
+                let ability = rules::definition(&a.card.definition).abilities.iter().find(|p| p.key == plan.key).unwrap().clone();
+                (self.source_snapshot(&a.card, self.attachment_region(a)), ability)
+            })).collect();
+        if observers.is_empty() { return self.set_exhausted(id, false); }
+        let attempt = self.id();
+        self.effects.push_front(Queued::FinishReady { attempt: attempt.clone(), actor, target: id.into(), allowed: true });
+        for (mut source, ability) in observers.into_iter().rev() {
+            source.observed_instance = Some(attempt.clone());
+            self.effects.push_front(Queued::Declare { declaration: Declaration { actor: source.card.controller, source, ability } });
+        }
+        true
+    }
+
+    pub(crate) fn cancel_ready(&mut self, id: &str) {
+        for e in &mut self.effects {
+            if let crate::model::Effect::FinishReady { attempt, allowed, .. } = e {
+                if attempt == id { *allowed = false; }
+            }
+        }
+    }
+
     pub(crate) fn observe_plan_event(&mut self, event: ObservedEvent, subject: &Card) {
         let declarations = self.plan_observers(event, subject, None, false);
         self.effects.extend(declarations.into_iter().map(|declaration| crate::model::Effect::Declare { declaration }));
@@ -783,7 +813,7 @@ impl Game {
                     let id = entity.id(f);
                     if let Some((s, i)) = self.asset_location(id) {
                         self.players[s].assets[i].exhausted = !ready;
-                    } else if self.set_exhausted(id, !ready) && *destroy_seals {
+                    } else if self.orient_card(f.actor, id, !ready) && *destroy_seals {
                         let seals: Vec<_> = self.sealed_cards.extract_if(.., |s| s.host_id == id).collect();
                         for seal in seals {
                             let c = self.reset_zone_card(seal.card);
@@ -867,7 +897,20 @@ impl Game {
                         self.place_influence(f.actor, r, count);
                     }
                 }
-                Effect::DestroyMatching { filter, region, region_characters } => {
+                Effect::DestroyMatching { attachments: Some(group), .. } => {
+                    let deaths = self.in_play_cards().into_iter().filter(|(_, c)| {
+                        if !crate::catalog::has_kind(card(&c.definition), "attachment") || (c.face_down && !crate::batch4_plans::secret(c)) { return false; }
+                        match group {
+                            AttachmentGroup::All => true,
+                            _ => self.attachments.iter().find(|a| a.card.id == c.id).is_some_and(|a| match group {
+                                AttachmentGroup::Societies => self.society_host_seat(&a.host_id).is_some(),
+                                _ => self.regions.iter().any(|r| !r.vacant && r.destroyed && r.card.id == a.host_id),
+                            }),
+                        }
+                    }).map(|(r, c)| (c.id.clone(), RemovalCause::Destroy, self.source_snapshot(c, r))).collect();
+                    self.destroy_wave_as(f.actor, deaths);
+                }
+                Effect::DestroyMatching { filter, region, region_characters, .. } => {
                     let mut deaths = Vec::new();
                     for (r, district) in self.regions.iter().enumerate() {
                         if region.is_some_and(|ref_| {
@@ -876,7 +919,7 @@ impl Game {
                             continue;
                         }
                         let collect = |c: &Card| {
-                            if filter.matches(self, &f.source.card, c, false) {
+                            if filter.as_ref().unwrap().matches(self, &f.source.card, c, false) {
                                 deaths.push((c.id.clone(), RemovalCause::Destroy, self.source_snapshot(c, Some(r))));
                             }
                         };

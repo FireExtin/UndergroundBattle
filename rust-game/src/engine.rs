@@ -167,6 +167,7 @@ impl Game {
         if c.definition==crate::jc028::FORM {c.definition=crate::jc028::ID.into();c.blood_origin=None;c.controller=c.owner;}
         c.advancement_markers = 0;
         c.named_character = None;
+        c.chosen_domain = None;
         c.chosen_number = None;
         c.chosen_subtype = None;
         c.form = None;
@@ -200,6 +201,7 @@ impl Game {
             charge_markers: 0,
             advancement_markers: 0,
             named_character: None,
+            chosen_domain: None,
             chosen_number: None,
             chosen_subtype: None,
             form: None,
@@ -2020,6 +2022,8 @@ impl Game {
             if self.effects.front().is_some_and(|e| match e {
                 Effect::ReleaseHostSeals { host } => self.stack.iter().filter_map(|i| i.frame.as_ref()).any(|f|
                     f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
+                Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
+                    .any(|f| f.source.observed_instance.as_ref() == Some(attempt)),
                 Effect::FinishRumor { instance, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
                     .any(|f| f.source.observed_instance.as_ref() == Some(instance)),
                 _ => false,
@@ -2481,17 +2485,15 @@ impl Game {
                         c.exhausted = false;
                     }
                 }
-                let keep_exhausted = self.in_play_cards().into_iter()
-                    .filter(|(_, c)| c.exhausted && self.step_ready_prohibited(c))
-                    .map(|(_, c)| c.id.clone()).collect::<BTreeSet<_>>();
-                for r in &mut self.regions {
-                    for c in &mut r.cards {
-                        c.exhausted = keep_exhausted.contains(&c.id);
-                    }
-                }
-                for attachment in &mut self.attachments {
-                    attachment.card.exhausted = keep_exhausted.contains(&attachment.card.id);
-                }
+                let ready: Vec<_> = self.in_play_cards().into_iter()
+                    .filter(|(_, c)| c.exhausted && !self.step_ready_prohibited(c))
+                    .map(|(_, c)| Effect::StartReady { actor: c.controller, target: c.id.clone() }).collect();
+                self.effects.push_front(Effect::BeginPreparation);
+                for e in ready.into_iter().rev() { self.effects.push_front(e); }
+            }
+            Effect::StartReady { actor, target } => { self.orient_card(actor, &target, false); }
+            Effect::FinishReady { target, allowed, .. } => { if allowed { self.set_exhausted(&target, false); } }
+            Effect::BeginPreparation => {
                 self.begin_window(Window::Prepare);
                 self.note(format!(
                     "第 {} 回合，团队 {} 持先手",
@@ -2538,10 +2540,12 @@ impl Game {
         }
     }
     pub(crate) fn damage(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<()> {
-        self.damage_with_receipts(allocations).map(|_| ())
+        self.damage_with_receipts(allocations, false).map(|_| ())
     }
-    pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
+    pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
         for (target, amount) in allocations {
+            if !combat && self.board(&target).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::NonCombatDamage {})))) { continue; }
             if amount > 0
                 && self
                     .board(&target)
@@ -2905,7 +2909,7 @@ impl Game {
                 {
                     return Err("必须先向护卫分配护卫值".into());
                 }
-                if wound_sources.is_empty() { self.damage(allocations)?; }
+                if wound_sources.is_empty() { self.damage_with_receipts(allocations, true)?; }
                 else { self.place_wounds(allocations)?; self.settle_deaths(); }
             }
             ChoiceResolution::Recipient {
@@ -2978,6 +2982,7 @@ impl Game {
             advancement_markers: (!asset && (region.is_some() || kind == Some("attachment")) && (c.advancement_markers > 0 || crate::batch4_plans::is_plan(c))).then_some(c.advancement_markers),
             current_enemy_spell_protection: (!hidden && !asset && !c.face_down && region.is_some() && self.bq026_protected(c)).then_some(true),
             named_character: if !asset && !c.face_down && kind == Some("attachment") { c.named_character.clone() } else { None },
+            chosen_domain: if !asset && !c.face_down { c.chosen_domain.clone() } else { None },
             chosen_number: if !asset && !c.face_down && kind==Some("attachment") && c.definition=="XG20" { c.chosen_number } else { None },
             chosen_subtype: if !asset && !c.face_down && kind == Some("attachment") { c.chosen_subtype.map(|kind| kind.label().into()) } else { None },
             permanent_defense_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.permanent_defense_markers > 0).then_some(c.permanent_defense_markers),

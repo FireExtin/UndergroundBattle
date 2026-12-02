@@ -96,7 +96,7 @@ impl Game {
     }
     pub(crate) fn wm024_raid_resolve(&mut self, f: &ResolutionFrame, o: &AssassinRaid) -> RuleResult<()> {
                 let amount = self.wm024_enemy_exposure(f.actor).saturating_add(o.grants.len() as u32);
-        let deaths = self.damage_with_receipts([(f.targets[0].id.clone(), amount)].into())?;
+        let deaths = self.damage_with_receipts([(f.targets[0].id.clone(), amount)].into(), false)?;
         if deaths.iter().any(|d| d.was_renown) { self.draw(f.actor, 1)?; }
         Ok(())
     }

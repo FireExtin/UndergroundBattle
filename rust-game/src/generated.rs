@@ -3,6 +3,8 @@ use crate::{model::*};
 use serde::{Deserialize,Serialize};
 #[derive(Clone,Copy,Debug,PartialEq,Eq,Serialize,Deserialize)]
 pub enum GeneratedKind {
+    #[serde(rename = "TK004")]
+    Golem,
     Tentacle, Police, Cultist, Walker, PendulumPriest,
     #[serde(rename = "TK005")]
     Nightmare,
@@ -12,6 +14,7 @@ pub enum GeneratedKind {
 impl GeneratedKind {
     pub(crate) fn definition(self) -> &'static str {
         match self {
+            Self::Golem => "TK004",
             Self::Tentacle => "TK010",
             Self::Police => "TK003",
             Self::Cultist => "TK008",
