@@ -20,6 +20,7 @@ impl CardPlan {
             let mut target = rules::target(zone, kind, relation, Range::Anywhere);
             target.subtype.clone_from(&self.host_subtype);
             *d = rules::attachment_definition(target);
+            d.attachment.as_mut().unwrap().host_defense_bonus = self.host_defense;
             if matches!(host, AttachmentHost::CharacterOrOwnSociety | AttachmentHost::OwnCharacterOrOwnSociety) {
                 let attach = &mut d.abilities[0];
                 attach.modes = vec![
@@ -85,7 +86,7 @@ impl CardPlan {
                 .costs
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
-                    PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::DiscardSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::DiscardSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
                     PlanCost::DiscardHand { filter: None } => Cost::DiscardSelectedHandCard,
                     PlanCost::RemoveTime { source: true } => Cost::RemoveOneTimeFromSource,
                     PlanCost::Assets { count } => Cost::Assets(*count),
@@ -127,6 +128,9 @@ impl CardPlan {
                 Activation::Reveal => Some(Event::Reveal),
                 Activation::Prepare => Some(Event::Prepare),
                 Activation::EnemyDiscardedSelf => Some(Event::EnemyDiscardedSelf),
+                Activation::OwnDraw => Some(Event::OwnDraw),
+                Activation::BeforeDraw => Some(Event::BeforeDraw),
+                Activation::HostMarker => Some(Event::HostMarker),
                 Activation::LocalRegionWon => Some(Event::LocalRegionWon),
                 Activation::HostSpellTarget => Some(Event::HostSpellTarget),
                 Activation::MarkedDeath => Some(Event::MarkedDeath),
@@ -198,7 +202,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
             match (&a.input, &a.activation) {
                 (Some(InputShape::Printed {}), on) if (action.kind == "play") == (*on == Activation::Play)
                     && action.ability_id.as_ref().is_none_or(|key| *key == a.key) => {
-                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::BottomSeals { .. } | PlanCost::DiscardHand { .. } | PlanCost::RemoveTime { .. } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
+                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::DiscardHand { .. } | PlanCost::RemoveTime { .. } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
                     let slots = &slots[..first_unmet_target(slots, c.advancement_markers).unwrap_or(slots.len())];
@@ -304,6 +308,7 @@ impl PlanFilter {
                 let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
                 combat(subject) < combat(live)
             }),
+            Self::CombatIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r,c)| game.combat_icons(c,r) > 0),
             Self::InvestigationIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r, c)| game.has_investigation_icon(c, r)),
             Self::ActorAsset {} => actor_asset && !hidden,
         }
@@ -329,8 +334,11 @@ impl Game {
     ) -> Vec<&'a Card> {
         match cost {
             PlanCost::DiscardHand { filter: Some(filter) } => self.players[actor].hand.iter().filter(|c| filter.matches(self, &source.card, c, false)).collect(),
-            PlanCost::BottomSeals { .. } => self.sealed_cards.iter()
-                .filter(|s| s.host_id == format!("society:p{actor}")).map(|s| &s.card).collect(),
+            PlanCost::BottomGrave { filter } => self.bq095_reference_cards(&source.card).iter()
+                .filter(|c| filter.matches(self, &source.card, c, false)).collect(),
+            PlanCost::BottomSeals { shuffle_named, .. } => self.sealed_cards.iter()
+                .filter(|s| s.host_id == format!("society:p{actor}") && shuffle_named.as_ref()
+                    .is_none_or(|name| !s.card.face_down && card(&s.card.definition).name == *name)).map(|s| &s.card).collect(),
             PlanCost::SealCards {
                 from: CostZone::Hand, subtype, ..
             } => self.players[actor].hand.iter().filter(|c| subtype.as_ref().is_none_or(|s| card(&c.definition).subtypes.contains(s))).collect(),
@@ -415,7 +423,7 @@ impl Game {
             }
             return Ok(PaidCost::RemovedTimeCount(selected.len() as u32));
         }
-        let count = if let PlanCost::SealCards { count, .. } | PlanCost::BottomSeals { count } = cost {
+        let count = if let PlanCost::SealCards { count, .. } | PlanCost::BottomSeals { count, .. } = cost {
             *count
         } else {
             1
@@ -428,12 +436,24 @@ impl Game {
         }
         if matches!(cost, PlanCost::DiscardHand { .. }) {
             self.discard_hand_card(actor, &selected[0])
-        } else if matches!(cost, PlanCost::BottomSeals { .. }) {
+        } else if matches!(cost, PlanCost::BottomGrave { .. }) {
+            let c = self.bq095_take_reference(&source.card, &selected[0])?;
+            let mut c = self.reset_zone_card(c);
+            c.controller = actor;
+            self.players[actor].deck.push(c);
+            Ok(PaidCost::BottomGrave(selected[0].clone()))
+        } else if let PlanCost::BottomSeals { shuffle_named, .. } = cost {
             for id in selected {
                 let c = self.take_sealed(id);
                 let mut c = self.reset_zone_card(c);
-                c.controller = actor;
-                self.players[actor].deck.push(c);
+                if shuffle_named.is_some() {
+                    let owner = c.owner;
+                    self.players[owner].deck.push(c);
+                    self.shuffle_player(owner);
+                } else {
+                    c.controller = actor;
+                    self.players[actor].deck.push(c);
+                }
             }
             Ok(PaidCost::BottomSeals(selected.to_vec()))
         } else if let PlanCost::SealCards { from, on_source, .. } = cost {
@@ -612,7 +632,9 @@ impl Game {
     }
 
     pub(crate) fn bury_stack_card(&mut self, index: usize) {
-        let c = self.stack.remove(index).card.unwrap();
+        let item = self.stack.remove(index);
+        if let Some(frame) = &item.frame { self.cancel_pregrave_frame(frame); }
+        let Some(c) = item.card else { return; };
         if !self.players[c.owner].eliminated {
             let c = self.fresh(c);
             self.commit_owner_grave(c, None);
@@ -752,9 +774,12 @@ impl Game {
                         *marker.field(&mut region.card) = 0;
                     }
                 }
-                Effect::Terminate { slot } => {
+                Effect::Terminate { slot, targets_controlled_character } => {
                     let id = &f.targets[*slot].id;
-                    if let Some(i) = self.stack.iter().position(|s| s.id == *id && crate::plan_continuous::can_terminate(s)) {
+                    if let Some(i) = self.stack.iter().position(|s| s.id == *id && (s.card.is_none() || crate::plan_continuous::can_terminate(s))
+                        && (!targets_controlled_character || s.frame.as_ref().is_some_and(|original| original.targets.iter().any(|t|
+                            self.valid_bound_target(original.actor, &original.source, t) && self.in_play(&t.id)
+                                .is_some_and(|(_,c)| !c.face_down && c.controller == f.actor && card(&c.definition).kind == "character"))))) {
                         self.bury_stack_card(i);
                     }
                 }
@@ -969,11 +994,11 @@ impl Game {
                         self.board(id).filter(|(_, c)| self.selected_core_card(c)).map(|(r, c)| self.source_snapshot(c, Some(r)))
                     } else { None };
                     if matches!(to, Some(MoveDestination::FirstRegion {})) && !self.region_live(0) { continue; }
-                    if matches!(to, Some(MoveDestination::ActorScore {})) && self.original_region(&f.source)
+                    if matches!(to, Some(MoveDestination::ActorScore {})) && event_plan(&f.source.card.definition, Activation::LocalRegionWon).is_some() && self.original_region(&f.source)
                         .is_none_or(|r| !self.board(id).is_some_and(|(site,c)| site == r && c.controller == f.actor)) { continue; }
                     let moved = if matches!(to, Some(MoveDestination::FirstRegion {})) {
                         self.players[f.source.card.owner].graveyard.iter().position(|c| c.id == id)
-                            .map(|i| self.players[f.source.card.owner].graveyard.remove(i))
+                            .map(|i| self.take_grave_observed(f.source.card.owner, i))
                     } else if matches!(entity, Entity::Source {}) && ability_plan(&f.source.card.definition, &f.ability_key)
                         .is_some_and(|a| a.activation == Activation::GraveMysticWin) {
                         self.bq095_take_reference(&f.source.card, id).ok()
@@ -994,12 +1019,14 @@ impl Game {
                                 self.players[f.actor].score_cards.push(c);
                                 self.check_win();
                             }
-                            MoveDestination::OwnerDeck { end } => {
+                            MoveDestination::OwnerDeck { end, shuffle } => {
+                                let owner = c.owner;
                                 if let Some(source) = core {
-                                    self.defer_core_departure(source, c, match end { DeckEnd::Top => crate::core_zone::Destination::Top, DeckEnd::Bottom => crate::core_zone::Destination::Bottom });
+                                    self.defer_core_departure(source, c, if *shuffle { crate::core_zone::Destination::Shuffle } else { match end { DeckEnd::Top => crate::core_zone::Destination::Top, DeckEnd::Bottom => crate::core_zone::Destination::Bottom } });
                                 } else {
                                     let deck = &mut self.players[c.owner].deck;
                                     match end { DeckEnd::Top => deck.insert(0, c), DeckEnd::Bottom => deck.push(c) }
+                                    if *shuffle { self.shuffle_player(owner); }
                                 }
                             }
                             MoveDestination::OwnerHand {} => self.players[c.owner].hand.push(c),

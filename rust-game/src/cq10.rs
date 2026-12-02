@@ -21,7 +21,7 @@ pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{
 }
 impl Game {
  fn cq10_player(&self,f:&ResolutionFrame)->usize{f.targets[0].id.strip_prefix('p').unwrap().parse().unwrap()}
- pub(crate) fn cq10_run(&mut self,mut f:ResolutionFrame)->RuleResult<()>{
+ pub(crate) fn cq10_run(&mut self,mut f:ResolutionFrame, mut after_draw:bool)->RuleResult<()>{
   let initial=matches!(f.steps.as_slice(),[Step{op:Op::CQ10Entry{secrecy:None,completed:0},..},Step{op:Op::CQ10Repeat,..}]);
   if initial{
 
@@ -39,7 +39,8 @@ impl Game {
    if completed>=u64::from(m)+1||self.status!="playing"||self.players[f.actor].eliminated&&(self.players[seat].eliminated||self.players[seat].hand.is_empty()){
     self.cq10_continuations.remove(index);return Ok(());
    }
-   self.draw(f.actor,1)?;
+   if !std::mem::take(&mut after_draw) && self.draw_before(f.actor, 1, false, ||
+       Some(Effect::CQ10AfterDraw { frame: Box::new(f.clone()) })) { return Ok(()); }
    if self.status!="playing"{return Ok(());}
    if !self.players[seat].eliminated&&!self.players[seat].hand.is_empty(){
     self.cq10_continuations[index].waiting=true;
@@ -66,7 +67,7 @@ impl Game {
     _ => None,
    }).unwrap();
   if completed+1==u64::from(m)+1{self.cq10_continuations.remove(i);return Ok(());}
-  f.steps[0].op=Op::CQ10Entry{secrecy:Some(m),completed:completed+1};self.cq10_continuations[i].frame=f.clone();self.cq10_run(f)
+  f.steps[0].op=Op::CQ10Entry{secrecy:Some(m),completed:completed+1};self.cq10_continuations[i].frame=f.clone();self.cq10_run(f, false)
  }
  pub(crate) fn cq10_prepare(&mut self,f:&ResolutionFrame) {
   if !self.players[f.actor].eliminated&&self.players.iter().filter(|p|p.seat!=f.actor).all(|p|self.players[f.actor].hand.len()>p.hand.len()){

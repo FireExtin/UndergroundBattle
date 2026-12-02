@@ -413,7 +413,7 @@ fn msjc11_region_instance_captured_required_and_replacement_cancelled_only_for_t
         observed_spell: None, observed_instance: None,
         search_event: None,
         death_echo: None,
-        observed_exposure: None,
+        combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
         observed_death: None,
                                         observed_mobility_grant: None,        card: g.make_card("JC118", 0),
         region: None,

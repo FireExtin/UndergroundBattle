@@ -54,8 +54,9 @@ impl Game {
         // Capture actual subtypes before host departure can remove conversion.
         let deaths = deaths.into_iter().map(|(id, cause, mut source)| {
             source.card.philosopher_stones = self.effective_marker_count(&source.card, crate::batch4_markers::MarkerKind::PhilosopherStone);
-            if source.card.philosopher_stones > 0 {
-                source.source_region_instance = source.region.map(|r| self.regions[r].card.id.clone());
+            if crate::plan_exec::event_plan(&source.card.definition, crate::effect_plan::Activation::Death)
+                .is_some_and(|a| a.ops.iter().any(|p| matches!(p, crate::effect_plan::PlanOp::Draw { source_blades: true, .. }))) {
+                source.combat_icons_at_death = source.region.map(|r| self.combat_icons(&source.card, r));
             }
             let statue_deaths = self.jz38_capture_death(&source);
             let vampire = self.board(&id).is_some_and(|(_, c)|
@@ -81,7 +82,11 @@ impl Game {
             if tiger_death.source_region_instance.is_none() {
                 tiger_death.source_region_instance = tiger_death.region.and_then(|r| self.regions.get(r)).map(|r|r.card.id.clone());
             }
-            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), !replacements.is_empty()) {
+            let holds_grave = replacements.iter().any(|d| d.ability.ops.iter().any(|o| matches!(o,
+                crate::rules::Op::Plan(p) if matches!(p.op(), crate::effect_plan::PlanOp::ExchangeDyingSeal { .. })
+                    || matches!(p.op(), crate::effect_plan::PlanOp::Apply { effects, .. }
+                        if effects.iter().any(|e| matches!(e, crate::effect_plan::Effect::SealDying { .. }))))));
+            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), holds_grave) {
                 self.effects.extend(replacements.into_iter().map(|declaration| Effect::Declare { declaration }));
                 for host in hosts { self.emit_event(host.card.controller, host, Event::HostDeath); }
                 // Freeze dynamic renown before simultaneous departures remove

@@ -36,5 +36,30 @@
   ]},
   {"id":"CQ22","attachTo":"ownCharacterOrOwnSociety","grants":[{"op":"shownModifier","color":"白","onSociety":true,"amount":1}],"abilities":[
     {"key":"borrowed","label":"借阅角色成为事务目标，抓一张牌","activation":"hostSpellTarget","timing":"Fast","ops":[{"op":"draw","count":1}]}
+  ]},
+  {"id":"BQ070","traits":["spirit"],"abilities":[
+    {"key":"transfer","label":"将本人秘社上的目标封印转封于藏书","activation":"enter","timing":"Fast","targets":[{"zone":"SocietySeals","kind":"Any","relation":"Any"}],"ops":[{"op":"seal","from":"sourceSeal","host":{"op":"source"}}]},
+    {"key":"anchor","label":"将精神锚点洗回其拥有者牌库，闪烁本牌","activation":"activate","timing":"Fast","costs":[{"op":"bottomSeals","count":1,"shuffleNamed":"精神锚点"}],"ops":[{"op":"apply","effects":[{"op":"blink","entity":{"op":"source"}}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"BQ068","abilities":[
+    {"key":"forecast","label":"本方角色死亡时预测一","activation":{"observed":[{"event":"death","subject":{"op":"controlled"}}]},"timing":"Fast","ops":[{"op":"forecast","count":1,"actorOnly":true}]},
+    {"key":"bonus","label":"横置，将墓地角色置于库底，本回合下次本人展示加一","activation":"activate","timing":"Fast","costs":[{"op":"exhaustSource"},{"op":"bottomGrave","filter":{"op":"kind","value":"character"}}],"ops":[{"op":"nextShownBonus","amount":1}],"input":{"op":"printed"}}
+  ]},
+  {"id":"BQ073","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"peace","label":"将具有战斗图标的目标角色洗入其拥有者牌库","activation":"play","timing":"ActionFast","targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"combatIcon"}}],"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerDeck","end":"Bottom","shuffle":true}}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"BQ069","traits":[{"guard":1},"cannotBeEquipped"],"abilities":[
+    {"key":"intercept","label":"若堆叠项以本方角色为目标，终止之","activation":"activate","timing":"Fast","targets":[{"zone":"StackItem","kind":"Any","relation":"Any"}],"costs":[{"op":"assets","count":1},{"op":"exhaustSource"},{"op":"sacrificeSource"}],"ops":[{"op":"apply","effects":[{"op":"terminate","slot":0,"targetsControlledCharacter":true}]}],"input":{"op":"printed"}}
+  ]},
+  {"id":"CQ21","grants":[{"op":"keyword","keyword":"renown","to":"selfWithSecrecy"},{"op":"keyword","keyword":"glory","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"blade","label":"本人每次抓牌放一个永久战斗标志","activation":"ownDraw","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"source"},"marker":"PermanentCombat"}]}]},
+    {"key":"legacy","label":"死亡时若有隐秘，依本牌的战斗图标总数抓牌","activation":"death","timing":"Fast","condition":{"op":"secrecy"},"ops":[{"op":"draw","sourceBlades":true}]}
+  ]},
+  {"id":"BQ076","attachTo":"region","abilities":[
+    {"key":"specimen","label":"将本人墓地的目标角色封于本牌","activation":{"observed":[{"event":"enter","subject":{"op":"all","items":[{"op":"controlled"},{"op":"kind","value":"attachment"},{"op":"subtitle","value":"圣甲虫产业"}]}}]},"timing":"Fast","targets":[{"zone":"Graveyard","kind":"Character","relation":"OwnedByActor"}],"ops":[{"op":"seal","from":"target","host":{"op":"source"}}]},
+    {"key":"replace","label":"略过整次抓牌，取一张本牌封印入手","activation":"beforeDraw","timing":"Fast","ops":[{"op":"replaceDraw"}]}
+  ]},
+  {"id":"CQ23","attachTo":"ownCharacter","hostSubtype":"人类","hostDefense":1,"traits":["barrier"],"grants":[{"op":"icons","to":{"host":{"op":"kind","value":"character"}},"permanent":{"combat":1,"influence":1}},{"op":"keyword","keyword":"leader","to":"host"}],"abilities":[
+    {"key":"repeat","label":"额外放置一个相同类别的指示物标志","activation":"hostMarker","timing":"Fast","mandatory":true,"ops":[{"op":"repeatHostMarker"}]}
   ]}
 ]

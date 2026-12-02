@@ -27,7 +27,7 @@ impl Game {
         let Some((_, c)) = self.board(&c.id) else { return false; };
         !c.face_down && card(&c.definition).kind == "character"
             && (self.printed_as(c, "JC018") || self.printed_as(c, "BQ035")
-                || self.bq035_grants_glory(&c.id) || self.has_jc089_glory(c))
+                || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Glory) || self.bq035_grants_glory(&c.id) || self.has_jc089_glory(c))
     }
     // One closed printed condition. "本方" means the current controller alone,
     // and exhaustion leaves a face-up criminal's subtype in effect.

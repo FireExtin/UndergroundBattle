@@ -19192,6 +19192,298 @@
         "imageSha256": "05d3f758a16dead0661a80c9989a2b0229e77b5a056b7e362003de4630d930e1"
       },
       "subtitle": "超几何学范式"
+    },
+    {
+      "id": "BQ070",
+      "name": "默温的无尽藏书",
+      "kind": "character",
+      "subtypes": [
+        "梦境",
+        "造物"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "星辰"
+      ],
+      "loyaltyText": "星辰",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体\n进场触发 选择封印在本方秘社上的目标牌，将该牌封印在默温的无尽藏书上。\n快速行动 将一张封印在本方秘社上且名为精神锚点的牌洗入其拥有者的牌库：闪烁。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ070",
+        "image": "resource/ymsj-fun.github.io/cards/BQ070 默温的无尽藏书.jpg",
+        "imageSha256": "4b6e52d768df27bdd35d2d6fa6b56d8b713a3ee52d3826bdd0b5366e1809f62e"
+      },
+      "defense": 1
+    },
+    {
+      "id": "BQ068",
+      "name": "易洛魁遗族祭司",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "触发 当一个本方角色死亡时，预测1。\n快速行动 横置，将本方墓地中的一张角色牌置于你的牌库底：本回合中，下一次隐秘对抗时你所展示的牌获得隐秘+1。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ068",
+        "image": "resource/ymsj-fun.github.io/cards/BQ068 易洛魁遗族祭司.jpg",
+        "imageSha256": "7eac50ae67d5b41909a3328ebb4fab813b648523890898f2ab0cc7822666948f"
+      },
+      "defense": 1
+    },
+    {
+      "id": "BQ073",
+      "name": "安宁",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "暴露〔日形〕非资产\n只能在行动阶段打出。\n快速行动 将具有永久战斗或临时战斗能力图标的目标角色洗入其拥有者的牌库。",
+      "keywords": [
+        "暴露〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ073",
+        "image": "resource/ymsj-fun.github.io/cards/BQ073 安宁.jpg",
+        "imageSha256": "146e9bc22f5961894dc93ccb8cac3a03d098630a2c44fd5c8feca42d230f8f03"
+      }
+    },
+    {
+      "id": "CQ21",
+      "name": "舍生刃恭太郎",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "武士",
+        "修行"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘〔月形〕声望；隐秘〔月形〕威名\n触发 每当你抓牌时，在舍生刃恭太郎上放置一个永久战斗1能力图标标志。\n死亡触发 若本方秘社上有隐秘〔月形〕标志，抓X张牌。X等于舍生刃恭太郎上临时战斗和永久战斗能力图标数量之和。",
+      "keywords": [
+        "隐秘〔月形〕声望",
+        "隐秘〔月形〕威名"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ21",
+        "image": "resource/ymsj-fun.github.io/cards/CQ21 舍生刃恭太郎.jpg",
+        "imageSha256": "63b110f3886b3650e0d4ac9dd157e4a14f776c6aa9d97f3ee90a7dd89e3c1724"
+      },
+      "subtitle": "终末的居合",
+      "defense": 2
+    },
+    {
+      "id": "BQ076",
+      "name": "心脑系统重塑实验室",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "研究"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n触发 当一个副名为圣甲虫产业的本方附属进场时，将本方墓地中的目标角色牌封印在心脑系统重塑实验室上。\n触发 当你将抓牌时，你可以略过本次抓牌，改为将一张封印在本附属上的牌置于手中。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ076",
+        "image": "resource/ymsj-fun.github.io/cards/BQ076 心脑系统重塑实验室.jpg",
+        "imageSha256": "cc38491a100d2aa6e478afb617ee2aacbc3e766c74189f1651fa61379a0e400b"
+      },
+      "subtitle": "圣甲虫产业"
+    },
+    {
+      "id": "BQ069",
+      "name": "忠心猎犬",
+      "kind": "character",
+      "subtypes": [
+        "狗"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        }
+      },
+      "text": "不能被装备结附；护卫1\n快速行动①，横置，牺牲忠心猎犬：若堆叠中的目标卡牌或能力以本方角色为目标，则终止之。",
+      "keywords": [
+        "护卫1"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ069",
+        "image": "resource/ymsj-fun.github.io/cards/BQ069 忠心猎犬.jpg",
+        "imageSha256": "ec478f861c0db8918e13581a35f4eb00526b3f7a76fc169179abdb1e46daf731"
+      },
+      "defense": 1
+    },
+    {
+      "id": "CQ23",
+      "name": "断钢剑",
+      "kind": "attachment",
+      "subtypes": [
+        "武器",
+        "装备",
+        "圣物"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "屏障\n结附于目标本方人类角色\n持续 受此结附的角色获得永久战斗1、永久势力1、防御力+1和领袖。\n强制触发 每当在受此结附的角色上放置一个指示物标志时，额外放置一个相同类别的指示物标志。",
+      "keywords": [
+        "屏障"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ23",
+        "image": "resource/ymsj-fun.github.io/cards/CQ23 断钢剑.jpg",
+        "imageSha256": "e0c2d53dc06f29e410c31f9075d76829184f9480834b3bfc58979eb3eb42c313"
+      },
+      "subtitle": "王者之剑"
     }
   ],
   "decks": [

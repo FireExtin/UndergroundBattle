@@ -240,17 +240,8 @@ impl Game {
             .unwrap();
         let completed = self.death_replacements.remove(index);
         let result = completed.destination.unwrap();
-        if completed.source.card.philosopher_stones > 0 {
-            if let DeathDestination::Grave { instance } = &result {
-                self.stone_return(completed.source.clone(), instance.clone());
-            }
-        }
-        if completed.source.card.return_exhausted_turn == Some(self.turn) {
-            if let DeathDestination::Grave { instance } = &result {
-                let dead = crate::plan_seal::GraveReturn { owner: completed.source.card.owner, instance: instance.clone(),
-                    region: completed.source.source_region_instance.unwrap() };
-                self.effects.push_back(Effect::ReturnCharacter { dead, exhausted: true });
-            }
+        if let DeathDestination::Grave { instance } = &result {
+            self.grave_returns(&completed.source, instance);
         }
         for e in &mut self.effects {
             if let Effect::DeathCaller { caller } = e {

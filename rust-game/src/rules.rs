@@ -22,6 +22,9 @@ pub enum ResponsePolicy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     EnemyDiscardedSelf,
+    OwnDraw,
+    BeforeDraw,
+    HostMarker,
     LocalRegionWon,
     HostSpellTarget,
     MarkedDeath,
@@ -146,6 +149,8 @@ pub enum Cost {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Zone {
     StackCard,
+    SocietySeals,
+    StackItem,
     SourceSeals,
     Society,
     AttachmentOrAsset,

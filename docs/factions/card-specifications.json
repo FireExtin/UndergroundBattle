@@ -10425,7 +10425,7 @@
         "printedKeywords": [],
         "printedRuleTextLines": [
           "触发 当一个本方角色死亡时，预测1。",
-          "快速行动 横置：将本方墓地中的一张角色牌置于你的牌库底。本回合中，下一次隐秘对抗时你所展示的牌获得地区势力+1。"
+          "快速行动 横置，将本方墓地中的一张角色牌置于你的牌库底：本回合中，下一次隐秘对抗时你所展示的牌获得隐秘+1。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -10439,7 +10439,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "快速行动 横置：将本方墓地中的一张角色牌置于你的牌库底。本回合中，下一次隐秘对抗时你所展示的牌获得地区势力+1。",
+          "printedText": "快速行动 横置，将本方墓地中的一张角色牌置于你的牌库底：本回合中，下一次隐秘对抗时你所展示的牌获得隐秘+1。",
           "notExecutable": true
         }
       ],
@@ -11003,20 +11003,27 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "非资产"
+          "暴露〔日形〕非资产"
         ],
         "printedRuleTextLines": [
-          "非资产",
+          "暴露〔日形〕非资产",
           "只能在行动阶段打出。",
           "快速行动 将具有永久战斗或临时战斗能力图标的目标角色洗入其拥有者的牌库。"
         ],
-        "additionalPrintedSymbols": []
+        "additionalPrintedSymbols": [
+          {
+            "id": "sun-ability",
+            "status": "confirmed",
+            "printedText": "非资产前日形暴露标志",
+            "interpretation": "只在本方秘社有暴露标志时获得非资产。"
+          }
+        ]
       },
       "abilities": [
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "非资产",
+          "printedText": "暴露〔日形〕非资产",
           "notExecutable": true
         },
         {
@@ -11127,7 +11134,14 @@
           "行动 抓三张牌，然后从你手中弃一张牌。",
           "神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）"
         ],
-        "additionalPrintedSymbols": []
+        "additionalPrintedSymbols": [
+          {
+            "id": "sun-ability",
+            "status": "confirmed",
+            "printedText": "非资产前日形暴露标志",
+            "interpretation": "只在本方秘社有暴露标志时获得非资产。"
+          }
+        ]
       },
       "abilities": [
         {
@@ -18768,7 +18782,7 @@
         ],
         "printedRuleTextLines": [
           "隐秘〔月形〕声望；隐秘〔月形〕威名",
-          "触发 每当你抓牌时，在舍生刃恭太郎上放置一个临时战斗1能力图标标志。",
+          "触发 每当你抓牌时，在舍生刃恭太郎上放置一个永久战斗1能力图标标志。",
           "死亡触发 若本方秘社上有隐秘〔月形〕标志，抓X张牌。X等于舍生刃恭太郎上临时战斗和永久战斗能力图标数量之和。"
         ],
         "additionalPrintedSymbols": [
@@ -18790,7 +18804,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "触发 每当你抓牌时，在舍生刃恭太郎上放置一个临时战斗1能力图标标志。",
+          "printedText": "触发 每当你抓牌时，在舍生刃恭太郎上放置一个永久战斗1能力图标标志。",
           "notExecutable": true
         },
         {
@@ -19007,12 +19021,7 @@
             "count": 1
           }
         ],
-        "domains": [
-          {
-            "id": "holy",
-            "count": 1
-          }
-        ],
+        "domains": [],
         "permanentIcons": {
           "investigation": 0,
           "combat": 0,
@@ -19033,7 +19042,7 @@
         "printedRuleTextLines": [
           "屏障",
           "结附于目标本方人类角色",
-          "持续 受此结附的角色获得永久战斗1、临时势力1、防御力+1和领袖。",
+          "持续 受此结附的角色获得永久战斗1、永久势力1、防御力+1和领袖。",
           "强制触发 每当在受此结附的角色上放置一个指示物标志时，额外放置一个相同类别的指示物标志。"
         ],
         "additionalPrintedSymbols": []
@@ -19054,7 +19063,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "持续 受此结附的角色获得永久战斗1、临时势力1、防御力+1和领袖。",
+          "printedText": "持续 受此结附的角色获得永久战斗1、永久势力1、防御力+1和领袖。",
           "notExecutable": true
         },
         {

@@ -560,6 +560,10 @@ pub enum Effect {
     ReturnCharacter { dead: crate::plan_seal::GraveReturn, exhausted: bool },
     PlaceMarker { target: String, kind: crate::batch4_markers::MarkerKind },
     StartReady { actor: usize, target: String },
+    CQ10AfterDraw { frame: Box<ResolutionFrame> },
+    BQ044CoreOpponent { frame: Box<ResolutionFrame>, state: crate::bq044_core::State },
+    MSWM03AfterDraw { frame: Box<ResolutionFrame> },
+    FinishDraw { attempt: String, seat: usize, count: usize, bottom: bool },
     FinishReady { attempt: String, actor: usize, target: String, allowed: bool },
     BeginPreparation,
     Reincarnate { owner: usize, instance: String, sealed: bool },
@@ -665,6 +669,10 @@ pub struct StackItem {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SourceSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub combat_icons_at_death: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_marker: Option<crate::batch4_markers::MarkerKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_spell: Option<Box<ResolutionFrame>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_instance: Option<String>,
@@ -736,6 +744,7 @@ pub struct BoundTarget {
 pub enum PaidCost {
     RemovedRevival,
     SealedCards(Vec<String>),
+    BottomGrave(String),
     BottomSeals(Vec<String>),
     RemovedTimeCount(u32),
     CQ14Grave(Box<crate::cq14::GravePayment>),
@@ -841,6 +850,7 @@ pub enum DeclareChoice {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
     Domain,
+    DrawSeal { attempt: String },
     ReadyPayment { attempt: String, assets: u32 },
     CopyTarget { slot: usize, changed: bool },
     AddRevival,

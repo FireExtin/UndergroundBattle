@@ -616,6 +616,10 @@ impl Game {
             self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: source.into(), expires_turn: self.turn, black_influence: black, white_influence: white, ..Default::default() });
         }
     }
+    pub(crate) fn combat_icons(&self, c: &Card, r: usize) -> u32 {
+        let (black, white, ordinary) = self.character_icon_parts(c, r);
+        black.combat + white.combat + ordinary.combat
+    }
     pub(crate) fn investigation_icons(&self, c: &Card, r: usize) -> u32 {
         let (black, white, ordinary) = self.character_icon_parts(c, r);
         black.investigation + white.investigation + ordinary.investigation
@@ -1465,10 +1469,39 @@ impl Game {
         self.draw_from_end(seat, count, false)
     }
     pub(crate) fn draw_from_end(&mut self, seat: usize, count: usize, bottom: bool) -> RuleResult<()> {
-        let bottom = bottom || self.society_grants(seat).iter().any(|g| matches!(g, crate::effect_plan::Grant::BottomDraw {}));
-        if self.players[seat].cannot_draw || self.players[seat].eliminated || self.window != Some(Window::Draw) && self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::DrawOutsideDrawStep {})))) {
-            return Ok(());
+        self.draw_before(seat, count, bottom, || None);
+        Ok(())
+    }
+    fn draw_allowed(&self, seat: usize) -> bool {
+        !self.players[seat].cannot_draw && !self.players[seat].eliminated && (self.window == Some(Window::Draw)
+            || !self.regions.iter().flat_map(|r| &r.cards).any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::DrawOutsideDrawStep {})))))
+    }
+    pub(crate) fn draw_with_frame(&mut self, seat: usize, count: usize, bottom: bool, frame: &ResolutionFrame) -> bool {
+        self.draw_before(seat, count, bottom, || Some(Effect::Frame { frame: Box::new(frame.clone()) }))
+    }
+    pub(crate) fn draw_before(&mut self, seat: usize, count: usize, bottom: bool, resume: impl FnOnce() -> Option<Effect>) -> bool {
+        if count == 0 || !self.draw_allowed(seat) { return false; }
+        let observers = self.attachments.iter().filter(|a| a.card.controller == seat && !a.card.face_down
+            && self.sealed_cards.iter().any(|s| s.host_id == a.card.id))
+            .filter_map(|a| self.text_rules(&a.card).abilities.iter().find(|p| p.event == Some(Event::BeforeDraw))
+                .map(|ability| (self.source_snapshot(&a.card, self.attachment_region(a)), ability.clone())))
+            .collect::<Vec<_>>();
+        if observers.is_empty() {
+            self.draw_now(seat, count, bottom);
+            return false;
         }
+        if let Some(effect) = resume() { self.effects.push_front(effect); }
+        let attempt = self.id();
+        self.effects.push_front(Effect::FinishDraw { attempt: attempt.clone(), seat, count, bottom });
+        for (mut source, ability) in observers.into_iter().rev() {
+            source.observed_instance = Some(attempt.clone());
+            self.effects.push_front(Effect::Declare { declaration: Declaration { actor: seat, source, ability } });
+        }
+        true
+    }
+    fn draw_now(&mut self, seat: usize, count: usize, bottom: bool) {
+        let bottom = bottom || self.society_grants(seat).iter().any(|g| matches!(g, crate::effect_plan::Grant::BottomDraw {}));
         let drawn = count.min(self.players[seat].deck.len());
         for _ in 0..count {
             if self.players[seat].deck.is_empty() {
@@ -1480,8 +1513,10 @@ impl Game {
             let c = self.fresh(c);
             self.players[seat].hand.push(c);
         }
-        if drawn > 0 && self.window != Some(Window::Draw) { self.observe_draw(seat, drawn); }
-        Ok(())
+        if drawn > 0 {
+            self.emit_plan_step(crate::effect_plan::Activation::OwnDraw, Event::OwnDraw, |s| s == seat);
+            if self.window != Some(Window::Draw) { self.observe_draw(seat, drawn); }
+        }
     }
     pub(crate) fn eliminate(&mut self, seat: usize) {
         self.wm026_pending.retain(|s|s.card.controller!=seat);
@@ -1525,7 +1560,7 @@ impl Game {
         self.entry_order_groups.retain(|g|g.actor!=seat);
         self.attachment_declines.retain(|d|d.event.host.card.controller!=seat);
         self.effects.retain(|e| match e {
-            Effect::Draw { seat: s, .. }
+            Effect::Draw { seat: s, .. } | Effect::FinishDraw { seat: s, .. }
             | Effect::Mulligan { seat: s }
             | Effect::Discard { seat: s, .. }
             | Effect::Forecast { seat: s, .. }
@@ -1534,7 +1569,8 @@ impl Game {
             Effect::Declare { declaration } => declaration.actor != seat,
             Effect::Frame { frame } => frame.actor != seat,
             Effect::DeathCaller { caller } => caller.frame.actor != seat,
-            Effect::BQ044CoreResume { frame, .. } => frame.actor != seat,
+            Effect::BQ044CoreResume { frame, .. } | Effect::BQ044CoreOpponent { frame, .. }
+            | Effect::MSWM03AfterDraw { frame } => frame.actor != seat,
             Effect::Bury { card } => card.owner != seat,
             _ => true,
         });
@@ -2059,7 +2095,7 @@ impl Game {
             if self.effects.front().is_some_and(|e| match e {
                 Effect::ReleaseHostSeals { host } => self.stack.iter().filter_map(|i| i.frame.as_ref()).any(|f|
                     f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
-                Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
+                Effect::FinishDraw { attempt, .. } | Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
                     .any(|f| f.source.observed_instance.as_ref() == Some(attempt)),
                 Effect::FinishRumor { instance, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
                     .any(|f| f.source.observed_instance.as_ref() == Some(instance)),
@@ -2536,6 +2572,12 @@ impl Game {
             }
             Effect::PlaceMarker { target, kind } => { self.place_board_markers(&target, kind, 1); }
             Effect::StartReady { actor, target } => { self.orient_card(actor, &target, false); }
+            Effect::CQ10AfterDraw { frame } => self.cq10_run(*frame, true)?,
+            Effect::BQ044CoreOpponent { frame, state } => self.bq044_core_offer(*frame, state)?,
+            Effect::MSWM03AfterDraw { frame } => self.mswm03_after_draw(&frame),
+            Effect::FinishDraw { seat, count, bottom, .. } => {
+                if self.draw_allowed(seat) { self.draw_now(seat, count, bottom); }
+            }
             Effect::FinishReady { target, allowed, .. } => { if allowed { self.set_exhausted(&target, false); } }
             Effect::ReturnCharacter { dead, exhausted } => self.return_dead_character(&dead, exhausted),
             Effect::BeginPreparation => {
@@ -2773,7 +2815,7 @@ impl Game {
                 let Some(error) = reference.search().choice_input_error.as_deref() else { return Ok(()); };
                 (Selected, error)
             }
-            ChoiceResolution::Frame { choice: FrameChoice::CopyTarget { .. } | FrameChoice::ReadyPayment { .. } | FrameChoice::Domain, .. } => (Selected, "此选择只接受所选项"),
+            ChoiceResolution::Frame { choice: FrameChoice::CopyTarget { .. } | FrameChoice::DrawSeal { .. } | FrameChoice::ReadyPayment { .. } | FrameChoice::Domain, .. } => (Selected, "此选择只接受所选项"),
             ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
             ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. } => (Selected, "幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用"),
             _ => return Ok(()),

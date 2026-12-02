@@ -21,12 +21,16 @@ impl Game{
  pub(crate) fn mswm03_cost_candidates(&self,actor:usize)->Vec<Vec<String>>{self.players[actor].hand.iter().flat_map(|h|self.mswm03_criminals(actor).into_iter().map(move|c|vec![h.id.clone(),c.id.clone()])).collect()}
  pub(crate) fn mswm03_pay(&mut self,actor:usize,s:&SourceSnapshot,input:&Action)->RuleResult<PaidCost>{if *input!=(Action{card_id:Some(s.card.id.clone()),ability_id:Some(KEY.into()),cost_selected:input.cost_selected.clone(),..Action::new("activate")}){return Err("冷山帮行动只声明原弃牌及横置角色".into());}let ids=input.cost_selected.as_ref().filter(|v|v.len()==2&&v[0]!=v[1]).ok_or("依次选择一张手牌和一个本方未横置罪犯角色")?;let discarded=self.players[actor].hand.iter().find(|c|c.id==ids[0]&&!c.face_down).ok_or("须弃本方手牌")?.clone();let criminal=(*self.mswm03_criminals(actor).iter().find(|c|c.id==ids[1]).ok_or("须横置本方未横置明置罪犯角色")?).clone();let paid=Payment{discarded_subtypes:self.current_subtypes(&discarded),discarded,criminal:crate::msjc12::ExhaustedCharacter{subtypes:self.current_subtypes(&criminal),card:criminal}};self.discard_hand_card(actor,&ids[0])?;self.set_exhausted(&ids[1],true);Ok(PaidCost::MSWM03Payment(Box::new(paid)))}
  pub(crate) fn mswm03_resolve(&mut self,f:ResolutionFrame)->RuleResult<()>{
-    self.draw(f.actor,1)?;
+    if !self.draw_before(f.actor,1,false,|| Some(Effect::MSWM03AfterDraw { frame: Box::new(f.clone()) })) {
+        self.mswm03_after_draw(&f);
+    }
+    Ok(())
+ }
+ pub(crate) fn mswm03_after_draw(&mut self,f:&ResolutionFrame) {
     if let PaidCost::MSWM03Payment(p) = &f.already_paid[2] {
         if p.discarded_subtypes.iter().any(|s|s=="罪犯") && self.board(&p.criminal.card.id).is_some_and(|(_,c)|!c.face_down&&catalog::has_kind(catalog::card(&c.definition),"character")) {
             self.hide_in_place(&p.criminal.card.id);
         }
     }
-    Ok(())
  }
 }

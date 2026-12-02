@@ -43,6 +43,8 @@ pub struct CardPlan {
     pub attach_to: Option<AttachmentHost>,
     pub host_subtype: Option<String>,
     #[serde(default)]
+    pub host_defense: u32,
+    #[serde(default)]
     pub advance_response: crate::rules::ResponsePolicy,
     #[serde(default)]
     pub grants: Vec<Grant>,
@@ -162,7 +164,7 @@ pub enum Grant {
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
+pub enum GrantedKeyword { Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -172,7 +174,7 @@ pub enum SealedPermission { OwnedCharacter, SelfCard, SelfAnyHost }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub enum Recipients { SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
+pub enum Recipients { Host, SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -252,6 +254,9 @@ pub enum Activation {
     HostSealed(usize),
     Prepare,
     EnemyDiscardedSelf,
+    OwnDraw,
+    BeforeDraw,
+    HostMarker,
     LocalRegionWon,
     MarkedDeath,
     HostSpellTarget,
@@ -309,7 +314,8 @@ pub enum PlanCost {
     DiscardHand { filter: Option<PlanFilter> },
     RemoveTime { #[serde(default)] source: bool },
     RemoveRevival {},
-    BottomSeals { count: usize },
+    BottomSeals { count: usize, #[serde(rename="shuffleNamed")] shuffle_named: Option<String> },
+    BottomGrave { filter: PlanFilter },
     SealCards { from: CostZone, count: usize, subtype: Option<String>, #[serde(default, rename = "onSource")] on_source: bool },
     ExhaustAttachment { name: String },
     ExhaustCharacter { seats: CostSeats, #[serde(default)] local: bool, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
@@ -364,6 +370,7 @@ pub enum PlanFilter {
     Marked { markers: Vec<crate::batch4_markers::MarkerKind> },
     Owned {},
     Enemy {},
+    CombatIcon {},
     InvestigationIcon {},
     FewerPermanentCombat {},
     Controlled {},
@@ -462,7 +469,9 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
-    NextShownBonus {},
+    ReplaceDraw {},
+    RepeatHostMarker {},
+    NextShownBonus { amount: Option<u32> },
     CopySpell {},
     ChooseDomain {},
     PayToReady { assets: u32 },
@@ -473,7 +482,7 @@ pub enum PlanOp {
     ShuffleSeals { owners: SealOwners },
     MysticContest { #[serde(default, rename = "divinationBonus")] divination_bonus: bool, shown_bonus: Option<ShownBonus>, #[serde(default)] optional: bool,
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
-    Draw { #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
+    Draw { #[serde(default, rename = "sourceBlades")] source_blades: bool, #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
     Discard { player: Option<usize>, count: usize },
     Repress { player: Option<usize> },
     DiscountNext { society: String, amount: u32 },
@@ -530,7 +539,7 @@ pub enum Effect {
     GiveControl { player: usize },
     ClearSocietyMarks {},
     ClearRegionMarkers {},
-    Terminate { slot: usize },
+    Terminate { slot: usize, #[serde(default, rename="targetsControlledCharacter")] targets_controlled_character: bool },
     Blink { entity: Entity },
     Destroy { entity: Entity },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
@@ -572,7 +581,7 @@ pub enum GenerateRegion { Context(Region), Target { target: usize } }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MoveDestination {
-    OwnerDeck { end: crate::rules::DeckEnd },
+    OwnerDeck { end: crate::rules::DeckEnd, #[serde(default)] shuffle: bool },
     FirstRegion {},
     ActorScore {},
     ActorDeckTop {},
@@ -731,7 +740,7 @@ impl PlanOp {
             PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots && slots > 0,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
-            PlanOp::NextShownBonus {} | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -760,7 +769,7 @@ impl Effect {
             Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
                 entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots),
-            Self::Terminate { slot } => *slot < slots,
+            Self::Terminate { slot, .. } => *slot < slots,
             Self::Move { entity: MoveEntities::Group(_), to, region, journal } =>
                 matches!(to, Some(MoveDestination::OwnerHand {})) && region.is_none() && journal.is_none(),
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,

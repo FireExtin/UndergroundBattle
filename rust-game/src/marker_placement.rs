@@ -20,6 +20,11 @@ impl Game {
     pub(crate) fn place_board_markers(&mut self, id: &str, kind: MarkerKind, amount: u32)
         -> Option<(MarkerPlacement, bool)>
     {
+        self.place_markers(id, kind, amount, true)
+    }
+    pub(crate) fn place_markers(&mut self, id: &str, kind: MarkerKind, amount: u32, repeat: bool)
+        -> Option<(MarkerPlacement, bool)>
+    {
         let turn = self.turn;
         let c = self.board_mut(id)?;
         let before = kind.count(c);
@@ -29,15 +34,28 @@ impl Game {
         let event = MarkerPlacement { turn, carrier: c.clone(), kind, before, placed: after-before };
         // The receipt is deliberately independent of the carrier's current count:
         // removing the marker later in this same command must not erase the event.
-        let first = self.record_marker_placement(event.clone());
+        let first = self.marker_events(&event, repeat);
         Some((event, first))
     }
     /// Called only after an atomic marker batch has finished writing all carriers.
     pub(crate) fn record_marker_placement(&mut self, event: MarkerPlacement) -> bool {
+        self.marker_events(&event, true)
+    }
+    fn marker_events(&mut self, event: &MarkerPlacement, repeat: bool) -> bool {
+        if repeat && event.kind != MarkerKind::Wound {
+            let sources = self.attachments.iter().filter(|a| a.host_id == event.carrier.id && !a.card.face_down
+                && self.text_rules(&a.card).abilities.iter().any(|p| p.event == Some(crate::rules::Event::HostMarker)))
+                .map(|a| self.source_snapshot(&a.card, self.attachment_region(a))).collect::<Vec<_>>();
+            for mut source in sources {
+                source.observed_marker = Some(event.kind);
+                source.attachment_host_instance = Some(event.carrier.id.clone());
+                for _ in 0..event.placed { self.emit_event(source.card.controller, source.clone(), crate::rules::Event::HostMarker); }
+            }
+        }
         self.first_marker_placements.retain(|e| e.turn == self.turn);
         let first = !self.first_marker_placements.iter().any(|e| e.carrier.id == event.carrier.id);
         if first { self.first_marker_placements.push(event.clone()); }
-        self.wm031_observe(&event,first);
+        self.wm031_observe(event,first);
         first
     }
     /// Observe this exact write before another operation may remove the marker.

@@ -12,9 +12,15 @@ pub struct GraveReturn {
 }
 
 impl Game {
-    pub(crate) fn stone_return(&mut self, source: crate::model::SourceSnapshot, instance: String) {
-        let mut source = source;
-        source.observed_instance = Some(instance);
+    pub(crate) fn grave_returns(&mut self, source: &crate::model::SourceSnapshot, instance: &str) {
+        if source.card.return_exhausted_turn == Some(self.turn) {
+            let dead = GraveReturn { owner: source.card.owner, instance: instance.into(),
+                region: source.source_region_instance.clone().unwrap() };
+            self.effects.push_back(crate::model::Effect::ReturnCharacter { dead, exhausted: true });
+        }
+        if source.card.philosopher_stones == 0 { return; }
+        let mut source = source.clone();
+        source.observed_instance = Some(instance.into());
         let ability = crate::rules::definition("JC124").abilities.iter()
             .find(|a| a.event == Some(crate::rules::Event::MarkedDeath)).unwrap().clone();
         self.effects.push_back(crate::model::Effect::Declare { declaration: crate::model::Declaration {
@@ -52,7 +58,7 @@ impl Game {
         if !self.seal_host_valid(&host) { return Ok(()); }
         let from_hand = crate::plan_exec::hand_ability(&frame.source.card.definition, &frame.ability_key);
         let card = match from {
-            SealFrom::Target => self.leave_in_play(&frame.targets[0].id).map(|(_, c)| c),
+            SealFrom::Target => self.take_entity(&frame.targets[0].id, &frame),
             SealFrom::ObservedRumor => self.take_intercepted_rumor(frame.source.observed_instance.as_deref().unwrap()),
             SealFrom::Shown => self.take_shown_card(actor, frame.source.observed_instance.as_deref().unwrap()),
             SealFrom::SourceSeal => {

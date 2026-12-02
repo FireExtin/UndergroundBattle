@@ -108,6 +108,8 @@ impl Game {
                 .iter()
                 .any(|grant| matches!(grant, Grant::Keyword { keyword, to } if keyword == &wanted && to == recipient))
         };
+        if self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down && gives(&a.card, &Recipients::Host)
+            && !self.text_blanked(&a.card) && self.attachment_host_valid(a)) { return true; }
         if gives(c, &Recipients::SelfWithExposure) && !self.text_blanked(c) && self.players[c.controller].society_zone.exposure > 0 { return true; }
         if gives(c, &Recipients::SelfWithSecrecy)
             && !self.text_blanked(c)
@@ -127,7 +129,7 @@ impl Game {
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
                 !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
-            GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
