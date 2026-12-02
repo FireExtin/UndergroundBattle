@@ -99,14 +99,12 @@ impl Game {
         Ok(seat)
     }
 
-
     pub(crate) fn bq028_inspect_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
         let seat = self.bq028_frame_target(&frame)?;
         if self.players[seat].eliminated {
             return Ok(());
         }
         let inspected = self.players[seat].hand.clone();
-        self.bq028_validate_inspected_hand(&inspected)?;
         let options: Vec<_> = inspected
             .iter()
             .filter(|c| catalog::has_kind(catalog::card(&c.definition), "attachment"))
@@ -139,7 +137,6 @@ impl Game {
         inspected: Vec<Card>,
         selected: &[String],
     ) -> RuleResult<()> {
-        self.bq028_validate_inspected_hand(&inspected)?;
         if self.players[seat].eliminated
             || selected.len() > 1
         {
@@ -172,27 +169,6 @@ impl Game {
             }
         }
         choice
-    }
-
-
-    fn bq028_validate_inspected_hand(&self, inspected: &[Card]) -> RuleResult<()> {
-        let mut ids = std::collections::BTreeSet::new();
-        for c in inspected {
-            if c.id.is_empty()
-                || !ids.insert(c.id.as_str())
-                || c.owner >= self.players.len()
-                || c.controller >= self.players.len()
-                || c.face_down
-                || !catalog::catalog().cards.iter().any(|d| {
-                    d.id == c.definition
-                        && catalog::runtime_implemented(d)
-                        && matches!(d.kind.as_str(), "character" | "spell" | "attachment")
-                })
-            {
-                return Err("密探检视手牌包含未知牌面或非法实例".into());
-            }
-        }
-        Ok(())
     }
 
 }
