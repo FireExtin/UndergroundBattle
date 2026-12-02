@@ -390,6 +390,10 @@ pub struct PrivateInspectionView {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_subtype: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub return_exhausted_turn: Option<u32>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub spell_copy: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -545,6 +549,7 @@ pub struct WinContext {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
+    ReturnCharacter { dead: crate::plan_seal::GraveReturn, exhausted: bool },
     PlaceMarker { target: String, kind: crate::batch4_markers::MarkerKind },
     StartReady { actor: usize, target: String },
     FinishReady { attempt: String, actor: usize, target: String, allowed: bool },
@@ -1098,6 +1103,8 @@ pub struct ControlBaseline {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum RemovalCause {
+    EnemyDestroy,
+    Combat,
     Sacrifice,
     Destroy,
     Lethal,
@@ -1173,6 +1180,10 @@ pub struct Pending {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Game {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region_deaths: Option<Vec<(usize, crate::plan_seal::GraveReturn)>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub return_regions: Vec<(usize, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub society_sealed_this_turn: Option<BTreeSet<usize>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

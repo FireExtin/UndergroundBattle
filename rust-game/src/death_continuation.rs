@@ -240,6 +240,13 @@ impl Game {
             .unwrap();
         let completed = self.death_replacements.remove(index);
         let result = completed.destination.unwrap();
+        if completed.source.card.return_exhausted_turn == Some(self.turn) {
+            if let DeathDestination::Grave { instance } = &result {
+                let dead = crate::plan_seal::GraveReturn { owner: completed.source.card.owner, instance: instance.clone(),
+                    region: completed.source.source_region_instance.unwrap() };
+                self.effects.push_back(Effect::ReturnCharacter { dead, exhausted: true });
+            }
+        }
         for e in &mut self.effects {
             if let Effect::DeathCaller { caller } = e {
                 for w in &mut caller.waits {

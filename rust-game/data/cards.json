@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.116-veil",
-  "engineVersion": "rust-v0.2.125-veil",
+  "cardPoolVersion": "limited-v2.117-sage",
+  "engineVersion": "rust-v0.2.126-sage",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -18693,6 +18693,212 @@
       },
       "subtitle": "法师联会次席",
       "defense": 2
+    },
+    {
+      "id": "BQ071",
+      "name": "老迈的考古学家",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "雇员",
+        "学者"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开\n快速行动 牺牲老迈的考古学家：选择目标本方角色，本回合中当该角色死亡时，将其移回场上，置于其之前所在的地区并横置。",
+      "keywords": [
+        "公开"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ071",
+        "image": "resource/ymsj-fun.github.io/cards/BQ071 老迈的考古学家.jpg",
+        "imageSha256": "08e031b6737c182cc1f27a0ff68543a75cb9b034440aa0f1b716615acff37baf"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JC133",
+      "name": "操控死尸",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "召唤",
+        "死亡"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "中立",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【标准行动】选择目标地区，令你墓地中的目标角色牌正面进场并置于该地区，该角色额外具有不死生物类别。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC133",
+        "image": "resource/ymsj-fun.github.io/cards/JC133 操控死尸.jpg",
+        "imageSha256": "6093d9a22ea2386b0cf95654c595bf1fab803a415bdc6f6fe19e13a9d2948eb5"
+      }
+    },
+    {
+      "id": "WM087",
+      "name": "羔羊之血",
+      "kind": "spell",
+      "subtypes": [
+        "仪式"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "神圣"
+      ],
+      "loyaltyText": "神圣",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n快速行动 选择目标地区，本回合中若该地区上有本方角色因受到战斗伤害死去，或被敌方卡牌或能力消灭，则在回合结束时将这些角色从墓地移回该地区。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM087",
+        "image": "resource/ymsj-fun.github.io/cards/WM087 羔羊之血.jpg",
+        "imageSha256": "713d97f4889b020570ac10f0d973bd662c97ce77f67b856f4f193d02cdd3c462"
+      }
+    },
+    {
+      "id": "JC072",
+      "name": "博学的贤者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "学者"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开（该角色不能被秘密派遣为暗藏者）\n【触发】当你赢得其所参与的调查对抗时，博学的贤者获得声望直到回合结束。",
+      "keywords": [
+        "公开"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC072",
+        "image": "resource/ymsj-fun.github.io/cards/JC072 博学的贤者.jpg",
+        "imageSha256": "94c6ad687c614b1ad30404b6a9d21aa54085d8bee6b3f95d2eecc50e7fcfb35f"
+      },
+      "defense": 1
+    },
+    {
+      "id": "BQ074",
+      "name": "病理探究",
+      "kind": "spell",
+      "subtypes": [
+        "研究"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "暴露〔日形〕非资产\n行动 抓三张牌，然后从你手中弃一张牌。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [
+        "暴露〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ074",
+        "image": "resource/ymsj-fun.github.io/cards/BQ074 病理探究.jpg",
+        "imageSha256": "f384761e13f5938e6a3e960b9774bb0b1479c750a40799a65bdec26377b04f48"
+      }
     }
   ],
   "decks": [

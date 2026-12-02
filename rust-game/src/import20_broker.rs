@@ -75,7 +75,7 @@ impl Game{
             ||!self.bq081_grave_options(actor,&f.source.card).iter().any(|o|o.id==selected[0]){return Err("凋零食腐怪须选择本人墓地的一张角色".into());}
         let c=self.bq095_take_reference(&f.source.card,&selected[0])?;let name=catalog::card(&c.definition).name.clone();let c=self.reset_zone_card(c);
         self.players[actor].deck.push(c);self.note(format!("{} 将墓地的 {} 置于牌库底",self.players[actor].name,name));
-        self.remove_dead(&f.targets[0].id,RemovalCause::Destroy);Ok(())
+        self.destroy_as(f.actor,&f.targets[0].id);Ok(())
     }
     pub(crate) fn wm057_observe_win(&mut self,o:&ContestOutcome){
         let Some(team)=o.winner_team else{return;};

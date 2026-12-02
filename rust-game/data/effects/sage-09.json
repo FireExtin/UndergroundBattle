@@ -1,0 +1,18 @@
+[
+  {"id":"BQ071","traits":["public"],"abilities":[
+    {"key":"rescue","label":"牺牲自身，使本方角色本回合死亡后横置返场","activation":"activate","timing":"Fast","costs":[{"op":"sacrificeSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor"}],"ops":[{"op":"returnOnDeath","target":0}],"input":{"op":"printed"}}
+  ]},
+  {"id":"JC133","abilities":[
+    {"key":"animate","label":"将墓地角色正面放入目标地区，额外具有不死生物类别","activation":"play","timing":"Standard","targets":[{"zone":"Region","kind":"Any","relation":"Any"},{"zone":"Graveyard","kind":"Character","relation":"OwnedByActor"}],"ops":[{"op":"placeCharacter","from":{"graveTarget":{"slot":1}},"region":"target","subtype":"不死生物"}],"input":{"op":"printed"}}
+  ]},
+  {"id":"WM087","traits":["nonAsset"],"abilities":[
+    {"key":"return","label":"回合末将在原地区战死或被敌方消灭的本方角色放回场上","activation":"play","timing":"Fast","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[{"op":"returnRegionDeaths","target":0}],"input":{"op":"printed"}}
+  ]},
+  {"id":"JC072","traits":["public"],"abilities":[
+    {"key":"renown","label":"调查获胜，到回合末获得声望","activation":"investigationWin","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"source"},"renown":true}]}]}
+  ]},
+  {"id":"BQ074","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"study","label":"抓三张牌，然后弃一张手牌","activation":"play","timing":"Standard","ops":[{"op":"draw","count":3},{"op":"discard","count":1}],"input":{"op":"printed"}},
+    {"key":"contest","label":"弃掉本牌，进行隐秘对抗","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}
+  ]}
+]

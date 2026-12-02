@@ -63,6 +63,8 @@ impl Game {
             core_zones: vec![],
             state_schema: 2,
             death_replacements: vec![],
+            region_deaths: None,
+            return_regions: vec![],
             influence_removals: vec![],
             step_resources: vec![],
             industry_bonuses: vec![],
@@ -168,6 +170,8 @@ impl Game {
         c.advancement_markers = 0;
         c.named_character = None;
         c.chosen_domain = None;
+        c.added_subtype = None;
+        c.return_exhausted_turn = None;
         c.chosen_number = None;
         c.chosen_subtype = None;
         c.form = None;
@@ -192,6 +196,10 @@ impl Game {
         {
             self.society_sealed_this_turn.get_or_insert_with(BTreeSet::new);
         }
+        if crate::effect_plan::plans().get(definition).is_some_and(|p| p.abilities.iter()
+            .flat_map(|a| &a.ops).any(|op| matches!(op, crate::effect_plan::PlanOp::ReturnRegionDeaths { .. }))) {
+            self.region_deaths.get_or_insert_with(Vec::new);
+        }
         // Only active definitions may be instantiated, before allocating an identity.
         card(definition);
         Card {
@@ -203,6 +211,8 @@ impl Game {
             named_character: None,
             spell_copy: false,
             chosen_domain: None,
+            added_subtype: None,
+            return_exhausted_turn: None,
             chosen_number: None,
             chosen_subtype: None,
             form: None,
@@ -1800,6 +1810,11 @@ impl Game {
                 self.begin_window(context.resume_window);
             }
             Window::End => {
+                for (actor, region) in std::mem::take(&mut self.return_regions) {
+                    for (_, dead) in self.region_deaths.iter().flatten().filter(|(seat, d)| *seat == actor && d.region == region) {
+                        self.effects.push_back(Effect::ReturnCharacter { dead: dead.clone(), exhausted: false });
+                    }
+                }
                 self.effects.push_back(Effect::Cleanup);
             }
         }
@@ -1910,6 +1925,12 @@ impl Game {
                 self.batch3_register_entry_order(&event, trigger_start);
             }
         } else if contest == 0 {
+            let scholars = self.region_characters(region)
+                .filter(|c| !c.face_down && !c.exhausted && self.team(c.controller) == team
+                    && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::InvestigationWin).is_some()
+                    && self.icons(c, region).investigation > 0)
+                .map(|c| self.source_snapshot(c, Some(region))).collect::<Vec<_>>();
+            for source in scholars { self.emit_event(source.card.controller, source, Event::InvestigationWin); }
             if seats.len() > 1 {
                 self.effects.push_back(Effect::Recipient {
                     team,
@@ -2467,6 +2488,7 @@ impl Game {
                 self.bq049_grants.clear();self.bq067_grants.clear();
                 self.turn += 1;
                 self.first_marker_placements.clear();
+                if let Some(deaths) = &mut self.region_deaths { deaths.clear(); }
                 if let Some(history) = &mut self.society_sealed_this_turn { history.clear(); }
                 self.wm031_observations.clear();
                 self.mystic_history.clear();
@@ -2498,6 +2520,7 @@ impl Game {
             Effect::PlaceMarker { target, kind } => { self.place_board_markers(&target, kind, 1); }
             Effect::StartReady { actor, target } => { self.orient_card(actor, &target, false); }
             Effect::FinishReady { target, allowed, .. } => { if allowed { self.set_exhausted(&target, false); } }
+            Effect::ReturnCharacter { dead, exhausted } => self.return_dead_character(&dead, exhausted),
             Effect::BeginPreparation => {
                 self.begin_window(Window::Prepare);
                 self.note(format!(
@@ -2548,6 +2571,7 @@ impl Game {
         self.damage_with_receipts(allocations, false).map(|_| ())
     }
     pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
+        let mut battle_hits = BTreeSet::new();
         for (target, amount) in allocations {
             if !combat && self.board(&target).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter().any(|m|
                 matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::NonCombatDamage {})))) { continue; }
@@ -2576,22 +2600,24 @@ impl Game {
             if let Some(c) = self.board_mut(&target) {
                 if !c.face_down {
                     c.damage += amount;
+                    if combat && amount > 0 { battle_hits.insert(target.clone()); }
                 }
             }
             if amount > 0 { self.jz41_observe_damage(&target); }
         }
-        Ok(self.settle_deaths_with_receipts())
+        Ok(self.settle_deaths_with_receipts(&battle_hits))
     }
     pub(crate) fn settle_deaths(&mut self) {
-        self.settle_deaths_with_receipts();
+        self.settle_deaths_with_receipts(&BTreeSet::new());
     }
-    fn settle_deaths_with_receipts(&mut self) -> Vec<crate::death_observers::CharacterDeathReceipt> {
+    fn settle_deaths_with_receipts(&mut self, battle_hits: &BTreeSet<String>) -> Vec<crate::death_observers::CharacterDeathReceipt> {
         let mut receipts = Vec::new();
         self.settle_controls();
         self.prune_turn_attribute_modifiers();
         self.settle_attachments();
         self.settle_controls();
         let previous_effects = self.effects.len();
+        let mut first_wave = true;
         // Loss of a defense aura is checked again after the simultaneous lethal set.
         loop {
             let mut dead = vec![];
@@ -2612,7 +2638,11 @@ impl Game {
                 break;
             }
             receipts.extend(self.remove_death_batch_with_receipts(dead.into_iter()
-                .map(|(id, source)| (id, RemovalCause::Lethal, source)).collect()));
+                .map(|(id, source)| {
+                    let cause = if first_wave && battle_hits.contains(&id) { RemovalCause::Combat } else { RemovalCause::Lethal };
+                    (id, cause, source)
+                }).collect()));
+            first_wave = false;
         }
         let mut simultaneous = self
             .effects

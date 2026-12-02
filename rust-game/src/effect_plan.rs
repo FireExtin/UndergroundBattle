@@ -242,6 +242,7 @@ pub enum Activation {
     GraveMysticWin,
     Hand,
     EndStep,
+    InvestigationWin,
     RegionWon,
     MysticWin,
     Sealed,
@@ -471,7 +472,9 @@ pub enum PlanOp {
     Shuffle { #[serde(default)] graveyard_and_self: bool },
     WinRegion {},
     Forecast { count: Option<usize>, #[serde(default)] divination: bool, #[serde(default)] add_investigation: bool, #[serde(default)] divination_draw: bool, #[serde(default, rename = "actorOnly")] actor_only: bool },
-    PlaceCharacter { from: PlaceFrom, region: Option<PlaceRegion> },
+    ReturnOnDeath { target: usize },
+    ReturnRegionDeaths { target: usize },
+    PlaceCharacter { from: PlaceFrom, region: Option<PlaceRegion>, subtype: Option<String> },
     DestroyLowest {},
     PlayOneSealed {},
     Seal { from: SealFrom, #[serde(default, rename = "requiredForNext")] required_for_next: bool, #[serde(default)] all: bool, #[serde(default)] optional: bool, host: SealHost, filter: Option<PlanFilter>, condition: Option<PlanCondition>, control_until_turn_end_if_subtype: Option<String>, wound_host_if_subtype: Option<String>, #[serde(default)] each_player: bool },
@@ -498,6 +501,7 @@ pub enum Effect {
         #[serde(default)]
         mobility: bool,
         #[serde(default, rename = "influenceToCombat")] influence_to_combat: bool,
+        #[serde(default)] renown: bool,
         #[serde(default)] barrier: bool,
         #[serde(default)] defense: i32,
         icons: Option<PlanIcons>,
@@ -587,7 +591,7 @@ pub enum SealHost { Source {}, Target { slot: usize }, OwnSociety {} }
 pub enum SealFrom { Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum PlaceFrom { SocietySeals, GraveSource }
+pub enum PlaceFrom { SocietySeals, GraveSource, GraveTarget { slot: usize } }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -710,6 +714,8 @@ impl PlanOp {
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
             PlanOp::ShuffleSeals { .. } => true,
+            PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
+            PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots && slots > 0,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
             PlanOp::NextShownBonus {} | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
         }

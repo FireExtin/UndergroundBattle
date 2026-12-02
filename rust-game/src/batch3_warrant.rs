@@ -30,5 +30,5 @@ impl Game{
         if chooser!=f.actor || selected.len()!=1 || !self.xq26_names().iter().any(|o|o.id==selected[0]) || *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")}) {return Err("通缉令只能命名一个准入角色牌名称".into());}
         if let Some(c)=self.attachments.iter_mut().find(|a|a.card.id==f.source.card.id).map(|a|&mut a.card){c.named_character=Some(selected[0].clone());}Ok(())
     }
-    pub(crate) fn xq26_wanted_resolve(&mut self,f:&ResolutionFrame,o:&NamedEntryObservation){self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);self.remove_dead(&o.entered.card.id,RemovalCause::Destroy);}
+    pub(crate) fn xq26_wanted_resolve(&mut self,f:&ResolutionFrame,o:&NamedEntryObservation){self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);self.destroy_as(f.actor,&o.entered.card.id);}
 }

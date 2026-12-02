@@ -346,7 +346,7 @@ impl Game {
         let deaths = self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r,c)))
             .filter(|(_,c)| !c.face_down && c.id != f.source.card.id && catalog::card(&c.definition).kind == "character")
             .map(|(r,c)| (c.id.clone(), RemovalCause::Destroy, self.source_snapshot(c, Some(r)))).collect();
-        self.remove_death_batch(deaths);
+        self.destroy_wave_as(f.actor,deaths);
     }
     pub(crate) fn jz33_scorch(&mut self) -> RuleResult<()> {
         let allocations = self.regions.iter().enumerate().filter(|(_,r)| !r.vacant && r.destroyed)

@@ -396,7 +396,11 @@ impl Game {
         Ok(())
     }
     pub(crate) fn place_character(&mut self, c: Card, actor: usize, region: usize, hidden: bool, exhausted: bool) {
-        let mut c=self.reset_zone_card(c);c.controller=actor;
+        let c = self.reset_zone_card(c);
+        self.enter_placed_character(c, actor, region, hidden, exhausted);
+    }
+    pub(crate) fn enter_placed_character(&mut self, mut c: Card, actor: usize, region: usize, hidden: bool, exhausted: bool) {
+        c.controller = actor;
         c.face_down = hidden;
         c.exhausted = exhausted;
         self.apply_hidden_entry_slow(&mut c, region);

@@ -356,7 +356,8 @@ impl Game {
                             if slots.len() == 2 && (slots[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&c.definition, &ability.key).is_some()) {
                                 for host in self.binding_options(actor, &source, &slots[1]) {
                                     let mut pair = a.clone();
-                                    pair.selected = Some(vec![a.target_id.clone().unwrap(), host.id]);
+                                    pair.selected = Some(vec![target.as_ref().unwrap().id.clone(), host.id]);
+                                    pair.region = None;
                                     pair.target_id = None;
                                     result.push((pair, format!("{label} → {}", host.label)));
                                 }
@@ -1797,6 +1798,19 @@ impl Game {
             let deferred = character && (snapshot.card.definition == "XG25" || observes_grave);
             let core_return=self.selected_core_card(&c);
             let grave_instance = if deferred||core_return||c.is_generated() { String::new() } else { c.id.clone() };
+            let exhausted_return = snapshot.card.return_exhausted_turn == Some(self.turn);
+            let record = self.region_deaths.is_some() && matches!(cause, RemovalCause::EnemyDestroy | RemovalCause::Combat);
+            if let Some(region) = snapshot.region.filter(|_| character && (record || exhausted_return)) {
+                let dead = crate::plan_seal::GraveReturn {
+                    owner, instance: c.id.clone(), region: self.regions[region].card.id.clone(),
+                };
+                if record { self.region_deaths.as_mut().unwrap().push((controller, dead.clone())); }
+                if exhausted_return && !deferred { self.effects.push_back(Effect::ReturnCharacter { dead, exhausted: true }); }
+            }
+            let mut snapshot = snapshot;
+            if deferred && exhausted_return {
+                snapshot.source_region_instance = snapshot.region.map(|r| self.regions[r].card.id.clone());
+            }
             if deferred { self.hold_pregrave_death(&snapshot, c, observes_grave); }
             else if core_return {self.defer_core_departure(snapshot.clone(),c,crate::core_zone::Destination::Grave);}
             else { self.commit_owner_grave(c, ghoul_sources); }
@@ -1805,8 +1819,8 @@ impl Game {
                 card(&snapshot.card.definition).name,
                 match cause {
                     RemovalCause::Sacrifice => "牺牲",
-                    RemovalCause::Destroy => "消灭",
-                    RemovalCause::Lethal => "死亡",
+                    RemovalCause::Destroy | RemovalCause::EnemyDestroy => "消灭",
+                    RemovalCause::Lethal | RemovalCause::Combat => "死亡",
                 }
             ));
             if character {
@@ -2108,7 +2122,15 @@ impl Game {
                             if let PaidCost::RemovedTimeCount(n) = p { Some(*n) } else { None }).unwrap() } else { 0 };
                         return self.mystic_contest_start(frame, bonus);
                     }
-                    crate::effect_plan::PlanOp::PlaceCharacter { from, region } => return self.place_plan_character(frame, *from, *region),
+                    crate::effect_plan::PlanOp::PlaceCharacter { from, region, subtype } => return self.place_plan_character(frame, *from, *region, subtype.as_deref()),
+                    crate::effect_plan::PlanOp::ReturnOnDeath { target } => {
+                        let turn = self.turn;
+                        self.board_mut(&frame.targets[*target].id).unwrap().return_exhausted_turn = Some(turn);
+                    }
+                    crate::effect_plan::PlanOp::ReturnRegionDeaths { target } => {
+                        let region = frame.targets[*target].region_instance.clone().unwrap();
+                        self.return_regions.push((frame.actor, region));
+                    }
                     crate::effect_plan::PlanOp::DestroyLowest {} => return self.destroy_lowest(frame),
                     crate::effect_plan::PlanOp::PlayOneSealed {} => return self.offer_free_play(frame, false),
                     crate::effect_plan::PlanOp::Discard { player, count } => frame.steps.insert(frame.cursor, Step { context: step.context,

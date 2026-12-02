@@ -56,6 +56,12 @@ impl Game {
             .filter_map(|(id,_,_)|self.jz26_capture(by,id,HiddenEvent::Destruction)).collect::<Vec<_>>();
         let secrets = deaths.iter().filter(|(_, cause, s)| matches!(cause, RemovalCause::Destroy) && self.secret_observed(by, &s.card))
             .map(|(_, _, s)| s.clone()).collect::<Vec<_>>();
+        let deaths = deaths.into_iter().map(|(id, cause, source)| {
+            let cause = if matches!(cause, RemovalCause::Destroy) && self.is_enemy(by, &source.card) {
+                RemovalCause::EnemyDestroy
+            } else { cause };
+            (id, cause, source)
+        }).collect();
         self.remove_death_batch(deaths);
         for s in secrets {
             if self.in_play(&s.card.id).is_none() { self.emit_event(s.card.controller, s, Event::SecretAffected); }

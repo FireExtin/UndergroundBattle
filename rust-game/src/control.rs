@@ -58,6 +58,9 @@ impl Game {
             return vec![];
         }
         let mut result = card(&c.definition).subtypes.clone();
+        if let Some(subtype) = &c.added_subtype {
+            if !result.contains(subtype) { result.push(subtype.clone()); }
+        }
         self.granted_region_subtypes(c, &mut result);
         if self.jc030_blood_assets_active(c) {
             result.push("吸血鬼".into());

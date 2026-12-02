@@ -4,7 +4,23 @@ use crate::{
     model::{ChoiceOption, ChoiceResolution, FrameChoice, Game, ResolutionFrame},
 };
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct GraveReturn {
+    pub owner: usize,
+    pub instance: String,
+    pub region: String,
+}
+
 impl Game {
+    pub(crate) fn return_dead_character(&mut self, dead: &GraveReturn, exhausted: bool) {
+        let region = self.regions.iter().position(|r| !r.vacant && r.card.id == dead.region);
+        let card = self.players[dead.owner].graveyard.iter().position(|c| c.id == dead.instance);
+        if let (Some(region), Some(index)) = (region, card) {
+            let c = self.take_grave_observed(dead.owner, index);
+            self.place_character(c, dead.owner, region, false, exhausted);
+        }
+    }
+
     pub(crate) fn plan_seal(
         &mut self,
         frame: ResolutionFrame,
@@ -125,7 +141,7 @@ impl Game {
         self.resolve_frame(frame)
     }
 
-    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>) -> RuleResult<()> {
+    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>, subtype: Option<&str>) -> RuleResult<()> {
         let actor = frame.actor;
         match from {
             PlaceFrom::SocietySeals => {
@@ -155,6 +171,13 @@ impl Game {
                     );
                     return Ok(());
                 }
+            }
+            PlaceFrom::GraveTarget { slot } => {
+                let region = frame.targets[0].public.region.unwrap();
+                let c = self.bq095_take_reference(&frame.source.card, &frame.targets[slot].id)?;
+                let mut c = self.reset_zone_card(c);
+                c.added_subtype = subtype.map(str::to_owned);
+                self.enter_placed_character(c, actor, region, false, false);
             }
             PlaceFrom::GraveSource if region.is_some() => {
                 let src = &frame.source.card;

@@ -24,6 +24,7 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "XQ05","XQ01","XG01","XQ04","XG04","XQ02",
         "XG05","BQ106","XG42","WM009","CQ37","TK004","XG06","XQ06",
         "WM077","XG03","WM092","WM010","XG02",
+        "BQ071","JC133","WM087","JC072","BQ074",
         "WM075","XG34","WM089","WM072","WM073","XG29","XG31",
         "DQWM004","WM080","WM081","WM098","WM068","WM074","XG30","XG32","WM071","XG33","XG35","WM070",
     ] {
@@ -196,7 +197,7 @@ fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
     let source = g.source_snapshot(g.board(&id).unwrap().1, Some(0));
     let ability = &crate::rules::definition("JC108").abilities[0];
     let frame = g.make_frame(2, source, ability, vec![], vec![], None);
-    g.plan_effects(&frame, &[Effect::UntilTurnEnd { blank_text: false, lose_icons: false,
+    g.plan_effects(&frame, &[Effect::UntilTurnEnd { renown: false, blank_text: false, lose_icons: false,
         entity: Entity::Source {}, spirit: true, mobility: false, influence_to_combat: true, barrier: false,
         defense: 0, icons: None,
     }]).unwrap();

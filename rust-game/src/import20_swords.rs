@@ -215,7 +215,7 @@ impl Game {
             offered: vec![],
         };
         let before_deaths = self.death_instances();
-        self.remove_dead(&f.targets[0].id, RemovalCause::Destroy);
+        self.destroy_as(f.actor,&f.targets[0].id);
         // The destroyed card can still be deciding between its seal and grave.
         // Freeze identity now, but build the three-zone offer after that decision.
         if self.defer_death_caller(

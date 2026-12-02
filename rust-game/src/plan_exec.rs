@@ -116,6 +116,7 @@ impl CardPlan {
                 Activation::HostBlink => Some(Event::HostBlink),
                 Activation::HostDeath => Some(Event::HostDeath),
                 Activation::GraveMysticWin | Activation::MysticWin => Some(Event::MysticContestWon),
+                Activation::InvestigationWin => Some(Event::InvestigationWin),
                 Activation::RegionWon => Some(Event::RegionWon),
                 Activation::HostSealed(_) => Some(Event::HostSealed),
                 Activation::Sealed => Some(Event::Sealed),
@@ -852,12 +853,12 @@ impl Game {
                     }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, defense, icons } => {
+                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, renown, defense, icons } => {
                     let id = entity.id(f);
                     if self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
                             target_instance: id.into(), expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
-                            blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier,
+                            blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier, grants_renown: *renown,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()
                         });
                     }
