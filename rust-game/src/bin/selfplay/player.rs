@@ -22,9 +22,10 @@ fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
     if matches!(choice.kind.as_str(), "import20-xg20-number" | "guessCost") {
         return [0, 1, rng.next() as u32, u32::MAX]
             .into_iter()
-            .map(|n| Action {
-                amount: Some(n),
-                ..base.clone()
+            .map(|n| if choice.kind == "guessCost" {
+                Action { option: Some(n.to_string()), ..base.clone() }
+            } else {
+                Action { amount: Some(n), ..base.clone() }
             })
             .collect();
     }

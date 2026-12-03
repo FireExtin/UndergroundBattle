@@ -88,7 +88,7 @@ const CASES: &[(&str, &[&str])] = &[
         "JC082",
         &["borrow", "collect", "multiple", "decline", "noWin"],
     ),
-    ("JC083", &["match", "miss", "dash", "empty", "decline"]),
+    ("JC083", &["match", "zero", "miss", "dash", "empty", "decline"]),
     ("JZ47", &["move", "decline"]),
     ("XG45", &["gain", "lose", "expose", "short"]),
     ("LC08", &["zero", "two", "three", "invalidated"]),
@@ -572,7 +572,7 @@ fn investigate(mut g: Game, id: &str, b: &str) -> Tape {
 fn sphinx(mut g: Game, b: &str) -> Tape {
     let source = field(&mut g, "JC083", 0, 0);
     field(&mut g, "JC080", 0, 0);
-    let top = if b == "dash" { "XQ19" } else { "JC102" };
+    let top = match b { "dash" => "XQ19", "zero" => "JC125", _ => "JC102" };
     let layout = if b == "empty" {
         vec![]
     } else {
@@ -589,22 +589,24 @@ fn sphinx(mut g: Game, b: &str) -> Tape {
     );
     if b != "decline" {
         until(&mut r, &mut t, "guessCost");
-        let p = r.pending.as_ref().unwrap();
-        let guess = if b == "match" {
-            catalog::card(top).cost
-        } else if b == "dash" {
-            0
-        } else {
-            u32::MAX
-        };
-        let a = Action {
-            choice_id: Some(p.choice.id.clone()),
-            amount: Some(guess),
+        let choice_id = r.pending.as_ref().unwrap().choice.id.clone();
+        let submit = |digits: String| Action {
+            choice_id: Some(choice_id.clone()),
+            option: Some(digits),
             ..Action::new("choose")
         };
-        apply_game(&mut r, &mut t, 0, a);
+        let guess = match b {
+            "match" => catalog::card(top).cost.to_string(),
+            "dash" | "zero" => "0".into(),
+            _ => "184467440737095516160000000000000001".into(),
+        };
+        if b == "miss" {
+            reject(&mut r, &mut t, 0, submit("1.5".into()));
+        }
+        apply_game(&mut r, &mut t, 0, submit(guess.clone()));
+        assert!(r.log.iter().any(|e| e.text.ends_with(&format!("猜测印刷费用为{guess}"))));
         finish(&mut r, &mut t, false, None);
-        assert_eq!(r.players[0].hand.len(), usize::from(b == "match"));
+        assert_eq!(r.players[0].hand.len(), usize::from(matches!(b, "match" | "zero")));
         if matches!(b, "dash" | "miss") {
             assert_eq!(r.players[0].deck.last().unwrap().definition, top);
         }

@@ -16,6 +16,18 @@ describe('server numeric choice and public ban projection', () => {
     expect(onSubmit).toHaveBeenCalledWith({ ...action, selected: [], amount: 0 });
     expect(screen.queryByRole('button', { name: '跳过此选择' })).not.toBeInTheDocument();
   });
+  it('submits a Sphinx guess with every decimal digit intact', () => {
+    const onSubmit = vi.fn();
+    const guessAction: LegalAction = { id: action.id, kind: 'choose', label: '确认', choiceId: choice.id, option: '0' };
+    render(<ChoicePanel {...props} choice={{ ...choice, kind: 'guessCost' }} action={guessAction} onSubmit={onSubmit} />);
+    const input = screen.getByLabelText('猜测印刷费用');
+    fireEvent.change(input, { target: { value: '-1' } });
+    expect(screen.getByRole('button', { name: '确认费用' })).toBeDisabled();
+    const digits = '184467440737095516160000000000000001';
+    fireEvent.change(input, { target: { value: digits } });
+    fireEvent.click(screen.getByRole('button', { name: '确认费用' }));
+    expect(onSubmit).toHaveBeenCalledWith({ ...guessAction, selected: [], option: digits });
+  });
   it('supports an integer outside today’s catalog and rejects negative fractional or overflowing input', () => {
     const onSubmit = vi.fn();render(<ChoicePanel {...props} onSubmit={onSubmit} />);
     for (const value of ['', '-1', '1.5', '4294967296']) {

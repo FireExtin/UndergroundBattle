@@ -855,7 +855,7 @@ impl Game {
     }
 
     pub(crate) fn apply_command(&mut self, seat: usize, a: Action, free: Option<&Card>, grant: Option<String>, anchor_discount: Option<u32>) -> RuleResult<()> {
-        if a.amount.is_some() && !self.numeric_choice_action(&a) && self.activation_amount_range(&a).is_none() { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
+        if a.amount.is_some() && !self.xg20_numeric_action(&a) && self.activation_amount_range(&a).is_none() { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
         if a.kind=="inspect-hidden" {return self.inspect_hidden_command(seat,&a);}
         if self.pending.is_some() {
             if a.kind != "choose" {
@@ -2752,7 +2752,7 @@ impl Game {
         receipts
     }
     fn validate_choice_fields(resolution: &ChoiceResolution, a: &Action) -> RuleResult<()> {
-        enum Fields { Selected, Number, Order }
+        enum Fields { Selected, Number, Decimal, Order }
         use Fields::*;
         let (fields, error) = match resolution {
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
@@ -2845,7 +2845,7 @@ impl Game {
                 let Some(error) = reference.search().choice_input_error.as_deref() else { return Ok(()); };
                 (Selected, error)
             }
-            ChoiceResolution::Frame { choice: FrameChoice::GuessCost, .. } => (Number, "请选择一个非负整数"),
+            ChoiceResolution::Frame { choice: FrameChoice::GuessCost, .. } => (Decimal, "请选择一个非负整数"),
             ChoiceResolution::Frame { choice: FrameChoice::AdjustExposure { .. } | FrameChoice::CopyTarget { .. } | FrameChoice::DrawSeal { .. } | FrameChoice::ReadyPayment { .. } | FrameChoice::Domain, .. } => (Selected, "此选择只接受所选项"),
             ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
             ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. } => (Selected, "幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用"),
@@ -2855,11 +2855,12 @@ impl Game {
         match fields {
             Selected => {}
             Number => allowed.amount = a.amount,
+            Decimal => allowed.option = a.option.clone(),
             Order => { allowed.top = a.top.clone(); allowed.bottom = a.bottom.clone(); }
         }
         if *a != allowed { return Err(error.into()); }
         if matches!(fields, Number) && (a.amount.is_none() || a.selected.as_ref().is_some_and(|s| !s.is_empty())) {
-            return Err(if matches!(resolution, ChoiceResolution::Frame { choice: FrameChoice::GuessCost, .. }) { "须提交一个非负整数" } else { "禁令须由原待选提交一个非负整数" }.into());
+            return Err("禁令须由原待选提交一个非负整数".into());
         }
         Ok(())
     }
@@ -3542,9 +3543,10 @@ impl Game {
         let inspections=self.jc057_inspection_actions(seat);
         if let Some(p) = &self.pending {
             let mut actions=if p.seat == seat {
-                vec![LegalAction { amount_range: if matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number | FrameChoice::GuessCost,..}) {Some(AmountRange{min:0,max:u32::MAX})} else {None},
+                vec![LegalAction { amount_range: if matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number,..}) {Some(AmountRange{min:0,max:u32::MAX})} else {None},
                     action: Action {
-                        amount: matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number | FrameChoice::GuessCost,..}).then_some(0),
+                        amount: matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number,..}).then_some(0),
+                        option: matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::GuessCost,..}).then(|| "0".into()),
                         kind: "choose".into(),
                         choice_id: Some(p.choice.id.clone()),
                         ..Action::default()

@@ -3163,14 +3163,15 @@ impl Game {
                 _ => {}
             },
             FrameChoice::GuessCost => {
-                let guess = a.amount.unwrap();
+                let guess = a.option.as_deref().filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+                    .ok_or("须提交一个非负整数")?;
                 self.note(format!("{}猜测印刷费用为{guess}", self.players[chooser].name));
                 if !self.players[chooser].deck.is_empty() {
                     let c = self.players[chooser].deck.remove(0);
                     let printed = card(&c.definition);
                     self.note(format!("展示库顶的{}", printed.name));
                     let c = self.reset_zone_card(c);
-                    if printed.cost_appearance.is_none() && printed.cost == guess {
+                    if printed.cost_appearance.is_none() && guess.parse::<u32>() == Ok(printed.cost) {
                         self.players[chooser].hand.push(c);
                     } else {
                         self.players[c.owner].deck.push(c);
