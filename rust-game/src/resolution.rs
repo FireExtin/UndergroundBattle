@@ -591,13 +591,23 @@ impl Game {
             _ => None,
         }).sum()
     }
-    pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
-        let play_discount: u32 = self.regions.iter().flat_map(|r| &r.cards)
+    pub(crate) fn record_play_cost(&mut self, actor: usize, c: &Card) {
+        if let Some(costs) = &mut self.highest_played_cost {
+            costs[actor] = costs[actor].max(card(&c.definition).cost);
+        }
+    }
+    fn play_discount(&self, actor: usize, c: &Card, reveal: bool) -> u32 {
+        self.regions.iter().flat_map(|r| &r.cards)
             .filter(|s| s.controller == actor && !s.face_down && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
-                crate::effect_plan::Grant::DiscountPlay { filter, amount } if filter.matches(self, s, c, false) => Some(*amount),
+                crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least }
+                    if first_at_least.map_or(!reveal, |n| self.highest_played_cost.unwrap()[actor] < n && card(&c.definition).cost >= n)
+                        && filter.as_ref().is_none_or(|f| f.matches(self, s, c, false)) => Some(*amount),
                 _ => None,
-            })).sum();
+            })).sum()
+    }
+    pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
+        let play_discount = self.play_discount(actor, c, false);
         let domain_discount: u32 = self.attachments.iter().map(|a| &a.card)
             .filter(|s| s.controller == actor && !s.face_down && !s.exhausted && s.chosen_domain.as_ref().is_some_and(|v| v == &card(&c.definition).magic) && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
@@ -620,7 +630,7 @@ impl Game {
         )
     }
     pub(crate) fn paid_reveal_cost(&self, actor: usize, c: &Card) -> u32 {
-        card(&c.definition).cost.saturating_sub(self.named_discount(actor,c)).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.wm025_reveal_reduction(actor, c)).saturating_sub(self.jc033_reveal_reduction(actor)).saturating_sub(
+        card(&c.definition).cost.saturating_sub(self.play_discount(actor, c, true)).saturating_sub(self.named_discount(actor,c)).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.wm025_reveal_reduction(actor, c)).saturating_sub(self.jc033_reveal_reduction(actor)).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -796,6 +806,7 @@ impl Game {
                 .is_some_and(|s| {
                     s < self.players.len()
                         && !self.players[s].eliminated
+                        && (self.team(actor) == self.team(s) || !self.players[s].grave_barrier)
                         && match spec.relation {
                             Relation::Any => true,
                             Relation::EnemyTeam => self.team(s) != self.team(actor),
@@ -827,7 +838,7 @@ impl Game {
                     self.in_play(id)
                 } else {
                     self.bq095_target_graves(&source.card,spec).into_iter()
-                        .find(|c| c.id == id)
+                        .find(|c| c.id == id && (self.team(actor) == self.team(c.owner) || !self.players[c.owner].grave_barrier))
                         .map(|c| (None, c))
                 };
                 located.is_some_and(|(region, c)| {
@@ -1398,6 +1409,7 @@ impl Game {
             self.record_turn_use(&frame.source.card.id, frame.ability_key.clone());
         }
         if let Some(played) = &transaction {
+            if !played.face_down { self.record_play_cost(frame.actor, played); }
             let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Play, played, None, false);
             for mut declaration in observers {
                 if crate::plan_exec::ability_plan(&declaration.source.card.definition, &declaration.ability.key)
@@ -1876,7 +1888,7 @@ impl Game {
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
                     .filter(|a| matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
                         || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
-                        || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. }))
+                        || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {}))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
                     .and_then(|a| a.condition.as_ref())
                     .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
@@ -2033,6 +2045,7 @@ impl Game {
                         scores[team] = scores[team].saturating_sub(*amount);
                         self.check_win();
                     }
+                    crate::effect_plan::PlanOp::PlayerGraveBarrier {} => self.players[frame.actor].grave_barrier = true,
                     crate::effect_plan::PlanOp::GainHonor { amount } => self.players[frame.actor].honor += amount,
                     crate::effect_plan::PlanOp::ReduceThreat {} => {
                         if let Some(threat) = &mut self.campaign_threat { *threat = threat.saturating_sub(1); }
@@ -2151,6 +2164,8 @@ impl Game {
                             filter: CardFilter::PrintedSociety(society.clone()), amount: *amount
                         }
                     }),
+                    crate::effect_plan::PlanOp::Draw { condition: Some(condition), .. }
+                        if !self.plan_condition(condition, frame.actor, &frame.source, frame.chosen_region) => {}
                     crate::effect_plan::PlanOp::Draw { count, until_hand, source_blades, .. } => {
                         let n = if let Some(limit) = until_hand { limit.saturating_sub(self.players[frame.actor].hand.len()) } else if *source_blades { frame.source.combat_icons_at_death.unwrap() as usize } else { count.unwrap_or(1) };
                         if self.draw_with_frame(frame.actor, n, false, &frame) { return Ok(()); }

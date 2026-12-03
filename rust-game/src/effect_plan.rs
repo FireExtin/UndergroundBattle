@@ -103,7 +103,9 @@ pub enum Prohibition {
     InfluenceIconsLocked {},
     TerminatePlay {},
     Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
+    HostAbilities {},
     HostPrintedText {},
+    SpellTarget {},
     Combat { subtype: String, condition: PlanCondition },
     EnemyDiscard {},
     DrawOutsideDrawStep {},
@@ -123,6 +125,7 @@ pub enum DomainScope {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AttachmentHost {
+    Attachment,
     OnEnterCharacter,
     OwnCharacterOrOwnSociety,
     CharacterOrOwnSociety,
@@ -139,7 +142,7 @@ pub enum Grant {
     DiscountIfHost { subtype: String, amount: u32 },
     DiscountIfControlled { filter: PlanFilter, amount: u32 },
     RevealHandDiscount { filter: PlanFilter },
-    DiscountPlay { filter: PlanFilter, amount: u32 },
+    DiscountPlay { filter: Option<PlanFilter>, amount: u32, #[serde(rename = "firstAtLeast")] first_at_least: Option<u32> },
     DiscountChosenDomain { filter: PlanFilter, amount: u32 },
     ShownModifier { amount: i32, #[serde(rename = "selfWhen")] self_when: Option<PlanCondition>, color: Option<String>, #[serde(default, rename="onSociety")] on_society: bool, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
     EnemyInspection {},
@@ -151,6 +154,9 @@ pub enum Grant {
     DiscountPerSecrecy {},
     DefensePerSeal {},
     LocalDefense { filter: PlanFilter, amount: u32 },
+    ControlledCharacters { filter: Option<PlanFilter>, defense: u32,
+        #[serde(default, rename = "denyEnemyTargets")] deny_enemy_targets: bool,
+        #[serde(default, rename = "loseCombat")] lose_combat: bool },
     DefenseFromInfluence {},
     FreePlayWithSeal { name: String, filter: PlanFilter },
     CombatDamageable {},
@@ -170,7 +176,7 @@ pub enum Grant {
     Icons { to: IconRecipients, permanent: Option<PlanIcons>, temporary: Option<PlanIcons> },
     HostSubtypes { values: Vec<String> },
     ScoredAttachment { subtypes: Vec<String> },
-    Keyword { keyword: GrantedKeyword, to: Recipients },
+    Keyword { keyword: GrantedKeyword, to: Recipients, #[serde(default)] lose: bool },
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
@@ -389,6 +395,7 @@ pub enum PlanFilter {
     Marked { markers: Vec<crate::batch4_markers::MarkerKind> },
     Owned {},
     Enemy {},
+    Renown {},
     CombatIcon {},
     InvestigationIcon {},
     FewerPermanentCombat {},
@@ -459,7 +466,7 @@ pub enum PlanQuantity {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum RegionCharacterEffect { Exhaust, Damage(u32), Destroy, SuppressBarrier }
+pub enum RegionCharacterEffect { Exhaust, Damage(u32), Destroy, ShuffleIntoOwnerDeck, SuppressBarrier }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WoundAmount { InvestigationPlusOne }
@@ -501,6 +508,7 @@ pub enum PlanOp {
     NextInvestigationWin {},
     GainResource {},
     GainHonor { amount: u32 },
+    PlayerGraveBarrier {},
     ReduceWinScore { amount: u32 },
     ReduceThreat {},
     AddSecrecy { each_player: bool },
@@ -518,7 +526,7 @@ pub enum PlanOp {
     ShuffleSeals { owners: SealOwners },
     MysticContest { #[serde(default, rename = "divinationBonus")] divination_bonus: bool, shown_bonus: Option<ShownBonus>, #[serde(default)] optional: bool,
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
-    Draw { until_hand: Option<usize>, #[serde(default, rename = "sourceBlades")] source_blades: bool, #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
+    Draw { condition: Option<PlanCondition>, until_hand: Option<usize>, #[serde(default, rename = "sourceBlades")] source_blades: bool, #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
     Discard { player: Option<usize>, count: usize },
     Repress { player: Option<usize> },
     DiscountNext { society: String, amount: u32 },
@@ -780,7 +788,7 @@ impl PlanOp {
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
-            PlanOp::NextInvestigationWin {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
+            PlanOp::NextInvestigationWin {} | PlanOp::PlayerGraveBarrier {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
             PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,

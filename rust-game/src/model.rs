@@ -234,6 +234,8 @@ pub struct Choice {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerView {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub grave_barrier: bool,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub honor: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -469,6 +471,8 @@ pub struct Attachment {
 pub struct Player {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub investigation_rewards: Vec<Declaration>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub grave_barrier: bool,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub next_shown_bonus: u32,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -500,6 +504,7 @@ impl Player {
         Self {
             investigation_rewards: vec![],
             next_shown_bonus: 0,
+            grave_barrier: false,
             cannot_draw: false,
             seat,
             name,
@@ -1220,6 +1225,8 @@ pub struct Pending {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Game {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highest_played_cost: Option<[u32; 4]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region_deaths: Option<Vec<(usize, crate::plan_seal::GraveReturn)>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

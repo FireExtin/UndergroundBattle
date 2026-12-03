@@ -21026,6 +21026,344 @@
       },
       "threshold": 3,
       "costAppearance": "absent"
+    },
+    {
+      "id": "XG39",
+      "name": "驻唱歌手",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "艺术家",
+        "演出"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘〔月形〕声望\n持续 每个回合中你所打出或付费翻面的第一张印刷费用大于或等于⑥的牌，其所需费用减少②。",
+      "keywords": [
+        "隐秘〔月形〕声望"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG39",
+        "image": "resource/ymsj-fun.github.io/cards/XG39 驻唱歌手.jpg",
+        "imageSha256": "b21a8a600f5c7412ec707321185cf0690a328691588b132354d24d8a11f63689"
+      },
+      "defense": 1
+    },
+    {
+      "id": "XQ31",
+      "name": "莫兰大主教",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "僧侣"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "白色",
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖　公开　声望\n【持续】所有本方声望角色获得防御+1，且不能成为敌方卡牌或能力的目标。",
+      "keywords": [
+        "领袖",
+        "公开",
+        "声望"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ31",
+        "image": "resource/ymsj-fun.github.io/cards/XQ31 莫兰大主教.jpg",
+        "imageSha256": "2dcb08e58a96740154c96256725e376b6723431abb06e322c73f25d7700c00dc"
+      },
+      "subtitle": "圣心会的特使",
+      "defense": 2
+    },
+    {
+      "id": "XG38",
+      "name": "缅因猫“高兴”",
+      "kind": "character",
+      "subtypes": [
+        "猫"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+2\n隐秘〔月形〕撤回；不能被装备结附\n进场触发 进行一次隐秘对抗。然后若你的隐秘等级高于敌方玩家，抓一张牌。\n持续 不能被事务牌指定为目标。",
+      "keywords": [
+        "隐秘〔月形〕撤回",
+        "不能被装备结附"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG38",
+        "image": "resource/ymsj-fun.github.io/cards/XG38 缅因猫“高兴”.jpg",
+        "imageSha256": "33bfcf2856ab2a093e96c65de0f50e74e4f311811d06c4618dc6b8dce636a777"
+      },
+      "subtitle": "注视每位过路者",
+      "defense": 1
+    },
+    {
+      "id": "XQ33",
+      "name": "慈悲",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "心灵"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【标准行动】选择目标地区，将该地区上的所有具有永久战斗或临时战斗能力图标的角色洗入其拥有者的牌库。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ33",
+        "image": "resource/ymsj-fun.github.io/cards/XQ33 慈悲.jpg",
+        "imageSha256": "8ac065bd0d1e700bd26330e657c60a016ef31513ea967808bc2907b9e3069537"
+      }
+    },
+    {
+      "id": "XG23",
+      "name": "阿拜多斯的挽歌",
+      "kind": "spell",
+      "subtypes": [
+        "仪式",
+        "死亡",
+        "隐秘对抗"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开〔日形〕非资产\n快速行动 你和你墓地中的牌获得屏障直到回合结束。进行一次隐秘对抗。然后若你的隐秘等级高于敌方玩家，预测1。",
+      "keywords": [
+        "公开〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG23",
+        "image": "resource/ymsj-fun.github.io/cards/XG23 阿拜多斯的挽歌.jpg",
+        "imageSha256": "2ab8d8cd508085c1945859ec65f81cbb80482f7ed3fa825bb3f3c7284db42806"
+      }
+    },
+    {
+      "id": "XQ29",
+      "name": "阿塔科拉安魂师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【快速行动】1：阿塔科拉安魂师获得永久调查1和声望直到回合结束，然后你可以将任一玩家墓地中的目标角色牌置于其拥有者的牌库底。该能力每回合只能发动一次。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ29",
+        "image": "resource/ymsj-fun.github.io/cards/XQ29 阿塔科拉安魂师.jpg",
+        "imageSha256": "c2cd4d2f93095128f35da0cff1a510f48d69321fb2125633a058bcf2cc6d9e5d"
+      },
+      "defense": 1
+    },
+    {
+      "id": "XG22",
+      "name": "马图塔·帕度柯妮",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "迟缓；声望；隐秘〔月形〕传闻\n持续 若本方秘社上有隐秘〔月形〕标志，马图塔·帕度柯妮失去迟缓。\n快速行动 横置：自你的牌库中寻找一张名为光能盾的牌，展示后置于你的手中，然后洗牌。",
+      "keywords": [
+        "迟缓",
+        "声望",
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG22",
+        "image": "resource/ymsj-fun.github.io/cards/XG22 马图塔·帕度柯妮.jpg",
+        "imageSha256": "0d143dec1cbb4c61f5a93c71e118315cd15d77c4883d8a7c2f8d5d6f089cd302"
+      },
+      "subtitle": "晨曦之女",
+      "defense": 1
+    },
+    {
+      "id": "XG24",
+      "name": "寂静的山谷",
+      "kind": "attachment",
+      "subtypes": [
+        "状态",
+        "诅咒"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标附属\n进场触发 若本方秘社上有隐秘〔月形〕标志，抓一张牌。\n持续 受此结附的附属，失去所有持续、触发和行动能力。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG24",
+        "image": "resource/ymsj-fun.github.io/cards/XG24 寂静的山谷.jpg",
+        "imageSha256": "5cbec5fb5739b6e2d1557898759a810d21c6c0d62896439f6fb2cb6c3167d344"
+      }
     }
   ],
   "decks": [

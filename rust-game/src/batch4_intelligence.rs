@@ -25,7 +25,7 @@ impl Game {
     pub(crate) fn apply_hidden_entry_slow(&self, entrant: &mut Card, region: usize) {
         let local = self.regions[region].cards.iter().any(|s| !s.face_down && !self.text_blanked(s)
             && crate::plan_continuous::grants(s).iter().any(|g| matches!(g, crate::effect_plan::Grant::Keyword {
-                keyword: crate::effect_plan::GrantedKeyword::Slow, to: crate::effect_plan::Recipients::LocalHidden })));
+                keyword: crate::effect_plan::GrantedKeyword::Slow, to: crate::effect_plan::Recipients::LocalHidden, lose: false })));
         if entrant.face_down && (local || self.attachments.iter().any(|a| {
             a.card.definition == "WM044"
                 && !a.card.face_down

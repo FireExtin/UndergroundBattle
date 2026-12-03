@@ -34,7 +34,9 @@ impl Game {
         self.attachments.iter().any(|a| a.card.id == id && catalog::card(&a.card.definition).kind == "character")
     }
     pub(crate) fn bq026_spell_targetable(&self, actor: usize, source: &SourceSnapshot, target: &Card) -> bool {
-        catalog::card(&source.card.definition).kind != "spell" || !self.is_enemy(actor, target) || !self.bq026_protected(target)
+        catalog::card(&source.card.definition).kind != "spell" || ((!self.is_enemy(actor, target) || !self.bq026_protected(target))
+            && (target.face_down || !self.text_rules(target).modifiers.iter().any(|m| matches!(m,
+                crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::SpellTarget {})))))
     }
     pub(crate) fn bq026_protected(&self, target: &Card) -> bool {
         !target.face_down && self.attachments.iter().any(|a| self.printed_as(&a.card, "BQ026") && !a.card.face_down

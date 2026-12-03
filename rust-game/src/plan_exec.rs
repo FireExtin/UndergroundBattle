@@ -15,6 +15,7 @@ impl CardPlan {
             let (zone, kind, relation) = match host {
                 AttachmentHost::OwnCharacter | AttachmentHost::OwnCharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::ControlledByActor),
                 AttachmentHost::OnEnterCharacter | AttachmentHost::Character | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
+                AttachmentHost::Attachment => (Zone::Board, EntityKind::Attachment, Relation::Any),
                 AttachmentHost::Region => (Zone::Region, EntityKind::Any, Relation::Any),
                 AttachmentHost::OwnSociety => (Zone::Society, EntityKind::Any, Relation::ControlledByActor),
             };
@@ -316,6 +317,7 @@ impl PlanFilter {
                 let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
                 combat(subject) < combat(live)
             }),
+            Self::Renown {} => game.has_renown(subject),
             Self::CombatIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r,c)| game.combat_icons(c,r) > 0),
             Self::InvestigationIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r, c)| game.has_investigation_icon(c, r)),
             Self::ActorAsset {} => actor_asset && !hidden,
@@ -716,8 +718,11 @@ impl Game {
             PlanCondition::LocalSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)
                 || self.in_play_cards().iter().any(|(region, c)| *region == Some(r) && !c.face_down && self.current_subtypes(c).contains(value))),
             PlanCondition::SourceSeals { minimum } => self.sealed_cards.iter().filter(|s| s.host_id == source.card.id).count() >= *minimum,
-            PlanCondition::HigherSecrecy {} => self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(actor))
-                .all(|p| self.players[actor].society_zone.secrecy > p.society_zone.secrecy),
+            PlanCondition::HigherSecrecy {} => {
+                let level = |p: &crate::model::Player| i64::from(p.society_zone.secrecy) - i64::from(p.society_zone.exposure);
+                self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(actor))
+                    .all(|p| level(&self.players[actor]) > level(p))
+            }
             PlanCondition::All { conditions } => conditions.iter().all(|c| self.plan_condition(c, actor, source, chosen)),
             PlanCondition::Initiative {} => self.team(actor) == self.first_team,
             PlanCondition::NoExposure {} => self.players[actor].society_zone.exposure == 0,
@@ -939,6 +944,24 @@ impl Game {
                         && filter.as_ref().is_none_or(|q| q.matches(self, &f.source.card, c, false)))
                         .map(|c| c.id.clone()).collect();
                     match effect {
+                        RegionCharacterEffect::ShuffleIntoOwnerDeck => {
+                            let mut owners = std::collections::BTreeSet::new();
+                            for id in ids {
+                                let core = self.in_play(&id).filter(|(_, c)| self.selected_core_card(c))
+                                    .map(|(r, c)| self.source_snapshot(c, r));
+                                if let Some((_, c)) = self.leave_in_play(&id) {
+                                    if self.generated_disappears(&c) { continue; }
+                                    let c = self.reset_zone_card(c);
+                                    if let Some(source) = core {
+                                        self.defer_core_departure(source, c, crate::core_zone::Destination::Shuffle);
+                                    } else {
+                                        owners.insert(c.owner);
+                                        self.players[c.owner].deck.push(c);
+                                    }
+                                }
+                            }
+                            for owner in owners { self.shuffle_player(owner); }
+                        }
                         RegionCharacterEffect::SuppressBarrier => for id in ids {
                             self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
                                 target_instance: id, expires_turn: self.turn, loses_barrier: true, ..Default::default()

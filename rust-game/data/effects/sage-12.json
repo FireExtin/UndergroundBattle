@@ -7,5 +7,25 @@
   {"id":"DQWM001","abilities":[
     {"key":"contest","label":"进行一次隐秘对抗","activation":"regionWon","timing":"Fast","mandatory":true,"ops":[{"op":"mysticContest"}]},
     {"key":"threshold","label":"本队本局获胜所需分数减少二","activation":"regionWon","timing":"Fast","ops":[{"op":"reduceWinScore","amount":2}]}
+  ]},
+  {"id":"XG39","grants":[{"op":"keyword","keyword":"renown","to":"selfWithSecrecy"},{"op":"discountPlay","firstAtLeast":6,"amount":2}]},
+  {"id":"XQ31","traits":["public","renown"],"grants":[{"op":"controlledCharacters","filter":{"op":"renown"},"defense":1,"denyEnemyTargets":true}]},
+  {"id":"XG38","traits":[{"mysticBonus":2},"cannotBeEquipped"],"grants":[{"op":"keyword","keyword":"retreat","to":"selfWithSecrecy"}],"continuous":[{"forbid":"spellTarget"}],"abilities":[
+    {"key":"contest","label":"进行隐秘对抗，隐秘等级高于所有敌人则抓一","activation":"enter","timing":"Fast","ops":[{"op":"mysticContest"},{"op":"draw","count":1,"condition":{"op":"higherSecrecy"}}]}
+  ]},
+  {"id":"XQ33","abilities":[
+    {"key":"mercy","label":"将目标地区有战斗图标的角色洗回各自拥有者的牌库","activation":"play","timing":"Standard","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"regionCharacters","region":0,"filter":{"op":"combatIcon"},"effect":"shuffleIntoOwnerDeck"}]}]}
+  ]},
+  {"id":"XG23","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"requiem","label":"本人及本人墓地获得屏障，进行隐秘对抗，高于所有敌人则预测一","activation":"play","timing":"Fast","input":{"op":"printed"},"ops":[{"op":"playerGraveBarrier"},{"op":"mysticContest"},{"op":"forecast","count":1,"actorOnly":true,"condition":{"op":"higherSecrecy"}}]}
+  ]},
+  {"id":"XQ29","abilities":[
+    {"key":"requiem","label":"获得调查与声望，可将目标墓地角色置于库底","activation":"activate","timing":"Fast","perTurnLimit":1,"costs":[{"op":"assets","count":1}],"input":{"op":"printed"},"modes":[{"key":"gain","label":"只获得调查与声望","ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"source"},"icons":{"investigation":1},"renown":true}]}]},{"key":"return","label":"获得调查与声望并将墓地目标角色置底","targets":[{"zone":"Graveyard","kind":"Character","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"source"},"icons":{"investigation":1},"renown":true},{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerDeck","end":"Bottom"}}]}]}]}
+  ]},
+  {"id":"XG22","traits":["renown","slow"],"grants":[{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"},{"op":"keyword","keyword":"slow","to":"selfWithSecrecy","lose":true}],"abilities":[
+    {"key":"shield","label":"寻找光能盾，展示后入手并洗牌","activation":"activate","timing":"Fast","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"ops":[{"op":"search","spec":{"filter":{"op":"name","value":"光能盾"},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"展示{card}并置入手牌"},"choiceMeta":{"kind":"search","title":"寻找光能盾"}}}]}
+  ]},
+  {"id":"XG24","attachTo":"attachment","continuous":[{"forbid":"hostAbilities"}],"abilities":[
+    {"key":"draw","label":"本方秘社有隐秘时抓一张牌","activation":"enter","timing":"Fast","condition":{"op":"secrecy"},"ops":[{"op":"draw","count":1}]}
   ]}
 ]

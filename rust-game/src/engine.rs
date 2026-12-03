@@ -55,6 +55,7 @@ impl Game {
             bq095_headquarters: vec![],
             wm026_pending: vec![],
             wm031_observations: vec![],
+            highest_played_cost: None,
             society_sealed_this_turn: None,
             team_win_scores: None,
             first_marker_placements: vec![],
@@ -195,6 +196,10 @@ impl Game {
         c
     }
     pub fn make_card(&mut self, definition: &str, owner: usize) -> Card {
+        if crate::effect_plan::plans().get(definition).is_some_and(|p| p.grants.iter().any(|g|
+            matches!(g, crate::effect_plan::Grant::DiscountPlay { first_at_least: Some(_), .. }))) {
+            self.highest_played_cost.get_or_insert([0; 4]);
+        }
         if crate::plan_exec::event_plan(definition, crate::effect_plan::Activation::EndStep)
             .is_some_and(|a| matches!(a.condition, Some(crate::effect_plan::PlanCondition::SocietySealedThisTurn {})))
         {
@@ -411,7 +416,7 @@ impl Game {
         self.team(seat) != self.team(c.controller)
     }
     pub(crate) fn targetable(&self, seat: usize, c: &Card) -> bool {
-        !self.is_enemy(seat, c) || c.face_down || !self.has_barrier(c)
+        !self.is_enemy(seat, c) || c.face_down || (!self.has_barrier(c) && self.controlled_character_bonus(c, |_, deny, _| u32::from(deny)) == 0)
     }
     pub(crate) fn has_barrier(&self, c: &Card) -> bool {
         !c.face_down && !self.turn_attribute_modifiers.iter().any(|m| m.loses_barrier && m.target_instance == c.id && m.expires_turn == self.turn)
@@ -420,7 +425,7 @@ impl Game {
                 || self.attachments.iter().any(|a| {
                     a.host_id == c.id
                         && self.attachment_host_valid(a)
-                        && rules::definition(&a.card.definition)
+                        && self.text_rules(&a.card)
                             .attachment
                             .as_ref()
                             .is_some_and(|spec| spec.host_barrier)
@@ -581,7 +586,7 @@ impl Game {
             .iter()
             .filter(|a| a.host_id == c.id && self.attachment_host_valid(a))
         {
-            if let Some(spec) = &rules::definition(&attachment.card.definition).attachment {
+            if let Some(spec) = &self.text_rules(&attachment.card).attachment {
                 permanent_result = permanent_result.add(spec.host_icons);
                 temporary_result =
                     temporary_result.add(spec.host_temporary_icons.unwrap_or_default());
@@ -603,6 +608,11 @@ impl Game {
             black.influence = 0;
             white.influence = 0;
             granted.influence = 0;
+        }
+        if self.controlled_character_bonus(c, |_, _, lose| u32::from(lose)) > 0 {
+            black.combat = 0;
+            white.combat = 0;
+            granted.combat = 0;
         }
         (black, white, granted)
     }
@@ -675,7 +685,7 @@ impl Game {
             self.attachments
                 .iter()
                 .filter(|a| a.host_id == c.id && self.attachment_host_valid(a))
-                .filter_map(|a| rules::definition(&a.card.definition).attachment.as_ref())
+                .filter_map(|a| self.text_rules(&a.card).attachment.as_ref())
                 .map(|a| a.host_defense_bonus)
                 .sum()
         } else {
@@ -686,6 +696,7 @@ impl Game {
             .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
             + self.local_plan_defense(c, region)
+            + self.controlled_character_bonus(c, |defense, _, _| defense)
             + self.defense_and_shown_bonus(c)
             + self.active_form(c).map_or(0, |f| f.defense)
             + self.tentacle_core_defense(c)
@@ -1039,6 +1050,7 @@ impl Game {
                         paid
                     };
                     let mut snapshot = self.source_snapshot(&c, r);
+                    self.record_play_cost(seat, &c);
                     snapshot.play_source = Some(play_source.clone());
                     let c = self.take_character_play_source(seat, id, play_source)?;
                     let c = self.fresh(c);
@@ -1113,6 +1125,7 @@ impl Game {
                 } else { 0 };
                 let mut paid = if free.is_some() { vec![] } else if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed_reduced(seat, &printed, false, false, reduction)?};
                 if free.is_none() && printed.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
+                if free.is_none() { self.record_play_cost(seat, &printed); }
                 let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &printed, None, false);
                 let (_, c) = self.remove_board(id).unwrap();
                 self.push_observed_reveal(snapshot, c, seat, r, paid, observers, None);
@@ -1405,6 +1418,7 @@ impl Game {
         self.crisis_hand.clear();
         self.society_sealed_this_turn = None;
         self.team_win_scores = None;
+        self.highest_played_cost = None;
         self.region_return = None;
         self.win_contexts.clear();
         self.world.clear();
@@ -1827,7 +1841,7 @@ impl Game {
         }
         // Intermezzo slow is an entry requirement, not an optional trigger or
         // an exhaust cost. Apply it before freezing the entry declaration.
-        if rules::definition(definition).traits.slow || self.board(id).is_some_and(|(_, c)| self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Slow)) {
+        if self.board(id).is_some_and(|(_, c)| self.enters_slow(c)) {
             if let Some(c) = self.board_mut(id).filter(|c| !c.face_down) {
                 c.exhausted = true;
             }
@@ -2592,6 +2606,7 @@ impl Game {
                         attachment.card.damage = 0;
                     }
                 }
+                for p in &mut self.players { p.grave_barrier = false; }
                 self.turn_attribute_modifiers.clear();
         self.cq28_defense_reductions.clear();
                 self.politician_auras.clear();
@@ -2623,6 +2638,7 @@ impl Game {
                 self.turn += 1;
                 self.first_marker_placements.clear();
                 if let Some(deaths) = &mut self.region_deaths { deaths.clear(); }
+                if let Some(costs) = &mut self.highest_played_cost { *costs = [0; 4]; }
                 if let Some(history) = &mut self.society_sealed_this_turn { history.clear(); }
                 self.wm031_observations.clear();
                 self.mystic_history.clear();
@@ -3231,11 +3247,11 @@ impl Game {
                 && region.is_some()
                 && self.damage_prevented(c))
             .then_some(true),
-            current_barrier: (!asset
+            current_barrier: ((kind == Some("graveyard") && self.players[c.owner].grave_barrier) || (!asset
                 && !c.face_down
                 && (region.is_some() || kind == Some("attachment"))
                 && (d.kind == "character" || kind == Some("attachment"))
-                && self.has_barrier(c))
+                && self.has_barrier(c)))
             .then_some(true),
             current_renown: (!asset && !c.face_down && region.is_some() && self.has_renown(c))
                 .then_some(true),
@@ -3424,6 +3440,7 @@ impl Game {
                 .players
                 .iter()
                 .map(|p| PlayerView {
+                    grave_barrier: p.grave_barrier,
                 honor: p.honor,
                     step_resources: self.step_resource_count(p.seat),
                     id: player_id(p.seat),

@@ -19,6 +19,17 @@ pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
 }
 
 impl Game {
+    pub(crate) fn controlled_character_bonus(&self, c: &Card, select: impl Fn(u32, bool, bool) -> u32 + Copy) -> u32 {
+        if c.face_down || card(&c.definition).kind != "character" { return 0; }
+        self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card))
+            .filter(|s| s.controller == c.controller && !s.face_down)
+            .flat_map(|s| grants(s).iter().filter_map(move |g| match g {
+                Grant::ControlledCharacters { filter, defense, deny_enemy_targets, lose_combat }
+                    if !self.text_blanked(s) && filter.as_ref().is_none_or(|f| f.matches(self, s, c, false)) =>
+                    Some(select(*defense, *deny_enemy_targets, *lose_combat)),
+                _ => None,
+            })).sum()
+    }
     pub(crate) fn local_plan_defense(&self, c: &Card, region: usize) -> u32 {
         if c.face_down || card(&c.definition).kind != "character" { return 0; }
         self.attachments.iter().filter(|a| a.host_id == self.regions[region].card.id && !a.card.face_down && !self.text_blanked(&a.card))
@@ -75,8 +86,15 @@ impl Game {
         self.players[seat].society_zone.card.as_ref().filter(|c| !self.text_blanked(c)).map_or(&[], grants)
     }
 
+    pub(crate) fn host_abilities_suppressed(&self, id: &str) -> bool {
+        self.attachments.iter().any(|a| a.host_id == id && !a.card.face_down
+            && rules::definition(&a.card.definition).modifiers.iter().any(|m|
+                matches!(m, StaticModifier::Prohibit(Prohibition::HostAbilities {})))
+            && !self.text_blanked(&a.card))
+    }
+
     pub(crate) fn text_blanked(&self, c: &Card) -> bool {
-        c.text_was_blank || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.blank_text && m.expires_turn == self.turn)
+        c.text_was_blank || self.host_abilities_suppressed(&c.id) || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.blank_text && m.expires_turn == self.turn)
             || self.attachments.iter().any(|a| {
                 a.host_id == c.id
                     && !a.card.face_down
@@ -107,13 +125,19 @@ impl Game {
     }
 
     pub(crate) fn local_abilities_silenced(&self, instance: &str) -> bool {
-        self.board(instance).is_some_and(|(region, c)| !c.face_down && card(&c.definition).kind == "character"
+        self.host_abilities_suppressed(instance) || self.board(instance).is_some_and(|(region, c)| !c.face_down && card(&c.definition).kind == "character"
             && self.region_characters(region).any(|s| !s.face_down && self.text_rules(s).modifiers.iter().any(|m|
                 matches!(m, StaticModifier::Prohibit(Prohibition::LocalCharacterAbilities { source_ready }) if !source_ready || !s.exhausted))))
     }
 
     pub(crate) fn active_form<'a>(&self, c: &'a Card) -> Option<&'a crate::effect_plan::Form> {
         c.form.as_ref().filter(|_| !c.face_down && !self.text_blanked(c))
+    }
+
+    pub(crate) fn enters_slow(&self, c: &Card) -> bool {
+        (self.text_rules(c).traits.slow || self.gained_keyword(c, GrantedKeyword::Slow))
+            && !(self.players[c.controller].society_zone.secrecy > 0 && !self.text_blanked(c)
+                && grants(c).iter().any(|g| matches!(g, Grant::Keyword { keyword: GrantedKeyword::Slow, to: Recipients::SelfWithSecrecy, lose: true })))
     }
 
     pub(crate) fn gained_keyword(&self, c: &Card, wanted: GrantedKeyword) -> bool {
@@ -123,7 +147,7 @@ impl Game {
         let gives = |source: &Card, recipient: &Recipients| {
             grants(source)
                 .iter()
-                .any(|grant| matches!(grant, Grant::Keyword { keyword, to } if keyword == &wanted && to == recipient))
+                .any(|grant| matches!(grant, Grant::Keyword { keyword, to, lose: false } if keyword == &wanted && to == recipient))
         };
         if self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down && gives(&a.card, &Recipients::Host)
             && !self.text_blanked(&a.card) && self.attachment_host_valid(a)) { return true; }
@@ -135,7 +159,7 @@ impl Game {
             return true;
         }
         for grant in grants(c) {
-            if let Grant::Keyword { keyword, to: Recipients::SelfWhen(condition) } = grant {
+            if let Grant::Keyword { keyword, to: Recipients::SelfWhen(condition), lose: false } = grant {
                 if *keyword == wanted && !self.text_blanked(c) && self.board(&c.id).is_some_and(|(r, _)| {
                     self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(r)), None)
                 }) { return true; }
@@ -157,17 +181,17 @@ impl Game {
                     && a.card.controller == c.owner
                     && grants(&a.card).iter().any(|grant| {
                         matches!(grant,
-                    Grant::Keyword { keyword, to: Recipients::OwnedSubtypes(types) }
+                    Grant::Keyword { keyword, to: Recipients::OwnedSubtypes(types), lose: false }
                     if keyword == &wanted && self.current_subtypes(c).iter().any(|s| types.contains(s)))
                     })
-                    && self.attachment_host_valid(a)
+                    && !self.host_abilities_suppressed(&a.card.id) && self.attachment_host_valid(a)
             }),
         }
     }
 
     pub(crate) fn granted_region_subtypes(&self, c: &Card, result: &mut Vec<String>) {
         if card(&c.definition).kind == "region" {
-            for a in self.attachments.iter().filter(|a| !a.card.face_down && a.host_id == c.id) {
+            for a in self.attachments.iter().filter(|a| !a.card.face_down && a.host_id == c.id && !self.host_abilities_suppressed(&a.card.id)) {
                 for grant in grants(&a.card) {
                     if let Grant::HostSubtypes { values } = grant {
                         for value in values {
@@ -255,7 +279,7 @@ impl Game {
 
     pub(crate) fn conceal_mark_grants(&self) -> usize {
         self.attachments
-            .iter()
+            .iter().filter(|a| !self.host_abilities_suppressed(&a.card.id))
             .filter(|a| {
                 !a.card.face_down
                     && grants(&a.card)

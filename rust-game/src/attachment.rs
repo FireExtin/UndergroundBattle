@@ -70,7 +70,7 @@ impl Game {
                 Zone::Board => {
                     if let Some(r) = self.regions.iter().position(|r| !r.vacant && r.cards.iter().any(|c| c.id == current.host_id)) { return Some(r); }
                     current = self.attachments.iter().find(|a| a.card.id == current.host_id)?;
-                    if current.card.face_down || card(&current.card.definition).kind != "character" { return None; }
+                    if current.card.face_down { return None; }
                 },
                 _ => return None,
             }
@@ -195,6 +195,11 @@ impl Game {
                     Relation::FriendlyTeam => self.team(seat) == self.team(attachment.card.controller),
                     Relation::EnemyTeam => self.team(seat) != self.team(attachment.card.controller),
                 });
+        }
+        if spec.host.kind == EntityKind::Attachment {
+            return self.in_play(&attachment.host_id).is_some_and(|(_, c)|
+                (!c.face_down || crate::batch4_plans::secret(c)) && crate::catalog::has_kind(card(&c.definition), "attachment")
+                    && !self.forbids_attachments(&c.id, &attachment.card.definition));
         }
         let Some((_, host)) = self.board(&attachment.host_id) else {
             return false;
