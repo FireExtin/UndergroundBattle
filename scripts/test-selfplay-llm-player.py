@@ -2,6 +2,7 @@
 """Run with the path to a built selfplay binary. No model required."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -191,10 +192,10 @@ for event in [
 """)
     fake.chmod(0o755)
     for mode, backends, options, model, effort in (
-        ("duel", {0: "codex", 1: "codex"}, ["--backend", "codex"], "gpt-6.2-astra", "high"),
+        ("duel", {0: "codex", 1: "codex"}, ["--backend", "codex"], "gpt-6.2-astra", "low"),
         ("teams", {0: "codex", 2: "codex", 1: "strata"},
-         ["--seat-backend", "0=codex,2=codex,1=strata", "--codex-model", "fake-model", "--codex-effort", "low"],
-         "fake-model", "low"),
+         ["--seat-backend", "0=codex,2=codex,1=strata", "--codex-model", "fake-model", "--codex-effort", "medium"],
+         "fake-model", "medium"),
     ):
         server.calls = []
         trace = fake.with_suffix(".jsonl")
@@ -231,6 +232,69 @@ for event in [
         assert all(sum(r.get("thread_id") == t for r in queried) >= 2 for t in threads.values())
 
 
+def agy_seats(binary, tmp):
+    fake = Path(tmp) / "agy"
+    fake.write_text(f"""#!{sys.executable}
+import json, sys, uuid
+from pathlib import Path
+
+args = sys.argv[1:]
+conversation = args[args.index("--conversation") + 1] if "--conversation" in args else str(uuid.uuid4())
+prompt = json.loads(sys.stdin.read())["message"]["content"]
+trace = Path(__file__).with_suffix(".jsonl")
+turn = 1 + sum(json.loads(line)[1] == conversation for line in trace.read_text().splitlines())
+with trace.open("a") as log:
+    print(json.dumps([args, conversation, prompt]), file=log)
+reply = "无编号" if "--conversation" not in args else ("999999" if "你是p0" in prompt else "1")
+status = "ERROR" if args[args.index("--model") + 1] == "failed-model" else "SUCCESS"
+print(json.dumps(dict(event="init")))
+print(json.dumps(dict(event="result", result=dict(status=status, response=reply,
+                                                  conversation_id=conversation, usage=dict(thinking_tokens=turn * 7)))))
+""")
+    fake.chmod(0o755)
+    trace = fake.with_suffix(".jsonl")
+    conversations = set()
+    env = {**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"]}
+    for game, options, model, effort in (
+        (1, ["--seat-backend", "0=agy,1=agy"], "gemini-4-neon-low", "low"),
+        (2, ["--backend", "agy", "--agy-model", "test-model", "--agy-effort", "medium"], "test-model", "medium"),
+    ):
+        trace.write_text("")
+        log = Path(tmp) / f"agy-{game}.jsonl"
+        cmd = [sys.executable, str(PLAYER), "--log", str(log), "--log-prompts", *options]
+        subprocess.run([binary, "--mode", "duel", "--seed", "42", "--max-steps", "30", "--out", tmp,
+                        "--player-cmd", "exec " + shlex.join(cmd)], capture_output=True, text=True, check=True,
+                       timeout=30, env=env)
+        rows = list(map(json.loads, log.read_text().splitlines()))
+        assert any(row["legal_count"] == 1 for row in rows)
+        queried = [row for row in rows if row["legal_count"] > 1]
+        threads = {}
+        for row, (args, conversation, prompt) in zip(queried, map(json.loads, trace.read_text().splitlines()), strict=True):
+            seat = row["seat"]
+            assert row["backend"] == "agy" and row["thread_id"] == conversation
+            assert prompt.startswith(f"你是p{seat}") and prompt == row["prompt"] and "不调用工具" in prompt
+            assert row["reasoning_tokens"] == 7 and row["prompt_bytes"] == len(prompt.encode())
+            assert args[args.index("--model") + 1] == model and args[args.index("--effort") + 1] == effort
+            assert args[args.index("--mode") + 1] == "plan" and "--sandbox" in args and args[-2:] == ["-p", ""]
+            assert all(args[args.index(flag) + 1] == "stream-json" for flag in ("--input-format", "--output-format"))
+            assert "--dangerously-skip-permissions" not in args
+            deny = json.loads(args[args.index("--settings") + 1])["permissions"]["deny"]
+            assert {"command(*)", "write_file(*)"} <= set(deny)
+            if seat in threads:
+                assert args[args.index("--conversation") + 1] == threads[seat] == conversation
+            else:
+                assert "--conversation" not in args and conversation not in conversations
+                threads[seat] = conversation
+                conversations.add(conversation)
+            assert ("error" in row) == (row["reply"] != "1")
+            assert row["index"] == (1 if row["reply"] == "1" else 0)
+        assert {row["reply"] for row in queried} == {"无编号", "999999", "1"}
+    cmd = [sys.executable, str(PLAYER), "--backend", "agy", "--agy-model", "failed-model"]
+    run = subprocess.run([binary, "--mode", "duel", "--seed", "42", "--out", tmp,
+                          "--player-cmd", "exec " + shlex.join(cmd)], capture_output=True, text=True, env=env, timeout=30)
+    assert run.returncode != 0 and "agy 请求失败 p0：ERROR" in run.stderr
+
+
 def short_duel(binary):
     with HTTPServer(("127.0.0.1", 0), FakeChat) as server, tempfile.TemporaryDirectory() as tmp:
         server.calls = []
@@ -248,6 +312,7 @@ def short_duel(binary):
             calls = server.calls
             single_seat(binary, server, tmp, url)
             codex_seats(binary, server, tmp, url)
+            agy_seats(binary, tmp)
         finally:
             server.shutdown()
             thread.join()
@@ -292,6 +357,7 @@ def short_duel(binary):
         assert all(len(d) >= 3 for d in past.values())
         print(f"duel seed 2: finished in {len(rows)} steps, {len(calls)} thinking calls, 2 invalid replies")
         print("codex: separate starting threads and resumes in duel and mixed teams")
+        print("agy: per-seat and per-game conversations, invalid reply fallback and CLI error handling")
         return calls, rows
 
 

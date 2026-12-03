@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JSONL selfplay player for Strata, Codex and random seats."""
+"""JSONL selfplay player for Strata, Codex, agy and random seats."""
 import argparse
 from collections import Counter, deque
 from functools import partial
@@ -16,7 +16,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 CATALOG = Path(__file__).resolve().parents[1] / "rust-game/data/cards.json"
 PROMPT_BYTES = 8192
-INSTRUCTION = "赢取地区可为本队得分，横置资产可支付费用。从以下合法动作中选一项，只回复行首的十进制编号。"
+INSTRUCTION = "赢取地区可为本队得分，横置资产可支付费用。从以下合法动作中选一项，不调用工具，只回复行首的十进制编号。"
 MEMORY_TITLE = "本席最近的决策"
 HTTP = build_opener(ProxyHandler({}))
 STEPS = {"start": "开始", "prepare": "准备", "draw": "抓牌", "action": "行动", "team": "队",
@@ -83,7 +83,7 @@ class DecisionMemory:
 
     def notes(self):
         gained, self.gained = self.gained, {}
-        if self.backend == "codex":
+        if self.backend != "strata":
             return "本席在自动步骤中新见（当时可见）", [card for card in gained if card not in self.visible]
         if self.lines and gained:
             self.lines[-1] += "；随后新见 " + "、".join(gained)
@@ -346,6 +346,33 @@ class Codex:
         return {**answer, "thread_id": self.thread}
 
 
+class Agy:
+    def __init__(self, args):
+        self.cmd = ["taskset", "-c", "0-7,16-23", "agy", "--model", args.agy_model, "--effort", args.agy_effort,
+                    "--mode", "plan", "--sandbox", "--input-format", "stream-json", "--output-format", "stream-json",
+                    "--settings",
+                    '{"permissions":{"deny":["command(*)","unsandboxed(*)","read_file(*)","write_file(*)","mcp(*)"]}}']
+        self.timeout = args.timeout
+        self.conversation = None
+        self.thinking_tokens = 0
+
+    def __call__(self, prompt):
+        resume = ["--conversation", self.conversation] if self.conversation else []
+        message = {"event": "user", "message": {"content": prompt}}
+        run = subprocess.run([*self.cmd, *resume, "-p", ""], input=json.dumps(message) + "\n",
+                             capture_output=True, encoding="utf-8", timeout=self.timeout, check=True)
+        result = json.loads(run.stdout.splitlines()[-1])["result"]
+        if result["status"] != "SUCCESS":
+            raise subprocess.SubprocessError(result.get("error") or result["status"])
+        self.conversation = result["conversation_id"]
+        # agy reports usage for the entire conversation, including resumed turns.
+        total = result["usage"]["thinking_tokens"]
+        tokens = total - self.thinking_tokens
+        self.thinking_tokens = total
+        return {"reply": result["response"], "thread_id": self.conversation, "reasoning_tokens": tokens,
+                "thinking_ms": None}
+
+
 def choose(heading, details, relevant, menu, ask, calls, log_prompts=False, memory=None, thinking=False):
     if len(menu) == 1:
         return 0
@@ -391,10 +418,10 @@ def play(packet, catalog, args, ask, memory):
                        memory, backend == "strata" and args.think_tokens > 0)
     except (ValueError, KeyError, IndexError, TypeError, OSError, HTTPException, subprocess.SubprocessError) as exc:
         request_failed = isinstance(exc, (OSError, HTTPException, subprocess.SubprocessError))
-        if request_failed and (backend == "codex" or args.stop_on_http_error):
+        if request_failed and (backend != "strata" or args.stop_on_http_error):
             stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             reason = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else str(exc)
-            name = "Strata" if backend == "strata" else "codex"
+            name = "Strata" if backend == "strata" else backend
             raise SystemExit(f"{stamp} {name} 请求失败 p{packet['seat']}：{reason}")
         index, error = 0, str(exc)
         print(f"p{packet['seat']} 选用固定编号0：{' '.join(error.splitlines())}", file=sys.stderr, flush=True)
@@ -421,9 +448,9 @@ def play(packet, catalog, args, ask, memory):
 def seat_backends(value):
     seats = {}
     for item in value.split(","):
-        match = re.fullmatch(r"([0-3])=(strata|codex)", item.strip())
+        match = re.fullmatch(r"([0-3])=(strata|codex|agy)", item.strip())
         if not match:
-            raise argparse.ArgumentTypeError(f"席位分派须为 0=strata,1=codex 这样的列表：{item}")
+            raise argparse.ArgumentTypeError(f"席位分派须为 0=agy,1=codex 这样的列表：{item}")
         seat = int(match[1])
         if seat in seats:
             raise argparse.ArgumentTypeError(f"席位 p{seat} 重复")
@@ -433,18 +460,20 @@ def seat_backends(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=("strata", "codex"), default="strata", help="backend for --seat or all seats")
+    parser.add_argument("--backend", choices=("strata", "codex", "agy"), default="strata", help="backend for --seat or all seats")
     parser.add_argument("--base-url", default="http://127.0.0.1:18080/v1")
     parser.add_argument("--model", default="qwen3.8-flash-next-iq3_xxs", help="Strata model")
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--think-tokens", type=int, default=0, help="Strata thinking budget (0 disables thinking)")
     parser.add_argument("--codex-bin", default="/usr/lib/chatgpt/resources/codex")
     parser.add_argument("--codex-model", default="gpt-6.2-astra")
-    parser.add_argument("--codex-effort", default="high")
+    parser.add_argument("--codex-effort", default="low")
+    parser.add_argument("--agy-model", default="gemini-4-neon-low")
+    parser.add_argument("--agy-effort", default="low")
     parser.add_argument("--timeout", type=float, default=120, help="backend timeout in seconds (default 120)")
     seats = parser.add_mutually_exclusive_group()
     seats.add_argument("--seat", type=int, choices=range(4), help="model seat; other seats draw uniform random indices")
-    seats.add_argument("--seat-backend", type=seat_backends, metavar="0=strata,1=codex",
+    seats.add_argument("--seat-backend", type=seat_backends, metavar="0=agy,1=codex",
                        help="assign a backend to each listed seat; other seats play randomly")
     parser.add_argument("--stop-on-http-error", action="store_true", help="exit on API or transport failure")
     parser.add_argument("--log", type=argparse.FileType("a", encoding="utf-8", errors="backslashreplace"),
@@ -456,7 +485,8 @@ def main():
     data = json.loads(CATALOG.read_text(encoding="utf-8"))
     catalog = {c["id"]: c for c in data["cards"] + data["societies"]}
     backends = args.seat_backend or dict.fromkeys(range(4) if args.seat is None else [args.seat], args.backend)
-    players = {s: (Codex(args) if backend == "codex" else partial(query, args), DecisionMemory(backend))
+    cli = {"codex": Codex, "agy": Agy}
+    players = {s: (cli[backend](args) if backend in cli else partial(query, args), DecisionMemory(backend))
                for s, backend in backends.items()}
     rng = None
     for line in sys.stdin:
