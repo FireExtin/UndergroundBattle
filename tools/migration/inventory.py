@@ -528,12 +528,12 @@ def readme(meta, records, batches):
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
            f"第 01–09 批共 {sum(len(batch) for _, batch in batches[:9])} 张已在私有内核完成，保留原批次与公开状态。"
            "第 04 批的反面 ZHJZ65 与正面同在 dreamwalker-03.json。各阶段的分片见 translatedCards。",
-           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 13)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md) · [猎魔人首轮裁定](rulings-猎魔人.md)",
+           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 18)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [猎魔人五批原语排序](hunter-13-17.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md) · [猎魔人首轮裁定](rulings-猎魔人.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\n(cd tools/migration && python3 -B -m unittest test_inventory)\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批的详细能力与参数见 batches.py，帷幕守望、圣贤、猎魔人逐图读数与分歧分别见 veil.py、sage.py、hunter.py。默认命令重建当前清单与四席词表，早期备料表和首轮裁定保留编写时的规格。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批历史能力与猎魔人预算算法见 batches.py，帷幕守望、圣贤、猎魔人逐图读数与分歧分别见 veil.py、sage.py、hunter.py。默认命令重建当前清单、猎魔人缺口表与四席词表。用 python3 -B tools/migration/batches.py 可从清单单独生成猎魔人五表及总排序，早期备料表和首轮裁定保留编写时的规格。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "当前清单以 321de63a 为基线。第 01–12 批的既有备料表保留其编写时的基线。"
            "第 10–24 批在 current_ir.py 逐卡登记现有片段与整卡剩余工作。"
@@ -654,12 +654,24 @@ def batch_document(number, meta, records, order):
     faction = "梦境行者" if number <= 4 else "帷幕守望" if number <= 8 else "圣贤"
     summary = "[三批汇总](dreamwalker-02-04.md)" if number <= 4 else (
         "[四批汇总](veil-05-08.md)" if number <= 8 else "[圣贤四批汇总](sage-09-12.md)")
+    cards = batch_review.CARDS
+    if number >= 13:
+        faction = "猎魔人"
+        summary = "[猎魔人五批汇总](hunter-13-17.md)"
+        cards = current_ir.CARDS
     decisions = decisions_for(order)
     details = []
     for k in order:
         r = by_id[k]
-        have, gaps, rules = batch_review.CARDS[k]
-        if number >= 9:
+        have, gaps, rules = cards[k]
+        if number >= 13:
+            scan, _, _, advice, _ = hunter.CARDS[k]
+            rules = scan + advice
+            for n, (ids, *_, ruling) in enumerate(rows(hunter.QUESTIONS), 1):
+                if k in ids.split():
+                    rules = rules.replace(f"[H{n:02}](#hunter-{n})", f"[裁定 H{n:02}](rulings-猎魔人.md#hunter-{n})")
+                    rules += " " + ruling
+        elif number >= 9:
             for n, (ids, *_) in enumerate(rows(sage.QUESTIONS), 1):
                 if k in ids.split():
                     mark = f"S{n:02}"
@@ -673,20 +685,28 @@ def batch_document(number, meta, records, order):
                               for n, ids, *_ in decisions if k in ids.split())
         scan = quote(r["sources"]["ours"]["image"]["path"], safe="/")
         details.append((f"[{k} {r['name']}](../../{scan})", have, "、".join(gaps) or r.get("implementation", "已能纯 JSON 表达"), rules))
-    frontier = batch_review.priorities(order)
+    frontier = batch_review.priorities(order, cards)
+    if number >= 13:
+        parameters = {**batch_review.CAPABILITY_PARAMETERS, **batch_review.HUNTER_PARAMETERS,
+                      **{g: param for g, (_, param) in current_ir.PARAMETERS.items()}}
+        single = table(["能力", "涉及张数", "只补本项即可新增的整卡", "涉及的卡", "参数与规则选择"],
+                       [(g, len(ids), " ".join(k for k in ids if len(cards[k][1]) == 1) or "—",
+                         " ".join(ids), parameters[g]) for g, ids in batch_review.participation(order, cards)])
+    else:
+        single = reuse_table(order)
     out = [f"# 第 {number:02} 批 · {faction}（{len(order)} 张）",
            "顺序沿阶段 3 批次表，包含同批中立牌。整卡须能表达全部印刷能力，公开验收与构筑资格沿 STATUS。"
            "逐项缺口对应 inventory.json 的 requiredCapabilities。",
-           tier_counts(by_id, order, historical=True),
+           tier_counts(by_id, order, historical=number <= 12),
            table(["卡／原图", "现在可复用", "整卡尚缺", "参数、作用对象与规则选择"], details),
            "## 补哪些能力能完成最多张",
            "以一项可验收能力为一个预算单位，枚举本批整卡缺口的并集。表中列每次能多完成整卡的最小预算，"
-           "同预算、同收益按能力名称取一组代表。预算从 acd2da7e 的剩余缺口起算。"
+           f"同预算、同收益按能力名称取一组代表。预算从 {meta['irBaseline'] if number >= 13 else 'acd2da7e'} 的剩余缺口起算。"
            "结附仅计各卡仍需的宿主限制或选择。",
            table(["能力预算", "最多整卡数", "一组最优组合", "该组合完成的卡"],
                  [(size, len(complete), "、".join(package) or "无需增补", " ".join(complete) or "—")
                   for size, package, complete in frontier]),
-           "### 单项复用顺序", reuse_table(order)]
+           "### 单项复用顺序", single]
     if number != 1:
         out.extend(["## 裁定依据",
                     "原图见首表。原图及官方 FAQ 优先，其次采 Underworld FAQ，再参考 UnderWorldPro。"
@@ -694,7 +714,10 @@ def batch_document(number, meta, records, order):
                     " [官方 V1.1](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
                     " · [逐卡清单及参考库路径](inventory.json) · [梦境行者通用裁定](rulings-梦境行者.md)"
                     f" · [四席用词](2v2-terms.md) · {summary}", credited(meta)])
-        if number >= 9:
+        if number >= 13:
+            out.extend(["## 已裁定", review.P3_DECISION_STATUS,
+                        "五批沿用用户于 2026-11-28 采纳的建议。 [猎魔人逐卡裁定及 H01–H10](rulings-猎魔人.md#已裁定)"])
+        elif number >= 9:
             out.extend(["## 已裁定", review.P3_DECISION_STATUS, "逐卡参数见[圣贤 S01–S12](rulings-圣贤.md#已裁定)。"])
         else:
             out.extend(["## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions)])
@@ -768,6 +791,43 @@ def faction_priorities(records, batches, first):
                           [(gap, batch_review.FIRST_IR[gap], ids) for gap, ids in batch_review.SAGE_FIRST_USE.items()])])
     out.append(f"[当前 IR](../../rust-game/src/effect_plan.rs) · [首批分片](../../rust-game/data/effects/dreamwalker.json) · [{faction}逐卡裁定](rulings-{faction}.md)")
     return "\n\n".join(out) + "\n"
+
+
+def hunter_priorities(records, batches):
+    by_id = {r["id"]: r for r in records}
+    groups = batches[12:17]
+    order = [k for _, group in groups for k in group]
+    cards = current_ir.CARDS
+    entries = batch_review.participation(order, cards)
+    sage_needs = [(n, dict(batch_review.participation(group, cards)))
+                  for n, (_, group) in enumerate(batches[9:12], 10)]
+    rank = []
+    for gap, ids in entries:
+        planned = [f"[{n}](batch-{n}.md) {' '.join(needs[gap])}" for n, needs in sage_needs if gap in needs]
+        rank.append([gap, *(sum(k in ids for k in group) for _, group in groups), len(ids),
+                     "；".join(planned) or "—", " ".join(ids)])
+    return "\n\n".join([
+        "# 猎魔人第 13–17 批原语总排序",
+        f"按 321de63a 与第 01–09 批实际分片重算。五批共 {len(order)} 张，"
+        f"{sum(not cards[k][1] for k in order)} 张现在就能用纯 JSON 表达，其余整卡共缺 {len(entries)} 项能力。",
+        table(["批次", "张数", "整卡档位"],
+              [(f"[第 {n} 批](batch-{n}.md)", len(group), tier_counts(by_id, group))
+               for n, (_, group) in enumerate(groups, 13)]),
+        "## 原语按复用张数排序",
+        "每张卡在每项中只计一次，按合计降序，同数按能力名排序。圣贤栏列 10–12 批重算后仍要补的同项及卡 ID。"
+        "例如 JC115 和 WM011 都要即时获得1费。JZ71 减式神费用，JZ15 另有盛夏、仙灵和只限正面打出的条件。"
+        "JZ73 限本地区至回合末，WM082 的屏障压制覆盖全场并由来源维持。"
+        "这些对象和时限仍计入猎魔人预算。完整覆盖须看各批的整卡组合表。",
+        table(["能力", "13", "14", "15", "16", "17", "合计", "圣贤 10–12 批待补（同项及适用卡）", "猎魔人卡 ID"], rank),
+        "## 已裁定", review.P3_DECISION_STATUS,
+        "[猎魔人 H01–H10](rulings-猎魔人.md#已裁定) · [圣贤 S01–S12](rulings-圣贤.md#已裁定) · [四席用词](2v2-terms.md) · [IR](../../rust-game/src/effect_plan.rs) · [效果分片](../../rust-game/data/effects)"
+    ]) + "\n"
+
+
+def write_hunter(meta, records, groups, directory):
+    for n, (_, order) in enumerate(groups[12:17], 13):
+        (directory / f"batch-{n:02}.md").write_text(batch_document(n, meta, records, order))
+    (directory / "hunter-13-17.md").write_text(hunter_priorities(records, groups))
 
 
 def source_link(position):
@@ -1077,7 +1137,7 @@ def hunter_rulings(meta, records, batches):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("references", type=Path, help="含 Underworld 和 UnderWorldPro 的本地目录")
-    parser.add_argument("--batch", type=int, choices=range(1, 13), help="只重写指定批次的逐卡缺口表")
+    parser.add_argument("--batch", type=int, choices=range(1, 18), help="只重写指定批次的逐卡缺口表")
     args = parser.parse_args()
     meta, records, _ = make_inventory(args.references.expanduser().resolve())
     batches = schedule(records)
@@ -1090,6 +1150,7 @@ def main():
         "inventory.json": json.dumps({"metadata": meta, "cards": records}, ensure_ascii=False, indent=2) + "\n",
         "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
     }
+    write_hunter(meta, records, batches, DOCS)
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
     print(f"{len(records)} 张卡，{len(batches)} 批。")

@@ -1,4 +1,4 @@
-"""梦境行者、帷幕守望及圣贤逐批逐图审读。键是可分别实现和验收的能力，值是整卡清单中的原语族。"""
+"""梦境行者、帷幕守望、圣贤及猎魔人逐批逐图审读。键是可分别实现和验收的能力，值是整卡清单中的原语族。"""
 
 import sage
 import veil
@@ -600,19 +600,19 @@ def families(card):
     return list(dict.fromkeys(host_family if gap == "结附宿主" else FAMILY[gap] for gap in CARDS[card][1]))
 
 
-def participation(order):
+def participation(order, cards=CARDS):
     users = {}
     for card in order:
-        for gap in CARDS[card][1]:
+        for gap in cards[card][1]:
             users.setdefault(gap, []).append(card)
     return sorted(users.items(), key=lambda item: (-len(item[1]), item[0]))
 
 
-def priorities(order):
-    names = sorted({gap for card in order for gap in CARDS[card][1]})
+def priorities(order, cards=CARDS):
+    names = sorted({gap for card in order for gap in cards[card][1]})
     # 低字序能力占高位；同张数、同预算时取较大的掩码，即最小字序组合。
     bits = {gap: 1 << i for i, gap in enumerate(reversed(names))}
-    masks = [sum(bits[gap] for gap in CARDS[card][1]) for card in order]
+    masks = [sum(bits[gap] for gap in cards[card][1]) for card in order]
     best = {}
 
     def visit(index, count, package):
@@ -632,3 +632,40 @@ def priorities(order):
             complete = tuple(k for k, mask in zip(order, masks) if mask & package == mask)
             frontier.append((size, tuple(g for g in names if package & bits[g]), complete))
     return frontier
+
+# 同名能力在旧表中的例子常有更窄的对象和时点。
+HUNTER_PARAMETERS = dict(line.split("|") for line in """
+下张牌减费|只有下一张正面打出的装备消耗记录，声明宿主有猛禽副名才减费。
+从场外放置进场|H10 从手牌被敌方迫弃时产生触发，结算从墓地将该角色正面放置地区一。
+具名封印条件|检查本人秘社上的精神锚点，再给本次指定的灵体授予图标、屏障。
+具名秘社条件|检查本人当前秘社身份或朝向，按卡面选择开启的持续、触发或转面。
+受控对象计数|数本席当前所有仙灵角色。以数量设置冬将军的防御并加黑刀和黑星。
+同名张数例外|无知路人跨印次按名称豁免张数，适用于所有能构筑它的秘社。
+地区条件|进入地区时查其类别或已毁灭状态，同一地区只触发一次。
+指定席选择|由被指定的一名敌席作选择。检查角色、共享势力及所付数量时保留这名玩家的身份。
+指定类别减费|盛夏面只给本席正面打出的仙灵牌减2。
+授予行动能力|枪在场且合法结附期间，宿主可以快速横置，以宿主为来源对同地非人类造成不可防止伤害。
+授予角色子类|结附期间给角色宿主追加罪犯或仙灵，原有子类保留。
+日月条件关键词|余弦切进场时只有满足月形才放时间标志；死亡时另查实际时间标志。
+条件失去关键词|读本席是否控制仙王，随条件失去或恢复领袖。
+条件目标槽|WM019 按 H08 的声明分支处理。XG08 还需保留本次地区战斗实际参赛者。
+由对象确定地区|捕获实际牺牲的罪犯原地区，查询该地有无本队势力。
+登记生成物|为 generate 登记 TK006 仙灵斗士，可在原地区或预定目标地区产生独立实体。
+目标禁令|该角色的目标禁令按印刷作用于任一牌或能力，敌我皆受限制。
+禁止正面打出|隐匿限制正面打出，须能覆盖角色尚在手中的时点。
+禁止步骤重置|地区附属的禁令覆盖该地所有席的角色与暗藏者，只限通常重置步骤。
+秘社构筑条件|猛禽副名下限、绿框或仙灵的并集、绿与中立牌的白名单各自判断。
+秘社标志增减|WM016 从目标秘社移除零至两个月标志，操作席与受影响席分开。
+获得费用|快速横置来源即时获得1费，余费在本步骤结束时清空。
+防御持续修正|在具名秘社或本队分数落后时，特遣组的防御加一。
+限时剥夺关键词|全场角色持续失去屏障，压制止于来源离场或失去能力。
+额外地区对抗|立即在指定地区进行一次完整战斗，对抗结束后保留该次的参加者处理后文。
+首次合格减费|每回合按印刷条件取本人首张。JC026 只数打出装备，WM013 合计打出与付费现身猛禽。
+""".strip().splitlines())
+
+
+if __name__ == "__main__":
+    from inventory import DOCS, read_json, schedule, write_hunter
+
+    inventory = read_json(DOCS / "inventory.json")
+    write_hunter(inventory["metadata"], inventory["cards"], schedule(inventory["cards"]), DOCS)

@@ -271,6 +271,31 @@ class InventoryTests(unittest.TestCase):
                 self.assertIn(f"[{title}](rulings-猎魔人.md#hunter-{n}) | {advice}", terms)
         self.assertEqual(terms.count("](rulings-猎魔人.md#hunter-"), len(inv.hunter.TEAM_TERMS))
 
+    def test_hunter_frontiers_and_sage_overlap_use_current_card_gaps(self):
+        groups = inv.schedule(self.records)
+        cards = inv.current_ir.CARDS
+        rank = inv.hunter_priorities(self.records, groups)
+        self.assertEqual(rank, (inv.DOCS / "hunter-13-17.md").read_text())
+        order = [k for _, group in groups[12:17] for k in group]
+        for gap, ids in batch_review.participation(order, cards):
+            row, = [line.split(" | ") for line in rank.splitlines() if line.startswith(f"| {gap} |")]
+            self.assertEqual(list(map(int, row[1:6])), [len(set(ids).intersection(group)) for _, group in groups[12:17]])
+            self.assertEqual(int(row[6]), len(set(ids)))
+            for n, (_, group) in enumerate(groups[9:12], 10):
+                self.assertEqual(f"[{n}]" in row[7], any(gap in cards[k][1] for k in group))
+        for n, (_, group) in enumerate(groups[12:17], 13):
+            doc = inv.batch_document(n, self.data["metadata"], self.records, group)
+            self.assertEqual(doc, (inv.DOCS / f"batch-{n}.md").read_text())
+            self.assertEqual(batch_review.priorities(group, cards)[0][2], tuple(k for k in group if not cards[k][1]))
+            self.assertEqual(batch_review.priorities(group, cards)[-1][2], tuple(group))
+            for k in group:
+                row, = [line for line in doc.splitlines() if line.startswith(f"| [{k} ")]
+                self.assertEqual(row.split(" | ")[2], "、".join(self.by_id[k]["requiredCapabilities"]) or "已能纯 JSON 表达")
+                for j, (ids, *_, advice) in enumerate(inv.rows(inv.hunter.QUESTIONS), 1):
+                    if k in ids.split():
+                        self.assertIn(f"(rulings-猎魔人.md#hunter-{j})", row)
+                        self.assertIn(advice, row)
+
     def test_numeric_face_differences_survive_equal_ability_text(self):
         self.assertEqual(self.by_id['LC17']['printedFieldDifferences'], {})
         self.assertEqual(self.by_id['BQ052']['printedFieldDifferences']['忠诚'],
