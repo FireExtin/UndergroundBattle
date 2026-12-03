@@ -68,6 +68,9 @@ mod sage10;
 #[path = "support/sage11.rs"]
 mod sage11;
 #[cfg(not(feature = "society-fixtures"))]
+#[path = "support/sage11_late.rs"]
+mod sage11_late;
+#[cfg(not(feature = "society-fixtures"))]
 #[path = "support/identity_overlap.rs"]
 mod identity_overlap;
 
@@ -2842,6 +2845,7 @@ fn main() {
                 sage09::record(&mut writer);
                 sage10::record(&mut writer);
                 sage11::record(&mut writer);
+                sage11_late::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

@@ -199,10 +199,11 @@ impl Game {
             return Err("州议员禁止打出事务牌".into());
         }
         self.xg20_check_play(actor, c)?;
-        if !self.loyalty(actor, "CQ28") {
+        let waived = self.free_printed_play(actor, c);
+        if !waived && !self.loyalty(actor, "CQ28") {
             return Err("咒欲之门需要四黑忠诚".into());
         }
-        if !free { self.clone().pay_printed(actor, c, true)?; }
+        if !free && !waived { self.clone().pay_printed(actor, c, true)?; }
         self.cq28_prompt(GateDraft {
             free, actor,
             source: c.clone(),

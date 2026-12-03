@@ -23,6 +23,7 @@ impl Game {
     }
     pub(crate) fn remove_death_batch_with_receipts(&mut self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>) -> Vec<CharacterDeathReceipt> {
         let before_deaths = self.death_instances();
+        let deaths = deaths.into_iter().filter(|(_, _, s)| !self.text_rules(&s.card).traits.eternal).collect();
         let deaths = self.dual_character_death_wave(deaths);
         let previous_effects = self.effects.len();
         let red_observers = self.jz34_observers();

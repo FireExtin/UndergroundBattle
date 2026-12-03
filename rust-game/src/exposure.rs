@@ -129,6 +129,7 @@ impl Game {
     }
     pub(crate) fn current_public(&self, c: &Card, actor: usize) -> bool {
         !self.text_blanked(c) && (rules::definition(&c.definition).traits.public
+            || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Public)
             || (matches!(c.definition.as_str(),"WM040"|"WM060"|"BQ082") && self.society_exposure(actor) > 0))
     }
     pub(crate) fn wm039_analysis(&mut self, f: &ResolutionFrame) {

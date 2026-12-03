@@ -413,7 +413,7 @@ impl Game {
         !self.is_enemy(seat, c) || c.face_down || !self.has_barrier(c)
     }
     pub(crate) fn has_barrier(&self, c: &Card) -> bool {
-        !c.face_down
+        !c.face_down && !self.turn_attribute_modifiers.iter().any(|m| m.loses_barrier && m.target_instance == c.id && m.expires_turn == self.turn)
             && (self.bq067_barrier(c) || self.wm029_barrier(c) || self.secrecy_barrier(c) || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Barrier) || self.text_rules(c).traits.barrier
                 || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_barrier)
                 || self.attachments.iter().any(|a| {
@@ -684,6 +684,7 @@ impl Game {
             .printed_defense_override(c)
             .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
+            + self.local_plan_defense(c, region)
             + self.defense_and_shown_bonus(c)
             + self.active_form(c).map_or(0, |f| f.defense)
             + self.tentacle_core_defense(c)
@@ -986,11 +987,13 @@ impl Game {
                     {
                         return Err("该角色只能打出在城市地区".into());
                     }
-                    if !self.meets_loyalty(seat, &c.definition, true) {
+                    let waived = self.free_printed_play(seat, &c);
+                    let free_cost = free.is_some() || waived;
+                    if !waived && !self.meets_loyalty(seat, &c.definition, true) {
                         return Err("忠诚不足".into());
                     }
                     self.xg20_check_play(seat,&c)?;
-                    if c.definition=="CQ12" && free.is_none() && a.cost_selected.is_none() {
+                    if c.definition=="CQ12" && !free_cost && a.cost_selected.is_none() {
                         return self.cq12_begin_cost(seat,&c,&a);
                     }
                     if matches!(play_source, PlaySource::Sealed { grant: Some(_) }) {
@@ -1006,7 +1009,7 @@ impl Game {
                             }
                         }
                     }
-                    if free.is_none() && anchor_discount.is_none() && crate::plan_continuous::discounts_society_seals(&c) {
+                    if !free_cost && anchor_discount.is_none() && crate::plan_continuous::discounts_society_seals(&c) {
                         let (_, options) = self.society_seal_weights(seat, None);
                         if !options.is_empty() {
                             let min = self.effective_cost(seat, &c).saturating_sub(self.resources(seat)) as usize;
@@ -1017,11 +1020,11 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    let reduction = if free.is_none() {
+                    let reduction = if !free_cost {
                         let Some(shown) = self.hand_discount(seat, &c, &a)? else { return Ok(()); };
                         anchor_discount.unwrap_or(0) + shown
                     } else { 0 };
-                    let paid = if free.is_some() {
+                    let paid = if free_cost {
                         match c.definition.as_str() {
                             "CQ24" => vec![PaidCost::CQ24ExtraAssets(vec![])],
                             "BQ029" => vec![PaidCost::BQ029ExtraAssets(vec![])],
@@ -1122,6 +1125,8 @@ impl Game {
                     .ok_or("手牌引用已失效")?.clone();
                 if c.definition=="CQ14" {return self.cq14_begin(seat,c,false,free.is_some(),&a);}
                 if c.definition=="CQ28" && a.option.is_none() { return self.cq28_begin(seat,&c,&a,free.is_some()); }
+                let waived = self.free_printed_play(seat, &c);
+                let free_cost = free.is_some() || waived;
                 let d = card(&c.definition);
                 if d.kind == "spell" && self.xq22_spell_banned() { return Err("未横置的州议员禁止所有玩家打出事务牌".into()); }
                 if d.kind != "spell" && d.kind != "attachment" && !crate::catalog::has_kind(d,"task") {
@@ -1142,7 +1147,8 @@ impl Game {
                 self.bq_command_action(seat,&c,&a)?;
                 let spec = self.ability_for_action(&c.definition, &a)?;
                 if free.is_none() { self.check_timing(seat, &spec)?; }
-                if !self.loyalty(seat, &c.definition) {
+                if waived { self.msjz03_allow_play(seat, &c)?; }
+                if !waived && !self.loyalty(seat, &c.definition) {
                     return Err("忠诚不足".into());
                 }
                 let mut c = c;
@@ -1150,8 +1156,8 @@ impl Game {
                 self.plan_play_spec(seat, &mut c, &a, &mut spec)?;
                 let source = self.source_snapshot(&c, None);
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
-                if free.is_none() && c.definition==crate::jz42::ID&&a.cost_selected.is_none(){return self.jz42_begin(seat,&c,&a);}
-                if free.is_none() && c.definition == "JZ36" && a.cost_selected.is_none() { return self.jz36_begin_cost(seat,&c,&a,targets); }
+                if !free_cost && c.definition==crate::jz42::ID&&a.cost_selected.is_none(){return self.jz42_begin(seat,&c,&a);}
+                if !free_cost && c.definition == "JZ36" && a.cost_selected.is_none() { return self.jz36_begin_cost(seat,&c,&a,targets); }
                 if spec.ops.iter().any(|op| {
                     matches!(
                         op,
@@ -1170,7 +1176,7 @@ impl Game {
                     rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. }) => Some(r.cost()),
                     _ => None,
                 }));
-                if let Some(cost @ crate::effect_plan::PlanCost::ExhaustCharacter { subtype, .. }) = exhaust_cost.filter(|_| free.is_none() && a.cost_selected.is_none()) {
+                if let Some(cost @ crate::effect_plan::PlanCost::ExhaustCharacter { subtype, .. }) = exhaust_cost.filter(|_| !free_cost && a.cost_selected.is_none()) {
                     let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).iter().map(|c| self.option(c,seat,None,None)).collect();
                     let min = self.effective_cost(seat,&c).saturating_sub(self.resources(seat)) as usize;
                     let n = if discount_cost.is_some() { options.len() } else { options.len().min(1) };
@@ -1180,7 +1186,7 @@ impl Game {
                         ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
-                if free.is_none() && a.cost_selected.is_none() && spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
+                if !free_cost && a.cost_selected.is_none() && spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
                     if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime { source: false }))) {
                     if self.resources(seat) < self.effective_cost(seat, &c) { return Err("可用费用不足".into()); }
                     let options = self.time_cost_options(seat);
@@ -1189,7 +1195,7 @@ impl Game {
                         ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
-                let (paid, c) = if free.is_some() {
+                let (paid, c) = if free_cost {
                     let paid = if spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
                         if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime { source: false }))) { vec![PaidCost::RemovedTimeCount(0)] }
                         else if c.definition == "JZ36" { vec![PaidCost::JZ36Sacrificed(vec![])] }
@@ -1296,6 +1302,10 @@ impl Game {
                         .is_some_and(|a| a.activation == Activation::GraveAction) {
                     return Err("能力来源不在发动区域".into());
                 }
+                if from_hand && crate::plan_exec::ability_plan(&c.definition, &spec.key).and_then(|p| p.condition.as_ref())
+                    .is_some_and(|cond| !self.plan_condition(cond, seat, &source, None)) {
+                    return Err("当前步骤不能发动该手牌行动".into());
+                }
                 self.check_timing(seat, &spec)?;
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
                 if a.cost_selected.is_none() {
@@ -1326,7 +1336,7 @@ impl Game {
                 let frame = self.make_frame(seat, source, &spec, targets, paid, a.region);
                 self.note(format!("{} 发动 {}", self.players[seat].name, label));
                 self.dispatch_frame(frame, label, None, spec.response_policy);
-                if from_hand && !spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::DiscardSource {}))) {
+                if from_hand && !spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::DiscardSource {} | crate::effect_plan::PlanCost::RevealSource {}))) {
                     let c = self.remove_hand(seat, id)?;
                     self.stack.last_mut().unwrap().card = Some(c);
                 }
@@ -1476,6 +1486,11 @@ impl Game {
                 .map_or(6, |s| s.starting_hand);
             if !self.msjz04_defer_hand(seat) && !self.msbq01_defer_hand(seat) && !self.mswm03_defer_hand(seat) {self.draw(seat, starting_hand)?;}
             self.effects.push_back(Effect::Mulligan { seat });
+        }
+        for seat in 0..self.players.len() {
+            if let Some(c) = &self.players[seat].society_zone.card {
+                self.emit_event(seat, self.source_snapshot(c, None), Event::GameStart);
+            }
         }
         self.begin_window(Window::Prepare);
         self.note(format!(
@@ -3264,7 +3279,7 @@ impl Game {
             {
                 None
             } else {
-                Some(self.effective_cost(c.controller, c))
+                Some(if self.free_printed_play(viewer, c) { 0 } else { self.effective_cost(c.controller, c) })
             },
             text: if hidden || asset {
                 None

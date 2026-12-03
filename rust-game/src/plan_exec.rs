@@ -52,6 +52,7 @@ impl CardPlan {
                 Keyword::CannotBeEquipped => d.traits.cannot_be_equipped = true,
                 Keyword::SecrecyBarrier => d.traits.secrecy_barrier = true,
                 Keyword::MysticBonus(n) => d.traits.mystic_bonus = *n,
+                Keyword::Eternal => d.traits.eternal = true,
                 Keyword::Public => d.traits.public = true,
                 Keyword::Renown => d.traits.renown = true,
                 Keyword::Retreat => d.traits.retreat = true,
@@ -90,7 +91,7 @@ impl CardPlan {
                 .costs
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
-                    PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::DiscardSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
                     PlanCost::DiscardHand { filter: None } => Cost::DiscardSelectedHandCard,
                     PlanCost::RemoveTime { source: true } => Cost::RemoveOneTimeFromSource,
                     PlanCost::Assets { count } => Cost::Assets(*count),
@@ -107,6 +108,7 @@ impl CardPlan {
                 _ => Op::Plan(reference(i, mode)),
             }).collect();
             let event = match a.activation {
+                Activation::GameStart => Some(Event::GameStart),
                 Activation::EndStep => Some(Event::EndStep),
                 Activation::EnterRegion => Some(Event::EnterRegion),
                 Activation::Leave => Some(Event::Leave),
@@ -295,6 +297,7 @@ impl PlanFilter {
             }
             Self::Color { value } => !hidden && d.color == *value,
             Self::CostAtLeast { value } => !hidden && d.cost >= *value,
+            Self::CostWithinSecrecy { extra } => !hidden && d.cost <= game.players[source.controller].society_zone.secrecy + extra,
             Self::CostAtMost { value } => !hidden && d.cost <= *value,
             Self::CostEquals { value } => !hidden && d.cost == *value,
             Self::Unique {} => !hidden && d.unique,
@@ -407,6 +410,10 @@ impl Game {
             if *n == 0 { return Err("需要一个复苏标志".into()); }
             *n -= 1;
             return Ok(PaidCost::RemovedRevival);
+        }
+        if matches!(cost, PlanCost::RevealSource {}) {
+            self.note(format!("{} 展示手牌 {}", crate::model::player_id(actor), card(&source.card.definition).name));
+            return Ok(PaidCost::RevealedSource);
         }
         if matches!(cost, PlanCost::DiscardSource {}) {
             return self.discard_hand_card(actor, &source.card.id);
@@ -639,7 +646,11 @@ impl Game {
                 .filter(|a| a.host_id == district.card.id).map(|a| &a.card))
                 .any(|c| !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m,
                     StaticModifier::Prohibit(Prohibition::Investigation { source_ready }) if !source_ready || !c.exhausted))) || self.sealed_cards.iter().any(|s| s.host_id == district.card.id && !s.card.face_down && rules::definition(&s.card.definition).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::SealedInvestigation {})))),
-            1 => self.region_turn_rule(region, RegionContestRule::SkipCombat),
+            1 => self.region_turn_rule(region, RegionContestRule::SkipCombat) || self.players.iter().filter(|p| !p.eliminated)
+                .filter_map(|p| p.society_zone.card.as_ref()).any(|s| self.text_rules(s).modifiers.iter().any(|m|
+                    matches!(m, StaticModifier::Prohibit(Prohibition::Combat { subtype, condition })
+                        if self.current_subtypes(&district.card).contains(subtype) && self.plan_condition(condition, s.controller, &self.source_snapshot(s, None), None)))),
+
             _ => false,
         }
     }
@@ -685,6 +696,11 @@ impl Game {
     ) -> bool {
         match cond {
             PlanCondition::Any { conditions } => conditions.iter().any(|c| self.plan_condition(c, actor, source, chosen)),
+            PlanCondition::PrepareStep {} => self.window == Some(crate::model::Window::Prepare),
+            PlanCondition::SecrecyAtLeast { count } => self.players[actor].society_zone.secrecy >= *count,
+            PlanCondition::MoreHandThanEnemies {} => self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(actor))
+                .all(|p| self.players[actor].hand.len() > p.hand.len()),
+            PlanCondition::NamedSeal { name } => self.has_named_seal(&source.card, name),
             PlanCondition::HandAtLeast { count } => self.players[actor].hand.len() >= *count,
             PlanCondition::OwnSociety { id } => self.players[actor].society_zone.card.as_ref().is_some_and(|c| c.definition == *id),
             PlanCondition::GraveAtLeast { count } => self.bq095_reference_cards(&source.card).len() >= *count,
@@ -768,6 +784,16 @@ impl Game {
     pub(crate) fn plan_effects(&mut self, f: &ResolutionFrame, effects: &[Effect]) -> RuleResult<()> {
         for effect in effects {
             match effect {
+                Effect::Move { entity: MoveEntities::Group(MoveGroup::Graveyard { filter }), .. } => {
+                    let ids: Vec<_> = self.bq095_reference_cards(&f.source.card).iter()
+                        .filter(|c| filter.matches(self, &f.source.card, c, false)).map(|c| c.id.clone()).collect();
+                    for id in ids {
+                        let c = self.bq095_take_reference(&f.source.card, &id)?;
+                        let mut c = self.reset_zone_card(c);
+                        c.controller = f.actor;
+                        self.players[f.actor].hand.push(c);
+                    }
+                }
                 Effect::Move { entity: MoveEntities::Group(MoveGroup::OtherRegionCharacters), .. } => {
                     let ids = (0..self.regions.len()).filter(|r| Some(*r) != f.source.region)
                         .flat_map(|r| self.region_attachment_cards(r).chain(&self.regions[r].cards))
@@ -781,6 +807,9 @@ impl Game {
                         .filter(|c| !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character"))
                         .map(|c| c.id.clone()).collect();
                     for id in ids { self.return_hand(&id); }
+                }
+                Effect::RemoveWound { entity } => {
+                    if let Some(c) = self.board_mut(entity.id(f)) { c.wounds = c.wounds.saturating_sub(1); }
                 }
                 Effect::ClearInfluence { target } => {
                     let region = f.targets[*target].public.region.unwrap();
@@ -909,6 +938,11 @@ impl Game {
                         && filter.as_ref().is_none_or(|q| q.matches(self, &f.source.card, c, false)))
                         .map(|c| c.id.clone()).collect();
                     match effect {
+                        RegionCharacterEffect::SuppressBarrier => for id in ids {
+                            self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
+                                target_instance: id, expires_turn: self.turn, loses_barrier: true, ..Default::default()
+                            });
+                        },
                         RegionCharacterEffect::Destroy => {
                             let deaths = ids.into_iter().map(|id| {
                                 let source = self.source_snapshot(self.in_play(&id).unwrap().1, Some(r));
@@ -921,12 +955,12 @@ impl Game {
                     }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, renown, defense, icons } => {
+                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
                     let id = entity.id(f);
                     if self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
                             target_instance: id.into(), expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
-                            blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier, grants_renown: *renown,
+                            blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier, prevents_damage: *prevent_damage, grants_renown: *renown,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()
                         });
                     }

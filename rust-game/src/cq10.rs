@@ -42,7 +42,7 @@ impl Game {
    if !std::mem::take(&mut after_draw) && self.draw_before(f.actor, 1, false, ||
        Some(Effect::CQ10AfterDraw { frame: Box::new(f.clone()) })) { return Ok(()); }
    if self.status!="playing"{return Ok(());}
-   if !self.players[seat].eliminated&&!self.players[seat].hand.is_empty(){
+   if !self.players[seat].eliminated&&!self.players[seat].hand.is_empty()&&self.allows_effect_discard(f.actor,seat){
     self.cq10_continuations[index].waiting=true;
     let options=self.players[seat].hand.iter().map(|c|self.option(c,seat,None,None)).collect();
     self.choice(seat,DISCARD,TITLE.into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::CQ10Discard});return Ok(());

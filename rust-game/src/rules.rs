@@ -21,6 +21,7 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    GameStart,
     EnemyDiscardedSelf,
     OwnDraw,
     ReceiveDamage,
@@ -764,6 +765,8 @@ pub struct AbilitySpec {
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Traits {
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub eternal: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub entry_time: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]

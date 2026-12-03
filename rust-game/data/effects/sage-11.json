@@ -25,5 +25,39 @@
   ]},
   {"id":"JC127","abilities":[
     {"key":"endgame","label":"清除目标地区的势力，时间达到三时消灭当地所有角色","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"clearInfluence","target":0},{"op":"regionCharacters","region":0,"minimumTime":3,"effect":"destroy"}]}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}]}
+  ]},
+  {"id":"MSJC15","abilities":[
+    {"key":"secrecy","label":"开局可给本人秘社放一个隐秘标志","activation":"gameStart","timing":"Fast","ops":[{"op":"addSecrecy","eachPlayer":false}]},
+    {"key":"hide","label":"若手牌至少四张，可展示角色并暗置于目标地区","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":3},{"op":"exhaustSource"}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"placeCharacter","from":"handHidden","region":"target","optional":true,"condition":{"op":"handAtLeast","count":4}}]}
+  ]},
+  {"id":"MSLC04","abilities":[
+    {"key":"threat","label":"威胁进度减一","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"reduceThreat"}]},
+    {"key":"influence","label":"横置一名本方僧侣，若其地区没有势力放一个本方势力","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":3},{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"exhaustForInfluence","subtype":"僧侣"}]}
+  ]},
+  {"id":"MSLC05","continuous":[{"forbid":"combat","subtype":"黄昏","condition":{"op":"moreHandThanEnemies"}}],"abilities":[
+    {"key":"twilight","label":"若本队持先手，在目标地区生成黄昏界域","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":3},{"op":"exhaustSource"}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"if","condition":{"op":"initiative"},"then":[{"op":"generate","token":"TK002","region":{"target":0}}]}]}]}
+  ]},
+  {"id":"LC11","captureRegion":true,"grants":[{"op":"keyword","keyword":"barrier","to":{"selfWhen":{"op":"regionSubtype","value":"黄昏"}}}],"abilities":[
+    {"key":"peace","label":"略过荒野长老参与并获胜的调查所在地区的战斗","activation":"investigationWin","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"regionUntilTurnEnd","rule":"skipCombat"}]}]}
+  ]},
+  {"id":"WM049","grants":[{"op":"keyword","keyword":"public","to":"selfWithExposure"}],"abilities":[
+    {"key":"contest","label":"现身时进行隐秘对抗，本人加一","activation":"reveal","timing":"Fast","mandatory":true,"ops":[{"op":"mysticContest","shownBonus":{"filter":{"op":"all","items":[]},"amount":1}}]},
+    {"key":"score","label":"本人秘社有三个隐秘时移入本人计分区","activation":"prepare","timing":"Fast","condition":{"op":"secrecyAtLeast","count":3},"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"actorScore"}}]}]}
+  ]},
+  {"id":"LC14","traits":["spirit","barrier"],"abilities":[
+    {"key":"omen","label":"先兆，付二，本回合防止目标圣贤角色受到的伤害","activation":"hand","timing":"Fast","perTurnLimit":1,"condition":{"op":"prepareStep"},"costs":[{"op":"revealSource"},{"op":"assets","count":2}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"society","value":"圣贤"}}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"target","slot":0},"preventDamage":true}]}]}
+  ]},
+  {"id":"LC10","attachTo":"region","captureRegion":true,"grants":[{"op":"localDefense","filter":{"op":"all","items":[{"op":"controlled"},{"op":"subtype","value":"僧侣","current":true}]},"amount":1}],"abilities":[
+    {"key":"heal","label":"横置教堂与本地本方僧侣，移去目标的一枚创伤，再预测1","activation":"activate","timing":"Standard","costs":[{"op":"exhaustSource"},{"op":"exhaustCharacter","seats":"actor","subtype":"僧侣","local":true,"count":1}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"removeWound","entity":{"op":"target","slot":0}}]},{"op":"forecast","count":1,"actorOnly":true}]}
+  ]},
+  {"id":"WM051","traits":["nonAsset"],"abilities":[
+    {"key":"bubble","label":"将费用不超过本人隐秘数加一的目标封印在其拥有者秘社","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"seal","from":"target","host":{"op":"targetOwnerSociety","slot":0}}],"targets":[{"zone":"Board","kind":"Any","relation":"Any","filter":{"op":"all","items":[{"op":"any","items":[{"op":"kind","value":"character"},{"op":"kind","value":"attachment"}]},{"op":"costWithinSecrecy","extra":1}]}}]}
+  ]},
+  {"id":"JZ73","attachTo":"region","captureRegion":true,"traits":["public","immobile"],"grants":[{"op":"defenseFromInfluence"}],"abilities":[
+    {"key":"suppress","label":"本地角色失去且不能获得屏障至本回合结束","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":1},{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"regionCharacters","effect":"suppressBarrier"}]}]}
+  ]},
+  {"id":"LC15","attachTo":"ownSociety","traits":["eternal","barrier"],"grants":[{"op":"freePlayWithSeal","name":"江莲","filter":{"op":"any","items":[{"op":"subtype","value":"法术","current":true},{"op":"subtype","value":"阴","current":true}]}}],"abilities":[
+    {"key":"unite","label":"将本方江莲与江月封印在莲月合一上","activation":"enter","timing":"Fast","mandatory":true,"ops":[{"op":"seal","from":"matchingCharacters","host":{"op":"source"},"filter":{"op":"all","items":[{"op":"controlled"},{"op":"any","items":[{"op":"name","value":"江莲"},{"op":"name","value":"江月"}]}]}}]},
+    {"key":"recover","label":"取回本人墓地中的所有法术和阴牌","activation":"prepare","timing":"Fast","condition":{"op":"namedSeal","name":"江月"},"ops":[{"op":"apply","effects":[{"op":"move","entity":{"graveyard":{"filter":{"op":"any","items":[{"op":"subtype","value":"法术","current":true},{"op":"subtype","value":"阴","current":true}]}}},"to":{"op":"actorHand"}}]}]}
   ]}
 ]

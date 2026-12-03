@@ -110,7 +110,7 @@ impl Game {
             .filter(|c| catalog::has_kind(catalog::card(&c.definition), "attachment"))
             .map(|c| self.option(c, frame.actor, None, None))
             .collect();
-        let max = usize::from(!options.is_empty());
+        let max = usize::from(!options.is_empty() && self.allows_effect_discard(frame.actor, seat));
         self.choice(
             frame.actor,
             "bq028-hand-inspect",

@@ -749,6 +749,7 @@ pub struct BoundTarget {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaidCost {
+    RevealedSource,
     RemovedRevival,
     SealedCards(Vec<String>),
     BottomGrave(String),
@@ -857,6 +858,7 @@ pub enum DeclareChoice {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
     PlaceHidden,
+    ExhaustForInfluence,
     SealResolving { host: String },
     Domain,
     DrawSeal { attempt: String },
@@ -1081,6 +1083,8 @@ pub struct TurnAttributeModifier {
     pub influence_to_combat: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_barrier: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub loses_barrier: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_mobility: bool,
     #[serde(default, skip_serializing_if = "is_false")]

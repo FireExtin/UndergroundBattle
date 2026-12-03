@@ -51,6 +51,7 @@ impl Game {
         wound_host_if_subtype: Option<&str>,
     ) -> RuleResult<()> {
         let host = match host {
+            SealHost::TargetOwnerSociety { slot } => format!("society:p{}", self.in_play(&frame.targets[slot].id).unwrap().1.owner),
             SealHost::OwnSociety {} => format!("society:p{actor}"),
             SealHost::Source {} => frame.source.card.id.clone(),
             SealHost::Target { slot } => frame.targets[slot].region_instance.clone().unwrap_or_else(|| frame.targets[slot].id.clone()),
@@ -58,6 +59,14 @@ impl Game {
         if !self.seal_host_valid(&host) { return Ok(()); }
         let from_hand = crate::plan_exec::hand_ability(&frame.source.card.definition, &frame.ability_key);
         let card = match from {
+            SealFrom::MatchingCharacters => {
+                let ids: Vec<_> = (0..self.regions.len()).flat_map(|r| self.region_characters(r))
+                    .filter(|c| filter.unwrap().matches(self, &frame.source.card, c, false)).map(|c| c.id.clone()).collect();
+                for id in ids {
+                    if let Some((_, c)) = self.leave_in_play(&id) { self.seal_card_on_valid_host(c, actor, &host); }
+                }
+                return self.resolve_frame(frame);
+            }
             SealFrom::Resolving => {
                 if !frame.source.card.spell_copy {
                     self.choice(actor, "sealResolving", "可将此牌封印于目标地区".into(),
@@ -175,8 +184,9 @@ impl Game {
                 if !options.is_empty() {
                     self.choice(actor, "showCharacter", "展示一张角色手牌并暗置于目标地区".into(), options,
                         usize::from(!optional), 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::PlaceHidden });
+                    return Ok(());
                 }
-                return Ok(());
+                return self.resolve_frame(frame);
             }
             PlaceFrom::SocietySeals => {
                 let host = format!("society:p{actor}");

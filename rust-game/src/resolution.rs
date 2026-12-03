@@ -158,6 +158,7 @@ impl Game {
         if c.definition == "JC062" && kind == "play" { return self.jc062_action_candidates(actor, c); }
         if c.definition == "XQ20" && kind == "play" { return self.xq20_action_candidates(actor, c); }
         let source = self.source_snapshot(c, region);
+        let waived = kind == "play" && self.free_printed_play(actor, c);
         let mut result = vec![];
         for ability in rules::definition(&c.definition)
             .abilities
@@ -200,7 +201,7 @@ impl Game {
                     },
                     _ => None,
                 });
-                let costs = if let Some(cost) = select {
+                let costs = if waived { vec![None] } else if let Some(cost) = select {
                     let cards = self.plan_cost_cards(cost, actor, &source);
                     if matches!(cost, crate::effect_plan::PlanCost::SealCards { count: 2, .. } | crate::effect_plan::PlanCost::BottomSeals { count: 2, .. }) {
                         cards.iter().enumerate().flat_map(|(i, c)| cards[i+1..].iter()
@@ -316,7 +317,7 @@ impl Game {
                                         t.id
                                     ))
                                     .unwrap_or_default(),
-                                if select.is_some() {
+                                if select.is_some() && !waived {
                                     format!("（支付：{}）", cost.as_deref().unwrap().join("、"))
                                 } else if ability.costs.iter().any(|c|matches!(c,Cost::MSWM03Payment)) {
                                     let ids=cost.as_ref().unwrap();
@@ -1210,7 +1211,7 @@ impl Game {
                     let (_, c) = self
                         .in_play(&id)
                         .filter(|(r, c)| {
-                            c.controller == actor
+                            c.controller == actor && !self.text_rules(c).traits.eternal
                                 && (!c.face_down || (matches!(cost, Cost::SacrificeSource) && crate::batch4_plans::secret(c)))
                                 && (!matches!(cost, Cost::SacrificeSelectedOtherLocalControlledCharacter)
                                     || (*r == source.region && c.id != source.card.id))
@@ -1874,7 +1875,7 @@ impl Game {
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
                     .filter(|a| matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
-                        || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. }))
+                        || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
                         || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. }))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
                     .and_then(|a| a.condition.as_ref())
@@ -2015,6 +2016,16 @@ impl Game {
                         if frame.source.card.advancement_markers < *n => {}
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
                         if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::ExhaustForInfluence { subtype } => {
+                        let options: Vec<_> = (0..self.regions.len()).flat_map(|r| self.region_characters(r).map(move |c| (r,c)))
+                            .filter(|(_, c)| c.controller == frame.actor && !c.face_down && !c.exhausted && self.current_subtypes(c).contains(subtype))
+                            .map(|(r,c)| self.option(c, frame.actor, Some(r), None)).collect();
+                        if !options.is_empty() {
+                            self.choice(frame.actor, "exhaustForInfluence", "横置一个本方僧侣".into(), options, 1, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::ExhaustForInfluence });
+                            return Ok(());
+                        }
+                    }
                     crate::effect_plan::PlanOp::GainHonor { amount } => self.players[frame.actor].honor += amount,
                     crate::effect_plan::PlanOp::ReduceThreat {} => {
                         if let Some(threat) = &mut self.campaign_threat { *threat = threat.saturating_sub(1); }
@@ -2726,7 +2737,7 @@ impl Game {
                 }
                 Op::JC031DiscardForObservedDeath => {
                     let seat = self.frame_player(&frame, step.context, PlayerRef::Target(0));
-                    if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() {
+                    if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() && self.allows_effect_discard(frame.actor, seat) {
                         if frame.source.observed_death.as_ref().is_some_and(|d| d.vampire) {
                             let i = self.random_below(self.players[seat].hand.len());
                             let id = self.players[seat].hand[i].id.clone();
@@ -2861,7 +2872,7 @@ impl Game {
                             .collect::<Vec<_>>()
                             .join("、")
                     ));
-                    if !revealed.is_empty() {
+                    if !revealed.is_empty() && self.allows_effect_discard(frame.actor, seat) {
                         let options = revealed
                             .iter()
                             .map(|c| self.option(c, frame.actor, None, None))
@@ -2949,7 +2960,7 @@ impl Game {
                     optional,
                 } => {
                     let seat = self.frame_player(&frame, step.context, player);
-                    if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() {
+                    if !self.players[seat].eliminated && !self.players[seat].hand.is_empty() && self.allows_effect_discard(frame.actor, seat) {
                         let n = count
                             .unwrap_or(self.players[seat].hand.len())
                             .min(self.players[seat].hand.len());
@@ -3447,6 +3458,12 @@ impl Game {
             FrameChoice::ShownWeights { committed, reads, mut bonus } => {
                 bonus[chooser] += selected.len() as u32;
                 return self.weigh_shown(committed, reads, bonus);
+            }
+            FrameChoice::ExhaustForInfluence => {
+                let id = &selected[0];
+                let r = self.board(id).unwrap().0;
+                self.set_exhausted(id, true);
+                if self.regions[r].influence == [0, 0] { self.place_influence(frame.actor, r, 1); }
             }
             FrameChoice::PlaceHidden => {
                 if let Some(id) = selected.first() {

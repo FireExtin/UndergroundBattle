@@ -48,6 +48,8 @@ pub struct SocietyZoneView {
 pub enum SocietyDeckConstraint {
     OneColorNeutral,
     PurpleOnly,
+    ColorNeutral { color: String, domain: Option<String> },
+    OffColorMaximum { color: String, count: usize },
     YellowNeutral { #[serde(default, skip_serializing_if = "Vec::is_empty")] exceptions: Vec<String>, #[serde(skip_serializing_if = "Option::is_none")] domain: Option<String> },
     PurpleNeutralSpiritDream,
     NotStartingSociety,
@@ -122,6 +124,16 @@ pub(crate) fn validate_construction(
                     }
                 }
                 if colors.len() > 1 { return Err("天闻山庄仅允许一个颜色派系加中立".into()); }
+            }
+            SocietyDeckConstraint::OffColorMaximum { color, count } => {
+                let off: usize = entries.iter().filter(|e| cards.iter().any(|c| c.id == e.card_id && c.color != *color && c.color != "中立")).map(|e| e.count).sum();
+                if off > *count { return Err(format!("异色牌超过 {count} 张")); }
+            }
+            SocietyDeckConstraint::ColorNeutral { color, domain } => {
+                if entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id))
+                    .any(|c| c.color != *color && c.color != "中立" && domain.as_ref() != Some(&c.magic)) {
+                    return Err("该异色牌不符合本秘社的构筑条件".into());
+                }
             }
             SocietyDeckConstraint::YellowNeutral { exceptions, domain } => {
                 if entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id)).any(|c|
@@ -604,7 +616,7 @@ mod tests {
                     .iter()
                     .map(|s| s.card.id.as_str())
                     .collect::<Vec<_>>(),
-                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01"]
+                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01", "MSJC15", "MSLC04", "MSLC05"]
             );
         }
         assert_eq!(
@@ -907,6 +919,48 @@ mod tests {
             assert!(!g.society_card(&id).unwrap().exhausted);
             let restored = Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
             assert!(restored.society_card(&id).is_some());
+        }
+    }
+}
+
+#[cfg(all(test, not(feature = "society-fixtures")))]
+mod sage11_tests {
+    use super::*;
+    use crate::{catalog::{catalog, DeckEntry}, deck};
+
+    #[test]
+    fn closed_societies_and_opening_hands() {
+        let entry = |id: &str, count| DeckEntry { card_id: id.into(), count };
+        let ids = ["MSJC15", "MSLC04", "MSLC05"];
+        for (id, card, n, allowed) in [
+            ("MSJC15", "JC042", 12, true), ("MSJC15", "JC042", 13, false),
+            ("MSLC04", "JC070", 1, true), ("MSLC04", "JC042", 1, false),
+            ("MSLC05", "WM084", 1, true), ("MSLC05", "JC042", 1, false),
+        ] {
+            let entries = [entry("JC125", 40), entry(card, n)];
+            assert_eq!(validate_construction(definition(id).unwrap(), &entries, &catalog().cards).is_ok(), allowed);
+        }
+        let mut openings = vec![];
+        for (mode, seed) in [("duel", u64::MAX), ("teams", 9007199254740993)] {
+            let mut g = Game::new("102938475610293847561045".into(), "LOCAL".into(), mode.into(), "P0".into(), "hunters".into(), seed).unwrap();
+            let mut drafts = Vec::new();
+            for seat in 0..g.capacity() {
+                if seat > 0 { g.join(format!("P{seat}"), "hunters".into()).unwrap(); }
+                let mut d = deck::preset("hunters").unwrap();
+                d.society_id = Some(ids[seat % ids.len()].into());
+                d.cards = vec![entry("JC125", 50)];
+                assert!(deck::validate(d.clone()).is_err());
+                drafts.push(d);
+            }
+            g.start_validated_decks(drafts).unwrap();
+            g.drive().unwrap();
+            for (seat, p) in g.players.iter().enumerate() {
+                assert_eq!(p.hand.len(), if seat % ids.len() == 1 { 7 } else { 6 });
+            }
+            openings.push(g);
+        }
+        if let Some(path) = std::env::var_os("SAGE11_OPENINGS") {
+            serde_json::to_writer(std::fs::File::create(path).unwrap(), &openings).unwrap();
         }
     }
 }

@@ -125,17 +125,20 @@ const CASES: &[(&str, &[&str])] = &[
     ("WM048", &["moon", "clear"]),
     ("WM053", &["short", "four", "replace"]),
     ("WM052", &["public"]),
-    ("WM054", &["grave", "enemyDiscard"]),
+    (
+        "WM054",
+        &["grave", "enemyDiscard", "otherEnemy", "friendlyDiscard"],
+    ),
     ("JC127", &["two", "three"]),
 ];
 
-fn act(id: &str, key: &str, target: Option<&str>) -> Action {
+pub(super) fn act(id: &str, key: &str, target: Option<&str>) -> Action {
     Action {
         ability_id: Some(key.into()),
         ..command("activate", id, target)
     }
 }
-fn region_action(action: Action, region: usize) -> Action {
+pub(super) fn region_action(action: Action, region: usize) -> Action {
     Action {
         region: Some(region),
         ..action
@@ -274,11 +277,23 @@ fn card_case(mode: &str, id: &str, b: &str) -> Value {
             g.players[0].society_zone.secrecy = u32::from(b == "moon");
             sealed(&mut g, "JC125", enemy, &c);
             let (mut r, mut t) = initial(g);
+            assert_eq!(
+                r.game.view(0).regions[0].characters[0]
+                    .current_renown
+                    .is_some(),
+                b == "moon"
+            );
             for face in ["ZHWM048", "WM048"] {
                 super::dreamwalker02::priority(&mut r, &mut t, 0);
                 apply_game(&mut r, &mut t, 0, act(&c, "transform", None));
                 finish(&mut r, &mut t, false, None);
                 assert_eq!(r.regions[0].cards[0].definition, face);
+                let v = &r.game.view(0).regions[0].characters[0];
+                assert_eq!(
+                    v.current_mobility.is_some(),
+                    face == "ZHWM048" && b == "moon"
+                );
+                assert_eq!(v.current_renown.is_some(), face == "WM048" && b == "moon");
                 assert_eq!(r.regions[0].cards[0].id, c);
                 assert_eq!(r.sealed_cards[0].host_id, c);
             }
@@ -329,21 +344,26 @@ fn card_case(mode: &str, id: &str, b: &str) -> Value {
                 apply_game(&mut r, &mut t, 0, act(&shrine, "enshrine", Some(&target)));
                 (r, t)
             } else {
-                let spell = held(&mut g, "XG43", enemy);
-                fund(&mut g, enemy, "JC030", 8);
+                let by = match b {
+                    "otherEnemy" => g.capacity() / 2,
+                    "friendlyDiscard" => g.capacity() / 2 - 1,
+                    _ => enemy,
+                };
+                let spell = held(&mut g, "XG43", by);
+                fund(&mut g, by, "JC030", 8);
                 held(&mut g, "LC24", 0);
-                g.active_team = 1;
-                g.priority_team = 1;
-                g.window = Some(Window::Action(1));
+                g.active_team = g.team(by);
+                g.priority_team = g.team(by);
+                g.window = Some(Window::Action(g.team(by)));
                 let (mut r, mut t) = initial(g);
-                apply_game(&mut r, &mut t, enemy, command("play", &spell, Some("p0")));
+                apply_game(&mut r, &mut t, by, command("play", &spell, Some("p0")));
                 (r, t)
             };
             finish(&mut r, &mut t, false, None);
             if b == "grave" {
                 assert_eq!(r.players[enemy].deck.last().unwrap().definition, "LC24");
             } else {
-                assert_eq!(r.players[0].hand.len(), 1);
+                assert_eq!(r.players[0].hand.len(), usize::from(b != "friendlyDiscard"));
             }
             t
         }

@@ -86,6 +86,12 @@ impl Game {
             ),
         )
     }
+    pub(crate) fn allows_effect_discard(&self, actor: usize, holder: usize) -> bool {
+        self.team(actor) == self.team(holder) || !self.attachments.iter().any(|a|
+            a.card.controller == holder && !a.card.face_down && self.text_rules(&a.card).modifiers.iter().any(|m|
+                matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::EnemyDiscard {}))))
+    }
+
     pub(crate) fn discard_effect_cards(
         &mut self,
         holder: usize,
@@ -93,11 +99,6 @@ impl Game {
         cause: &ResolutionFrame,
         redraw: bool,
     ) -> RuleResult<()> {
-        if self.team(holder) != self.team(cause.actor) && self.attachments.iter().any(|a|
-            a.card.controller == holder && !a.card.face_down && self.text_rules(&a.card).modifiers.iter().any(|m|
-                matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::EnemyDiscard {})))) {
-            return Ok(());
-        }
         let originals = ids
             .iter()
             .map(|id| {

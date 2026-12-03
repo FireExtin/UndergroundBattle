@@ -33,19 +33,21 @@ impl Game{
         {
             return Err("召令须经原地区及额外费用选择".into());
         }
-        if !free && (!self.can_standard(actor) || self.resources(actor) < self.effective_cost(actor, &c))
-            || !self.loyalty(actor, ID)
+        let waived = self.free_printed_play(actor, &c);
+        if waived { self.msjz03_allow_play(actor, &c)?; }
+        if !free && !self.can_standard(actor)
+            || !waived && (!self.loyalty(actor, ID) || !free && self.resources(actor) < self.effective_cost(actor, &c))
             || self.xq22_spell_banned()
         {
             return Err("召令原标准行动或费用资格已变化".into());
         }
         self.msbq02_allow_play(actor, &c)?;
-        if grave && (self.cq14_character(actor).is_none() || self.cq14_red(actor).is_empty()) {
+        if grave && (self.cq14_character(actor).is_none() || !waived && self.cq14_red(actor).is_empty()) {
             return Err("墓地召令需要实际盖罗涅及红色手牌".into());
         }
         let zone = grave.then(|| self.bq095_own_reference(&c));
         self.cq14_prompt(Draft {
-            free,
+            free: free || waived,
             actor,
             turn: self.turn,
             card: c,
@@ -53,7 +55,7 @@ impl Game{
             regions: None,
         })
     }
- pub(crate) fn cq14_choose(&mut self,mut d:Draft,seat:usize,a:&Action,ids:&[String])->RuleResult<()>{let opts=self.cq14_options(&d);if seat!=d.actor||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||ids.iter().any(|id|!opts.iter().any(|o|o.id==*id)){return Err("召令只接受原玩家合法分配或弃牌".into())}if d.regions.is_none(){if ids.len()>3{return Err("召令总计最多三个邪教徒".into())}let mut counts=BTreeMap::new();for id in ids{let r=id.split(':').next().unwrap().parse::<usize>().map_err(|_|"地区无效")?;*counts.entry(r).or_insert(0u32)+=1;}let rs=counts.into_iter().map(|(r,n)|(r,self.regions[r].card.id.clone(),n)).collect();if d.grave.is_some(){d.regions=Some(rs);return self.cq14_prompt(d)}return self.cq14_cast(d,rs,None)}if ids.len()!=1{return Err("墓地召令必须弃一张红色牌".into())}let discarded=self.cq14_red(seat).into_iter().find(|c|c.id==ids[0]).ok_or("原红牌已离手")?;let rs=d.regions.take().unwrap();self.cq14_cast(d,rs,Some(discarded))}
+ pub(crate) fn cq14_choose(&mut self,mut d:Draft,seat:usize,a:&Action,ids:&[String])->RuleResult<()>{let opts=self.cq14_options(&d);if seat!=d.actor||*a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||ids.iter().any(|id|!opts.iter().any(|o|o.id==*id)){return Err("召令只接受原玩家合法分配或弃牌".into())}if d.regions.is_none(){if ids.len()>3{return Err("召令总计最多三个邪教徒".into())}let mut counts=BTreeMap::new();for id in ids{let r=id.split(':').next().unwrap().parse::<usize>().map_err(|_|"地区无效")?;*counts.entry(r).or_insert(0u32)+=1;}let rs=counts.into_iter().map(|(r,n)|(r,self.regions[r].card.id.clone(),n)).collect();if d.grave.is_some() && !d.free {d.regions=Some(rs);return self.cq14_prompt(d)}return self.cq14_cast(d,rs,None)}if ids.len()!=1{return Err("墓地召令必须弃一张红色牌".into())}let discarded=self.cq14_red(seat).into_iter().find(|c|c.id==ids[0]).ok_or("原红牌已离手")?;let rs=d.regions.take().unwrap();self.cq14_cast(d,rs,Some(discarded))}
     fn cq14_cast(
         &mut self,
         d: Draft,
@@ -66,9 +68,8 @@ impl Game{
         } else {
             self.pay_printed(d.actor, &d.card, true)?
         };
-        if let Some(zone) = &d.grave {
+        if let (Some(zone), Some(discarded)) = (&d.grave, discarded) {
             let character = self.cq14_character(d.actor).ok_or("原盖罗涅已离场")?;
-            let discarded = discarded.ok_or("缺红牌费用")?;
             self.discard_hand_card(d.actor, &discarded.id)?;
             paid.push(PaidCost::CQ14Grave(Box::new(GravePayment {
                 zone: zone.clone(),
@@ -76,10 +77,10 @@ impl Game{
                 discarded,
             })));
         }
-        let c = if d.free {
-            self.take_free_play(d.actor, &d.card.id)
-        } else if d.grave.is_some() {
+        let c = if d.grave.is_some() {
             self.bq095_take_reference(&d.card, &d.card.id)?
+        } else if d.free {
+            self.take_free_play(d.actor, &d.card.id)
         } else {
             self.remove_hand(d.actor, &d.card.id)?
         };

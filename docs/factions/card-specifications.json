@@ -50810,11 +50810,17 @@
         "printedCollectorCode": "14/30",
         "seriesSymbol": "citySkyline",
         "printedCost": 9,
-        "loyalty": [],
+        "loyalty": [
+          {
+            "kind": "domain",
+            "value": "holy",
+            "count": 4
+          }
+        ],
         "domains": [
           {
             "id": "holy",
-            "count": 4
+            "count": 1
           }
         ],
         "permanentIcons": {
@@ -50838,7 +50844,7 @@
         ],
         "printedRuleTextLines": [
           "灵体　唯一　屏障",
-          "【手牌行动】先兆（从手中展示此牌），2：本回合中，防止目标【白】角色将受到的所有伤害。该能力只能在准备步骤发动且每回合只能发动一次。"
+          "【手牌行动】先兆（从手中展示此牌），2：本回合中，防止目标【圣贤徽记】角色将受到的所有伤害。该能力只能在准备步骤发动且每回合只能发动一次。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -50966,26 +50972,36 @@
         "printedCollectorCode": "15/30",
         "seriesSymbol": "citySkyline",
         "printedCost": 4,
-        "loyalty": [],
+        "loyalty": [
+          {
+            "kind": "domain",
+            "value": "blood",
+            "count": 1
+          },
+          {
+            "kind": "domain",
+            "value": "mind",
+            "count": 1
+          },
+          {
+            "kind": "domain",
+            "value": "stars",
+            "count": 1
+          },
+          {
+            "kind": "domain",
+            "value": "holy",
+            "count": 1
+          },
+          {
+            "kind": "domain",
+            "value": "death",
+            "count": 1
+          }
+        ],
         "domains": [
           {
             "id": "blood",
-            "count": 1
-          },
-          {
-            "id": "mind",
-            "count": 1
-          },
-          {
-            "id": "stars",
-            "count": 1
-          },
-          {
-            "id": "holy",
-            "count": 1
-          },
-          {
-            "id": "death",
             "count": 1
           }
         ],
@@ -66437,10 +66453,10 @@
         "points": 1,
         "printedKeywords": [
           "唯一",
-          "公开"
+          "【暴露】公开"
         ],
         "printedRuleTextLines": [
-          "唯一；公开",
+          "唯一；【暴露】公开",
           "现身强制触发 进行一次隐秘对抗，本次对抗中你获得+1。",
           "准备步骤触发 若本方秘社上有三个隐秘标志，将灯塔看护人置入你的计分区。"
         ],
@@ -66450,7 +66466,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "唯一；公开",
+          "printedText": "唯一；【暴露】公开",
           "notExecutable": true
         },
         {

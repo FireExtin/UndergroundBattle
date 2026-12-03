@@ -19,6 +19,23 @@ pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
 }
 
 impl Game {
+    pub(crate) fn local_plan_defense(&self, c: &Card, region: usize) -> u32 {
+        if c.face_down || card(&c.definition).kind != "character" { return 0; }
+        self.attachments.iter().filter(|a| a.host_id == self.regions[region].card.id && !a.card.face_down && !self.text_blanked(&a.card))
+            .flat_map(|a| grants(&a.card).iter().filter_map(move |grant| match grant {
+                Grant::LocalDefense { filter, amount } if filter.matches(self, &a.card, c, false) => Some(*amount),
+                Grant::DefenseFromInfluence {} if a.card.id == c.id => Some(self.regions[region].influence[self.team(c.controller)]),
+                _ => None,
+            })).sum()
+    }
+    pub(crate) fn has_named_seal(&self, host: &Card, name: &str) -> bool {
+        self.sealed_cards.iter().any(|s| s.host_id == host.id && !s.card.face_down && card(&s.card.definition).name == name)
+    }
+    pub(crate) fn free_printed_play(&self, actor: usize, c: &Card) -> bool {
+        self.attachments.iter().filter(|a| a.card.controller == actor && !a.card.face_down)
+            .any(|a| grants(&a.card).iter().any(|grant| matches!(grant, Grant::FreePlayWithSeal { name, filter }
+                if !self.text_blanked(&a.card) && self.has_named_seal(&a.card, name) && filter.matches(self, &a.card, c, false))))
+    }
     pub(crate) fn named_discount(&self, actor: usize, c: &Card) -> u32 {
         grants(c).iter().find_map(|g| match g {
             Grant::DiscountIfControlled { filter, amount } if self.in_play_cards().iter().any(|(_, live)|
@@ -129,7 +146,7 @@ impl Game {
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
                 !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
-            GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)

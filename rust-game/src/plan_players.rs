@@ -69,7 +69,7 @@ impl Game {
                     SeatAction::SealPermanent => {
                         (character || attachment) && c.id != frame.source.card.id
                     }
-                    SeatAction::SacrificeDraw => attachment,
+                    SeatAction::SacrificeDraw => attachment && !self.text_rules(c).traits.eternal,
                     SeatAction::CharacterAsset => character,
                     SeatAction::InfluenceRecover => false,
                 }

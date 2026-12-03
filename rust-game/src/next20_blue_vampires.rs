@@ -237,7 +237,7 @@ impl Game {
             .and_then(|s| s.parse::<usize>().ok())
             .filter(|s| *s < self.players.len())
             .ok_or("目标不是玩家")?;
-        if self.players[seat].eliminated || self.players[seat].hand.is_empty() {
+        if self.players[seat].eliminated || self.players[seat].hand.is_empty() || !self.allows_effect_discard(f.actor, seat) {
             return Ok(());
         }
         let i = self.random_below(self.players[seat].hand.len());

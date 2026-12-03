@@ -20560,6 +20560,310 @@
         "image": "resource/ymsj-fun.github.io/cards/JC127 终局.jpg",
         "imageSha256": "9354245b7339a879596662bb4523351fb59d38eb22aed541c4f8bf29b0e750b2"
       }
+    },
+    {
+      "id": "LC11",
+      "name": "荒野长老",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "触发 当你赢得荒野长老所参与的调查对抗后，略过本地区的战斗对抗步骤。\n持续 若荒野长老位于黄昏地区，则其获得屏障。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC11",
+        "image": "resource/ymsj-fun.github.io/cards/LC11 荒野长老.jpg",
+        "imageSha256": "9fdfe59a606ce2f7285a570a9f687f64592225e98b6f14a2733d62dbca86ce23"
+      },
+      "defense": 2
+    },
+    {
+      "id": "WM049",
+      "name": "灯塔看护人",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "学者"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "唯一；【暴露】公开\n现身强制触发 进行一次隐秘对抗，本次对抗中你获得+1。\n准备步骤触发 若本方秘社上有三个隐秘标志，将灯塔看护人置入你的计分区。",
+      "keywords": [
+        "唯一",
+        "【暴露】公开"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM049",
+        "image": "resource/ymsj-fun.github.io/cards/WM049 灯塔看护人.jpg",
+        "imageSha256": "d1a2b25a2ccfdc48a348c8fd4d88ede2fc06562a4f345508a62cbcb7f31e1dc1"
+      },
+      "defense": 1,
+      "points": 1
+    },
+    {
+      "id": "LC14",
+      "name": "米达伦",
+      "kind": "character",
+      "subtypes": [
+        "天使",
+        "异界"
+      ],
+      "cost": 9,
+      "loyalty": [
+        "神圣",
+        "神圣",
+        "神圣",
+        "神圣"
+      ],
+      "loyaltyText": "神圣神圣神圣神圣",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 3,
+          "combat": 3,
+          "influence": 3
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体　唯一　屏障\n【手牌行动】先兆（从手中展示此牌），2：本回合中，防止目标【圣贤徽记】角色将受到的所有伤害。该能力只能在准备步骤发动且每回合只能发动一次。",
+      "keywords": [
+        "灵体",
+        "唯一",
+        "屏障"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC14",
+        "image": "resource/ymsj-fun.github.io/cards/LC14 米达伦.jpg",
+        "imageSha256": "a7a08230cb27edc5c96c9e5fa7eb01259a593ea6fcde926416bc0a4eeba241a7"
+      },
+      "subtitle": "上帝之声",
+      "defense": 4
+    },
+    {
+      "id": "LC10",
+      "name": "圣公会教堂",
+      "kind": "attachment",
+      "subtypes": [
+        "建筑",
+        "僧侣"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n持续 所有位于本地区的本方僧侣角色获得防御+1。\n行动 横置，横置一个本地区的本方僧侣角色：选择本地区的目标角色，移除该角色上的一个创伤标志。预测1。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC10",
+        "image": "resource/ymsj-fun.github.io/cards/LC10 圣公会教堂.jpg",
+        "imageSha256": "2a220dc438eae060cd8a67fef95a3361f7d43a6bb01d465e2b4dcfb989aa0d74"
+      }
+    },
+    {
+      "id": "WM051",
+      "name": "梦幻泡影",
+      "kind": "spell",
+      "subtypes": [
+        "策略",
+        "梦境"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n行动 将印刷费用小于或等于X的目标角色或附属封印在其拥有者的秘社上。X等于本方秘社上隐秘标志的数量加1。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM051",
+        "image": "resource/ymsj-fun.github.io/cards/WM051 梦幻泡影.jpg",
+        "imageSha256": "425e1adbecc465eee9b87b4592c1f42dee512c26a36ff3e2d38de6b359441e14"
+      }
+    },
+    {
+      "id": "JZ73",
+      "name": "道祖神",
+      "kind": "character",
+      "subtypes": [
+        "设施",
+        "式神"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开；不能移动\n结附于目标地区\n持续 道祖神的防御力等于其所结附地区上的本方势力标志数量。\n行动①，横置：本地区的所有角色失去屏障，且不能再获得屏障直到回合结束。",
+      "keywords": [
+        "公开",
+        "不能移动"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ73",
+        "image": "resource/ymsj-fun.github.io/cards/JZ73 道祖神.jpg",
+        "imageSha256": "56c52e9f3531307ebc8fab68950950e1d6204d1918da8e206ef248266f2439f5"
+      },
+      "additionalKinds": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "LC15",
+      "name": "莲月合一",
+      "kind": "attachment",
+      "subtypes": [
+        "妖",
+        "修行"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "鲜血",
+        "心灵",
+        "星辰",
+        "神圣",
+        "死亡"
+      ],
+      "loyaltyText": "鲜血心灵星辰神圣死亡",
+      "color": "白",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社　唯一　永恒　屏障\n【进场强制触发】将名为江莲和名为江月的本方角色封印在莲月合一上。\n【持续】若江莲被封印在其上，你所打出的法术牌和阴牌不需支付费用，也不需符合忠诚需求。\n【准备步骤触发】若江月封印在其上，将你墓地中的所有法术牌和阴牌置于你的手中。",
+      "keywords": [
+        "唯一",
+        "永恒",
+        "屏障"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC15",
+        "image": "resource/ymsj-fun.github.io/cards/LC15 莲月合一.jpg",
+        "imageSha256": "4b7196e02dba5be7e3c92a89c68b4697e90d6eaab25133830c62f97b6df8e297"
+      },
+      "subtitle": "超凡入圣"
     }
   ],
   "decks": [
@@ -21185,6 +21489,143 @@
       "deckConstraints": [
         {
           "kind": "yellowNeutral"
+        }
+      ]
+    },
+    {
+      "id": "MSJC15",
+      "name": "隐士",
+      "kind": "society",
+      "subtypes": [
+        "群体"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中，非【白】且非【中立】派系的牌不能超过12张。\n【触发】在每局游戏开始时，在本方秘社上放置一个【隐秘】标志。\n【行动】3，【横置】：选择目标地区，若你的手牌数量大于或等于四张，你可以从手中展示一张角色牌，然后将其以暗藏者状态置于该地区。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSJC15",
+        "image": "resource/ymsj-fun.github.io/cards/MSJC15 隐士.jpg",
+        "imageSha256": "3884d0cf964a8a3c4853b1fa282b4333d1e2fbe132f0e6e0edc901fb32dd2e44"
+      },
+      "subtitle": "独善其身者",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "offColorMaximum",
+          "color": "白",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "id": "MSLC04",
+      "name": "圣公会",
+      "kind": "society",
+      "subtypes": [
+        "教派"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中只能包含【白】和【中立】派系的牌。\n【行动】2，【横置】：威胁进度【-1】。\n【行动】3，【横置】：横置一个本方僧侣，然后若其所在地区上没有势力标志，则放置一个本方势力标志。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSLC04",
+        "image": "resource/ymsj-fun.github.io/cards/MSLC04 圣公会.jpg",
+        "imageSha256": "b7ee02aca2e4c705667fd4ede03cf8db414289b31fd1ad21bc52af018aa172da"
+      },
+      "subtitle": "天国颂歌",
+      "costAppearance": "absent",
+      "startingHand": 7,
+      "deckConstraints": [
+        {
+          "kind": "colorNeutral",
+          "color": "白"
+        }
+      ]
+    },
+    {
+      "id": "MSLC05",
+      "name": "劣地长老",
+      "kind": "society",
+      "subtypes": [
+        "法师结社"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中只能包含【白】和【中立】派系的牌，以及其他派系【星辰】领域的牌。\n【行动】3，【横置】：若你具有【先手标志】，则在目标地区上生成一个黄昏界域独有附属指示物。\n【持续】若你的手牌数量比对手的更多，则所有黄昏界地区略过战斗对抗步骤。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSLC05",
+        "image": "resource/ymsj-fun.github.io/cards/MSLC05 劣地长老.jpg",
+        "imageSha256": "82d43a2efe9079bcaa4c5eb1cfaf4f4e1ef03317513fb87a5b29cb4af7975c01"
+      },
+      "subtitle": "梦之回廊的最后守卫",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "colorNeutral",
+          "color": "白",
+          "domain": "星辰"
         }
       ]
     }
