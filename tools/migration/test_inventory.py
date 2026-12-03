@@ -296,6 +296,48 @@ class InventoryTests(unittest.TestCase):
                         self.assertIn(f"(rulings-猎魔人.md#hunter-{j})", row)
                         self.assertIn(advice, row)
 
+    def test_first_round_sources_cover_both_parts_of_the_shared_batch(self):
+        groups = inv.schedule(self.records)
+        audited = []
+        for entry in inv.FIRST_ROUNDS:
+            name, _, first, last, data = entry
+            doc = inv.first_round(self.data["metadata"], self.records, groups, *entry)
+            self.assertEqual(doc, (inv.DOCS / f"rulings-{name}.md").read_text())
+            order = [k for _, group in groups[first - 1:last] for k in group
+                     if (self.by_id[k]["firstUse"] or self.by_id[k])["faction"] == name]
+            self.assertEqual(list(data.CARDS), order)
+            for k in order:
+                scan, meaning, script, _, differences = data.CARDS[k]
+                original, = [line for line in doc.splitlines() if line.startswith(f"| [{k} ")]
+                self.assertIn(f"| {scan} | {len(differences)} |", original)
+                source, = [line for line in doc.splitlines() if line.startswith(f"| {k} |") and line.count(" |") == 4]
+                uw, pro = (self.by_id[k]["sources"][key] for key in ("underworld", "underworldPro"))
+                self.assertEqual(bool(meaning), uw["exists"])
+                self.assertEqual("计划](" in source, uw["exists"])
+                self.assertEqual("缺本卡，无可比的正文或专属执行" in source, not pro["exists"])
+                self.assertEqual(bool(script), bool(pro["playerEffect"] or pro["councilScript"]))
+                self.assertEqual("[C#](" in source, bool(script))
+            audited.extend(order)
+        self.assertEqual(audited, [k for _, group in groups[17:21] for k in group])
+
+    def test_first_round_questions_link_each_card_and_pending_team_term(self):
+        glossary = (inv.DOCS / "2v2-terms.md").read_text()
+        self.assertEqual(glossary, inv.glossary(self.records))
+        pending = glossary.split("### 王座会、鸣钟教派待裁定的四席用词")[1]
+        for name, anchor, _, _, data in inv.FIRST_ROUNDS:
+            reading, decisions = (inv.DOCS / f"rulings-{name}.md").read_text().split("## 需要用户拍板")
+            for n, (ids, title, *sources, options, advice) in enumerate(inv.rows(data.QUESTIONS), 1):
+                self.assertEqual(len(sources), 4)
+                self.assertTrue(all(sources))
+                self.assertIn(f'<a id="{anchor}-{n}">', decisions)
+                self.assertIn(f"| {options} | {advice} |", decisions)
+                for k in ids.split():
+                    row, = [line for line in reading.splitlines() if line.startswith(f"| [{k} ")]
+                    self.assertIn(f"](#{anchor}-{n})", row)
+                if title in data.TEAM_TERMS:
+                    self.assertIn(f"[{title}](rulings-{name}.md#{anchor}-{n}) | {advice} |", pending)
+            self.assertEqual(pending.count(f"](rulings-{name}.md#"), len(data.TEAM_TERMS))
+
     def test_numeric_face_differences_survive_equal_ability_text(self):
         self.assertEqual(self.by_id['LC17']['printedFieldDifferences'], {})
         self.assertEqual(self.by_id['BQ052']['printedFieldDifferences']['忠诚'],

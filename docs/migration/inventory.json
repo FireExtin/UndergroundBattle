@@ -8429,8 +8429,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 快速行动跨席时从发动席取血；UW 对已发动且有合格鲜血的饮血1也允许取零张",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -8548,8 +8548,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 的饮血1在发动后仍可无条件取零张",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -8920,8 +8920,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "两库正文漏被牺牲附属的「本方」；两库将展示牌加值写成玩家加值",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -9025,7 +9025,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "第二段隐秘加值在规格为触发，参考库为持续",
+      "differenceNote": "UW 将第二项触发改为持续",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -9389,7 +9389,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "结算内可选支付与发动费用不等价",
+      "differenceNote": "UW 把结算内可选支付改成发动费用；UW 自动用足每个失控折扣",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -9504,7 +9504,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏护盾前的月形；Pro 普通行动的消灭正文漏「目标」",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -9759,7 +9759,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格将展示加值误作地区势力；规格漏鲜血领域 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "",
@@ -10168,7 +10168,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "两库替非资产多加日形条件",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -10441,7 +10441,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 忠诚 的逐源值。",
+      "differenceNote": "两库把一枚红忠诚记作两枚 数值栏另见 忠诚 的逐源值。",
       "printedFieldDifferences": {
         "忠诚": {
           "specification": "红",
@@ -15459,8 +15459,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 把末句承受护盾的核心限为场上核心",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -15736,7 +15736,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "黑白图标的类别或场值不同",
+      "differenceNote": "规格将黑眼写成白眼",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -17393,7 +17393,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "本地区与目标地区不同 数值栏另见 黑眼、白眼 的逐源值。",
+      "differenceNote": "两库把手牌的「本地区」改为「目标地区」；规格将一白一黑眼记成两黑眼；UW 把两红设成发动条件 数值栏另见 黑眼、白眼 的逐源值。",
       "printedFieldDifferences": {
         "黑眼": {
           "specification": 2,
@@ -17539,7 +17539,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "离场时消灭的角色是否排除灾难角色",
+      "differenceNote": "UW 让其他灾难角色免于离场清场",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -23747,7 +23747,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "从墓地再进场、失去何种原文及如何成为鲜血不同",
+      "differenceNote": "UW 排除了原图未排除的自身目标",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -23858,7 +23858,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "费用、创伤或数量的印刷值与参考值不同",
+      "differenceNote": "两库把第二项费用2写成1；UW 用框色代替组织徽记；UW 第二项未保留可选抓牌；Pro 提前到付款前检查移除",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -29967,7 +29967,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "UW 把雕像自己的触发改为持续",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -30191,7 +30191,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "声明的目标及所在地区不同",
+      "differenceNote": "UW 将「该地区」指定为目标所在地，项目旧口径检查头骨原宿主",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -30292,8 +30292,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 额外重置换入的秘社，原生保留姿态",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -32482,8 +32482,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 按类别即时移除，原生先收齐各席四类选择",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -34535,7 +34535,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "起始手牌前寻找属于触发还是持续",
+      "differenceNote": "UW 把印刷的离场触发写作持续、另加「可以」",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -35140,7 +35140,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "触发或牺牲时点与持续替代的处理不同",
+      "differenceNote": "UW 将初始地区设置后的触发改成持续",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -35390,8 +35390,8 @@
           ]
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 第二项执行未声明印刷的敌席目标",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -35526,8 +35526,8 @@
           ]
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 只读载体自身所存的时间，忽略附属时间对宿主的贡献",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -36203,8 +36203,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格漏弃牌的鸣钟教派徽记",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -36244,7 +36244,7 @@
         "持续",
         "标志"
       ],
-      "irNote": "TK009、目标生成、弃手付费已有。需替换秘社、入局权限、限制打出／付费现身、个人计分禁令及毁灭胜利。",
+      "irNote": "TK009 与目标生成已有。生成费用要按鸣钟徽记弃手，另需四时间毁灭、替换秘社、入局权限、灾难打出／现身限制、个人禁分及毁灭胜利。",
       "longTailMechanics": [
         "计分",
         "标志",
@@ -36321,7 +36321,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "结算内可选支付与发动费用不等价",
+      "differenceNote": "UW 把起手前触发写成持续；UW 将可选支付1提前为触发费用",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -37111,8 +37111,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "措辞差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "UW 构筑正文把其他色例外放宽至非角色",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [],
@@ -37797,8 +37797,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "一致",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格漏灵体前的月形条件",
       "printedFieldDifferences": {},
       "comparisonScope": "仅规格／原图，无可比外库正文",
       "underworldEffects": [],
@@ -37884,8 +37884,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "一致",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "规格漏非资产前的日形条件",
       "printedFieldDifferences": {},
       "comparisonScope": "仅规格／原图，无可比外库正文",
       "underworldEffects": [],
@@ -41560,7 +41560,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "死亡改转变或先入墓再进场，见通用裁定",
+      "differenceNote": "UW 产生一次原图替代掉的入墓和返场；Pro 将印刷死亡触发写成持续",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -41887,7 +41887,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "关键词的日月条件或受益对象不同",
+      "differenceNote": "规格漏混乱前的日形条件；UW 正文省略创伤由凌虐恶魔造成",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -49837,8 +49837,8 @@
           "actionVerbs": []
         }
       },
-      "textDifference": "仅格式差异",
-      "differenceNote": null,
+      "textDifference": "规则差异",
+      "differenceNote": "原生将改附的新宿主当声明目标，UW 结算时选择；UW 条件关键词读附属席，与项目旧实现读宿主席不同",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -54464,7 +54464,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "只替换能力框内，还是替换所有获得的图标",
+      "differenceNote": "两库把所有有效眼、星缩为能力框内的图标",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -54571,7 +54571,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "牌区按玩家还是按拥有者确定",
+      "differenceNote": "UW 将印刷的起始牌库范围扩大到指示物与备牌",
       "printedFieldDifferences": {},
       "comparisonScope": "规格／原图与可用外库正文",
       "underworldEffects": [
@@ -54781,7 +54781,7 @@
         }
       },
       "textDifference": "规则差异",
-      "differenceNote": "数值栏另见 领域 的逐源值。",
+      "differenceNote": "规格漏右下鲜血领域 数值栏另见 领域 的逐源值。",
       "printedFieldDifferences": {
         "领域": {
           "specification": "",
@@ -54822,7 +54822,7 @@
         "标志",
         "费用"
       ],
-      "irNote": "带标志目标可筛。还须牺牲另选角色作费用，从目标已具类别选一种加一，含暗藏者。",
+      "irNote": "带标志目标可筛。还须牺牲本人角色作费用（可与目标重合），从目标已具类别选一种加一，含暗藏者。",
       "longTailMechanics": [
         "标志",
         "费用"

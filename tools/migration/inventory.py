@@ -11,10 +11,12 @@ from pathlib import Path
 from urllib.parse import quote
 
 import batches as batch_review
+import bell
 import current_ir
 import hunter
 import review
 import sage
+import throne
 import veil
 
 HERE = Path(__file__).resolve().parent
@@ -336,7 +338,7 @@ def make_inventory(ref):
     reasons = {k: msg for ids, msg in rows(review.DIFFERENCES) for k in ids.split()}
     dream = dream_review()
     reasons.update({k: r[4] for k, r in dream.items()})
-    for cards in (veil.CARDS, sage.CARDS, hunter.CARDS):
+    for cards in (veil.CARDS, sage.CARDS, hunter.CARDS, throne.CARDS, bell.CARDS):
         reasons.update({k: "；".join(v[-1]) for k, v in cards.items()})
     neutral = {k: {"faction": faction, "anchor": anchor, "reason": why}
                for faction, anchor, why, ids in rows(review.COMPANIONS) for k in ids.split()}
@@ -528,12 +530,12 @@ def readme(meta, records, batches):
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
            f"第 01–09 批共 {sum(len(batch) for _, batch in batches[:9])} 张已在私有内核完成，保留原批次与公开状态。"
            "第 04 批的反面 ZHJZ65 与正面同在 dreamwalker-03.json。各阶段的分片见 translatedCards。",
-           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 18)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [猎魔人五批原语排序](hunter-13-17.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md) · [猎魔人首轮裁定](rulings-猎魔人.md)",
+           " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 18)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [猎魔人五批原语排序](hunter-13-17.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md) · [猎魔人首轮裁定](rulings-猎魔人.md) · [王座会首轮裁定](rulings-王座会.md) · [鸣钟教派首轮裁定](rulings-鸣钟教派.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
            "~/Documents/Codex/hidden-world/references\n(cd tools/migration && python3 -B -m unittest test_inventory)\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批历史能力与猎魔人预算算法见 batches.py，帷幕守望、圣贤、猎魔人逐图读数与分歧分别见 veil.py、sage.py、hunter.py。默认命令重建当前清单、猎魔人缺口表与四席词表。用 python3 -B tools/migration/batches.py 可从清单单独生成猎魔人五表及总排序，早期备料表和首轮裁定保留编写时的规格。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批历史能力与猎魔人预算算法见 batches.py，逐图读数与分歧见对应阵营的审读文件。默认命令重建当前清单、猎魔人缺口表、王座会与鸣钟教派首轮裁定和四席词表。用 python3 -B tools/migration/batches.py 可从清单单独生成猎魔人五表及总排序，第 01–12 批原备料表及此前已裁定的阵营文档保留编写时的规格。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
            "当前清单以 321de63a 为基线。第 01–12 批的既有备料表保留其编写时的基线。"
            "第 10–24 批在 current_ir.py 逐卡登记现有片段与整卡剩余工作。"
@@ -897,6 +899,19 @@ def glossary(records):
                       [(hunter.TEAM_TERMS[title], ids, f"[{title}](rulings-猎魔人.md#hunter-{n})", advice)
                        for n, (ids, title, *_, advice) in enumerate(rows(hunter.QUESTIONS), 1)
                        if title in hunter.TEAM_TERMS])])
+    out.extend(["## 第 18–21 批新增用词",
+                table(["原图用词", "卡 ID", "有依据的四席读法"], [
+                    ("令目标吸血鬼饮血／目标本方吸血鬼饮血", "BQ027", "快速行动的宿主可属任何席，饮血者的操控席提供鲜血。展示后那一项只选本方吸血鬼。"),
+                    ("比所有其他玩家都多／若有敌方玩家不超过三张", "CQ10、ZHWM026", "前者与每个其他存活席逐一比，包含队友；后者只需任一存活敌席达标。"),
+                    ("你赢得任务地区／在本方计分区中", "BQ043、BQ113、BQ114、BQ115、BQ116", "赢取席是放置达标势力的玩家。任务进其个人计分区，取本人核心、秘社或展示牌。"),
+                    ("由相同玩家操控的另一个目标", "XQ20", "两张不同牌的当前操控者必须是同一席，可同属一名敌人或队友。")]),
+                "[《霸权》饮血与团队规则](../../organized_content/rules/霸权说明书.md) · [前批既定术语](#已裁定)",
+                "### 王座会、鸣钟教派待裁定的四席用词",
+                table(["原图用词", "卡 ID", "待拍板的问题", "建议"], [
+                    (data.TEAM_TERMS[title], ids, f"[{title}](rulings-{name}.md#{anchor}-{n})", advice)
+                    for name, anchor, _, _, data in FIRST_ROUNDS
+                    for n, (ids, title, *_, advice) in enumerate(rows(data.QUESTIONS), 1)
+                    if title in data.TEAM_TERMS])])
     return "\n\n".join(out) + "\n"
 
 
@@ -1134,6 +1149,32 @@ def hunter_rulings(meta, records, batches):
     return "\n\n".join(out) + "\n"
 
 
+# 阵营、裁定锚点、首末批次、逐源审读。
+FIRST_ROUNDS = (("王座会", "throne", 18, 19, throne), ("鸣钟教派", "bell", 19, 21, bell))
+
+
+def first_round(meta, records, batches, name, anchor, first, last, data):
+    faction = {r["id"]: (r["firstUse"] or r)["faction"] for r in records}
+    groups = [(name, [k for k in order if faction[k] == name]) for _, order in batches[first - 1:last]]
+    count = sum(len(order) for _, order in groups)
+    questions = rows(data.QUESTIONS)
+    out = [f"# {name}首轮裁定", f"{data.SCOPE}逐卡核对 {count} 张，文末 {len(questions)} 项建议待用户拍板。",
+           "首表链接本印次原图，差异按独立规则影响逐卡计数。次表保留我方规格、两库正文与本卡 FAQ，列明双人执行和可用的专属脚本。"
+           "缺卡、空栏、同义转写和未决的纯四席选择不计入实质差异。原图和官方 FAQ 优先，其次为 Underworld FAQ，再参考 UnderWorldPro。",
+           credited(meta),
+           "[我方规格](../factions/card-specifications.json) · [恢复原图](../factions/recovered-originals/) · [官方勘误及释疑 V1.1，按牌名对照](../../resource/ymsj-fun.github.io/public/docs/隐秘世界勘误及释疑.pdf)"
+           " · [基本手册](../../resource/ymsj-fun.github.io/public/docs/隐秘世界规则手册.pdf) · [《霸权》四席用词](../../resource/ymsj-fun.github.io/public/docs/霸权说明书.pdf#page=22) · [四席词表](2v2-terms.md)",
+           "## 逐批差异数", faction_counts(groups, first, data.CARDS),
+           "## 直接沿用的裁定", table(["适用卡", "已定读法", "依据"], data.PRIOR)]
+    out.extend(faction_tables(meta, records, groups, first, data.CARDS, data.ENGINE))
+    prefix = "T" if data is throne else "M"
+    out.extend(["## 需要用户拍板",
+                table(["项", "卡 ID", "问题", "原图／官方规则", "我方规格与既有处理", "Underworld 正文／FAQ／语义",
+                       "UnderWorldPro 文本／口径", "选项", "建议"],
+                      [(f'<a id="{anchor}-{n}"></a>{prefix}{n:02}', *row) for n, row in enumerate(questions, 1)])])
+    return "\n\n".join(out) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("references", type=Path, help="含 Underworld 和 UnderWorldPro 的本地目录")
@@ -1150,6 +1191,8 @@ def main():
         "inventory.json": json.dumps({"metadata": meta, "cards": records}, ensure_ascii=False, indent=2) + "\n",
         "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
     }
+    for entry in FIRST_ROUNDS:
+        outputs[f"rulings-{entry[0]}.md"] = first_round(meta, records, batches, *entry)
     write_hunter(meta, records, batches, DOCS)
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
