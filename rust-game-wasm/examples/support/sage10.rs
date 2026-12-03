@@ -88,6 +88,12 @@ const CASES: &[(&str, &[&str])] = &[
     ),
     ("JC083", &["match", "miss", "dash", "empty", "decline"]),
     ("JZ47", &["move", "decline"]),
+    ("XG45", &["gain", "lose", "expose", "short"]),
+    ("LC08", &["zero", "two", "three", "invalidated"]),
+    (
+        "LC09",
+        &["monk", "ordinary", "decline", "skip", "removed", "deferred"],
+    ),
     ("LC27", &["wound"]),
     ("JC115", &["spend", "expire", "step"]),
     ("DQBQ07", &["win", "decline", "eliminated"]),
@@ -125,6 +131,9 @@ fn case(id: &str, b: &str, mode: &str) -> Value {
         "DQBQ07" | "DQWM002" | "JC120" => region(g, id, b),
         "JC115" => credit(g, b),
         "LC05" => deacon(g, b),
+        "XG45" => headline(g, b),
+        "LC08" => dispel(g, b),
+        "LC09" => cross(g, b),
         "XG44" => barricade(g, b),
         "WM088" | "JC080" => investigate(g, id, b),
         "JC082" => book(g, b),
@@ -698,5 +707,200 @@ fn thunderbird(mut g: Game, b: &str) -> Tape {
         .cards
         .iter()
         .any(|c| c.id == bird));
+    (r, t)
+}
+
+fn headline(mut g: Game, b: &str) -> Tape {
+    let source = attach(&mut g, "XG45", "society:p0", 0);
+    let foe = g.capacity() - 1;
+    fund(&mut g, 0, "JC125", 1);
+    let target = field(&mut g, if b == "lose" { "JC070" } else { "JC125" }, foe, 0);
+    let voters = (0..3)
+        .map(|i| {
+            field(
+                &mut g,
+                "JC070",
+                if i == 2 && b == "short" { 1 } else { 0 },
+                1,
+            )
+        })
+        .collect::<Vec<_>>();
+    field(&mut g, "JC076", foe, 1);
+    for r in &mut g.regions {
+        r.skip = true;
+    }
+    let (mut r, mut t) = initial(g);
+    if b == "gain" || b == "lose" {
+        apply_game(&mut r, &mut t, 0, act(&source, "headline", Some(&target)));
+        pick(&mut r, &mut t, "renown", b);
+        finish(&mut r, &mut t, false, None);
+        let has = |r: &RoomEnvelope| {
+            r.game.view(0).regions[0]
+                .characters
+                .iter()
+                .find(|c| c.instance_id == target)
+                .unwrap()
+                .current_renown
+                == Some(true)
+        };
+        assert_eq!(has(&r), b == "gain");
+        next_window(&mut r, &mut t, |w| *w == Window::Prepare);
+        assert_eq!(has(&r), b == "lose");
+    } else {
+        let enemy = format!("society:p{foe}");
+        let payment = act(&source, "expose", Some(&enemy));
+        reject(
+            &mut r,
+            &mut t,
+            0,
+            act(&source, "expose", Some("society:p0")),
+        );
+        if b == "short" {
+            reject(&mut r, &mut t, 0, payment);
+        } else {
+            apply_game(&mut r, &mut t, 0, payment);
+            until(&mut r, &mut t, "exhaustCost");
+            assert_eq!(r.pending.as_ref().unwrap().choice.options.len(), 3);
+            choose(&mut r, &mut t, voters.clone());
+            assert!(voters.iter().all(|id| see(&r, id).unwrap().exhausted));
+            finish(&mut r, &mut t, false, None);
+            assert_eq!(r.players[foe].society_zone.exposure, 1);
+        }
+    }
+    (r, t)
+}
+
+fn dispel(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() - 1;
+    let spell = held(&mut g, "LC08", 0);
+    let monks = (0..3)
+        .map(|_| field(&mut g, "JC070", 0, 1))
+        .collect::<Vec<_>>();
+    let angel = field(&mut g, "JC081", foe, 0);
+    let target = field(&mut g, "CQ35", foe, 0);
+    let remove = held(&mut g, "LC08", foe);
+    fund(&mut g, foe, "LC08", 3);
+    field(&mut g, "JC076", foe, 1);
+    fund(&mut g, 0, "LC08", 3);
+    let n = match b {
+        "zero" => 0,
+        "two" => 2,
+        _ => 3,
+    };
+    for c in g.players[0].assets.iter_mut().take(n) {
+        c.exhausted = true;
+    }
+    let (mut r, mut t) = initial(g);
+    reject(&mut r, &mut t, 0, command("play", &spell, Some(&angel)));
+    reject(&mut r, &mut t, 0, command("play", &spell, Some(&monks[0])));
+    apply_game(&mut r, &mut t, 0, command("play", &spell, Some(&target)));
+    until(&mut r, &mut t, "exhaustCost");
+    assert_eq!(r.pending.as_ref().unwrap().choice.min, Some(n));
+    assert_eq!(r.pending.as_ref().unwrap().choice.options.len(), 3);
+    choose(&mut r, &mut t, monks[..n].to_vec());
+    assert!(r.players[0].assets.iter().all(|c| c.exhausted));
+    assert_eq!(
+        monks
+            .iter()
+            .filter(|id| see(&r, id).unwrap().exhausted)
+            .count(),
+        n
+    );
+    if b == "invalidated" {
+        priority(&mut r, &mut t, foe);
+        apply_game(
+            &mut r,
+            &mut t,
+            foe,
+            Action {
+                cost_selected: Some(vec![]),
+                ..command("play", &remove, Some(&target))
+            },
+        );
+    }
+    finish(&mut r, &mut t, true, None);
+    assert!(see(&r, &target).is_none());
+    assert_eq!(
+        r.players[foe]
+            .graveyard
+            .iter()
+            .filter(|c| c.definition == "CQ35")
+            .count(),
+        1
+    );
+    (r, t)
+}
+
+fn cross(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() - 1;
+    let def = match b {
+        "ordinary" => "JC125",
+        "deferred" => "XG25",
+        _ => "JC070",
+    };
+    let target = field(&mut g, def, foe, 0);
+    g.regions[0].cards.last_mut().unwrap().controller = 0;
+    let charm = held(&mut g, "LC09", 0);
+    let kill = held(&mut g, if b == "deferred" { "LC08" } else { "JC091" }, 0);
+    let disarm = held(&mut g, "JC005", foe);
+    fund(&mut g, foe, "JC005", 4);
+    fund(&mut g, 0, "LC09", 1);
+    fund(&mut g, 0, "JC091", 4);
+    let (mut r, mut t) = initial(g);
+    apply_game(&mut r, &mut t, 0, command("play", &charm, Some(&target)));
+    assert_eq!(
+        r.players[0].assets.iter().filter(|c| c.exhausted).count(),
+        if matches!(b, "ordinary" | "deferred") {
+            2
+        } else {
+            0
+        }
+    );
+    finish(&mut r, &mut t, false, None);
+    let cross = r.attachments.last().unwrap().card.id.clone();
+    priority(&mut r, &mut t, 0);
+    apply_game(
+        &mut r,
+        &mut t,
+        0,
+        Action {
+            cost_selected: (b == "deferred").then(Vec::new),
+            ..command("play", &kill, Some(&target))
+        },
+    );
+    until(&mut r, &mut t, "trigger");
+    assert!(r.awaiting_collection.contains(&cross));
+    pick(
+        &mut r,
+        &mut t,
+        "trigger",
+        if b == "skip" { "" } else { "accept" },
+    );
+    if b == "removed" {
+        priority(&mut r, &mut t, foe);
+        apply_game(&mut r, &mut t, foe, command("play", &disarm, Some(&cross)));
+    } else if b != "skip" {
+        pick(
+            &mut r,
+            &mut t,
+            "sacrifice",
+            if b == "decline" { "" } else { "sacrifice" },
+        );
+    }
+    finish(&mut r, &mut t, true, None);
+    assert!(r.awaiting_collection.is_empty());
+    assert!(r.players[0]
+        .graveyard
+        .iter()
+        .any(|c| c.definition == "LC09"));
+    let back = r.regions[0].cards.iter().find(|c| c.definition == def);
+    if matches!(b, "skip" | "decline" | "removed") {
+        assert!(back.is_none());
+    } else {
+        let back = back.unwrap();
+        assert_eq!(back.controller, foe);
+        assert!(back.exhausted);
+        assert_ne!(back.id, target);
+    }
     (r, t)
 }

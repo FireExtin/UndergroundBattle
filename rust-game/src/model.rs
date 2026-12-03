@@ -674,6 +674,8 @@ pub struct SourceSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub event_amount: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dead_host: Option<crate::plan_seal::GraveReturn>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub combat_icons_at_death: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_marker: Option<crate::batch4_markers::MarkerKind>,
@@ -875,6 +877,8 @@ pub enum FrameChoice {
     RecoverOtherSeal,
     ExhaustDraw { host: String },
     SpiritUntilEnd { target: String },
+    RenownUntilEnd { target: String },
+    ReturnDeadHost,
     RevealLocks { item: String, count: u32 },
     PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
     PlanGraveSeal { host: String, control_subtype: Option<String> },
@@ -1059,6 +1063,8 @@ pub struct TurnAttributeModifier {
     pub ordinary_icons: Icons,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grants_renown: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub loses_renown: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region_rule: Option<crate::effect_plan::RegionContestRule>,
     #[serde(default, skip_serializing_if = "is_false")]

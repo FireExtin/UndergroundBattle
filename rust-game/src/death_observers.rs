@@ -86,7 +86,10 @@ impl Game {
                 crate::rules::Op::Plan(p) if matches!(p.op(), crate::effect_plan::PlanOp::ExchangeDyingSeal { .. })
                     || matches!(p.op(), crate::effect_plan::PlanOp::Apply { effects, .. }
                         if effects.iter().any(|e| matches!(e, crate::effect_plan::Effect::SealDying { .. }))))));
-            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), holds_grave) {
+            let (crosses, hosts): (Vec<_>, Vec<_>) = hosts.into_iter().partition(|host|
+                crate::plan_exec::event_plan(&host.card.definition, crate::effect_plan::Activation::HostDeath).unwrap().ops.iter()
+                    .any(|op| matches!(op, crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost, .. })));
+            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), holds_grave, crosses) {
                 self.effects.extend(replacements.into_iter().map(|declaration| Effect::Declare { declaration }));
                 for host in hosts { self.emit_event(host.card.controller, host, Event::HostDeath); }
                 // Freeze dynamic renown before simultaneous departures remove

@@ -59,7 +59,7 @@
   ]},
   {"id":"MSJC10","abilities":[
     {"key":"seal","label":"封印一张星辰手牌，然后抓一张","activation":"activate","timing":"Standard","ops":[{"op":"seal","from":"hand","requiredForNext":true,"host":{"op":"ownSociety"},"filter":{"op":"domain","value":"stars"}},{"op":"draw","count":1}],"costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"}},
-    {"key":"spirit","label":"目标角色获得或失去灵体至回合结束","activation":"activate","timing":"Standard","ops":[{"op":"spiritUntilEnd","slot":0}],"costs":[{"op":"assets","count":2},{"op":"exhaustSource"},{"op":"bottomSeals","count":1}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"input":{"op":"printed"}},
+    {"key":"spirit","label":"目标角色获得或失去灵体至回合结束","activation":"activate","timing":"Standard","ops":[{"op":"keywordUntilEnd","slot":0,"keyword":"spirit"}],"costs":[{"op":"assets","count":2},{"op":"exhaustSource"},{"op":"bottomSeals","count":1}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"input":{"op":"printed"}},
     {"key":"release","label":"将剩余封印中的角色放到目标地区","activation":"activate","timing":"Standard","ops":[{"op":"placeCharacter","from":"societySeals","region":"target"}],"costs":[{"op":"assets","count":4},{"op":"exhaustSource"},{"op":"bottomSeals","count":2}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"input":{"op":"printed"}}
   ]},
   {"id":"MSLC01","abilities":[

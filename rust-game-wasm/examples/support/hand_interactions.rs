@@ -449,7 +449,7 @@ fn prepared_shuffle(accept: bool) -> Value {
         observed_spell: None, observed_instance: None,
         search_event: None,
         death_echo: None,
-        event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
+        dead_host: None, event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
         observed_death: None,
         observed_mobility_grant: None,
         source_region_instance: None,

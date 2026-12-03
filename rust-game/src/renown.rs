@@ -50,10 +50,8 @@ impl Game {
         !c.face_down
             && card(&c.definition).kind == "character"
             && !self.wm041_renown_denied(c)
-            && (self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Renown) || self.wm064_status_grant(c) || self.wm029_renown(c) || self.wm041_renown_granted(c) || self.jz32_destroyed(c) || self.xg17_conditional_renown(c) || self.text_rules(c).traits.renown
-                || self.turn_attribute_modifiers.iter().any(|m| {
-                    m.target_instance == c.id && m.expires_turn == self.turn && m.grants_renown
-                }))
+            && self.turn_attribute_modifiers.iter().rev().find(|m| m.target_instance == c.id && m.expires_turn == self.turn && (m.loses_renown || m.grants_renown))
+                .map_or_else(|| self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Renown) || self.wm064_status_grant(c) || self.wm029_renown(c) || self.wm041_renown_granted(c) || self.jz32_destroyed(c) || self.xg17_conditional_renown(c) || self.text_rules(c).traits.renown, |m| m.grants_renown)
     }
 
     pub(crate) fn place_influence(&mut self, seat: usize, region: usize, amount: u32) {

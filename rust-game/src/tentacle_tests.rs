@@ -193,7 +193,7 @@ fn tentacle_sealing_suspends_core_aura_and_death_receipt_has_no_phantom_grave() 
     let (_, c) = g.leave_board(&id).unwrap();
     g.seal_card_on_valid_host(c, 0, &core);
     assert_eq!(g.tentacle_core_defense(g.board(&core).unwrap().1), 1);
-    let receipt = g.remove_dead_with_snapshot(&second, RemovalCause::Sacrifice, None, None, None, false).unwrap();
+    let receipt = g.remove_dead_with_snapshot(&second, RemovalCause::Sacrifice, None, None, None, false, vec![]).unwrap();
     assert!(receipt.grave_instance.is_empty());
     assert_eq!(receipt.old_instance, second);
     assert_eq!(g.tentacle_core_defense(g.board(&core).unwrap().1), 0);

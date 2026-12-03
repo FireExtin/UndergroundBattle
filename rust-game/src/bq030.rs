@@ -100,7 +100,7 @@ fn plain_snapshot(card: &Card, region: usize) -> SourceSnapshot {
         observed_spell: None, observed_instance: None,
         search_event: None,
         death_echo: None,
-        event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
+        dead_host: None, event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
         card: card.clone(),
         region: Some(region),
         observed_death: None,

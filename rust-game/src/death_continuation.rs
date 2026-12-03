@@ -112,8 +112,8 @@ impl Game {
         d.declaration_choice = Some(choice);
     }
     pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) {
-        if d.ability.event == Some(crate::rules::Event::HostBlink) {
-            self.awaiting_collection.remove(&d.source.card.id);
+        if matches!(d.ability.event, Some(crate::rules::Event::HostBlink | crate::rules::Event::HostDeath))
+            && self.awaiting_collection.remove(&d.source.card.id) {
             self.settle_attachments();
         }
         if d.ability.event == Some(crate::rules::Event::Death) && crate::plan_exec::releases_at_death(&d.source.card) {
@@ -125,6 +125,11 @@ impl Game {
         }
     }
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) {
+        if f.steps.iter().any(|s| matches!(&s.op, crate::rules::Op::Plan(r) if matches!(r.op(),
+            crate::effect_plan::PlanOp::CollectOnSociety {} | crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost, .. })))
+            && self.awaiting_collection.remove(&f.source.card.id) {
+            self.settle_attachments();
+        }
         if let Some(id)=crate::msbq01::frame_id(f){return self.commit_pregrave_fallback(id);}
         if f.ability_key == crate::next20_black_wraiths::SEAL {
             self.decline_ghost_seal(&f.source.card.id);

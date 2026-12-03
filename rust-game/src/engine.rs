@@ -795,6 +795,7 @@ impl Game {
         })?;
         next.drive()?;
 
+        next.step_resources.retain(|c| c.response_to.as_ref().is_none_or(|id| next.stack.iter().any(|s| &s.id == id)));
         next.prune_inspection_receipts();
         next.prune_attachment_declines();
 
@@ -1168,12 +1169,13 @@ impl Game {
                     rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. }) => Some(r.cost()),
                     _ => None,
                 }));
-                if let Some(cost) = exhaust_cost.filter(|_| free.is_none() && a.cost_selected.is_none()) {
+                if let Some(cost @ crate::effect_plan::PlanCost::ExhaustCharacter { subtype, .. }) = exhaust_cost.filter(|_| free.is_none() && a.cost_selected.is_none()) {
                     let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).iter().map(|c| self.option(c,seat,None,None)).collect();
                     let min = self.effective_cost(seat,&c).saturating_sub(self.resources(seat)) as usize;
                     let n = if discount_cost.is_some() { options.len() } else { options.len().min(1) };
-                    if (discount_cost.is_none() && min > 0) || min > n { return Err("可用费用和就绪法师不足".into()); }
-                    self.choice(seat, "exhaustCost", if discount_cost.is_some() {"选择横置以减费的本方法师"} else {"可横置一个本方法师"}.into(), options, min, n, None,
+                    let who = subtype.as_deref().unwrap_or("角色");
+                    if (discount_cost.is_none() && min > 0) || min > n { return Err(format!("可用费用和就绪{who}不足")); }
+                    self.choice(seat, "exhaustCost", if discount_cost.is_some() {format!("选择横置以减费的本方{who}")} else {format!("可横置一个本方{who}")}, options, min, n, None,
                         ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
@@ -1196,7 +1198,14 @@ impl Game {
                 } else {
                     let mut paid = if c.definition==crate::jz42::ID{self.jz42_pay(seat,&c,&a)?}else if discount_cost.is_some() {
                         self.pay_printed_reduced(seat, &c, true, false, a.cost_selected.as_ref().unwrap().len() as u32)?
-                    } else { self.pay_printed(seat, &c, true)? };
+                    } else {
+                        let discount = crate::plan_continuous::grants(&c).iter().find_map(|g| match g {
+                            crate::effect_plan::Grant::DiscountIfHost { subtype, amount }
+                                if self.in_play(&targets[0].id).is_some_and(|(_, host)| self.current_subtypes(host).contains(subtype)) => Some(*amount),
+                            _ => None,
+                        }).unwrap_or(0);
+                        self.pay_printed_reduced(seat, &c, true, false, discount)?
+                    };
                     paid.extend(self.pay_ability_costs(seat, &source, &spec, &a)?);
                     (paid, self.remove_hand(seat, id)?)
                 };
@@ -1288,6 +1297,20 @@ impl Game {
                 }
                 self.check_timing(seat, &spec)?;
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
+                if a.cost_selected.is_none() {
+                    if let Some((cost, count)) = spec.costs.iter().find_map(|c| match c {
+                        rules::Cost::Plan(r) => match r.cost() {
+                            cost @ crate::effect_plan::PlanCost::ExhaustCharacter { count: Some(n), .. } => Some((cost, *n)),
+                            _ => None,
+                        }, _ => None,
+                    }) {
+                        let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, None)).collect();
+                        if options.len() < count { return Err("可横置的角色不足".into()); }
+                        self.choice(seat, "exhaustCost", format!("选择横置的{count}名本方角色"), options, count, count, None,
+                            ChoiceResolution::PlanCostSelection { action: a });
+                        return Ok(());
+                    }
+                }
                 if source.card.definition==crate::msjc16::ID&&spec.key==crate::msjc16::REVIVE&&a.cost_selected.is_none(){return self.msjc16_begin_payment(seat,source,a,targets);}
                 if source.card.definition == "JC055" { return self.jc055_begin_payment(source, &a); }
                 if source.card.definition == "XG21" && spec.key == crate::batch4_phantom::KEY { self.phantom_validate_activation(&source)?; }
@@ -2734,7 +2757,7 @@ impl Game {
         let (fields, error) = match resolution {
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
-            ChoiceResolution::Frame { choice: FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),

@@ -188,6 +188,16 @@ impl Game {
                     return Ok(());
                 }
             }
+            PlaceFrom::DeadHost => {
+                if self.attachments.iter().any(|a| a.card.id == frame.source.card.id && a.card.controller == actor) {
+                    self.choice(actor, "sacrifice", "可以牺牲此附属，将死去的宿主横置移回原地区".into(),
+                        vec![ChoiceOption { id: "sacrifice".into(), label: "牺牲".into(), card: None }], 0, 1, None,
+                        ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::ReturnDeadHost });
+                    return Ok(());
+                }
+                self.awaiting_collection.remove(&frame.source.card.id);
+                self.settle_attachments();
+            }
             PlaceFrom::MarkedGrave => {
                 let dead = GraveReturn { owner: frame.source.card.owner, instance: frame.source.observed_instance.clone().unwrap(),
                     region: frame.source.source_region_instance.clone().unwrap() };

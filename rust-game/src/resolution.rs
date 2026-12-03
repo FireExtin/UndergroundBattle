@@ -194,7 +194,7 @@ impl Game {
                 };
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
-                        crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
+                        crate::effect_plan::PlanCost::ExhaustCharacter { count: Some(_), .. } | crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
                         c @ (crate::effect_plan::PlanCost::DiscardHand { .. } | crate::effect_plan::PlanCost::BottomGrave { .. } | crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
@@ -546,7 +546,7 @@ impl Game {
             observed_spell: None, observed_instance: None,
             search_event: None,
             death_echo: None,
-            event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
+            dead_host: None, event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
             observed_death: None,
                                         observed_mobility_grant: None,            card: {
                 let mut snapshot = c.clone();
@@ -1769,6 +1769,7 @@ impl Game {
         ghoul_sources: Option<&[SourceSnapshot]>,
         cq18_observations: Option<Vec<Declaration>>,
         replace_grave: bool,
+        retained_hosts: Vec<SourceSnapshot>,
     ) -> Option<crate::death_observers::CharacterDeathReceipt> {
         // Host departure can remove an attached control grant. Freeze before it;
         // an already captured simultaneous lethal-set snapshot remains authoritative.
@@ -1788,6 +1789,9 @@ impl Game {
             self.sealed_cards = rest;
             held
         } else { Vec::new() };
+        let retained: Vec<_> = retained_hosts.into_iter().filter(|s| !s.card.text_was_blank
+            && self.attachments.iter().any(|a| a.card.id == s.card.id && a.host_id == target)).collect();
+        self.awaiting_collection.extend(retained.iter().map(|s| s.card.id.clone()));
         if let Some((_, c)) = self.leave_in_play_observed(target,cq18_observations) {
             self.sealed_cards.extend(held);
             let snapshot = snapshot.unwrap();
@@ -1796,6 +1800,11 @@ impl Game {
                 !snapshot.card.face_down && card(&snapshot.card.definition).kind == "character";
             let owner = c.owner;
             let c = self.reset_zone_card(c);
+            for mut host in retained {
+                host.dead_host = Some(crate::plan_seal::GraveReturn { owner, instance: c.id.clone(),
+                    region: self.regions[snapshot.region.unwrap()].card.id.clone() });
+                self.emit_event(host.card.controller, host, Event::HostDeath);
+            }
             let observes_grave = replace_grave || self.grave_seal_subtype(&c).is_some();
             let deferred = character && (snapshot.card.definition == "XG25" || observes_grave);
             let core_return=self.selected_core_card(&c);
@@ -2060,12 +2069,16 @@ impl Game {
                             || self.players[frame.actor].eliminated { return Ok(()); }
                         self.reattach_source(book, &format!("society:p{}", frame.actor));
                     }
-                    crate::effect_plan::PlanOp::SpiritUntilEnd { slot } => {
+                    crate::effect_plan::PlanOp::KeywordUntilEnd { slot, keyword } => {
                         let target = frame.targets[*slot].id.clone();
-                        self.choice(frame.actor, "spirit", "灵体直到回合结束".into(), vec![
-                            ChoiceOption { id: "gain".into(), label: "获得灵体".into(), card: None },
-                            ChoiceOption { id: "lose".into(), label: "失去灵体".into(), card: None }], 1, 1, None,
-                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SpiritUntilEnd { target } });
+                        let (kind, label, choice) = match keyword {
+                            crate::effect_plan::TurnKeyword::Spirit => ("spirit", "灵体", FrameChoice::SpiritUntilEnd { target }),
+                            crate::effect_plan::TurnKeyword::Renown => ("renown", "声望", FrameChoice::RenownUntilEnd { target }),
+                        };
+                        self.choice(frame.actor, kind, format!("{label}直到回合结束"), vec![
+                            ChoiceOption { id: "gain".into(), label: format!("获得{label}"), card: None },
+                            ChoiceOption { id: "lose".into(), label: format!("失去{label}"), card: None }], 1, 1, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice });
                         return Ok(());
                     }
                     crate::effect_plan::PlanOp::RevealLockPayment {} => {
@@ -3277,6 +3290,32 @@ impl Game {
                 }
             }
             FrameChoice::FreeSealedPlay => return self.finish_free_sealed(*frame, selected.first()),
+            FrameChoice::ReturnDeadHost => {
+                let id = &frame.source.card.id;
+                self.awaiting_collection.remove(id);
+                if selected.is_empty() {
+                    self.settle_attachments();
+                } else {
+                    self.remove_dead(id, RemovalCause::Sacrifice);
+                    let dead = frame.source.dead_host.as_ref().unwrap();
+                    if let Some(d) = self.death_replacements.iter_mut().find(|d| d.transition_instance == dead.instance) {
+                        d.source.card.return_exhausted_turn = Some(self.turn);
+                        d.source.source_region_instance = Some(dead.region.clone());
+                    } else if let Some(d) = self.effects.iter_mut().find_map(|e| match e {
+                        Effect::CoreReturn { departure } if departure.card.id == dead.instance => Some(departure), _ => None,
+                    }) {
+                        d.source.card.return_exhausted_turn = Some(self.turn);
+                        d.source.source_region_instance = Some(dead.region.clone());
+                    } else {
+                        self.return_dead_character(dead, true);
+                    }
+                }
+            }
+            FrameChoice::RenownUntilEnd { target } => {
+                let gain = selected[0] == "gain";
+                self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: target,
+                    grants_renown: gain, loses_renown: !gain, expires_turn: self.turn, ..Default::default() });
+            }
             FrameChoice::SpiritUntilEnd { target } => {
                 let gain = selected[0] == "gain";
                 self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: target,

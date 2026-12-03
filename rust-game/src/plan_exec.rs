@@ -356,7 +356,7 @@ impl Game {
             PlanCost::ExhaustCharacter {
                 seats: CostSeats::Actor,
                 local,
-                subtype, ..
+                subtype, renown, ..
             } => self
                 .in_play_cards()
                 .into_iter()
@@ -364,6 +364,7 @@ impl Game {
                     !c.face_down
                         && !c.exhausted
                         && card(&c.definition).kind == "character"
+                        && (!renown || self.has_renown(c))
                         && (!local || *r == source.region)
                         && c.controller == actor
                         && subtype
@@ -428,7 +429,7 @@ impl Game {
             }
             return Ok(PaidCost::RemovedTimeCount(selected.len() as u32));
         }
-        let count = if let PlanCost::SealCards { count, .. } | PlanCost::BottomSeals { count, .. } = cost {
+        let count = if let PlanCost::SealCards { count, .. } | PlanCost::BottomSeals { count, .. } | PlanCost::ExhaustCharacter { count: Some(count), .. } = cost {
             *count
         } else {
             1
@@ -471,7 +472,7 @@ impl Game {
                 self.seal_card_on_valid_host(c, actor, &host);
             }
             Ok(PaidCost::SealedCards(selected.to_vec()))
-        } else if discount || optional {
+        } else if discount || optional || count > 1 {
             for id in selected { self.set_exhausted(id, true); }
             Ok(PaidCost::ExhaustedCharacters(selected.to_vec()))
         } else {
@@ -839,7 +840,11 @@ impl Game {
                     });
                     self.place_wounds([(entity.id(f).to_owned(), count)].into())?;
                 }
-                Effect::AddExposure {} => self.add_society_markers(f.actor, 1, 0),
+                Effect::AddExposure { target } => {
+                    if let Some(seat) = target.map_or(Some(f.actor), |i| self.society_host_seat(&f.targets[i].id)) {
+                        self.add_society_markers(seat, 1, 0);
+                    }
+                }
                 Effect::TransferInfluenceIcons { entity } => self.transfer_influence_icons(entity.id(f), &f.source.card.id),
                 Effect::WoundMatching { filter, all_regions, amount } => {
                     let region = self.original_region(&f.source);
