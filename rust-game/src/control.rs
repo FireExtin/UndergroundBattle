@@ -53,6 +53,13 @@ impl Game {
             .map(|_| recipient)
     }
 
+    fn active_control_recipient(&self, effect: &ControlEffect) -> Option<usize> {
+        if matches!(&effect.lifetime, ControlLifetime::Attached { source_instance } if self.host_abilities_suppressed(source_instance)) {
+            return None;
+        }
+        self.control_recipient(effect)
+    }
+
     pub fn current_subtypes(&self, c: &Card) -> Vec<String> {
         if c.face_down {
             return vec![];
@@ -68,7 +75,7 @@ impl Game {
         for effect in self
             .control_effects
             .iter()
-            .filter(|e| e.target_instance == c.id && self.control_recipient(e).is_some())
+            .filter(|e| e.target_instance == c.id && self.active_control_recipient(e).is_some())
         {
             match effect.subtype_change {
                 SubtypeChange::None => {}
@@ -96,7 +103,7 @@ impl Game {
         // This grant adds types and never changes its own human-host condition.
         // Do not recursively ask attachment_host_valid() while calculating that condition.
         if result.iter().any(|s| s == "人类") && self.attachments.iter().any(|a|
-            a.card.definition == "JZ57" && !a.card.face_down && a.host_id == c.id) {
+            self.printed_as(&a.card, "JZ57") && !a.card.face_down && a.host_id == c.id) {
             for subtype in ["不死生物", "骷髅"] { if !result.iter().any(|s| s == subtype) { result.push(subtype.into()); } }
         }
         if result.iter().any(|s| s == "人类") && self.wm035_grants_host(c)
@@ -106,7 +113,7 @@ impl Game {
         // A tattoo adds Demon while its current human-host requirement holds.
         // Avoid attachment_host_valid() here: that predicate itself reads types.
         if result.iter().any(|s| s == "人类") && self.attachments.iter().any(|a|
-            a.card.definition == "JZ39" && !a.card.face_down && a.host_id == c.id)
+            self.printed_as(&a.card, "JZ39") && !a.card.face_down && a.host_id == c.id)
             && !result.iter().any(|s| s == "恶魔") {
             result.push("恶魔".into());
         }
@@ -114,7 +121,7 @@ impl Game {
         // XG12 adds Bat while its Vampire host remains eligible; its moon
         // condition applies only to mobility, not the subtype or combat icons.
         if result.iter().any(|s| s == "吸血鬼") && self.attachments.iter().any(|a|
-            a.card.definition == "XG12" && !a.card.face_down && a.host_id == c.id)
+            self.printed_as(&a.card, "XG12") && !a.card.face_down && a.host_id == c.id)
             && !result.iter().any(|s| s == "蝙蝠") { result.push("蝙蝠".into()); }
         if self.msjc12_grants_slave(c) && result.iter().any(|s|s=="人类") && !result.iter().any(|s|s=="奴仆") {result.push("奴仆".into());}
         if card(&c.definition).kind=="character" && !self.players.iter().any(|p|p.assets.iter().any(|a|a.id==c.id)) && !self.sealed_cards.iter().any(|s|s.card.id==c.id) && self.mswm01_grants.iter().any(|f|f.actor==c.owner) && result.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"法师")) && !result.iter().any(|s|s=="阴魂") {result.push("阴魂".into());}
@@ -195,8 +202,8 @@ impl Game {
                 .control_effects
                 .iter()
                 .rev()
-                .find(|e| e.target_instance == c.id)
-                .and_then(|e| self.control_recipient(e))
+                .filter(|e| e.target_instance == c.id)
+                .find_map(|e| self.active_control_recipient(e))
                 .unwrap_or(fallback);
             if c.controller != controller {
                 changed.push((

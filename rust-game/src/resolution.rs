@@ -276,10 +276,7 @@ impl Game {
                                 cost_selected: cost.clone(),
                                 ..Action::new(kind)
                             };
-                            if ability.costs.iter().any(|c| matches!(c, Cost::Plan(p) if matches!(p.cost(), crate::effect_plan::PlanCost::AssetsX {}))) {
-                                a.amount = Some(self.resources(actor));
-                            }
-                            if ability.key == crate::import20_sentinel::FIRE { a.amount=Some(self.effective_marker_count(c,crate::batch4_markers::MarkerKind::Charge)); }
+                            a.amount = self.activation_amount_range(&a).map(|r| r.max);
                             if let Some(t) = target {
                                 if slots[0].zone == Zone::Region {
                                     a.region =
@@ -1396,6 +1393,17 @@ impl Game {
         self.record_msbq01_frame(&frame);
         self.stack.last_mut().unwrap().frame = Some(frame);
     }
+    pub(crate) fn dispatch_played_card(&mut self, mut frame: ResolutionFrame, label: String, c: Card, policy: ResponsePolicy, from_hand: bool) {
+        if from_hand {
+            let observers = self.plan_observers(crate::effect_plan::ObservedEvent::PlayFromHand, &c, None, false);
+            if !observers.is_empty() && policy == ResponsePolicy::Immediate {
+                frame.steps.push(Step { context: frame.actor, op: Op::StoreResolvedSpell { instance: c.id.clone(), host: None } });
+            }
+            self.effects.extend(observers.into_iter().map(|declaration| Effect::Declare { declaration }));
+        }
+        self.dispatch_frame(frame, label, Some(c), policy);
+    }
+
     pub(crate) fn dispatch_frame(
         &mut self,
         mut frame: ResolutionFrame,
@@ -1821,7 +1829,7 @@ impl Game {
             let c = self.reset_zone_card(c);
             for mut host in retained {
                 host.dead_host = Some(crate::plan_seal::GraveReturn { owner, instance: c.id.clone(),
-                    region: self.regions[snapshot.region.unwrap()].card.id.clone() });
+                    region: Some(self.regions[snapshot.region.unwrap()].card.id.clone()) });
                 self.emit_event(host.card.controller, host, Event::HostDeath);
             }
             let observes_grave = replace_grave || self.grave_seal_subtype(&c).is_some();
@@ -1829,13 +1837,16 @@ impl Game {
             let core_return=self.selected_core_card(&c);
             let grave_instance = if deferred||core_return||c.is_generated() { String::new() } else { c.id.clone() };
             let mut snapshot = snapshot;
-            if let Some(region) = snapshot.region.filter(|_| character) {
-                if matches!(cause, RemovalCause::EnemyDestroy | RemovalCause::Combat) {
+            if character {
+                let combat_region = snapshot.region.filter(|_| matches!(cause, RemovalCause::EnemyDestroy | RemovalCause::Combat));
+                if self.all_character_deaths || combat_region.is_some() {
                     if let Some(deaths) = &mut self.region_deaths {
                         deaths.push((controller, crate::plan_seal::GraveReturn { owner, instance: c.id.clone(),
-                            region: self.regions[region].card.id.clone() }));
+                            region: combat_region.map(|r| self.regions[r].card.id.clone()) }));
                     }
                 }
+            }
+            if let Some(region) = snapshot.region.filter(|_| character) {
                 if snapshot.card.return_exhausted_turn == Some(self.turn) || snapshot.card.philosopher_stones > 0 {
                     snapshot.source_region_instance = Some(self.regions[region].card.id.clone());
                     if !grave_instance.is_empty() { self.grave_returns(&snapshot, &grave_instance); }
@@ -2006,6 +2017,16 @@ impl Game {
             let step = frame.steps[frame.cursor].clone();
             frame.cursor += 1;
             match step.op {
+                Op::StoreResolvedSpell { instance, host } => {
+                    if host.as_ref().is_none_or(|id| self.seal_host_valid(id)) {
+                        if let Some(i) = self.effects.iter().position(|e| matches!(e, Effect::Bury { card } if card.id == instance)) {
+                            if let Effect::Bury { card } = self.effects.remove(i).unwrap() {
+                                if let Some(host) = host { self.seal_card_on_valid_host(card, frame.actor, &host); }
+                                else { self.effects.push_back(Effect::FinishPlayedSpell { card }); }
+                            }
+                        }
+                    }
+                }
                 Op::ShuffleGraveyard { source } => {
                     let seat = self.frame_player(&frame, step.context, PlayerRef::Target(0));
                     let mut owners = BTreeSet::new();
@@ -3353,12 +3374,12 @@ impl Game {
                     let dead = frame.source.dead_host.as_ref().unwrap();
                     if let Some(d) = self.death_replacements.iter_mut().find(|d| d.transition_instance == dead.instance) {
                         d.source.card.return_exhausted_turn = Some(self.turn);
-                        d.source.source_region_instance = Some(dead.region.clone());
+                        d.source.source_region_instance = dead.region.clone();
                     } else if let Some(d) = self.effects.iter_mut().find_map(|e| match e {
                         Effect::CoreReturn { departure } if departure.card.id == dead.instance => Some(departure), _ => None,
                     }) {
                         d.source.card.return_exhausted_turn = Some(self.turn);
-                        d.source.source_region_instance = Some(dead.region.clone());
+                        d.source.source_region_instance = dead.region.clone();
                     } else {
                         self.return_dead_character(dead, true);
                     }

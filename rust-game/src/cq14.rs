@@ -77,6 +77,7 @@ impl Game{
                 discarded,
             })));
         }
+        let from_hand = self.players[d.actor].hand.iter().any(|c| c.id == d.card.id);
         let c = if d.grave.is_some() {
             self.bq095_take_reference(&d.card, &d.card.id)?
         } else if d.free {
@@ -106,7 +107,7 @@ impl Game{
                 grave: d.grave.is_some(),
             },
         }];
-        self.dispatch_frame(f, spec.label, Some(c), spec.response_policy);
+        self.dispatch_played_card(f, spec.label, c, spec.response_policy, from_hand);
         Ok(())
     }
  pub(crate) fn cq14_step(&mut self,f:&ResolutionFrame,counts:&[u32]) {for(t,n)in f.targets.iter().zip(counts){if self.valid_bound_target(f.actor,&f.source,t){let r=t.public.region.unwrap();for _ in 0..*n{let mut c=self.make_generated(crate::generated::GeneratedKind::Cultist,f.actor);c.exhausted=true;let id=c.id.clone();self.regions[r].cards.push(c);self.enter_triggers(f.actor,"TK008",&id,false);}}}}

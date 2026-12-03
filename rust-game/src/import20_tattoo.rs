@@ -30,7 +30,7 @@ impl Game {
     pub(crate) fn wm064_live_tattoo(&self, c: &Card) -> bool {
         !c.face_down && catalog::has_kind(catalog::card(&c.definition), "character")
             && self.board(&c.id).is_some_and(|(_, live)| live == c)
-            && self.attachments.iter().any(|a| a.card.definition == ID && !a.card.face_down
+            && self.attachments.iter().any(|a| self.printed_as(&a.card, ID) && !a.card.face_down
                 && a.host_id == c.id && a.card.controller == c.controller && !self.players[c.controller].eliminated)
     }
     pub(crate) fn wm064_status_grant(&self, c: &Card) -> bool {

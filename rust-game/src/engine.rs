@@ -66,6 +66,7 @@ impl Game {
             state_schema: 2,
             death_replacements: vec![],
             region_deaths: None,
+            all_character_deaths: false,
             return_regions: vec![],
             influence_removals: vec![],
             step_resources: vec![],
@@ -180,6 +181,7 @@ impl Game {
         c.form = None;
         c.time_markers = 0;
         c.charge_markers = 0;
+        c.meditation_markers = 0;
         c.permanent_combat_markers = 0; c.permanent_investigation_markers = 0;
         c.permanent_defense_markers = 0;
         c.philosopher_stones = 0;
@@ -206,6 +208,11 @@ impl Game {
             self.society_sealed_this_turn.get_or_insert_with(BTreeSet::new);
         }
         if crate::effect_plan::plans().get(definition).is_some_and(|p| p.abilities.iter()
+            .flat_map(|a| &a.ops).any(|op| matches!(op, crate::effect_plan::PlanOp::Apply { effects, .. } if effects.iter().any(|e|
+                matches!(e, crate::effect_plan::Effect::Move { entity: crate::effect_plan::MoveEntities::Group(crate::effect_plan::MoveGroup::TurnDeaths { .. }), .. }))))) {
+            self.all_character_deaths = true;
+        }
+        if self.all_character_deaths || crate::effect_plan::plans().get(definition).is_some_and(|p| p.abilities.iter()
             .flat_map(|a| &a.ops).any(|op| matches!(op, crate::effect_plan::PlanOp::ReturnRegionDeaths { .. }))) {
             self.region_deaths.get_or_insert_with(Vec::new);
         }
@@ -216,6 +223,7 @@ impl Game {
             generated: None,
             blood_origin: None,
             charge_markers: 0,
+            meditation_markers: 0,
             advancement_markers: 0,
             named_character: None,
             spell_copy: false,
@@ -516,7 +524,7 @@ impl Game {
         let temporary = self.character_icon_parts(c, region).1;
         (temporary != Icons::default()).then_some(temporary)
     }
-    fn character_icon_parts(&self, c: &Card, region: usize) -> (Icons, Icons, Icons) {
+    pub(crate) fn character_icon_parts(&self, c: &Card, region: usize) -> (Icons, Icons, Icons) {
         let d = card(&c.definition);
         if self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.lose_icons && m.expires_turn == self.turn) { return Default::default(); }
         let (sealed_permanent, sealed_temporary) = self.jc066_sealed_printed_icons(c, region);
@@ -612,7 +620,6 @@ impl Game {
         if self.controlled_character_bonus(c, |_, _, lose| u32::from(lose)) > 0 {
             black.combat = 0;
             white.combat = 0;
-            granted.combat = 0;
         }
         (black, white, granted)
     }
@@ -697,6 +704,7 @@ impl Game {
             + bonus
             + self.local_plan_defense(c, region)
             + self.controlled_character_bonus(c, |defense, _, _| defense)
+            + self.exposure_bonus(c).1
             + self.defense_and_shown_bonus(c)
             + self.active_form(c).map_or(0, |f| f.defense)
             + self.tentacle_core_defense(c)
@@ -1209,6 +1217,7 @@ impl Game {
                         ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
+                let from_hand = self.players[seat].hand.iter().any(|c| c.id == id);
                 let (paid, c) = if free_cost {
                     let paid = if spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
                         if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime { source: false }))) { vec![PaidCost::RemovedTimeCount(0)] }
@@ -1236,7 +1245,7 @@ impl Game {
                 let frame = self.make_frame(seat, source, &spec, targets, paid, a.region);
                 let label = if crate::batch4_plans::secret(&c) { "秘密计划".to_string() } else { d.name.clone() };
                 self.note(format!("{} 打出 {}", self.players[seat].name, label));
-                self.dispatch_frame(frame, label, Some(c), spec.response_policy);
+                self.dispatch_played_card(frame, label, c, spec.response_policy, from_hand);
             }
             "activate" => {
                 if a.card_id.as_deref().is_some_and(|id| self.local_abilities_silenced(id)) {
@@ -1658,7 +1667,7 @@ impl Game {
             Effect::DeathCaller { caller } => caller.frame.actor != seat,
             Effect::BQ044CoreResume { frame, .. } | Effect::BQ044CoreOpponent { frame, .. }
             | Effect::MSWM03AfterDraw { frame } => frame.actor != seat,
-            Effect::Bury { card } => card.owner != seat,
+            Effect::Bury { card } | Effect::FinishPlayedSpell { card } => card.owner != seat,
             _ => true,
         });
         self.note(format!("{} 牌库耗尽，退出游戏", self.players[seat].name));
@@ -1952,7 +1961,7 @@ impl Game {
             }
             Window::End => {
                 for (actor, region) in std::mem::take(&mut self.return_regions) {
-                    for (_, dead) in self.region_deaths.iter().flatten().filter(|(seat, d)| *seat == actor && d.region == region) {
+                    for (_, dead) in self.region_deaths.iter().flatten().filter(|(seat, d)| *seat == actor && d.region.as_ref() == Some(&region)) {
                         self.effects.push_back(Effect::ReturnCharacter { dead: dead.clone(), exhausted: false });
                     }
                 }
@@ -2070,7 +2079,11 @@ impl Game {
                 .filter(|c| !c.face_down && !c.exhausted && self.team(c.controller) == team
                     && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::InvestigationWin).is_some()
                     && self.icons(c, region).investigation > 0)
-                .map(|c| self.source_snapshot(c, Some(region))).collect::<Vec<_>>();
+                .map(|c| self.source_snapshot(c, Some(region)))
+                .chain(self.attachments.iter().filter(|a| !a.card.face_down && seats.contains(&a.card.controller)
+                    && self.society_host_seat(&a.host_id) == Some(a.card.controller)
+                    && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::OwnInvestigationWin).is_some())
+                    .map(|a| self.source_snapshot(&a.card, None))).collect::<Vec<_>>();
             for source in scholars { self.emit_event(source.card.controller, source, Event::InvestigationWin); }
             for &seat in &seats {
                 self.effects.extend(self.players[seat].investigation_rewards.drain(..).map(|declaration| Effect::Declare { declaration }));
@@ -2192,6 +2205,8 @@ impl Game {
                     f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
                 Effect::FinishDraw { attempt, .. } | Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
                     .any(|f| f.source.observed_instance.as_ref() == Some(attempt)),
+                Effect::FinishPlayedSpell { card } => self.stack.iter().filter_map(|i| i.frame.as_ref())
+                    .any(|f| f.source.observed_instance.as_ref() == Some(&card.id)),
                 Effect::FinishRumor { instance, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
                     .any(|f| f.source.observed_instance.as_ref() == Some(instance)),
                 _ => false,
@@ -2625,7 +2640,7 @@ impl Game {
                 }
             }
             Effect::JZ57AfterMill { frame } => self.jz57_after_mill(*frame),
-            Effect::Bury { card: c } => {
+            Effect::Bury { card: c } | Effect::FinishPlayedSpell { card: c } => {
                 if !self.players[c.owner].eliminated {
                     let c = self.fresh(c);
                     self.commit_owner_grave(c, None);
@@ -3183,6 +3198,7 @@ impl Game {
         let asset = kind == Some("asset");
         CardView {
             spell_copy: !hidden && !asset && c.spell_copy,
+            meditation_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.meditation_markers > 0).then_some(c.meditation_markers),
             charge_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.charge_markers > 0).then_some(c.charge_markers),
             current_leader: (!asset && !c.face_down && region.is_some() && self.current_leader(c)).then_some(true),
             advancement_markers: (!asset && (region.is_some() || kind == Some("attachment")) && (c.advancement_markers > 0 || crate::batch4_plans::is_plan(c))).then_some(c.advancement_markers),

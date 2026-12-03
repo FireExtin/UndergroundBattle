@@ -119,9 +119,14 @@ impl Game {
         if a.kind != "activate" { return None; }
         let (_, c) = self.in_play(a.card_id.as_deref()?)?;
         let key = a.ability_id.as_deref()?;
-        if crate::plan_exec::ability_plan(&c.definition, key).is_some_and(|p|
-            p.costs.iter().any(|cost| matches!(cost, crate::effect_plan::PlanCost::AssetsX {}))) {
-            return Some(AmountRange { min: 0, max: self.resources(c.controller) });
+        if let Some(p) = crate::plan_exec::ability_plan(&c.definition, key) {
+            for cost in &p.costs {
+                match cost {
+                    crate::effect_plan::PlanCost::AssetsX {} => return Some(AmountRange { min: 0, max: self.resources(c.controller) }),
+                    crate::effect_plan::PlanCost::ScoreSource { remove, minimum } => return Some(AmountRange { min: *minimum, max: remove.count(c) }),
+                    _ => {}
+                }
+            }
         }
         (c.definition == "CQ19" && key == FIRE).then(|| AmountRange {
             min: 0,

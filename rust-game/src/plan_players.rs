@@ -9,6 +9,7 @@ use crate::{
 impl SeatAction {
     fn label(self) -> &'static str {
         match self {
+            Self::EvenTopAsset => "可将展示的偶数费用牌置入本人资产区",
             Self::WoundCharacter => "选择本人操控的一个角色受到一点创伤",
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
@@ -35,6 +36,9 @@ impl Game {
         seat: usize,
         action: SeatAction,
     ) -> Vec<ChoiceOption> {
+        if action == SeatAction::EvenTopAsset {
+            return self.players[seat].deck.first().map(|c| self.option(c, seat, None, None)).into_iter().collect();
+        }
         if action == SeatAction::InfluenceRecover {
             let team = self.team(seat);
             return self
@@ -71,7 +75,7 @@ impl Game {
                     }
                     SeatAction::SacrificeDraw => attachment && !self.text_rules(c).traits.eternal,
                     SeatAction::CharacterAsset => character,
-                    SeatAction::InfluenceRecover => false,
+                    SeatAction::InfluenceRecover | SeatAction::EvenTopAsset => false,
                 }
             })
             .map(|(r, c)| self.option(c, seat, r, None))
@@ -165,6 +169,20 @@ impl Game {
         }) {
             return false;
         }
+        if action == SeatAction::EvenTopAsset {
+            if self.players.iter().take(seat).all(|p| p.eliminated) {
+                for s in 0..self.players.len() {
+                    let p = &self.players[s];
+                    if let Some(c) = p.deck.first().filter(|_| !p.eliminated) {
+                        self.note(format!("{} 展示库顶 {}", p.name, card(&c.definition).name));
+                    }
+                }
+            }
+            if self.players[seat].deck.first().is_some_and(|c| card(&c.definition).cost % 2 == 1) {
+                self.shuffle_player(seat);
+                return false;
+            }
+        }
         let options = self.seat_options(frame, seat, action);
         let count = if action == SeatAction::InfluenceRecover {
             2
@@ -179,7 +197,7 @@ impl Game {
             "seatSelection",
             action.label().into(),
             options,
-            count,
+            if action == SeatAction::EvenTopAsset { 0 } else { count },
             count,
             None,
             ChoiceResolution::Frame {
@@ -201,8 +219,15 @@ impl Game {
         grave_target: Option<String>,
         selected: Vec<String>,
     ) -> RuleResult<()> {
+        if action == SeatAction::EvenTopAsset && selected.is_empty() { return Ok(()); }
         let id = &selected[0];
         match action {
+            SeatAction::EvenTopAsset => {
+                let c = self.players[seat].deck.remove(0);
+                let mut c = self.reset_zone_card(c);
+                c.controller = seat;
+                self.players[seat].assets.push(c);
+            }
             SeatAction::WoundCharacter => self.place_wounds([(id.clone(), 1)].into())?,
             SeatAction::ReturnOtherCharacter => self.return_hand(id),
             SeatAction::SealPermanent => {

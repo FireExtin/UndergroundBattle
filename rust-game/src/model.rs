@@ -91,6 +91,8 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charge_markers: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meditation_markers: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub advancement_markers: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_enemy_spell_protection: Option<bool>,
@@ -419,6 +421,8 @@ pub struct Card {
     #[serde(default, skip_serializing_if = "is_zero")]
     pub charge_markers: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
+    pub meditation_markers: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub advancement_markers: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub named_character: Option<String>,
@@ -657,6 +661,7 @@ pub enum Effect {
     },
     Cleanup,
     FinishCleanup,
+    FinishPlayedSpell { card: Card },
     Bury {
         card: Card,
     },
@@ -758,6 +763,7 @@ pub struct BoundTarget {
 pub enum PaidCost {
     RevealedSource,
     RemovedRevival,
+    ScoredSource { instance: String, removed: u32 },
     SealedCards(Vec<String>),
     BottomGrave(String),
     BottomSeals(Vec<String>),
@@ -1229,6 +1235,8 @@ pub struct Game {
     pub highest_played_cost: Option<[u32; 4]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region_deaths: Option<Vec<(usize, crate::plan_seal::GraveReturn)>>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub all_character_deaths: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub return_regions: Vec<(usize, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

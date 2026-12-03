@@ -27,7 +27,7 @@ it('retains the MSJC06 scan, search abilities and deck eligibility of white uniq
  expect(definition).toMatchObject({name:'圣贤',subtitle:'热爱之道',kind:'society',type:'秘社/群体',subtypes:['群体'],color:'白',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'白',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-white-unique']);
  const whiteUnique=catalog.cards.filter(c=>c.color==='白'&&c.unique);
  expect(whiteUnique.filter(c=>c.supported).map(c=>c.id)).toEqual(['LC06']);
- expect(whiteUnique.filter(c=>!c.supported).map(c=>c.id).sort()).toEqual(['BQ072','CQ20','CQ21','CQ22','CQ23','JC080','JC081','JC082','LC14','LC15','WM048','ZHWM048']);
+ expect(whiteUnique.filter(c=>!c.supported).map(c=>c.id).sort()).toEqual(['BQ072','CQ20','CQ21','CQ22','CQ23','JC080','JC081','JC082','LC14','LC15','WM048','WM050','WM055','XG22','XQ30','XQ31','ZHWM048']);
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=originalScanHash('MSJC06');expect(scans.MSJC06).toEqual({url:'/cards/MSJC06.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC06 圣贤.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC06.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/27 white and excludes the society from 50 cards',()=>{

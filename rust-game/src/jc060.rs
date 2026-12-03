@@ -53,17 +53,27 @@ impl Game {
             return 0;
         }
         u32::from(card(&c.definition).magic_icon != MagicIcon::None)
-            .saturating_add(self.jc060_friendly_sources(c))
+            + self.jc060_friendly_sources(c) + u32::from(self.granted_domain(c).is_some())
+    }
+
+    fn granted_domain(&self, c: &Card) -> Option<&'static str> {
+        crate::plan_continuous::grants(c).iter().find_map(|g| match g {
+            crate::effect_plan::Grant::Domain { value, condition } if !c.face_down && !self.text_blanked(c)
+                && self.board(&c.id).is_some_and(|(r, _)| self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(r)), None)) => Some(value.as_str()),
+            _ => None,
+        })
     }
 
     pub(crate) fn jc060_current_domains(&self, c: &Card) -> Option<Vec<MagicDomainCount>> {
         if self.domains_suppressed(c) { return Some(vec![]); }
         let count = self.jc060_friendly_sources(c);
-        (count > 0).then(|| {
-            vec![MagicDomainCount {
-                magic: "心灵".into(),
-                count,
-            }]
-        })
+        let mut domains = Vec::new();
+        if count > 0 { domains.push(MagicDomainCount { magic: "心灵".into(), count }); }
+        if let Some(magic) = self.granted_domain(c) {
+            let printed = &card(&c.definition).magic;
+            if !printed.is_empty() { domains.push(MagicDomainCount { magic: printed.clone(), count: 1 }); }
+            domains.push(MagicDomainCount { magic: magic.into(), count: 1 });
+        }
+        (!domains.is_empty()).then_some(domains)
     }
 }

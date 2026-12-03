@@ -8,14 +8,14 @@ use crate::{
 pub struct GraveReturn {
     pub owner: usize,
     pub instance: String,
-    pub region: String,
+    pub region: Option<String>,
 }
 
 impl Game {
     pub(crate) fn grave_returns(&mut self, source: &crate::model::SourceSnapshot, instance: &str) {
         if source.card.return_exhausted_turn == Some(self.turn) {
             let dead = GraveReturn { owner: source.card.owner, instance: instance.into(),
-                region: source.source_region_instance.clone().unwrap() };
+                region: source.source_region_instance.clone() };
             self.effects.push_back(crate::model::Effect::ReturnCharacter { dead, exhausted: true });
         }
         if source.card.philosopher_stones == 0 { return; }
@@ -29,7 +29,7 @@ impl Game {
     }
 
     pub(crate) fn return_dead_character(&mut self, dead: &GraveReturn, exhausted: bool) {
-        let region = self.regions.iter().position(|r| !r.vacant && r.card.id == dead.region);
+        let region = self.regions.iter().position(|r| !r.vacant && Some(&r.card.id) == dead.region.as_ref());
         let card = self.players[dead.owner].graveyard.iter().position(|c| c.id == dead.instance);
         if let (Some(region), Some(index)) = (region, card) {
             let c = self.take_grave_observed(dead.owner, index);
@@ -64,6 +64,20 @@ impl Game {
                     .filter(|c| filter.unwrap().matches(self, &frame.source.card, c, false)).map(|c| c.id.clone()).collect();
                 for id in ids {
                     if let Some((_, c)) = self.leave_in_play(&id) { self.seal_card_on_valid_host(c, actor, &host); }
+                }
+                return self.resolve_frame(frame);
+            }
+            SealFrom::PlayedSpell => {
+                let instance = frame.source.observed_instance.as_ref().unwrap();
+                if let Some(spell) = self.stack.iter_mut().find(|s| s.card.as_ref().is_some_and(|c| c.id == *instance)) {
+                    let original = spell.frame.as_mut().unwrap();
+                    original.steps.push(crate::model::Step { context: actor, op: crate::rules::Op::StoreResolvedSpell {
+                        instance: instance.clone(), host: Some(host.clone()) } });
+                } else if let Some(i) = self.effects.iter().position(|e| matches!(e,
+                    crate::model::Effect::FinishPlayedSpell { card } if card.id == *instance)) {
+                    if let crate::model::Effect::FinishPlayedSpell { card } = self.effects.remove(i).unwrap() {
+                        self.seal_card_on_valid_host(card, actor, &host);
+                    }
                 }
                 return self.resolve_frame(frame);
             }
@@ -228,7 +242,7 @@ impl Game {
             }
             PlaceFrom::MarkedGrave => {
                 let dead = GraveReturn { owner: frame.source.card.owner, instance: frame.source.observed_instance.clone().unwrap(),
-                    region: frame.source.source_region_instance.clone().unwrap() };
+                    region: frame.source.source_region_instance.clone() };
                 self.return_dead_character(&dead, false);
             }
             PlaceFrom::GraveTarget { slot } => {

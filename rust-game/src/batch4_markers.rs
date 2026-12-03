@@ -9,26 +9,26 @@ const KIND: &str = "xq21-marker";
 const TITLE: &str = "选择要增加一枚的已有指示物标志类别";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MarkerKind { PhilosopherStone, PermanentInfluence, Advancement, PermanentInvestigation, PermanentCombat, PermanentDefense, Time, Wound, Shield, Lock, Charge }
+pub enum MarkerKind { PhilosopherStone, PermanentInfluence, Advancement, PermanentInvestigation, PermanentCombat, PermanentDefense, Time, Wound, Shield, Lock, Charge, Meditation }
 impl MarkerKind {
-    pub(crate) const ALL: [Self; 11] = [Self::Advancement, Self::PermanentInvestigation, Self::PermanentCombat, Self::PermanentDefense, Self::Time, Self::Wound, Self::Shield, Self::Lock, Self::PermanentInfluence, Self::PhilosopherStone, Self::Charge];
+    pub(crate) const ALL: [Self; 12] = [Self::Advancement, Self::PermanentInvestigation, Self::PermanentCombat, Self::PermanentDefense, Self::Time, Self::Wound, Self::Shield, Self::Lock, Self::PermanentInfluence, Self::PhilosopherStone, Self::Charge, Self::Meditation];
     pub(crate) fn count(self, c: &Card) -> u32 { match self {
         Self::PermanentInfluence => c.permanent_influence_markers, Self::PhilosopherStone => c.philosopher_stones, Self::Advancement => c.advancement_markers, Self::PermanentInvestigation => c.permanent_investigation_markers, Self::PermanentCombat => c.permanent_combat_markers,
         Self::PermanentDefense => c.permanent_defense_markers, Self::Time => c.time_markers,
-        Self::Wound => c.wounds, Self::Shield => c.shield, Self::Lock => c.lock_markers, Self::Charge => c.charge_markers,
+        Self::Wound => c.wounds, Self::Shield => c.shield, Self::Lock => c.lock_markers, Self::Charge => c.charge_markers, Self::Meditation => c.meditation_markers,
     } }
     pub(crate) fn field(self, c: &mut Card) -> &mut u32 { match self {
         Self::PermanentInfluence => &mut c.permanent_influence_markers, Self::PhilosopherStone => &mut c.philosopher_stones, Self::Advancement => &mut c.advancement_markers, Self::PermanentInvestigation => &mut c.permanent_investigation_markers, Self::PermanentCombat => &mut c.permanent_combat_markers,
         Self::PermanentDefense => &mut c.permanent_defense_markers, Self::Time => &mut c.time_markers,
-        Self::Wound => &mut c.wounds, Self::Shield => &mut c.shield, Self::Lock => &mut c.lock_markers, Self::Charge => &mut c.charge_markers,
+        Self::Wound => &mut c.wounds, Self::Shield => &mut c.shield, Self::Lock => &mut c.lock_markers, Self::Charge => &mut c.charge_markers, Self::Meditation => &mut c.meditation_markers,
     } }
     fn id(self) -> &'static str { match self {
         Self::PermanentInfluence => "permanent-influence-markers", Self::PhilosopherStone => "philosopher-stones", Self::Advancement => "advancement", Self::PermanentInvestigation => "permanent-investigation", Self::PermanentCombat => "permanent-combat", Self::PermanentDefense => "permanent-defense",
-        Self::Time => "time", Self::Wound => "wound", Self::Shield => "shield", Self::Lock => "lock", Self::Charge => "charge",
+        Self::Time => "time", Self::Wound => "wound", Self::Shield => "shield", Self::Lock => "lock", Self::Charge => "charge", Self::Meditation => "meditation",
     } }
     fn label(self) -> &'static str { match self {
         Self::PermanentInfluence => "永久势力1标志", Self::PhilosopherStone => "哲人石标志", Self::Advancement => "推进标志", Self::PermanentInvestigation => "永久调查1标志", Self::PermanentCombat => "永久战斗1标志", Self::PermanentDefense => "防御+1标志",
-        Self::Time => "时间标志", Self::Wound => "伤口标志", Self::Shield => "护盾标志", Self::Lock => "锁定标志", Self::Charge => "充能标志",
+        Self::Time => "时间标志", Self::Wound => "伤口标志", Self::Shield => "护盾标志", Self::Lock => "锁定标志", Self::Charge => "充能标志", Self::Meditation => "冥想标志",
     } }
 }
 fn options(kinds: &[MarkerKind]) -> Vec<ChoiceOption> {

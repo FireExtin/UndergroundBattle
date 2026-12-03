@@ -153,6 +153,8 @@ pub enum Grant {
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
     DefensePerSeal {},
+    PerExposure { combat: u32, defense: u32 },
+    Domain { value: String, condition: PlanCondition },
     LocalDefense { filter: PlanFilter, amount: u32 },
     ControlledCharacters { filter: Option<PlanFilter>, defense: u32,
         #[serde(default, rename = "denyEnemyTargets")] deny_enemy_targets: bool,
@@ -270,6 +272,7 @@ pub enum Activation {
     Hand,
     EndStep,
     InvestigationWin,
+    OwnInvestigationWin,
     RegionWon,
     MysticWin,
     Sealed,
@@ -316,6 +319,7 @@ pub enum ObservedEvent {
     WouldReveal,
     EnterRegion,
     Play,
+    PlayFromHand,
     Death,
     Enter,
     Sealed,
@@ -332,6 +336,7 @@ pub enum InputShape {
 pub enum PlanCost {
     Assets { count: u32 },
     AssetsX {},
+    ScoreSource { remove: crate::batch4_markers::MarkerKind, minimum: u32 },
     ExhaustSource {},
     DiscardSource {},
     RevealSource {},
@@ -396,7 +401,7 @@ pub enum PlanFilter {
     Owned {},
     Enemy {},
     Renown {},
-    CombatIcon {},
+    CombatIcon { #[serde(default, rename = "blackOrWhite")] black_or_white: bool },
     InvestigationIcon {},
     FewerPermanentCombat {},
     Controlled {},
@@ -473,7 +478,7 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { EvenTopAsset, WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeDraw, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -650,7 +655,7 @@ pub enum AttachmentGroup { All, Societies, DestroyedRegions }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum MoveGroup { Graveyard { filter: PlanFilter }, OtherRegionCharacters, ChosenRegionOccupants }
+pub enum MoveGroup { TurnDeaths { filter: PlanFilter }, Graveyard { filter: PlanFilter }, OtherRegionCharacters, ChosenRegionOccupants }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -663,7 +668,7 @@ pub struct ShownBonus {
 pub enum SealHost { TargetOwnerSociety { slot: usize }, Source {}, Target { slot: usize }, OwnSociety {} }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SealFrom { MatchingCharacters, Resolving, Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
+pub enum SealFrom { MatchingCharacters, Resolving, PlayedSpell, Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PlaceFrom { HandHidden, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }

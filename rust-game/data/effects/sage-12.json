@@ -14,7 +14,7 @@
     {"key":"contest","label":"进行隐秘对抗，隐秘等级高于所有敌人则抓一","activation":"enter","timing":"Fast","ops":[{"op":"mysticContest"},{"op":"draw","count":1,"condition":{"op":"higherSecrecy"}}]}
   ]},
   {"id":"XQ33","abilities":[
-    {"key":"mercy","label":"将目标地区有战斗图标的角色洗回各自拥有者的牌库","activation":"play","timing":"Standard","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"regionCharacters","region":0,"filter":{"op":"combatIcon"},"effect":"shuffleIntoOwnerDeck"}]}]}
+    {"key":"mercy","label":"将目标地区有战斗图标的角色洗回各自拥有者的牌库","activation":"play","timing":"Standard","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"regionCharacters","region":0,"filter":{"op":"combatIcon","blackOrWhite":true},"effect":"shuffleIntoOwnerDeck"}]}]}
   ]},
   {"id":"XG23","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
     {"key":"requiem","label":"本人及本人墓地获得屏障，进行隐秘对抗，高于所有敌人则预测一","activation":"play","timing":"Fast","input":{"op":"printed"},"ops":[{"op":"playerGraveBarrier"},{"op":"mysticContest"},{"op":"forecast","count":1,"actorOnly":true,"condition":{"op":"higherSecrecy"}}]}
@@ -27,5 +27,18 @@
   ]},
   {"id":"XG24","attachTo":"attachment","continuous":[{"forbid":"hostAbilities"}],"abilities":[
     {"key":"draw","label":"本方秘社有隐秘时抓一张牌","activation":"enter","timing":"Fast","condition":{"op":"secrecy"},"ops":[{"op":"draw","count":1}]}
+  ]},
+  {"id":"DQXQ01","abilities":[{"key":"reward","label":"各席展示库顶，偶数可置入资产区，奇数洗牌","activation":"regionWon","timing":"Fast","ops":[{"op":"eachPlayer","choices":["evenTopAsset"]}]}]},
+  {"id":"WM050","grants":[{"op":"keyword","keyword":"public","to":"selfWithExposure"},{"op":"keyword","keyword":"rumor","to":"selfWithSecrecy"},{"op":"keyword","keyword":"renown","to":{"selfWhen":{"op":"any","conditions":[{"op":"regionSubtype","value":"黄昏"},{"op":"localSubtype","value":"梦境"},{"op":"sourceSeals","minimum":1}]}}},{"op":"keyword","keyword":"barrier","to":{"selfWhen":{"op":"any","conditions":[{"op":"regionSubtype","value":"黄昏"},{"op":"localSubtype","value":"梦境"},{"op":"sourceSeals","minimum":1}]}}},{"op":"domain","value":"神圣","condition":{"op":"any","conditions":[{"op":"regionSubtype","value":"黄昏"},{"op":"localSubtype","value":"梦境"},{"op":"sourceSeals","minimum":1}]}},{"op":"perExposure","combat":2,"defense":1}]},
+  {"id":"WM055","attachTo":"ownSociety","abilities":[
+    {"key":"store","label":"将本人从手中打出的法术在结算后封印于本牌","activation":{"observed":[{"event":"playFromHand","subject":{"op":"all","items":[{"op":"controlled"},{"op":"any","items":[{"op":"subtype","value":"法术"},{"op":"subtype","value":"事务-法术"}]}]}}]},"timing":"Fast","ops":[{"op":"seal","from":"playedSpell","host":{"op":"source"}}]},
+    {"key":"release","label":"横置，若本人秘社有隐秘则牺牲本牌","activation":"activate","timing":"Standard","costs":[{"op":"exhaustSource"}],"ops":[{"op":"apply","effects":[{"op":"if","condition":{"op":"secrecy"},"then":[{"op":"sacrifice","entity":{"op":"source"}}]}]}]}
+  ]},
+  {"id":"XQ30","attachTo":"ownSociety","grants":[{"op":"controlledCharacters","defense":1,"loseCombat":true}],"abilities":[
+    {"key":"return","label":"将本回合死亡且仍在墓地的圣贤角色移回各自拥有者手中","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":4},{"op":"sacrificeSource"}],"ops":[{"op":"apply","effects":[{"op":"move","entity":{"turnDeaths":{"filter":{"op":"society","value":"圣贤"}}},"to":{"op":"ownerHand"}}]}]}
+  ]},
+  {"id":"XQ32","attachTo":"ownSociety","abilities":[
+    {"key":"meditate","label":"本人赢调查时放一枚冥想标志","activation":"ownInvestigationWin","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"source"},"marker":"Meditation"}]}]},
+    {"key":"score","label":"移除至少四枚冥想标志，将本牌置入本人计分区，抓三张牌","activation":"activate","timing":"Fast","costs":[{"op":"scoreSource","remove":"Meditation","minimum":4}],"input":{"op":"printed"},"ops":[{"op":"draw","count":3}]}
   ]}
 ]

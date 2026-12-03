@@ -99,7 +99,7 @@ impl Game {
             && self
                 .attachments
                 .iter()
-                .any(|a| a.card.definition == "WM038" && !a.card.face_down && a.host_id == c.id)
+                .any(|a| self.printed_as(&a.card, "WM038") && !a.card.face_down && a.host_id == c.id)
     }
     pub(crate) fn validate_wm038_activation_cost(
         &self,

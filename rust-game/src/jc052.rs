@@ -42,7 +42,7 @@ impl Game {
     pub(crate) fn current_leader(&self, c: &Card) -> bool {
         !c.face_down && (self.wm064_status_grant(c)
             || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Leader)
-            || !self.text_blanked(c) && (catalog::card(&c.definition).keywords.iter().any(|k| k == "领袖")
+            || !self.printed_text_blanked(c) && (catalog::card(&c.definition).keywords.iter().any(|k| k == "领袖")
                 || matches!(c.definition.as_str(), "BQ087" | "XG16" | "CQ10")
                     && self.players[c.controller].society_zone.exposure > 0))
     }

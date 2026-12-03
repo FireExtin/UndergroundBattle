@@ -18,7 +18,7 @@ impl Game {
         !c.face_down && c.owner < self.players.len() && catalog::card(&c.definition).kind == "character"
             && !self.players.iter().any(|p| p.assets.iter().any(|a| a.id == c.id))
             && !self.sealed_cards.iter().any(|s| s.card.id == c.id)
-            && self.attachments.iter().any(|a| a.card.definition == "XQ15" && !a.card.face_down
+            && self.attachments.iter().any(|a| self.printed_as(&a.card, "XQ15") && !a.card.face_down
                 && a.card.controller == c.owner && self.society_host_seat(&a.host_id) == Some(c.owner)
                 && self.attachment_host_valid(a))
     }

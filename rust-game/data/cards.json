@@ -2987,7 +2987,7 @@
       "text": "【快速行动】抓一张牌。\n【手牌触发】当你从手中弃掉灵感时，你可以支付1，若你如此做，抓一张牌。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "圣贤",
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ34",
@@ -3220,6 +3220,7 @@
       "text": "快速行动 横置：本地区的另一个目标本方角色获得防御+1直到回合结束。",
       "supported": true,
       "unique": false,
+      "society": "圣贤",
       "source": {
         "file": "resource/ymsj-fun.github.io/cards/LC12 阿瓦隆隐士.jpg",
         "sha256": "2a13b5e0bf5fa11f320bcf31141cf0e68915a949f9031cd112b5c650420285cf",
@@ -3392,7 +3393,7 @@
       "loyaltyText": "白色 / 白色",
       "color": "白",
       "magic": "神圣",
-      "society": "",
+      "society": "圣贤",
       "icons": {
         "permanent": {
           "investigation": 1,
@@ -21364,6 +21365,207 @@
         "image": "resource/ymsj-fun.github.io/cards/XG24 寂静的山谷.jpg",
         "imageSha256": "5cbec5fb5739b6e2d1557898759a810d21c6c0d62896439f6fb2cb6c3167d344"
       }
+    },
+    {
+      "id": "DQXQ01",
+      "name": "拉斯维加斯",
+      "kind": "region",
+      "subtypes": [
+        "城市"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【赢取触发】每位玩家各展示其牌库顶牌，若所展示牌的印刷费用为偶数，则他可以将该牌置于其资产区作为一个资产，否则需将该牌洗回牌库。（0为偶数）",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQXQ01",
+        "image": "resource/ymsj-fun.github.io/cards/DQXQ01 拉斯维加斯.jpg",
+        "imageSha256": "150433ee4c856331734d9cfd9c1d1b3088129c107154fff49476a75d7c5ca88d"
+      },
+      "subtitle": "一场赌局",
+      "points": 3,
+      "threshold": 4,
+      "costAppearance": "absent"
+    },
+    {
+      "id": "WM050",
+      "name": "高文·卡尔森",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "学者"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "【暴露】公开；【隐秘】传闻\n持续 若位于黄昏地区，或本地区有梦境，或其上封印有卡牌，高文·卡尔森获得声望和屏障并具有神圣领域1。\n持续 双方秘社上每有一个暴露标志，高文·卡尔森就获得额外的永久战斗2和防御+1。",
+      "keywords": [
+        "【暴露】公开",
+        "【隐秘】传闻"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM050",
+        "image": "resource/ymsj-fun.github.io/cards/WM050 高文·卡尔森.jpg",
+        "imageSha256": "ccded011d692da44bf9ed41720791011892622f3b2511bee36c25b6ec12c772d"
+      },
+      "subtitle": "“太阳骑士”",
+      "defense": 1
+    },
+    {
+      "id": "WM055",
+      "name": "瓦伦丁的储存卡",
+      "kind": "attachment",
+      "subtypes": [
+        "法器",
+        "设备"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n触发 当你从手中打出一张法术牌时，在其结算后将该牌封印在瓦伦丁的储存卡上，而非置于墓地。\n行动 横置：若本方秘社上有隐秘标志，牺牲瓦伦丁的储存卡。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM055",
+        "image": "resource/ymsj-fun.github.io/cards/WM055 瓦伦丁的储存卡.jpg",
+        "imageSha256": "9a86f0324b02e2def8304c2310a525e96282688dddb8b2a9dd79b19a1852052b"
+      },
+      "subtitle": "“新型魔法书”"
+    },
+    {
+      "id": "XQ30",
+      "name": "阿瓦隆岛的迷雾",
+      "kind": "attachment",
+      "subtypes": [
+        "结界"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n【持续】所有本方角色获得防御+1，并失去所有永久战斗和临时战斗能力图标。\n【快速行动】4，牺牲阿瓦隆岛的迷雾：将所有本回合中死亡的圣贤角色从墓地移回其拥有者的手中。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ30",
+        "image": "resource/ymsj-fun.github.io/cards/XQ30 阿瓦隆岛的迷雾.jpg",
+        "imageSha256": "db1fdd5830646c704e89186c4c2b616b9e734c9123e2c52a5aff40ca34f80917"
+      }
+    },
+    {
+      "id": "XQ32",
+      "name": "面壁苦修",
+      "kind": "attachment",
+      "subtypes": [
+        "修行"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n【触发】当你赢得一次调查对抗时，在面壁苦修上放置一个冥想标志。\n【快速行动】自面壁苦修上移除至少四个冥想标志，将面壁苦修置入你的计分区：抓三张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ32",
+        "image": "resource/ymsj-fun.github.io/cards/XQ32 面壁苦修.jpg",
+        "imageSha256": "3f8306fc61ddb4f6fe6620526c00b58fd0b5c68e243411f1419ac5b3fe56b95f"
+      },
+      "points": 1
     }
   ],
   "decks": [

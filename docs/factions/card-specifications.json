@@ -66550,13 +66550,7 @@
         "printedCollectorCode": "50/98",
         "seriesSymbol": "帷幕之后眼形符号",
         "printedCost": 3,
-        "loyalty": [
-          {
-            "kind": "color",
-            "value": "白",
-            "count": 1
-          }
-        ],
+        "loyalty": [],
         "domains": [],
         "permanentIcons": {
           "investigation": 1,
@@ -66573,21 +66567,34 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开",
-          "传闻"
+          "【暴露】公开",
+          "【隐秘】传闻"
         ],
         "printedRuleTextLines": [
-          "公开；传闻",
+          "【暴露】公开；【隐秘】传闻",
           "持续 若位于黄昏地区，或本地区有梦境，或其上封印有卡牌，高文·卡尔森获得声望和屏障并具有神圣领域1。",
           "持续 双方秘社上每有一个暴露标志，高文·卡尔森就获得额外的永久战斗2和防御+1。"
         ],
-        "additionalPrintedSymbols": []
+        "additionalPrintedSymbols": [
+          {
+            "id": "sun-ability",
+            "status": "confirmed",
+            "printedText": "公开前日形暴露标志",
+            "interpretation": "按本方秘社标志授予紧随其后的关键词。"
+          },
+          {
+            "id": "moon-ability",
+            "status": "confirmed",
+            "printedText": "传闻前月形隐秘标志",
+            "interpretation": "按本方秘社标志授予紧随其后的关键词。"
+          }
+        ]
       },
       "abilities": [
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开；传闻",
+          "printedText": "【暴露】公开；【隐秘】传闻",
           "notExecutable": true
         },
         {

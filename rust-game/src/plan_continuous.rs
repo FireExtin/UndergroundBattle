@@ -19,6 +19,16 @@ pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
 }
 
 impl Game {
+    pub(crate) fn exposure_bonus(&self, c: &Card) -> (u32, u32) {
+        grants(c).iter().find_map(|g| match g {
+            Grant::PerExposure { combat, defense } if !self.text_blanked(c) && !c.face_down => {
+                let n: u32 = self.players.iter().filter(|p| !p.eliminated).map(|p| p.society_zone.exposure).sum();
+                Some((combat * n, defense * n))
+            }
+            _ => None,
+        }).unwrap_or_default()
+    }
+
     pub(crate) fn controlled_character_bonus(&self, c: &Card, select: impl Fn(u32, bool, bool) -> u32 + Copy) -> u32 {
         if c.face_down || card(&c.definition).kind != "character" { return 0; }
         self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card))
@@ -94,7 +104,11 @@ impl Game {
     }
 
     pub(crate) fn text_blanked(&self, c: &Card) -> bool {
-        c.text_was_blank || self.host_abilities_suppressed(&c.id) || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.blank_text && m.expires_turn == self.turn)
+        self.printed_text_blanked(c) || self.host_abilities_suppressed(&c.id)
+    }
+
+    pub(crate) fn printed_text_blanked(&self, c: &Card) -> bool {
+        c.text_was_blank || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.blank_text && m.expires_turn == self.turn)
             || self.attachments.iter().any(|a| {
                 a.host_id == c.id
                     && !a.card.face_down
@@ -102,6 +116,7 @@ impl Game {
                         .modifiers
                         .iter()
                         .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::HostPrintedText {})))
+                    && !self.host_abilities_suppressed(&a.card.id)
             })
     }
 
@@ -111,11 +126,11 @@ impl Game {
 
     pub(crate) fn text_rules(&self, c: &Card) -> &'static Definition {
         static BLANK: std::sync::LazyLock<Definition> = std::sync::LazyLock::new(Definition::default);
-        if self.text_blanked(c) {
-            &BLANK
-        } else {
-            rules::definition(&c.definition)
-        }
+        static KEYWORDS: std::sync::LazyLock<std::collections::BTreeMap<String, Definition>> = std::sync::LazyLock::new(||
+            rules::definitions().iter().map(|(id, d)| (id.clone(), Definition { traits: d.traits.clone(), ..Default::default() })).collect());
+        if self.printed_text_blanked(c) { &BLANK }
+        else if self.host_abilities_suppressed(&c.id) { &KEYWORDS[&c.definition] }
+        else { rules::definition(&c.definition) }
     }
 
     pub(crate) fn forbids_attachments(&self, id: &str, attachment: &str) -> bool {
@@ -234,6 +249,7 @@ impl Game {
         white: &mut crate::model::Icons,
     ) {
         use crate::effect_plan::IconRecipients;
+        black.combat += self.exposure_bonus(c).0;
         if let Some(f) = self.active_form(c) {
             *black = black.add(f.permanent.into());
             *white = white.add(f.temporary.into());
@@ -315,7 +331,7 @@ impl Game {
 
     pub(crate) fn domains_suppressed(&self, c: &Card) -> bool {
         self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down
-            && rules::definition(&a.card.definition).modifiers.iter().any(|m|
+            && self.text_rules(&a.card).modifiers.iter().any(|m|
                 matches!(m, StaticModifier::Prohibit(Prohibition::Domains { affected: DomainScope::Host, .. }))))
             || self.sealed_enemy_prohibited(c, |p, source| matches!(p,
                 Prohibition::Domains { affected: DomainScope::SealedEnemy, source_ready } if !source_ready || !source.exhausted))

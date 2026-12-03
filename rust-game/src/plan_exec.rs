@@ -92,7 +92,7 @@ impl CardPlan {
                 .costs
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
-                    PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::ScoreSource { .. } | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
                     PlanCost::DiscardHand { filter: None } => Cost::DiscardSelectedHandCard,
                     PlanCost::RemoveTime { source: true } => Cost::RemoveOneTimeFromSource,
                     PlanCost::Assets { count } => Cost::Assets(*count),
@@ -124,7 +124,7 @@ impl CardPlan {
                 Activation::HostBlink => Some(Event::HostBlink),
                 Activation::HostDeath => Some(Event::HostDeath),
                 Activation::GraveMysticWin | Activation::MysticWin => Some(Event::MysticContestWon),
-                Activation::InvestigationWin => Some(Event::InvestigationWin),
+                Activation::InvestigationWin | Activation::OwnInvestigationWin => Some(Event::InvestigationWin),
                 Activation::RegionWon => Some(Event::RegionWon),
                 Activation::HostSealed(_) => Some(Event::HostSealed),
                 Activation::Sealed => Some(Event::Sealed),
@@ -219,7 +219,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
                         selected: pair.then(|| action.selected.clone()).flatten(),
                         target_id: (!pair && slots.iter().any(|t| t.zone != Zone::Region)).then(|| action.target_id.clone()).flatten(),
                         region: (!pair && slots.iter().any(|t| t.zone == Zone::Region)).then_some(action.region).flatten(),
-                        amount: a.costs.iter().any(|c| matches!(c, PlanCost::AssetsX {})).then_some(action.amount).flatten(),
+                        amount: a.costs.iter().any(|c| matches!(c, PlanCost::AssetsX {} | PlanCost::ScoreSource { .. })).then_some(action.amount).flatten(),
                         option: mode.map(|m| m.key.clone()),
                         cost_selected: selects.then(|| action.cost_selected.clone()).flatten(), ..Action::new(&action.kind) }) {
                         return Err("该能力只接受印刷目标和费用".into());
@@ -318,7 +318,10 @@ impl PlanFilter {
                 combat(subject) < combat(live)
             }),
             Self::Renown {} => game.has_renown(subject),
-            Self::CombatIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r,c)| game.combat_icons(c,r) > 0),
+            Self::CombatIcon { black_or_white } => !hidden && game.board(&subject.id).is_some_and(|(r,c)| {
+                let (black, white, ordinary) = game.character_icon_parts(c, r);
+                black.combat > 0 || white.combat > 0 || !black_or_white && ordinary.combat > 0
+            }),
             Self::InvestigationIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r, c)| game.has_investigation_icon(c, r)),
             Self::ActorAsset {} => actor_asset && !hidden,
         }
@@ -404,6 +407,17 @@ impl Game {
         a: &Action,
     ) -> RuleResult<crate::model::PaidCost> {
         use crate::model::PaidCost;
+        if let PlanCost::ScoreSource { remove, minimum } = cost {
+            let amount = a.amount.ok_or("请选择移除的标志数量")?;
+            let id = &source.card.id;
+            let c = self.board_mut(id).unwrap();
+            if !(*minimum..=remove.count(c)).contains(&amount) { return Err("移除的标志数量超出可支付范围".into()); }
+            *remove.field(c) -= amount;
+            let (_, c) = self.leave_in_play(id).unwrap();
+            let c = self.reset_zone_card(c);
+            self.score_plan_card(actor, c);
+            return Ok(PaidCost::ScoredSource { instance: id.clone(), removed: amount });
+        }
         if matches!(cost, PlanCost::AssetsX {}) {
             return self.capture_money(actor, a.amount.ok_or("请选择支付的X")?, PaidCost::Assets);
         }
@@ -516,7 +530,7 @@ impl Game {
                 if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {}, .. }))))) {
                     source.attachment_host_instance = host.map(|c| c.id.clone());
                 }
-                if event == ObservedEvent::Death || printed.is_some_and(|p| p.ops.iter().any(|op|
+                if matches!(event, ObservedEvent::Death | ObservedEvent::PlayFromHand) || printed.is_some_and(|p| p.ops.iter().any(|op|
                     matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e|
                         matches!(e, Effect::UntilTurnEnd {entity: Entity::Observed {}, ..}))))) {
                     source.observed_instance = Some(subject.id.clone());
@@ -787,9 +801,26 @@ impl Game {
         self.effects.extend(observers.into_iter().map(|declaration| crate::model::Effect::Declare { declaration }));
     }
 
+    fn score_plan_card(&mut self, actor: usize, mut c: Card) {
+        c.controller = actor;
+        self.players[actor].score_cards.push(c);
+        self.check_win();
+    }
+
     pub(crate) fn plan_effects(&mut self, f: &ResolutionFrame, effects: &[Effect]) -> RuleResult<()> {
         for effect in effects {
             match effect {
+                Effect::Move { entity: MoveEntities::Group(MoveGroup::TurnDeaths { filter }), .. } => {
+                    let dead: Vec<_> = self.region_deaths.iter().flatten().map(|(_, d)| (d.owner, d.instance.clone())).collect();
+                    for (owner, instance) in dead {
+                        if let Some(i) = self.players[owner].graveyard.iter().position(|c|
+                            c.id == instance && filter.matches(self, &f.source.card, c, false)) {
+                            let c = self.take_grave_observed(owner, i);
+                            let c = self.reset_zone_card(c);
+                            self.players[owner].hand.push(c);
+                        }
+                    }
+                }
                 Effect::Move { entity: MoveEntities::Group(MoveGroup::Graveyard { filter }), .. } => {
                     let ids: Vec<_> = self.bq095_reference_cards(&f.source.card).iter()
                         .filter(|c| filter.matches(self, &f.source.card, c, false)).map(|c| c.id.clone()).collect();
@@ -946,6 +977,13 @@ impl Game {
                     match effect {
                         RegionCharacterEffect::ShuffleIntoOwnerDeck => {
                             let mut owners = std::collections::BTreeSet::new();
+                            let mut cores = Vec::new();
+                            // Take selected attachments before a departing host would send them to its leave destination.
+                            let mut ids = ids;
+                            ids.sort_by_cached_key(|id| std::cmp::Reverse(std::iter::successors(
+                                self.attachments.iter().find(|a| a.card.id == *id),
+                                |child| self.attachments.iter().find(|a| a.card.id == child.host_id),
+                            ).count()));
                             for id in ids {
                                 let core = self.in_play(&id).filter(|(_, c)| self.selected_core_card(c))
                                     .map(|(r, c)| self.source_snapshot(c, r));
@@ -953,12 +991,17 @@ impl Game {
                                     if self.generated_disappears(&c) { continue; }
                                     let c = self.reset_zone_card(c);
                                     if let Some(source) = core {
-                                        self.defer_core_departure(source, c, crate::core_zone::Destination::Shuffle);
+                                        cores.push((source, c));
                                     } else {
                                         owners.insert(c.owner);
                                         self.players[c.owner].deck.push(c);
                                     }
                                 }
+                            }
+                            for (source, c) in cores {
+                                let destination = if owners.remove(&c.owner) { crate::core_zone::Destination::ShuffleWithOthers }
+                                    else { crate::core_zone::Destination::Shuffle };
+                                self.defer_core_departure(source, c, destination);
                             }
                             for owner in owners { self.shuffle_player(owner); }
                         }
@@ -1105,11 +1148,7 @@ impl Game {
                                 c.controller = f.actor;
                                 self.attach_card(c, &self.regions[0].card.id.clone());
                             }
-                            MoveDestination::ActorScore {} => {
-                                c.controller = f.actor;
-                                self.players[f.actor].score_cards.push(c);
-                                self.check_win();
-                            }
+                            MoveDestination::ActorScore {} => self.score_plan_card(f.actor, c),
                             MoveDestination::OwnerDeck { end, shuffle } => {
                                 let owner = c.owner;
                                 if let Some(source) = core {
