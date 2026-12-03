@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import batches as batch_review
+import current_ir
 import hunter
 import review
 import sage
@@ -279,10 +280,7 @@ def dependencies(k, body, fields, uw, reverse, spec):
 
 def ir_vocabulary():
     source = (ROOT / "rust-game/src/effect_plan.rs").read_text()
-    enums = ("Keyword", "Prohibition", "Affected", "Exception", "Activation", "ObservedEvent", "PlanCost", "PlanFilter", "PrintedKind", "PlanCondition",
-             "InputShape", "PlanQuantity", "Region", "Entity", "Domain", "PlanOp", "Effect",
-             "MoveDestination", "SearchDestination", "MissingRegion", "MissingHost")
-    enums += ("AttachmentHost", "DomainScope", "Grant", "GrantedKeyword", "Recipients", "SealFrom", "GenerateRegion", "MoveEntities", "MoveGroup")
+    enums = re.findall(r"^pub enum (\w+) \{", source, re.M)
     result = {}
     for enum in enums:
         body = source.split(f"pub enum {enum} {{", 1)[1]
@@ -294,16 +292,10 @@ def ir_vocabulary():
 
 
 
-def card_gaps(card, prims, translated):
-    if card in batch_review.CARDS:
-        missing = batch_review.families(card)
-    elif card in translated:
-        missing = translated[card]["missingPrimitives"]
-    else:
-        missing = [p for p in prims if review.PRIMITIVES[p][1]
-                   and card not in review.S2A_CLOSED.get(p, ()) and card not in review.COVERED.get(p, ())]
-    tier = max((1 if p in review.PARAMETERS.get(card, ()) else review.PRIMITIVES[p][1] for p in missing), default=0)
-    return missing, review.TIERS[tier]
+def historical_tier(card):
+    gaps = batch_review.families(card)
+    return review.TIERS[max((1 if gap in review.PARAMETERS.get(card, ()) else review.PRIMITIVES[gap][1]
+                             for gap in gaps), default=0)]
 
 
 def make_inventory(ref):
@@ -313,7 +305,7 @@ def make_inventory(ref):
     in_catalog = {r["id"] for r in own["cards"]} | {r["cardId"] for r in own["world"]}
     ir = {r["id"]: {"file": p.name, "abilities": [a["key"] for a in r.get("abilities", [])],
                     "traits": r.get("traits", []), "vanilla": r.get("vanilla", False),
-                    **{key: r[key] for key in ("attachTo", "grants", "captureRegion", "continuous", "fragment") if key in r}}
+                    **{key: r[key] for key in ("attachTo", "hostSubtype", "hostDefense", "grants", "captureRegion", "continuous", "fragment") if key in r}}
           for p in sorted((ROOT / "rust-game/data/effects").glob("*.json")) for r in read_json(p)}
     translated = {}
     for k, plan in ir.items():
@@ -323,10 +315,17 @@ def make_inventory(ref):
                              "status": status[k], "implementation": "部分 JSON" if gaps else "整卡 JSON",
                              "effectPlan": plan, "directlyExpressible": not gaps, "missingPrimitives": gaps,
                              "tier": review.TIERS[max((review.PRIMITIVES[p][1] for p in gaps), default=0)], "note": note}
-        if plan["file"] == "dreamwalker.json" or k == "JZ62":
-            translated[k] = {"phase": "P3-01", "status": status[k], "implementation": "私有内核已完成",
+        shard = Path(plan["file"]).stem
+        numbered = re.fullmatch(r"(?:dreamwalker|veil|sage)-(0[2-9])", shard)
+        if numbered or shard == "dreamwalker" or k == "JZ62":
+            phase = "P3-" + (numbered[1] if numbered else "01")
+            translated[k] = {"phase": phase, "status": status[k], "implementation": "私有内核已完成",
                              "effectPlan": plan, "directlyExpressible": True, "missingPrimitives": [],
-                             "tier": review.TIERS[0], "note": batch_review.CARDS[k][0]}
+                             "tier": review.TIERS[0], "note": f"整卡及通用规则见 {plan['file']}。"}
+        elif k in translated and k in current_ir.CARDS:
+            note, needs, tier = current_ir.CARDS[k]
+            translated[k].update(note=note, missingPrimitives=list(needs), directlyExpressible=not needs,
+                                 tier=review.TIERS[tier])
     uwref, pref = ref / "Underworld", ref / "UnderWorldPro"
     batches = read_json(uwref / "data/catalog-renumberings.json")
     uwcards, procards = underworld(uwref, batches), pro_cards(pref)
@@ -342,6 +341,7 @@ def make_inventory(ref):
     neutral = {k: {"faction": faction, "anchor": anchor, "reason": why}
                for faction, anchor, why, ids in rows(review.COMPANIONS) for k in ids.split()}
     records, scoped = [], {}
+    families = {**batch_review.FAMILY, **{k: family for k, (family, _) in current_ir.PARAMETERS.items()}}
     for k, c in sorted(spec.items()):
         f = c["fields"]
         family_color = f["colorKey"] or "无"
@@ -369,7 +369,14 @@ def make_inventory(ref):
             continue
         prims = list(dict.fromkeys(classification[k] + review.ADDITIONAL.get(k, [])))
         family = review.PRIMITIVES[prims[0]][0]
-        missing, tier = card_gaps(k, prims, translated)
+        if k in current_ir.CARDS:
+            ir_note, needs, level = current_ir.CARDS[k]
+            missing = list(dict.fromkeys(families.get(g, g) for g in needs))
+            tier = review.TIERS[level]
+        else:
+            plan_status = translated[k]
+            ir_note, needs = plan_status["note"], ()
+            missing, tier = plan_status["missingPrimitives"], plan_status["tier"]
         prims = list(dict.fromkeys(prims + missing))
         plan = uw.get("plan") or {}
         effects = plan_values(plan, {"effect"})
@@ -400,7 +407,7 @@ def make_inventory(ref):
             underworldConditionalKeywords=plan.get("conditionalKeywords", {}), underworldEngineFiles=paths,
             family=family, primaryPrimitive=prims[0], primitives=prims,
             directlyExpressible=not missing, missingPrimitives=missing,
-            irNote=batch_review.CARDS[k][0] if k in batch_review.CARDS else review.IR_NOTES.get(k), longTailMechanics=[p for p in prims if review.PRIMITIVES[p][0] == review.OTHER],
+            irNote=ir_note, longTailMechanics=[p for p in prims if review.PRIMITIVES[p][0] == review.OTHER],
             tier=tier,
             has2v2Terms=bool(terms), terms2v2=terms, dependencies=dependencies(k, body, f, uw, reverse, spec),
             firstUse=neutral.get(k), specificationQuestions=c.get("openQuestionIds", []),
@@ -408,8 +415,7 @@ def make_inventory(ref):
         covered = [part for part, ids in review.S2A_PARTS.items() if k in ids]
         if covered:
             record["s2aCoverage"] = covered
-        if k in batch_review.CARDS:
-            record["requiredCapabilities"] = list(batch_review.CARDS[k][1])
+        record["requiredCapabilities"] = list(needs)
         if k in translated:
             record["implementation"] = translated[k]["implementation"]
         records.append(record)
@@ -429,7 +435,7 @@ def make_inventory(ref):
         "underworldEffectOperationPairs": len(pairs), "underworldSingleCardPairs": sum(n == 1 for n in pairs.values()),
         "underworldProPlayerScriptsOutsideSpec": sum(bool(x["script"]) and k not in spec_keys for k, x in procards.items()),
         "underworldProScriptsOutsideOrdinaryCatalog": sum(bool(x['script']) and k not in ordinary_keys for k, x in procards.items()),
-        "renumberingBatches": len(batches), "districtAliases": DISTRICTS, "irVocabulary": ir_vocabulary(),
+        "irBaseline": "321de63a", "renumberingBatches": len(batches), "districtAliases": DISTRICTS, "irVocabulary": ir_vocabulary(),
         "rulingStatus": review.DECISION_STATUS, "batch01Rulings": {review.BATCH01_DECISION_STATUS: review.BATCH01_DECISIONS}, "translatedCards": translated,
         "generatedTokens": dict(re.findall(r'Self::(\w+) => "(TK\d+)"', (ROOT / "rust-game/src/generated.rs").read_text())),
         "irFieldExamples": {"attachTo": "TK002", "grants": "JC109", "apply.optionalAssets": "JC100",
@@ -520,15 +526,19 @@ def readme(meta, records, batches):
     out = ["# P3 卡牌翻译清单", f"规格共 {meta['specificationCount']} 张。已实现 {states['已实现']} 张，"
            f"本清单收录未实现 {states['未实现']} 张和部分实现 {states['部分实现']} 张，共 **{n} 张**。"
            "状态按 STATUS 的逐卡名单，地区、秘社、指示物和转变背面沿用规格的独立 ID。"
-           "第 01 批 15 张已在私有内核完成，保留原批次与公开状态。各阶段的分片见 translatedCards。",
+           f"第 01–09 批共 {sum(len(batch) for _, batch in batches[:9])} 张已在私有内核完成，保留原批次与公开状态。"
+           "第 04 批的反面 ZHJZ65 与正面同在 dreamwalker-03.json。各阶段的分片见 translatedCards。",
            " · ".join(f"[第 {n:02} 批](batch-{n:02}.md)" for n in range(1, 13)) + " · [梦境行者三批原语排序](dreamwalker-02-04.md) · [帷幕守望四批原语排序](veil-05-08.md) · [圣贤四批原语排序](sage-09-12.md) · [逐卡 JSON](inventory.json) · [四人局用词](2v2-terms.md) · [梦境行者及通用裁定](rulings-梦境行者.md) · [帷幕守望首轮裁定](rulings-帷幕守望.md) · [圣贤首轮裁定](rulings-圣贤.md) · [猎魔人首轮裁定](rulings-猎魔人.md)",
            "## 离线复现", "从任务副本根目录运行。参考库参数指向同时包含两个参考仓库的目录。",
            "~~~bash\n. ~/Documents/Codex/hidden-world/toolchains/env.sh\npython3 -B tools/migration/inventory.py "
-           "~/Documents/Codex/hidden-world/references\npython3 -B -m unittest discover -s tools/migration\n~~~",
+           "~/Documents/Codex/hidden-world/references\n(cd tools/migration && python3 -B -m unittest test_inventory)\n~~~",
            "脚本读取规格、原图字节、STATUS、我方卡表和效果分片、IR 枚举、参考库目录和效果源码。"
-           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批的详细能力与参数见 batches.py，帷幕守望、圣贤、猎魔人逐图读数与分歧分别见 veil.py、sage.py、hunter.py。上述文件可用同一条命令生成。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
+           f"逐图判断、逐卡原语归属及中立联测场景见 tools/migration/review.py，第 01–12 批的详细能力与参数见 batches.py，帷幕守望、圣贤、猎魔人逐图读数与分歧分别见 veil.py、sage.py、hunter.py。默认命令重建当前清单与四席词表，早期备料表和首轮裁定保留编写时的规格。{review.DECISION_STATUS}，共 {len(review.DECISIONS)} 项。{review.BATCH01_DECISION_STATUS}另定 WM066、JC101 两项。第 02–08 批的 25 项裁定见 review.py。"
            "当前 IR 包含四项 2a 关键词、持续禁止、自身死亡、进场／封印观察、原地区生成和库底入手。2b 可以按实际子类观察、引用部分原生能力步骤、选择库底数量或地区角色集合。"
-           "以 acd2da7e 为基线。第 01 批新增三类结附、按封印计黑刀、授予地区子类／关键词、传闻、调查／领域／印刷框／重置禁令，手牌／结束／赢区／隐秘胜利／自身被封印时点，以及隐秘对抗、抓一、封印、原宿主姿态与限时防御、可选支付、目标地区生成、异地区角色回手、宿主／距离／资产色条件。具体适用对象见第 01 批和效果分片。",
+           "当前清单以 321de63a 为基线。第 01–12 批的既有备料表保留其编写时的基线。"
+           "第 10–24 批在 current_ir.py 逐卡登记现有片段与整卡剩余工作。"
+           "例如 BQ074 已支持博弈2，BQ075 的 firstRegion 只会结附地区，JC133 的墓地角色正面进入指定地区。"
+           "这三种操作分别影响后续手牌发动、附属返场与角色返场的预算。",
            credited(meta), "## 来源对账",
            table(["对齐范围", "未实现", "部分实现", "合计"],
                  [(label, a, b, a + b) for label, a, b in (
@@ -575,7 +585,7 @@ def readme(meta, records, batches):
            f"其中 {sum(bool(r['printedFieldDifferences']) for r in records)} 张在费用、忠诚、领域、能力图标或防御等可比栏位存在不同，"
            "printedFieldDifferences 保留每方的值，空领域表示牌面无该图标。反面及地区、秘社的专用栏按原图另读。"
            "缺外库正文时仅报告规格与原图关系，comparisonScope 标明比较范围；归类不构成其余阵营的最终裁定。",
-           "## 已翻译的效果分片",
+           "## 已翻译的效果分片（含私有内核）",
            table(["卡", "阶段", "公开清单状态", "印刷能力", "剩余工作"],
                  [(k, v["phase"], v["status"], v["implementation"], v["note"])
                   for k, v in sorted(meta["translatedCards"].items(), key=lambda e: (e[1]["phase"], e[0]))]),
@@ -587,7 +597,7 @@ def readme(meta, records, batches):
            "当前 IR 的操作为 " + "、".join(meta["irVocabulary"]["PlanOp"]) + "，apply 的效果为 "
            + "、".join(meta["irVocabulary"]["Effect"]) + "。完整枚举快照见 JSON 的 irVocabulary。"
            "检索的顶 N／全库、声明宿主、原地区、公开展示和剩余洗牌均有实例。",
-           "阶段 2a 的 TK005、CQ30、JZ60、JZ64 已开放。逐卡 s2aCoverage 标记可复用的具体片段，missingPrimitives 保留同类中尚缺的条件或动作。后续可用 TK003／JZ47 对比已有与待补关键词，JZ62／XQ28 对比封印与洗后置顶，"
+           "阶段 2a 的 TK005、CQ30、JZ60、JZ64 已开放。逐卡 s2aCoverage 标记可复用的具体片段，missingPrimitives 保留同类中尚缺的条件或动作。后续逐卡审读覆盖 TK003／JZ47 的印刷词条，JZ62／XQ28 对比封印与洗后置顶，"
            "JC106／BQ098 对比场上图标与逐人展示值，JC101／XQ42 对比角色与地区宿主，"
            "JZ60／CQ33 对比单次死亡与全席封印，JZ65／WM071 对比翻面和跨区洗回。",
            "### 留给 Claude 的设计选择",
@@ -611,8 +621,8 @@ def readme(meta, records, batches):
     return "\n\n".join(out) + "\n"
 
 
-def tier_counts(records, order):
-    counts = Counter(records[k]["tier"] for k in order)
+def tier_counts(records, order, historical=False):
+    counts = Counter(historical_tier(k) if historical else records[k]["tier"] for k in order)
     return "、".join(f"{tier} {counts[tier]}" for tier in review.TIERS)
 
 
@@ -667,7 +677,7 @@ def batch_document(number, meta, records, order):
     out = [f"# 第 {number:02} 批 · {faction}（{len(order)} 张）",
            "顺序沿阶段 3 批次表，包含同批中立牌。整卡须能表达全部印刷能力，公开验收与构筑资格沿 STATUS。"
            "逐项缺口对应 inventory.json 的 requiredCapabilities。",
-           tier_counts(by_id, order),
+           tier_counts(by_id, order, historical=True),
            table(["卡／原图", "现在可复用", "整卡尚缺", "参数、作用对象与规则选择"], details),
            "## 补哪些能力能完成最多张",
            "以一项可验收能力为一个预算单位，枚举本批整卡缺口的并集。表中列每次能多完成整卡的最小预算，"
@@ -717,7 +727,7 @@ def remaining_dream(meta, records, batches):
            f"共 {len(order)} 张，含三批的中立联测牌。按需要该原语的不同卡数降序，同数按名称排序。"
            "同族原语旁列第 01 批已实装的具体范围。该行张数只计仍需扩展的卡。",
            table(["批次及整卡最优组合", "张数", "当前 IR 档位"],
-                 [(f"[第 {n:02} 批](batch-{n:02}.md)", len(batch), tier_counts(by_id, batch))
+                 [(f"[第 {n:02} 批](batch-{n:02}.md)", len(batch), tier_counts(by_id, batch, historical=True))
                   for n, (_, batch) in enumerate(batches[1:4], 2)]),
            "## 原语按复用张数排序", reuse_table(order, first),
            "## 已裁定", review.P3_DECISION_STATUS, decision_table(decisions_for(order)),
@@ -744,7 +754,7 @@ def faction_priorities(records, batches, first):
     out = [f"# {faction}第 {first:02}–{first+3:02} 批原语总排序",
            f"以 main `acd2da7e` 的 IR 为基线，四批 {len(order)} 张共需 {len(entries)} 项能力。"
            "第 01 批列实装对象和作用域。第 02 批以后的批号表示按该批卡文将要补的能力，具体参数见逐卡行。",
-           table(["批次", "张数", "整卡档位"], [(f"[第 {n:02} 批](batch-{n:02}.md)", len(batch), tier_counts(by_id, batch))
+           table(["批次", "张数", "整卡档位"], [(f"[第 {n:02} 批](batch-{n:02}.md)", len(batch), tier_counts(by_id, batch, historical=True))
                                           for n, (_, batch) in enumerate(groups, first)]),
            "## 原语按复用张数排序",
            "每张卡每项计一次，按合计降序，同数按原语名排序。",
@@ -1069,7 +1079,7 @@ def main():
     parser.add_argument("references", type=Path, help="含 Underworld 和 UnderWorldPro 的本地目录")
     parser.add_argument("--batch", type=int, choices=range(1, 13), help="只重写指定批次的逐卡缺口表")
     args = parser.parse_args()
-    meta, records, scoped = make_inventory(args.references.expanduser().resolve())
+    meta, records, _ = make_inventory(args.references.expanduser().resolve())
     batches = schedule(records)
     DOCS.mkdir(exist_ok=True)
     if args.batch:
@@ -1078,20 +1088,11 @@ def main():
         return
     outputs = {
         "inventory.json": json.dumps({"metadata": meta, "cards": records}, ensure_ascii=False, indent=2) + "\n",
-        **{f"batch-{n:02}.md": batch_document(n, meta, records, batch)
-           for n, (_, batch) in enumerate(batches[:12], 1)},
-        "dreamwalker-02-04.md": remaining_dream(meta, records, batches),
-        "veil-05-08.md": faction_priorities(records, batches, 5),
-        "sage-09-12.md": faction_priorities(records, batches, 9),
         "README.md": readme(meta, records, batches), "2v2-terms.md": glossary(records),
-        "rulings-梦境行者.md": rulings(meta, scoped),
-        "rulings-帷幕守望.md": veil_rulings(meta, records, batches),
-        "rulings-圣贤.md": sage_rulings(meta, records, batches),
-        "rulings-猎魔人.md": hunter_rulings(meta, records, batches),
     }
     for filename, content in outputs.items():
         (DOCS / filename).write_text(content)
-    print(f"{len(records)} 张卡，{len(batches)} 批，{len(scoped)} 张梦境行者范围逐图，{len(veil.CARDS)} 张帷幕守望范围逐图，{len(sage.CARDS)} 张圣贤范围逐图，{len(hunter.CARDS)} 张猎魔人范围逐图，既有裁定 {len(review.DECISIONS)} 项、首批 {len(review.BATCH01_DECISIONS)} 项、第 02–08 批已定 {len(rows(review.P3_DECISIONS))} 项，圣贤已定 {len(rows(sage.QUESTIONS))} 项，猎魔人已定 {len(rows(hunter.QUESTIONS))} 项")
+    print(f"{len(records)} 张卡，{len(batches)} 批。")
 
 
 if __name__ == "__main__":

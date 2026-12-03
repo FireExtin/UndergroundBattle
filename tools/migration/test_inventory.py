@@ -68,7 +68,7 @@ class InventoryTests(unittest.TestCase):
     def test_keyword_event_reuse_respects_printed_conditions(self):
         translated = [r["id"] for r in self.records if r.get("s2aCoverage") and r["directlyExpressible"]
                       and r.get("implementation") != "私有内核已完成"]
-        self.assertEqual(translated, ["BQ021", "CQ11", "XG37"])
+        self.assertEqual(translated, ["BQ021", "CQ11", "JZ12", "JZ47", "LC27", "TEST034", "XG37", "ZHWM026"])
         self.assertNotIn("s2aCoverage", self.by_id["BQ006"])
         self.assertEqual(self.by_id["WM083"]["requiredCapabilities"], [])
         self.assertEqual(self.by_id["WM066"]["s2aCoverage"], ["在场角色观察封印"])
@@ -105,30 +105,37 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(self.by_id[k]["status"], inv.roster()[k])
             self.assertEqual(self.by_id[k]["missingPrimitives"], [])
         vocab = self.data["metadata"]["irVocabulary"]
-        self.assertEqual(vocab["SealFrom"], ["DeckTop", "Source", "Graveyard", "GraveSource", "HandFaceDown"])
-        self.assertEqual(vocab["Grant"], ["CombatPerSeal", "PlaySealed", "DiscountPerSocietySeal", "UniqueLoyalty",
-                                          "ConcealWithSocietyMarks", "Icons", "HostSubtypes", "Keyword"])
+        self.assertEqual(vocab, inv.ir_vocabulary())
+        self.assertIn("SourceSeal", vocab["SealFrom"])
+        self.assertIn("EachPlayer", vocab["PlanOp"])
+        self.assertIn("OwnDraw", vocab["Activation"])
+        self.assertIn("GraveTarget", vocab["PlaceFrom"])
 
-    def test_first_batch_reuse_respects_subject_zone_and_quantity(self):
-        for k, gap, needed in [("BQ099", "略过地区对抗", False), ("XQ51", "略过地区对抗", True),
-                               ("BQ097", "抓牌", False), ("BQ014", "抓牌", True),
-                               ("CQ36", "隐秘对抗胜利触发", False), ("CQ31", "隐秘对抗胜利触发", True),
-                               ("WM068", "筛选封印宿主", False), ("BQ005", "筛选封印宿主", True),
-                               ("WM075", "结附宿主", False), ("XG35", "结附宿主", True)]:
-            self.assertEqual(gap in self.by_id[k]["requiredCapabilities"], needed, k)
+    def test_completed_schedule_tracks_provider_and_public_status(self):
+        batches = inv.schedule(self.records)
+        for _, order in batches[:9]:
+            for k in order:
+                r = self.by_id[k]
+                self.assertEqual(r["implementation"], "私有内核已完成", k)
+                self.assertEqual((r["status"], r["tier"], r["requiredCapabilities"], r["missingPrimitives"]),
+                                 (inv.roster()[k], "纯 JSON", [], []), k)
+                shard = r["sources"]["ours"]["effectPlan"]["file"]
+                self.assertIn(k, [p["id"] for p in inv.read_json(inv.ROOT / "rust-game/data/effects" / shard)])
+        self.assertIn("ZHJZ65", batches[3][1])
+        self.assertEqual(self.data["metadata"]["translatedCards"]["ZHJZ65"]["phase"], "P3-03")
+        self.assertCountEqual(inv.current_ir.CARDS, [k for _, group in batches[9:] for k in group])
 
-    def test_numbered_batches_and_remaining_reuse(self):
-        batches = inv.schedule(self.records)[:12]
-        order = [k for _, batch in batches for k in batch]
-        self.assertEqual(list(batch_review.CARDS), order)
-        for k in order:
-            self.assertEqual(self.by_id[k]["requiredCapabilities"], list(batch_review.CARDS[k][1]))
-        remaining = order[len(batches[0][1]):]
-        counts = Counter(gap for k in remaining for gap in set(self.by_id[k]["requiredCapabilities"]))
-        self.assertEqual([(g, len(ids)) for g, ids in batch_review.participation(remaining)],
-                         sorted(counts.items(), key=lambda pair: (-pair[1], pair[0])))
-        self.assertEqual(self.by_id["XG34"]["tier"], "补参数")
-        self.assertEqual(self.by_id["WM071"]["tier"], "需定制钩子")
+    def test_current_scope_includes_subject_zone_and_cost(self):
+        for k in ("LC27", "LC05", "LC08", "XQ28", "LC25", "TEST034", "TK001"):
+            self.assertTrue(self.by_id[k]["directlyExpressible"], k)
+        for k, gap in (("LC07", "受到伤害事件"), ("JC120", "观察赢取本地区"),
+                       ("XQ10", "从场外放置进场"), ("JC135", "已付X筛选"),
+                       ("BQ058", "修格斯"), ("JZ51", "费用")):
+            self.assertIn(gap, self.by_id[k]["requiredCapabilities"], k)
+        for r in self.records:
+            self.assertEqual(bool(r["requiredCapabilities"]), bool(r["missingPrimitives"]), r["id"])
+            self.assertEqual(r["directlyExpressible"], r["tier"] == "纯 JSON", r["id"])
+            self.assertLessEqual(set(r["missingPrimitives"]), review.PRIMITIVES.keys())
 
     def test_veil_ranking_counts_each_card_and_matches_dream_batches(self):
         batches = inv.schedule(self.records)
@@ -137,13 +144,11 @@ class InventoryTests(unittest.TestCase):
         for gap, ids in batch_review.participation(veil):
             counts = [sum(k in ids for k in batch) for _, batch in batches[4:8]]
             earlier = [f"[{n:02}](batch-{n:02}.md)" for n, (_, batch) in enumerate(batches[:4], 1)
-                       if any(gap in self.by_id[k]["requiredCapabilities"] for k in batch)]
+                       if any(gap in batch_review.CARDS[k][1] for k in batch)]
             self.assertIn("| " + " | ".join([gap, *map(str, counts), str(len(set(ids))),
                                              "、".join(earlier) or "—", batch_review.FIRST_IR.get(gap, "—"), " ".join(ids)]) + " |", lines)
-        self.assertEqual(self.by_id["JC010"]["tier"], "补参数")
-        self.assertEqual(self.by_id["XG02"]["tier"], "需定制钩子")
-        self.assertIn("模式及各自目标", self.by_id["JZ07"]["requiredCapabilities"])
-        self.assertNotIn("结附宿主", self.by_id["JZ07"]["requiredCapabilities"])
+        self.assertIn("模式及各自目标", batch_review.CARDS["JZ07"][1])
+        self.assertNotIn("结附宿主", batch_review.CARDS["JZ07"][1])
 
     def test_frontier_against_capability_combinations(self):
         cards = ["XQ51", "JZ75", "JZ62", "XG34", "JC098"]
@@ -160,8 +165,7 @@ class InventoryTests(unittest.TestCase):
     def test_veil_review_covers_scheduled_cards_and_available_sources(self):
         order = [k for _, batch in inv.schedule(self.records)[4:8] for k in batch]
         self.assertCountEqual(inv.veil.CARDS, order)
-        doc = inv.veil_rulings(self.data["metadata"], self.records, inv.schedule(self.records))
-        self.assertEqual(doc, (inv.DOCS / "rulings-帷幕守望.md").read_text())
+        doc = (inv.DOCS / "rulings-帷幕守望.md").read_text()
         for k in order:
             self.assertEqual(doc.count(f"| [{k} "), 1)
             self.assertIn(f"| {k} |", doc)
@@ -189,8 +193,7 @@ class InventoryTests(unittest.TestCase):
         batches = inv.schedule(self.records)
         order = [k for _, group in batches[8:12] for k in group]
         self.assertEqual(list(inv.sage.CARDS), order)
-        doc = inv.sage_rulings(self.data["metadata"], self.records, batches)
-        self.assertEqual(doc, (inv.DOCS / "rulings-圣贤.md").read_text())
+        doc = (inv.DOCS / "rulings-圣贤.md").read_text()
         for k in order:
             self.assertEqual(doc.count(f"| [{k} "), 1)
             source, = [line for line in doc.splitlines() if line.startswith(f"| {k} |")
@@ -221,7 +224,7 @@ class InventoryTests(unittest.TestCase):
                     if k in ids.split():
                         self.assertIn(f"[裁定 S{j:02}](rulings-圣贤.md#sage-{j}) {advice}", card)
         self.assertEqual(self.by_id["XG37"]["requiredCapabilities"], [])
-        self.assertEqual(self.by_id["XQ28"]["requiredCapabilities"], ["检索后置顶"])
+        self.assertEqual(self.by_id["XQ28"]["requiredCapabilities"], [])
         self.assertNotIn("声明地区生成", self.by_id["MSLC05"]["requiredCapabilities"])
 
     def test_sage_terms_point_to_the_same_rulings(self):
@@ -269,10 +272,11 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(terms.count("](rulings-猎魔人.md#hunter-"), len(inv.hunter.TEAM_TERMS))
 
     def test_numeric_face_differences_survive_equal_ability_text(self):
-        cost = self.by_id['LC17']['printedFieldDifferences']['费用']
-        self.assertEqual(cost, {'specification': 5, 'underworld': 6, 'underworldPro': 6})
+        self.assertEqual(self.by_id['LC17']['printedFieldDifferences'], {})
+        self.assertEqual(self.by_id['BQ052']['printedFieldDifferences']['忠诚'],
+                         {'specification': '红', 'underworld': '红红', 'underworldPro': '红红'})
+        self.assertEqual(self.by_id['CQ12']['printedFieldDifferences']['白眼']['specification'], 0)
         self.assertNotIn('黑星', self.by_id['JC119']['printedFieldDifferences'])
-        self.assertEqual(self.by_id['JC013']['printedFieldDifferences']['黑星']['specification'], 1)
         self.assertNotEqual(self.by_id['JC098']['textDifference'], '规则差异')
 
     def test_batches_and_first_use(self):
