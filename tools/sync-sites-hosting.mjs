@@ -39,7 +39,6 @@ try {
       const original = path.relative(source, realpathSync(from));
       if (!file.startsWith('web/public/cards/') || !['resource/ymsj-fun.github.io/cards/', 'docs/factions/recovered-originals/'].some(dir => original.startsWith(dir)))
         throw Error('Unsupported source link: ' + file);
-      copy(path.join(source, original), path.join(stage, original));
       copy(path.join(source, original), to);
     } else {
       copy(from, to);

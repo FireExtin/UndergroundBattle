@@ -35,7 +35,7 @@ test('sync the selected revision and public art while preserving Site settings a
   writeFileSync(path.join(source, art), 'later');
   git(source, 'commit', '-qam', 'later');
   const site = checkout('site', {
-    '.openai/hosting.json': 'overseas', 'wrangler.jsonc': '{}', 'test/removed.mjs': '', '.gitignore': '.wrangler/',
+    '.openai/hosting.json': 'overseas', 'wrangler.jsonc': '{}', 'test/removed.mjs': '', [art]: 'old scan', '.gitignore': '.wrangler/',
   });
   mkdirSync(path.join(site, '.wrangler'));
   writeFileSync(path.join(site, '.wrangler/db'), 'local');
@@ -46,7 +46,7 @@ test('sync the selected revision and public art while preserving Site settings a
   assert.equal(read('test/example.mjs'), "import '../tools/current-native-source.mjs';");
   assert.equal(read('rust-game/data/effects/a.json'), '{}');
   assert.equal(read('web/public/cards/A.jpg'), 'face');
-  assert.equal(read(art), 'face');
+  assert.equal(existsSync(path.join(site, art)), false);
   assert.equal(JSON.parse(read('source-provenance.json')).originalCommit, revision);
   assert.equal(existsSync(path.join(site, 'test/removed.mjs')), false);
   assert.equal(existsSync(path.join(site, 'resource/private.pdf')), false);
