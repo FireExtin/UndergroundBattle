@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -37,10 +37,10 @@ it('concealment hides stale host barrier from all seats and print from every una
   rendered.unmount();
 });
 for (const [id, sha, fields] of [
-  ['JC071', originalScanHash('JC071'), { cost: 2, loyalty: ['白色'], defense: 1, magic: '星辰', permanentIcons: { investigation: 0, combat: 0, influence: 1 } }],
-  ['JC073', originalScanHash('JC073'), { cost: 3, loyalty: ['白色'], kind: 'attachment', magic: '星辰', subtypes: ['装备', '护身符'] }],
-  ['JC102', originalScanHash('JC102'), { cost: 2, loyalty: ['紫色'], magic: '鲜血', subtypes: ['法术', '阴'], abilities: [{ key: 'damage-character', timing: 'actionFast' }] }],
-  ['JC132', originalScanHash('JC132'), { cost: 4, color: '中立', loyalty: ['黄色'], magic: '心灵', subtypes: ['法术', '空间'] }],
+  ['JC071', publishedScanHash('JC071'), { cost: 2, loyalty: ['白色'], defense: 1, magic: '星辰', permanentIcons: { investigation: 0, combat: 0, influence: 1 } }],
+  ['JC073', publishedScanHash('JC073'), { cost: 3, loyalty: ['白色'], kind: 'attachment', magic: '星辰', subtypes: ['装备', '护身符'] }],
+  ['JC102', publishedScanHash('JC102'), { cost: 2, loyalty: ['紫色'], magic: '鲜血', subtypes: ['法术', '阴'], abilities: [{ key: 'damage-character', timing: 'actionFast' }] }],
+  ['JC132', publishedScanHash('JC132'), { cost: 4, color: '中立', loyalty: ['黄色'], magic: '心灵', subtypes: ['法术', '空间'] }],
 ]) it(`preserves ${id} original bytes, corrected loyalty and readable printed text`, () => {
   const d = catalog.cards.find(c => c.id === id);
   expect(d).toMatchObject(fields);

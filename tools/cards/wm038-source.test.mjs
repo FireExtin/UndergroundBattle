@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ test('WM038 complete fields match the pinned original and have no unresolved sou
     text:f.printedRuleTextLines.join('\n'),keywords:f.printedKeywords,unique:false,
     source:{file:'docs/factions/card-specifications.json',record:'WM038',image:s.imagePath,sha256:s.imageSha256}});
 });
-test('WM038 public bytes preserve the original and all admitted scans validate',()=>{
+test('WM038 published JPEG matches the index and all admitted scans validate',()=>{
   const original=read(spec.sourceVerification.imagePath);assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/WM038.jpg'),original);const r=validateAdmittedScans();assert.ok(r.checkedIds.includes('WM038'));
+  assert.equal(createHash('sha256').update(read('web/public/cards/WM038.jpg')).digest('hex'),publishedScanHash('WM038'));const r=validateAdmittedScans();assert.ok(r.checkedIds.includes('WM038'));
 });

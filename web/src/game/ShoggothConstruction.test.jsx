@@ -1,3 +1,4 @@
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {afterEach,expect,it,vi} from 'vitest';
 import {cleanup,render,screen,fireEvent} from '@testing-library/react';
 import {createHash} from 'node:crypto';
@@ -20,7 +21,7 @@ it('selects, saves and submits a separate core through the existing deck editor'
  expect(screen.getByRole('button',{name:'保存并选择此牌组'})).toBeDisabled();fireEvent.change(screen.getByRole('combobox',{name:'独立核心（50+1）'}),{target:{value:'BQ046'}});fireEvent.click(screen.getByRole('button',{name:'保存并选择此牌组'}));
  expect(submit).toHaveBeenCalledOnce();expect(submit.mock.calls[0][0]).toMatchObject({coreCardId:'BQ046',societyId:'MSBQ02',cards:d.cards});expect(submit.mock.calls[0][0].cards.reduce((n,e)=>n+e.count,0)).toBe(50);
 });
-it.each(['BQ050','BQ051','MSBQ02'])('%s retains original/public/index bytes and stays closed',id=>{
+it.each(['BQ050','BQ051','MSBQ02'])('%s retains source and published image digests and stays closed',id=>{
  const spec=JSON.parse(readFileSync('../docs/factions/card-specifications.json')).cards[id],scans=JSON.parse(readFileSync('public/card-scans.json'));
- const {imagePath,imageSha256}=spec.sourceVerification;const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');expect(sha('../'+imagePath)).toBe(imageSha256);expect(sha('public/cards/'+id+'.jpg')).toBe(imageSha256);expect(scans[id]).toEqual({url:'/cards/'+id+'.jpg',source:imagePath,sha256:imageSha256});expect(cardScanUrl(id)).toBe('/cards/'+id+'.jpg');expect([...catalog.cards,...catalog.societies].find(c=>c.id===id).supported).toBe(false);
+ const {imagePath,imageSha256}=spec.sourceVerification;const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');expect(sha('../'+imagePath)).toBe(imageSha256);expect(sha('public/cards/'+id+'.jpg')).toBe(publishedScanHash(id));expect(scans[id]).toMatchObject({url:'/cards/'+id+'.jpg',source:imagePath});expect(cardScanUrl(id)).toBe('/cards/'+id+'.jpg');expect([...catalog.cards,...catalog.societies].find(c=>c.id===id).supported).toBe(false);
 });

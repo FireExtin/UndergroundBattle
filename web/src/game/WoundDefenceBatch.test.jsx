@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,9 +10,9 @@ import { CardTile } from './CardTile';
 import { Table } from './Table';
 import { testView, testCard } from './testFixtures';
 for (const [id, sha, fields] of [
- ['JZ59',originalScanHash('JZ59'),{name:'骇人畸变体',cost:2,loyalty:['紫色'],color:'紫',kind:'character',subtypes:['人类','宿主'],magic:'',unique:false,defense:1,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'death-local-wound',timing:'fast',costs:[],triggered:true}]}],
- ['LC12',originalScanHash('LC12'),{name:'阿瓦隆隐士',cost:2,loyalty:['白色'],color:'白',kind:'character',subtypes:['人类','法师'],magic:'星辰',unique:false,defense:1,permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'protect-local-character',timing:'fast',costs:['ExhaustSource'],triggered:false}]}],
-]) it(`reads unchanged ${id} original bytes and actual compiled printed fields`,()=>{
+ ['JZ59',publishedScanHash('JZ59'),{name:'骇人畸变体',cost:2,loyalty:['紫色'],color:'紫',kind:'character',subtypes:['人类','宿主'],magic:'',unique:false,defense:1,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'death-local-wound',timing:'fast',costs:[],triggered:true}]}],
+ ['LC12',publishedScanHash('LC12'),{name:'阿瓦隆隐士',cost:2,loyalty:['白色'],color:'白',kind:'character',subtypes:['人类','法师'],magic:'星辰',unique:false,defense:1,permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'protect-local-character',timing:'fast',costs:['ExhaustSource'],triggered:false}]}],
+]) it(`reads published ${id} image bytes and actual compiled printed fields`,()=>{
  const d=catalog.cards.find(c=>c.id===id);expect(d).toMatchObject(fields);
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);
  const m=render(<ReadModal card={{...d,cardId:id,instanceId:id,owner:'p0',controller:'p0',exhausted:false,faceDown:false}} definition={d} viewerId="p0" onClose={vi.fn()}/>);

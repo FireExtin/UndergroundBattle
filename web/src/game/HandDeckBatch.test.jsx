@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,11 +7,11 @@ import { expect, it, vi } from 'vitest';
 import { catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { ReadModal } from './ReadModal';
 for (const [id, sha, fields] of [
-  ['JC130', originalScanHash('JC130'), { name: '深入研究', cost: 2, loyalty: ['白色'], color: '中立', kind: 'spell', magic: '', subtypes: ['事务', '研究'] }],
-  ['JC131', originalScanHash('JC131'), { name: '空投物资', cost: 3, loyalty: ['绿色', '绿色'], color: '中立', kind: 'spell', magic: '', subtypes: ['事务', '策略'] }],
-  ['JC096', originalScanHash('JC096'), { name: '阿格里帕之犬', subtitle: '墨菲斯托的化身', cost: 4, loyalty: ['黑色', '黑色'], magic: '鲜血', kind: 'character', unique: true, defense: 2, permanentIcons: { investigation: 0, combat: 2, influence: 1 }, temporaryIcons: { investigation: 1, combat: 0, influence: 0 } }],
-  ['XQ17', originalScanHash('XQ17'), { name: '祭品', cost: 1, loyalty: ['红色'], magic: '', kind: 'character', subtypes: ['人类'], defense: 1, temporaryIcons: { investigation: 0, combat: 0, influence: 1 } }],
-]) it(`reads the unchanged original ${id} with reviewed printed fields`, () => {
+  ['JC130', publishedScanHash('JC130'), { name: '深入研究', cost: 2, loyalty: ['白色'], color: '中立', kind: 'spell', magic: '', subtypes: ['事务', '研究'] }],
+  ['JC131', publishedScanHash('JC131'), { name: '空投物资', cost: 3, loyalty: ['绿色', '绿色'], color: '中立', kind: 'spell', magic: '', subtypes: ['事务', '策略'] }],
+  ['JC096', publishedScanHash('JC096'), { name: '阿格里帕之犬', subtitle: '墨菲斯托的化身', cost: 4, loyalty: ['黑色', '黑色'], magic: '鲜血', kind: 'character', unique: true, defense: 2, permanentIcons: { investigation: 0, combat: 2, influence: 1 }, temporaryIcons: { investigation: 1, combat: 0, influence: 0 } }],
+  ['XQ17', publishedScanHash('XQ17'), { name: '祭品', cost: 1, loyalty: ['红色'], magic: '', kind: 'character', subtypes: ['人类'], defense: 1, temporaryIcons: { investigation: 0, combat: 0, influence: 1 } }],
+]) it(`reads the published ${id} face with reviewed printed fields`, () => {
   const d = catalog.cards.find(c => c.id === id);
   expect(d).toMatchObject(fields);
   expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);

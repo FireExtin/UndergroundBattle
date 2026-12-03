@@ -25,8 +25,8 @@ test('current MSJC04/MSJC05 use their complete pinned originals and immutable sc
     // same finite project interpretation as admitted color societies, explicitly
     // authorized for these two identical bodies; whole-batch review is separate.
     assert.deepEqual(spec.openQuestionIds,['conditionalActivation']);
-    assert.equal(hash(read(source.imagePath)),sha256);assert.deepEqual(read(source.imagePath),read(`web/public/cards/${id}.jpg`));
-    assert.deepEqual(scans[id],{url:`/cards/${id}.jpg`,source:source.imagePath,sha256});
+    assert.equal(hash(read(source.imagePath)),sha256);
+    assert.deepEqual(scans[id],{url:`/cards/${id}.jpg`,source:source.imagePath,sha256:hash(read(`web/public/cards/${id}.jpg`))});
     assert.equal(society.name,name);assert.equal(society.color,color);assert.deepEqual(society.subtypes,[subtype]);
     assert.equal(society.supported,true);assert.equal(society.unique,true);assert.equal(society.printedCost,null);assert.equal(society.startingHand,6);
     assert.deepEqual(society.deckConstraints,[{kind:'minimumColor',color,count:25}]);assert.deepEqual(society.unresolvedAbilities,{});

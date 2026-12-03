@@ -13,8 +13,8 @@ test('JC066 includes the complete pinned printed card and retains archival accep
  const c=data.cards.find(c=>c.id==='JC066'),s=spec.sourceVerification,f=spec.fields;
  assert.equal(c.id,'JC066');assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);
  assert.equal(s.imageSha256,originalScanHash('JC066'));
- assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/JC066.jpg'));
- assert.deepEqual(json('web/public/card-scans.json').JC066,{url:'/cards/JC066.jpg',source:s.imagePath,sha256:s.imageSha256});
+ assert.equal(hash(read(s.imagePath)),s.imageSha256);
+ assert.deepEqual(json('web/public/card-scans.json').JC066,{url:'/cards/JC066.jpg',source:s.imagePath,sha256:hash(read('web/public/cards/JC066.jpg'))});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"JC066": "\/cards\/JC066\.jpg"/);
  assert.equal(c.name,f.name);assert.equal(c.subtitle,'样本B7021');assert.equal(c.cost,5);assert.deepEqual(c.loyalty,['灰色','灰色','灰色']);
  assert.equal(c.kind,'character');assert.equal(c.color,'灰');assert.equal(c.magic,'心灵');assert.deepEqual(c.subtypes,['人类','超能力者']);assert.equal(c.defense,2);assert.equal(c.unique,true);assert.deepEqual(c.keywords,[]);

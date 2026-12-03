@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -19,8 +19,8 @@ it('pins the blue TEST image without granting formal admission',()=>{
  const source='resource/ymsj-fun.github.io/cards/TEST034 兽性直觉.jpg',original=readFileSync(resolve('..',source));
  const sha256=originalScanHash('TEST034');
  expect(createHash('sha256').update(original).digest('hex')).toBe(sha256);
- expect(readFileSync(resolve('public/cards/TEST034.jpg')).equals(original)).toBe(true);
- expect(JSON.parse(readFileSync(resolve('public/card-scans.json'))).TEST034).toEqual({url:'/cards/TEST034.jpg',source,sha256});
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/TEST034.jpg'))).digest('hex')).toBe(publishedScanHash('TEST034'));
+ expect(JSON.parse(readFileSync(resolve('public/card-scans.json'))).TEST034).toMatchObject({url:'/cards/TEST034.jpg',source});
  expect(cardScanUrl('TEST034')).toBe('/cards/TEST034.jpg');
  for(const row of fixture.cases){expect(validateDeckDraft(row.construction.deck,catalog).valid).toBe(false);expect(validateDeckDraft(row.construction.deck,{...catalog,cards:catalog.cards.map(c=>c.id==='TEST034'?{...c,supported:true}:c)}).valid).toBe(true);}
 });

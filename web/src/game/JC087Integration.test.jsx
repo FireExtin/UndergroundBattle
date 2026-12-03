@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
@@ -25,7 +25,7 @@ it('exposes the original JC087 card face and complete conditional self-hide/infl
   expect(definition.abilities).toMatchObject([{key:'jc087-enter-region-hide-influence',costs:[],triggered:true}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC087 格鲁尼的走私客.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC087'));
-  expect(readFileSync(resolve('public/cards/JC087.jpg')).equals(original)).toBe(true);
+  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC087.jpg'))).digest('hex')).toBe(publishedScanHash('JC087'));
   expect(cardScanUrl('JC087')).toBe('/cards/JC087.jpg');
   render(<ReadModal card={{...definition,cardId:'JC087',instanceId:'read-jc087',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));

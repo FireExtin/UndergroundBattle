@@ -1,5 +1,5 @@
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -32,8 +32,8 @@ it('checks recorded immediate composition and subsequent death-trigger views',()
  expect(view('cascade-final',2).regions[2].influence).toEqual([0,1]);
 });
 
-it('opens the exact original and displays cannot respond without inventing a magic requirement',()=>{
- const hash=originalScanHash('JZ55');
+it('opens the published face and displays cannot respond without inventing a magic requirement',()=>{
+ const hash=publishedScanHash('JZ55');
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
  expect(scans.JZ55.sha256).toBe(hash);expect(cardScanUrl('JZ55')).toBe('/cards/JZ55.jpg');
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JZ55.jpg'))).digest('hex')).toBe(hash);

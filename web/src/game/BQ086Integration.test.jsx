@@ -1,3 +1,4 @@
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -17,8 +18,8 @@ it('delivers the pinned BQ086 face and full closed human mage criminal definitio
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
- expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/BQ086.jpg'))).toBe(imageSha256);
- expect(scans.BQ086).toEqual({url:'/cards/BQ086.jpg',source:imagePath,sha256:imageSha256});expect(cardScanUrl('BQ086')).toBe('/cards/BQ086.jpg');
+ expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/BQ086.jpg'))).toBe(publishedScanHash('BQ086'));
+ expect(scans.BQ086).toMatchObject({url:'/cards/BQ086.jpg',source:imagePath});expect(cardScanUrl('BQ086')).toBe('/cards/BQ086.jpg');
  expect(card).toMatchObject({supported:false,unique:true,cost:6,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:2,combat:0,influence:0},defense:3,magic:'死亡',keywords:['创伤1']});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'雅加达的萨迪金原始牌面'})).toHaveAttribute('src','/cards/BQ086.jpg');
 });

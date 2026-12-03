@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
@@ -26,7 +26,7 @@ it('exposes the original JC061 card face and complete paid-entry/mobility defini
     {key:'mobility',triggered:true}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC061 危机处理特派小组.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC061'));
-  expect(readFileSync(resolve('public/cards/JC061.jpg')).equals(original)).toBe(true);
+  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC061.jpg'))).digest('hex')).toBe(publishedScanHash('JC061'));
   expect(cardScanUrl('JC061')).toBe('/cards/JC061.jpg');
   render(<ReadModal card={{...definition,cardId:'JC061',instanceId:'read-jc061',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));

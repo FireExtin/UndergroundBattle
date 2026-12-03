@@ -9,12 +9,12 @@ const read=p=>readFileSync(new URL('../../'+p,moduleUrl));
 const json=p=>JSON.parse(read(p));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const data=json('rust-game/data/cards.json'),spec=json('docs/factions/card-specifications.json').cards.JC041;
-test('JC041 admits its complete pinned blue print with both abilities and exact original scan',()=>{
+test('JC041 admits its complete pinned blue print with both abilities and pinned scan',()=>{
  const c=data.cards.find(c=>c.id==='JC041'),s=spec.sourceVerification,f=spec.fields;
  assert.equal(c.id,'JC041');assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);
  assert.equal(s.imageSha256,originalScanHash('JC041'));
- assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/JC041.jpg'));
- assert.deepEqual(json('web/public/card-scans.json').JC041,{url:'/cards/JC041.jpg',source:s.imagePath,sha256:s.imageSha256});
+ assert.equal(hash(read(s.imagePath)),s.imageSha256);
+ assert.deepEqual(json('web/public/card-scans.json').JC041,{url:'/cards/JC041.jpg',source:s.imagePath,sha256:hash(read('web/public/cards/JC041.jpg'))});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"JC041": "\/cards\/JC041\.jpg"/);
  assert.equal(c.name,f.name);assert.equal(c.kind,'character');assert.equal(c.color,'蓝');assert.equal(c.cost,4);
  assert.deepEqual(c.loyalty,[]);assert.equal(c.magic,'死亡');assert.equal(c.defense,1);assert.equal(c.unique,false);

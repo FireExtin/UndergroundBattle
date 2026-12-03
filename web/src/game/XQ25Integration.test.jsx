@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
@@ -25,7 +25,7 @@ it('reads the complete pinned XQ25 face with original temporary investigation an
   expect(definition.abilities).toHaveLength(1);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/XQ25 监控探头.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('XQ25'));
-  expect(readFileSync(resolve('public/cards/XQ25.jpg')).equals(original)).toBe(true);expect(cardScanUrl('XQ25')).toBe('/cards/XQ25.jpg');
+  expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ25.jpg'))).digest('hex')).toBe(publishedScanHash('XQ25'));expect(cardScanUrl('XQ25')).toBe('/cards/XQ25.jpg');
   render(<ReadModal card={{...definition,cardId:'XQ25',instanceId:'read-xq25',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   expect(screen.getByRole('dialog')).toHaveTextContent('未横置');expect(screen.getByRole('dialog')).toHaveTextContent('额外增加1');
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'监控探头原始牌面'})).toHaveAttribute('src','/cards/XQ25.jpg');

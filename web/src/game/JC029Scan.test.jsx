@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -14,7 +14,7 @@ it('keeps the whole original and exactly one existing reveal ability alongside t
  expect(d.abilities).toEqual([{key:'raid-1',label:'袭击1',timing:'fast',costs:[],triggered:true}]);
  for(const id of ['LC30','JC018','JC015'])expect(catalog.cards.some(c=>c.id===id)).toBe(true);expect(catalog.cards.some(c=>c.id==='XQ11')).toBe(false);
  const scan=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8')).JC029;
- expect(scan.sha256).toBe(originalScanHash('JC029'));
+ expect(scan.sha256).toBe(publishedScanHash('JC029'));
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC029.jpg'))).digest('hex')).toBe(scan.sha256);
  expect(validateDeckDraft(draft(),catalog).valid).toBe(true);expect(validateDeckDraft(draft(4),catalog).valid).toBe(false);
  expect(validateDeckDraft(draft(3,'MSJC03'),catalog).valid).toBe(false);

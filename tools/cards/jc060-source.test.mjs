@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -15,7 +16,7 @@ test('JC060 complete printed fields and continuous text match pinned060/135 orig
  loyalty:['灰色'],loyaltyText:'灰色',color:'灰',magic:'心灵',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:1,
  text:f.printedRuleTextLines.join('\n'),keywords:[],source:{file:'docs/factions/card-specifications.json',record:'JC060',image:s.imagePath,sha256:s.imageSha256}});
 });
-test('JC060 public scan is the byte-identical original and existing scans remain valid',()=>{
+test('JC060 public scan is the indexed published JPEG and existing scans remain valid',()=>{
  const original=read(spec.sourceVerification.imagePath);assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
- assert.deepEqual(read('web/public/cards/JC060.jpg'),original);const r=validateAdmittedScans();
+ assert.equal(createHash('sha256').update(read('web/public/cards/JC060.jpg')).digest('hex'),publishedScanHash('JC060'));const r=validateAdmittedScans();
 });

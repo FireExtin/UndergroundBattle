@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,10 +8,10 @@ import { catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { CardTile, visibleCard } from './CardTile';
 import { ReadModal } from './ReadModal';
 for (const [id, sha, fields] of [
-  ['JC116', originalScanHash('JC116'), { cost: 1, loyalty: [], magic: '', subtypes: ['装备', '武器'], ruleTraits: { retreat: true } }],
-  ['JC020', originalScanHash('JC020'), { cost: 2, loyalty: ['绿色'], magic: '', subtypes: ['装备', '武器'] }],
-  ['JC093', originalScanHash('JC093'), { cost: 1, loyalty: ['黑色', '黑色'], magic: '死亡', subtypes: ['装备', '武器'] }],
-  ['XQ07', originalScanHash('XQ07'), { cost: 1, loyalty: ['绿色'], magic: '神圣', subtypes: ['装备', '物品'] }],
+  ['JC116', publishedScanHash('JC116'), { cost: 1, loyalty: [], magic: '', subtypes: ['装备', '武器'], ruleTraits: { retreat: true } }],
+  ['JC020', publishedScanHash('JC020'), { cost: 2, loyalty: ['绿色'], magic: '', subtypes: ['装备', '武器'] }],
+  ['JC093', publishedScanHash('JC093'), { cost: 1, loyalty: ['黑色', '黑色'], magic: '死亡', subtypes: ['装备', '武器'] }],
+  ['XQ07', publishedScanHash('XQ07'), { cost: 1, loyalty: ['绿色'], magic: '神圣', subtypes: ['装备', '物品'] }],
 ]) it(`preserves original ${id} scan and complete printed interpretation`, () => {
   const d = catalog.cards.find(c => c.id === id);
   expect(d).toMatchObject({ ...fields, kind: 'attachment' });

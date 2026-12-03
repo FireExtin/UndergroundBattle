@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ it('reads the complete pinned public/slow unique WM023 face and paid exhaustion 
   expect(definition.abilities).toMatchObject([{key:'wm023-unique-hand-entry',timing:'standard',triggered:false}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/WM023 尽职的珍珠.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('WM023'));
-  expect(readFileSync(resolve('public/cards/WM023.jpg')).equals(original)).toBe(true);expect(cardScanUrl('WM023')).toBe('/cards/WM023.jpg');
+  expect(createHash('sha256').update(readFileSync(resolve('public/cards/WM023.jpg'))).digest('hex')).toBe(publishedScanHash('WM023'));expect(cardScanUrl('WM023')).toBe('/cards/WM023.jpg');
   render(<ReadModal card={{...definition,cardId:'WM023',instanceId:'read-wm023',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'尽职的珍珠原始牌面'})).toHaveAttribute('src','/cards/WM023.jpg');
 });

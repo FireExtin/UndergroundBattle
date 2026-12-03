@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared Native room input through real React response controls and current WASM.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -17,7 +17,7 @@ const catalog=JSON.parse(wasm.catalog()),definition=catalog.cards.find(c=>c.id==
 afterEach(cleanup);
 it('pins complete gray original and opens the actual scan',()=>{
  expect(cardScanUrl('XQ27')).toBe('/cards/XQ27.jpg');
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ27.jpg'))).digest('hex')).toBe(originalScanHash('XQ27'));
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ27.jpg'))).digest('hex')).toBe(publishedScanHash('XQ27'));
  expect(definition).toMatchObject({name:'定点清除行动',kind:'spell',cost:4,loyalty:['灰色','灰色'],magic:'',subtypes:['阴谋'],unique:false});
  expect(definition.abilities).toMatchObject([{key:'hidden-sweep',timing:'standard',triggered:false}]);
  render(<ReadModal card={{instanceId:'face-xq27',cardId:'XQ27',name:definition.name,kind:'spell',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);

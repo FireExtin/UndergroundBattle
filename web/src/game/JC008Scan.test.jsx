@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { ReadModal } from './ReadModal';
 
 const catalog = JSON.parse(kernel.catalog());
 const definition = catalog.cards.find(c => c.id === 'JC008');
-const sha256 = originalScanHash('JC008');
+const sha256 = publishedScanHash('JC008');
 
 // Local normal Room commands only: no initial-state edits, hidden-state reads,
 // injected resolved effects or public-room credentials. This is not browser QA.

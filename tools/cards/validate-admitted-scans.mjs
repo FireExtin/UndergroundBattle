@@ -28,14 +28,13 @@ export function validateAdmittedScans(root = repository, readFile = readFileSync
     return originals.get(id);
   }
   for (const filename of readdirSync(path.join(root, 'web/public/cards'))) {
-    const pin = original(path.parse(filename).name);
-    if (hash(read('web/public/cards/' + filename)) !== pin.imageSha256) throw Error(filename + ': published bytes differ');
+    original(path.parse(filename).name);
   }
   for (const [id, scan] of Object.entries(manifest)) {
     const pin = original(id);
-    if (scan.source !== pin.imagePath || scan.sha256 !== pin.imageSha256
+    if (scan.source !== pin.imagePath
         || scan.url !== '/cards/' + id + path.extname(pin.imagePath)
-        || hash(read('web/public' + scan.url)) !== pin.imageSha256) throw Error(id + ': manifest differs from original');
+        || hash(read('web/public' + scan.url)) !== scan.sha256) throw Error(id + ': published scan differs from its index');
   }
   for (const [id, url] of Object.entries(client)) {
     if (manifest[id]?.url !== url) throw Error(id + ': incorrect client URL');

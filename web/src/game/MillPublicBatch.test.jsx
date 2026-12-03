@@ -1,5 +1,5 @@
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -21,7 +21,7 @@ it('checks the two mill/public printed definitions and pinned originals',()=>{
  expect(definitions.get('XQ36')).toMatchObject({name:'圣甲虫的清理员',kind:'character',cost:1,color:'黑',loyalty:['黑色'],subtypes:['人类','雇员'],defense:1,magic:'',unique:false,deckCopyLimit:3,permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'entry-mill-each-four',timing:'fast',costs:[],triggered:true}]});
  expect(definitions.get('XQ46')).toMatchObject({name:'无名尸体',kind:'character',cost:0,color:'中立',loyalty:[],subtypes:['人类'],defense:0,magic:'',unique:false,deckCopyLimit:3,keywords:['公开'],ruleTraits:{public:true},abilities:[]});
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
- for(const [id,hash]of Object.entries({XQ36:originalScanHash('XQ36'),XQ46:originalScanHash('XQ46')})){
+ for(const [id,hash]of Object.entries({XQ36:publishedScanHash('XQ36'),XQ46:publishedScanHash('XQ46')})){
   expect(scans[id].sha256).toBe(hash);expect(cardScanUrl(id)).toBe('/cards/'+id+'.jpg');
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/'+id+'.jpg'))).digest('hex')).toBe(hash);
  }

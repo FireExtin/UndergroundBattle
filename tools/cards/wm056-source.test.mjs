@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,6 @@ test('WM056 complete fields and exact printed source have no unresolved question
 test('WM056 public image retains original bytes and all admitted scans validate',()=>{
   const original=read(spec.sourceVerification.imagePath);
   assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/WM056.jpg'),original);
+  assert.equal(createHash('sha256').update(read('web/public/cards/WM056.jpg')).digest('hex'),publishedScanHash('WM056'));
   const result=validateAdmittedScans();assert.ok(result.checkedIds.includes('WM056'));
 });

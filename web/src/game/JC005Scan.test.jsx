@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -10,9 +10,9 @@ import { ReadModal } from './ReadModal';
 
 const catalog = JSON.parse(kernel.catalog());
 const definition = catalog.cards.find(c => c.id === 'JC005');
-const sha256 = originalScanHash('JC005');
+const sha256 = publishedScanHash('JC005');
 
-it('retains Site24 JC005 while adding the isolated JC008 candidate and retains the exact printed spell metadata and original bytes', () => {
+it('retains Site24 JC005 while adding the isolated JC008 candidate and retains the exact printed spell metadata and published image bytes', () => {
   expect(catalog.cards.some(c => c.id === 'JC008')).toBe(true);
   expect(definition).toMatchObject({ name: '裂解术', kind: 'spell', type: '法术/空间',
     cost: 2, loyalty: ['黄色'], magic: '心灵', defense: null, unique: false,

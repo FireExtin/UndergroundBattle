@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -36,7 +36,7 @@ it('preserves the character subtitle and its original permanent versus initiativ
  const rendered=render(<CardTile card={{...d,cardId:d.id,instanceId:'source-JZ27',owner:'p0',controller:'p0',exhausted:false,faceDown:false}} definition={d} viewerId="p0"/>);
  expect(screen.getByText('猩红凝视')).toBeInTheDocument();rendered.unmount();
 });
-for(const[id,sha]of[['JC129',originalScanHash('JC129')],['JC036',originalScanHash('JC036')],['JZ27',originalScanHash('JZ27')]])it(`reads unchanged original ${id} artwork`,()=>{
+for(const[id,sha]of[['JC129',publishedScanHash('JC129')],['JC036',publishedScanHash('JC036')],['JZ27',publishedScanHash('JZ27')]])it(`reads published ${id} face artwork`,()=>{
  const d=catalog.cards.find(c=>c.id===id);
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);
  const rendered=render(<ReadModal card={{...d,cardId:id,instanceId:`original-${id}`,owner:'p0',controller:'p0',exhausted:false,faceDown:false}} definition={d} viewerId="p0" onClose={vi.fn()}/>);

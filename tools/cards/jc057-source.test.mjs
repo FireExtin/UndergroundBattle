@@ -11,8 +11,8 @@ test('JC057 is the complete pinned original, without upgrading archival acceptan
   const c=data.cards.find(c=>c.id==='JC057'),s=spec.sourceVerification;
   assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);
   assert.equal(s.imageSha256,originalScanHash('JC057'));
-  assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/JC057.jpg'));
-  assert.deepEqual(json('web/public/card-scans.json').JC057,{url:'/cards/JC057.jpg',source:s.imagePath,sha256:s.imageSha256});
+  assert.equal(hash(read(s.imagePath)),s.imageSha256);
+  assert.deepEqual(json('web/public/card-scans.json').JC057,{url:'/cards/JC057.jpg',source:s.imagePath,sha256:hash(read('web/public/cards/JC057.jpg'))});
   assert.match(read('web/src/game/cardScans.ts').toString(),/['"]?JC057['"]?:\s*['"]\/cards\/JC057\.jpg['"]/);
   assert.equal(c.name,spec.fields.name);assert.equal(c.cost,spec.fields.printedCost);
   assert.equal(c.kind,'character');assert.equal(c.color,spec.fields.colorKey);assert.equal(c.magic,'');

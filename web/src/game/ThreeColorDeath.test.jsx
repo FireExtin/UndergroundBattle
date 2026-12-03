@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared native layouts, rendered React controls and actual WASM transitions.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -16,10 +16,10 @@ wasm.initSync({module:currentBytes});
 const catalog=JSON.parse(wasm.catalog()),defs=new Map(catalog.cards.map(c=>[c.id,c]));
 afterEach(cleanup);
 it.each([
- ['JC045',originalScanHash('JC045')],
- ['JC031',originalScanHash('JC031')],
- ['JC090',originalScanHash('JC090')],
-])('%s has the exact pinned original and readable face', (id,hash)=>{
+ ['JC045',publishedScanHash('JC045')],
+ ['JC031',publishedScanHash('JC031')],
+ ['JC090',publishedScanHash('JC090')],
+])('%s has the pinned public image and readable face', (id,hash)=>{
  expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(hash);
  const definition=defs.get(id);const card={instanceId:'face-'+id,cardId:id,name:definition.name,kind:definition.kind,owner:'p0',controller:'p0',faceDown:false,exhausted:false};

@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Presentation boundary fixtures; rule computation stays in the actual WASM kernel.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -16,11 +16,11 @@ const aura = { instanceId: 'actual-region-aura', cardId: 'XQ43', name: '具现�
 const spirit = { instanceId: 'actual-spirit', cardId: 'JZ58', name: '噩梦残像', kind: 'character', owner: 'p1', controller: 'p1', region: 0, faceDown: false, exhausted: false, icons: { investigation: 0, combat: 0, influence: 1 }, convertedTemporaryIcons: { investigation: 0, combat: 0, influence: 1 } };
 const view = { ...testView, status: 'playing', hand: [], legalActions: [], players: [...testView.players, { ...testView.players[0], id: 'p1', name: '乙', seat: 1, team: 1 }], attachments: [aura], regions: [{ id: aura.hostId, cardId: 'DQJC107', index: 0, name: '地区甲', threshold: 3, points: 3, influence: [0, 0], characters: [spirit] }] };
 
-it('reads the complete real XQ43 program and byte-identical original scan', () => {
+it('reads the complete real XQ43 program and indexed published JPEG scan', () => {
   expect(definition).toMatchObject({ name: '具现化', kind: 'attachment', cost: 2, loyalty: ['紫色'], color: '紫', magic: '星辰', subtypes: ['结界'], unique: true, defense: null, permanentIcons: { investigation: 0, combat: 0, influence: 0 }, temporaryIcons: { investigation: 0, combat: 0, influence: 0 }, keywords: [] });
   expect(definition.abilities).toEqual([{ key: 'attach-region', label: '结附地区', timing: 'standard', costs: [], triggered: false }]);
   const scans = JSON.parse(readFileSync(resolve('public/card-scans.json'), 'utf8'));
-  const hash = originalScanHash('XQ43');
+  const hash = publishedScanHash('XQ43');
   expect(scans.XQ43).toEqual({ url: '/cards/XQ43.jpg', source: 'resource/ymsj-fun.github.io/cards/XQ43 具现化.jpg', sha256: hash });
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ43.jpg'))).digest('hex')).toBe(hash);
   const m = render(<ReadModal card={aura} definition={definition} viewerId="p0" onClose={vi.fn()} />);

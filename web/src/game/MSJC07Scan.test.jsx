@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Original scan bytes remain frozen evidence; admission uses the sole current kernel.
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -25,7 +25,7 @@ function localRoom(){
 }
 it('retains actual MSJC07 original, metadata, two abilities and the admitted black unique cards',()=>{
  expect(definition).toMatchObject({name:'方碑序列',subtitle:'恐怖同盟',kind:'society',type:'秘社/法师结社',subtypes:['法师结社'],color:'黑',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'黑',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-black-unique']);expect(catalog.cards.filter(c=>c.color==='黑'&&c.unique&&c.supported!==false).map(c=>c.id).sort()).toEqual(['BQ085','BQ087','CQ24','CQ26','JC094','JC095','JC096','JZ52','WM059','XG27','XQ38','XQ39']);for(const id of ['BQ082','WM058','WM060','LC16'])expect(catalog.cards.find(c=>c.id===id).supported).toBe(false);
- const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=originalScanHash('MSJC07');expect(scans.MSJC07).toEqual({url:'/cards/MSJC07.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC07 方碑序列.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC07.jpg'))).digest('hex')).toBe(hash);
+ const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=publishedScanHash('MSJC07');expect(scans.MSJC07).toEqual({url:'/cards/MSJC07.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC07 方碑序列.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC07.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/33 black and excludes the society from 50 cards',()=>{
  for(const n of[24,25,33]){const d=draft(n);expect(validateDeckDraft(d,catalog).valid).toBe(n>=25);const create=()=>kernel.newGameWithDeck('local','LOCAL','duel','P0',JSON.stringify(d),'1');if(n>=25)expect(create).not.toThrow();else expect(create).toThrow();}const small=draft(25,49);expect(validateDeckDraft(small,catalog).valid).toBe(false);expect(()=>kernel.newGameWithDeck('local','LOCAL','duel','P0',JSON.stringify(small),'1')).toThrow();const over=draft();over.cards[0].count=4;const inside=draft();inside.cards.push({cardId:'MSJC07',count:1});for(const bad of[over,inside]){expect(validateDeckDraft(bad,catalog).valid).toBe(false);expect(()=>kernel.newGameWithDeck('local','LOCAL','duel','P0',JSON.stringify(bad),'1')).toThrow();}

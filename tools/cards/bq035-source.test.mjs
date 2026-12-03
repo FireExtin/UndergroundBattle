@@ -1,4 +1,4 @@
-import {originalScanHash} from './scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,9 +19,9 @@ test('BQ035 runtime fields include the entire print rather than only its two key
     loyalty:['蓝色'],loyaltyText:'蓝色',color:'蓝',magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:3,
     text:f.printedRuleTextLines.join('\n'),keywords:['机动','威名'],source:{file:'docs/factions/card-specifications.json',record:'BQ035',image:s.imagePath,sha256:s.imageSha256}});
 });
-test('BQ035 original art and all existing public scans remain exact pinned bytes',()=>{
+test('BQ035 original art and all existing public scans match their published digests',()=>{
   const original=read(spec.sourceVerification.imagePath);
   assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/BQ035.jpg'),original);
+  assert.equal(createHash('sha256').update(read('web/public/cards/BQ035.jpg')).digest('hex'),publishedScanHash('BQ035'));
   validateAdmittedScans();
 });

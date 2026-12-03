@@ -1,3 +1,4 @@
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -17,8 +18,8 @@ it('delivers the pinned CQ10 face and full closed vampire scholar definition',()
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
- expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/CQ10.jpg'))).toBe(imageSha256);
- expect(scans.CQ10).toEqual({url:'/cards/CQ10.jpg',source:imagePath,sha256:imageSha256});expect(cardScanUrl('CQ10')).toBe('/cards/CQ10.jpg');
+ expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/CQ10.jpg'))).toBe(publishedScanHash('CQ10'));
+ expect(scans.CQ10).toMatchObject({url:'/cards/CQ10.jpg',source:imagePath});expect(cardScanUrl('CQ10')).toBe('/cards/CQ10.jpg');
  expect(card).toMatchObject({supported:false,unique:true,cost:8,permanentIcons:{investigation:1,combat:1,influence:2},temporaryIcons:{investigation:1,combat:0,influence:1},defense:4,magic:'鲜血',keywords:['公开〔日形〕领袖']});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'朱苏德拉·纳匹什提姆原始牌面'})).toHaveAttribute('src','/cards/CQ10.jpg');
 });

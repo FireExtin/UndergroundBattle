@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,9 +34,9 @@ it('concealed cards clear a stale grant for all seats and redact print for the t
   rendered.unmount();
 });
 for (const [id, sha, fields] of [
-  ['JC070', originalScanHash('JC070'), { cost: 1, loyalty: ['白色', '白色'], defense: 1, temporaryIcons: { investigation: 1, combat: 0, influence: 0 }, keywords: ['公开', '声望'] }],
-  ['JC076', originalScanHash('JC076'), { cost: 3, loyalty: ['白色'], defense: 1, temporaryIcons: { investigation: 2, combat: 0, influence: 0 }, keywords: ['声望'] }],
-  ['JC074', originalScanHash('JC074'), { cost: 2, loyalty: ['白色'], subtypes: ['法术', '预言'], magic: '星辰' }],
+  ['JC070', publishedScanHash('JC070'), { cost: 1, loyalty: ['白色', '白色'], defense: 1, temporaryIcons: { investigation: 1, combat: 0, influence: 0 }, keywords: ['公开', '声望'] }],
+  ['JC076', publishedScanHash('JC076'), { cost: 3, loyalty: ['白色'], defense: 1, temporaryIcons: { investigation: 2, combat: 0, influence: 0 }, keywords: ['声望'] }],
+  ['JC074', publishedScanHash('JC074'), { cost: 2, loyalty: ['白色'], subtypes: ['法术', '预言'], magic: '星辰' }],
 ]) it(`keeps all reviewed ${id} original bytes and printed fields readable`, () => {
   const d = catalog.cards.find(c => c.id === id);
   expect(d).toMatchObject(fields);

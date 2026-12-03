@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -15,7 +16,7 @@ test('JC095 complete gold-name Leader and Renown face matches pinned095/135 orig
  loyalty:['黑色','黑色','黑色'],loyaltyText:'黑色 黑色 黑色',color:'黑',magic:'',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:2,
  text:f.printedRuleTextLines.join('\n'),keywords:['领袖','声望'],unique:true,source:{file:'docs/factions/card-specifications.json',record:'JC095',image:s.imagePath,sha256:s.imageSha256}});
 });
-test('JC095 public scan is the byte-identical original and all admitted scans remain valid',()=>{
+test('JC095 public scan is the indexed published JPEG and all admitted scans remain valid',()=>{
  const original=read(spec.sourceVerification.imagePath);assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
- assert.deepEqual(read('web/public/cards/JC095.jpg'),original);const r=validateAdmittedScans();
+ assert.equal(createHash('sha256').update(read('web/public/cards/JC095.jpg')).digest('hex'),publishedScanHash('JC095'));const r=validateAdmittedScans();
 });

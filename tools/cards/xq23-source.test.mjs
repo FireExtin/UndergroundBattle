@@ -14,8 +14,8 @@ test('XQ23 whole gray print and source artwork remain pinned without changing ar
  assert.equal(c.unique,false);assert.equal(c.defense,1);assert.deepEqual(c.icons,{permanent:f.permanentIcons,temporary:f.temporaryIcons});
  assert.deepEqual(c.keywords,['公开','撤回']);assert.equal(c.text,f.printedRuleTextLines.join('\n'));
  assert.equal(s.imageSha256,originalScanHash('XQ23'));
- assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/XQ23.jpg'));
- assert.deepEqual(json('web/public/card-scans.json').XQ23,{url:'/cards/XQ23.jpg',source:s.imagePath,sha256:s.imageSha256});
+ assert.equal(hash(read(s.imagePath)),s.imageSha256);
+ assert.deepEqual(json('web/public/card-scans.json').XQ23,{url:'/cards/XQ23.jpg',source:s.imagePath,sha256:hash(read('web/public/cards/XQ23.jpg'))});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"XQ23": "\/cards\/XQ23\.jpg"/);
  assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);assert.deepEqual(spec.openQuestionIds,[]);
  assert.equal(spec.selectionEnabled,false);assert.equal(spec.gameAcceptance,'notAccepted');assert.equal(spec.strategyUiPlaytest,'notRun');

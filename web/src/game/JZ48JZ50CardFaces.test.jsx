@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,8 +12,8 @@ import { cardScanUrl } from './cardScans';
 import { testCard, testCatalog } from './testFixtures';
 
 const originals = [
-  { id: 'JZ48', name: '街头劫匪', cost: 1, subtypes: ['人类', '罪犯'], magic: '', hash: originalScanHash('JZ48'), text: '持续：若本地区有其他本方罪犯角色，则街头劫匪获得永久势力1和防御力+1。' },
-  { id: 'JZ50', name: '墓穴食尸鬼', cost: 2, subtypes: ['不死生物', '食尸鬼'], magic: '死亡', hash: originalScanHash('JZ50'), text: '现身触发：从你的牌库中寻找一张死亡领域的角色牌，将该牌置于你的墓地，然后洗牌。' },
+  { id: 'JZ48', name: '街头劫匪', cost: 1, subtypes: ['人类', '罪犯'], magic: '', hash: publishedScanHash('JZ48'), text: '持续：若本地区有其他本方罪犯角色，则街头劫匪获得永久势力1和防御力+1。' },
+  { id: 'JZ50', name: '墓穴食尸鬼', cost: 2, subtypes: ['不死生物', '食尸鬼'], magic: '死亡', hash: publishedScanHash('JZ50'), text: '现身触发：从你的牌库中寻找一张死亡领域的角色牌，将该牌置于你的墓地，然后洗牌。' },
 ];
 
 describe.each(originals)('$id original card-face candidate', original => {

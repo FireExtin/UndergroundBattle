@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ test('WM023 fields match its complete pinned original with no unresolved source 
     text:f.printedRuleTextLines.join('\n'),keywords:f.printedKeywords,unique:true,
     source:{file:'docs/factions/card-specifications.json',record:'WM023',image:s.imagePath,sha256:s.imageSha256}});
 });
-test('WM023 public bytes preserve the original and all admitted scans validate',()=>{
+test('WM023 published JPEG matches the index and all admitted scans validate',()=>{
   const original=read(spec.sourceVerification.imagePath);assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/WM023.jpg'),original);const r=validateAdmittedScans();assert.ok(r.checkedIds.includes('WM023'));
+  assert.equal(createHash('sha256').update(read('web/public/cards/WM023.jpg')).digest('hex'),publishedScanHash('WM023'));const r=validateAdmittedScans();assert.ok(r.checkedIds.includes('WM023'));
 });

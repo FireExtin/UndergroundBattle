@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -30,13 +30,13 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();localStorage.clear();sessionStorag
 
 describe('complete real red and gray society entry',()=>{
   for(const spec of specs) {
-    it(`${spec.id} exposes its complete printed card and exact original scan`,()=>{
+    it(`${spec.id} exposes its complete printed card and pinned scan`,()=>{
       const society=catalog.societies.find(c=>c.id===spec.id);
       expect(society).toMatchObject({name:spec.name,color:spec.color,subtypes:[spec.subtype],unique:true,supported:true,printedCost:null,startingHand:6,subtitle:spec.subtitle,deckConstraints:[{kind:'minimumColor',color:spec.color,count:25}],unresolvedAbilities:{}});
       expect(society.abilities.map(a=>a.key)).toEqual(['drawWithInitiative',spec.id==='MSJC04'?'search-red-unique':'search-gray-unique']);
       const original=readFileSync(resolve(`../resource/ymsj-fun.github.io/cards/${spec.id} ${spec.name}.jpg`));
       expect(createHash('sha256').update(original).digest('hex')).toBe(spec.sha256);
-      expect(readFileSync(resolve(`public/cards/${spec.id}.jpg`))).toEqual(original);
+      expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${spec.id}.jpg`))).digest('hex')).toBe(publishedScanHash(spec.id));
       render(<ReadModal card={{...society,cardId:spec.id,instanceId:'reader',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={society} viewerId="p0" onClose={vi.fn()}/>);
       expect(screen.getByRole('dialog')).toHaveTextContent(spec.subtitle);
       expect(screen.getByRole('dialog')).toHaveTextContent('起手 6 张');

@@ -1,5 +1,5 @@
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -45,7 +45,7 @@ it('offers both skip and one acceptance to the death controller using the existi
 });
 
 it('opens the pinned original and does not confuse death trigger text with a magic requirement',()=>{
- const hash=originalScanHash('JZ31');
+ const hash=publishedScanHash('JZ31');
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
   expect(scans.JZ31.sha256).toBe(hash);
  expect(cardScanUrl('JZ31')).toBe('/cards/JZ31.jpg');

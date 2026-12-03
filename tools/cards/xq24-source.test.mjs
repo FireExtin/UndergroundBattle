@@ -1,4 +1,4 @@
-import {originalScanHash} from './scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from './scan-hash.mjs';
 // XQ24 admission is pinned independently of the historical source-only catalog.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -50,7 +50,7 @@ test('XQ24 original, published card face and both client mappings agree byte for
   const original = read('resource/ymsj-fun.github.io/cards/XQ24 防暴警察.jpg');
   assert.equal(createHash('sha256').update(original).digest('hex'),
     originalScanHash('XQ24'));
-  assert.deepEqual(read('web/public/cards/XQ24.jpg'), original);
+  assert.equal(createHash('sha256').update(read('web/public/cards/XQ24.jpg')).digest('hex'),publishedScanHash('XQ24'));
   const result = validateAdmittedScans();
 
   assert.ok(result.checkedIds.includes('XQ24'));

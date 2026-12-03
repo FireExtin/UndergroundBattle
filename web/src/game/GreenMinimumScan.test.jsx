@@ -1,5 +1,5 @@
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -27,7 +27,7 @@ it('admits only the three reviewed green roles and exact MSJC02 fields and whole
  expect(catalog.societies.some(c=>c.id==='MSJC03')).toBe(true);expect(catalog.cards.some(c=>c.id==='XQ11')).toBe(false);
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
 
- for(const [id,hash]of Object.entries({LC30:originalScanHash('LC30'),JC018:originalScanHash('JC018'),JC015:originalScanHash('JC015'),MSJC02:originalScanHash('MSJC02')})){
+ for(const [id,hash]of Object.entries({LC30:publishedScanHash('LC30'),JC018:publishedScanHash('JC018'),JC015:publishedScanHash('JC015'),MSJC02:publishedScanHash('MSJC02')})){
   expect(scans[id].sha256).toBe(hash);expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(hash);
  }
 });

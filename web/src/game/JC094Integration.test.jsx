@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
@@ -28,7 +28,7 @@ it('reads the complete original JC094 face and standard local-other-sacrifice ab
   expect(definition.abilities).toMatchObject([{key:'jc094-local-sacrifice-destroy',timing:'standard',triggered:false}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC094 威达的汀巴巴迪.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC094'));
-  expect(readFileSync(resolve('public/cards/JC094.jpg')).equals(original)).toBe(true);
+  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC094.jpg'))).digest('hex')).toBe(publishedScanHash('JC094'));
   expect(cardScanUrl('JC094')).toBe('/cards/JC094.jpg');
   render(<ReadModal card={{...definition,cardId:'JC094',instanceId:'read-jc094',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));

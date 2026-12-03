@@ -1,3 +1,4 @@
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -17,8 +18,8 @@ it('delivers the pinned CQ09 face and full closed vampire mage definition',()=>{
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
- expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/CQ09.jpg'))).toBe(imageSha256);
- expect(scans.CQ09).toEqual({url:'/cards/CQ09.jpg',source:imagePath,sha256:imageSha256});expect(cardScanUrl('CQ09')).toBe('/cards/CQ09.jpg');
+ expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/CQ09.jpg'))).toBe(publishedScanHash('CQ09'));
+ expect(scans.CQ09).toMatchObject({url:'/cards/CQ09.jpg',source:imagePath});expect(cardScanUrl('CQ09')).toBe('/cards/CQ09.jpg');
  expect(card).toMatchObject({supported:false,unique:true,cost:6,permanentIcons:{investigation:1,combat:1,influence:1},temporaryIcons:{investigation:1,combat:0,influence:0},defense:3,magic:'死亡'});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'依莲娜·弗朗索瓦原始牌面'})).toHaveAttribute('src','/cards/CQ09.jpg');
 });

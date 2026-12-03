@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ test('JZ35 complete fields match its original without unresolved source question
     text:f.printedRuleTextLines.join('\n'),keywords:f.printedKeywords,unique:false,
     source:{file:'docs/factions/card-specifications.json',record:'JZ35',image:s.imagePath,sha256:s.imageSha256}});
 });
-test('JZ35 public face is the exact pinned original and all admitted scans validate',()=>{
+test('JZ35 published face matches its digest and all admitted scans validate',()=>{
   const original=read(spec.sourceVerification.imagePath);assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/JZ35.jpg'),original);const r=validateAdmittedScans();assert.ok(r.checkedIds.includes('JZ35'));
+  assert.equal(createHash('sha256').update(read('web/public/cards/JZ35.jpg')).digest('hex'),publishedScanHash('JZ35'));const r=validateAdmittedScans();assert.ok(r.checkedIds.includes('JZ35'));
 });

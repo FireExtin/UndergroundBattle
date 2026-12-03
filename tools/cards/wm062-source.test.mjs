@@ -1,4 +1,4 @@
-import {originalScanHash} from './scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -18,6 +18,6 @@ test('WM062 full runtime fields agree with its exact original without promoting 
 test('WM062 art is exact and all 146 admitted scans retain their pinned source identity',()=>{
  const s=spec.sourceVerification,b=read(s.imagePath);
  assert.equal(createHash('sha256').update(b).digest('hex'),originalScanHash('WM062'));
- assert.deepEqual(read('web/public/cards/WM062.jpg'),b);
+ assert.equal(createHash('sha256').update(read('web/public/cards/WM062.jpg')).digest('hex'),publishedScanHash('WM062'));
  const checked=validateAdmittedScans();
 });

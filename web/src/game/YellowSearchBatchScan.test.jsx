@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Current catalog, with the preserved engine32 scan registry and unchanged original artworks.
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -16,7 +16,7 @@ it('lists the yellow unique cards and preserves the original printed numbers and
  expect(catalog.cards.find(c=>c.id==='LC01')).toMatchObject({name:'西比尔',color:'黄',unique:true,cost:5,defense:4,magic:'神圣',loyalty:['黄色','黄色'],subtypes:['人类','法师'],permanentIcons:{investigation:2,combat:0,influence:0},temporaryIcons:{investigation:1,combat:0,influence:0},abilities:[]});
  expect(catalog.privateDeckTop).toBeUndefined();
 });
-for(const[id,hash]of[['WM003',originalScanHash('WM003')],['LC01',originalScanHash('LC01')]])it(`reads the actual unmodified ${id} artwork through the existing reader`,()=>{
+for(const[id,hash]of[['WM003',publishedScanHash('WM003')],['LC01',publishedScanHash('LC01')]])it(`reads the actual unmodified ${id} artwork through the existing reader`,()=>{
  const definition=catalog.cards.find(c=>c.id===id);expect(scans[id].sha256).toBe(hash);expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(hash);
  const rendered=render(<ReadModal card={{...definition,cardId:id,instanceId:`private-${id}`,owner:'p0',controller:'p0',exhausted:false,faceDown:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:`${definition.name}原始牌面`})).toHaveAttribute('src',`/cards/${id}.jpg`);rendered.unmount();

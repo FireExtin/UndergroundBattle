@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -63,7 +63,7 @@ describe('fixed printed entry searches; actual Native layouts and current WASM',
   expect(screen.getByRole('button',{name:'确认选择'})).toBeDisabled();
  });
  it('original card scans match full source bytes and collector identity is independent of file ID',()=>{
-  for(const [id,sha] of Object.entries({BQ104:originalScanHash('BQ104'),XQ48:originalScanHash('XQ48')})) {
+  for(const [id,sha] of Object.entries({BQ104:publishedScanHash('BQ104'),XQ48:publishedScanHash('XQ48')})) {
    const bytes=readFileSync(resolve(`public/cards/${id}.jpg`));expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha);
    expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
    const c=catalog.cards.find(c=>c.id===id);expect(c).toMatchObject({color:'中立',loyalty:[],magic:'',defense:1,permanentIcons:{influence:1},temporaryIcons:{investigation:0,combat:0,influence:0}});

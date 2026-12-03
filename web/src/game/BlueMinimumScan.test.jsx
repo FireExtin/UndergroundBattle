@@ -1,5 +1,5 @@
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -22,7 +22,7 @@ it('checks the three blue printed definitions and their pinned original scans',(
  expect(definitions.get('JZ24')).toMatchObject({cost:4,loyalty:['蓝色'],magic:'死亡',subtypes:['吸血鬼','罪犯'],defense:1,permanentIcons:{investigation:1,combat:2,influence:0},unique:false});
  expect(definitions.get('MSJC03')).toMatchObject({startingHand:6,deckConstraints:[{kind:'minimumColor',color:'蓝',count:25}],subtypes:['法师结社','吸血鬼']});
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
- for(const [id,hash]of Object.entries({JC032:originalScanHash('JC032'),JZ24:originalScanHash('JZ24'),MSJC03:originalScanHash('MSJC03')})){
+ for(const [id,hash]of Object.entries({JC032:publishedScanHash('JC032'),JZ24:publishedScanHash('JZ24'),MSJC03:publishedScanHash('MSJC03')})){
   expect(scans[id].sha256).toBe(hash);expect(cardScanUrl(id)).toBe('/cards/'+id+'.jpg');
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/'+id+'.jpg'))).digest('hex')).toBe(hash);
  }

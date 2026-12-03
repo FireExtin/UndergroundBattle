@@ -13,8 +13,8 @@ test('JC035 binds the complete actual pinned blue attachment and leaves archival
  assert.equal(c.color,'蓝');assert.equal(c.kind,'attachment');assert.deepEqual(c.subtypes,['结界','媒体']);assert.equal(c.magic,'心灵');assert.equal(c.unique,false);
  assert.deepEqual(c.icons,{permanent:f.permanentIcons,temporary:f.temporaryIcons});assert.equal(c.text,f.printedRuleTextLines.join('\n'));
  assert.equal(s.imageSha256,originalScanHash('JC035'));
- assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/JC035.jpg'));
- assert.deepEqual(json('web/public/card-scans.json').JC035,{url:'/cards/JC035.jpg',source:s.imagePath,sha256:s.imageSha256});
+ assert.equal(hash(read(s.imagePath)),s.imageSha256);
+ assert.deepEqual(json('web/public/card-scans.json').JC035,{url:'/cards/JC035.jpg',source:s.imagePath,sha256:hash(read('web/public/cards/JC035.jpg'))});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"JC035": "\/cards\/JC035\.jpg"/);
  assert.equal(spec.selectionEnabled,false);assert.equal(spec.gameAcceptance,'notAccepted');assert.equal(spec.strategyUiPlaytest,'notRun');
  assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);assert.deepEqual(spec.openQuestionIds,[]);

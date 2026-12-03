@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Exact Native inputs through existing React entry controls and the current WASM.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -17,7 +17,7 @@ wasm.initSync({module:currentBytes});
 const catalog=JSON.parse(wasm.catalog()),definition=catalog.cards.find(c=>c.id==='XQ37');
 afterEach(cleanup);
 it('pins complete black original and opens its actual face',()=>{
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ37.jpg'))).digest('hex')).toBe(originalScanHash('XQ37'));
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ37.jpg'))).digest('hex')).toBe(publishedScanHash('XQ37'));
  expect(cardScanUrl('XQ37')).toBe('/cards/XQ37.jpg');expect(definition).toMatchObject({name:'夜总会看门人',cost:2,color:'黑',loyalty:['黑色'],magic:'',subtypes:['人类','罪犯'],defense:1,permanentIcons:{combat:1},temporaryIcons:{combat:0}});
  render(<ReadModal card={{instanceId:'face-xq37',cardId:'XQ37',name:definition.name,kind:'character',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:definition.name+'原始牌面'})).toHaveAttribute('src','/cards/XQ37.jpg');

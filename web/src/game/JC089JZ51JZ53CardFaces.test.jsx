@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,10 +12,10 @@ import { cardScanUrl } from './cardScans';
 import { testCard, testCatalog } from './testFixtures';
 
 const originals = [
-  { id: 'JC089', name: '毒血诅咒', cost: 2, kind: 'attachment', magic: '鲜血', subtypes: ['诅咒'], loyalty: 1, defense: undefined, permanentIcons: { investigation: 0, combat: 0, influence: 0 }, temporaryIcons: { investigation: 0, combat: 0, influence: 0 }, hash: originalScanHash('JC089'), text: '结附于目标角色。持续：受此结附的角色获得防御-1、永久战斗1和临时战斗1，并获得威名。' },
-  { id: 'JZ51', name: '温迪戈', cost: 5, subtypes: ['不死生物', '食尸鬼'], subtitle: undefined, loyalty: 1, defense: 3, permanentIcons: { investigation: 0, combat: 2, influence: 0 }, temporaryIcons: { investigation: 1, combat: 0, influence: 0 }, hash: originalScanHash('JZ51'), text: '进场触发：从你牌库顶的八张牌中寻找任意数量名为无名尸体的牌，将这些牌放置于本地区，然后将其余的牌洗回牌库。墓地行动：将本方墓地中三张名为无名尸体的牌封印在本方秘社上：将温迪戈从墓地中放置进场。' },
-  { id: 'JZ52', name: '大维齐尔迈哈穆德', cost: 7, subtypes: ['人类', '法师'], subtitle: '魔特之子', loyalty: 4, defense: 5, permanentIcons: { investigation: 0, combat: 2, influence: 2 }, temporaryIcons: { investigation: 3, combat: 0, influence: 0 }, hash: originalScanHash('JZ52'), text: '领袖。持续：你不能从手中正面打出角色牌。持续：你可以从墓地中正面打出死亡领域的角色牌，就如同其在你手中一样。' },
-  { id: 'JZ53', name: '尸舞舒拉密兹', cost: 4, subtypes: ['人类', '法师'], subtitle: '死灵术士', loyalty: 2, defense: 1, permanentIcons: { investigation: 0, combat: 0, influence: 1 }, temporaryIcons: { investigation: 1, combat: 0, influence: 1 }, hash: originalScanHash('JZ53'), text: '进场触发：将你墓地中的目标死亡领域角色牌置于你的手中。触发：每当一张角色牌离开你的墓地时，在目标地区生成一个行尸角色指示物。' },
+  { id: 'JC089', name: '毒血诅咒', cost: 2, kind: 'attachment', magic: '鲜血', subtypes: ['诅咒'], loyalty: 1, defense: undefined, permanentIcons: { investigation: 0, combat: 0, influence: 0 }, temporaryIcons: { investigation: 0, combat: 0, influence: 0 }, hash: publishedScanHash('JC089'), text: '结附于目标角色。持续：受此结附的角色获得防御-1、永久战斗1和临时战斗1，并获得威名。' },
+  { id: 'JZ51', name: '温迪戈', cost: 5, subtypes: ['不死生物', '食尸鬼'], subtitle: undefined, loyalty: 1, defense: 3, permanentIcons: { investigation: 0, combat: 2, influence: 0 }, temporaryIcons: { investigation: 1, combat: 0, influence: 0 }, hash: publishedScanHash('JZ51'), text: '进场触发：从你牌库顶的八张牌中寻找任意数量名为无名尸体的牌，将这些牌放置于本地区，然后将其余的牌洗回牌库。墓地行动：将本方墓地中三张名为无名尸体的牌封印在本方秘社上：将温迪戈从墓地中放置进场。' },
+  { id: 'JZ52', name: '大维齐尔迈哈穆德', cost: 7, subtypes: ['人类', '法师'], subtitle: '魔特之子', loyalty: 4, defense: 5, permanentIcons: { investigation: 0, combat: 2, influence: 2 }, temporaryIcons: { investigation: 3, combat: 0, influence: 0 }, hash: publishedScanHash('JZ52'), text: '领袖。持续：你不能从手中正面打出角色牌。持续：你可以从墓地中正面打出死亡领域的角色牌，就如同其在你手中一样。' },
+  { id: 'JZ53', name: '尸舞舒拉密兹', cost: 4, subtypes: ['人类', '法师'], subtitle: '死灵术士', loyalty: 2, defense: 1, permanentIcons: { investigation: 0, combat: 0, influence: 1 }, temporaryIcons: { investigation: 1, combat: 0, influence: 1 }, hash: publishedScanHash('JZ53'), text: '进场触发：将你墓地中的目标死亡领域角色牌置于你的手中。触发：每当一张角色牌离开你的墓地时，在目标地区生成一个行尸角色指示物。' },
 ];
 
 describe.each(originals)('$id original card-face candidate', original => {

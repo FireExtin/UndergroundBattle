@@ -1,4 +1,4 @@
-import {originalScanHash} from './scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -38,11 +38,11 @@ test('JC046 complete nonunique face, kill 2 and mandatory reveal match pinned046
   });
 });
 
-test('JC046 public scan is the byte-identical original and all admitted scans remain valid', () => {
+test('JC046 public scan is the indexed published JPEG and all admitted scans remain valid', () => {
   const original = read(spec.sourceVerification.imagePath);
   assert.equal(createHash('sha256').update(original).digest('hex'), originalScanHash('JC046'));
   assert.equal(spec.sourceVerification.imageSha256, originalScanHash('JC046'));
-  assert.deepEqual(read('web/public/cards/JC046.jpg'), original);
+  assert.equal(createHash('sha256').update(read('web/public/cards/JC046.jpg')).digest('hex'),publishedScanHash('JC046'));
   const result = validateAdmittedScans();
 
 

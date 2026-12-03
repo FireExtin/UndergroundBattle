@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {afterEach,expect,it,vi} from 'vitest';
@@ -51,7 +51,7 @@ it('does not enable zero for unrelated or malformed mandatory choices',()=>{
  const view=native.states.xq44Empty.views[0];render(<ChoicePanel choice={{...view.pendingChoice,kind:'unrelated'}} action={view.legalActions.find(a=>a.kind==='choose')} definitions={defs} busy={false} onSubmit={vi.fn()}/>);
  expect(screen.getByRole('button',{name:'确认选择'})).toBeDisabled();
 });
-it.each([['XQ44',originalScanHash('XQ44')],['JZ02',originalScanHash('JZ02')]])('%s original scan and printed reader match the checked source', (id,sha)=>{
+it.each([['XQ44',publishedScanHash('XQ44')],['JZ02',publishedScanHash('JZ02')]])('%s original scan and printed reader match the checked source', (id,sha)=>{
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
  const d=defs.get(id),card={...d,instanceId:'reader-'+id,cardId:id,owner:'p0',controller:'p0',faceDown:false,exhausted:false};
  render(<ReadModal card={card} definition={d} viewerId="p0" onClose={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:d.name+'原始牌面'})).toHaveAttribute('src',`/cards/${id}.jpg`);

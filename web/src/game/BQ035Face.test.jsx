@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Component/source verification only; never counted as online gameplay.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,10 +13,8 @@ const record = JSON.parse(readFileSync(resolve('../rust-game/data/cards.json'),'
 const definition = {...record, permanentIcons:record.icons.permanent, temporaryIcons:record.icons.temporary, abilities:[]};
 it('reads the whole pinned BQ035 print, including corrected blue loyalty and both continuous clauses',()=>{
   expect(record).toMatchObject({name:'幽冥骑士',cost:5,loyalty:['蓝色'],color:'蓝',magic:'鲜血',defense:3,subtypes:['吸血鬼','猎手'],keywords:['机动','威名']});
-  // The source suite compares the private archive with these public bytes.
-  // Here the pinned public scan also works in the bounded Site source copy.
-  const original=readFileSync(resolve('public/cards/BQ035.jpg'));
-  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('BQ035'));
+  const face=readFileSync(resolve('public/cards/BQ035.jpg'));
+  expect(createHash('sha256').update(face).digest('hex')).toBe(publishedScanHash('BQ035'));
   expect(cardScanUrl('BQ035')).toBe('/cards/BQ035.jpg');
   render(<ReadModal card={{...definition,cardId:'BQ035',instanceId:'knight',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   expect(screen.getByRole('dialog')).toHaveTextContent(record.text.replace(/\s+/g,' '));

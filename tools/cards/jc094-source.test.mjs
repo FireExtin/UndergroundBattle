@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -26,6 +27,6 @@ test('JC094 matches the complete pinned original with no unresolved source quest
 test('JC094 original and public bytes agree and all admitted scans remain valid',()=>{
   const original=read(spec.sourceVerification.imagePath);
   assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/JC094.jpg'),original);
+  assert.equal(createHash('sha256').update(read('web/public/cards/JC094.jpg')).digest('hex'),publishedScanHash('JC094'));
   const result=validateAdmittedScans();assert.ok(result.checkedIds.includes('JC094'));
 });

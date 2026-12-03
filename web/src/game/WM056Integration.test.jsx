@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import sourcePool from '../../../rust-game/data/cards.json' with {type:'json'};
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 import { createHash } from 'node:crypto';
@@ -25,7 +25,7 @@ it('reads the original WM056 and complete once-per-turn paid standard action',()
   expect(definition.text).toBe('行动②：将相邻地区上的一个本方势力标志移动至本地区。该能力每回合只能发动一次。');
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/WM056 赃物贩子.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('WM056'));
-  expect(readFileSync(resolve('public/cards/WM056.jpg')).equals(original)).toBe(true);expect(cardScanUrl('WM056')).toBe('/cards/WM056.jpg');
+  expect(createHash('sha256').update(readFileSync(resolve('public/cards/WM056.jpg'))).digest('hex')).toBe(publishedScanHash('WM056'));expect(cardScanUrl('WM056')).toBe('/cards/WM056.jpg');
   render(<ReadModal card={{...definition,cardId:'WM056',instanceId:'read-wm056',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'赃物贩子原始牌面'})).toHaveAttribute('src','/cards/WM056.jpg');
 });

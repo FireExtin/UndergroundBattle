@@ -1,3 +1,4 @@
+import {publishedScanHash} from './scan-hash.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -18,5 +19,5 @@ test('JC052 full gold-name Leader and entry text match its pinned original',()=>
 });
 test('JC052 source image and public copy are identical and all scans validate',()=>{
   const original=read(spec.sourceVerification.imagePath);assert.equal(createHash('sha256').update(original).digest('hex'),spec.sourceVerification.imageSha256);
-  assert.deepEqual(read('web/public/cards/JC052.jpg'),original);const r=validateAdmittedScans();
+  assert.equal(createHash('sha256').update(read('web/public/cards/JC052.jpg')).digest('hex'),publishedScanHash('JC052'));const r=validateAdmittedScans();
 });

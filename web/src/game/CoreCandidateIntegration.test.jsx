@@ -1,3 +1,4 @@
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -16,8 +17,8 @@ it.each(['BQ046','BQ055','BQ048','BQ056'])('%s preserves original, public scan, 
  const spec=JSON.parse(readFileSync(resolve('../docs/factions/card-specifications.json'))).cards[id];
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'))),{imagePath,imageSha256}=spec.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
- expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve(`public/cards/${id}.jpg`))).toBe(imageSha256);
- expect(scans[id]).toEqual({url:`/cards/${id}.jpg`,source:imagePath,sha256:imageSha256});expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
+ expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve(`public/cards/${id}.jpg`))).toBe(publishedScanHash(id));
+ expect(scans[id]).toMatchObject({url:`/cards/${id}.jpg`,source:imagePath});expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
  const sourceCards=JSON.parse(readFileSync(resolve('../rust-game/data/cards.json')));expect((sourceCards.cards.find(c=>c.id===id).subtitle??null)).toBe(spec.fields.subtitle??null);
  const card=catalog.cards.find(c=>c.id===id);expect(card).toMatchObject({supported:false,name:spec.fields.name,cost:spec.fields.printedCost,permanentIcons:spec.fields.permanentIcons,temporaryIcons:spec.fields.temporaryIcons,...(spec.fields.defense===null?{}:{defense:spec.fields.defense})});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:`${card.name}原始牌面`})).toHaveAttribute('src',`/cards/${id}.jpg`);

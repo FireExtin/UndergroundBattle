@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { loadCurrentFixture } from '../../../tools/current-native-source.mjs';
 // Prepared Native room input through React controls and the real current WASM.
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
@@ -18,7 +18,7 @@ const catalog=JSON.parse(wasm.catalog()),definition=catalog.cards.find(c=>c.id==
 afterEach(cleanup);
 it('pins the complete original red disaster and opens its real scan',()=>{
  expect(cardScanUrl('JC050')).toBe('/cards/JC050.jpg');
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC050.jpg'))).digest('hex')).toBe(originalScanHash('JC050'));
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC050.jpg'))).digest('hex')).toBe(publishedScanHash('JC050'));
  expect(definition).toMatchObject({name:'丧钟回响',kind:'spell',cost:5,loyalty:['红色','红色'],magic:'鲜血',subtypes:['灾难'],unique:false});
  expect(definition.abilities).toMatchObject([{key:'region-destruction',timing:'standard',triggered:false}]);
  render(<ReadModal card={{instanceId:'face-jc050',cardId:'JC050',name:definition.name,kind:'spell',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);

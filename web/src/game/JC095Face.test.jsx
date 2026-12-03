@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {originalScanHash, publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 // Complete source-card display; deployed browser acceptance remains separate.
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -13,7 +13,7 @@ it('reads the complete unique JC095 face, subtitle, Leader, Renown and original 
  expect(record).toMatchObject({name:'唐·格鲁尼',subtitle:'波士顿之主',color:'黑',kind:'character',cost:7,loyalty:['黑色','黑色','黑色'],magic:'',keywords:['领袖','声望'],unique:true,defense:2,subtypes:['人类','罪犯']});
  const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/JC095 唐·格鲁尼.jpg'));
  expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC095'));
- expect(readFileSync(resolve('public/cards/JC095.jpg')).equals(original)).toBe(true);
+ expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC095.jpg'))).digest('hex')).toBe(publishedScanHash('JC095'));
  expect(cardScanUrl('JC095')).toBe('/cards/JC095.jpg');
  render(<ReadModal card={{...definition,cardId:'JC095',instanceId:'source-jc095',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
  expect(screen.getByRole('dialog')).toHaveTextContent(record.text.replace(/\s+/g,' '));

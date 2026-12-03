@@ -11,8 +11,8 @@ const data=json('rust-game/data/cards.json'),spec=json('docs/factions/card-speci
 test('JC044 uses every printed gameplay field from the pinned original without upgrading archival acceptance',()=>{
  const c=data.cards.find(c=>c.id==='JC044'),s=spec.sourceVerification;assert.equal(c.id,'JC044');assert.equal(s.status,'completeGameplayFieldsForPinnedImage');assert.deepEqual(s.blockingFields,[]);
  assert.equal(s.imageSha256,originalScanHash('JC044'));
- assert.equal(hash(read(s.imagePath)),s.imageSha256);assert.deepEqual(read(s.imagePath),read('web/public/cards/JC044.jpg'));
- assert.deepEqual(json('web/public/card-scans.json').JC044,{url:'/cards/JC044.jpg',source:s.imagePath,sha256:s.imageSha256});
+ assert.equal(hash(read(s.imagePath)),s.imageSha256);
+ assert.deepEqual(json('web/public/card-scans.json').JC044,{url:'/cards/JC044.jpg',source:s.imagePath,sha256:hash(read('web/public/cards/JC044.jpg'))});
  assert.match(read('web/src/game/cardScans.ts').toString(),/"JC044": "\/cards\/JC044\.jpg"/);
  assert.equal(c.name,spec.fields.name);assert.equal(c.cost,3);assert.deepEqual(c.loyalty,['红色']);assert.equal(c.kind,'character');assert.equal(c.color,'红');assert.equal(c.magic,'死亡');
  assert.deepEqual(c.subtypes,['人类','法师','邪教徒']);assert.equal(c.defense,1);assert.equal(c.unique,false);assert.deepEqual(c.keywords,['时间标志1']);

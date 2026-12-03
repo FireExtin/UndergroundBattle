@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -9,8 +9,8 @@ import { ReadModal } from './ReadModal';
 import { Table } from './Table';
 import { testView, testCard } from './testFixtures';
 for (const [id, sha, fields] of [
- ['JC103',originalScanHash('JC103'),{name:'丧失理智的画家',cost:3,loyalty:['紫色'],color:'紫',kind:'character',subtypes:['人类','艺术家'],magic:'',unique:false,defense:1,permanentIcons:{investigation:1,combat:0,influence:1},temporaryIcons:{investigation:0,combat:1,influence:0}}],
- ['JC107',originalScanHash('JC107'),{name:'崩塌的时空',cost:3,loyalty:['紫色','紫色'],color:'紫',kind:'spell',subtypes:['事务','灾难'],magic:'',unique:false}],
+ ['JC103',publishedScanHash('JC103'),{name:'丧失理智的画家',cost:3,loyalty:['紫色'],color:'紫',kind:'character',subtypes:['人类','艺术家'],magic:'',unique:false,defense:1,permanentIcons:{investigation:1,combat:0,influence:1},temporaryIcons:{investigation:0,combat:1,influence:0}}],
+ ['JC107',publishedScanHash('JC107'),{name:'崩塌的时空',cost:3,loyalty:['紫色','紫色'],color:'紫',kind:'spell',subtypes:['事务','灾难'],magic:'',unique:false}],
 ]) it(`preserves original ${id} bytes and actual compiled printed fields`,()=>{
  const d=catalog.cards.find(c=>c.id===id);expect(d).toMatchObject(fields);
  expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);

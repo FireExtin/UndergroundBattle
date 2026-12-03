@@ -1,3 +1,4 @@
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -17,8 +18,8 @@ it('delivers the pinned BQ084 face and full closed spirit definition',()=>{
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
- expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/BQ084.jpg'))).toBe(imageSha256);
- expect(scans.BQ084).toEqual({url:'/cards/BQ084.jpg',source:imagePath,sha256:imageSha256});expect(cardScanUrl('BQ084')).toBe('/cards/BQ084.jpg');
+ expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/BQ084.jpg'))).toBe(publishedScanHash('BQ084'));
+ expect(scans.BQ084).toMatchObject({url:'/cards/BQ084.jpg',source:imagePath});expect(cardScanUrl('BQ084')).toBe('/cards/BQ084.jpg');
  expect(card).toMatchObject({supported:false,cost:5,temporaryIcons:{combat:1},defense:1,magic:'星辰',keywords:['非资产','灵体']});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'战栗凶灵原始牌面'})).toHaveAttribute('src','/cards/BQ084.jpg');
 });

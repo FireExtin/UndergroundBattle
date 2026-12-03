@@ -1,4 +1,4 @@
-import {originalScanHash} from '../../../tools/cards/scan-hash.mjs';
+import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,11 +11,11 @@ import { ChoicePanel } from './ChoicePanel';
 import { groupObjectActions } from './objectActions';
 import { testView, testCard, testCatalog } from './testFixtures';
 for (const [id, sha, fields] of [
-  ['JC114', originalScanHash('JC114'), { name: '好奇的黑客', subtitle: '无知而无畏', cost: 2, loyalty: [], color: '中立', kind: 'character', magic: '', unique: false, subtypes: ['人类', '工程师'], defense: 1, temporaryIcons: { investigation: 1, combat: 0, influence: 0 } }],
-  ['XQ34', originalScanHash('XQ34'), { name: '灵感', cost: 1, loyalty: ['白色'], color: '白', kind: 'spell', magic: '', subtypes: ['事务', '研究'] }],
-  ['XQ38', originalScanHash('XQ38'), { name: '金特·易卜拉欣', subtitle: '死灵学专家', cost: 3, loyalty: ['黑色', '黑色'], magic: '', kind: 'character', unique: true, defense: 2, permanentIcons: { investigation: 0, combat: 0, influence: 1 }, temporaryIcons: { investigation: 2, combat: 0, influence: 0 } }],
-  ['JZ67', originalScanHash('JZ67'), { name: '失忆', cost: 1, loyalty: ['紫色'], color: '紫', magic: '心灵', kind: 'spell', subtypes: ['事务', '突发状况'] }],
-]) it(`reads the unchanged original ${id} and printed fields`, () => {
+  ['JC114', publishedScanHash('JC114'), { name: '好奇的黑客', subtitle: '无知而无畏', cost: 2, loyalty: [], color: '中立', kind: 'character', magic: '', unique: false, subtypes: ['人类', '工程师'], defense: 1, temporaryIcons: { investigation: 1, combat: 0, influence: 0 } }],
+  ['XQ34', publishedScanHash('XQ34'), { name: '灵感', cost: 1, loyalty: ['白色'], color: '白', kind: 'spell', magic: '', subtypes: ['事务', '研究'] }],
+  ['XQ38', publishedScanHash('XQ38'), { name: '金特·易卜拉欣', subtitle: '死灵学专家', cost: 3, loyalty: ['黑色', '黑色'], magic: '', kind: 'character', unique: true, defense: 2, permanentIcons: { investigation: 0, combat: 0, influence: 1 }, temporaryIcons: { investigation: 2, combat: 0, influence: 0 } }],
+  ['JZ67', publishedScanHash('JZ67'), { name: '失忆', cost: 1, loyalty: ['紫色'], color: '紫', magic: '心灵', kind: 'spell', subtypes: ['事务', '突发状况'] }],
+]) it(`reads the published ${id} face and printed fields`, () => {
   const d = catalog.cards.find(c => c.id === id); expect(d).toMatchObject(fields);
   expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);
   const mounted = render(<ReadModal card={{ ...d, cardId: id, instanceId: id, owner: 'p0', controller: 'p0', exhausted: false, faceDown: false }} definition={d} viewerId="p0" onClose={vi.fn()} />);
