@@ -465,6 +465,8 @@ pub struct Attachment {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Player {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub investigation_rewards: Vec<Declaration>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub next_shown_bonus: u32,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -494,6 +496,7 @@ pub struct Player {
 impl Player {
     pub fn new(seat: usize, name: String, deck_id: String) -> Self {
         Self {
+            investigation_rewards: vec![],
             next_shown_bonus: 0,
             cannot_draw: false,
             seat,
@@ -909,6 +912,8 @@ pub enum FrameChoice {
     Next20Blue(crate::next20_blue_vampires::BlueChoice),
     CQ15Search { search: crate::import20_swords::SwordSearch },
     XG20Number,
+    GuessCost,
+    AdjustExposure { seat: usize },
     PetePay,
     PeteDraw,
     BQ081GraveCharacter,

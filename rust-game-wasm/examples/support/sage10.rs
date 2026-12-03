@@ -80,6 +80,14 @@ const CASES: &[(&str, &[&str])] = &[
             "multiple",
         ],
     ),
+    ("WM088", &["own", "friend", "enemy", "remove", "decline"]),
+    ("JC080", &["two", "step", "reward", "decline"]),
+    (
+        "JC082",
+        &["borrow", "collect", "multiple", "decline", "noWin"],
+    ),
+    ("JC083", &["match", "miss", "dash", "empty", "decline"]),
+    ("JZ47", &["move", "decline"]),
     ("LC27", &["wound"]),
     ("JC115", &["spend", "expire", "step"]),
     ("DQBQ07", &["win", "decline", "eliminated"]),
@@ -118,6 +126,10 @@ fn case(id: &str, b: &str, mode: &str) -> Value {
         "JC115" => credit(g, b),
         "LC05" => deacon(g, b),
         "XG44" => barricade(g, b),
+        "WM088" | "JC080" => investigate(g, id, b),
+        "JC082" => book(g, b),
+        "JC083" => sphinx(g, b),
+        "JZ47" => thunderbird(g, b),
         _ => panic!("unknown scenario {id}"),
     };
     json!({"name":format!("p3b10-{id}-{b}-{mode}"),"seed":seed.to_string(),"steps":steps,
@@ -446,5 +458,245 @@ fn barricade(mut g: Game, b: &str) -> Tape {
             b == "guard"
         );
     }
+    (r, t)
+}
+
+fn investigate(mut g: Game, id: &str, b: &str) -> Tape {
+    let target = match b {
+        "friend" => 1,
+        "enemy" | "remove" => g.capacity() - 1,
+        _ => 0,
+    };
+    if b == "remove" {
+        g.players[target].society_zone.exposure = 1;
+    }
+    let professor = id == "JC080";
+    if professor {
+        field(&mut g, id, 0, 0);
+    }
+    let spell = held(&mut g, "WM088", 0);
+    fund(&mut g, 0, "JC125", 4);
+    if b == "step" {
+        g.window = Some(Window::Prepare);
+    }
+    if b == "reward" {
+        g.window = Some(Window::Before(0, 0));
+    }
+    let (mut r, mut t) = initial(g);
+    if b == "step" || b == "reward" {
+        next_window(&mut r, &mut t, |w| {
+            matches!(w, Window::Draw | Window::After(0, 0))
+        });
+        finish(&mut r, &mut t, false, None);
+    } else {
+        apply_game(
+            &mut r,
+            &mut t,
+            0,
+            command("play", &spell, Some(&format!("society:p{target}"))),
+        );
+        until(&mut r, &mut t, "exposure");
+        assert_eq!(r.players[0].hand.len(), 2);
+        assert_eq!(
+            r.pending.as_ref().unwrap().choice.options.len(),
+            if b == "remove" { 2 } else { 1 }
+        );
+        pick(
+            &mut r,
+            &mut t,
+            "exposure",
+            match b {
+                "remove" => "remove",
+                "decline" => "",
+                _ => "add",
+            },
+        );
+        finish(&mut r, &mut t, b == "decline", None);
+        assert_eq!(
+            r.players[target].society_zone.exposure,
+            u32::from(b != "remove" && b != "decline")
+        );
+    }
+    if professor {
+        assert_eq!(
+            r.regions[0].influence[0],
+            match b {
+                "two" => 2,
+                "step" | "reward" => 1,
+                _ => 0,
+            }
+        );
+    }
+    (r, t)
+}
+
+fn sphinx(mut g: Game, b: &str) -> Tape {
+    let source = field(&mut g, "JC083", 0, 0);
+    field(&mut g, "JC080", 0, 0);
+    let top = if b == "dash" { "XQ19" } else { "JC102" };
+    let layout = if b == "empty" {
+        vec![]
+    } else {
+        vec![top, "JC125"]
+    };
+    deck(&mut g, 0, &layout);
+    g.window = Some(Window::End);
+    let (mut r, mut t) = initial(g);
+    pick(
+        &mut r,
+        &mut t,
+        "jc035-preparation-order",
+        if b == "decline" { "" } else { &source },
+    );
+    if b != "decline" {
+        until(&mut r, &mut t, "guessCost");
+        let p = r.pending.as_ref().unwrap();
+        let guess = if b == "match" {
+            catalog::card(top).cost
+        } else if b == "dash" {
+            0
+        } else {
+            u32::MAX
+        };
+        let a = Action {
+            choice_id: Some(p.choice.id.clone()),
+            amount: Some(guess),
+            ..Action::new("choose")
+        };
+        apply_game(&mut r, &mut t, 0, a);
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(r.players[0].hand.len(), usize::from(b == "match"));
+        if matches!(b, "dash" | "miss") {
+            assert_eq!(r.players[0].deck.last().unwrap().definition, top);
+        }
+        assert_eq!(r.regions[0].influence[0], 0);
+    }
+    (r, t)
+}
+
+fn book(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() - 1;
+    let holder = field(&mut g, "JC125", foe, 0);
+    if b == "borrow" {
+        g.first_team = g.team(foe);
+    }
+    let investigator = if b == "noWin" {
+        if g.capacity() == 4 {
+            1
+        } else {
+            foe
+        }
+    } else {
+        0
+    };
+    field(&mut g, "WM004", investigator, 1);
+    let book = held(&mut g, "JC082", 0);
+    let second = held(&mut g, "JC082", 0);
+    let removal = held(&mut g, "JC107", 0);
+    fund(&mut g, 0, "JC082", 12);
+    fund(&mut g, 0, "JC107", 3);
+    let (mut r, mut t) = initial(g);
+    let play = |id: &str, mode: &str, target: &str| Action {
+        option: Some(mode.into()),
+        ..command("play", id, Some(target))
+    };
+    reject(&mut r, &mut t, 0, play(&book, "collect", "society:p1"));
+    apply_game(
+        &mut r,
+        &mut t,
+        0,
+        if b == "borrow" {
+            play(&book, "borrow", &holder)
+        } else {
+            play(&book, "collect", "society:p0")
+        },
+    );
+    finish(&mut r, &mut t, false, None);
+    let mut src = r.attachments.last().unwrap().card.id.clone();
+    priority(&mut r, &mut t, 0);
+    if b == "borrow" {
+        reject(&mut r, &mut t, 0, act(&src, "collect", None));
+        assert_eq!(
+            r.game.view(0).regions[0]
+                .characters
+                .iter()
+                .find(|c| c.instance_id == holder)
+                .unwrap()
+                .icons
+                .unwrap()
+                .investigation,
+            1
+        );
+        return (r, t);
+    }
+    apply_game(&mut r, &mut t, 0, act(&src, "collect", None));
+    finish(&mut r, &mut t, false, None);
+    if b == "multiple" {
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, command("play", &removal, Some(&src)));
+        finish(&mut r, &mut t, false, None);
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, play(&second, "collect", "society:p0"));
+        finish(&mut r, &mut t, false, None);
+        src = r.attachments.last().unwrap().card.id.clone();
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, act(&src, "collect", None));
+        finish(&mut r, &mut t, false, None);
+    }
+    let n = if b == "multiple" { 2 } else { 1 };
+    assert_eq!(r.players[0].investigation_rewards.len(), n);
+    next_window(&mut r, &mut t, |w| matches!(w, Window::After(1, 0)));
+    let before = r.players[0].hand.len();
+    finish(&mut r, &mut t, b == "decline", None);
+    let wins = b != "noWin";
+    assert_eq!(r.players[0].investigation_rewards.len(), usize::from(!wins));
+    assert_eq!(
+        r.players[0].hand.len() - before,
+        if wins {
+            1 + if b == "decline" { 0 } else { n }
+        } else {
+            0
+        }
+    );
+    if !wins {
+        next_window(&mut r, &mut t, |w| matches!(w, Window::Prepare));
+        assert!(r.players[0].investigation_rewards.is_empty());
+    }
+    (r, t)
+}
+
+fn thunderbird(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() - 1;
+    let bird = field(&mut g, "JZ47", 0, 0);
+    let bolt = held(&mut g, "JC102", foe);
+    let equipment = held(&mut g, "JC082", 0);
+    let extra = held(&mut g, "JZ47", 0);
+    fund(&mut g, 0, "JC082", 3);
+    fund(&mut g, foe, "JC102", 3);
+    let (mut r, mut t) = initial(g);
+    reject(&mut r, &mut t, 0, command("asset", &extra, None));
+    reject(
+        &mut r,
+        &mut t,
+        0,
+        Action {
+            option: Some("borrow".into()),
+            ..command("play", &equipment, Some(&bird))
+        },
+    );
+    next_window(&mut r, &mut t, |w| *w == Window::Action(1));
+    reject(&mut r, &mut t, foe, command("play", &bolt, Some(&bird)));
+    next_window(&mut r, &mut t, |w| matches!(w, Window::Mobility));
+    pick(
+        &mut r,
+        &mut t,
+        "trigger",
+        if b == "move" { "region:1" } else { "" },
+    );
+    finish(&mut r, &mut t, false, None);
+    assert!(r.regions[usize::from(b == "move")]
+        .cards
+        .iter()
+        .any(|c| c.id == bird));
     (r, t)
 }

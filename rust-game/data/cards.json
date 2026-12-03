@@ -19888,6 +19888,214 @@
         "imageSha256": "55147a4cd3138095a5eab2213f0cfc9c993f87f7478e8b2c38f36f7477ff8d56"
       },
       "defense": 1
+    },
+    {
+      "id": "WM088",
+      "name": "现场调查",
+      "kind": "spell",
+      "subtypes": [
+        "策略",
+        "研究"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n行动 抓两张牌。你可以在目标秘社上放置或移除一个暴露标志。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM088",
+        "image": "resource/ymsj-fun.github.io/cards/WM088 现场调查.jpg",
+        "imageSha256": "14db09db89682ff0de84914edc43ff234b03f450ad9f6d8ac2870a5b8b58c855"
+      }
+    },
+    {
+      "id": "JC080",
+      "name": "凯拉·歌迪亚教授",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "学者"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "白色",
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 3,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开　声望\n【触发】每当你抓牌时，你可以在本地区上放置X个本方势力标志。X等于此次抓牌的数量。",
+      "keywords": [
+        "公开",
+        "声望"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC080",
+        "image": "resource/ymsj-fun.github.io/cards/JC080 凯拉·歌迪亚教授.jpg",
+        "imageSha256": "c7bafdf8ae63be47047da00b79539f3bd99618e4835da4c335630d4297942564"
+      },
+      "subtitle": "神话研究员",
+      "defense": 2
+    },
+    {
+      "id": "JC082",
+      "name": "索亚之书",
+      "kind": "attachment",
+      "subtypes": [
+        "书籍"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "选择一项：\n借阅：结附于目标角色。【持续】受此结附的角色获得临时调查1。\n收藏：结附于本方秘社。【快速行动】2，【横置】：本回合中，当你赢得下一次调查对抗时，你可以抓一张牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC082",
+        "image": "resource/ymsj-fun.github.io/cards/JC082 索亚之书.jpg",
+        "imageSha256": "549cec4475b76c6a89ed3238798c5a9aca49a8d9a6f53211bc2038b1f8c54e79"
+      },
+      "subtitle": "神圣箴语"
+    },
+    {
+      "id": "JC083",
+      "name": "睿智的斯芬克司",
+      "kind": "character",
+      "subtypes": [
+        "斯芬克司"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "白",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "text": "【准备步骤触发】选择一个数字，然后展示你牌库顶的一张牌。若所展示的牌的印刷费用和你选择的数字相同，则将该牌置于你手中。若不相同，将所展示的牌置于你的牌库底。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC083",
+        "image": "resource/ymsj-fun.github.io/cards/JC083 睿智的斯芬克司.jpg",
+        "imageSha256": "7d062014a5f73e63e0850c693cff833c4553917fead2645fd72ce6c08299b84b"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JZ47",
+      "name": "雷鸟",
+      "kind": "character",
+      "subtypes": [
+        "鸟",
+        "元素"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "白色",
+        "白色"
+      ],
+      "loyaltyText": "白白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开；机动；屏障；非资产\n不能被附属结附",
+      "keywords": [
+        "公开",
+        "机动",
+        "屏障",
+        "非资产",
+        "不能被附属结附"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ47",
+        "image": "resource/ymsj-fun.github.io/cards/JZ47 雷鸟.jpg",
+        "imageSha256": "d4cf6b96dc3aa9e27308e02246315e6fe60e6e718f864cf8941fcd837e5973b5"
+      },
+      "defense": 2
     }
   ],
   "decks": [

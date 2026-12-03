@@ -79,7 +79,7 @@ impl Game {
     pub(crate) fn jc054_begin_end_step(&mut self) {
         if self.jc054_end_step_turn == Some(self.turn) { return; }
         self.jc054_end_step_turn = Some(self.turn);
-        self.emit_plan_step(crate::effect_plan::Activation::EndStep, Event::EndStep, |_| true);
+        self.emit_plan_step(crate::effect_plan::Activation::EndStep, Event::EndStep, None, |_| true);
         let sources = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
             .flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
             .filter(|(_, c)| c.definition == "JC054" && !c.face_down && !self.text_blanked(c) && !self.players[c.controller].eliminated)

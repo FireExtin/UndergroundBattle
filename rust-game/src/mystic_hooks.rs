@@ -3,7 +3,7 @@ use crate::{engine::RuleResult, model::Game, mystic_contest::{ContestOutcome, My
 impl Game {
     pub(crate) fn mystic_start_observers(&mut self, contest_id: &str) -> RuleResult<()> { self.b_mystic_start(contest_id) }
     pub(crate) fn mystic_win_observers(&mut self, outcome: &ContestOutcome) -> RuleResult<()> { let winners = outcome.participants.iter().copied().filter(|s| Some(self.team(*s)) == outcome.winner_team).collect::<Vec<_>>();
-        self.emit_plan_step(crate::effect_plan::Activation::MysticWin, crate::rules::Event::MysticContestWon, |s| winners.contains(&s));
+        self.emit_plan_step(crate::effect_plan::Activation::MysticWin, crate::rules::Event::MysticContestWon, None, |s| winners.contains(&s));
         self.wm057_observe_win(outcome); self.wm025_observe_win(outcome); self.wm044_observe_win(outcome);
         self.wm027_observe_win(outcome); self.b_mystic_win(outcome); Ok(()) }
     pub(crate) fn mystic_shown_after(&mut self, outcome: &ContestOutcome, index: usize) -> RuleResult<()> { self.wm043_shown_after(outcome, index)?; self.b_mystic_shown(outcome, index)?; self.bq034_shown(outcome,index)?; self.wm037_shown(outcome,index) }

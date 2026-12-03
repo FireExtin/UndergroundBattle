@@ -478,6 +478,9 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    GuessCost {},
+    AdjustExposure { target: usize },
+    NextInvestigationWin {},
     GainResource {},
     AddSecrecy { each_player: bool },
     ReplaceDraw {},
@@ -748,8 +751,8 @@ impl PlanOp {
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
-            PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
-            PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
+            PlanOp::NextInvestigationWin {} | PlanOp::GuessCost {} | PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
+            PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
             PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,

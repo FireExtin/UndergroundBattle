@@ -524,6 +524,7 @@ impl Game {
         &mut self,
         activation: Activation,
         event: Event,
+        amount: Option<u32>,
         included: impl Fn(usize) -> bool,
     ) {
         let mut sources = self
@@ -548,7 +549,13 @@ impl Game {
                 );
             }
         }
-        for source in sources {
+        for mut source in sources {
+            if let Some(amount) = amount {
+                let plan = event_plan(&source.card.definition, Activation::OwnDraw).unwrap();
+                if plan.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::PlaceInfluence { amount: PlanQuantity::EventAmount {}, .. })))) {
+                    source.event_amount = Some(amount);
+                }
+            }
             self.emit_event(source.card.controller, source, event);
         }
     }

@@ -1996,6 +1996,27 @@ impl Game {
                         if frame.source.card.advancement_markers < *n => {}
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
                         if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::NextInvestigationWin {} => {
+                        let ability = rules::definition(&frame.source.card.definition).abilities.iter()
+                            .find(|a| a.event == Some(Event::InvestigationWin)).unwrap().clone();
+                        self.players[frame.actor].investigation_rewards.push(Declaration { actor: frame.actor, source: frame.source.clone(), ability });
+                    }
+                    crate::effect_plan::PlanOp::GuessCost {} => {
+                        self.choice(frame.actor, "guessCost", "猜一个非负印刷费用".into(), vec![], 0, 0, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::GuessCost });
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::AdjustExposure { target } => {
+                        if let Some(seat) = self.society_host_seat(&frame.targets[*target].id) {
+                            let mut options = vec![ChoiceOption { id: "add".into(), label: "放置暴露".into(), card: None }];
+                            if self.players[seat].society_zone.exposure > 0 {
+                                options.push(ChoiceOption { id: "remove".into(), label: "移除暴露".into(), card: None });
+                            }
+                            self.choice(frame.actor, "exposure", "可以调整目标秘社的一个暴露标志".into(), options, 0, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::AdjustExposure { seat } });
+                            return Ok(());
+                        }
+                    }
                     crate::effect_plan::PlanOp::GainResource {} => self.gain_step_resource(&frame, true),
                     crate::effect_plan::PlanOp::AddSecrecy { .. } => self.add_society_markers(step.context, 0, 1),
                     crate::effect_plan::PlanOp::CopySpell {} => {
@@ -3119,6 +3140,26 @@ impl Game {
                 crate::next20_blue_vampires::BlueChoice::SacrificeAttachment => self.bq034_counter_finish(&frame,chooser,&selected),
             },
             FrameChoice::CQ15Search { search } => return self.cq15_search_finish(&frame,&search,chooser,&a,&selected),
+            FrameChoice::AdjustExposure { seat } => match selected.first().map(String::as_str) {
+                Some("add") => self.add_society_markers(seat, 1, 0),
+                Some("remove") => self.players[seat].society_zone.exposure -= 1,
+                _ => {}
+            },
+            FrameChoice::GuessCost => {
+                let guess = a.amount.unwrap();
+                self.note(format!("{}猜测印刷费用为{guess}", self.players[chooser].name));
+                if !self.players[chooser].deck.is_empty() {
+                    let c = self.players[chooser].deck.remove(0);
+                    let printed = card(&c.definition);
+                    self.note(format!("展示库顶的{}", printed.name));
+                    let c = self.reset_zone_card(c);
+                    if printed.cost_appearance.is_none() && printed.cost == guess {
+                        self.players[chooser].hand.push(c);
+                    } else {
+                        self.players[c.owner].deck.push(c);
+                    }
+                }
+            }
             FrameChoice::XG20Number => return self.xg20_number_finish(&frame,chooser,&a),
             FrameChoice::PetePay => return self.pete_pay_finish(*frame,chooser,&a,&selected),
             FrameChoice::PeteDraw => return self.pete_draw_finish(&frame,chooser,&a,&selected),

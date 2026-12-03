@@ -25,6 +25,7 @@ fn every_batch_print_is_registered_and_closed_to_player_decks() {
         "XG05","BQ106","XG42","WM009","CQ37","TK004","XG06","XQ06",
         "WM077","XG03","WM092","WM010","XG02",
         "JC077","LC27","JC115","DQBQ07","DQWM002","JC120","JC121","LC05","XG44","LC07",
+        "WM088","JC080","JC082","JC083","JZ47",
         "BQ071","JC133","WM087","JC072","BQ074",
         "BQ075","JC081","JC079","JC124","CQ20","BQ072","CQ22",
         "BQ070","BQ068","BQ073","CQ21","BQ076","BQ069","CQ23",

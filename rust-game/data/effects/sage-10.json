@@ -24,5 +24,19 @@
   {"id":"XG44","attachTo":"region","traits":[{"guard":2}],"grants":[{"op":"combatDamageable"}]},
   {"id":"LC07","captureRegion":true,"traits":["spirit",{"guard":1}],"abilities":[
     {"key":"wound","label":"对同地区另一名目标角色造成等量创伤","activation":"receiveDamage","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0},"eventAmount":true}]}]}
-  ]}
+  ]},
+  {"id":"WM088","traits":["nonAsset"],"abilities":[
+    {"key":"investigate","label":"抓两张，再决定目标秘社的暴露","activation":"play","timing":"Standard","targets":[{"zone":"Society","kind":"Any","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"draw","count":2},{"op":"adjustExposure","target":0}]}
+  ]},
+  {"id":"JC080","traits":["public","renown"],"captureRegion":true,"abilities":[
+    {"key":"influence","label":"在本地区放与此次抓牌数相等的本方势力","activation":"ownDraw","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"placeInfluence","region":"original","amount":{"op":"eventAmount"}}]}]}
+  ]},
+  {"id":"JC082","attachTo":"characterOrOwnSociety","grants":[{"op":"icons","to":{"host":{"op":"kind","value":"character"}},"temporary":{"investigation":1}}],"abilities":[
+    {"key":"collect","label":"收藏，付二并横置，本回合下次本人赢调查时可以抓一张牌","activation":"activate","timing":"Fast","condition":{"op":"ownSocietyHost"},"costs":[{"op":"assets","count":2},{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"nextInvestigationWin"}]},
+    {"key":"reward","label":"可以抓一张牌","activation":"investigationWin","timing":"Fast","ops":[{"op":"draw","count":1}]}
+  ]},
+  {"id":"JC083","abilities":[
+    {"key":"guess","label":"选择数字，展示库顶并比较印刷费用","activation":"prepare","timing":"Fast","ops":[{"op":"guessCost"}]}
+  ]},
+  {"id":"JZ47","traits":["public","nonAsset","barrier"],"grants":[{"op":"keyword","keyword":"mobility","to":{"selfWhen":{"op":"sourceAlive"}}}],"continuous":[{"forbid":"attachmentHost","except":[]}]}
 ]

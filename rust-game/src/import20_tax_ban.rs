@@ -123,13 +123,13 @@ pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn xg20_numeric_action(&self, a: &Action) -> bool {
+    pub(crate) fn numeric_choice_action(&self, a: &Action) -> bool {
         a.kind == "choose"
             && self.pending.as_ref().is_some_and(|p| {
                 matches!(
                     p.resolution,
                     ChoiceResolution::Frame {
-                        choice: FrameChoice::XG20Number,
+                        choice: FrameChoice::XG20Number | FrameChoice::GuessCost,
                         ..
                     }
                 )

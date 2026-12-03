@@ -854,7 +854,7 @@ impl Game {
     }
 
     pub(crate) fn apply_command(&mut self, seat: usize, a: Action, free: Option<&Card>, grant: Option<String>, anchor_discount: Option<u32>) -> RuleResult<()> {
-        if a.amount.is_some() && !self.xg20_numeric_action(&a) && self.activation_amount_range(&a).is_none() { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
+        if a.amount.is_some() && !self.numeric_choice_action(&a) && self.activation_amount_range(&a).is_none() { return Err("X数量只属于达摩克里斯之剑的原充能行动".into()); }
         if a.kind=="inspect-hidden" {return self.inspect_hidden_command(seat,&a);}
         if self.pending.is_some() {
             if a.kind != "choose" {
@@ -1514,7 +1514,7 @@ impl Game {
             self.players[seat].hand.push(c);
         }
         if drawn > 0 {
-            self.emit_plan_step(crate::effect_plan::Activation::OwnDraw, Event::OwnDraw, |s| s == seat);
+            self.emit_plan_step(crate::effect_plan::Activation::OwnDraw, Event::OwnDraw, Some(drawn as u32), |s| s == seat);
             if self.window != Some(Window::Draw) { self.observe_draw(seat, drawn); }
         }
     }
@@ -1977,6 +1977,9 @@ impl Game {
                     && self.icons(c, region).investigation > 0)
                 .map(|c| self.source_snapshot(c, Some(region))).collect::<Vec<_>>();
             for source in scholars { self.emit_event(source.card.controller, source, Event::InvestigationWin); }
+            for &seat in &seats {
+                self.effects.extend(self.players[seat].investigation_rewards.drain(..).map(|declaration| Effect::Declare { declaration }));
+            }
             if seats.len() > 1 {
                 self.effects.push_back(Effect::Recipient {
                     team,
@@ -2552,6 +2555,7 @@ impl Game {
                 self.privilege_used = false;
                 for p in &mut self.players {
                     p.next_shown_bonus = 0;
+                    p.investigation_rewards.clear();
                     p.asset_used = false;
                     p.conceal_used = false;
                     if let Some(c) = &mut p.society_zone.card {
@@ -2818,7 +2822,8 @@ impl Game {
                 let Some(error) = reference.search().choice_input_error.as_deref() else { return Ok(()); };
                 (Selected, error)
             }
-            ChoiceResolution::Frame { choice: FrameChoice::CopyTarget { .. } | FrameChoice::DrawSeal { .. } | FrameChoice::ReadyPayment { .. } | FrameChoice::Domain, .. } => (Selected, "此选择只接受所选项"),
+            ChoiceResolution::Frame { choice: FrameChoice::GuessCost, .. } => (Number, "请选择一个非负整数"),
+            ChoiceResolution::Frame { choice: FrameChoice::AdjustExposure { .. } | FrameChoice::CopyTarget { .. } | FrameChoice::DrawSeal { .. } | FrameChoice::ReadyPayment { .. } | FrameChoice::Domain, .. } => (Selected, "此选择只接受所选项"),
             ChoiceResolution::Frame { choice: FrameChoice::XQ21Marker { .. }, .. } => (Selected, "标志类别选择不能重新指定目标、数量或费用"),
             ChoiceResolution::Frame { choice: FrameChoice::XG21RenownSearch, .. } => (Selected, "幻影英雄检索只能选择原牌库实例，不能改写推进数、地区或费用"),
             _ => return Ok(()),
@@ -2831,7 +2836,7 @@ impl Game {
         }
         if *a != allowed { return Err(error.into()); }
         if matches!(fields, Number) && (a.amount.is_none() || a.selected.as_ref().is_some_and(|s| !s.is_empty())) {
-            return Err("禁令须由原待选提交一个非负整数".into());
+            return Err(if matches!(resolution, ChoiceResolution::Frame { choice: FrameChoice::GuessCost, .. }) { "须提交一个非负整数" } else { "禁令须由原待选提交一个非负整数" }.into());
         }
         Ok(())
     }
@@ -3514,9 +3519,9 @@ impl Game {
         let inspections=self.jc057_inspection_actions(seat);
         if let Some(p) = &self.pending {
             let mut actions=if p.seat == seat {
-                vec![LegalAction { amount_range: if matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number,..}) {Some(AmountRange{min:0,max:u32::MAX})} else {None},
+                vec![LegalAction { amount_range: if matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number | FrameChoice::GuessCost,..}) {Some(AmountRange{min:0,max:u32::MAX})} else {None},
                     action: Action {
-                        amount: matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number,..}).then_some(0),
+                        amount: matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number | FrameChoice::GuessCost,..}).then_some(0),
                         kind: "choose".into(),
                         choice_id: Some(p.choice.id.clone()),
                         ..Action::default()
