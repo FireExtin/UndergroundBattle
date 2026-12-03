@@ -1552,10 +1552,6 @@ impl Game {
         if self.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::CoreReturn{departure}if departure.card.owner==seat)){self.pending=None;}
         self.effects.retain(|e|!matches!(e,Effect::CoreReturn{departure}if departure.card.owner==seat));
         self.host_leaves(&format!("society:p{seat}"));
-        self.players[seat].hand.clear();
-        self.players[seat].deck.clear();
-        self.players[seat].graveyard.clear();
-        for zone in &mut self.bq095_headquarters { if zone.seat==seat {zone.cards.clear();} }
         let leaving = self.regions.iter().flat_map(|r| &r.cards)
             .chain(self.attachments.iter().map(|a| &a.card))
             .chain(self.players.iter().flat_map(|p| &p.assets))
@@ -1565,17 +1561,57 @@ impl Game {
         for id in leaving {
             self.host_leaves(&id);
         }
-        self.players[seat].assets.clear();
-        for player in &mut self.players {
-            player.assets.retain(|c| c.owner != seat);
+        let zones: [fn(&mut Player) -> &mut Vec<Card>; 4] =
+            [|p| &mut p.hand, |p| &mut p.deck, |p| &mut p.assets, |p| &mut p.graveyard];
+        for zone in zones {
+            for mut card in std::mem::take(zone(&mut self.players[seat])) {
+                let owner = card.owner;
+                if !self.players[owner].eliminated {
+                    card.controller = owner;
+                    zone(&mut self.players[owner]).push(card);
+                }
+            }
+            for player in &mut self.players {
+                zone(player).retain(|c| c.owner != seat);
+            }
+        }
+        let mut grave = Vec::new();
+        for zone in &mut self.bq095_headquarters {
+            if zone.seat == seat {
+                grave.append(&mut zone.cards);
+            } else {
+                zone.cards.retain(|c| c.owner != seat);
+            }
+        }
+        for mut card in grave {
+            if !self.players[card.owner].eliminated {
+                card.controller = card.owner;
+                self.bq095_commit_destination(card);
+            }
         }
         self.attachments.retain(|a| a.card.owner != seat);
         self.sealed_cards.retain(|s| s.card.owner != seat);
-        for r in &mut self.regions {
-            r.cards.retain(|c| c.owner != seat);
+        for region in &mut self.regions {
+            region.cards.retain(|c| c.owner != seat);
         }
-        self.stack
-            .retain(|s| s.controller != seat && s.card.as_ref().is_none_or(|c| c.owner != seat));
+        for c in self.regions.iter_mut().flat_map(|r| &mut r.cards)
+            .chain(self.attachments.iter_mut().map(|a| &mut a.card))
+            .chain(self.sealed_cards.iter_mut().map(|s| &mut s.card)) {
+            if c.controller == seat { c.controller = c.owner; }
+        }
+        self.stack.retain_mut(|item| match &mut item.card {
+            Some(card) if card.owner == seat => false,
+            Some(card) if item.controller == seat => {
+                item.controller = card.owner;
+                card.controller = card.owner;
+                if let Some(frame) = &mut item.frame {
+                    frame.actor = card.owner;
+                    frame.source.card.controller = card.owner;
+                }
+                true
+            }
+            _ => item.controller != seat,
+        });
         self.entry_order_groups.retain(|g|g.actor!=seat);
         self.attachment_declines.retain(|d|d.event.host.card.controller!=seat);
         self.effects.retain(|e| match e {
@@ -1620,7 +1656,7 @@ impl Game {
         self.entry_order_groups.clear();
         self.attachment_declines.clear();
         self.inspection_receipts.clear();
-        self.stack.clear();
+        self.stack.retain(|item| item.card.is_some());
         self.note(format!("团队 {} 获胜", team + 1));
         self.win_contexts.clear();
     }
