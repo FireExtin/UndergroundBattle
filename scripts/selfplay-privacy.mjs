@@ -7,8 +7,8 @@ const effects = new URL('../rust-game/data/effects/', import.meta.url);
 const plans = new Map(readdirSync(effects).filter(name => name.endsWith('.json'))
   .flatMap(name => JSON.parse(readFileSync(new URL(name, effects), 'utf8'))).map(p => [p.id, p]));
 const secretPlans = new Set(catalog.cards.filter(c => c.keywords?.some(k => k.includes('秘密计划'))).map(c => c.id));
-const playerFields = new Set('id seat name team deckId deckName ready eliminated handCount deckCount score honor stepResources destructionMarkers'.split(' '));
-const viewFields = new Set(('roomId inviteCode version mode status you players firstTeam activeTeam priorityTeam turn phase step winScore ' +
+const playerFields = new Set('id seat name team deckId deckName ready eliminated handCount deckCount score honor stepResources destructionMarkers graveBarrier'.split(' '));
+const viewFields = new Set(('roomId inviteCode version mode status you players firstTeam activeTeam priorityTeam turn phase step winScore teamWinScores ' +
   'winnerTeam regions societyZones coreZones headquarters attachments sealedCards hand revealedHands privateDeckTop privateInspections ' +
   'assets graveyard scoreCards stack pendingChoice waitingChoice legalActions log versions yourDeck worldDeckCount ' +
   'serverNowMs responseWindow pause canPause passHistory').split(' '));
