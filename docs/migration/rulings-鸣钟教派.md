@@ -1,6 +1,6 @@
 # 鸣钟教派首轮裁定
 
-第 19 批鸣钟组及第 20、21 批。六张中立任务随 BQ043 联测，TK010 使用恢复原图。UW 收齐本组；Pro 缺 MSCQ02、MSJZ03、MSJZ04。LC04 是红框、王座会徽记；原排批按框色归入本组，能力仍按实际徽记判读。逐卡核对 46 张，文末 9 项建议待用户拍板。
+第 19 批鸣钟组及第 20、21 批。六张中立任务随 BQ043 联测，TK010 使用恢复原图。UW 收齐本组；Pro 缺 MSCQ02、MSJZ03、MSJZ04。LC04 是红框、王座会徽记；原排批按框色归入本组，能力仍按实际徽记判读。逐卡核对 46 张，文末 9 项裁定用户已按建议定（2026-12-02）。
 
 首表链接本印次原图，差异按独立规则影响逐卡计数。次表保留我方规格、两库正文与本卡 FAQ，列明双人执行和可用的专属脚本。缺卡、空栏、同义转写和未决的纯四席选择不计入实质差异。原图和官方 FAQ 优先，其次为 Underworld FAQ，再参考 UnderWorldPro。
 
@@ -148,7 +148,9 @@
 | XQ20 | 【标准行动】将目标角色或附属上的所有指示物标志，移动到另一个由相同玩家操控的目标角色或附属上。 | 行动：将目标角色或附属上的所有指示物标志，移动到另一个由相同玩家操控的目标角色或附属上。<br>（指示物标志不包括势力标志；其他指示物标志不区分阵营。）<br>FAQ · 无本卡条目<br>执行 · 双目标转移所有适用标志；正文提醒普通指示物不含地区势力。 [XQ20 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) | 行动：将目标角色或附属上的所有指示物标志，移动到另一个由相同玩家操控的目标角色或附属上。<br>FAQ · 无本卡条目<br>本印次仅有卡表。 [卡表](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Data/PlayerCards/XQ/XQ020_linghuntongdao.tres) |
 | XQ21 | 【额外费用】牺牲一个角色。<br>【快速行动】选择目标具有指示物标志的角色、附属或暗藏者，在其上放置一个相同类别的指示物标志。<br>领域（规格 无，UW 鲜血，Pro 鲜血） | 额外费用：牺牲一个角色。<br>快速行动：选择目标具有指示物标志的角色、附属或暗藏者，在其上放置一个相同类别的指示物标志。<br>FAQ · 无本卡条目<br>执行 · 牺牲角色作费用，结算在目标当前实际具有的类别中选一类。 [XQ21 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) [batch-effects.mjs](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/batch-effects.mjs#L769) | 额外费用：牺牲一个角色。 快速行动：选择目标具有指示物标志的角色、附属或暗藏者，在其上放置一个相同类别的指示物标志。<br>FAQ · 无本卡条目<br>本印次仅有卡表。 [卡表](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Data/PlayerCards/XQ/XQ021_chenfuyumingyun.tres) |
 
-## 需要用户拍板
+## 已裁定
+
+用户已定（2026-12-02）：按建议
 
 | 项 | 卡 ID | 问题 | 原图／官方规则 | 我方规格与既有处理 | Underworld 正文／FAQ／语义 | UnderWorldPro 文本／口径 | 选项 | 建议 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # 王座会首轮裁定
 
-第 18 批及第 19 批的王座会部分。XG40 海啸按首次联测排在 BQ041 之前。两库均缺 TEST015、TEST033、TEST034；Pro 另缺 MSBQ01、MSWM01、ZHWM026。逐卡核对 26 张，文末 5 项建议待用户拍板。
+第 18 批及第 19 批的王座会部分。XG40 海啸按首次联测排在 BQ041 之前。两库均缺 TEST015、TEST033、TEST034；Pro 另缺 MSBQ01、MSWM01、ZHWM026。逐卡核对 26 张，文末 5 项裁定用户已按建议定（2026-12-02）。
 
 首表链接本印次原图，差异按独立规则影响逐卡计数。次表保留我方规格、两库正文与本卡 FAQ，列明双人执行和可用的专属脚本。缺卡、空栏、同义转写和未决的纯四席选择不计入实质差异。原图和官方 FAQ 优先，其次为 Underworld FAQ，再参考 UnderWorldPro。
 
@@ -97,7 +97,9 @@
 | XQ15 | 结附于本方秘社<br>【持续】所有你所拥有的人类角色牌，其人类类别改为吸血鬼类别。所有你所拥有的非人类且非吸血鬼角色牌，额外具有奴仆类别。（“拥有”是指所有在游戏开始时位于你牌库中的牌） | 结附于本方秘社<br>持续：所有你所拥有的人类角色牌，其人类类别改为吸血鬼类别。所有你所拥有的非人类且非吸血鬼角色牌，额外具有奴仆类别。（按卡牌拥有者判断，包括指示物和从备牌加入的牌，操控权变化不改变拥有者。）<br>FAQ · ◆在爱弗洛德庄园成功结附进场后，寻找吸血鬼角色牌（如血族长老、 家族传承）的能力可直接选择牌库中的人类角色牌。<br>执行 · 正文明确含指示物、备牌；FAQ 确认入场后可用搜吸血鬼的效果找库中人类。 [XQ15 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) [derived.mjs](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/derived.mjs#L123) | 结附于本方秘社 持续：所有你所拥有的人类角色牌，其人类类别改为吸血鬼类别。所有你所拥有的非人类且非吸血鬼角色牌，额外具有奴仆类别。（“拥有”是指所有在游戏开始时位于你牌库中的牌）<br>FAQ · ◆在爱弗洛德庄园成功结附进场后，寻找吸血鬼角色牌（如血族长老、 家族传承）的能力可直接选择牌库中的人类角色牌。<br>本印次仅有卡表。 [卡表](https://github.com/RETORETO/UnderWorldPro/blob/0d60c78b68697867697f20f0c171e41445735cc4/Cards/Data/PlayerCards/XQ/XQ015_aifuluodezhuangyuan.tres) |
 | ZHWM026 | 灵体<br>【准备步骤触发】若有敌方玩家的手牌数量少于或等于三张，转变。 | 灵体<br>准备步骤触发：若有敌方玩家的手牌数量少于或等于三张，转变。<br>FAQ · ◆若古妮薇尔转变成雾形态，原先针对吸血鬼角色的附属（如兽型变化）会因丢失合理的结附目标进入墓地。<br>执行 · 准备条件在双人读对手手牌，转回 WM026。备用面模板的 token 标记不随转变复制；FAQ 同正面。 [ZHWM026 计划](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/data/automation-manifest.json) [batch-effects.mjs](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/batch-effects.mjs#L216) [card-forms.mjs](https://github.com/SuezKrish/Underworld/blob/ff0d92026b9f4523fea9e9a15596aa9d6f90890f/engine/card-forms.mjs#L39) | 缺本卡，无可比的正文或专属执行。 |
 
-## 需要用户拍板
+## 已裁定
+
+用户已定（2026-12-02）：按建议
 
 | 项 | 卡 ID | 问题 | 原图／官方规则 | 我方规格与既有处理 | Underworld 正文／FAQ／语义 | UnderWorldPro 文本／口径 | 选项 | 建议 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
