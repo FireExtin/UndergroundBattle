@@ -276,16 +276,21 @@ impl Game {
                         crate::effect_plan::PlanOp::MysticContest { enemy_penalty, .. } => Some(*enemy_penalty),
                         _ => None,
                     }).unwrap_or(0);
+                let printed_modifier = crate::plan_continuous::grants(&shown.card).iter().filter_map(|grant| match grant {
+                    crate::effect_plan::Grant::ShownModifier { amount, self_when: Some(condition), .. } if !shown.boxes_blank
+                        && self.plan_condition(condition, shown.seat, &self.source_snapshot(&shown.card, None), None) => Some(i64::from(*amount)),
+                    _ => None,
+                });
                 let shown_modifier: i64 = self.in_play_cards().into_iter().map(|(_, c)| c)
                     .chain(self.players[shown.seat].society_zone.card.iter())
                     .filter(|c| c.controller == shown.seat && !c.face_down && !self.text_blanked(c))
                     .flat_map(|c| crate::plan_continuous::grants(c).iter().map(move |g| (c, g))).filter_map(|(c, g)| match g {
                         crate::effect_plan::Grant::DefenseAndShownPerOther { .. } => Some(i64::from(self.defense_and_shown_bonus(c))),
-                        crate::effect_plan::Grant::ShownModifier { amount, initiative_only, society, color, on_society } if
+                        crate::effect_plan::Grant::ShownModifier { amount, initiative_only, society, color, on_society, self_when: None } if
                             (!on_society || self.attachments.iter().any(|a| a.card.id == c.id && self.society_host_seat(&a.host_id) == Some(c.controller)))
                             && color.as_ref().is_none_or(|v| *v == printed.color) && (!initiative_only || self.team(shown.seat) == self.first_team) && society.as_ref().is_none_or(|s| *s == printed.society) => Some(i64::from(*amount)),
                         _ => None,
-                    }).sum();
+                    }).chain(printed_modifier).sum();
                 i64::from(n) + shown_modifier - if self.team(actor) != self.team(shown.seat) { i64::from(penalty) } else { 0 }
             })
             .ok_or_else(|| "隐秘对抗数值超出表示范围".into())

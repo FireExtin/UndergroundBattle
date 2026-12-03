@@ -14,13 +14,13 @@
   {"id":"ZHWM048","grants":[{"op":"keyword","keyword":"mobility","to":"selfWithSecrecy"}],"abilities":[
     {"key":"transform","label":"转变","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":1}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"transform","face":"WM048"}]}]}
   ]},
-  {"id":"WM053","traits":["nonAsset"],"grants":[{"op":"shownIf","condition":{"op":"handAtLeast","count":4},"amount":1}],"abilities":[
+  {"id":"WM053","traits":["nonAsset"],"grants":[{"op":"shownModifier","selfWhen":{"op":"handAtLeast","count":4},"amount":1}],"abilities":[
     {"key":"draw","label":"抓牌直到你的手牌有四张","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"draw","untilHand":4}]}
   ]},
-  {"id":"WM052","grants":[{"op":"shownIf","condition":{"op":"ownSociety","id":"MSJC15"},"amount":5}],"abilities":[
+  {"id":"WM052","grants":[{"op":"shownModifier","selfWhen":{"op":"ownSociety","id":"MSJC15"},"amount":5}],"abilities":[
     {"key":"seclude","label":"展示一张角色手牌并暗置于目标地区，隐士预测1","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"placeCharacter","from":"handHidden","region":"target"},{"op":"forecast","count":1,"actorOnly":true,"condition":{"op":"ownSociety","id":"MSJC15"}}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}]}
   ]},
-  {"id":"WM054","attachTo":"ownSociety","continuous":[{"forbid":"enemyDiscard"}],"grants":[{"op":"shownIf","condition":{"op":"handAtLeast","count":4},"amount":2}],"abilities":[
+  {"id":"WM054","attachTo":"ownSociety","continuous":[{"forbid":"enemyDiscard"}],"grants":[{"op":"shownModifier","selfWhen":{"op":"handAtLeast","count":4},"amount":2}],"abilities":[
     {"key":"enshrine","label":"将任一墓地的目标角色置于其拥有者库底","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":1},{"op":"exhaustSource"}],"input":{"op":"printed"},"targets":[{"zone":"Graveyard","kind":"Character","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerDeck","end":"Bottom"}}]}]}
   ]},
   {"id":"JC127","abilities":[

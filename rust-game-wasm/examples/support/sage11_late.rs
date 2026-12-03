@@ -31,6 +31,7 @@ const CASES: &[(&str, &[&str])] = &[
             "reveal",
             "showHermit",
             "showMeeting",
+            "showBlank",
             "showShrine",
             "showShort",
             "score",
@@ -309,10 +310,14 @@ fn keeper(mut g: Game, b: &str) -> Tape {
     fund(&mut g, 0, "JC080", 4);
     let shown = match b {
         "showHermit" => "WM052",
-        "showMeeting" => "WM053",
+        "showMeeting" | "showBlank" => "WM053",
         "showShrine" | "showShort" => "WM054",
         _ => "JC125",
     };
+    if b == "showBlank" {
+        let enemy = g.capacity() - 1;
+        field(&mut g, "WM067", enemy, 1);
+    }
     if b == "showHermit" {
         society(&mut g, "MSJC15");
     }

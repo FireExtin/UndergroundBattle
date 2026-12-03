@@ -147,6 +147,15 @@ pub(super) fn region_action(action: Action, region: usize) -> Action {
 
 #[test]
 fn printed_cards() {
+    for (id, subtitle) in [
+        ("LC14", "上帝之声"),
+        ("LC15", "超凡入圣"),
+        ("JZ71", "南柯一梦"),
+        ("WM048", "易形者"),
+        ("ZHWM048", "易形者"),
+    ] {
+        assert_eq!(catalog::card(id).subtitle.as_deref(), Some(subtitle));
+    }
     for &(id, branches) in CASES {
         for branch in branches {
             for mode in ["duel", "teams"] {

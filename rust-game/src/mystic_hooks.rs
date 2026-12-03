@@ -7,11 +7,5 @@ impl Game {
         self.wm057_observe_win(outcome); self.wm025_observe_win(outcome); self.wm044_observe_win(outcome);
         self.wm027_observe_win(outcome); self.b_mystic_win(outcome); Ok(()) }
     pub(crate) fn mystic_shown_after(&mut self, outcome: &ContestOutcome, index: usize) -> RuleResult<()> { self.wm043_shown_after(outcome, index)?; self.b_mystic_shown(outcome, index)?; self.bq034_shown(outcome,index)?; self.wm037_shown(outcome,index) }
-    pub(crate) fn mystic_extra_shown_bonus(&self, shown: &MysticShown) -> u32 {
-        let conditional: u32 = crate::plan_continuous::grants(&shown.card).iter().filter_map(|g| match g {
-            crate::effect_plan::Grant::ShownIf { condition, amount } if self.plan_condition(condition, shown.seat, &self.source_snapshot(&shown.card, None), None) => Some(*amount),
-            _ => None,
-        }).sum();
-        self.b_mystic_extra(shown) + crate::next20_blue_vampires::shown_bonus(&shown.card.definition) + conditional
-    }
+    pub(crate) fn mystic_extra_shown_bonus(&self, shown: &MysticShown) -> u32 { self.b_mystic_extra(shown) + crate::next20_blue_vampires::shown_bonus(&shown.card.definition) }
 }
