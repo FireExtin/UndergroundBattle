@@ -349,6 +349,8 @@ pub struct View {
     pub step: String,
     pub win_score: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub team_win_scores: Option<[u32; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub winner_team: Option<usize>,
     pub regions: Vec<RegionView>,
     #[serde(default)]
@@ -1224,6 +1226,8 @@ pub struct Game {
     pub return_regions: Vec<(usize, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub society_sealed_this_turn: Option<BTreeSet<usize>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_win_scores: Option<[u32; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bq095_headquarters: Vec<crate::bq095::Headquarters>,
     #[serde(default, skip_serializing_if="Vec::is_empty")]

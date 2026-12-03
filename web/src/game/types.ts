@@ -111,7 +111,7 @@ export type View = {
   roomId: string; inviteCode: string; version: number; mode: 'duel' | 'teams';
   status: 'lobby' | 'playing' | 'finished'; you: string; players: Player[];
   firstTeam: number; activeTeam: number; priorityTeam: number; turn: number;
-  phase: string; step: string; winScore: number; winnerTeam?: number;
+  phase: string; step: string; winScore: number; teamWinScores?: [number, number]; winnerTeam?: number;
   regions: Region[]; hand: Card[]; assets: Card[]; graveyard: Card[]; scoreCards: Card[];
   privateDeckTop?: Card;
   privateInspections?: { sourceInstanceId: string; region: number; cards: Card[] }[];

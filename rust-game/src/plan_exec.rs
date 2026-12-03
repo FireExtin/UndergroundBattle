@@ -709,6 +709,7 @@ impl Game {
             PlanCondition::OwnSocietyHost {} => source.attachment_host_instance.as_deref().and_then(|id| self.society_host_seat(id)) == Some(actor),
             PlanCondition::LocalEnemy { filter } => source.region.is_some_and(|r| self.in_play_cards().iter().any(|(region, c)|
                 *region == Some(r) && self.is_enemy(actor,c) && !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character") && filter.matches(self,&source.card,c,false))),
+            PlanCondition::RegionDestroyed {} => source.region.is_some_and(|r| self.regions[r].destroyed),
             PlanCondition::RegionSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)),
             PlanCondition::RegionAttachment { subtype } => source.region.is_some_and(|r| self.attachments.iter()
                 .any(|a| !a.card.face_down && a.host_id == self.regions[r].card.id && self.current_subtypes(&a.card).contains(subtype))),

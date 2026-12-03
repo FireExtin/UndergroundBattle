@@ -1,0 +1,11 @@
+[
+  {"id":"XG37","traits":["nonAsset",{"mysticBonus":3}]},
+  {"id":"XQ28","abilities":[
+    {"key":"practice","label":"寻找修行牌，洗牌后展示并置顶","activation":"enter","timing":"Fast","ops":[{"op":"search","spec":{"filter":{"op":"subtype","value":"修行"},"min":1,"max":1,"destination":{"op":"deckTop","afterShuffle":true,"reveal":"展示{card}并置于牌库顶"},"choiceMeta":{"kind":"search","title":"寻找一张修行牌"}}}]}
+  ]},
+  {"id":"XG36","traits":["public","nonAsset",{"mysticBonus":1}],"grants":[{"op":"icons","to":{"selfWhen":{"op":"any","conditions":[{"op":"regionSubtype","value":"荒野"},{"op":"regionSubtype","value":"山脉"},{"op":"regionDestroyed"}]}},"permanent":{"investigation":1}}]},
+  {"id":"DQWM001","abilities":[
+    {"key":"contest","label":"进行一次隐秘对抗","activation":"regionWon","timing":"Fast","mandatory":true,"ops":[{"op":"mysticContest"}]},
+    {"key":"threshold","label":"本队本局获胜所需分数减少二","activation":"regionWon","timing":"Fast","ops":[{"op":"reduceWinScore","amount":2}]}
+  ]}
+]

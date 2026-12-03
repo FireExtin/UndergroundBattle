@@ -56,6 +56,7 @@ impl Game {
             wm026_pending: vec![],
             wm031_observations: vec![],
             society_sealed_this_turn: None,
+            team_win_scores: None,
             first_marker_placements: vec![],
             bq065_cancelled: vec![],
             bq067_grants: vec![],
@@ -1403,6 +1404,7 @@ impl Game {
         self.awaiting_collection.clear();
         self.crisis_hand.clear();
         self.society_sealed_this_turn = None;
+        self.team_win_scores = None;
         self.region_return = None;
         self.win_contexts.clear();
         self.world.clear();
@@ -1682,12 +1684,12 @@ impl Game {
         for p in &self.players {
             scores[self.team(p.seat)] += self.player_score(p.seat);
         }
-        if scores[0] >= self.win_score() || scores[1] >= self.win_score() {
-            if scores[0] > scores[1] {
-                self.finish(0)
-            } else if scores[1] > scores[0] {
-                self.finish(1)
-            }
+        let thresholds = self.team_win_scores.unwrap_or([self.win_score(); 2]);
+        match (scores[0] >= thresholds[0], scores[1] >= thresholds[1]) {
+            (true, false) => self.finish(0),
+            (false, true) => self.finish(1),
+            (true, true) if scores[0] != scores[1] => self.finish(usize::from(scores[1] > scores[0])),
+            _ => {}
         }
     }
     pub(crate) fn pass(&mut self, seat: usize) -> RuleResult<()> {
@@ -3450,6 +3452,7 @@ impl Game {
             phase: phase.into(),
             step,
             win_score: self.win_score(),
+            team_win_scores: self.team_win_scores,
             winner_team: self.winner_team,
             regions,
             society_zones: self.society_views(seat),

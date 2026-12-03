@@ -416,6 +416,7 @@ pub enum Domain {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCondition {
     Any { conditions: Vec<PlanCondition> },
+    RegionDestroyed {},
     RegionSubtype { value: String },
     LocalSubtype { value: String },
     RegionAttachment { subtype: String },
@@ -500,6 +501,7 @@ pub enum PlanOp {
     NextInvestigationWin {},
     GainResource {},
     GainHonor { amount: u32 },
+    ReduceWinScore { amount: u32 },
     ReduceThreat {},
     AddSecrecy { each_player: bool },
     ExhaustForInfluence { subtype: String },
@@ -778,7 +780,7 @@ impl PlanOp {
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
-            PlanOp::NextInvestigationWin {} | PlanOp::GainHonor { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
+            PlanOp::NextInvestigationWin {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
             PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,

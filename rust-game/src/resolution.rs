@@ -2026,6 +2026,13 @@ impl Game {
                             return Ok(());
                         }
                     }
+                    crate::effect_plan::PlanOp::ReduceWinScore { amount } => {
+                        let team = self.team(frame.actor);
+                        let default = self.win_score();
+                        let scores = self.team_win_scores.get_or_insert([default; 2]);
+                        scores[team] = scores[team].saturating_sub(*amount);
+                        self.check_win();
+                    }
                     crate::effect_plan::PlanOp::GainHonor { amount } => self.players[frame.actor].honor += amount,
                     crate::effect_plan::PlanOp::ReduceThreat {} => {
                         if let Some(threat) = &mut self.campaign_threat { *threat = threat.saturating_sub(1); }

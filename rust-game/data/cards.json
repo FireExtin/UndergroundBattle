@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.119-sage",
-  "engineVersion": "rust-v0.2.128-sage",
+  "cardPoolVersion": "limited-v2.120-sage",
+  "engineVersion": "rust-v0.2.129-sage",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -20864,6 +20864,168 @@
         "imageSha256": "4b7196e02dba5be7e3c92a89c68b4697e90d6eaab25133830c62f97b6df8e297"
       },
       "subtitle": "超凡入圣"
+    },
+    {
+      "id": "XG37",
+      "name": "玫之米歇尔",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "超能力者"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+3\n非资产；唯一",
+      "keywords": [
+        "非资产",
+        "唯一"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG37",
+        "image": "resource/ymsj-fun.github.io/cards/XG37 玫之米歇尔.jpg",
+        "imageSha256": "17645ff877849a6b8a943c4bfe1928acf392d95112366e95915dad6e0f85d17d"
+      },
+      "subtitle": "灵能爆发",
+      "defense": 1
+    },
+    {
+      "id": "XQ28",
+      "name": "冥想者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "僧侣"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【进场触发】从你的牌库中寻找一张修行牌，将你的牌库洗牌，然后展示该牌并将其置于你的牌库顶。",
+      "keywords": [],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ28",
+        "image": "resource/ymsj-fun.github.io/cards/XQ28 冥想者.jpg",
+        "imageSha256": "493eb17c79cd202813a58e6c02bb603280d9fe21bf87d7535444b5b84ac09352"
+      },
+      "defense": 1
+    },
+    {
+      "id": "XG36",
+      "name": "保留地猎人",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+1\n公开；非资产\n持续 若位于荒野、山脉或已毁灭的地区，则保留地猎人获得永久调查1。",
+      "keywords": [
+        "公开",
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG36",
+        "image": "resource/ymsj-fun.github.io/cards/XG36 保留地猎人.jpg",
+        "imageSha256": "b18f7c7dfa7203c03a326b8a2a1da3aa0d541618486eca4fab29a3a00c150ae6"
+      },
+      "defense": 1
+    },
+    {
+      "id": "DQWM001",
+      "name": "武陵源",
+      "kind": "region",
+      "subtypes": [
+        "山脉",
+        "隐秘对抗"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【赢取强制触发】进行一次隐秘对抗。\n【赢取触发】本局游戏中，你获胜所需的分数减少2。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQWM001",
+        "image": "resource/ymsj-fun.github.io/cards/DQWM001 武陵源.jpg",
+        "imageSha256": "8037a819c83411e4d6c098e9d43a72cea7d5811e801c43875bab5d6c219bd905"
+      },
+      "threshold": 3,
+      "costAppearance": "absent"
     }
   ],
   "decks": [
