@@ -1528,27 +1528,23 @@ impl Game {
         self.bq049_grants.retain(|g|g.recipient.owner!=seat);
         if self.pending.as_ref().is_some_and(|p|matches!(&p.resolution,ChoiceResolution::CoreReturn{departure}if departure.card.owner==seat)){self.pending=None;}
         self.effects.retain(|e|!matches!(e,Effect::CoreReturn{departure}if departure.card.owner==seat));
-        self.return_sealed_cards(&format!("society:p{seat}"));
+        self.host_leaves(&format!("society:p{seat}"));
         self.players[seat].hand.clear();
         self.players[seat].deck.clear();
-        self.players[seat].assets.clear();
         self.players[seat].graveyard.clear();
         for zone in &mut self.bq095_headquarters { if zone.seat==seat {zone.cards.clear();} }
-        // Converted borrowed characters retain their owner in another seat's
-        // asset area. Elimination removes that owner's cards everywhere; their
-        // scored cards stay intact so the surviving teammate keeps the points.
-        for player in &mut self.players {
-            player.assets.retain(|card| card.owner != seat);
-        }
-        let leaving = self
-            .regions
-            .iter()
-            .flat_map(|r| r.cards.iter())
+        let leaving = self.regions.iter().flat_map(|r| &r.cards)
+            .chain(self.attachments.iter().map(|a| &a.card))
+            .chain(self.players.iter().flat_map(|p| &p.assets))
             .filter(|c| c.owner == seat)
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
         for id in leaving {
             self.host_leaves(&id);
+        }
+        self.players[seat].assets.clear();
+        for player in &mut self.players {
+            player.assets.retain(|c| c.owner != seat);
         }
         self.attachments.retain(|a| a.card.owner != seat);
         self.sealed_cards.retain(|s| s.card.owner != seat);
