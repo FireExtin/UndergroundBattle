@@ -685,6 +685,8 @@ impl Game {
     ) -> bool {
         match cond {
             PlanCondition::Any { conditions } => conditions.iter().any(|c| self.plan_condition(c, actor, source, chosen)),
+            PlanCondition::HandAtLeast { count } => self.players[actor].hand.len() >= *count,
+            PlanCondition::OwnSociety { id } => self.players[actor].society_zone.card.as_ref().is_some_and(|c| c.definition == *id),
             PlanCondition::GraveAtLeast { count } => self.bq095_reference_cards(&source.card).len() >= *count,
             PlanCondition::WonMysticThisTurn {} => self.mystic_history.iter().any(|o| o.turn == self.turn
                 && o.winner_team == Some(self.team(actor)) && o.participants.contains(&actor)),
@@ -779,6 +781,10 @@ impl Game {
                         .filter(|c| !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character"))
                         .map(|c| c.id.clone()).collect();
                     for id in ids { self.return_hand(&id); }
+                }
+                Effect::ClearInfluence { target } => {
+                    let region = f.targets[*target].public.region.unwrap();
+                    self.regions[region].influence = [0, 0];
                 }
                 Effect::ClearRegionMarkers {} => {
                     let region = &mut self.regions[f.chosen_region.unwrap()];
@@ -890,18 +896,26 @@ impl Game {
                         }
                     }
                 }
-                Effect::RegionCharacters { region, current_source, exhausted, filter, effect } => {
+                Effect::RegionCharacters { region, minimum_time, current_source, exhausted, filter, effect } => {
                     let district = match region {
                         Some(slot) => f.targets[*slot].public.region,
                         None if *current_source => self.source_region_now(&f.source),
                         None => self.original_region(&f.source),
                     };
                     let Some(r) = district else { continue };
+                    if minimum_time.is_some_and(|n| self.regions[r].card.time_markers < n) { continue; }
                     let ids: Vec<_> = self.region_characters(r).filter(|c| !c.face_down
                         && exhausted.is_none_or(|e| c.exhausted == e)
                         && filter.as_ref().is_none_or(|q| q.matches(self, &f.source.card, c, false)))
                         .map(|c| c.id.clone()).collect();
                     match effect {
+                        RegionCharacterEffect::Destroy => {
+                            let deaths = ids.into_iter().map(|id| {
+                                let source = self.source_snapshot(self.in_play(&id).unwrap().1, Some(r));
+                                (id, RemovalCause::Destroy, source)
+                            }).collect();
+                            self.destroy_wave_as(f.actor, deaths);
+                        }
                         RegionCharacterEffect::Damage(n) => self.damage(ids.into_iter().map(|id| (id, *n)).collect())?,
                         RegionCharacterEffect::Exhaust => for id in ids { self.set_exhausted(&id, true); },
                     }

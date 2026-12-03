@@ -53,11 +53,19 @@ impl Game {
         let host = match host {
             SealHost::OwnSociety {} => format!("society:p{actor}"),
             SealHost::Source {} => frame.source.card.id.clone(),
-            SealHost::Target { slot } => frame.targets[slot].id.clone(),
+            SealHost::Target { slot } => frame.targets[slot].region_instance.clone().unwrap_or_else(|| frame.targets[slot].id.clone()),
         };
         if !self.seal_host_valid(&host) { return Ok(()); }
         let from_hand = crate::plan_exec::hand_ability(&frame.source.card.definition, &frame.ability_key);
         let card = match from {
+            SealFrom::Resolving => {
+                if !frame.source.card.spell_copy {
+                    self.choice(actor, "sealResolving", "可将此牌封印于目标地区".into(),
+                        vec![ChoiceOption { id: "seal".into(), label: "封印".into(), card: None }], 0, 1, None,
+                        ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SealResolving { host } });
+                }
+                return Ok(());
+            }
             SealFrom::Target => self.take_entity(&frame.targets[0].id, &frame),
             SealFrom::ObservedRumor => self.take_intercepted_rumor(frame.source.observed_instance.as_deref().unwrap()),
             SealFrom::Shown => self.take_shown_card(actor, frame.source.observed_instance.as_deref().unwrap()),
@@ -157,9 +165,19 @@ impl Game {
         self.resolve_frame(frame)
     }
 
-    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>, subtype: Option<&str>) -> RuleResult<()> {
+    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>, subtype: Option<&str>, optional: bool) -> RuleResult<()> {
         let actor = frame.actor;
         match from {
+            PlaceFrom::HandHidden => {
+                let options: Vec<_> = self.players[actor].hand.iter()
+                    .filter(|c| crate::catalog::card(&c.definition).kind == "character")
+                    .map(|c| self.option(c, actor, None, None)).collect();
+                if !options.is_empty() {
+                    self.choice(actor, "showCharacter", "展示一张角色手牌并暗置于目标地区".into(), options,
+                        usize::from(!optional), 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::PlaceHidden });
+                }
+                return Ok(());
+            }
             PlaceFrom::SocietySeals => {
                 let host = format!("society:p{actor}");
                 let options = self

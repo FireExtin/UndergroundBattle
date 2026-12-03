@@ -93,6 +93,11 @@ impl Game {
         cause: &ResolutionFrame,
         redraw: bool,
     ) -> RuleResult<()> {
+        if self.team(holder) != self.team(cause.actor) && self.attachments.iter().any(|a|
+            a.card.controller == holder && !a.card.face_down && self.text_rules(&a.card).modifiers.iter().any(|m|
+                matches!(m, crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::EnemyDiscard {})))) {
+            return Ok(());
+        }
         let originals = ids
             .iter()
             .map(|id| {

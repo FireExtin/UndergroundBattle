@@ -106,6 +106,7 @@ impl Game {
             inspection_receipts: vec![],
             sealed_cards: vec![],
             crisis_hand: vec![],
+            campaign_threat: None,
             awaiting_collection: Default::default(),
             region_return: None,
             world: vec![],
@@ -164,7 +165,7 @@ impl Game {
     }
     pub(crate) fn fresh(&mut self, mut c: Card) -> Card {
         c.text_was_blank = false;
-        if c.definition == "ZHJZ65" { c.definition = "JZ65".into(); }
+        if matches!(c.definition.as_str(), "ZHJZ65" | "ZHWM048") { c.definition = c.definition[2..].into(); }
         if c.definition==crate::wm026::FORM {c.definition=crate::wm026::ID.into();}
         if c.definition==crate::jc028::FORM {c.definition=crate::jc028::ID.into();c.blood_origin=None;c.controller=c.owner;}
         c.advancement_markers = 0;
@@ -1764,6 +1765,10 @@ impl Game {
                     self.effects.push_front(Effect::Bury { card: c });
                 }
             } else if !c.spell_copy {
+                if frame.steps.iter().any(|s| matches!(&s.op, rules::Op::Plan(p) if matches!(p.op(),
+                    crate::effect_plan::PlanOp::Seal { from: crate::effect_plan::SealFrom::Resolving, .. }))) {
+                    frame.source.card.id.clone_from(&c.id);
+                }
                 match frame.steps.first_mut().map(|s| &mut s.op) {
                     Some(rules::Op::ShuffleGraveyard { source }) => *source = Some(c),
                     _ => self.effects.push_front(Effect::Bury { card: c }),

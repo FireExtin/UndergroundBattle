@@ -1,0 +1,29 @@
+[
+  {"id":"LC29","abilities":[
+    {"key":"rescue","label":"选择营救本方角色或获得两名誉点","activation":"play","timing":"Fast","input":{"op":"printed"},"ops":[],"modes":[{"key":"rescue","label":"令目标本方角色回拥有者手","ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerHand"}}]}],"targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor"}]},{"key":"honor","label":"本人获得两名誉点","ops":[{"op":"gainHonor","amount":2}]}]}
+  ]},
+  {"id":"JZ71","grants":[{"op":"discountPlay","filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"subtype","value":"式神","current":true}]},"amount":1}],"abilities":[
+    {"key":"foretell","label":"预测3，再将本人库顶封印在目标阴阳师上","activation":{"observed":[{"event":"enter","subject":{"op":"any","items":[{"op":"self"},{"op":"all","items":[{"op":"controlled"},{"op":"all","items":[{"op":"kind","value":"character"},{"op":"subtype","value":"式神","current":true}]}]}]}}]},"timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","subtype":"阴阳师"}],"ops":[{"op":"forecast","count":3,"actorOnly":true},{"op":"seal","from":"deckTop","host":{"op":"target","slot":0}}]}
+  ]},
+  {"id":"LC13","abilities":[
+    {"key":"answer","label":"预测1，抓一张牌，威胁进度减一","activation":"play","timing":"Fast","input":{"op":"printed"},"ops":[],"modes":[{"key":"answer","label":"回应先祖","ops":[{"op":"forecast","count":1,"actorOnly":true},{"op":"draw","count":1},{"op":"reduceThreat"}]},{"key":"seal","label":"回应先祖，可封印于目标黄昏地区","ops":[{"op":"forecast","count":1,"actorOnly":true},{"op":"draw","count":1},{"op":"reduceThreat"},{"op":"seal","from":"resolving","host":{"op":"target","slot":0},"optional":true}],"targets":[{"zone":"Region","kind":"Any","relation":"Any","subtype":"黄昏"}]}]}
+  ]},
+  {"id":"WM048","grants":[{"op":"keyword","keyword":"renown","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"transform","label":"转变","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":1}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"transform","face":"ZHWM048"}]}]}
+  ]},
+  {"id":"ZHWM048","grants":[{"op":"keyword","keyword":"mobility","to":"selfWithSecrecy"}],"abilities":[
+    {"key":"transform","label":"转变","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":1}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"transform","face":"WM048"}]}]}
+  ]},
+  {"id":"WM053","traits":["nonAsset"],"grants":[{"op":"shownIf","condition":{"op":"handAtLeast","count":4},"amount":1}],"abilities":[
+    {"key":"draw","label":"抓牌直到你的手牌有四张","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"draw","untilHand":4}]}
+  ]},
+  {"id":"WM052","grants":[{"op":"shownIf","condition":{"op":"ownSociety","id":"MSJC15"},"amount":5}],"abilities":[
+    {"key":"seclude","label":"展示一张角色手牌并暗置于目标地区，隐士预测1","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"placeCharacter","from":"handHidden","region":"target"},{"op":"forecast","count":1,"actorOnly":true,"condition":{"op":"ownSociety","id":"MSJC15"}}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}]}
+  ]},
+  {"id":"WM054","attachTo":"ownSociety","continuous":[{"forbid":"enemyDiscard"}],"grants":[{"op":"shownIf","condition":{"op":"handAtLeast","count":4},"amount":2}],"abilities":[
+    {"key":"enshrine","label":"将任一墓地的目标角色置于其拥有者库底","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":1},{"op":"exhaustSource"}],"input":{"op":"printed"},"targets":[{"zone":"Graveyard","kind":"Character","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"ownerDeck","end":"Bottom"}}]}]}
+  ]},
+  {"id":"JC127","abilities":[
+    {"key":"endgame","label":"清除目标地区的势力，时间达到三时消灭当地所有角色","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"clearInfluence","target":0},{"op":"regionCharacters","region":0,"minimumTime":3,"effect":"destroy"}]}],"targets":[{"zone":"Region","kind":"Any","relation":"Any"}]}
+  ]}
+]

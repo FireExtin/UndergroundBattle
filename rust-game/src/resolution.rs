@@ -591,6 +591,12 @@ impl Game {
         }).sum()
     }
     pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
+        let play_discount: u32 = self.regions.iter().flat_map(|r| &r.cards)
+            .filter(|s| s.controller == actor && !s.face_down && !self.text_blanked(s))
+            .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
+                crate::effect_plan::Grant::DiscountPlay { filter, amount } if filter.matches(self, s, c, false) => Some(*amount),
+                _ => None,
+            })).sum();
         let domain_discount: u32 = self.attachments.iter().map(|a| &a.card)
             .filter(|s| s.controller == actor && !s.face_down && !s.exhausted && s.chosen_domain.as_ref().is_some_and(|v| v == &card(&c.definition).magic) && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
@@ -599,7 +605,7 @@ impl Game {
             })).sum();
         let secrecy_discount = if crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DiscountPerSecrecy {})) { self.players[actor].society_zone.secrecy } else { 0 };
         let seal_discount = if crate::plan_continuous::discounts_society_seals(c) { self.society_seals(actor) as u32 } else { 0 };
-        card(&c.definition).cost.saturating_sub(self.named_discount(actor,c)).saturating_sub(domain_discount).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
+        card(&c.definition).cost.saturating_sub(self.named_discount(actor,c)).saturating_sub(domain_discount + play_discount).saturating_sub(self.enemy_character_discount(actor, c)).saturating_sub(seal_discount).saturating_sub(secrecy_discount).saturating_sub(if c.definition==crate::jz42::ID{4*self.destroyed_region_count()}else{0}).saturating_sub(self.bq050_reduction(actor,c)).saturating_sub(self.bq055_reduction(actor,c)).saturating_sub(self.wm024_cost_reduction(actor, c)).saturating_sub(self.xg27_curse_reduction(actor, c)).saturating_sub(if matches!(c.definition.as_str(), "JZ33" | "XG14" | "XG15") { 2 * self.destroyed_region_count() } else { 0 }).saturating_sub(
             self.modifiers
                 .iter()
                 .filter(|m| {
@@ -1030,7 +1036,7 @@ impl Game {
         slot.zone == Zone::Region && !crate::mobility::canonical_target(slot)
             && (crate::effect_plan::plans().get(&source.card.definition).is_some_and(|p|
                 matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::Region))
-                    || p.abilities.iter().any(|a| a.targets.iter().any(|t| t.zone == Zone::Region)))
+                    || p.abilities.iter().any(|a| a.targets.iter().chain(a.modes.iter().flat_map(|m| &m.targets)).any(|t| t.zone == Zone::Region)))
                 || (source.card.definition == "CQ24" && matches!(slot.attachment_host_condition, Some(AttachmentHostCondition::CQ24Host { .. }))) || source.card.definition == "XG14" || matches!(source.card.definition.as_str(), "CQ14" | "CQ13" | "MSJZ03" | "JZ53" | "BQ088" | "XG19" | "TK008" | "BQ060" | "BQ065" | "BQ049" | "MSJC16" | "LC16" | "JZ36" | "BQ089" | "MSJC11" | "JC033" | "JC065")
                 || (source.card.definition == "JZ34" && slot.predicate == Some(TargetPredicate::JZ34DestroyedRegion))
                 || (source.card.definition == "BQ077" && slot.predicate == Some(TargetPredicate::BQ077WaterRegion))
@@ -2009,6 +2015,10 @@ impl Game {
                         if frame.source.card.advancement_markers < *n => {}
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
                         if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::GainHonor { amount } => self.players[frame.actor].honor += amount,
+                    crate::effect_plan::PlanOp::ReduceThreat {} => {
+                        if let Some(threat) = &mut self.campaign_threat { *threat = threat.saturating_sub(1); }
+                    }
                     crate::effect_plan::PlanOp::NextInvestigationWin {} => {
                         let ability = rules::definition(&frame.source.card.definition).abilities.iter()
                             .find(|a| a.event == Some(Event::InvestigationWin)).unwrap().clone();
@@ -2123,8 +2133,8 @@ impl Game {
                             filter: CardFilter::PrintedSociety(society.clone()), amount: *amount
                         }
                     }),
-                    crate::effect_plan::PlanOp::Draw { count, source_blades, .. } => {
-                        let n = if *source_blades { frame.source.combat_icons_at_death.unwrap() as usize } else { count.unwrap_or(1) };
+                    crate::effect_plan::PlanOp::Draw { count, until_hand, source_blades, .. } => {
+                        let n = if let Some(limit) = until_hand { limit.saturating_sub(self.players[frame.actor].hand.len()) } else if *source_blades { frame.source.combat_icons_at_death.unwrap() as usize } else { count.unwrap_or(1) };
                         if self.draw_with_frame(frame.actor, n, false, &frame) { return Ok(()); }
                     }
                     crate::effect_plan::PlanOp::ReplaceDraw {} => {
@@ -2184,7 +2194,11 @@ impl Game {
                             if let PaidCost::RemovedTimeCount(n) = p { Some(*n) } else { None }).unwrap() } else { 0 };
                         return self.mystic_contest_start(frame, bonus);
                     }
-                    crate::effect_plan::PlanOp::PlaceCharacter { from, region, subtype } => return self.place_plan_character(frame, *from, *region, subtype.as_deref()),
+                    crate::effect_plan::PlanOp::PlaceCharacter { from, region, subtype, optional, condition } => {
+                        if condition.as_ref().is_none_or(|c| self.plan_condition(c, frame.actor, &frame.source, None)) {
+                            return self.place_plan_character(frame, *from, *region, subtype.as_deref(), *optional);
+                        }
+                    }
                     crate::effect_plan::PlanOp::ReturnOnDeath { target } => {
                         let turn = self.turn;
                         self.board_mut(&frame.targets[*target].id).unwrap().return_exhausted_turn = Some(turn);
@@ -2207,7 +2221,8 @@ impl Game {
                             ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RepressPlayer });
                         return Ok(());
                     }
-                    crate::effect_plan::PlanOp::Forecast { count, divination_draw, add_investigation, .. } => {
+                    crate::effect_plan::PlanOp::Forecast { count, condition, divination_draw, add_investigation, .. } => {
+                        if condition.as_ref().is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, None)) { continue; }
                         let mut n = count.unwrap_or(self.players[step.context].society_zone.divination as usize);
                         if *add_investigation {
                             n += (0..self.regions.len()).flat_map(|r| self.region_characters(r)
@@ -3432,6 +3447,26 @@ impl Game {
             FrameChoice::ShownWeights { committed, reads, mut bonus } => {
                 bonus[chooser] += selected.len() as u32;
                 return self.weigh_shown(committed, reads, bonus);
+            }
+            FrameChoice::PlaceHidden => {
+                if let Some(id) = selected.first() {
+                    let region = frame.targets[0].public.region.unwrap();
+                    let c = self.remove_hand(chooser, id)?;
+                    self.note(format!("展示 {}", card(&c.definition).name));
+                    let mut c = self.reset_zone_card(c);
+                    c.controller = chooser;
+                    c.face_down = true;
+                    self.apply_hidden_entry_slow(&mut c, region);
+                    self.regions[region].cards.push(c);
+                }
+            }
+            FrameChoice::SealResolving { host } => {
+                if !selected.is_empty() {
+                    let i = self.effects.iter().position(|e| matches!(e, Effect::Bury { card } if card.id == frame.source.card.id)).unwrap();
+                    if let Effect::Bury { card } = self.effects.remove(i).unwrap() {
+                        self.seal_card_on_valid_host(card, chooser, &host);
+                    }
+                }
             }
             FrameChoice::SealHand { host } => {
                 let Some(id) = selected.first() else { return Ok(()) };

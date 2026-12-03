@@ -856,6 +856,8 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    PlaceHidden,
+    SealResolving { host: String },
     Domain,
     DrawSeal { attempt: String },
     ReadyPayment { attempt: String, assets: u32 },
@@ -1287,6 +1289,8 @@ pub struct Game {
     pub sealed_cards: Vec<SealedCard>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub crisis_hand: Vec<Card>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub campaign_threat: Option<u32>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub awaiting_collection: BTreeSet<String>,
     #[serde(default)]
