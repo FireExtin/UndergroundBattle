@@ -10,16 +10,20 @@ use crate::{
 
 impl CardPlan {
     pub(crate) fn add_to(&self, d: &mut Definition) {
+        let attach_on_entry = matches!(self.attach_to, Some(AttachmentHost::OnEnterCharacter));
         if let Some(host) = &self.attach_to {
             let (zone, kind, relation) = match host {
                 AttachmentHost::OwnCharacter | AttachmentHost::OwnCharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::ControlledByActor),
-                AttachmentHost::Character | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
+                AttachmentHost::OnEnterCharacter | AttachmentHost::Character | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
                 AttachmentHost::Region => (Zone::Region, EntityKind::Any, Relation::Any),
                 AttachmentHost::OwnSociety => (Zone::Society, EntityKind::Any, Relation::ControlledByActor),
             };
             let mut target = rules::target(zone, kind, relation, Range::Anywhere);
             target.subtype.clone_from(&self.host_subtype);
             *d = rules::attachment_definition(target);
+            if attach_on_entry {
+                d.abilities.clear();
+            }
             d.attachment.as_mut().unwrap().host_defense_bonus = self.host_defense;
             if matches!(host, AttachmentHost::CharacterOrOwnSociety | AttachmentHost::OwnCharacterOrOwnSociety) {
                 let attach = &mut d.abilities[0];
@@ -98,7 +102,7 @@ impl CardPlan {
                 PlanOp::Shuffle { graveyard_and_self: true } => Op::ShuffleGraveyard { source: None },
                 PlanOp::Draw { each_player: true, count, .. } => Op::ForEachLivingPlayer(vec![
                     Op::Draw { player: PlayerRef::Context, count: count.unwrap_or(1), end: DeckEnd::Top }]),
-                PlanOp::Search { spec: SearchSpec { each_player: true, .. } } | PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>
+                PlanOp::AddSecrecy { each_player: true } | PlanOp::Search { spec: SearchSpec { each_player: true, .. } } | PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>
                     Op::ForEachLivingPlayer(vec![Op::Plan(reference(i, mode))]),
                 _ => Op::Plan(reference(i, mode)),
             }).collect();
@@ -128,6 +132,7 @@ impl CardPlan {
                 Activation::Reveal => Some(Event::Reveal),
                 Activation::Prepare => Some(Event::Prepare),
                 Activation::EnemyDiscardedSelf => Some(Event::EnemyDiscardedSelf),
+                Activation::ReceiveDamage => Some(Event::ReceiveDamage),
                 Activation::OwnDraw => Some(Event::OwnDraw),
                 Activation::BeforeDraw => Some(Event::BeforeDraw),
                 Activation::HostMarker => Some(Event::HostMarker),
@@ -146,7 +151,7 @@ impl CardPlan {
             spec.play_only = matches!(a.activation, Activation::Play);
             spec.activation_only = matches!(a.activation, Activation::Activate | Activation::Hand | Activation::PublicAction | Activation::GraveAction | Activation::RegionCharacterAction);
             d.abilities
-                .insert(self.insert_at.unwrap_or(usize::from(self.attach_to.is_some())) + index, spec);
+                .insert(self.insert_at.unwrap_or(usize::from(self.attach_to.is_some() && !attach_on_entry)) + index, spec);
         }
     }
 }
@@ -818,8 +823,9 @@ impl Game {
                         self.settle_deaths();
                     }
                 }
-                Effect::Wound { entity, seals_on_local_attachments } => {
-                    let count = seals_on_local_attachments.as_ref().map_or(1, |name| {
+                Effect::AttachSource { target } => self.attach_character(f, &f.targets[*target].id),
+                Effect::Wound { entity, seals_on_local_attachments, event_amount } => {
+                    let count = seals_on_local_attachments.as_ref().map_or_else(|| if *event_amount { f.source.event_amount.unwrap() } else { 1 }, |name| {
                         self.original_region(&f.source).into_iter().flat_map(|r| self.region_attachment_cards(r))
                             .filter(|c| c.controller == f.actor && !c.face_down && card(&c.definition).name == *name)
                             .map(|c| self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32).sum()
@@ -934,6 +940,7 @@ impl Game {
                 Effect::PlaceInfluence { region, amount } => {
                     if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
                         let count = match amount {
+                            PlanQuantity::EventAmount {} => f.source.event_amount.unwrap(),
                             PlanQuantity::Const { value } => *value,
                             PlanQuantity::RemovedEnemyInfluence {} => {
                                 let enemy = 1 - self.team(f.actor);
@@ -994,7 +1001,7 @@ impl Game {
                         self.board(id).filter(|(_, c)| self.selected_core_card(c)).map(|(r, c)| self.source_snapshot(c, Some(r)))
                     } else { None };
                     if matches!(to, Some(MoveDestination::FirstRegion {})) && !self.region_live(0) { continue; }
-                    if matches!(to, Some(MoveDestination::ActorScore {})) && event_plan(&f.source.card.definition, Activation::LocalRegionWon).is_some() && self.original_region(&f.source)
+                    if event_plan(&f.source.card.definition, Activation::LocalRegionWon).is_some() && self.original_region(&f.source)
                         .is_none_or(|r| !self.board(id).is_some_and(|(site,c)| site == r && c.controller == f.actor)) { continue; }
                     let moved = if matches!(to, Some(MoveDestination::FirstRegion {})) {
                         self.players[f.source.card.owner].graveyard.iter().position(|c| c.id == id)

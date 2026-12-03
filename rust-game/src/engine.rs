@@ -1641,6 +1641,7 @@ impl Game {
     }
     pub(crate) fn resolve_stack_with_core_region(&mut self, mut item: StackItem, core_region:Option<usize>) -> RuleResult<()> {
 
+        self.step_resources.retain(|credit| credit.response_to.as_ref() != Some(&item.id));
         if item.reveal && item.frame.as_ref().unwrap().ability_key == "freeReveal" {
             let c = item.card.unwrap();
             if let Some(r) = self.original_region(&item.frame.unwrap().source) {
@@ -2230,7 +2231,7 @@ impl Game {
                 wound_sources,
             } => {
                 if !self.region_live(region) { return Ok(()); }
-                let options: Vec<_> = self.region_characters(region)
+                let options: Vec<_> = self.combat_damage_recipients(region)
                     .filter(|c| !c.face_down && self.is_enemy(seat, c))
                     .map(|c| self.option(c, seat, Some(region), None))
                     .collect();
@@ -2293,7 +2294,7 @@ impl Game {
                     self.team(seat) + 1
                 ));
                 self.begin_window(Window::Win(region, seat));
-                let observers = self.region_characters(region).filter(|c| c.controller == seat && !c.face_down
+                let observers = self.regions[region].cards.iter().chain(self.region_attachment_cards(region)).filter(|c| c.controller == seat && !c.face_down
                     && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::LocalRegionWon).is_some())
                     .map(|c| self.source_snapshot(c, Some(region))).collect::<Vec<_>>();
                 for source in observers { self.emit_event(seat, source, Event::LocalRegionWon); }
@@ -2623,7 +2624,7 @@ impl Game {
         }
     }
     pub(crate) fn damage(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<()> {
-        self.damage_with_receipts(allocations, false).map(|_| ())
+        self.start_damage(allocations, false, None)
     }
     pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
         let mut battle_hits = BTreeSet::new();
@@ -2658,7 +2659,14 @@ impl Game {
                     if combat && amount > 0 { battle_hits.insert(target.clone()); }
                 }
             }
-            if amount > 0 { self.jz41_observe_damage(&target); }
+            if amount > 0 {
+                self.jz41_observe_damage(&target);
+                if let Some((r, c)) = self.board(&target).filter(|(_, c)| !c.face_down && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::ReceiveDamage).is_some()) {
+                    let mut source = self.source_snapshot(c, Some(r));
+                    source.event_amount = Some(amount);
+                    self.emit_event(c.controller, source, Event::ReceiveDamage);
+                }
+            }
         }
         Ok(self.settle_deaths_with_receipts(&battle_hits))
     }
@@ -2677,10 +2685,9 @@ impl Game {
         loop {
             let mut dead = vec![];
             for r in 0..self.regions.len() {
-                for c in self.region_characters(r) {
+                for c in self.combat_damage_recipients(r) {
                     if !c.face_down
                         && !self.wm026_waiting(&c.id)
-                        && card(&c.definition).kind == "character"
                         && c.damage >= self.defense(c, r)
                     {
                         // Capture the entire lethal set before any departure can
@@ -2721,7 +2728,7 @@ impl Game {
         enum Fields { Selected, Number, Order }
         use Fields::*;
         let (fields, error) = match resolution {
-            ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
+            ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
             ChoiceResolution::Frame { choice: FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
@@ -2877,6 +2884,10 @@ impl Game {
             ChoiceResolution::JC055TimePayment { source } => self.jc055_finish_payment(source, &a, &selected)?,
             ChoiceResolution::MSJC16Payment{draft}=>self.msjc16_finish_payment(*draft,&a,&selected)?,
             ChoiceResolution::JC055PreparationTarget { declaration, remaining } => self.jc055_preparation_target(declaration, remaining, &a, &selected)?,
+            ChoiceResolution::RedirectDamage { mut batch, original } => {
+                if let Some(id) = selected.first() { batch.redirects.insert(original, id.clone()); }
+                self.continue_damage(batch)?;
+            }
             ChoiceResolution::DeathGraveSeal { dead } => {
                 if let Some(host) = selected.first() { self.seal_pregrave(&dead, seat, host); }
                 self.finish_grave_destination(&dead);
@@ -2972,7 +2983,7 @@ impl Game {
                 {
                     return Err("须向合法角色分配全部伤害".into());
                 }
-                let guards = self.region_characters(region)
+                let guards = self.combat_damage_recipients(region)
                     .filter(|c| {
                         !c.face_down
                             && self.is_enemy(seat, c)
@@ -3000,7 +3011,7 @@ impl Game {
                 {
                     return Err("必须先向护卫分配护卫值".into());
                 }
-                if wound_sources.is_empty() { self.damage_with_receipts(allocations, true)?; }
+                if wound_sources.is_empty() { self.start_damage(allocations, true, None)?; }
                 else { self.place_wounds(allocations)?; self.settle_deaths(); }
             }
             ChoiceResolution::Recipient {
@@ -3199,7 +3210,7 @@ impl Game {
                         .unwrap_or_else(|| {let mut icons=d.permanent_icons;if kind==Some("attachment")&&!c.face_down&&!c.exhausted{icons.influence+=self.msbq03_influence(c);}icons}),
                 )
             },
-            defense: if hidden || asset || d.kind != "character" {
+            defense: if hidden || asset || (d.kind != "character" && !crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::CombatDamageable {}))) {
                 None
             } else {
                 Some(

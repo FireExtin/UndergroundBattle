@@ -1,0 +1,28 @@
+[
+  {"id":"JC077","traits":["spirit"],"grants":[{"op":"redirectDamage","from":{"local":{"op":"all","items":[{"op":"controlled"},{"op":"not","item":{"op":"spirit"}}]}}}]},
+  {"id":"LC27","traits":["nonAsset"],"abilities":[
+    {"key":"wound","label":"对目标角色造成一点创伤","activation":"play","timing":"Standard","targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0}}]}]}
+  ]},
+  {"id":"JC115","attachTo":"ownSociety","abilities":[
+    {"key":"fund","label":"横置，获得一点费用","activation":"activate","timing":"Fast","responsePolicy":"Immediate","costs":[{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"gainResource"}]}
+  ]},
+  {"id":"DQBQ07","abilities":[
+    {"key":"win","label":"每名在局玩家的秘社各放一个隐秘标志","activation":"regionWon","timing":"Fast","ops":[{"op":"addSecrecy","eachPlayer":true}]}
+  ]},
+  {"id":"DQWM002","abilities":[
+    {"key":"win","label":"每名在局玩家的秘社各放一个隐秘标志","activation":"regionWon","timing":"Fast","ops":[{"op":"addSecrecy","eachPlayer":true}]}
+  ]},
+  {"id":"JC120","attachTo":"region","captureRegion":true,"abilities":[
+    {"key":"fund","label":"将庄严圣像置于本人资产区","activation":"localRegionWon","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"actorAsset","exhausted":false}}]}]}
+  ]},
+  {"id":"JC121","attachTo":"onEnterCharacter","captureRegion":true,"traits":["public","immobile","spirit"],"grants":[{"op":"redirectDamage","from":"host"}],"abilities":[
+    {"key":"attach","label":"结附于同地区另一个目标本方角色","activation":"enter","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor","range":"SourceRegion","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"attachSource","target":0}]}]}
+  ]},
+  {"id":"LC05","captureRegion":true,"traits":["public","renown"],"abilities":[
+    {"key":"bless","label":"本人资产有神圣，给同地区另一名目标角色放防御标志","activation":"enter","timing":"Fast","condition":{"op":"assetDomain","value":{"Other":"神圣"},"minimum":1},"targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"target","slot":0},"marker":"PermanentDefense"}]}]}
+  ]},
+  {"id":"XG44","attachTo":"region","traits":[{"guard":2}],"grants":[{"op":"combatDamageable"}]},
+  {"id":"LC07","captureRegion":true,"traits":["spirit",{"guard":1}],"abilities":[
+    {"key":"wound","label":"对同地区另一名目标角色造成等量创伤","activation":"receiveDamage","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion","excludeSource":true}],"ops":[{"op":"apply","effects":[{"op":"wound","entity":{"op":"target","slot":0},"eventAmount":true}]}]}
+  ]}
+]

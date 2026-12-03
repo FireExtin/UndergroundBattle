@@ -42,7 +42,7 @@ impl Game {
     }
     pub(crate) fn mobility_source(&self, c: &Card, region: usize) -> SourceSnapshot {
         SourceSnapshot {
-            combat_icons_at_death: None, observed_marker: None,
+            event_amount: None, combat_icons_at_death: None, observed_marker: None,
             observed_spell: None, observed_instance: None,
             search_event: None,
             death_echo: None,

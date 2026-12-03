@@ -120,6 +120,7 @@ pub enum DomainScope {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AttachmentHost {
+    OnEnterCharacter,
     OwnCharacterOrOwnSociety,
     CharacterOrOwnSociety,
     OwnCharacter,
@@ -144,6 +145,8 @@ pub enum Grant {
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
     DefensePerSeal {},
+    CombatDamageable {},
+    RedirectDamage { from: DamageSubject },
     BottomDraw {},
     IgnorePurpleLoyalty {},
     CombatPerSeal {},
@@ -161,6 +164,10 @@ pub enum Grant {
     ScoredAttachment { subtypes: Vec<String> },
     Keyword { keyword: GrantedKeyword, to: Recipients },
 }
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DamageSubject { Host, Local(PlanFilter) }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -255,6 +262,7 @@ pub enum Activation {
     Prepare,
     EnemyDiscardedSelf,
     OwnDraw,
+    ReceiveDamage,
     BeforeDraw,
     HostMarker,
     LocalRegionWon,
@@ -426,6 +434,7 @@ pub enum PlanCondition {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanQuantity {
+    EventAmount {},
     RemovedEnemyInfluence {},
     Const { value: u32 },
     RegionInfluence { region: Region },
@@ -469,6 +478,8 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    GainResource {},
+    AddSecrecy { each_player: bool },
     ReplaceDraw {},
     RepeatHostMarker {},
     NextShownBonus { amount: Option<u32> },
@@ -513,6 +524,7 @@ pub enum RegionContestRule { SkipCombat, ReverseInvestigation }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Effect {
+    AttachSource { target: usize },
     RegionUntilTurnEnd { rule: RegionContestRule },
     UntilTurnEnd {
         entity: Entity,
@@ -529,7 +541,7 @@ pub enum Effect {
     },
     Transform { face: String },
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
-    Wound { entity: Entity, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
+    Wound { entity: Entity, #[serde(default, rename = "eventAmount")] event_amount: bool, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
     Sacrifice { entity: Entity },
     AddMarker { entity: Entity, count: Option<u32>, marker: crate::batch4_markers::MarkerKind, #[serde(default, rename = "paidX")] paid_x: bool },
     TransferInfluenceIcons { entity: Entity },
@@ -736,7 +748,7 @@ impl PlanOp {
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
-            PlanOp::ShuffleSeals { .. } => true,
+            PlanOp::GainResource {} | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
             PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
@@ -769,6 +781,7 @@ impl Effect {
             Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
                 entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots),
+            Self::AttachSource { target } => *target < slots,
             Self::Terminate { slot, .. } => *slot < slots,
             Self::Move { entity: MoveEntities::Group(_), to, region, journal } =>
                 matches!(to, Some(MoveDestination::OwnerHand {})) && region.is_none() && journal.is_none(),

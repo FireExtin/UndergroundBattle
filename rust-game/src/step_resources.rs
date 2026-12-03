@@ -33,6 +33,8 @@ pub struct StepCredit {
     pub turn: u32,
     pub step: ResourceStep,
     pub source: Box<ResolutionFrame>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_to: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -139,6 +141,17 @@ impl Game {
                 credits,
             }
         }
+    }
+    pub(crate) fn gain_step_resource(&mut self, frame: &ResolutionFrame, response_window: bool) {
+        let credit = StepCredit {
+            id: self.id(),
+            actor: frame.actor,
+            turn: self.turn,
+            step: self.resource_step().unwrap(),
+            source: Box::new(frame.clone()),
+            response_to: self.stack.last().filter(|_| response_window).map(|i| i.id.clone()),
+        };
+        self.step_resources.push(credit);
     }
     pub(crate) fn prune_step_resources(&mut self) {
         let step = self.resource_step();

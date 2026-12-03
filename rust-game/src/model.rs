@@ -669,6 +669,8 @@ pub struct StackItem {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SourceSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event_amount: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub combat_icons_at_death: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_marker: Option<crate::batch4_markers::MarkerKind>,
@@ -1129,6 +1131,7 @@ pub enum RemovalCause {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum ChoiceResolution {
+    RedirectDamage { batch: crate::combat_wounds::DamageBatch, original: String },
     DeathGraveSeal { dead: String },
     GraveSeal { card: Card },
     ShownSeal { outcome: Box<crate::mystic_contest::ContestOutcome>, index: usize, shuffled: BTreeSet<usize> },

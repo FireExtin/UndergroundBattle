@@ -38971,7 +38971,8 @@
         "points": null,
         "printedKeywords": [
           "公开",
-          "灵体"
+          "灵体",
+          "不能移动"
         ],
         "printedRuleTextLines": [
           "公开　灵体　不能移动",
@@ -49812,12 +49813,7 @@
             "count": 1
           }
         ],
-        "domains": [
-          {
-            "id": "holy",
-            "count": 1
-          }
-        ],
+        "domains": [],
         "permanentIcons": {
           "investigation": 0,
           "combat": 0,

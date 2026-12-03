@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.117-sage",
-  "engineVersion": "rust-v0.2.126-sage",
+  "cardPoolVersion": "limited-v2.118-sage",
+  "engineVersion": "rust-v0.2.127-sage",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -19484,6 +19484,410 @@
         "imageSha256": "e0c2d53dc06f29e410c31f9075d76829184f9480834b3bfc58979eb3eb42c313"
       },
       "subtitle": "王者之剑"
+    },
+    {
+      "id": "JC077",
+      "name": "庇佑圣灵",
+      "kind": "character",
+      "subtypes": [
+        "幽灵"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体\n【触发】每当一个位于相同地区，且非灵体的本方角色将受到伤害时，该伤害改为对庇佑圣灵造成。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC077",
+        "image": "resource/ymsj-fun.github.io/cards/JC077 庇佑圣灵.jpg",
+        "imageSha256": "c35355fdbf537b2562efb826ef4cb061f5d3c026dc928a43389c433da8fe2dbc"
+      },
+      "defense": 1
+    },
+    {
+      "id": "LC27",
+      "name": "狙击",
+      "kind": "spell",
+      "subtypes": [
+        "战术"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n行动 对目标角色造成1点创伤。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC27",
+        "image": "resource/ymsj-fun.github.io/cards/LC27 狙击.jpg",
+        "imageSha256": "3337bb2da5e5f8944d54d05be315fedf3aca6bfb2fd0b60d52bbf76a47bc0929"
+      }
+    },
+    {
+      "id": "JC115",
+      "name": "备用资金",
+      "kind": "attachment",
+      "subtypes": [
+        "资源"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n【快速行动】【横置】：你获得1。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC115",
+        "image": "resource/ymsj-fun.github.io/cards/JC115 备用资金.jpg",
+        "imageSha256": "0d12f97cefa8bea8efd94dfc8edcc002d7e74e9287be93b5514badab49f06a24"
+      }
+    },
+    {
+      "id": "DQBQ07",
+      "name": "杭州",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "遗迹"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "赢取触发 在每位玩家的秘社上各放置一个隐秘标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ07",
+        "image": "docs/factions/recovered-originals/DQBQ07 杭州.png",
+        "imageSha256": "fb9a762d3fb49a78d20eccf6e494cea5933a6b3c77f7b085435928f0313090f0"
+      },
+      "subtitle": "六和塔",
+      "threshold": 3,
+      "points": 3,
+      "costAppearance": "absent"
+    },
+    {
+      "id": "DQWM002",
+      "name": "埃里伯斯山",
+      "kind": "region",
+      "subtypes": [
+        "荒野",
+        "极地"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【赢取触发】在所有秘社上各放置一个【隐秘】标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQWM002",
+        "image": "resource/ymsj-fun.github.io/cards/DQWM002 埃里伯斯山.jpg",
+        "imageSha256": "e1de873db445a586c21171029cba2ef58653d964e4ab6ac8407e0295ee0f4255"
+      },
+      "subtitle": "极地火山",
+      "threshold": 4,
+      "points": 3,
+      "costAppearance": "absent"
+    },
+    {
+      "id": "JC120",
+      "name": "庄严圣像",
+      "kind": "attachment",
+      "subtypes": [
+        "雕像"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "结附于目标地区\n【触发】当你赢取本地区时，将庄严圣像置入你的资产区，令其成为一个资产。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC120",
+        "image": "resource/ymsj-fun.github.io/cards/JC120 庄严圣像.jpg",
+        "imageSha256": "e27e2cd5af90637cb380852ced1d6899ec8eed0e2ed27e3057e214f2d5f51660"
+      }
+    },
+    {
+      "id": "JC121",
+      "name": "空鸣御守",
+      "kind": "character",
+      "subtypes": [
+        "装备",
+        "式神"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        }
+      },
+      "text": "公开　灵体　不能移动\n【进场触发】将空鸣御守结附于目标位于相同地区的本方角色。\n【触发】每当受此结附的角色将受到伤害时，该伤害改为对空鸣御守造成。",
+      "keywords": [
+        "公开",
+        "灵体",
+        "不能移动"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC121",
+        "image": "resource/ymsj-fun.github.io/cards/JC121 空鸣御守.jpg",
+        "imageSha256": "1baf48b33c827a5fbc34c104ea7b7557ddd446bbebba904604cfff56ed1505d5"
+      },
+      "additionalKinds": [
+        "attachment"
+      ],
+      "subtitle": "忠将遗甲",
+      "defense": 1
+    },
+    {
+      "id": "LC05",
+      "name": "教堂执事",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "僧侣"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开；声望\n进场触发 若你的资产区具有神圣1，则在本地区的另一个目标角色上放置一个防御+1标志。",
+      "keywords": [
+        "公开",
+        "声望"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC05",
+        "image": "resource/ymsj-fun.github.io/cards/LC05 教堂执事.jpg",
+        "imageSha256": "f36785186b18c70f81a1a24247140688c3991f56f57f0907a4ab6e811536eebb"
+      },
+      "defense": 1
+    },
+    {
+      "id": "XG44",
+      "name": "街垒",
+      "kind": "attachment",
+      "subtypes": [
+        "设施"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n护卫2\n持续 街垒可视同角色般被分配战斗伤害，且会因受到致命伤害而被消灭。",
+      "keywords": [
+        "护卫2"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG44",
+        "image": "resource/ymsj-fun.github.io/cards/XG44 街垒.jpg",
+        "imageSha256": "6d5a07cfa38c6ca88336b5d40cb9e8c79ac07e44d3b210d753552a52ed5eeb71"
+      },
+      "defense": 2
+    },
+    {
+      "id": "LC07",
+      "name": "先人魂魄",
+      "kind": "character",
+      "subtypes": [
+        "幽灵",
+        "僧侣"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体；护卫1\n触发 当先人魂魄受到伤害时，对本地区的另一个目标角色造成等量的创伤。",
+      "keywords": [
+        "灵体",
+        "护卫1"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": false,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC07",
+        "image": "resource/ymsj-fun.github.io/cards/LC07 先人魂魄.jpg",
+        "imageSha256": "55147a4cd3138095a5eab2213f0cfc9c993f87f7478e8b2c38f36f7477ff8d56"
+      },
+      "defense": 1
     }
   ],
   "decks": [

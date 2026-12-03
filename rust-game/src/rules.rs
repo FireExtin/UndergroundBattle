@@ -23,6 +23,7 @@ pub enum ResponsePolicy {
 pub enum Event {
     EnemyDiscardedSelf,
     OwnDraw,
+    ReceiveDamage,
     BeforeDraw,
     HostMarker,
     LocalRegionWon,

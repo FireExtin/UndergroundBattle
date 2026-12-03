@@ -2,9 +2,79 @@
 //! wound markers; kill alone adds damage. The allocating player must have
 //! participated with a wound character. X is not an extra amount or multiplier.
 use crate::{engine::RuleResult, model::*, rules::Event};
-use std::collections::BTreeMap;
+use crate::effect_plan::{DamageSubject, Grant};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, VecDeque};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DamageBatch {
+    allocations: BTreeMap<String, u32>,
+    pub(crate) redirects: BTreeMap<String, String>,
+    offers: VecDeque<(String, usize, Vec<String>)>,
+    combat: bool,
+    draw_on_renown_death: Option<usize>,
+}
 
 impl Game {
+    pub(crate) fn combat_damage_recipients(&self, region: usize) -> impl Iterator<Item = &Card> {
+        self.regions[region].cards.iter().chain(self.region_attachment_cards(region)).filter(|c|
+            crate::catalog::card(&c.definition).kind == "character" || crate::plan_continuous::grants(c).iter()
+                .any(|g| matches!(g, Grant::CombatDamageable {}) && !self.text_blanked(c)))
+    }
+
+    fn redirects_damage(&self, source: &Card, recipient: &Card) -> bool {
+        !source.face_down && !recipient.face_down && !self.text_blanked(source)
+            && crate::catalog::card(&recipient.definition).kind == "character"
+            && crate::plan_continuous::grants(source).iter().any(|grant| match grant {
+                Grant::RedirectDamage { from: DamageSubject::Host } => self.attachments.iter()
+                    .any(|a| a.card.id == source.id && a.host_id == recipient.id),
+                Grant::RedirectDamage { from: DamageSubject::Local(filter) } =>
+                    filter.matches(self, source, recipient, false),
+                _ => false,
+            })
+    }
+
+    pub(crate) fn start_damage(&mut self, allocations: BTreeMap<String, u32>, combat: bool, draw_on_renown_death: Option<usize>) -> RuleResult<()> {
+        let mut offers = VecDeque::new();
+        for (id, amount) in &allocations {
+            if let Some((r, target)) = self.board(id).filter(|_| *amount > 0) {
+                let mut seats = BTreeMap::new();
+                for c in self.region_characters(r).filter(|c| self.redirects_damage(c, target)) {
+                    seats.entry((self.team(c.controller) != self.first_team, c.controller))
+                        .or_insert_with(Vec::new).push(c.id.clone());
+                }
+                offers.extend(seats.into_iter().map(|((_, seat), ids)| (id.clone(), seat, ids)));
+            }
+        }
+        self.continue_damage(DamageBatch { allocations, offers, redirects: BTreeMap::new(), combat, draw_on_renown_death })
+    }
+
+    pub(crate) fn continue_damage(&mut self, mut batch: DamageBatch) -> RuleResult<()> {
+        while let Some((original, seat, sources)) = batch.offers.pop_front() {
+            let redirected = batch.redirects.get(&original);
+            let target = self.board(redirected.unwrap_or(&original)).unwrap().1;
+            let options: Vec<_> = sources.iter().map(|id| self.board(id).unwrap())
+                .filter(|(_, c)| redirected.is_none() || self.redirects_damage(c, target))
+                .map(|(r, c)| self.option(c, seat, Some(r), None)).collect();
+            if !options.is_empty() {
+                let amount = batch.allocations[&original];
+                let title = format!("可改由所选角色承受{}将受到的 {amount} 点伤害", crate::catalog::card(&target.definition).name);
+                self.choice(seat, "redirectDamage", title, options, 0, 1, Some(amount),
+                    ChoiceResolution::RedirectDamage { original, batch });
+                return Ok(());
+            }
+        }
+        let mut hits = BTreeMap::new();
+        for (id, amount) in batch.allocations {
+            *hits.entry(batch.redirects.remove(&id).unwrap_or(id)).or_default() += amount;
+        }
+        let deaths = self.damage_with_receipts(hits, batch.combat)?;
+        if let Some(seat) = batch.draw_on_renown_death.filter(|_| deaths.iter().any(|d| d.was_renown)) {
+            self.draw(seat, 1)?;
+        }
+        Ok(())
+    }
+
     /// The existing reward policy: actual contributors in seat order. Influence
     /// alone falls back to the living team when no character contributed.
     pub(crate) fn reward_recipient_seats(&self, team: usize, region: usize, contest: usize) -> RuleResult<Vec<usize>> {

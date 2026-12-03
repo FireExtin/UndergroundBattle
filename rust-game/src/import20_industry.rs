@@ -229,18 +229,6 @@ impl Game {
             });
         }
     }
-    pub(crate) fn industry_gain_resource(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
-        let step = self.resource_step().ok_or("当前没有有效步骤")?;
-        let credit = crate::step_resources::StepCredit {
-            id: self.id(),
-            actor: f.actor,
-            turn: self.turn,
-            step,
-            source: Box::new(f.clone()),
-        };
-        self.step_resources.push(credit);
-        Ok(())
-    }
     pub(crate) fn industry_resolve_bonus(&mut self, f: &ResolutionFrame, host: String) {
         if self.in_play(&host).is_some_and(|(_, c)| industry(c)) {
             self.industry_bonuses.push(IndustryBonus {

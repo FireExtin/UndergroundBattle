@@ -546,7 +546,7 @@ impl Game {
             observed_spell: None, observed_instance: None,
             search_event: None,
             death_echo: None,
-            combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
+            event_amount: None, combat_icons_at_death: None, observed_marker: None, observed_exposure: None,
             observed_death: None,
                                         observed_mobility_grant: None,            card: {
                 let mut snapshot = c.clone();
@@ -1996,6 +1996,8 @@ impl Game {
                         if frame.source.card.advancement_markers < *n => {}
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
                         if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
+                    crate::effect_plan::PlanOp::GainResource {} => self.gain_step_resource(&frame, true),
+                    crate::effect_plan::PlanOp::AddSecrecy { .. } => self.add_society_markers(step.context, 0, 1),
                     crate::effect_plan::PlanOp::CopySpell {} => {
                         self.copy_spell_targets(frame, 0, false);
                         return Ok(());
@@ -2254,7 +2256,7 @@ impl Game {
                 Op::CQ19Fire => self.cq19_fire(&frame)?,
                 Op::CQ18EntryLocks => self.cq18_entry_locks(&frame)?,
                 Op::CQ18LeaveDraw { .. } => self.cq18_leave_draw(&frame)?,
-                Op::IndustryStepResource => self.industry_gain_resource(&frame)?,
+                Op::IndustryStepResource => self.gain_step_resource(&frame, false),
                 Op::IndustryMill { .. } => {self.mill_cards_with_cause(frame.actor,1,Some(&frame))?;},
                 Op::IndustryInvestigation { observation } => self.industry_resolve_bonus(&frame, observation.unwrap().host.unwrap().card.id),
                 Op::XG13EntryTime { observation } => self.xg13_add_time(&observation.unwrap().entered.card.id),
@@ -2359,7 +2361,7 @@ impl Game {
                     }
                 }
                 Op::JZ26Trap { .. } => self.jz26_resolve(&frame)?,
-                Op::BQ026Attach { .. } => self.bq026_attach(&frame),
+                Op::BQ026Attach { .. } => self.attach_character(&frame, &frame.targets[0].id),
                 Op::BQ029SelfFeed { observation } => { self.bq029_feed_start(frame, observation.unwrap().extra.is_some()); return Ok(()); },
                 Op::BQ037FeedPair { observation } => { self.bq037_feed_start(frame, observation.unwrap().entered); return Ok(()); }
                 Op::BQ037RevealVampire => { self.bq037_reveal_start(frame); return Ok(()); },

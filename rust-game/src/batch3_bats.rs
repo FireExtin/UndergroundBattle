@@ -40,17 +40,16 @@ impl Game {
         !target.face_down && self.attachments.iter().any(|a| self.printed_as(&a.card, "BQ026") && !a.card.face_down
                 && a.host_id == target.id && self.attachment_host_valid(a))
     }
-    pub(crate) fn bq026_attach(&mut self, f: &ResolutionFrame) {
-        let target = &f.targets[0].id;
+    pub(crate) fn attach_character(&mut self, f: &ResolutionFrame, target: &str) {
         if self.forbids_attachments(target, &f.source.card.definition) { return; }
         let Some((r, c)) = self.board(&f.source.card.id) else { return; };
         // The bound target uses the original region and current target guards.
         // A source which has since moved cannot jump back to that old region.
-        if c.face_down || c.definition != "BQ026" || Some(r) != f.source.region { return; }
+        if c.face_down || Some(r) != f.source.region { return; }
         let changed = if let Some(a) = self.attachments.iter_mut().find(|a| a.card.id == f.source.card.id) {
-            if a.host_id == *target { false } else { a.host_id = target.clone(); true }
+            if a.host_id == *target { false } else { a.host_id = target.into(); true }
         } else if let Some((_, c)) = self.remove_board(&f.source.card.id) {
-            self.attachments.push(Attachment { card: c, host_id: target.clone() }); true
+            self.attachments.push(Attachment { card: c, host_id: target.into() }); true
         } else { false };
         if changed { self.observe_attachment_committed(&f.source.card.id); }
         self.settle_deaths();
@@ -59,7 +58,7 @@ impl Game {
     /// cause/snapshot when a child is already independently in the lethal set.
     pub(crate) fn dual_character_death_wave(&self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>)
         -> Vec<(String, RemovalCause, SourceSnapshot)> {
-        if !self.attachments.iter().any(|a| a.card.definition == "BQ026") { return deaths; }
+        if !self.attachments.iter().any(|a| catalog::card(&a.card.definition).kind == "character") { return deaths; }
         let mut entries = BTreeMap::new(); let mut roots = Vec::new();
         for (id, cause, source) in deaths { if !entries.contains_key(&id) { roots.push(id.clone()); entries.insert(id, (cause, source)); } }
         let mut todo = roots.clone();

@@ -80,7 +80,7 @@ impl Game {
     pub(crate) fn reattach_source(&mut self, source_id: &str, target_id: &str) {
         if self.in_play(source_id).is_some_and(|(_, c)| self.forbids_attachments(target_id, &c.definition)) { return; }
         if !self.attachments.iter().any(|a| a.card.id == source_id) {
-            if self.board(source_id).is_some_and(|(_,c)| c.definition == "BQ026" && !c.face_down) {
+            if self.board(source_id).is_some_and(|(_,c)| card(&c.definition).kind == "character" && crate::catalog::has_kind(card(&c.definition), "attachment") && !c.face_down) {
                 if let Some((_,card)) = self.remove_board(source_id) {
                     self.attachments.push(Attachment { card, host_id: target_id.into() });
                     let previous = self.effects.len(); self.observe_attachment_committed(source_id);
@@ -306,7 +306,7 @@ impl Game {
             .map(|a| a.card.id.clone())
             .collect::<Vec<_>>();
         for id in invalid {
-            if self.attachments.iter().any(|a| a.card.id == id && a.card.definition == "BQ026") { self.remove_dead(&id, RemovalCause::Destroy); continue; }
+            if self.attachments.iter().any(|a| a.card.id == id && card(&a.card.definition).kind == "character") { self.remove_dead(&id, RemovalCause::Destroy); continue; }
             if let Some(index) = self.attachments.iter().position(|a| a.card.id == id) {
                 // A host losing its required type is not departure. Neither this
                 // cleanup nor destroying an attachment itself invokes recycling.
