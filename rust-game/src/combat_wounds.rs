@@ -7,12 +7,18 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) enum AfterDamage {
+    DrawOnRenownDeath(usize),
+    Hourglass { region: usize, source: String },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DamageBatch {
     allocations: BTreeMap<String, u32>,
     pub(crate) redirects: BTreeMap<String, String>,
     offers: VecDeque<(String, usize, Vec<String>)>,
     combat: bool,
-    draw_on_renown_death: Option<usize>,
+    after: Option<AfterDamage>,
 }
 
 impl Game {
@@ -34,7 +40,7 @@ impl Game {
             })
     }
 
-    pub(crate) fn start_damage(&mut self, allocations: BTreeMap<String, u32>, combat: bool, draw_on_renown_death: Option<usize>) -> RuleResult<()> {
+    pub(crate) fn start_damage(&mut self, allocations: BTreeMap<String, u32>, combat: bool, after: Option<AfterDamage>) -> RuleResult<()> {
         let mut offers = VecDeque::new();
         for (id, amount) in &allocations {
             if let Some((r, target)) = self.board(id).filter(|_| *amount > 0) {
@@ -46,7 +52,7 @@ impl Game {
                 offers.extend(seats.into_iter().map(|((_, seat), ids)| (id.clone(), seat, ids)));
             }
         }
-        self.continue_damage(DamageBatch { allocations, offers, redirects: BTreeMap::new(), combat, draw_on_renown_death })
+        self.continue_damage(DamageBatch { allocations, offers, redirects: BTreeMap::new(), combat, after })
     }
 
     pub(crate) fn continue_damage(&mut self, mut batch: DamageBatch) -> RuleResult<()> {
@@ -69,8 +75,12 @@ impl Game {
             *hits.entry(batch.redirects.remove(&id).unwrap_or(id)).or_default() += amount;
         }
         let deaths = self.damage_with_receipts(hits, batch.combat)?;
-        if let Some(seat) = batch.draw_on_renown_death.filter(|_| deaths.iter().any(|d| d.was_renown)) {
-            self.draw(seat, 1)?;
+        match batch.after {
+            Some(AfterDamage::DrawOnRenownDeath(seat)) if deaths.iter().any(|d| d.was_renown) => self.draw(seat, 1)?,
+            Some(AfterDamage::Hourglass { region, source }) if self.region_time(region) >= 3 => {
+                self.remove_dead(&source, RemovalCause::Sacrifice);
+            }
+            _ => {}
         }
         Ok(())
     }

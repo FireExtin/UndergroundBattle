@@ -269,7 +269,7 @@ impl Game {
         s.region.filter(|r| self.regions.get(*r).is_some_and(|region|
             !region.vacant && s.source_region_instance.as_ref() == Some(&region.card.id)))
     }
-    fn region_time(&self, r: usize) -> u32 {
+    pub(crate) fn region_time(&self, r: usize) -> u32 {
         self.regions[r].cards.iter().map(|c| c.time_markers)
             .chain(self.region_attachment_cards(r).map(|c| c.time_markers))
             .fold(0u32, u32::saturating_add)
@@ -282,9 +282,10 @@ impl Game {
                 }
                 if let Some(r) = self.original_region(&f.source) {
                     let n = self.region_time(r);
-                    self.damage(self.region_characters(r).filter(|c| !c.face_down
-                        && catalog::card(&c.definition).kind == "character").map(|c| (c.id.clone(), n)).collect())?;
-                    if self.region_time(r) >= 3 { self.remove_dead(&f.source.card.id, RemovalCause::Sacrifice); }
+                    let hits = self.region_characters(r).filter(|c| !c.face_down && catalog::card(&c.definition).kind == "character")
+                        .map(|c| (c.id.clone(), n)).collect();
+                    let after = crate::combat_wounds::AfterDamage::Hourglass { region: r, source: f.source.card.id.clone() };
+                    self.start_damage(hits, false, Some(after))?;
                 }
             }
             "WM034" => {

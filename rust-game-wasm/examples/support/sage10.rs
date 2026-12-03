@@ -78,6 +78,8 @@ const CASES: &[(&str, &[&str])] = &[
             "spirit",
             "otherRegion",
             "multiple",
+            "hourglassAccept",
+            "hourglassDecline",
         ],
     ),
     ("WM088", &["own", "friend", "enemy", "remove", "decline"]),
@@ -100,7 +102,7 @@ const CASES: &[(&str, &[&str])] = &[
     ("DQWM002", &["win", "decline", "eliminated"]),
     ("JC120", &["win", "decline", "other"]),
     ("JC121", &["attach", "decline", "twoSources", "hostLeaves"]),
-    ("LC05", &["holy", "foreign", "none"]),
+    ("LC05", &["holy", "foreign", "none", "domainLost"]),
     ("XG44", &["guard", "lethal", "target"]),
     ("LC07", &["wound", "prevent", "decline"]),
 ];
@@ -127,6 +129,7 @@ fn case(id: &str, b: &str, mode: &str) -> Value {
         deck(&mut g, seat, &["JC125"; 10]);
     }
     let (_, steps) = match id {
+        "JC077" if b.starts_with("hourglass") => hourglass(g, b),
         "JC077" | "LC27" | "JC121" | "LC07" => damage(g, id, b),
         "DQBQ07" | "DQWM002" | "JC120" => region(g, id, b),
         "JC115" => credit(g, b),
@@ -301,6 +304,23 @@ fn damage(mut g: Game, id: &str, b: &str) -> Tape {
     (r, t)
 }
 
+fn hourglass(mut g: Game, b: &str) -> Tape {
+    let region = g.regions[0].card.id.clone();
+    let clock = attach(&mut g, "JC048", &region, 0);
+    let guard = field(&mut g, "JC077", 0, 0);
+    let bearer = field(&mut g, "JC125", 0, 0);
+    g.regions[0].cards.last_mut().unwrap().time_markers = 2;
+    g.window = Some(Window::End);
+    let (mut r, mut t) = initial(g);
+    pick(&mut r, &mut t, "jc035-preparation-order", &clock);
+    let redirect = b == "hourglassAccept";
+    pick(&mut r, &mut t, "redirectDamage", if redirect { &guard } else { "" });
+    finish(&mut r, &mut t, true, None);
+    assert_eq!(see(&r, &bearer).is_some(), redirect);
+    assert_eq!(r.attachments.iter().any(|a| a.card.id == clock), !redirect);
+    (r, t)
+}
+
 fn region(mut g: Game, id: &str, b: &str) -> Tape {
     let by = if b == "other" {
         if g.capacity() == 4 {
@@ -397,10 +417,20 @@ fn deacon(mut g: Game, b: &str) -> Tape {
     field(&mut g, "JC125", 0, 1);
     fund(&mut g, 0, "CQ21", 1);
     if b != "none" {
-        fund(&mut g, if b == "holy" { 0 } else { other }, "JC077", 1);
+        fund(&mut g, if b == "foreign" { other } else { 0 }, "JC077", 1);
     }
+    let response = (b == "domainLost").then(|| {
+        let holy = g.players[0].assets.last().unwrap().id.clone();
+        fund(&mut g, 0, "CQ21", 2);
+        (field(&mut g, "XQ23", 0, 1), holy)
+    });
     let (mut r, mut t) = initial(g);
     apply_game(&mut r, &mut t, 0, deploy(&source, Some(0)));
+    if let Some((clerk, holy)) = response {
+        pick(&mut r, &mut t, "trigger", &target);
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, act(&clerk, "xq23-return-asset-become-asset", Some(&holy)));
+    }
     finish(&mut r, &mut t, false, Some(&target));
     assert_eq!(
         see(&r, &target).unwrap().permanent_defense_markers,

@@ -1860,13 +1860,17 @@ impl Game {
         None
     }
     pub(crate) fn accept_frame_guard(&mut self, frame: &mut ResolutionFrame) -> bool {
+        use crate::effect_plan::{Activation, PlanCondition};
         if matches!(frame.guard, GuardState::Unchecked) {
             if frame
                 .targets
                 .iter()
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
-                    .filter(|a| matches!(a.activation, crate::effect_plan::Activation::Sealed | crate::effect_plan::Activation::EnemyDraw | crate::effect_plan::Activation::ShownAfter) || matches!(a.condition, Some(crate::effect_plan::PlanCondition::GraveAtLeast { .. })) || (a.activation == crate::effect_plan::Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {}))))
+                    .filter(|a| matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
+                        || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. }))
+                        || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. }))
+                        || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
                     .and_then(|a| a.condition.as_ref())
                     .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
                 || !self.xg19_targets_current(frame)
