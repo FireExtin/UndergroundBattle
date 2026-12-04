@@ -44,9 +44,11 @@
 .hg-entry-bottom .hg-button { padding: 10px 28px; }
 #hegemony-decks, .hg-room-welcome { margin: 24px 0 10px; }
 .hg-decks, .hg-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 16px 0; }
-.hg-deck { position: relative; display: flex; flex-flow: column; align-items: flex-start; gap: 7px; padding: var(--pad); text-align: left; border: 1px solid var(--line); border-top: 3px solid var(--accent, var(--brass)); background: var(--panel); border-radius: var(--radius); }
+.hg-deck { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 7px; padding: var(--pad); text-align: left; border: 1px solid var(--line); border-top: 3px solid var(--accent, var(--brass)); background: var(--panel); border-radius: var(--radius); }
 .hg-deck.hg-selected { outline: 1px solid var(--brass); }
-.hg-deck-index { position: absolute; right: 14px; top: 10px; font: 16px var(--number); color: var(--muted); }
+.hg-deck-sample { grid-area: 1 / 2 / 4; width: clamp(44px, 4vw, 66px); align-self: center; border-radius: 2px; }
+.hg-deck-sigil, .hg-deck-role, .hg-deck > strong { grid-column: 1; }
+.hg-deck-description, .hg-deck-colors, .hg-deck-footer { grid-column: 1 / -1; }
 .hg-deck-sigil { font-size: 24px; color: var(--accent, var(--brass)); }
 .hg-deck-role, .hg-deck-footer, .hg-deck-colors { font-size: 12px; }
 .hg-deck > strong { font: 600 21px var(--serif); }

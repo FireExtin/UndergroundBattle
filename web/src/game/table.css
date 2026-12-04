@@ -216,7 +216,7 @@
   .hg-hand-dock { padding: 3px 5px; }
   .hg-hand-section { gap: 2px; }
   .hg-hand { gap: 5px; }
-  .hg-hand .hg-card { --thumb: 72px; flex-basis: 120px; gap: 2px 4px; }
+  .hg-hand .hg-card { --thumb: 72px; flex-basis: 120px; gap: 0 4px; }
   .hg-hand .hg-card-name { font-size: 12px; }
   .hg-hand .hg-icons, .hg-hand .hg-card-footer { display: none; }
   .hg-team-edge { max-height: 13dvh; }

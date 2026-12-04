@@ -29,7 +29,7 @@
 .hg-button:not(:disabled):hover, .hg-small-read:hover { border-color: var(--brass); filter: brightness(1.12); }
 .hg-button small { display: block; font-size: 12px; font-weight: 400; }
 .hg-small-read { font-size: 12px; }
-.hg-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; }
+.hg-field { display: flex; flex-direction: column; gap: var(--unit); min-width: 0; font-size: 13px; }
 .hg-field :is(input, select, textarea), .hg-choice input:not([type="checkbox"]), .hg-continuous-pass select { width: 100%; min-width: 0; padding: 7px 10px; color: var(--text); background: var(--desk); border: 1px solid var(--line); border-radius: var(--radius); }
 input[type="checkbox"] { accent-color: var(--brass); }
 .hg-pool-badge, .hg-choice-tag { padding: 2px 8px; border: 1px solid var(--line); color: var(--brass); font-size: 12px; border-radius: 2px; }

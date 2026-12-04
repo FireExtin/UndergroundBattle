@@ -21,11 +21,12 @@ export const deckThemes: Record<string, { mark: string; role: string }> = {
 };
 
 export function DeckPicker({ decks, cards, value, onChange, disabled = false, allowedIds }: { decks: Deck[]; cards: CardDefinition[]; value: string; onChange: (id: string) => void; disabled?: boolean; allowedIds?: string[] }) {
-  return <div className="hg-decks">{decks.map((deck, index) => {
+  return <div className="hg-decks">{decks.map(deck => {
     const theme = deckThemes[deck.id] || { mark: '◈', role: '自组预组' };
     const composition = deckColors(deck, cards);
+    const sample = cardScanUrl(deck.cards.at(-1)?.cardId);
     return <button type="button" key={deck.id} data-deck-id={deck.id} data-deck-main-faction={composition.main.id} className={`hg-deck hg-deck-faction-${composition.main.id} ${value === deck.id ? 'hg-selected' : ''}`} onClick={() => onChange(deck.id)} disabled={disabled || (allowedIds !== undefined && !allowedIds.includes(deck.id))} aria-pressed={value === deck.id}>
-      <span className="hg-deck-index">0{index + 1}</span><span className="hg-deck-sigil" aria-hidden="true">{theme.mark}</span>
+      {sample && <img className="hg-deck-sample" src={sample} alt="" loading="lazy" />}<span className="hg-deck-sigil" aria-hidden="true">{theme.mark}</span>
       <span className="hg-deck-role">{theme.role}</span><strong>{deck.name}</strong><span className="hg-deck-description">{deck.description}</span>
       <span className="hg-deck-colors" aria-label={`${deck.name}的颜色组成`}>{composition.colors.map(({ faction, count }) => <span key={faction.id} className={`hg-faction-${faction.id}`} data-deck-faction={faction.id} data-card-count={count}><i className="hg-faction-swatch" aria-hidden="true" />{faction.color} · {faction.name} {count} 张</span>)}</span>
       <span className="hg-deck-footer">{composition.total} 张 · 自组预组 <span>{value === deck.id ? '✓ 已选择' : '选择牌组 ↗'}</span></span>

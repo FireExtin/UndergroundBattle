@@ -25,6 +25,9 @@ describe('docked choices and modal reader focus', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('dialog', { name: '待完成的选择' })).not.toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: '你的手牌' })).getByRole('button')).toBeEnabled();
+    fireEvent.click(within(screen.getByRole('region', { name: '你的手牌' })).getByRole('button'));
+    expect(screen.getByRole('dialog', { name: '放大阅读无知路人' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '关闭放大阅读' }));
     fireEvent.click(toggle);
     expect(option).toHaveAttribute('aria-pressed', 'true');
     expect(submit).not.toHaveBeenCalled();
@@ -32,6 +35,17 @@ describe('docked choices and modal reader focus', () => {
     app.rerender(<Table view={{ ...choosing, pendingChoice: { ...mulligan, id: 'next-choice' } }} catalog={testCatalog} busy={false} onAction={submit} />);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: '待完成的选择' })).toBeInTheDocument();
+  });
+
+  it('starts with the mobile action drawer folded and opens it when a hand card is inspected', () => {
+    vi.stubGlobal('innerWidth', 390);
+    try {
+      render(<Table view={playing} catalog={testCatalog} busy={false} onAction={vi.fn()} />);
+      expect(screen.getByRole('button', { name: '展开行动栏' })).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(within(screen.getByRole('region', { name: '你的手牌' })).getByRole('button'));
+      expect(screen.getByRole('complementary', { name: '选牌行动' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '收起行动栏' })).toHaveAttribute('aria-expanded', 'true');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('keeps Escape inert and submits zero-selection keep only through the explicit button', () => {

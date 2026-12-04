@@ -174,7 +174,7 @@
   .hg-library-card-options li { padding: .4rem; }
   .hg-library-grid-counter { flex-wrap: wrap; }
   .hg-library-grid-counter .hg-button { min-height: 44px; }
-  .hg-library-grid-counter > span { order: -1; width: 100%; text-align: center; }
+
   .hg-library-workspace-actions { justify-content: end; }
   .hg-library-preview-backdrop { padding: 10px; }
   .hg-library-preview { padding: 16px; max-height: calc(100dvh - 20px); }
@@ -195,4 +195,5 @@
   .hg-library-page .hg-library-quick-factions { flex-wrap: nowrap; overflow-x: auto; }
   .hg-library-page .hg-library-quick-factions button { flex: none; }
   .hg-library-page .hg-library-filters { grid-template-columns: 1fr 1fr; }
+  .hg-library-page .hg-library-tools:has(.hg-library-filters[hidden]) .hg-library-view-controls, .hg-library-page .hg-library-match-count > span { display: none; }
 }
