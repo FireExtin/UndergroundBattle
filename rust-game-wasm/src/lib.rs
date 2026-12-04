@@ -189,3 +189,10 @@ pub fn view(state: &str, seat: usize) -> Result<String, JsValue> {
     serde_json::to_string(&game.view(seat, game.pacing.last_server_now_ms))
         .map_err(|_| error("View serialization failed"))
 }
+
+#[wasm_bindgen(js_name = botCommand)]
+pub fn bot_command(state: &str, seat: usize) -> Result<String, JsValue> {
+    let room = decode(state)?;
+    valid_seat(&room, seat)?;
+    serde_json::to_string(&hegemony_server::bot::command(&room, seat)).map_err(|e| error(e.to_string()))
+}

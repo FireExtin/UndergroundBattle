@@ -45,6 +45,7 @@ struct Options {
     mode: String,
     limit: usize,
     command: Option<String>,
+    players: Vec<String>,
     out: PathBuf,
 }
 impl Options {
@@ -55,9 +56,9 @@ impl Options {
             mode: "duel".into(),
             limit: 5000,
             command: None,
+            players: vec![],
             out: "selfplay-out".into(),
         };
-        let mut player_set = false;
         while let Some(flag) = args.next() {
             let value = args
                 .next()
@@ -68,10 +69,9 @@ impl Options {
                 "--mode" if matches!(value.as_str(), "duel" | "teams") => o.mode = value,
                 "--max-steps" => o.limit = value.parse().map_err(|_| "invalid --max-steps")?,
                 "--out" => o.out = value.into(),
-                "--player" if value == "random" && !player_set => player_set = true,
-                "--player-cmd" if !player_set => {
+                "--player" if matches!(value.as_str(), "bot" | "random") && o.command.is_none() && o.players.len() < 2 => o.players.push(value),
+                "--player-cmd" if o.command.is_none() && o.players.is_empty() => {
                     o.command = Some(value);
-                    player_set = true;
                 }
                 _ => return Err(format!("invalid option: {flag} {value}")),
             }
@@ -131,14 +131,16 @@ impl Census {
 }
 
 // Random seat order gives simultaneous teammates equal access to the next move.
-fn options(g: &Game, rng: &mut Rng) -> Result<(usize, Vec<Action>)> {
+fn options(g: &Game, rng: &mut Rng, players: &[String]) -> Result<(usize, Vec<Action>)> {
     let mut seats: Vec<_> = (0..g.players.len()).collect();
     rng.shuffle(&mut seats);
     if let Some(p) = &g.pending {
         seats = vec![p.seat];
     }
     for seat in seats {
-        let actions = if g.pending.is_some() {
+        let actions = if players.get(g.team(seat)).or(players.first()).is_some_and(|p| p == "bot") {
+            hegemony_server::bot::action(g, seat).into_iter().collect()
+        } else if g.pending.is_some() {
             player::menu(&g.view(seat), rng)
         } else {
             g.legal_actions(seat)
@@ -210,7 +212,7 @@ fn play(
             break;
         }
         let mut rng = step_rng(seed, tape.len());
-        let (seat, actions) = options(&g, &mut rng)?;
+        let (seat, actions) = options(&g, &mut rng, &o.players)?;
         if tape.len() == o.limit {
             break;
         }
@@ -267,7 +269,7 @@ fn first_failure(mode: &str, seed: u64, tape: &[Move]) -> (usize, Result<()>, Va
                 return Err("replay bytes".into());
             }
             if cold.status != "finished" {
-                options(&cold, &mut step_rng(seed, prefix))?;
+                options(&cold, &mut step_rng(seed, prefix), &[])?;
             }
             let Some(m) = tape.get(prefix) else { break };
             context = json!({"turn":cold.turn,"sourceAndTargets":cards(&cold,m),"pending":cold.pending.as_ref().map(|p|&p.choice.title),
@@ -499,7 +501,7 @@ mod tests {
     #[test]
     fn localization_stops_at_the_first_rejected_player_command() {
         let g = setup::opening("duel", 0).unwrap();
-        let (s, actions) = options(&g, &mut Rng(5)).unwrap();
+        let (s, actions) = options(&g, &mut Rng(5), &[]).unwrap();
         let ok = Move {
             seat: s,
             action: actions[0].clone(),

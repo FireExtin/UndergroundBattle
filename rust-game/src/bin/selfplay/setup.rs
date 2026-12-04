@@ -6,26 +6,7 @@ use hegemony_server::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-// SplitMix64 keeps the driver's draws independent of the kernel's PRNG.
-pub struct Rng(pub u64);
-
-impl Rng {
-    pub fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^ (z >> 31)
-    }
-    pub fn index(&mut self, len: usize) -> usize {
-        (self.next() % len as u64) as usize
-    }
-    pub fn shuffle<T>(&mut self, values: &mut [T]) {
-        for i in (1..values.len()).rev() {
-            values.swap(i, self.index(i + 1));
-        }
-    }
-}
+pub use hegemony_server::bot::Rng;
 
 pub fn draft(seed: u64, seat: usize) -> deck::DeckDraft {
     let mut rng = Rng(seed.wrapping_add((seat as u64).wrapping_mul(0xd1342543de82ef95)));

@@ -25,6 +25,7 @@ export function routeKernels(current) {
     joinGameWithDeck: (state, ...args) => select(state).joinGameWithDeck(state, ...args),
     view: (state, ...args) => select(state).view(state, ...args),
     applyRoom: (state, ...args) => select(state).applyRoom(state, ...args),
+    botCommand: (state, seat) => select(state).botCommand(state, seat),
     pollRoom: (state, ...args) => select(state).pollRoom(state, ...args),
     quoteRoom: (state, ...args) => select(state).quoteRoom(state, ...args),
   };
