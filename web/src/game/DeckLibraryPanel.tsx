@@ -211,7 +211,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
     {workspaceWarning && <p className="hg-library-warning" role="status">{workspaceWarning}</p>}
     </div>
     <div className="hg-library-editor">
-      <div className="hg-library-edit-panel">
+      <section className="hg-library-edit-panel" aria-label="牌组编辑区">
         <div className="hg-library-deck-status">
           {(expanded || pageMode) && <strong className="hg-library-current-name" aria-label="当前草稿">{draft.name.trim() || '未命名牌组'}</strong>}
           <div className="hg-library-total" role="status"><strong>{validation.total} 张</strong><span>{validation.valid ? '构筑校验通过' : '暂不可开局'}{dirty ? ' · 有未保存修改' : ''}</span></div>
@@ -279,7 +279,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             </div>
           </li>;
         })}</ul>}
-      </div>
+      </section>
       <div className="hg-library-catalog">
         <div className="hg-library-tools">
           <div className="hg-library-catalog-heading"><h3>当前开放卡牌</h3>{(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet" aria-expanded={showFilters} aria-controls={filtersId} onClick={() => setShowFilters(value => !value)}>{showFilters ? '收起筛选' : '更多筛选'}{advancedFilterLabels.length > 0 ? ` · ${advancedFilterLabels.length} 项` : ''}</button>}</div>

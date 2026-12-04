@@ -8,20 +8,22 @@ import { importCatalog, entry, uwText, validImportText } from '../test/uwDeckImp
 beforeEach(() => localStorage.clear());
 afterEach(() => localStorage.clear());
 const open = () => fireEvent.click(screen.getByText('导入 UWPro 牌组', { selector: 'summary' }));
-const preview = (text: string) => {
-  fireEvent.change(screen.getByRole('textbox', { name: 'UWPro 牌组 JSON' }), { target: { value: text } });
-  fireEvent.click(screen.getByRole('button', { name: '解析并预览' }));
+const preview = (text: string, scope: ReturnType<typeof within> = screen) => {
+  fireEvent.change(scope.getByRole('textbox', { name: 'UWPro 牌组 JSON' }), { target: { value: text } });
+  fireEvent.click(scope.getByRole('button', { name: '解析并预览' }));
 };
 
 describe('UWPro deck preview UI', () => {
   it('loads a fresh draft through the existing editor without saving, selecting, or overwriting an old draft', () => {
     const select = vi.fn(); const old = { ...createDeckDraft(importCatalog), name: '原有草稿' }; saveDeckDraft(old);
-    render(<DeckLibrary catalog={importCatalog} onSelectDraft={select} />); open(); preview(validImportText());
+    render(<DeckLibrary catalog={importCatalog} onSelectDraft={select} />);
+    const editor = within(screen.getByRole('region', { name: '牌组编辑区' }));
+    open(); preview(validImportText(), editor);
     expect(readDeckLibrary().drafts).toHaveLength(1); expect(select).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '载入为新草稿' }));
-    expect(screen.getByRole('textbox', { name: '牌组名称' })).toHaveValue('UW导入牌组');
+    fireEvent.click(editor.getByRole('button', { name: '载入为新草稿' }));
+    expect(editor.getByRole('textbox', { name: '牌组名称' })).toHaveValue('UW导入牌组');
     expect(readDeckLibrary().drafts).toHaveLength(1); expect(select).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '保存并选择此牌组' }));
+    fireEvent.click(editor.getByRole('button', { name: '保存并选择此牌组' }));
     expect(select).toHaveBeenCalledTimes(1);
     const imported = select.mock.calls[0][0];
     expect(imported.id).not.toBe(old.id); expect(imported.id).not.toBe('uwpro-import-preview');
@@ -38,11 +40,13 @@ describe('UWPro deck preview UI', () => {
     expect(screen.getByRole('textbox', { name: 'UWPro 牌组 JSON' })).toHaveValue(uwText([entry('JC084'), { templatePath: path, copies: 49 }]));
   });
   it('may load a completely mapped incomplete draft but keeps existing entry selection disabled', () => {
-    const select = vi.fn(); render(<DeckLibrary catalog={importCatalog} onSelectDraft={select} />); open(); preview(uwText([entry('JC084', 4)]));
-    expect(within(screen.getByRole('list', { name: '导入构筑问题' })).getByText(/同名最多 3 张/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '载入为新草稿' }));
-    expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeDisabled(); expect(select).not.toHaveBeenCalled();
-    expect(screen.getByRole('spinbutton', { name: '街头混混（JC084）张数' })).toHaveValue(4);
+    const select = vi.fn(); render(<DeckLibrary catalog={importCatalog} onSelectDraft={select} />);
+    const editor = within(screen.getByRole('region', { name: '牌组编辑区' }));
+    open(); preview(uwText([entry('JC084', 4)]), editor);
+    expect(within(editor.getByRole('list', { name: '导入构筑问题' })).getByText(/同名最多 3 张/)).toBeInTheDocument();
+    fireEvent.click(editor.getByRole('button', { name: '载入为新草稿' }));
+    expect(editor.getByRole('button', { name: '保存并选择此牌组' })).toBeDisabled(); expect(select).not.toHaveBeenCalled();
+    expect(editor.getByRole('spinbutton', { name: '街头混混（JC084）张数' })).toHaveValue(4);
   });
   it('protects unsaved edits and blocks loading when the parent is disabled', () => {
     const onImport = vi.fn(); const view = render(<UwDeckImportPanel catalog={importCatalog} onImport={onImport} hasUnsavedChanges />); open(); preview(validImportText());
