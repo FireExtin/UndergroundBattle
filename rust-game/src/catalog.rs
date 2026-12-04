@@ -3,11 +3,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
-pub const POOL_VERSION: &str = "limited-v2.122-hunter";
+pub const POOL_VERSION: &str = "limited-v2.123-hunter";
 #[cfg(not(feature = "society-fixtures"))]
-pub const ENGINE_VERSION: &str = "rust-v0.2.131-hunter";
+pub const ENGINE_VERSION: &str = "rust-v0.2.132-hunter";
 #[cfg(feature = "society-fixtures")]
-pub const ENGINE_VERSION: &str = "rust-v0.2.131-hunter-fixture";
+pub const ENGINE_VERSION: &str = "rust-v0.2.132-hunter-fixture";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]

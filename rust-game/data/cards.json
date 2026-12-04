@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.122-hunter",
-  "engineVersion": "rust-v0.2.131-hunter",
+  "cardPoolVersion": "limited-v2.123-hunter",
+  "engineVersion": "rust-v0.2.132-hunter",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -22238,6 +22238,81 @@
         "image": "resource/ymsj-fun.github.io/cards/BQ019 超越极限.jpg",
         "imageSha256": "d63cf2e6e72f8ead705ed5d6252322d01bfdf831d23b6a4abca0bde1a3c8f41d"
       }
+    },
+    {
+      "id": "BQ108",
+      "name": "山火",
+      "kind": "spell",
+      "subtypes": [
+        "灾难"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "快速行动 每位玩家各牺牲一个附属。遏制1。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ108",
+        "image": "resource/ymsj-fun.github.io/cards/BQ108 山火.jpg",
+        "imageSha256": "9b284b77bc5480da4eab0671998d630e05fff950634d4a36c55f0ff127194dfd"
+      }
+    },
+    {
+      "id": "JC113",
+      "name": "无形捣蛋精",
+      "kind": "character",
+      "subtypes": [
+        "幽灵"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体\n【进场强制触发】每位玩家各牺牲一个附属。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC113",
+        "image": "resource/ymsj-fun.github.io/cards/JC113 无形捣蛋精.jpg",
+        "imageSha256": "5813848b42f56cae7a831e631612efbc6350490df340426911daa5bcc556f705"
+      },
+      "defense": 1
     }
   ],
   "decks": [

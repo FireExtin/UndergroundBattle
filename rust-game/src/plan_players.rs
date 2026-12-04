@@ -13,6 +13,7 @@ impl SeatAction {
             Self::WoundCharacter => "选择本人操控的一个角色受到一点创伤",
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
+            Self::SacrificeAttachment => "牺牲一个附属",
             Self::SacrificeDraw => "牺牲一个附属，然后抓一张牌",
             Self::CharacterAsset => "将一个角色横置并置于本人资产区",
             Self::InfluenceRecover => "移除两个本方势力，将本人墓地目标角色置于手中",
@@ -73,7 +74,7 @@ impl Game {
                     SeatAction::SealPermanent => {
                         (character || attachment) && c.id != frame.source.card.id
                     }
-                    SeatAction::SacrificeDraw => attachment && !self.text_rules(c).traits.eternal,
+                    SeatAction::SacrificeAttachment | SeatAction::SacrificeDraw => attachment && !self.text_rules(c).traits.eternal,
                     SeatAction::CharacterAsset => character,
                     SeatAction::InfluenceRecover | SeatAction::EvenTopAsset => false,
                 }
@@ -234,6 +235,7 @@ impl Game {
                 let (_, c) = self.leave_in_play(id).unwrap();
                 self.seal_card_on_valid_host(c, seat, &frame.source.card.id);
             }
+            SeatAction::SacrificeAttachment => { self.remove_dead(id, RemovalCause::Sacrifice); }
             SeatAction::SacrificeDraw => {
                 self.remove_dead(id, RemovalCause::Sacrifice);
                 frame.steps.insert(

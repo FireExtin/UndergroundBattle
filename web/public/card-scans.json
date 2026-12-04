@@ -2973,5 +2973,15 @@
     "url": "/cards/BQ019.jpg",
     "source": "resource/ymsj-fun.github.io/cards/BQ019 超越极限.jpg",
     "sha256": "1fb1b90c4da96a33cb4afdf877943645ba5e75da06d716388d5e2655a560a9b5"
+  },
+  "BQ108": {
+    "url": "/cards/BQ108.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ108 山火.jpg",
+    "sha256": "c1b7d58992502e1c7748424e98ff3e6caad838fff70fdaf51c65b0ffbf7e8564"
+  },
+  "JC113": {
+    "url": "/cards/JC113.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC113 无形捣蛋精.jpg",
+    "sha256": "74cfbd8500c7add264ebfd5ea9c11d0752d48b8908426f3f16ad7c01bfed3ab2"
   }
 }

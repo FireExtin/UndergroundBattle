@@ -491,7 +491,7 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { EvenTopAsset, WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { EvenTopAsset, WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeDraw, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -45,5 +45,7 @@
   {"id":"BQ019","traits":["nonAsset"],"abilities":[
     {"key":"protect","label":"本方目标获得屏障，若有附属则本回合不能被消灭","activation":"play","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"target","slot":0},"barrier":true,"protectIfAttached":true}]}]},
     {"key":"contest","label":"弃掉本牌，进行隐秘对抗","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}
-  ]}
+  ]},
+  {"id":"BQ108","abilities":[{"key":"wildfire","label":"每位玩家各牺牲一个附属，然后遏制1","activation":"play","timing":"Fast","input":{"op":"printed"},"ops":[{"op":"eachPlayer","choices":["sacrificeAttachment"]},{"op":"repress"}]}]},
+  {"id":"JC113","traits":["spirit"],"abilities":[{"key":"mischief","label":"每位玩家各牺牲一个附属","activation":"enter","timing":"Fast","mandatory":true,"ops":[{"op":"eachPlayer","choices":["sacrificeAttachment"]}]}]}
 ]
