@@ -46,6 +46,7 @@ impl CardPlan {
                 Keyword::Time(n) => d.traits.entry_time = *n,
                 Keyword::Shield(n) => d.traits.shield = *n,
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
+                Keyword::UnlimitedCopies => d.traits.unlimited_copies = true,
                 Keyword::NonAsset => d.traits.non_asset = true,
                 Keyword::Rumor => d.traits.rumor = true,
                 Keyword::Spirit => d.traits.spirit = true,

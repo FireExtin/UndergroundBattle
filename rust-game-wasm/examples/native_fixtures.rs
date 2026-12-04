@@ -67,6 +67,9 @@ mod sage10;
 #[cfg(not(feature = "society-fixtures"))]
 #[path = "support/sage12.rs"]
 mod sage12;
+#[cfg(not(feature = "society-fixtures"))]
+#[path = "support/hunter13.rs"]
+mod hunter13;
 
 #[path = "support/sage11.rs"]
 mod sage11;
@@ -2850,6 +2853,7 @@ fn main() {
                 sage11::record(&mut writer);
                 sage11_late::record(&mut writer);
                 sage12::record(&mut writer);
+                hunter13::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

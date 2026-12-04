@@ -2888,5 +2888,20 @@
     "url": "/cards/ZHWM048.jpg",
     "source": "resource/ymsj-fun.github.io/cards/ZHWM048 凛冬之风英迪拉.jpg",
     "sha256": "2b5b695a16bf5911e76e9d6e88481d65c9fe06435018e286d9143db616678389"
+  },
+  "LC25": {
+    "url": "/cards/LC25.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC25 白银匕首.jpg",
+    "sha256": "d463684914392b9395542980a1371ea8835d73c51443f30273a4fec6a4697ecb"
+  },
+  "BQ021": {
+    "url": "/cards/BQ021.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ021 获取装备.jpg",
+    "sha256": "0770f0362605e00d4d68a8a67d694ce169efb7d165d102f5fcc8b08dfcf20636"
+  },
+  "XQ52": {
+    "url": "/cards/XQ52.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ52 无知路人（女）.jpg",
+    "sha256": "d41c46ce9899a056398fd931d3013952128f17cb16dab77520adcc23f2029d0f"
   }
 }

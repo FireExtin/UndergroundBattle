@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.121-open",
-  "engineVersion": "rust-v0.2.130-open",
+  "cardPoolVersion": "limited-v2.122-hunter",
+  "engineVersion": "rust-v0.2.131-hunter",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -21570,6 +21570,120 @@
         "imageSha256": "3f8306fc61ddb4f6fe6620526c00b58fd0b5c68e243411f1419ac5b3fe56b95f"
       },
       "points": 1
+    },
+    {
+      "id": "LC25",
+      "name": "白银匕首",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "武器"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标人类角色\n持续：受此结附的角色获得［黑刀］和创伤1。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC25",
+        "image": "resource/ymsj-fun.github.io/cards/LC25 白银匕首.jpg",
+        "imageSha256": "6a7204018bd696bb1d4dbd35d37bb673d5e72c6c03f29bb5ba0ce4340d7b030e"
+      }
+    },
+    {
+      "id": "BQ021",
+      "name": "获取装备",
+      "kind": "spell",
+      "subtypes": [
+        "战术"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：+3\n非资产\n行动：从你的牌库中寻找一张装备、武器或状态附属牌，展示该牌后置于你的手中，然后洗牌。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ021",
+        "image": "resource/ymsj-fun.github.io/cards/BQ021 获取装备.jpg",
+        "imageSha256": "ffdb332a3bbdfa1663dd869e27ad836264f223ca26bdb5f1639860a3d2e99b4e"
+      }
+    },
+    {
+      "id": "XQ52",
+      "name": "无知路人",
+      "kind": "character",
+      "subtypes": [
+        "人类"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续：名称为无知路人的牌，构筑时在牌组中的数量没有限制。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "defense": 1,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ52",
+        "image": "resource/ymsj-fun.github.io/cards/XQ52 无知路人（女）.jpg",
+        "imageSha256": "a8cb1fa5c6a14aaf5e5ccbddf0912e7d3eeabde43665b4e4cd9e0c6ba3562b10"
+      }
     }
   ],
   "decks": [

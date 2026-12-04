@@ -1,0 +1,7 @@
+[
+  {"id":"LC25","attachTo":"character","hostSubtype":"人类","grants":[{"op":"icons","to":{"host":{"op":"kind","value":"character"}},"permanent":{"combat":1}},{"op":"keyword","keyword":"wound","to":"host"}]},
+  {"id":"BQ021","traits":["nonAsset",{"mysticBonus":3}],"abilities":[
+    {"key":"equip","label":"寻找装备、武器或状态附属，展示后入手并洗牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[{"op":"kind","value":"attachment"},{"op":"any","items":[{"op":"subtype","value":"装备"},{"op":"subtype","value":"武器"},{"op":"subtype","value":"状态"}]}]},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"展示{card}并置入手牌"},"choiceMeta":{"kind":"search","title":"寻找装备、武器或状态附属"}}}]}
+  ]},
+  {"id":"XQ52","traits":["unlimitedCopies"]}
+]

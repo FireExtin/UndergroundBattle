@@ -78,6 +78,7 @@ pub enum Keyword {
     Shield(u32),
     Wound(u32),
     NonAsset,
+    UnlimitedCopies,
     Eternal,
     Spirit,
     Rumor,
