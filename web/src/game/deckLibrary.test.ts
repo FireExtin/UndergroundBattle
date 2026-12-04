@@ -49,11 +49,6 @@ describe('explicit construction rules', () => {
   it('blocks missing and conflicting metadata without guessing an exception', () => {
     const legacy = { ...catalog, deckBuildRules: undefined };
     expect(validateDeckDraft(draft(), legacy).issues.some(issue => issue.code === 'metadata')).toBe(true);
-    const noLimit = { ...catalog, cards: catalog.cards.map(card => ({ ...card, deckCopyLimit: undefined })) };
-    const unconfirmed = validateDeckDraft(draft(), noLimit);
-    expect(unconfirmed.valid).toBe(false);
-    expect(unconfirmed.issues.some(issue => issue.code === 'copy-metadata')).toBe(true);
-    expect(unconfirmed.issues.some(issue => issue.code === 'copies')).toBe(false);
     const conflicting = { ...catalog, cards: catalog.cards.map(card => card.id === 'yellow-alt' ? { ...card, deckCopyLimit: 1 } : card) };
     expect(validateDeckDraft(draft([{ cardId: 'neutral', count: 48 }, { cardId: 'yellow', count: 1 }, { cardId: 'yellow-alt', count: 1 }]), conflicting).issues.some(issue => issue.code === 'copy-conflict')).toBe(true);
   });

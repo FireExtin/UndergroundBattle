@@ -55,9 +55,6 @@ export function deckCardAdmission(card: DeckCardDefinition): { status: 'buildabl
   if (card.kind === 'region' && !playerKind(card)) return { status: 'view-only', label: '仅查看', reason: '地区由世界牌库提供，不加入玩家牌组。' };
   if (card.kind === 'society') return { status: 'view-only', label: '仅查看', reason: '秘社在牌组设置中选择，不加入玩家卡张数。' };
   if (!playerKind(card)) return { status: 'view-only', label: '仅查看', reason: '此卡类型不在玩家牌组准入范围内。' };
-  if (card.deckCopyLimit !== null && (!Number.isSafeInteger(card.deckCopyLimit) || Number(card.deckCopyLimit) < 1)) {
-    return { status: 'unavailable', label: '暂不可用', reason: '同名副本准入尚未确认，暂不能加入牌组。' };
-  }
   return { status: 'buildable', label: '可组牌', reason: '已确认实现并准入玩家牌组；当前构筑限制仍需满足。' };
 }
 export function isEditableDeckCard(card: DeckCardDefinition): boolean {
@@ -88,7 +85,7 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
   if (!rulesKnown) issue('metadata', '目录缺少构筑规则元数据；可编辑保存，当前仅原预组可开局。');
   const definitions = new Map(catalog.cards.map(card => [card.id, card]));
   const society = catalog.societies?.find(card => card.supported && card.id === draft.societyId);
-  const named = new Map<string, { count: number; limits: Set<number | null>; ids: string[]; missingLimit: boolean }>();
+  const named = new Map<string, { count: number; limits: Set<number | null>; ids: string[] }>();
   let total = 0;
   for (const entry of draft.cards) {
     if (!Number.isSafeInteger(entry.count) || entry.count < 1) {
@@ -104,12 +101,10 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
     if (!playerKind(card)) issue('kind', `「${card.name}」不是可加入玩家牌组的角色、事务或附属。`, card.id);
     if (card.supported !== true) issue('unsupported', `「${card.name}」尚未确认已实现，不能用于开局。`, card.id);
     const name = card.name.trim();
-    const group = named.get(name) || { count: 0, limits: new Set<number | null>(), ids: [], missingLimit: false };
+    const group = named.get(name) || { count: 0, limits: new Set<number | null>(), ids: [] };
     group.count += entry.count;
     group.ids.push(card.id);
-    const limit = deckCopyLimit(card, draft.societyId);
-    if (limit === null || (typeof limit === 'number' && Number.isSafeInteger(limit) && limit >= 1)) group.limits.add(limit);
-    else group.missingLimit = true;
+    group.limits.add(deckCopyLimit(card, draft.societyId) ?? null);
     named.set(name, group);
   }
   if (!Number.isSafeInteger(total)) issue('count', '张数超出浏览器可准确计算的范围。');
@@ -118,9 +113,8 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
     if (total > rules.serviceCardCapacity) issue('capacity', `当前服务最多接收 ${rules.serviceCardCapacity} 张，当前 ${total} 张；这是服务容量限制。`);
   }
   for (const [name, group] of named) {
-    if (group.missingLimit) issue('copy-metadata', `「${name}」缺少明确的同名副本限制，暂不能确认合法。`, group.ids[0]);
     if (group.limits.size > 1) issue('copy-conflict', `「${name}」的同名副本元数据不一致，暂不能确认合法。`, group.ids[0]);
-    if (!group.missingLimit && group.limits.size === 1) {
+    if (group.limits.size === 1) {
       const limit = [...group.limits][0];
       if (limit !== null && group.count > limit) issue('copies', `「${name}」同名最多 ${limit} 张，当前合计 ${group.count} 张。`, group.ids[0]);
     }

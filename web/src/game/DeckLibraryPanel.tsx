@@ -38,7 +38,7 @@ export function CoreSelect({ catalog, draft, disabled, onChange }: {
 }
 function issuesForCard(card: DeckCardDefinition, issues: DeckIssue[], definitions: Map<string, DeckCardDefinition>) {
   return issues.filter(issue => issue.cardId === card.id || (
-    ['copies', 'copy-metadata', 'copy-conflict'].includes(issue.code)
+    ['copies', 'copy-conflict'].includes(issue.code)
     && issue.cardId && definitions.get(issue.cardId)?.name.trim() === card.name.trim()
   ));
 }
