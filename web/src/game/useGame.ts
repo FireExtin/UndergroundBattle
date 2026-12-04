@@ -200,16 +200,16 @@ export function useGame() {
   }, [session, accept]);
 
   const enter = async (task: () => Promise<Session>) => {
-    if (commandLock.current) return;
+    if (commandLock.current) return false;
     pending.current ||= storedPending();
-    if (pending.current) { setError(unbound(pending.current) ? unboundMessage : '旧牌桌还有待确认行动，请先回到该牌桌确认，再新建或加入另一桌。'); return; }
+    if (pending.current) { setError(unbound(pending.current) ? unboundMessage : '旧牌桌还有待确认行动，请先回到该牌桌确认，再新建或加入另一桌。'); return false; }
     commandLock.current = true; setBusy(true); setError('');
     try {
       const capturedStorage = playerStorage();
       const next = await task();
       // An old page may finish after a remount chose another player namespace.
       // The API has already persisted only into its captured original scope.
-      if (!mounted.current || playerStorage().scope !== capturedStorage.scope) return;
+      if (!mounted.current || playerStorage().scope !== capturedStorage.scope) return false;
       pending.current = null; setUncertain(false);
       const saved = { roomId: next.roomId, inviteCode: next.inviteCode, token: next.token, seat: next.seat };
       setSeatPersistenceFailed(!isSessionSaved(saved, capturedStorage)); setPendingPersistenceFailed(false);
@@ -220,7 +220,8 @@ export function useGame() {
       setView(next.view);
       // Invitations contain only a room code; seat credentials are stored locally.
       if (new URL(location.href).searchParams.has('invite')) history.replaceState({}, '', location.pathname);
-    } catch (e) { setError(e instanceof Error ? e.message : '加入失败，请重试。'); }
+      return true;
+    } catch (e) { setError(e instanceof Error ? e.message : '加入失败，请重试。'); return false; }
     finally { commandLock.current = false; setBusy(false); }
   };
 
@@ -348,9 +349,14 @@ export function useGame() {
     playerModeLocked: busy || !!pending.current,
     startIndependentSession: () => switchPlayerMode('independent'),
     useOrdinarySession: () => switchPlayerMode('ordinary'),
-    create: (name: string, mode: 'duel' | 'teams', deckId: string) => enter(() => createRoom(name, mode, deckId)),
+    enterMatch: (next: Session) => enter(async () => {
+      const { roomId, inviteCode, seat, token } = next;
+      saveSession({ roomId, inviteCode, seat, token });
+      return next;
+    }),
+    create: async (name: string, mode: 'duel' | 'teams', deckId: string) => { await enter(() => createRoom(name, mode, deckId)); },
     join: (inviteCode: string, name: string, deckId: string) => join(inviteCode, () => joinRoom(inviteCode, name, deckId)),
-    createDraft: (name: string, mode: 'duel' | 'teams', draft: DeckDraft) => enter(() => createRoomWithDeck(name, mode, draft)),
+    createDraft: async (name: string, mode: 'duel' | 'teams', draft: DeckDraft) => { await enter(() => createRoomWithDeck(name, mode, draft)); },
     joinDraft: (inviteCode: string, name: string, draft: DeckDraft) => join(inviteCode, () => joinRoomWithDeck(inviteCode, name, draft)),
     dismissError: () => setError(''),
     retryCatalog: () => { setError(''); setCatalogRetry(n => n + 1); },

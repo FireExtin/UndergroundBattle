@@ -189,7 +189,7 @@ export function saveSession(session: SavedSession | null, capturedStorage?: Retu
   return false;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try { response = await fetch(path, { ...init, signal: timedSignal(init?.signal) }); }
   catch { throw new ApiError(0, '暂时无法连接牌桌服务，请检查连接后重试。'); }
@@ -264,7 +264,7 @@ function currentEntry(receipt: EntryReceipt, storage: ReturnType<typeof playerSt
     return !stored || sameEntry(stored, receipt);
   } catch { return true; } // Keep the current tab usable when storage is unavailable.
 }
-function isEntrySession(value: unknown): value is Session {
+export function isEntrySession(value: unknown): value is Session {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const session = value as Session;
   return [session.roomId, session.inviteCode, session.token].every(item => typeof item === 'string' && item.length > 0)
@@ -330,11 +330,12 @@ export async function pollState(session: SavedSession, version: number, signal: 
 }
 
 export function actionPayload(action: Action | (Action & { id: string; label: string; description?: string })): Action {
+  if (action.kind === 'setBot') return { kind: action.kind, seat: action.seat, occupied: action.occupied };
   const { kind, amount, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId } = action;
   return { kind, amount, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId,
     ...(action.action ? { action: actionPayload(action.action) } : {}) };
 }
-const sessionKinds = new Set(['game', 'beginResponse', 'passResponse', 'cancelAndPass', 'submitResponse', 'pauseRoom', 'resumeRoom']);
+const sessionKinds = new Set(['setBot', 'game', 'beginResponse', 'passResponse', 'cancelAndPass', 'submitResponse', 'pauseRoom', 'resumeRoom']);
 /** Only the new room envelope wraps actions; pinned older rooms keep their exact request contract. */
 export function actionForRoom(view: View, action: Action): Action {
   const payload = actionPayload(action);
@@ -351,9 +352,10 @@ export function actionForRoom(view: View, action: Action): Action {
   throw new Error('请先选择连锁；已让过的窗口须等待牌桌继续。');
 }
 export async function sendCommand(session: SavedSession, version: number, action: Action, commandId: string = newCommandId()) {
-  const view = await request<unknown>(`${roomPath(session)}/commands`, {
+  const botSeat = action.kind === 'setBot';
+  const view = await request<unknown>(`${roomPath(session)}/${botSeat ? 'bots' : 'commands'}`, {
     method: 'POST', headers: { ...headers(session), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ commandId, expectedVersion: version, action: actionPayload(action) }),
+    body: JSON.stringify({ commandId, expectedVersion: version, ...(botSeat ? { seat: action.seat, occupied: action.occupied } : { action: actionPayload(action) }) }),
   });
   // A deadline tick may share the command revision; replay still binds the original version.
   if (!isRoomView(view, session) || view.version < version) throw new ApiError(0, '行动回执格式不正确，结果尚未确认。');

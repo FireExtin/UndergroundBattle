@@ -58,6 +58,7 @@ export type Card = {
 export type Attachment = Card & { hostId: string };
 export type SealedCard = Card & { hostId: string };
 export type Action = {
+  seat?: number; occupied?: boolean;
   amount?: number;
   kind: string; cardId?: string; targetId?: string; region?: number; option?: string;
   abilityId?: string; costSelected?: string[];
@@ -74,6 +75,7 @@ export type Choice = {
   min?: number; max?: number; amount?: number; allowDecline?: boolean;
 };
 export type Player = {
+  isBot?: boolean;
   honor?: number;
   id: string; seat: number; name: string; team: number; deckId: string;
   deckName?: string;

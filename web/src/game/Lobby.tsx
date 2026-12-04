@@ -34,7 +34,8 @@ export function DeckPicker({ decks, cards, value, onChange, disabled = false, al
   })}</div>;
 }
 
-export function Lobby({ independent = false, catalog, busy, onCreate, onJoin, retry, onSelectDraft, onCreateDraft, onJoinDraft }: {
+export function Lobby({ independent = false, catalog, busy, onMatch, onCreate, onJoin, retry, onSelectDraft, onCreateDraft, onJoinDraft }: {
+  onMatch?: (practice: boolean) => void;
   independent?: boolean; catalog: Catalog | null; busy: boolean;
   onCreate: (name: string, mode: 'duel' | 'teams', deckId: string) => void;
   onJoin: (invite: string, name: string, deckId: string) => void; retry: () => void;
@@ -100,6 +101,7 @@ export function Lobby({ independent = false, catalog, busy, onCreate, onJoin, re
       <div className="hg-eyebrow">THE SECRET WORLD · 霸权</div>
       <h1 ref={heading} tabIndex={-1}>世界的背面，<br /><em>等你落子。</em></h1>
       <p>派遣角色，争夺城市的隐秘权柄。<br />与一位对手交锋，或和伙伴并肩加入四人牌桌。</p>
+      <div className="hg-match-entry"><button className="hg-button hg-button-primary" disabled={!onMatch || !catalog} onClick={() => onMatch?.(false)}>寻找对手</button><button className="hg-button hg-button-quiet" disabled={!onMatch || !catalog} onClick={() => onMatch?.(true)}>人机陪练</button></div>
       <div className="hg-hero-features"><span>◈ 调查</span><span>⚔ 战斗</span><span>⚑ 势力</span></div>
     </section><section className="hg-lobby-portals" aria-label="开始探索">
       <button type="button" className="hg-lobby-portal" onClick={() => { setTab('create'); navigateLobby('play'); }}><span aria-hidden="true">◈</span><strong>创建牌桌</strong><p>选择两人对决或四人协作，邀伙伴入席。</p><small>建立新的邀请牌桌 →</small></button>
