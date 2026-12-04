@@ -54,6 +54,8 @@ input[type="checkbox"] { accent-color: var(--brass); }
 .hg-reading-tabs { margin: 16px 0; }
 .hg-reading-tabs [aria-pressed="true"] { background: var(--paper); color: var(--ink); }
 .hg-source-reading { text-align: center; }
+.hg-source-reading h2 { margin: 6px 0 12px; }
+.hg-source-reading h2 small { font: 14px var(--typewriter); color: var(--brass); }
 .hg-source-reading img { display: block; width: auto; height: auto; max-width: 100%; max-height: 61dvh; margin: auto; }
 .hg-source-reading p { color: var(--muted); font-size: 13px; }
 .hg-faction-yellow, .hg-deck-faction-yellow, .hg-card-gold { --accent: var(--yellow); }

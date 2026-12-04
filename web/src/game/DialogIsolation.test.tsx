@@ -14,33 +14,24 @@ const choose = { id: 'modal-choose', kind: 'choose', label: '选择', choiceId: 
 const playing: View = { ...testView, status: 'playing', legalActions: [] };
 const choosing: View = { ...playing, pendingChoice: mulligan, legalActions: [choose] };
 
-describe('table choice modal isolation', () => {
-  it('removes background AutoPass and navigation from the accessible tree and confines Tab in both directions', () => {
+describe('docked choices and modal reader focus', () => {
+  it('folds a pending choice without losing its draft or blocking the table', () => {
     const submit = vi.fn();
-    const content = (view: View) => <div><header aria-hidden="false"><button>牌桌导航</button></header><Table view={view} catalog={testCatalog} busy={false} onAction={submit} /></div>;
-    const { rerender, container } = render(content(playing));
-    const autoPass = screen.getByRole('switch', { name: '无可用行动时自动让过' });
-    autoPass.focus();
-    rerender(content(choosing));
-    expect(screen.queryByRole('switch', { name: '无可用行动时自动让过' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '牌桌导航' })).not.toBeInTheDocument();
-    expect(autoPass.closest('[inert]')).not.toBeNull();
-    const dialog = screen.getByRole('dialog', { name: '待完成的选择' });
-    expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog.contains(document.activeElement)).toBe(true);
-    const confirm = within(dialog).getByRole('button', { name: '确认选择' });
-    confirm.focus(); fireEvent.keyDown(document, { key: 'Tab' });
-    expect(within(dialog).getByRole('region', { name: '选择选项，可滚动查看' })).toHaveFocus();
-    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
-    expect(confirm).toHaveFocus();
-    autoPass.focus();
-    expect(dialog.contains(document.activeElement)).toBe(true);
-    expect(autoPass).not.toBeChecked(); expect(submit).not.toHaveBeenCalled();
-    rerender(content(playing));
-    expect(autoPass).toHaveFocus();
-    expect(autoPass.closest('[inert]')).toBeNull();
-    expect(container.querySelector('header')).toHaveAttribute('aria-hidden', 'false');
-    expect(screen.getByRole('button', { name: '牌桌导航' })).toBeInTheDocument();
+    const app = render(<Table view={choosing} catalog={testCatalog} busy={false} onAction={submit} />);
+    const toggle = screen.getByRole('button', { name: '收起待完成的选择' });
+    const option = screen.getByRole('dialog', { name: '待完成的选择' }).querySelector<HTMLButtonElement>('[data-choice-option]')!;
+    fireEvent.click(option);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('dialog', { name: '待完成的选择' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: '你的手牌' })).getByRole('button')).toBeEnabled();
+    fireEvent.click(toggle);
+    expect(option).toHaveAttribute('aria-pressed', 'true');
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    app.rerender(<Table view={{ ...choosing, pendingChoice: { ...mulligan, id: 'next-choice' } }} catalog={testCatalog} busy={false} onAction={submit} />);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: '待完成的选择' })).toBeInTheDocument();
   });
 
   it('keeps Escape inert and submits zero-selection keep only through the explicit button', () => {
@@ -96,7 +87,7 @@ describe('table choice modal isolation', () => {
     rerender(content(updated, false));
     const choiceDialog = screen.getByRole('dialog', { name: '待完成的选择' });
     expect(choiceDialog.closest('[inert]')).toBeNull();
-    expect(choiceDialog.contains(document.activeElement)).toBe(true);
+    expect(opener).toHaveFocus();
   });
 
   it('leaves normal browsing accessible when another seat is making a choice', () => {

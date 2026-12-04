@@ -1,6 +1,5 @@
 import { phaseLabel } from './phaseLabel';
 import type { PassRecord, View } from './types';
-import './pass-history.css';
 
 export function passRecordText(record: PassRecord) {
   const match = /^region:\d+:([^:]+)(?::(before|after))?$/.exec(record.step);

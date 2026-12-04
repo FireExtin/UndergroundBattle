@@ -1,7 +1,6 @@
 import { newCommandId } from './api';
 import { useEffect, useMemo, useState } from 'react';
 import type { Action, StackEffect, View } from './types';
-import './response-intent.css';
 
 export function StackTargets({ effect, view }: { effect: StackEffect; view: View }) {
   if (!effect.targetSummaries?.length) return null;

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, View } from './types';
 import { continuousPassAction, passRunStop, passTargets } from './continuousPass';
 import type { PassRun, PassTarget } from './continuousPass';
-import './continuous-pass.css';
 
 const noop = () => {};
 

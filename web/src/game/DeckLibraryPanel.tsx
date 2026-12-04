@@ -208,7 +208,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
     </details>
     {storageWarning && <p className="hg-library-warning" role="alert">{storageWarning}</p>}
     {workspaceWarning && <p className="hg-library-warning" role="status">{workspaceWarning}</p>}
-    <UwDeckImportPanel catalog={catalog} disabled={disabled} hasUnsavedChanges={dirty} onImport={next => { if (!disabled && !dirty) replace(next, true); }} />
+
     </div>
     <div className="hg-library-editor">
       <div className="hg-library-edit-panel">
@@ -222,6 +222,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           </div>
           {notice && <p className="hg-library-notice" role="status">{notice}</p>}
         </div>
+        <UwDeckImportPanel catalog={catalog} disabled={disabled} hasUnsavedChanges={dirty} onImport={next => { if (!disabled && !dirty) replace(next, true); }} />
         {selectedDraft && !sameDeckSnapshot(draft, selectedDraft) && <div className="hg-library-selection-load">
           <button type="button" className="hg-button hg-button-quiet" disabled={disabled || dirty} onClick={() => replace(publicDeckDraft(selectedDraft), true)}>载入当前入席快照</button>
           <p className="hg-muted">{dirty ? '请先保存当前未保存的编辑，再载入入席快照。' : `将「${selectedDraft.name}」及其秘社载入编辑区；载入后可命名、调整组成并保存。`}</p>

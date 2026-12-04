@@ -6,7 +6,6 @@ import { moveCardGridFocus } from './cardGridNavigation';
 import { choiceDraftFingerprint, initialChoiceDraft, readChoiceDraft, saveChoiceDraft } from './choiceDraftStorage';
 import type { ChoiceDraft, ChoiceDraftStore } from './choiceDraftStorage';
 import { useChoiceActionFocus } from './useChoiceActionFocus';
-import { useDialogFocus } from './useDialogFocus';
 import type { Action, Card, CardDefinition, Choice, LegalAction } from './types';
 import './choice-readability.css';
 
@@ -25,7 +24,7 @@ type ChoicePanelProps = {
   onReadCard?: (card: Card) => void;
   viewerId?: string;
   playerLabels?: Record<string, string>;
-  modal?: boolean;
+  docked?: boolean;
   modalActive?: boolean;
   onPauseRoom?: () => void;
   draftStore?: ChoiceDraftStore;
@@ -36,11 +35,10 @@ export function ChoicePanel(props: ChoicePanelProps) {
   if (props.choice.kind === 'guessCost' || props.choice.kind === 'import20-xg20-number') return <NumericChoicePanel key={props.choice.id} {...props} />;
   return <ChoicePanelContent key={JSON.stringify([props.draftStore?.key, props.viewerId, choiceDraftFingerprint(props.choice)])} {...props} />;
 }
-function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onReadCard, viewerId, playerLabels, modal = false, modalActive = true, onPauseRoom, draftStore, recoveryNotices, privateInspectionControls }: ChoicePanelProps) {
+function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onReadCard, viewerId, playerLabels, docked = false, modalActive = true, onPauseRoom, draftStore, recoveryNotices, privateInspectionControls }: ChoicePanelProps) {
   const dialog = useRef<HTMLElement>(null);
   const optionsRegion = useRef<HTMLDivElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
-  useDialogFocus(dialog, modal && modalActive);
   const [draft, setDraft] = useState(() => readChoiceDraft(draftStore, choice) || initialChoiceDraft(choice));
   const draftRef = useRef(draft);
   const rememberActionFocus = useChoiceActionFocus(dialog, modalActive, draft);
@@ -158,14 +156,14 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
     {!ids.length && <li className="hg-empty">这里没有牌</li>}
   </ol>;
 
-  return <section ref={dialog} className="hg-choice" data-choice-id={choice.id} role={modal ? 'dialog' : undefined} aria-modal={modal ? true : undefined} aria-label="待完成的选择" tabIndex={-1}>
+  return <section ref={dialog} className="hg-choice" data-choice-id={choice.id} role={docked ? 'dialog' : undefined} aria-label="待完成的选择" tabIndex={-1}>
     {recoveryNotices}
-    {onPauseRoom && <button type="button" className="hg-button hg-button-quiet" disabled={busy} onClick={onPauseRoom}>暂停并保存此桌</button>}
+    <div ref={optionsRegion} className="hg-choice-body" tabIndex={0} role="region" aria-label="选择选项，可滚动查看" aria-describedby={scrollHintId}>
     <div className="hg-choice-heading">
     <div className="hg-section-title"><span className="hg-eyebrow">轮到你选择</span><span className="hg-choice-tag" role="status" aria-atomic="true">{damage ? `尚余 ${amount - assigned} 点` : ordering ? '自上而下排列' : `已选 ${selected.length} / ${max}`}</span></div>
     <h2>{choice.title}</h2><p className="hg-choice-description">{choice.description}</p>
     {triggerSource?.text && <div className="hg-choice-source" aria-label="触发来源与卡牌文字"><strong>来源：{triggerSource.name}</strong><p>{triggerSource.text}</p></div>}
-    <p className="hg-choice-scroll-hint" id={scrollHintId}>{choice.kind === 'mulligan' ? '点选要替换的手牌，未选中的保留。' : '先查看选项，再确认你的选择。'} 选项区可上下滚动，确认按钮始终在下方。{!ordering && !damage && choice.options.length > 1 && <span className="hg-choice-keyboard-hint">方向键浏览 · Home / End 首尾 · Enter / 空格选择</span>}</p>
+    <details className="hg-choice-instructions"><summary>操作说明</summary><p className="hg-choice-scroll-hint" id={scrollHintId}>{choice.kind === 'mulligan' ? '点选要替换的手牌，未选中的保留。' : '先查看选项，再确认你的选择。'} 选项区可上下滚动，确认按钮始终在下方。{!ordering && !damage && choice.options.length > 1 && <span className="hg-choice-keyboard-hint">方向键浏览 · Home / End 首尾 · Enter / 空格选择</span>}</p></details>
     </div>
     {filterable && <div className="hg-choice-filters">
       <label className="hg-field">检索选项<input ref={searchBox} type="search" value={search} placeholder="名称或卡牌编号" disabled={busy} onChange={event => {
@@ -179,7 +177,6 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
       <button type="button" className="hg-button hg-button-quiet" disabled={busy || (!search && !selectedOnly)} onClick={resetFilters}>重置筛选</button>
       <p className="hg-choice-filter-summary" role="status" aria-label="选项筛选结果" aria-atomic="true">显示 {visibleOptions.length} / {choice.options.length} 项{hiddenSelected > 0 && <strong>另有 {hiddenSelected} 项已选不在当前结果中</strong>}</p>
     </div>}
-    <div ref={optionsRegion} className="hg-choice-body" tabIndex={0} role="region" aria-label="选择选项，可滚动查看" aria-describedby={scrollHintId}>
     {!!choice.previewCards?.length && <div className="hg-choice-preview"><h3>{choice.kind === 'jz46-hidden-inspect' ? '你检视的暗藏者' : choice.kind === 'wm057-inspection-confirm' ? '你私密检视的牌' : ['bq028-hand-inspect', 'jc057-hand-inspect'].includes(choice.kind) ? '你检视的手牌' : '你查看的牌库顶牌'}</h3><div className="hg-choice-options">{choice.previewCards.map(card => <div className="hg-choice-option-entry" key={card.instanceId}>
       {choice.kind === 'jz46-hidden-inspect' ? <div className="hg-choice-option"><CardContent card={card} definition={definitions.get(card.cardId || '')} viewerId={viewerId} /></div>
         : <CardContent card={card} definition={definitions.get(card.cardId || '')} viewerId={viewerId} />}
@@ -225,6 +222,7 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
       {!damage && !ordering && max > 0 && <small id={selectionHintId}>{selectionHint}</small>}</span>
       <div>{canDecline && <button className="hg-button hg-button-quiet" disabled={busy || !action} onClick={() => submit(true)}>{timePayment ? '不移除标志（X=0）' : choice.kind === 'mulligan' ? '保留全部手牌' : choice.kind === 'bq028-hand-inspect' ? '不弃牌并确认' : choice.kind === 'wm062-adjacent-move' ? '不移动并确认' : '跳过此选择'}</button>}
       <button className="hg-button hg-button-primary" disabled={busy || !valid || !action} onClick={() => submit()}>{busy ? '正在提交…' : timePayment ? `确认支付 ${selected.length} 枚时间标志` : (jz50Search || entrySearchZero || deckSealZero) && selected.length === 0 ? '不取牌并洗牌' : '确认选择'}</button></div>
+    {onPauseRoom && <button type="button" className="hg-small-read hg-choice-pause" disabled={busy} onClick={onPauseRoom}>暂停并保存此桌</button>}
     </div>
   </section>;
 }

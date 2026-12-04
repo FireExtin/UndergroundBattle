@@ -160,7 +160,7 @@ describe('playable table', () => {
     const view: View = { ...testView, status: 'playing', players: [testView.players[0], opponent], hand: [], stack: [effect], legalActions: [{ id: 'pass', kind: 'pass', label: '让过' }, fast],
       regions: [{ id: 'region', index: 0, cardId: 'world', name: '地区甲', threshold: 3, points: 3, influence: [0, 0], characters: [source, victim] }] };
     const { rerender } = render(<Table view={view} catalog={testCatalog} busy={false} connection="online" onAction={submit} />);
-    const dock = screen.getByRole('region', { name: '固定手牌与下一步行动' });
+    const dock = screen.getByRole('region', { name: '行动与响应' });
     const response = within(dock).getByRole('region', { name: '当前待结算效果与响应' });
     expect(response).toHaveAttribute('data-response-state', 'respond');
     expect(within(response).getByText('对方指定一个角色')).toBeInTheDocument();

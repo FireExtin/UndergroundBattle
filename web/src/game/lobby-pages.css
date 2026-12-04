@@ -76,9 +76,9 @@
   .hg-lobby-navigation { margin-bottom: 12px; }
   .hg-hero { padding: 23px 20px; }
   .hg-hero h1 { font-size: clamp(32px, 8.2vw, 49px); margin: 12px 0 16px; }
-  .hg-hero p { font-size: 12px; max-width: 72%; }
-  .hg-hero-art { inset: 0 -12% 16% 46%; }
-  .hg-hero-art img { height: 44%; }
+  .hg-hero p { font-size: 12px; max-width: 100%; }
+  .hg-hero-art { inset: 4px -8% auto 48%; height: 142px; }
+  .hg-hero-art img { height: 64%; }
   .hg-hero-features { margin-top: 12px; }
   .hg-lobby-portals { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
   .hg-lobby-portal { grid-template-columns: 34px 1fr; padding: 13px 16px; gap: 3px 14px; }
