@@ -32,8 +32,9 @@ it.each(['黑', '蓝'])('validates, saves, reloads and joins the real red/%s 50-
   saveDeckLibrary([d]);
   const select = vi.fn();
   const m = render(<DeckLibrary catalog={catalog} onSelectDraft={select} />);
-  expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeEnabled();
-  fireEvent.click(screen.getByRole('button', { name: '保存并选择此牌组' }));
+  const save = screen.getByText('保存并选择此牌组', { selector: 'button' });
+  expect(save).toBeEnabled();
+  fireEvent.click(save);
   expect(select).toHaveBeenCalledWith(expect.objectContaining({ name: d.name, societyId: null, cards: d.cards }));
   m.unmount();
   expect(readDeckLibrary().drafts[0].cards).toEqual(d.cards);
@@ -45,6 +46,6 @@ it.each(['黑', '蓝'])('rejects four copies of the shared red character in red/
   expect(() => kernel.newGameWithDeck('local-overcopy', 'QA', 'teams', 'P0', JSON.stringify(d), '40')).toThrow(/祭品.*4张.*最多3张/);
   saveDeckLibrary([d]);
   const m = render(<DeckLibrary catalog={catalog} onSelectDraft={vi.fn()} />);
-  expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeDisabled();
+  expect(screen.getByText('保存并选择此牌组', { selector: 'button' })).toBeDisabled();
   m.unmount();
 });
