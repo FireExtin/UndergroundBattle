@@ -158,31 +158,6 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   useLayoutEffect(() => {
     if (catalogGrid.current) catalogGrid.current.scrollTop = 0;
   }, [search, faction, kind, cost, feature, implementation, selectedOnly, sort, density]);
-  useLayoutEffect(() => {
-    const grid = catalogGrid.current;
-    if (!pageMode || !active || !grid) return;
-    // Let the page grow instead of squeezing the catalog below one full card.
-    // Actual card height includes badges, controls and wrapped metadata.
-    const resize = () => {
-      if (window.innerWidth <= 820) {
-        grid.style.removeProperty('--hg-library-grid-height');
-        return;
-      }
-      const rowHeight = Math.max(0, ...Array.from(grid.children, card => card.getBoundingClientRect().height));
-      if (!rowHeight) return;
-      const style = getComputedStyle(grid);
-      const gap = Number.parseFloat(style.rowGap) || 0;
-      const padding = (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0);
-      const height = `${Math.ceil(rowHeight * 2.5 + gap * 1.5 + padding)}px`;
-      if (grid.style.getPropertyValue('--hg-library-grid-height') !== height) grid.style.setProperty('--hg-library-grid-height', height);
-    };
-    resize();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
-    observer?.observe(grid);
-    for (const card of grid.children) observer?.observe(card);
-    window.addEventListener('resize', resize);
-    return () => { observer?.disconnect(); window.removeEventListener('resize', resize); };
-  }, [pageMode, active, choices]);
   const versionsChanged = draft.rulesVersion !== catalog.rulesVersion || draft.cardPoolVersion !== catalog.cardPoolVersion || draft.engineVersion !== catalog.engineVersion;
   const storageTarget = storage === undefined ? localDeckStorage() : storage;
   const edit = (next: DeckDraft | ((current: DeckDraft) => DeckDraft)) => { setDraft(next); setDirty(true); setNotice(''); };
@@ -305,26 +280,28 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
         })}</ul>}
       </div>
       <div className="hg-library-catalog">
-        <div className="hg-library-catalog-heading"><h3>当前开放卡牌</h3>{expanded && <button type="button" className="hg-button hg-button-quiet" aria-expanded={showFilters} aria-controls={filtersId} onClick={() => setShowFilters(value => !value)}>{showFilters ? '收起筛选' : '更多筛选'}{advancedFilterLabels.length > 0 ? ` · ${advancedFilterLabels.length} 项` : ''}</button>}</div>
+        <div className="hg-library-tools">
+        <div className="hg-library-catalog-heading"><h3>当前开放卡牌</h3>{(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet" aria-expanded={showFilters} aria-controls={filtersId} onClick={() => setShowFilters(value => !value)}>{showFilters ? '收起筛选' : '更多筛选'}{advancedFilterLabels.length > 0 ? ` · ${advancedFilterLabels.length} 项` : ''}</button>}</div>
         <div className="hg-library-quick-factions" role="group" aria-label="派系速选">
           <button type="button" aria-pressed={faction === 'all'} disabled={disabled} onClick={() => setFaction('all')}>全部</button>
           {quickFactions.map(item => <button type="button" key={item.id} className={`hg-faction-${item.id}`} aria-pressed={faction === item.id} disabled={disabled} onClick={() => setFaction(current => current === item.id ? 'all' : item.id)}><i className="hg-faction-swatch" aria-hidden="true" />{item.color} · {item.name}</button>)}
         </div>
         <label className="hg-field hg-library-search"><span>检索卡牌</span><input ref={searchBox} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="名称、编号或规则文字" disabled={disabled} /></label>
-        <div id={filtersId} className="hg-library-filters" hidden={expanded && !showFilters}>
+        <div id={filtersId} className="hg-library-filters" hidden={(expanded || pageMode) && !showFilters}>
           <label className="hg-field">派系<select value={faction} onChange={event => setFaction(event.target.value)} disabled={disabled}><option value="all">全部派系</option>{[...factions, neutral].map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="unknown">颜色未标</option></select></label>
           <label className="hg-field">卡牌类型<select value={kind} onChange={event => setKind(event.target.value)} disabled={disabled}><option value="all">全部类型</option>{kind !== 'all' && !catalog.cards.some(card => card.kind === kind) && <option value={kind}>{kinds[kind] || kind}（当前目录无此类型）</option>}{Object.entries(kinds).filter(([value]) => catalog.cards.some(card => card.kind === value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="hg-field">印刷费用<select value={cost} onChange={event => setCost(event.target.value)} disabled={disabled}><option value="all">全部费用</option>{cost !== 'all' && !costs.some(value => String(value) === cost) && <option value={cost}>{cost} 费（当前目录无此费用）</option>}{costs.map(value => <option key={value} value={value}>{value} 费</option>)}</select></label>
           <label className="hg-field">特性<select value={feature} onChange={event => setFeature(event.target.value)} disabled={disabled}><option value="all">全部特性</option>{feature !== 'all' && !features.includes(feature) && <option value={feature}>{featureLabel(feature)}（当前目录无此特性）</option>}{features.map(value => <option key={value} value={value}>{featureLabel(value)}</option>)}</select></label>
           <label className="hg-field">组牌准入<select value={implementation} onChange={event => setImplementation(event.target.value)} disabled={disabled}><option value="implemented">可组牌</option><option value="unavailable">仅查看 / 暂不可用</option><option value="all">当前目录全部</option></select></label>
         </div>
-        {expanded && !showFilters && advancedFilterLabels.length > 0 && <p className="hg-library-active-filters" aria-label="生效的更多筛选">筛选：{advancedFilterLabels.join(' · ')}</p>}
+        {(expanded || pageMode) && !showFilters && advancedFilterLabels.length > 0 && <p className="hg-library-active-filters" aria-label="生效的更多筛选">筛选：{advancedFilterLabels.join(' · ')}</p>}
         <div className="hg-library-filter-footer"><p className="hg-library-match-count" role="status">找到 {choices.length} 种卡牌 · 点击卡面放大</p><label className="hg-library-selected-filter"><input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} disabled={disabled} />只看已加入</label><button type="button" className="hg-button hg-button-quiet" onClick={resetFilters} disabled={disabled}>重置筛选</button></div>
         <div className="hg-library-view-controls">
           <label className="hg-field">卡牌排序<select value={sort} onChange={event => setSort(event.target.value)}><option value="catalog">目录顺序</option><option value="cost-up">费用从低到高</option><option value="cost-down">费用从高到低</option><option value="selected">已加入优先</option><option value="name">卡牌名称</option></select></label>
           <div role="group" aria-label="卡面大小"><button type="button" aria-pressed={density === 'compact'} onClick={() => setDensity('compact')}>紧凑</button><button type="button" aria-pressed={density === 'comfortable'} onClick={() => setDensity('comfortable')}>舒展</button></div>
         </div>
         <p className="hg-library-grid-hint" id={gridHintId}>点卡面仅预览；用 + / − 调整张数。聚焦卡面后，可用方向键浏览网格。</p>
+        </div>
         <ul ref={catalogGrid} className="hg-library-card-options" data-density={density} aria-label="卡面目录" aria-describedby={gridHintId}>{choices.map(card => {
           const count = counts.get(card.id) || 0;
           const label = `${card.name}（${card.id}）`;

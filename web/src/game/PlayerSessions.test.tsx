@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameApp } from './GameApp';
 import { readPending } from './api';
@@ -64,6 +64,16 @@ async function join(code = 'INVITE') {
 const entries = () => posts.filter(p => !p.url.endsWith('/commands'));
 
 describe('explicit independent player sessions through normal UI', () => {
+  it('opens session and save controls from the header on demand', async () => {
+    const app = render(<GameApp />);
+    const menu = () => app.container.querySelector<HTMLDetailsElement>('header details')!;
+    expect(menu().open).toBe(false);
+    fireEvent.click(within(menu()).getByText('玩家会话'));
+    expect(menu().open).toBe(true);
+    expect(within(menu()).getByRole('button', { name: '开始新的独立玩家会话' })).toBeEnabled();
+    await create();
+    expect(menu().open).toBe(false);
+  });
   it('keeps a generated nickname and the exact entry request through a failed reply and page reload', async () => {
     rejectEntry = true;
     let app = render(<GameApp />); await lobbyReady();

@@ -1,21 +1,54 @@
-/* Purpose: Base document styles shared by the whole client; feature styles live beside their components. */
 :root {
-  color-scheme: light;
-  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  line-height: 1.5;
-  color: #171717;
-  background: #f3f4f6;
+  color-scheme: dark;
+  --desk: #181917;
+  --well: #20221f;
+  --panel: #292b25;
+  --raised: #32342c;
+  --line: #49493c;
+  --text: #f0ebda;
+  --muted: #c0bcaa;
+  --brass: #dbbb80;
+  --paper: #e9ddc4;
+  --ink: #302b23;
+  --pencil: #605646;
+  --wax: #88483c;
+  --active: #b8e5c7;
+  --target: #ffe3a1;
+  --yellow: #d7b35f;
+  --green: #88ae87;
+  --blue: #8daeba;
+  --red: #cd8b79;
+  --purple: #b6a0bf;
+  --gray: #a3abad;
+  --white: #e4dfd2;
+  --black: #948e93;
+  --serif: "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "STSong", serif;
+  --sans: "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --number: Georgia, "Times New Roman", serif;
+  --typewriter: "Courier New", monospace;
+  --unit: 4px;
+  --gap: 8px;
+  --pad: 16px;
+  --radius: 4px;
+  --shadow: 0 12px 32px #09090666;
+  --header: 62px;
+  font: 14px/1.55 var(--sans);
+  color: var(--text);
+  background: var(--desk);
+  scrollbar-color: var(--line) var(--desk);
 }
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-}
-
-#root {
-  min-height: 100vh;
-}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+#root { min-height: 100dvh; }
+button, input, select, textarea { font: inherit; }
+button, summary, select { cursor: pointer; }
+button:disabled, input:disabled, select:disabled { cursor: default; opacity: .55; }
+button, a, input, select, textarea, summary { touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--target); outline-offset: 2px; }
+button { color: inherit; }
+a { color: var(--brass); }
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); }
+[hidden] { display: none !important; }
+::selection { color: var(--ink); background: var(--brass); }
+@media (max-width: 760px) { :root { --header: 48px; } }

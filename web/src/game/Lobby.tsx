@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { cardScanUrl } from './cardScans';
 import { FactionCoverage } from './FactionCoverage';
 import { DeckLibrary } from './DeckLibraryPanel';
 import { createDeckDraft, publicDeckDraft, readDeckLibrary, selectableSocieties, validateDeckDraft } from './deckLibrary';
@@ -92,15 +93,17 @@ export function Lobby({ independent = false, catalog, busy, onCreate, onJoin, re
     </nav>
     {selectionWarning && <p className="hg-library-warning" role="status">浏览器无法保留本次牌组选择，刷新后请重新选择。</p>}
     {page === 'home' && <><section className="hg-hero">
-      <div className="hg-hero-orbit" aria-hidden="true"><span>◈</span><i /><i /></div>
+      <div className="hg-hero-art" aria-hidden="true"><div className="hg-orbit" />
+        {['JC030', 'JC052', 'JC094'].map(id => <img key={id} src={cardScanUrl(id)} alt="" draggable={false} />)}
+      </div>
       <div className="hg-eyebrow">THE SECRET WORLD · 霸权</div>
       <h1 ref={heading} tabIndex={-1}>世界的背面，<br /><em>等你落子。</em></h1>
       <p>派遣角色，争夺城市的隐秘权柄。<br />与一位对手交锋，或和伙伴并肩加入四人牌桌。</p>
       <div className="hg-hero-features"><span>◈ 调查</span><span>⚔ 战斗</span><span>⚑ 势力</span></div>
     </section><section className="hg-lobby-portals" aria-label="开始探索">
-      <button type="button" className="hg-lobby-portal" onClick={() => { setTab('create'); navigateLobby('play'); }}><span aria-hidden="true">Ⅰ · ◈</span><strong>创建牌桌</strong><p>选择两人对决或四人协作，邀伙伴入席。</p><small>建立新的邀请牌桌 →</small></button>
-      <button type="button" className="hg-lobby-portal" onClick={() => { setTab('join'); navigateLobby('play'); }}><span aria-hidden="true">Ⅱ · ⌖</span><strong>邀请码加入</strong><p>带着伙伴分享的邀请码，前往同一张牌桌。</p><small>前往入席 →</small></button>
-      <button type="button" className="hg-lobby-portal hg-lobby-portal-collection" onClick={() => navigateLobby('collection')}><span aria-hidden="true">Ⅲ · ✧</span><strong>卡牌收藏与组牌</strong><p>检索真实卡牌，按派系与特性筛选，构筑你的牌组。</p><small>打开卡牌档案 →</small></button>
+      <button type="button" className="hg-lobby-portal" onClick={() => { setTab('create'); navigateLobby('play'); }}><span aria-hidden="true">◈</span><strong>创建牌桌</strong><p>选择两人对决或四人协作，邀伙伴入席。</p><small>建立新的邀请牌桌 →</small></button>
+      <button type="button" className="hg-lobby-portal" onClick={() => { setTab('join'); navigateLobby('play'); }}><span aria-hidden="true">⌖</span><strong>邀请码加入</strong><p>带着伙伴分享的邀请码，前往同一张牌桌。</p><small>前往入席 →</small></button>
+      <button type="button" className="hg-lobby-portal hg-lobby-portal-collection" onClick={() => navigateLobby('collection')}><span aria-hidden="true">✧</span><strong>卡牌收藏与组牌</strong><p>检索真实卡牌，按派系与特性筛选，构筑你的牌组。</p><small>打开卡牌档案 →</small></button>
     </section></>}
     {page === 'play' && <section className="hg-onboarding hg-play-page">
       <div className="hg-eyebrow">INVITATION · 云端牌桌</div><h1 ref={heading} tabIndex={-1}>准备入席</h1>
@@ -114,7 +117,7 @@ export function Lobby({ independent = false, catalog, busy, onCreate, onJoin, re
           else onJoinDraft?.(targetInvite.trim(), entryName, publicDeckDraft(selectedDraft));
         } else if (!joining) onCreate(entryName, mode, selected); else onJoin(targetInvite.trim(), entryName, selected);
       }}>
-        <div className="hg-section-title"><span className="hg-eyebrow">01 / {invitationOnly ? '受邀加入' : '入席'}</span>{!invitationOnly && <div className="hg-tabs"><button type="button" className={tab === 'create' ? 'hg-tab-active' : ''} onClick={() => setTab('create')}>创建牌桌</button><button type="button" className={tab === 'join' ? 'hg-tab-active' : ''} onClick={() => setTab('join')}>邀请码加入</button></div>}</div>
+        <div className="hg-section-title"><span className="hg-eyebrow"> {invitationOnly ? '受邀加入' : '入席'}</span>{!invitationOnly && <div className="hg-tabs"><button type="button" className={tab === 'create' ? 'hg-tab-active' : ''} onClick={() => setTab('create')}>创建牌桌</button><button type="button" className={tab === 'join' ? 'hg-tab-active' : ''} onClick={() => setTab('join')}>邀请码加入</button></div>}</div>
         {invitationOnly && <p className="hg-muted">此邀请只加入下方牌桌。</p>}
         <p className="hg-muted" aria-label="所选牌组">已选择：{selectedDraft?.name || deck?.name || '加载中'}{selectedCount !== undefined ? ` · ${selectedCount} 张` : ''} · <button type="button" className="hg-text-link" onClick={() => navigateLobby('collection')}>收藏与组牌 →</button></p>
         <label className="hg-field">已保存牌组<select value={selectedDraft ? 'selected' : ''} disabled={busy} onChange={event => {
@@ -140,7 +143,7 @@ export function Lobby({ independent = false, catalog, busy, onCreate, onJoin, re
         </div> : <label className="hg-field">邀请码<input value={targetInvite} onChange={event => setInvite(event.target.value)} readOnly={invitationOnly} placeholder="粘贴伙伴发来的邀请码" required autoComplete="off" disabled={busy} /></label>}
         <div className="hg-entry-bottom"><p>{joining ? '加入同一牌桌，所有玩家准备后由房主开始。' : '创建后分享邀请，所有玩家准备后由房主开始。'}<br />{independent ? '座位保存在当前标签，刷新即可继续。' : '座位保存在此浏览器，刷新即可继续。'}{joining && <><br />已有此房座位时恢复原席，保留原称呼、实际上桌牌组与准备状态。新选择的牌组须入席后显式应用。</>}</p><button className="hg-button hg-button-primary" type="submit" disabled={busy || !catalog || !entryAvailable || (joining && !targetInvite.trim())}>{busy ? '正在入席…' : !joining ? '创建牌桌 →' : '加入牌桌 →'}</button></div>
       </form>
-      <div id="hegemony-decks" className="hg-section-title"><span className="hg-eyebrow">02 / 选择自组预组</span><span className="hg-pool-badge">受限真实卡池预组</span></div>
+      <div id="hegemony-decks" className="hg-section-title"><span className="hg-eyebrow">选择自组预组</span><span className="hg-pool-badge">受限真实卡池预组</span></div>
       <h2>{catalog ? `${catalog.decks.length} 套自组预组` : '自组预组'}</h2>
       <p className="hg-muted">每套 50 张，来自已开放的真实卡牌。当前为受限卡池自组预组，并非官方预组。</p>
       {catalog ? <><DeckPicker decks={catalog.decks} cards={catalog.cards} value={selectedDraft ? '' : selected} onChange={id => { setDeckId(id); setSelectedDraft(null); }} disabled={busy} />

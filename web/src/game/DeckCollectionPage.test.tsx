@@ -16,6 +16,7 @@ const catalog: DeckCatalog = {
   ],
 };
 const nav = (name: string) => fireEvent.click(within(screen.getByRole('navigation', { name: '大厅导航' })).getByRole('button', { name }));
+const filters = () => fireEvent.click(screen.getByRole('button', { name: /更多筛选/ }));
 const settings = () => fireEvent.click(screen.getByRole('button', { name: /牌组设置与模板/ }));
 const mount = (create = vi.fn()) => render(<Lobby catalog={catalog} busy={false} onCreate={vi.fn()} onJoin={vi.fn()} onCreateDraft={create} retry={vi.fn()} />);
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); history.replaceState({}, '', '/'); });
@@ -39,6 +40,8 @@ describe('separate collection and invitation pages', () => {
 
   it('combines real zero-cost, faction, type and feature fields without clearing selected cards', () => {
     mount(); nav('卡牌收藏');
+    expect(screen.queryByRole('combobox', { name: '派系' })).not.toBeInTheDocument();
+    filters();
     fireEvent.change(screen.getByRole('combobox', { name: '派系' }), { target: { value: 'red' } });
     fireEvent.change(screen.getByRole('combobox', { name: '卡牌类型' }), { target: { value: 'character' } });
     fireEvent.change(screen.getByRole('combobox', { name: '印刷费用' }), { target: { value: '0' } });
@@ -59,13 +62,13 @@ describe('separate collection and invitation pages', () => {
   });
 
   it('recovers unsaved edits and filters on reload without silently saving the library', () => {
-    let ui = mount(); nav('卡牌收藏'); settings();
+    let ui = mount(); nav('卡牌收藏'); settings(); filters();
     fireEvent.click(screen.getByRole('button', { name: '复制为草稿' }));
     fireEvent.change(screen.getByRole('textbox', { name: '牌组名称' }), { target: { value: '未保存构筑' } });
     fireEvent.click(screen.getByRole('button', { name: '添加 赃物贩子（WM056）' }));
     fireEvent.change(screen.getByRole('combobox', { name: '特性' }), { target: { value: 'subtype:人类' } });
     expect(readDeckLibrary().drafts).toHaveLength(0);
-    ui.unmount(); ui = mount(); settings();
+    ui.unmount(); ui = mount(); settings(); filters();
     expect(screen.getByRole('textbox', { name: '牌组名称' })).toHaveValue('未保存构筑');
     expect(screen.getByRole('spinbutton', { name: '赃物贩子（WM056）张数' })).toHaveValue(1);
     expect(screen.getByRole('combobox', { name: '特性' })).toHaveValue('subtype:人类');

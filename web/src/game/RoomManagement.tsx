@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { Action, View } from './types';
-import './room-management.css';
 
 export function RoomManagement({ view, blocked, onAction, refresh }: {
   view: View; blocked: boolean; onAction: (action: Action) => void; refresh: () => void;
