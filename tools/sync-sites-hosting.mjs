@@ -1,6 +1,6 @@
 // Run from the product checkout: node tools/sync-sites-hosting.mjs <commit> <clean-site-checkout>
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -35,14 +35,7 @@ try {
   };
   for (const file of files) {
     const from = path.join(source, file), to = path.join(stage, file.replace(/^sites\//, ''));
-    if (lstatSync(from).isSymbolicLink()) {
-      const original = path.relative(source, realpathSync(from));
-      if (!file.startsWith('web/public/cards/') || !['resource/ymsj-fun.github.io/cards/', 'docs/factions/recovered-originals/'].some(dir => original.startsWith(dir)))
-        throw Error('Unsupported source link: ' + file);
-      copy(path.join(source, original), to);
-    } else {
-      copy(from, to);
-    }
+    copy(realpathSync(from), to);
     // Flatten the adapter's imports, including the template literal in the CQ19 fixture.
     if (file.startsWith('sites/test/') && file.endsWith('.mjs')) {
       const content = readFileSync(to, 'utf8');

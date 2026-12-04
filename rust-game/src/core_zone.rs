@@ -72,7 +72,7 @@ impl Game {
   if *a!=(Action{choice_id:a.choice_id.clone(),selected:a.selected.clone(),..Action::new("choose")})||selected.len()!=1{return Err("核心离场选择载荷无效".into());}
   let owner=d.card.owner;
   match selected[0].as_str(){
-   "core"=>{let z=self.core_zones.iter_mut().find(|z|z.owner==owner).ok_or("核心区缺失")?;z.rest=z.rest.checked_add(1).ok_or("核心休整数量溢出")?;z.card=Some(d.card);if matches!(d.destination,Destination::ShuffleWithOthers){self.shuffle_player(owner);}},
+   "core"=>{let z=self.core_zones.iter_mut().find(|z|z.owner==owner).unwrap();z.rest+=1;z.card=Some(d.card);if matches!(d.destination,Destination::ShuffleWithOthers){self.shuffle_player(owner);}},
    "destination"=>match d.destination{Destination::Hand=>self.players[owner].hand.push(d.card),Destination::Top=>self.players[owner].deck.insert(0,d.card),Destination::Bottom=>self.players[owner].deck.push(d.card),Destination::Shuffle|Destination::ShuffleWithOthers=>{self.players[owner].deck.push(d.card);self.shuffle_player(owner);},Destination::Grave=>{self.grave_returns(&d.source,&d.card.id);self.commit_owner_grave(d.card,None);}},
    _=>return Err("核心离场选项无效".into())
   }Ok(())
