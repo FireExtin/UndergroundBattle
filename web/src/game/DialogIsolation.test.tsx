@@ -32,9 +32,22 @@ describe('docked choices and modal reader focus', () => {
     expect(option).toHaveAttribute('aria-pressed', 'true');
     expect(submit).not.toHaveBeenCalled();
     fireEvent.click(toggle);
-    app.rerender(<Table view={{ ...choosing, pendingChoice: { ...mulligan, id: 'next-choice' } }} catalog={testCatalog} busy={false} onAction={submit} />);
+    app.rerender(<Table view={{ ...choosing, pendingChoice: { ...mulligan, id: 'next-choice' }, legalActions: [{ ...choose, choiceId: 'next-choice' }] }} catalog={testCatalog} busy={false} onAction={submit} />);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: '待完成的选择' })).toBeInTheDocument();
+  });
+
+  it('keeps a typed cost when the drawer is reopened and submits it on confirmation', () => {
+    const choice: Choice = { id: 'printed-cost', kind: 'guessCost', title: '猜测费用', description: '', playerId: 'p0', options: [] };
+    const action = { ...choose, choiceId: choice.id };
+    const submit = vi.fn();
+    render(<Table view={{ ...playing, pendingChoice: choice, legalActions: [action] }} catalog={testCatalog} busy={false} onAction={submit} />);
+    fireEvent.change(screen.getByLabelText('猜测印刷费用'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: '收起待完成的选择' }));
+    fireEvent.click(screen.getByRole('button', { name: '展开待完成的选择' }));
+    expect(screen.getByLabelText('猜测印刷费用')).toHaveValue('12');
+    fireEvent.click(screen.getByRole('button', { name: '确认费用' }));
+    expect(submit).toHaveBeenCalledExactlyOnceWith({ ...action, selected: [], option: '12' });
   });
 
   it('starts with the mobile action drawer folded and opens it when a hand card is inspected', () => {

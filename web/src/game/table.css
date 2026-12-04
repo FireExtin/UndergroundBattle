@@ -151,6 +151,7 @@
 .hg-inspected-card .hg-archive-art, .hg-card-hover .hg-archive-art, .hg-reading-card .hg-archive-art { height: clamp(100px, 15dvh, 185px); }
 .hg-inspected-card img, .hg-card-hover img, .hg-reading-card img { object-fit: contain; }
 .hg-card-hover { margin: 8px; pointer-events: none; }
+.hg-card-hover .hg-archive-art { height: clamp(155px, 24dvh, 280px); }
 .hg-inspector:has(.hg-object-targeting) .hg-inspected-card { display: none; }
 .hg-action-availability { color: var(--muted); display: grid; gap: 4px; margin: 0 0 12px; }
 .hg-action-availability strong { color: var(--brass); font: 600 18px var(--serif); }
@@ -181,8 +182,8 @@
   .hg-reading-card > .hg-archive-art { grid-area: 1 / 1 / span 24; height: auto; aspect-ratio: 5 / 7; }
   .hg-reading-card > :not(.hg-archive-art) { grid-column: 2; }
 }
-@media (hover: none) { .hg-card-hover { display: none; } }
 @media (max-width: 899px) {
+  .hg-card-hover { display: none; }
   .hg-at-table { --header: 46px; }
   .hg-at-table .hg-header { padding-inline: 8px; }
   .hg-table { --piece: 96px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "status" "play" "hand" "commands"; gap: 4px; padding: 4px 6px; }
