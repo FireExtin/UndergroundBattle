@@ -1,4 +1,4 @@
-//! Closed BQ062: three standard modes and a persistent investigation marker.
+//! BQ062: three standard modes and a persistent investigation marker.
 use crate::{engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="BQ062";
 pub(crate) const KEY:&str="bq062-infusion";

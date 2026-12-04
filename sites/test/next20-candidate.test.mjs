@@ -18,7 +18,7 @@ abi.initSync({ module: currentBytes });
 const fixtures = loadCurrentFixture('next20-candidate-room');
 assert.deepEqual(JSON.parse(abi.catalog()),fixtures.catalog);
 
-for (const scenario of fixtures.cases) test(`Internal closed next20 ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
+for (const scenario of fixtures.cases) test(`Native next20 ${scenario.name}: continuous Native commands, journals, D1 reopening and receipts`, async t => {
   const persist = mkdtempSync(join(tmpdir(), 'next20-internal-d1-'));
   const options = convertV4MiniflareOptions({ name: 'next20-internal', resourcePersistencePath: persist, modules: [
     { type: 'ESModule', path: resolve('dist/server/index.js') },
@@ -84,7 +84,7 @@ for (const scenario of fixtures.cases) test(`Internal closed next20 ${scenario.n
 });
 
 // Public entry is separate from the explicitly prepared internal cases above.
-test('public closed next20: real HTTP create/join rejection, original receipts and D1 pause/reopen/resume',async t=>{
+test('public next20: playable decks and invalid create/join inputs, original receipts and D1 pause/reopen/resume',async t=>{
   const persist=mkdtempSync(join(tmpdir(),'next20-public-'));
   const worker=dirname(process.env.CURRENT_CLOCK_WORKER);
   const options=convertV4MiniflareOptions({name:'next20-public',resourcePersistencePath:persist,modulesRoot:worker,modules:[
@@ -100,14 +100,13 @@ test('public closed next20: real HTTP create/join rejection, original receipts a
   const catalog=(await api('/api/catalog')).body;
   assert.equal(catalog.cards.length,sourcePool.cards.length);assert.equal(catalog.cards.filter(c=>c.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);
   const draft=()=>({id:'next20-public',name:'Public control',description:'local synthetic entry',societyId:null,
-    cards:structuredClone(catalog.decks.find(d=>d.id==='watchers').cards),rulesVersion:catalog.rulesVersion,
+    cards:[...catalog.decks.find(d=>d.id==='watchers').cards,{cardId:'BQ033',count:1},{cardId:'BQ009',count:1},{cardId:'BQ001',count:1}],rulesVersion:catalog.rulesVersion,
     cardPoolVersion:catalog.cardPoolVersion,engineVersion:catalog.engineVersion,updatedAt:'2026-10-25T00:00:00Z'});
   const create={name:'Public P0',mode:'duel',deckDraft:draft(),requestId:crypto.randomUUID()};
   const created=await api('/api/rooms',create);assert.equal(created.status,200);assert.deepEqual(await api('/api/rooms',create),created);
   const counts=async()=>Promise.all(['rooms','seats','entry_receipts'].map(async table=>(await db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first()).n));
   const before=await counts(),original=(await new RoomStore(db).room(created.body.roomId)).state;
-  for(const id of ['BQ033','BQ009','BQ001']){
-    assert.equal(catalog.cards.find(c=>c.id===id).supported,false);
+  for(const id of ['BQ058','TK002','ZHJZ65']){
     const bad=draft();bad.cards.push({cardId:id,count:1});
     assert.equal((await api('/api/rooms',{...create,deckDraft:bad,requestId:crypto.randomUUID()})).status,400);
     assert.equal((await api('/api/rooms/join',{name:'Rejected',inviteCode:created.body.inviteCode,deckDraft:bad,requestId:crypto.randomUUID()})).status,400);
@@ -136,5 +135,5 @@ test('public closed next20: real HTTP create/join rejection, original receipts a
   assert.deepEqual(await api(route(first.seat,'commands'),first.cmd,sessions[first.seat]),first.result);
   assert.equal((await new RoomStore(db).room(created.body.roomId)).state,state);
   await command(0,{kind:'resumeRoom'});assert(all.every(v=>!v.pause));
-  t.diagnostic(JSON.stringify({publicAdmission:false,closedCardsRejectedAtCreateAndJoin:3,originalEntryAndCommandReceipts:true,opaquePausedStateRestored:true,players:2}));
+  t.diagnostic(JSON.stringify({publicAdmission:true,invalidCardsRejectedAtCreateAndJoin:3,originalEntryAndCommandReceipts:true,opaquePausedStateRestored:true,players:2}));
 });

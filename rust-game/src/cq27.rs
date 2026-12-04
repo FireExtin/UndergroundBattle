@@ -1,4 +1,4 @@
-//! Closed CQ27: original preparation, paid grave return and intrinsic movement prohibition.
+//! CQ27: original preparation, paid grave return and intrinsic movement prohibition.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="CQ27";

@@ -13,14 +13,14 @@ import {actionForRoom} from './api';
 const fixture=loadCurrentFixture('bq084');
 const card=catalog.cards.find(c=>c.id==='BQ084');
 afterEach(cleanup);
-it('delivers the pinned BQ084 face and full closed spirit definition',()=>{
+it('BQ084 uses the public catalog and printed construction rules',()=>{
  const specs=JSON.parse(readFileSync(resolve('../docs/factions/card-specifications.json'))).cards.BQ084;
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
  expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/BQ084.jpg'))).toBe(publishedScanHash('BQ084'));
  expect(scans.BQ084).toMatchObject({url:'/cards/BQ084.jpg',source:imagePath});expect(cardScanUrl('BQ084')).toBe('/cards/BQ084.jpg');
- expect(card).toMatchObject({supported:false,cost:5,temporaryIcons:{combat:1},defense:1,magic:'星辰',keywords:['非资产','灵体']});
+ expect(card).toMatchObject({supported:true,cost:5,temporaryIcons:{combat:1},defense:1,magic:'星辰',keywords:['非资产','灵体']});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'战栗凶灵原始牌面'})).toHaveAttribute('src','/cards/BQ084.jpg');
 });
 const choices=fixture.cases.flatMap(row=>row.steps.filter(s=>s.command.action.action?.kind==='choose').map(step=>({name:row.name+' '+JSON.parse(abi.view(step.state,step.seat)).pendingChoice.kind,step})));

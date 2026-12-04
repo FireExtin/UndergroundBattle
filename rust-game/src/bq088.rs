@@ -1,4 +1,4 @@
-//! Closed BQ088: bounded, optional repetitions of the original targeted process.
+//! BQ088: bounded, optional repetitions of the original targeted process.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 #[cfg(test)]

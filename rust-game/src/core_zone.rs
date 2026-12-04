@@ -1,6 +1,4 @@
-//! First closed core identity/zone component, based on Hegemony printed p20.
-//! Lobby selection, deployment/rest and command-card producers are separate
-//! integration work. No public Action creates a core zone or invokes a core.
+//! Shoggoth core selection, deployment and departure under the printed p20 rules.
 use crate::{engine::RuleResult,model::*};
 use serde::{Serialize,Deserialize};
 #[derive(Clone,Debug,Serialize,Deserialize)]

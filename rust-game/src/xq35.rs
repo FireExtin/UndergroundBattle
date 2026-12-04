@@ -1,5 +1,5 @@
 //! XQ35: the printed graveyard action, with an actual sealed payment and a
-//! respondable frame. Public deck admission remains closed pending review.
+//! respondable frame.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 pub(crate) const ID: &str = "XQ35";

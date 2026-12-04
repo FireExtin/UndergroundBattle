@@ -1,5 +1,4 @@
-//! Closed, printed programs for the current twenty-card release batch.
-//! Printed facts remain disabled in deck construction until their entire card is ready.
+//! Printed programs for the twenty-card batch.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};
 use std::collections::BTreeMap;
 use serde::{Serialize, Deserialize};

@@ -25,10 +25,10 @@ async function harness(t,worker,seed){
   api:async(path,body,session)=>{const r=await mf.dispatchFetch('http://localhost'+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session.token}:{})},...(body?{body:JSON.stringify(body)}:{})});return{status:r.status,body:r.status===204?null:await r.json()};}};
 }
 for(const name of names){test(`public next20 ${name}: HTTP create/join/start, every command receipt and cold restore`,async t=>{
- const s=loadCurrentFixture(`${name}`);assert.equal(s.publicAdmission,true);assert.deepEqual(s.candidateConstructionOnly,[]);
+ const s=loadCurrentFixture(`${name}`);assert.equal(s.publicAdmission,true);
  assert.deepEqual(JSON.parse(abi.catalog()),s.catalog);
  for(const id of ['BQ034','CQ25','XG25'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,true);
- for(const id of ['BQ009','BQ033'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,false);
+ for(const id of ['BQ009','BQ033'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,true);
  assert(process.env.NEXT20_PUBLIC_WORKER,'Build the local fixed-seed/clock HTTP wrapper using the exact production WASM');
  const h=await harness(t,resolve(process.env.NEXT20_PUBLIC_WORKER),s.seedDecimal),api=h.api;
  const counts=async()=>{const r=await h.db().batch(['rooms','seats','entry_receipts'].map(table=>h.db().prepare(`SELECT COUNT(*) AS n FROM ${table}`)));return r.map(x=>x.results[0].n);};
@@ -61,7 +61,7 @@ for(const name of names){test(`public next20 ${name}: HTTP create/join/start, ev
  }
  assert(paused);const saved=await h.store().room(host.roomId);await h.reopen();reopens++;assert.deepEqual(await h.store().room(host.roomId),saved);
  assert.deepEqual(await api(`/api/rooms/${host.roomId}/commands`,remap(s.steps[0].command),sessions[s.steps[0].seat]),firstReceipt);assert.deepEqual(await h.store().room(host.roomId),saved);
- t.diagnostic(JSON.stringify({seed:s.seedDecimal,publicAdmission:true,candidateOverride:false,D1StateInjection:false,HTTPCreateJoinStart:true,commands:s.steps.length,everyReceiptAndTwoSeatRefresh:true,reopens,identityNormalizationOnly:['roomId','inviteCode']}));
+ t.diagnostic(JSON.stringify({seed:s.seedDecimal,publicAdmission:true,D1StateInjection:false,HTTPCreateJoinStart:true,commands:s.steps.length,everyReceiptAndTwoSeatRefresh:true,reopens,identityNormalizationOnly:['roomId','inviteCode']}));
 });}
 test('unwrapped production Worker admits all three cards through public create join start and resumes after cold reopen',async t=>{
  const a=loadCurrentFixture('cq25-xg25-natural-seal-move-search'),b=loadCurrentFixture('bq034-natural-two-unique-sacrifice');

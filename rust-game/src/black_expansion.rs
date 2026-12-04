@@ -1,4 +1,4 @@
-//! Closed WM059 entry-region destruction and BQ078 named graveyard recovery.
+//! WM059 entry-region destruction and BQ078 named graveyard recovery.
 use crate::{
     catalog,
     engine::RuleResult,

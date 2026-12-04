@@ -18,7 +18,7 @@ if [[ $mode == --record ]]; then
   export SAGE11_OPENINGS
   SAGE11_OPENINGS=$(mktemp)
   trap 'rm -f "$SAGE11_OPENINGS"' EXIT
-  cargo test --locked -j 12 -p hegemony-server --lib society::sage11_tests::closed_societies_and_opening_hands -- --exact
+  cargo test --locked -j 12 -p hegemony-server --lib society::sage11_tests::societies_and_opening_hands -- --exact
   "${runner[@]}" --record-equivalence "$directory"
   NATIVE_FIXTURE_DIR="$directory" python3 scripts/native-inputs.py equivalence
   (cd "$directory" && sha256sum commands.json commands.json.cases/*.json bq058.json death.json > SHA256SUMS)

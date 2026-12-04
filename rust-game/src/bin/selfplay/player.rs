@@ -29,6 +29,10 @@ fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
             })
             .collect();
     }
+    if choice.kind == "showHand" {
+        // Revealing the whole hand pays every available discount, including when only one card qualifies.
+        return vec![Action { selected: Some(options.iter().map(|o| o.id.clone()).collect()), ..base }];
+    }
     if max <= 1 && !matches!(choice.kind.as_str(), "order" | "investigation" | "damage") {
         if max == 0 {
             options.clear();
@@ -181,5 +185,25 @@ impl Drop for Process {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hand_reveal_for_payment_includes_every_offered_card() {
+        let view = crate::setup::opening("duel", 0).unwrap().view(0);
+        for ids in [vec!["first"], vec!["first", "second"]] {
+            let options: Vec<_> = ids.iter().map(|id| json!({"id": id, "label": id})).collect();
+            let choice: Choice = serde_json::from_value(json!({
+                "id": "pay", "kind": "showHand", "playerId": "p0", "title": "展示手牌",
+                "description": "", "options": options, "min": 0, "max": ids.len()
+            })).unwrap();
+            let menu = choice_menu(&view, &choice, &mut Rng(0));
+            assert_eq!(menu.len(), 1);
+            assert_eq!(menu[0].selected.as_ref().unwrap(), &ids);
+        }
     }
 }

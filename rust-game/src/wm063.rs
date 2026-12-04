@@ -1,4 +1,4 @@
-//! Closed Black Market. Host omission uses a card-local project ruling: own society.
+//! Black Market. Host omission uses a card-local project ruling: own society.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="WM063";

@@ -51,9 +51,9 @@ fn attachment(g: &mut Game, card: &str, actor: usize, host: &str) -> String {
 }
 
 #[test]
-fn batch4_vampires_partial_sources_are_closed_and_not_deck_admitted() {
+fn batch4_vampires_partial_sources_are_and_not_deck_admitted() {
     for (id, cost, unique, abilities) in [("BQ027",1,false,1),("BQ031",3,true,3),("BQ032",3,false,3),("BQ036",5,true,2),("BQ038",1,false,3)] {
-        let c = catalog::card(id); assert_eq!((c.cost,c.unique,c.supported),(cost,unique,false)); assert_eq!(c.color,"蓝");
+        let c = catalog::card(id); assert_eq!((c.cost,c.unique,c.supported),(cost,unique,true)); assert_eq!(c.color,"蓝");
         assert_eq!(definition(id).abilities.len(),abilities);
     }
     assert_eq!(catalog::card("BQ031").subtitle.as_deref(),Some("红色獠牙"));

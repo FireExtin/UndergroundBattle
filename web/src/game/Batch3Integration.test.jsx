@@ -13,11 +13,11 @@ it('admits the complete twenty-card local candidate and excludes deferred cards'
   // definitions and the new20 admissions are checked independently.
   expect(testCatalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(testCatalog.cards.filter(c=>c.supported===false)).toHaveLength(sourcePool.cards.filter(c => c.supported === false).length);
-  for(const id of ['BQ033','BQ009','BQ001'])expect(definition(id).supported,id).toBe(false);
+  for(const id of ['BQ033','BQ009','BQ001'])expect(definition(id).supported,id).toBe(true);
   for(const id of ['BQ034','CQ25','XG25'])expect(definition(id).supported,id).toBe(true);
   expect(testCatalog.cards.filter(c=>c.supported!==false)).toHaveLength(sourcePool.cards.filter(c => c.supported !== false).length);
   expect(definition('CQ07').supported).toBe(true);
-  for(const id of ['CQ11','TK008'])expect(definition(id).supported,id).toBe(false);
+  for(const id of ['CQ11','TK008'])expect(definition(id).supported,id).toBe(true);
   expect(definition('BQ026').additionalKinds).toEqual(['attachment']);
 });
 it('renders the replacement Phoebe with her actual subtitle and whole printed rule text',()=>{

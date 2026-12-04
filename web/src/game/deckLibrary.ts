@@ -32,16 +32,29 @@ export const DECK_LIBRARY_STORAGE_KEY = 'hegemony.deckLibrary.v1';
 export const DECK_DRAFT_STORAGE_PREFIX = 'hegemony.deckDraft.v2.';
 export const DECK_DELETED_STORAGE_PREFIX = 'hegemony.deckDeleted.v2.';
 
-// The live Rust catalog calls transaction cards "spell"; "event" is retained
-// only for reading older public catalogs, not as a replacement runtime kind.
-const playerKinds = new Set(['character', 'spell', 'event', 'attachment']);
-const generatedCharacters = new Set(['TK008', 'TK005', 'TK003', 'TK001']);
+const playerKinds = new Set(['character', 'spell', 'attachment', 'task']);
+export function cardKinds(card: CardDefinition) {
+  return [card.kind, ...(card.additionalKinds ?? [])];
+}
+function playerKind(card: CardDefinition) {
+  return cardKinds(card).some(kind => playerKinds.has(kind));
+}
+export function isPlayerCard(card: CardDefinition) {
+  return card.supported === true && !card.id.startsWith('TK') && !card.id.startsWith('ZH') && playerKind(card);
+}
+export function isCoreCard(card: CardDefinition) {
+  return card.supported === true && card.kind === 'character' && card.subtitle === '修格斯';
+}
+export function deckCopyLimit(card: DeckCardDefinition, societyId: string | null) {
+  return card.unlimitedCopiesWith === societyId ? null : card.deckCopyLimit;
+}
 export function deckCardAdmission(card: DeckCardDefinition): { status: 'buildable' | 'view-only' | 'unavailable'; label: string; reason: string } {
   if (card.supported !== true) return { status: 'unavailable', label: '暂不可用', reason: '此卡尚未确认完整实现，暂不能加入牌组。' };
-  if (generatedCharacters.has(card.id)) return { status: 'view-only', label: '仅查看', reason: '指示物角色由效果生成。' };
-  if (card.kind === 'region') return { status: 'view-only', label: '仅查看', reason: '地区由世界牌库提供，不加入玩家牌组。' };
+  if (card.id.startsWith('TK')) return { status: 'view-only', label: '仅查看', reason: '指示物由效果生成。' };
+  if (card.id.startsWith('ZH')) return { status: 'view-only', label: '仅查看', reason: '背面由正面转变入场。' };
+  if (card.kind === 'region' && !playerKind(card)) return { status: 'view-only', label: '仅查看', reason: '地区由世界牌库提供，不加入玩家牌组。' };
   if (card.kind === 'society') return { status: 'view-only', label: '仅查看', reason: '秘社在牌组设置中选择，不加入玩家卡张数。' };
-  if (!playerKinds.has(card.kind)) return { status: 'view-only', label: '仅查看', reason: '此卡类型不在玩家牌组准入范围内。' };
+  if (!playerKind(card)) return { status: 'view-only', label: '仅查看', reason: '此卡类型不在玩家牌组准入范围内。' };
   if (card.deckCopyLimit !== null && (!Number.isSafeInteger(card.deckCopyLimit) || Number(card.deckCopyLimit) < 1)) {
     return { status: 'unavailable', label: '暂不可用', reason: '同名副本准入尚未确认，暂不能加入牌组。' };
   }
@@ -53,13 +66,13 @@ export function isEditableDeckCard(card: DeckCardDefinition): boolean {
 
 export function selectableSocieties(catalog: DeckCatalog): SocietyDefinition[] {
   return catalog.deckBuildRules?.societySupported === true
-    ? (catalog.societies || []).filter(card => card.kind === 'society' && card.supported !== false) : [];
+    ? (catalog.societies || []).filter(card => card.kind === 'society' && card.supported === true && !card.deckConstraints?.some(rule => rule.kind === 'notStartingSociety')) : [];
 }
 
 export function societyColorCount(draft: DeckDraft, catalog: DeckCatalog, color: string): number {
   const normalized = (value: string) => value.trim().replace(/色$/, '');
   // Count printed colors independently; card admission and construction issues are reported separately.
-  const ids = new Set(catalog.cards.filter(card => card.supported === true && playerKinds.has(card.kind) && normalized(card.color || '') === normalized(color)).map(card => card.id));
+  const ids = new Set(catalog.cards.filter(card => isPlayerCard(card) && normalized(card.color || '') === normalized(color)).map(card => card.id));
   return draft.cards.reduce((sum, entry) => sum + (ids.has(entry.cardId) && Number.isSafeInteger(entry.count) && entry.count > 0 ? entry.count : 0), 0);
 }
 
@@ -74,6 +87,7 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
   const rulesKnown = !!rules && Number.isSafeInteger(rules.minimumCards) && rules.minimumCards >= 1 && Number.isSafeInteger(rules.serviceCardCapacity) && rules.serviceCardCapacity >= rules.minimumCards;
   if (!rulesKnown) issue('metadata', '目录缺少构筑规则元数据；可编辑保存，当前仅原预组可开局。');
   const definitions = new Map(catalog.cards.map(card => [card.id, card]));
+  const society = catalog.societies?.find(card => card.supported && card.id === draft.societyId);
   const named = new Map<string, { count: number; limits: Set<number | null>; ids: string[]; missingLimit: boolean }>();
   let total = 0;
   for (const entry of draft.cards) {
@@ -84,14 +98,17 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
     total += entry.count;
     const card = definitions.get(entry.cardId);
     if (!card) { issue('unknown', `未知卡牌「${entry.cardId}」，请移除或等待目录支持。`, entry.cardId); continue; }
-    if (generatedCharacters.has(card.id)) issue('generated', '指示物角色只能由效果生成，不能加入牌组。', card.id);
-    if (!playerKinds.has(card.kind)) issue('kind', `「${card.name}」不是可加入玩家牌组的角色、事务或附属。`, card.id);
+    if (card.id.startsWith('TK')) issue('generated', '指示物只能由效果生成，不能加入牌组。', card.id);
+    if (card.id.startsWith('ZH')) issue('kind', '转变背面不能加入牌组。', card.id);
+    if (card.requiredSociety && society?.society !== card.requiredSociety) issue('society-required', `「${card.name}」限${card.requiredSociety}秘社使用。`, card.id);
+    if (!playerKind(card)) issue('kind', `「${card.name}」不是可加入玩家牌组的角色、事务或附属。`, card.id);
     if (card.supported !== true) issue('unsupported', `「${card.name}」尚未确认已实现，不能用于开局。`, card.id);
     const name = card.name.trim();
     const group = named.get(name) || { count: 0, limits: new Set<number | null>(), ids: [], missingLimit: false };
     group.count += entry.count;
     group.ids.push(card.id);
-    if (card.deckCopyLimit === null || (typeof card.deckCopyLimit === 'number' && Number.isSafeInteger(card.deckCopyLimit) && card.deckCopyLimit >= 1)) group.limits.add(((draft.societyId==='MSBQ03'&&card.name==='无名尸体')||(draft.societyId==='MSBQ01'&&card.name==='鲜血'))?null:card.deckCopyLimit);
+    const limit = deckCopyLimit(card, draft.societyId);
+    if (limit === null || (typeof limit === 'number' && Number.isSafeInteger(limit) && limit >= 1)) group.limits.add(limit);
     else group.missingLimit = true;
     named.set(name, group);
   }
@@ -109,18 +126,52 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
     }
   }
   if(draft.societyId==='MSBQ02') {
-    const core=catalog.cards.find(c=>c.id===draft.coreCardId&&['BQ044','BQ045','BQ046'].includes(c.id)&&c.supported!==false&&c.subtitle==='修格斯');
+    const core=catalog.cards.find(c=>c.id === draft.coreCardId && isCoreCard(c));
     if(!core)issue('core','请选择已开放的修格斯核心角色；当前采用50张普通牌另加1张核心。');
     if(core&&draft.cards.some(e=>catalog.cards.some(c=>c.id===e.cardId&&c.name===core.name)))issue('core','所选核心须独立设置，不同时加入普通牌堆；49+1尚未支持。');
   } else if(draft.coreCardId)issue('core','当前秘社不能选择修格斯核心。');
   if (draft.societyId !== null) {
-    const society = selectableSocieties(catalog).find(card => card.id === draft.societyId);
-    if (!society) issue('society', '当前目录未开放此秘社，请清除选择或更换为已注册秘社。');
+    if (!catalog.deckBuildRules?.societySupported || !society) issue('society', '当前目录未开放此秘社，请清除选择或更换为已注册秘社。');
     else {
       if (!Number.isSafeInteger(society.startingHand) || society.startingHand < 0 || !Array.isArray(society.deckConstraints)) {
         issue('society-metadata', `「${society.name}」的起手或构筑要求尚未确认，暂不能用于开局。`);
       } else for (const constraint of society.deckConstraints) {
         if(constraint.kind==='notStartingSociety'){issue('society-not-starting','末日钟不能作为初始秘社。');continue;}
+        if (constraint.kind === 'oneColorNeutral' || constraint.kind === 'offColorMaximum') {
+          const colors = new Set<string>();
+          let offColor = 0;
+          for (const entry of draft.cards) {
+            const color = definitions.get(entry.cardId)?.color;
+            if (!color || color === '中立') continue;
+            colors.add(color);
+            if (constraint.kind === 'offColorMaximum' && color !== constraint.color) offColor += entry.count;
+          }
+          if (constraint.kind === 'oneColorNeutral' ? colors.size > 1 : offColor > constraint.count)
+            issue('society-color', `牌组超出「${society.name}」允许的异色范围。`);
+          continue;
+        }
+        if (constraint.kind === 'colorNeutral' || constraint.kind === 'yellowNeutral' || constraint.kind === 'purpleOnly'
+          || constraint.kind === 'purpleNeutralSpiritDream' || constraint.kind === 'grayNeutralOrNoMagic') {
+          for (const entry of draft.cards) {
+            const card = definitions.get(entry.cardId);
+            if (!card) continue;
+            let allowed: boolean;
+            switch (constraint.kind) {
+              case 'purpleOnly': allowed = card.color === '紫'; break;
+              case 'purpleNeutralSpiritDream':
+                allowed = card.color === '紫' || card.color === '中立' || !!card.subtypes?.includes('梦境')
+                  || (card.kind === 'character' && !!card.ruleTraits?.spirit);
+                break;
+              case 'grayNeutralOrNoMagic': allowed = card.color === '灰' || card.color === '中立' || !card.magic; break;
+              default:
+                allowed = card.color === '中立' || card.color === (constraint.kind === 'yellowNeutral' ? '黄' : constraint.color)
+                  || (!!constraint.domain && card.magic === constraint.domain)
+                  || (constraint.kind === 'yellowNeutral' && !!card.subtypes?.some(s => constraint.exceptions?.includes(s)));
+            }
+            if (!allowed) issue('society-color', `「${society.name}」不允许加入「${card.name}」。`, card.id);
+          }
+          continue;
+        }
         if(constraint.kind==='coldMountainOffColorMaximum'&&society.id==='MSWM03'){
           const off=draft.cards.reduce((n,e)=>{const c=definitions.get(e.cardId);return n+(c&&!['黑','中立'].includes(c.color||'')?e.count:0);},0);
           if(off>12)issue('society-cold-mountain',`冷山帮非黑且非中立牌至多12张，当前${off}张。`);

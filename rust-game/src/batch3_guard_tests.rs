@@ -41,6 +41,23 @@ fn settle(g:&mut Game){for _ in 0..128{if let Some(p)=&g.pending{let ids=match &
 reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec![p.choice.options[0].id.clone()]),region:Some(4),..Action::new("choose")});
     let key=p.choice.options.iter().find(|o|o.label.starts_with(&catalog::card("JZ22").name)).unwrap().id.clone();choose(&mut g,vec![key]);choose(&mut g,vec!["accept".into()]);choose(&mut g,vec![]);top(&mut g);assert_eq!(g.regions[0].influence[0],1);assert!(g.entry_order_groups.is_empty());restore(&mut g);
 }
+#[test]
+fn used_flame_trigger_leaves_the_entering_mages_own_trigger_available() {
+    let mut g = game();
+    let mage = field(&mut g, "XQ05", 0);
+    g.enter_triggers(0, "XQ05", &mage, false);
+    g.drive().unwrap();
+    choose(&mut g, vec![mage.clone()]);
+    top(&mut g);
+    let student = field(&mut g, "WM001", 0);
+    g.enter_triggers(0, "WM001", &student, false);
+    g.drive().unwrap();
+    assert!(matches!(&g.pending.as_ref().unwrap().resolution,
+        ChoiceResolution::Declare { declaration, .. } if declaration.ability.key == "study"));
+    choose(&mut g, vec![]);
+    assert!(g.entry_order_groups.is_empty());
+}
+
 #[test]fn batch3_blood_actual_entry_notifies_existing_bq030_observer_once_per_attachment(){
     let mut g=game();field(&mut g,"BQ037",0);field(&mut g,"BQ030",0);let a=grave(&mut g,"XQ14",0);let b=grave(&mut g,"BQ040",0);g.players[0].deck=(0..5).map(|_|g.make_card("JC125",0)).collect();let id=field(&mut g,"JC029",0);g.enter_triggers(0,"JC029",&id,false);pending(&mut g);choose(&mut g,vec!["accept".into()]);pending(&mut g);choose(&mut g,vec![a]);choose(&mut g,vec![b]);let before=g.players[0].hand.len();
     for _ in 0..64{if let Some(p)=g.pending.clone(){assert!(matches!(&p.resolution,ChoiceResolution::Declare{declaration,..} if declaration.source.card.definition=="BQ030"));choose(&mut g,vec![p.choice.options[0].id.clone()]);}else if !g.stack.is_empty(){pass(&mut g);}else if !g.effects.is_empty(){g.drive().unwrap();}else{break;}}assert_eq!(g.players[0].hand.len(),before+2);restore(&mut g);

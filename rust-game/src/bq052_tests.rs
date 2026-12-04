@@ -67,10 +67,10 @@ fn bq052_preparation_missing_or_duplicate_frame_cannot_generate_twice() {
 fn constructed(seed:u64)->(Game,crate::deck::DeckDraft) {
     use crate::{catalog,deck};
     let mut d=deck::preset("watchers").unwrap();d.id="closed-bq052-50-plus-core".into();d.name="辞典触手私有50+1".into();d.description="50普通牌及独立核心；非官方预组".into();d.society_id=Some("MSBQ02".into());d.core_card_id=Some("BQ046".into());
-    d.cards=[("BQ064",3),("BQ048",3),("BQ050",3),("BQ063",3),("BQ052",3),("JC125",35)].into_iter().map(|(id,count)|catalog::DeckEntry{card_id:id.into(),count}).collect();assert!(deck::validate(d.clone()).is_err());
-    let mut cards=catalog::catalog().cards.clone();for c in &mut cards{if ["BQ046","BQ048","BQ050","BQ063","BQ052"].contains(&c.id.as_str()){c.supported=true;}}
-    let mut societies=catalog::catalog().societies.clone();societies.iter_mut().find(|s|s.card.id=="MSBQ02").unwrap().card.supported=true;
-    let d=deck::validate_with_registry(d,&cards,&societies).unwrap();
+    d.cards=[("BQ064",3),("BQ048",3),("BQ050",3),("BQ063",3),("BQ052",3),("JC125",35)].into_iter().map(|(id,count)|catalog::DeckEntry{card_id:id.into(),count}).collect();
+
+
+    let d=deck::validate(d).unwrap();
     let mut other=deck::preset("watchers").unwrap();other.society_id=None;other.core_card_id=None;other.cards=vec![catalog::DeckEntry{card_id:"JC125".into(),count:50}];let other=deck::validate(other).unwrap();
     let mut g=Game::new("bq052-natural".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}
     g.start_validated_decks(vec![d.clone(),other.clone(),other.clone(),other]).unwrap();g.drive().unwrap();(g,d)
@@ -102,7 +102,7 @@ fn natural()->serde_json::Value {
     }
     assert!(done,"bounded natural chain unfinished at turn {}",t.room.game.turn);assert_eq!(generated,3);assert_eq!(count(&t.room.game),0);
     assert!(t.room.game.core_zones[0].card.is_none());assert_eq!(t.room.game.regions.iter().flat_map(|r|&r.cards).filter(|c|c.definition=="BQ046").count(),1);
-    let mut v=t.value();v["construction"]=serde_json::json!({"deck":deck,"seed":seed,"ordinaryCards":50,"separateCore":1,"minimumCommandCards":12,"privateRegistryOnly":true,"noLayoutOrResourceMutation":true,"generatedTentacles":generated});
+    let mut v=t.value();v["construction"]=serde_json::json!({"deck":deck,"seed":seed,"ordinaryCards":50,"separateCore":1,"minimumCommandCards":12,"noLayoutOrResourceMutation":true,"generatedTentacles":generated});
     for step in v["steps"].as_array_mut().unwrap(){let room=crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let d=room.transition(step["seat"].as_u64().unwrap()as usize,Some(serde_json::from_value(step["command"].clone()).unwrap()),0).unwrap();assert_eq!(d.outcome,"rejected");assert_eq!(d.state,step["expected"]["state"]);assert!(!d.changed&&d.journal.is_empty());step["duplicate"]=serde_json::to_value(d).unwrap();}
     v
 }

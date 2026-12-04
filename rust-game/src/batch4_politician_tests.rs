@@ -8,8 +8,8 @@ fn aura(g:&mut Game)->String{let id=field(g,"WM029",0);kill(g,&id);choose(g,vec!
 fn seal(g:&mut Game,id:&str){let c=g.make_card("JC125",0);g.seal_card_on_valid_host(c,0,id);g.drive().unwrap();restore(g);}
 fn traits(g:&Game,id:&str)->(bool,bool){let c=g.board(id).unwrap().1;(g.has_renown(c),g.has_barrier(c))}
 #[test]
-fn batch4_politician_exact_original_fields_and_closed_registry(){
- let c=catalog::card("WM029");assert_eq!((c.cost,c.defense,c.supported,c.unique),(1,Some(1),false,false));assert_eq!(c.loyalty,["红色"]);assert_eq!(c.subtypes,["人类","宿主","政治家","邪教徒"]);assert_eq!(c.permanent_icons.influence,1);assert!(definition("WM029").traits.public);
+fn batch4_politician_exact_original_fields(){
+ let c=catalog::card("WM029");assert_eq!((c.cost,c.defense,c.supported,c.unique),(1,Some(1),true,false));assert_eq!(c.loyalty,["红色"]);assert_eq!(c.subtypes,["人类","宿主","政治家","邪教徒"]);assert_eq!(c.permanent_icons.influence,1);assert!(definition("WM029").traits.public);
 
 }
 

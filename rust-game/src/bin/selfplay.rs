@@ -388,10 +388,16 @@ fn main() -> std::process::ExitCode {
             .ok_or("missing replay file".into())
             .and_then(|f| replay_file(Path::new(&f), op == "case")),
         Some("audit") => caught(audit::replay),
+        Some("decks") => caught(|| {
+            let seed: u64 = args.next().ok_or("missing seed")?.parse().map_err(|_| "invalid seed")?;
+            let decks: Vec<_> = (0..4).map(|seat| setup::draft(seed, seat)).collect();
+            println!("{}", serde_json::to_string(&decks).unwrap());
+            Ok(())
+        }),
         Some("fixture") => caught(|| {
             let mut r: RoomEnvelope =
                 serde_json::from_reader(io::stdin().lock()).map_err(|e| e.to_string())?;
-            setup::deal(&mut r.game);
+            setup::mix_world(&mut r.game);
             println!("{}", serde_json::to_string(&r).unwrap());
             Ok(())
         }),
@@ -452,57 +458,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mixed_decks_and_mulligans_use_the_same_prints_for_both_modes() {
-        for mode in ["duel", "teams"] {
-            let g = setup::opening(mode, u64::MAX).unwrap();
-            for p in &g.players {
-                let cards: Vec<_> = p
-                    .hand
-                    .iter()
-                    .chain(&p.deck)
-                    .map(|c| hegemony_server::catalog::card(&c.definition))
-                    .collect();
-                assert_eq!(cards.len(), hegemony_server::deck::MINIMUM_CARDS);
-                assert_eq!(
-                    cards.iter().map(|c| &c.name).collect::<BTreeSet<_>>().len(),
-                    cards.len()
-                );
-                assert!(cards.iter().any(|c| !c.supported && c.color == "紫"));
-                let actual: BTreeSet<_> = cards.iter().map(|c| &c.id).collect();
-                assert_eq!(
-                    actual,
-                    p.deck_snapshot
-                        .as_ref()
-                        .unwrap()
-                        .cards
-                        .iter()
-                        .map(|e| &e.card_id)
-                        .collect()
-                );
-            }
-            let (seat, menu) = options(&g, &mut Rng(0)).unwrap();
-            let view = g.view(seat);
-            for (opt, card) in view.pending_choice.unwrap().options.iter().zip(&view.hand) {
-                assert_eq!(opt.card.as_ref().unwrap().card_id, card.card_id);
-            }
-            for m in menu {
-                let mut played = g.clone();
-                played.apply(seat, m).unwrap();
-                Census::new(&g).observe(&played).unwrap();
-            }
+    fn random_public_decks_cover_every_player_print_and_starting_society() {
+        use hegemony_server::catalog::catalog;
+        let mut prints = BTreeSet::new();
+        let mut societies = BTreeSet::new();
+        for seed in 0..512 {
+            let draft = hegemony_server::deck::validate(setup::draft(seed, 0)).unwrap();
+            assert_eq!(draft.cards.iter().map(|e| e.count).sum::<usize>(), hegemony_server::deck::MINIMUM_CARDS);
+            prints.extend(draft.cards.into_iter().map(|e| e.card_id));
+            societies.extend(draft.society_id);
         }
+        assert_eq!(prints, catalog().cards.iter().filter(|c| hegemony_server::deck::is_player_card(c))
+            .map(|c| c.id.clone()).collect());
+        assert_eq!(societies, catalog().societies.iter().filter(|s| s.card.supported
+            && !s.deck_constraints.iter().any(|r| matches!(r, hegemony_server::society::SocietyDeckConstraint::NotStartingSociety)))
+            .map(|s| s.card.id.clone()).collect());
     }
 
     #[test]
     fn grave_seal_counts_the_owners_card_until_it_reaches_its_destination() {
         let mut g = setup::opening("duel", 8).unwrap();
+        let initial = setup::counts(&g).0;
         let asset = g.make_card("LC17", 1);
         g.players[1].assets.push(asset);
         g.regions[0].card = g.make_card("DQJC107", 0);
         let card = g.make_card("JZ66", 1);
         g.effects.push_front(hegemony_server::model::Effect::GraveSeal { card });
         let expected = setup::counts(&g).0;
-        assert_eq!(expected[1], 52);
+        assert_eq!(expected[1], initial[1] + 2);
         for kind in ["mulligan", "graveSealRegion"] {
             let p = g.pending.as_ref().unwrap();
             assert_eq!(p.choice.kind, kind);

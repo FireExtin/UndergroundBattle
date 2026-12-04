@@ -5,8 +5,8 @@ use crate::unit_support::grave;
 fn activate(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),ability_id:Some(w::GRAVE.into()),..Action::new("activate")});}
 fn unpaid()->(Game,String,Vec<String>){let mut g=game();let source=grave(&mut g,"JZ51",0);let ids=(0..4).map(|_|grave(&mut g,"XQ46",0)).collect();(g,source,ids)}
 #[test]
-fn batch4_wendigo_source_and_complete_definition_are_closed(){
-    let c=catalog::card("JZ51");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("温迪戈",5,Some(3),false,false));
+fn batch4_wendigo_source_and_complete_definition(){
+    let c=catalog::card("JZ51");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("温迪戈",5,Some(3),false,true));
     assert_eq!(c.subtypes,["不死生物","食尸鬼"]);assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.magic,"死亡");
     let d=definition("JZ51");assert_eq!(d.abilities.len(),2);assert!(!d.graveyard_face_up);
 }

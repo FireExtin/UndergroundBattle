@@ -1,4 +1,4 @@
-//! Closed BQ060: original three fast modes, with current generated TK010 semantics.
+//! BQ060: original three fast modes, with current generated TK010 semantics.
 use crate::{engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="BQ060";
 pub(crate) const KEY:&str="bq060-fission";

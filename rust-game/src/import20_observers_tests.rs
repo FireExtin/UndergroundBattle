@@ -56,7 +56,7 @@ fn finish_contest(g: &mut Game) {
 
 #[test]
 fn import20_observer_data_programs_and_public_gate() {
-    for id in o::CARDS { let d = catalog::card(id); assert!(d.supported); assert!(catalog::runtime_implemented(d)); }
+    for id in o::CARDS { let d = catalog::card(id); assert!(d.supported); }
     let eye = catalog::card("BQ039"); assert_eq!((eye.cost, eye.kind.as_str()), (1,"attachment"));
     assert_eq!(eye.loyalty, ["蓝色","蓝色"]); assert_eq!(eye.magic,"心灵"); assert!(!eye.unique);
     let hall = catalog::card("WM028"); assert_eq!(hall.cost,2); assert_eq!(hall.loyalty,["蓝色"]); assert!(hall.unique);

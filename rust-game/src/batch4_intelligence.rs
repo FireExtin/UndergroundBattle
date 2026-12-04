@@ -39,7 +39,6 @@ impl Game {
 
 impl Game {
     // Exact source identity, never a generic gray society or a subtype alias.
-    // Do not insert an incomplete MSJC14 definition merely to make this true.
     pub(crate) fn wm044_has_sentinel(&self, actor: usize) -> bool {
         self.players.get(actor).is_some_and(|p| !p.eliminated && p.society_zone.card.as_ref()
             .is_some_and(|c| c.definition == "MSJC14" && !c.face_down && c.controller == actor))

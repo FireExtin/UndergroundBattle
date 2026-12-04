@@ -13,14 +13,14 @@ import {actionForRoom} from './api';
 const fixture=loadCurrentFixture('bq086');
 const card=catalog.cards.find(c=>c.id==='BQ086');
 afterEach(cleanup);
-it('delivers the pinned BQ086 face and full closed human mage criminal definition',()=>{
+it('BQ086 uses the public catalog and printed construction rules',()=>{
  const specs=JSON.parse(readFileSync(resolve('../docs/factions/card-specifications.json'))).cards.BQ086;
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
  expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/BQ086.jpg'))).toBe(publishedScanHash('BQ086'));
  expect(scans.BQ086).toMatchObject({url:'/cards/BQ086.jpg',source:imagePath});expect(cardScanUrl('BQ086')).toBe('/cards/BQ086.jpg');
- expect(card).toMatchObject({supported:false,unique:true,cost:6,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:2,combat:0,influence:0},defense:3,magic:'死亡',keywords:['创伤1']});
+ expect(card).toMatchObject({supported:true,unique:true,cost:6,permanentIcons:{investigation:0,combat:1,influence:1},temporaryIcons:{investigation:2,combat:0,influence:0},defense:3,magic:'死亡',keywords:['创伤1']});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'雅加达的萨迪金原始牌面'})).toHaveAttribute('src','/cards/BQ086.jpg');
 });
 const choices=fixture.cases.flatMap(row=>row.steps.filter(s=>s.command.action.action?.kind==='choose').map(step=>({name:row.name+' '+JSON.parse(abi.view(step.state,step.seat)).pendingChoice.kind,step})));

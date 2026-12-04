@@ -1,4 +1,4 @@
-//! Closed MSJC12: printed construction, live Human grant and paid three-character actions.
+//! MSJC12: printed construction, live Human grant and paid three-character actions.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 use serde::{Serialize,Deserialize};
 use std::collections::BTreeSet;
@@ -15,7 +15,7 @@ pub(crate) fn definition()->Definition {
  draw.activation_only=true;discard.activation_only=true;with_abilities(vec![draw,discard])
 }
 pub(crate) fn society()->SocietyDefinition {
- let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"爱弗罗德家族","kind":"society","type":"秘社/家族/吸血鬼","subtypes":["家族","吸血鬼"],"color":"蓝","society":"爱弗罗德家族","unique":true,"supported":false,"text":"构筑仅蓝、中立及其他派系吸血鬼或奴仆角色。所有印刷费用小于或等于2的本方人类角色额外具有奴仆类别。行动1，横置秘社及三个本方奴仆：抓一张牌。行动2，横置秘社及三个本方吸血鬼：目标敌方玩家弃一张牌。"})).unwrap();
+ let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"爱弗罗德家族","kind":"society","type":"秘社/家族/吸血鬼","subtypes":["家族","吸血鬼"],"color":"蓝","society":"爱弗罗德家族","unique":true,"supported":true,"text":"构筑仅蓝、中立及其他派系吸血鬼或奴仆角色。所有印刷费用小于或等于2的本方人类角色额外具有奴仆类别。行动1，横置秘社及三个本方奴仆：抓一张牌。行动2，横置秘社及三个本方吸血鬼：目标敌方玩家弃一张牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();
  SocietyDefinition{card,subtitle:"黑色家族".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlueNeutralOrPrintedVampireSlave],unresolved_abilities:Default::default()}
 }

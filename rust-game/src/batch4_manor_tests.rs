@@ -8,8 +8,8 @@ fn play(g: &mut Game, seat: usize) -> String {
 fn has(g:&Game,id:&str,t:&str)->bool{g.current_subtypes(g.board(id).unwrap().1).iter().any(|s|s==t)}
 
 #[test]
-fn batch4_manor_original_unique_subtitle_and_personal_society_registry_are_closed(){
- let c=catalog::card("XQ15");assert_eq!((c.cost,c.unique,c.supported),(2,true,false));assert_eq!(c.subtitle.as_deref(),Some("阴谋会聚之所"));assert_eq!(c.loyalty,["蓝色"]);
+fn batch4_manor_original_unique_subtitle_and_personal_society_registry(){
+ let c=catalog::card("XQ15");assert_eq!((c.cost,c.unique,c.supported),(2,true,true));assert_eq!(c.subtitle.as_deref(),Some("阴谋会聚之所"));assert_eq!(c.loyalty,["蓝色"]);
  let d=definition("XQ15");assert_eq!(d.abilities.len(),1);assert_eq!(d.attachment.as_ref().unwrap().host.zone,Zone::Society);
 
 

@@ -15,14 +15,14 @@ const fixture=loadCurrentFixture('test034');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it('pins the blue TEST image without granting formal admission',()=>{
  const definition=catalog.cards.find(c=>c.id==='TEST034');
- expect(definition).toMatchObject({name:'兽性直觉',kind:'attachment',color:'蓝',cost:1,loyalty:['蓝色'],magic:'心灵',unique:false,supported:false,subtypes:['状态','超能力'],keywords:['非资产']});
+ expect(definition).toMatchObject({name:'兽性直觉',kind:'attachment',color:'蓝',cost:1,loyalty:['蓝色'],magic:'心灵',unique:false,supported:true,subtypes:['状态','超能力'],keywords:['非资产']});
  const source='resource/ymsj-fun.github.io/cards/TEST034 兽性直觉.jpg',original=readFileSync(resolve('..',source));
  const sha256=originalScanHash('TEST034');
  expect(createHash('sha256').update(original).digest('hex')).toBe(sha256);
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/TEST034.jpg'))).digest('hex')).toBe(publishedScanHash('TEST034'));
  expect(JSON.parse(readFileSync(resolve('public/card-scans.json'))).TEST034).toMatchObject({url:'/cards/TEST034.jpg',source});
  expect(cardScanUrl('TEST034')).toBe('/cards/TEST034.jpg');
- for(const row of fixture.cases){expect(validateDeckDraft(row.construction.deck,catalog).valid).toBe(false);expect(validateDeckDraft(row.construction.deck,{...catalog,cards:catalog.cards.map(c=>c.id==='TEST034'?{...c,supported:true}:c)}).valid).toBe(true);}
+ for(const row of fixture.cases){expect(validateDeckDraft(row.construction.deck,catalog).valid).toBe(true);}
 });
 it.each(fixture.cases)('$name submits the actual natural Native action after restored view',row=>{
  const step=row.steps.find(s=>{const a=s.command.action.action;if(!a||!['play','activate'].includes(a.kind))return false;const v=JSON.parse(abi.view(s.state,s.seat));return v.hand.some(c=>c.instanceId===a.cardId&&c.cardId==='TEST034');});

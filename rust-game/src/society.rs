@@ -709,29 +709,13 @@ mod tests {
                 count: 1,
             });
             assert!(deck::validate(stuffed).is_err());
-            // Typed, test-only white player entry makes the exact 24/25 boundary buildable.
-            let mut white = catalog::card("JC125").clone();
-            white.id = "FIXTURE_WHITE_PLAYER".into();
-            white.name = "fixture white".into();
-            white.color = "白".into();
-            let mut registry = catalog::catalog().cards.clone();
-            registry.push(white);
             for (neutral, valid) in [(24, false), (25, true)] {
                 let mut candidate = d.clone();
-                candidate.cards = vec![
-                    catalog::DeckEntry {
-                        card_id: "JC125".into(),
-                        count: neutral,
-                    },
-                    catalog::DeckEntry {
-                        card_id: "FIXTURE_WHITE_PLAYER".into(),
-                        count: 50 - neutral,
-                    },
-                ];
-                assert_eq!(
-                    deck::validate_with_cards(candidate, &registry).is_ok(),
-                    valid
-                );
+                candidate.cards[0].count = neutral;
+                candidate.cards.extend(catalog::catalog().cards.iter()
+                    .filter(|c| c.color == "白" && deck::is_player_card(c))
+                    .take(50 - neutral).map(|c| catalog::DeckEntry { card_id: c.id.clone(), count: 1 }));
+                assert_eq!(deck::validate(candidate).is_ok(), valid);
             }
         }
 
@@ -929,7 +913,7 @@ mod sage11_tests {
     use crate::{catalog::{catalog, DeckEntry}, deck};
 
     #[test]
-    fn closed_societies_and_opening_hands() {
+    fn societies_and_opening_hands() {
         let entry = |id: &str, count| DeckEntry { card_id: id.into(), count };
         let ids = ["MSJC15", "MSLC04", "MSLC05"];
         for (id, card, n, allowed) in [
@@ -949,8 +933,7 @@ mod sage11_tests {
                 let mut d = deck::preset("hunters").unwrap();
                 d.society_id = Some(ids[seat % ids.len()].into());
                 d.cards = vec![entry("JC125", 50)];
-                assert!(deck::validate(d.clone()).is_err());
-                drafts.push(d);
+                drafts.push(deck::validate(d).unwrap());
             }
             g.start_validated_decks(drafts).unwrap();
             g.drive().unwrap();

@@ -118,9 +118,7 @@ fn msjc09_printed_registry_deck_and_atomic_start_keep_four_seat_privacy() {
         serde_json::to_value(&spec.costs).unwrap(),
         serde_json::json!([{"Assets":3},"ExhaustSource"])
     );
-    for closed in ["MSJC16", "FIXTURE_SOCIETY_SIX"] {
-        assert!(deck::validate(draft(Some(closed))).is_err());
-    }
+    assert!(deck::validate(draft(Some("FIXTURE_SOCIETY_SIX"))).is_err());
     let mut small = draft(Some("MSJC09"));
     small.cards[0].count = 49;
     assert!(deck::validate(small).is_err());

@@ -7,12 +7,12 @@ fn accept(g:&mut Game){pending(g);assert!(matches!(&g.pending.as_ref().unwrap().
 fn payment(g:&mut Game){for _ in 0..96{if let Some(p)=&g.pending{assert_eq!(p.choice.kind,"wm058-payment");restore(g);return;}pass(g);}panic!("bounded Chance payment");}
 fn drain(g:&mut Game){for _ in 0..192{if g.pending.is_some(){resolve_choice(g);}else if !g.effects.is_empty(){g.drive().unwrap();restore(g);}else if !g.stack.is_empty(){pass(g);}else{return;}}panic!("bounded Chance settlement");}
 #[test]
-fn batch4_chance_exact_original_fields_unique_and_closed_registry(){
- let c=catalog::card("WM058");assert_eq!((c.cost,c.defense,c.unique,c.supported),(3,Some(1),true,false));assert_eq!(c.loyalty,["黑色","黑色","黑色"]);assert_eq!(c.subtypes,["人类","罪犯"]);assert_eq!(c.subtitle.as_deref(),Some("“清洁工”"));assert_eq!(c.permanent_icons,Icons{combat:1,influence:1,..Icons::default()});assert_eq!(c.temporary_icons,Icons{combat:1,..Icons::default()});
+fn batch4_chance_exact_original_fields_unique(){
+ let c=catalog::card("WM058");assert_eq!((c.cost,c.defense,c.unique,c.supported),(3,Some(1),true,true));assert_eq!(c.loyalty,["黑色","黑色","黑色"]);assert_eq!(c.subtypes,["人类","罪犯"]);assert_eq!(c.subtitle.as_deref(),Some("“清洁工”"));assert_eq!(c.permanent_icons,Icons{combat:1,influence:1,..Icons::default()});assert_eq!(c.temporary_icons,Icons{combat:1,..Icons::default()});
 
  // These transactions take board targets and resolve immediately. The
  // command regression below checks its existing immediate ordering.
- let mut immediate=vec![];for d in &catalog::catalog().cards{if !matches!(d.kind.as_str(),"spell"|"attachment")||!catalog::runtime_implemented(d){continue;}for a in &definition(&d.id).abilities{if a.event.is_none()&&!a.activation_only&&a.targets.iter().any(|t|t.zone==Zone::Board)&&a.response_policy==ResponsePolicy::Immediate{immediate.push(format!("{}:{}",d.id,a.key));}}}assert_eq!(immediate,["JZ55:destroy-unique","LC28:destroy"]);
+ let mut immediate=vec![];for d in &catalog::catalog().cards{if !matches!(d.kind.as_str(),"spell"|"attachment")||!d.supported{continue;}for a in &definition(&d.id).abilities{if a.event.is_none()&&!a.activation_only&&a.targets.iter().any(|t|t.zone==Zone::Board)&&a.response_policy==ResponsePolicy::Immediate{immediate.push(format!("{}:{}",d.id,a.key));}}}assert_eq!(immediate,["JZ55:destroy-unique","LC28:destroy"]);
 }
 
 #[test]

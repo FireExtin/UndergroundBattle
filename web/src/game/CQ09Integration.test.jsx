@@ -13,14 +13,14 @@ import {actionForRoom} from './api';
 const fixture=loadCurrentFixture('cq09');
 const card=catalog.cards.find(c=>c.id==='CQ09');
 afterEach(cleanup);
-it('delivers the pinned CQ09 face and full closed vampire mage definition',()=>{
+it('CQ09 uses the public catalog and printed construction rules',()=>{
  const specs=JSON.parse(readFileSync(resolve('../docs/factions/card-specifications.json'))).cards.CQ09;
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json')));
  const {imagePath,imageSha256}=specs.sourceVerification;
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
  expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/CQ09.jpg'))).toBe(publishedScanHash('CQ09'));
  expect(scans.CQ09).toMatchObject({url:'/cards/CQ09.jpg',source:imagePath});expect(cardScanUrl('CQ09')).toBe('/cards/CQ09.jpg');
- expect(card).toMatchObject({supported:false,unique:true,cost:6,permanentIcons:{investigation:1,combat:1,influence:1},temporaryIcons:{investigation:1,combat:0,influence:0},defense:3,magic:'死亡'});
+ expect(card).toMatchObject({supported:true,unique:true,cost:6,permanentIcons:{investigation:1,combat:1,influence:1},temporaryIcons:{investigation:1,combat:0,influence:0},defense:3,magic:'死亡'});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'依莲娜·弗朗索瓦原始牌面'})).toHaveAttribute('src','/cards/CQ09.jpg');
 });
 const choices=fixture.cases.flatMap(row=>row.steps.filter(s=>s.command.action.action?.kind==='choose').map(step=>({name:row.name+' '+JSON.parse(abi.view(step.state,step.seat)).pendingChoice.kind,step})));

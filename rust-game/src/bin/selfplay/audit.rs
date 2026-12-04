@@ -11,7 +11,7 @@ struct Log {
 }
 #[derive(Deserialize)]
 enum Entry {
-    Join { name: String, deck_id: String },
+    JoinWithDeck { name: String, deck_draft: hegemony_server::deck::DeckDraft },
     SessionEvents { events: Vec<SessionEvent> },
 }
 
@@ -20,14 +20,14 @@ pub fn replay() -> Result<()> {
     let mut room = RoomEnvelope::from_persisted(&log.initial)?;
     for entry in log.journal {
         match entry {
-            Entry::Join { name, deck_id } => {
-                room.game.join(name, deck_id)?;
+            Entry::JoinWithDeck { name, deck_draft } => {
+                room.game.join_with_deck(name, deck_draft)?;
                 room.revision = room.game.version;
             }
             Entry::SessionEvents { events } => room = room.replay_events(&events)?,
         }
         if Some(room.revision) == log.fixture {
-            setup::deal(&mut room.game);
+            setup::mix_world(&mut room.game);
         }
     }
     let views = (0..room.players.len())

@@ -280,7 +280,7 @@ fn enemy(g: &Game, actor: usize) -> usize {
         .unwrap()
 }
 #[test]
-fn import20_sentinel_cq18_original_gray_unique_exact_body_and_closed_pool() {
+fn import20_sentinel_cq18_original_gray_unique_exact_body_and_pool() {
     let d = catalog::card("CQ18");
     assert_eq!(
         (&*d.name, d.cost, &*d.color, d.defense),
@@ -299,14 +299,6 @@ fn import20_sentinel_cq18_original_gray_unique_exact_body_and_closed_pool() {
     assert_eq!(d.magic_icon, MagicIcon::Mind);
     assert_eq!(d.subtypes, ["人类", "超能力者", "特工"]);
     assert_current_serial_catalog(); // exact prior267 digest, bounded batch20 admission and current tail
-    assert_eq!(
-        catalog::catalog()
-            .cards
-            .iter()
-            .filter(|d| d.supported)
-            .count(),
-        240
-    );
 }
 #[test]
 fn import20_sentinel_cq18_actual_paid_entry_locks_enemy_current_region_and_hidden() {

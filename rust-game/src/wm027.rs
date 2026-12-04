@@ -1,4 +1,4 @@
-//! Closed Shadow Path: one real personal victory, one enemy deck, top ten only.
+//! Shadow Path: one real personal victory, one enemy deck, top ten only.
 use crate::{engine::RuleResult,model::*,rules::*,mystic_contest::ContestOutcome};
 pub(crate) const ID:&str="WM027";
 pub(crate) const WIN:&str="wm027-win-seal";

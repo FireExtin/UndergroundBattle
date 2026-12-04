@@ -18,7 +18,7 @@ fn destination(g:&Game)->(String,usize) {
 
 #[test]
 fn batch4_shape_exact_print_and_complete_program() {
-    let c=catalog::card("XG12");assert_eq!((c.cost,c.kind.as_str(),c.magic.as_str(),c.supported),(2,"attachment","鲜血",false));
+    let c=catalog::card("XG12");assert_eq!((c.cost,c.kind.as_str(),c.magic.as_str(),c.supported),(2,"attachment","鲜血",true));
     assert_eq!(c.loyalty,["蓝色","蓝色"]);assert_eq!(c.subtypes,["状态","吸血鬼"]);
     let d=shape::definition();let a=d.attachment.as_ref().unwrap();assert_eq!(a.host.subtype.as_deref(),Some("吸血鬼"));
     assert_eq!(a.host_icons.combat,1);assert_eq!(a.host_temporary_icons.unwrap().combat,1);assert!(!a.host.equipment_host);

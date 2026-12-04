@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.120-sage",
-  "engineVersion": "rust-v0.2.129-sage",
+  "cardPoolVersion": "limited-v2.121-open",
+  "engineVersion": "rust-v0.2.130-open",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -8520,7 +8520,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XG15",
@@ -8544,7 +8544,7 @@
         "不能被装备结附"
       ],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -8602,7 +8602,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XG12",
@@ -8643,7 +8643,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM060",
@@ -8686,7 +8686,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ041",
@@ -8727,7 +8727,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "JZ38",
@@ -8766,7 +8766,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM046",
@@ -8809,7 +8809,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM047",
@@ -8852,7 +8852,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XG17",
@@ -8896,7 +8896,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XG11",
@@ -8939,7 +8939,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM029",
@@ -8983,7 +8983,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM058",
@@ -9025,7 +9025,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "subtitle": "“清洁工”"
     },
     {
@@ -9069,7 +9069,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ053",
@@ -9112,7 +9112,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XQ15",
@@ -9151,7 +9151,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "subtitle": "阴谋会聚之所"
     },
     {
@@ -9191,7 +9191,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "JZ36",
@@ -9230,7 +9230,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XG16",
@@ -9277,7 +9277,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XG18",
@@ -9323,7 +9323,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "JZ51",
@@ -9364,7 +9364,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XQ21",
@@ -9403,7 +9403,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ027",
@@ -9444,7 +9444,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ031",
@@ -9488,7 +9488,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ032",
@@ -9531,7 +9531,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ036",
@@ -9572,7 +9572,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ038",
@@ -9612,7 +9612,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM021",
@@ -9652,7 +9652,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM022",
@@ -9691,7 +9691,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM032",
@@ -9731,7 +9731,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM061",
@@ -9773,7 +9773,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ082",
@@ -9817,7 +9817,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "subtitle": "首席药剂师"
     },
     {
@@ -9862,7 +9862,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "JZ56",
@@ -9901,7 +9901,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "XQ20",
@@ -9941,7 +9941,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "LC16",
@@ -9986,7 +9986,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM037",
@@ -10025,7 +10025,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM044",
@@ -10065,7 +10065,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "WM043",
@@ -10104,7 +10104,7 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ090",
@@ -10986,7 +10986,7 @@
         "灵体"
       ],
       "unique": false,
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ034",
@@ -11121,7 +11121,7 @@
       "defense": 0,
       "keywords": [],
       "unique": false,
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ001",
@@ -11155,7 +11155,7 @@
       "defense": 1,
       "keywords": [],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "imagePath": "resource/ymsj-fun.github.io/cards/BQ001 脑叶专家.jpg",
         "imageSha256": "c2c6de0b1d71e37a913c9b2e2c358a0e28702037d6983430bc7bc10a9a1b78a1",
@@ -11163,11 +11163,11 @@
         "normalization": "Purple +X is the existing mystic value symbol; prior research prose calling it regional influence is not used."
       }
     },
-    {"id": "XQ35", "name": "白骨仆人", "kind": "character", "type": "不死生物/骨骼/奴仆", "cost": 0, "costAppearance": "dash", "loyalty": [], "color": "黑", "magic": "死亡", "subtypes": ["不死生物", "骨骼", "奴仆"], "text": "白骨仆人不能正面打出或付费现身。墓地行动1，将你墓地中的另一张角色牌封印在本方秘社上：将白骨仆人从你的墓地移回场上并横置，且置于地区一。该能力每回合只能发动一次。", "defense": 1, "keywords": [], "supported": false, "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ35", "image": "resource/ymsj-fun.github.io/cards/XQ35 白骨仆人.jpg", "imageSha256": "16848181852ab99f7caa29cf84b65a1a018c644da3ad6b4e1aa0bb635c7920b3"}},
-    {"id": "BQ084", "name": "战栗凶灵", "kind": "character", "subtypes": ["梦境", "幽灵"], "cost": 5, "loyalty": ["黑色"], "color": "黑", "magic": "星辰", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 1, "influence": 0}}, "defense": 1, "text": "非资产；灵体\n进场触发 你可以将一张封印在本方秘社上且名为精神锚点的牌洗入其拥有者的牌库，若你如此做，将你墓地中的目标角色牌放置进场并置于本地区。", "keywords": ["非资产", "灵体"], "unique": false, "supported": false, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ084", "image": "resource/ymsj-fun.github.io/cards/BQ084 战栗凶灵.jpg", "imageSha256": "c6e661db496bbde8718a5af312ec64704f597d41bce424f9a0034132a16080af"}},
-    {"id": "CQ10", "name": "朱苏德拉·纳匹什提姆", "subtitle": "永劫的智者", "kind": "character", "subtypes": ["吸血鬼", "学者"], "cost": 8, "loyalty": ["蓝色", "蓝色", "蓝色", "蓝色"], "color": "蓝", "magic": "鲜血", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 2}, "temporary": {"investigation": 1, "combat": 0, "influence": 1}}, "defense": 4, "text": "公开〔日形〕领袖\n进场触发 你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个隐秘〔月形〕标志，就重复一次该过程。\n准备步骤触发 若你的手牌数量比所有其他玩家都多，在目标地区上放置一个本方势力标志。", "keywords": ["公开〔日形〕领袖"], "unique": true, "supported": false, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ10", "image": "resource/ymsj-fun.github.io/cards/CQ10 朱苏德拉·纳匹什提姆.jpg", "imageSha256": "034b75bf01c010c74474f8357d089862603cfe27fc537b0dd2f537e541e7e2bb"}},
-    {"id": "CQ09", "name": "依莲娜·弗朗索瓦", "subtitle": "午夜魅影", "kind": "character", "subtypes": ["吸血鬼", "法师"], "cost": 6, "loyalty": ["蓝色"], "color": "蓝", "magic": "死亡", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 1}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 3, "text": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的吸血鬼、法师或魔宠牌获得隐秘+3。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，将你墓地中印刷费用小于或等于③的目标吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。", "keywords": [], "unique": true, "supported": false, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ09", "image": "resource/ymsj-fun.github.io/cards/CQ09 依莲娜·弗朗索瓦.jpg", "imageSha256": "2822860ecfd29ee98df34cb8f6a1ede534faae6b6b1d9ebc7fc5eec712984143"}},
-    {"id": "BQ086", "name": "雅加达的萨迪金", "subtitle": "黄衣死神", "kind": "character", "subtypes": ["人类", "法师", "罪犯"], "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "死亡", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 1}, "temporary": {"investigation": 2, "combat": 0, "influence": 0}}, "defense": 3, "text": "创伤1\n触发 当一个本方角色死亡时，目标敌方玩家牺牲一个角色或暗藏者。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标本方研究附属上。", "keywords": ["创伤1"], "unique": true, "supported": false, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ086", "image": "resource/ymsj-fun.github.io/cards/BQ086 雅加达的萨迪金.jpg", "imageSha256": "0a1ba46138c000ee4025aadf1b365048d1536fbb7f3feb0a7c536c9a3d100407"}},
+    {"id": "XQ35", "name": "白骨仆人", "kind": "character", "type": "不死生物/骨骼/奴仆", "cost": 0, "costAppearance": "dash", "loyalty": [], "color": "黑", "magic": "死亡", "subtypes": ["不死生物", "骨骼", "奴仆"], "text": "白骨仆人不能正面打出或付费现身。墓地行动1，将你墓地中的另一张角色牌封印在本方秘社上：将白骨仆人从你的墓地移回场上并横置，且置于地区一。该能力每回合只能发动一次。", "defense": 1, "keywords": [], "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ35", "image": "resource/ymsj-fun.github.io/cards/XQ35 白骨仆人.jpg", "imageSha256": "16848181852ab99f7caa29cf84b65a1a018c644da3ad6b4e1aa0bb635c7920b3"}},
+    {"id": "BQ084", "name": "战栗凶灵", "kind": "character", "subtypes": ["梦境", "幽灵"], "cost": 5, "loyalty": ["黑色"], "color": "黑", "magic": "星辰", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 1, "influence": 0}}, "defense": 1, "text": "非资产；灵体\n进场触发 你可以将一张封印在本方秘社上且名为精神锚点的牌洗入其拥有者的牌库，若你如此做，将你墓地中的目标角色牌放置进场并置于本地区。", "keywords": ["非资产", "灵体"], "unique": false, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ084", "image": "resource/ymsj-fun.github.io/cards/BQ084 战栗凶灵.jpg", "imageSha256": "c6e661db496bbde8718a5af312ec64704f597d41bce424f9a0034132a16080af"}},
+    {"id": "CQ10", "name": "朱苏德拉·纳匹什提姆", "subtitle": "永劫的智者", "kind": "character", "subtypes": ["吸血鬼", "学者"], "cost": 8, "loyalty": ["蓝色", "蓝色", "蓝色", "蓝色"], "color": "蓝", "magic": "鲜血", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 2}, "temporary": {"investigation": 1, "combat": 0, "influence": 1}}, "defense": 4, "text": "公开〔日形〕领袖\n进场触发 你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个隐秘〔月形〕标志，就重复一次该过程。\n准备步骤触发 若你的手牌数量比所有其他玩家都多，在目标地区上放置一个本方势力标志。", "keywords": ["公开〔日形〕领袖"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ10", "image": "resource/ymsj-fun.github.io/cards/CQ10 朱苏德拉·纳匹什提姆.jpg", "imageSha256": "034b75bf01c010c74474f8357d089862603cfe27fc537b0dd2f537e541e7e2bb"}},
+    {"id": "CQ09", "name": "依莲娜·弗朗索瓦", "subtitle": "午夜魅影", "kind": "character", "subtypes": ["吸血鬼", "法师"], "cost": 6, "loyalty": ["蓝色"], "color": "蓝", "magic": "死亡", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 1}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 3, "text": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的吸血鬼、法师或魔宠牌获得隐秘+3。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，将你墓地中印刷费用小于或等于③的目标吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。", "keywords": [], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ09", "image": "resource/ymsj-fun.github.io/cards/CQ09 依莲娜·弗朗索瓦.jpg", "imageSha256": "2822860ecfd29ee98df34cb8f6a1ede534faae6b6b1d9ebc7fc5eec712984143"}},
+    {"id": "BQ086", "name": "雅加达的萨迪金", "subtitle": "黄衣死神", "kind": "character", "subtypes": ["人类", "法师", "罪犯"], "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "死亡", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 1}, "temporary": {"investigation": 2, "combat": 0, "influence": 0}}, "defense": 3, "text": "创伤1\n触发 当一个本方角色死亡时，目标敌方玩家牺牲一个角色或暗藏者。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标本方研究附属上。", "keywords": ["创伤1"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ086", "image": "resource/ymsj-fun.github.io/cards/BQ086 雅加达的萨迪金.jpg", "imageSha256": "0a1ba46138c000ee4025aadf1b365048d1536fbb7f3feb0a7c536c9a3d100407"}},
     {
       "id": "BQ046",
       "name": "探巡者莫佳娜",
@@ -11207,7 +11207,7 @@
       },
       "unique": true,
       "society": "",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ055",
@@ -11242,7 +11242,7 @@
         "公开"
       ],
       "unique": true,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ055",
@@ -11279,7 +11279,7 @@
       "text": "快速行动 选择一项：重置本方核心角色，并在其上放置一个永久战斗1能力图标标志；对本方核心角色或触手角色所在地区的目标角色造成1点伤害；发动一次核心能力。",
       "keywords": [],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ048",
@@ -11318,7 +11318,7 @@
       "text": "持续 若本地区有具有锁定标志的敌方角色或暗藏者，便衣警探获得临时调查1。\n触发 当本方核心角色进场时，在目标角色或暗藏者上放置一个锁定标志，然后遏制1。",
       "keywords": [],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ056",
@@ -11328,6 +11328,7 @@
     },
     {
       "id": "BQ050",
+      "requiredSociety": "修格斯",
       "name": "破坏欲",
       "kind": "spell",
       "subtypes": [
@@ -11360,7 +11361,7 @@
         "非资产"
       ],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ050",
@@ -11370,6 +11371,7 @@
     },
     {
       "id": "BQ051",
+      "requiredSociety": "修格斯",
       "name": "大暴走",
       "kind": "spell",
       "subtypes": [
@@ -11400,7 +11402,7 @@
         "修格斯秘社限定"
       ],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ051",
@@ -11439,7 +11441,7 @@
         "非资产"
       ],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "TEST034",
@@ -11451,6 +11453,7 @@
     },
     {
       "id": "BQ063",
+      "requiredSociety": "修格斯",
       "name": "神话威严",
       "kind": "spell",
       "subtypes": [
@@ -11480,7 +11483,7 @@
         "修格斯秘社限定"
       ],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ063",
@@ -11514,7 +11517,7 @@
         "器官"
       ],
       "text": "持续 本方核心角色获得防御+1。持续 若本方核心角色位于本地区，触手获得临时战斗2。",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ052",
@@ -11544,7 +11547,7 @@
       ],
       "unique": true,
       "text": "结附于本方秘社 准备步骤触发 在随机地区上生成一个触手指示物角色。 持续 若本方核心角色在场上，或本方秘社上有隐秘标志，则所有本方触手角色获得永久势力1。 行动 牺牲三个本方触手角色：将本方核心角色从核心区放置进场并置于随机地区。",
-      "supported": false
+      "supported": true
     },
     {
       "id": "BQ045",
@@ -11575,7 +11578,7 @@
       ],
       "unique": true,
       "text": "护盾1。行动2，横置一个本方触手角色：消灭其上有锁定标志的目标角色或暗藏者，你获得1名誉点。核心：在目标角色或暗藏者上放置一个锁定标志。遏制1。",
-      "supported": false
+      "supported": true
     },
 {
   "id": "BQ061",
@@ -11605,7 +11608,7 @@
   "text": "隐秘+5\n行动 将你墓地中的计划、任务或命令牌置于你的手中。",
   "keywords": [],
   "unique": false,
-  "supported": false,
+  "supported": true,
   "source": {
     "file": "docs/factions/card-specifications.json",
     "record": "BQ061",
@@ -11642,7 +11645,7 @@
   "text": "快速行动 选择一项：牺牲一个角色，你获得4名誉点；本方核心角色和触手角色获得机动直到回合结束，你获得1名誉点；在目标地区生成一个触手指示物角色，若该地区是本方任务地区，在该地区上放置一个本方势力标志。",
   "keywords": [],
   "unique": false,
-  "supported": false,
+  "supported": true,
   "source": {
     "file": "docs/factions/card-specifications.json",
     "record": "BQ049",
@@ -11692,7 +11695,7 @@
   },
   "unique": false,
   "society": "",
-  "supported": false
+  "supported": true
 },
 {
   "id": "BQ067",
@@ -11732,10 +11735,11 @@
   },
   "unique": false,
   "society": "",
-  "supported": false
+  "supported": true
 },
 {
   "id": "BQ060",
+  "requiredSociety": "修格斯",
   "name": "裂变",
   "kind": "spell",
   "subtypes": [
@@ -11763,7 +11767,7 @@
   "text": "修格斯秘社限定\n【快速】行动　选择一项：\n• 在本方核心角色上放置一个护盾标志。\n• 进行一次隐秘对抗。\n• 在目标地区生成一个触手指示物角色。",
   "keywords": [],
   "unique": false,
-  "supported": false,
+  "supported": true,
   "source": {
     "file": "docs/factions/card-specifications.json",
     "record": "BQ060",
@@ -11801,7 +11805,7 @@
   "text": "行动：选择一项：\n·在本方核心角色或触手角色上放置一个［黑眼］能力图标标志。预测2。\n·在目标角色或暗藏者上放置一个锁定标志。抓一张牌。\n·进行一次隐秘对抗，在本次隐秘对抗中你所展示的命令牌获得+4。",
   "keywords": [],
   "unique": false,
-  "supported": false,
+  "supported": true,
   "source": {
     "file": "docs/factions/card-specifications.json",
     "record": "BQ062",
@@ -11834,7 +11838,7 @@
         "邪教徒"
       ],
       "text": "进场触发 在本地区生成一个邪教徒角色指示物。",
-      "supported": false,
+      "supported": true,
       "loyalty": [
         "红色"
       ],
@@ -11865,7 +11869,7 @@
         "邪教徒"
       ],
       "text": "【行动】牺牲三个邪教徒角色：毁灭目标地区。",
-      "supported": false,
+      "supported": true,
       "costAppearance": "absent",
       "keywords": [
         "非资产"
@@ -11895,7 +11899,7 @@
         "局势"
       ],
       "text": "非资产 行动 选择目标地区，然后选择一项。若敌方秘社上有两个公开〔日形〕标志，则改为两项全选： 消灭该地区上的至多两个目标暗藏者。 在该地区生成两个警察角色指示物。",
-      "supported": false,
+      "supported": true,
       "keywords": [
         "非资产"
       ],
@@ -11929,7 +11933,7 @@
         "警察"
       ],
       "text": "公开",
-      "supported": false,
+      "supported": true,
       "keywords": [
         "公开",
         "非资产"
@@ -11961,7 +11965,7 @@
         "灾难"
       ],
       "text": "行动 将你的牌库顶牌置于墓地，在目标地区生成一个行尸指示物角色，然后你可以将本方墓地中一张名为无名尸体的牌封印在目标副名为圣甲虫产业的本方附属上。你的秘社上每有一个隐秘标志，就可以重复一次该过程。",
-      "supported": false,
+      "supported": true,
       "keywords": [],
       "loyalty": [
         "黑色"
@@ -11992,7 +11996,7 @@
         "行尸"
       ],
       "text": "迟缓（该角色横置进场）",
-      "supported": false,
+      "supported": true,
       "keywords": [
         "迟缓",
         "非资产"
@@ -12027,7 +12031,7 @@
         "超能力者"
       ],
       "text": "公开〔日形〕非资产；混乱；不能移动 准备步骤触发 将你墓地中的一张角色牌置于你的牌库底，然后在本地区生成一个行尸指示物角色。 墓地行动 牺牲三个角色：将骨根灵主从墓地放置进场。",
-      "supported": false,
+      "supported": true,
       "keywords": [
         "公开〔日形〕非资产",
         "混乱",
@@ -12065,7 +12069,7 @@
         "法师"
       ],
       "text": "进场触发 将你墓地中的目标死亡领域角色牌置于你的手中。 触发 每当一张角色牌离开你的墓地时，在目标地区生成一个行尸角色指示物。",
-      "supported": false,
+      "supported": true,
       "keywords": [],
       "loyalty": [
         "黑色",
@@ -12099,7 +12103,7 @@
         "食尸鬼"
     ],
     "text": "隐匿（该角色不能正面打出，只能以秘密派遣方式作为暗藏者进场。） 袭击X，X等于你墓地中角色牌的数量。",
-    "supported": false,
+    "supported": true,
     "keywords": [
         "隐匿",
         "袭击X"
@@ -12133,7 +12137,7 @@
         "奴仆"
     ],
     "text": "快速行动 牺牲鲜血奴仆：将鲜血奴仆移回场上，成为一个名为鲜血的附属并结附于目标吸血鬼角色。鲜血不具有能力图标和防御力，且具有“受此结附的角色获得+1防御和额外的永久战斗1”的能力。",
-    "supported": false,
+    "supported": true,
     "keywords": [],
     "loyalty": [
         "蓝色"
@@ -12173,7 +12177,7 @@
   "keywords": [],
   "unique": true,
   "society": "鸣钟教派",
-  "supported": false,
+  "supported": true,
   "source": {
     "file": "docs/factions/card-specifications.json",
     "record": "JC053",
@@ -12214,7 +12218,7 @@
       "text": "结附于本方秘社。你只能操控至多一个道途。持续：所有本方吸血鬼角色，其上的所有永久及临时调查、影响能力图标都替换为永久战斗。",
       "keywords": [],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ13",
@@ -12255,7 +12259,7 @@
       "text": "结附于本方秘社。你只能操控至多一个道途。触发：当你赢得隐秘对抗时，若你操控吸血鬼角色或本方秘社上有隐秘，你可以从敌方玩家牌库顶的十张牌中寻找一张牌，将该牌封印在其拥有者的秘社上，然后将其余的牌洗回其牌库。",
       "keywords": [],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM027",
@@ -12302,9 +12306,9 @@
       },
       "unique": false,
       "society": "",
-      "supported": false
+      "supported": true
     },
-    {"id": "WM031", "name": "凌虐恶魔", "kind": "character", "subtypes": ["恶魔", "异界"], "cost": 2, "loyalty": ["红色"], "loyaltyText": "红", "color": "红", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 1}}, "defense": 1, "text": "创伤1；暴露：混乱。\n强制触发：本回合中当首次有指示物标志置于凌虐恶魔上时，每位玩家各选择一个其所操控的角色，凌虐恶魔对这些角色各造成1点创伤。", "keywords": ["创伤1"], "source": {"file": "docs/factions/card-specifications.json", "record": "WM031", "image": "resource/ymsj-fun.github.io/cards/WM031 凌虐恶魔.jpg"}, "unique": false, "society": "", "supported": false},
+    {"id": "WM031", "name": "凌虐恶魔", "kind": "character", "subtypes": ["恶魔", "异界"], "cost": 2, "loyalty": ["红色"], "loyaltyText": "红", "color": "红", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 1}}, "defense": 1, "text": "创伤1；暴露：混乱。\n强制触发：本回合中当首次有指示物标志置于凌虐恶魔上时，每位玩家各选择一个其所操控的角色，凌虐恶魔对这些角色各造成1点创伤。", "keywords": ["创伤1"], "source": {"file": "docs/factions/card-specifications.json", "record": "WM031", "image": "resource/ymsj-fun.github.io/cards/WM031 凌虐恶魔.jpg"}, "unique": false, "society": "", "supported": true},
 {
   "id": "BQ044",
   "name": "夷灭者厄贝尼亚",
@@ -12334,7 +12338,7 @@
   ],
   "unique": true,
   "text": "触发：当你牺牲一个角色时，你可以支付3，若你如此做，敌方玩家牺牲一个角色或附属。本方秘社上每有一个失控标志，你可以少支付1。核心：牺牲一个角色，抓一张牌，遏制1。",
-  "supported": false
+  "supported": true
 },
     {
       "id": "WM026",
@@ -12367,7 +12371,7 @@
       ],
       "unique": true,
       "text": "死亡触发：转变，而非置入墓地。",
-      "supported": false,
+      "supported": true,
       "keywords": [],
       "abilities": []
     },
@@ -12398,13 +12402,13 @@
       ],
       "unique": true,
       "text": "灵体；准备步骤触发：若有敌方玩家手牌不多于三张，转变。",
-      "supported": false,
+      "supported": true,
       "keywords": [],
       "abilities": [],
       "costAppearance": "absent"
     },
-    {"id": "BQ095", "name": "圣甲虫药业集团总部", "subtitle": "圣甲虫产业", "kind": "attachment", "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "subtypes": ["设施", "研究"], "unique": true, "text": "结附于本方秘社。进场触发 为本方秘社创建一个名为集团总部的区域。将本方墓地中的所有牌置于集团总部区。本局游戏中，你所拥有的卡牌上注明本方墓地的，改为集团总部区，将被置入本方墓地的，改为置入集团总部区。准备步骤触发 抓两张牌，然后弃一张牌。", "supported": false},
-    {"id":"WM063","name":"黑市","kind":"attachment","cost":2,"loyalty":["黑色"],"color":"黑","magic":"","icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"subtypes":["设施","罪犯"],"unique":false,"supported":false,"text":"持续 若敌方秘社上有隐秘，则敌方玩家也可以发动黑市的能力。行动2，弃一张事务牌：抓一张牌。行动1，弃一张角色牌：遏制2。行动1，弃一张附属牌：在目标角色上放置一个战斗能力图标标志。"},
+    {"id": "BQ095", "name": "圣甲虫药业集团总部", "subtitle": "圣甲虫产业", "kind": "attachment", "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "subtypes": ["设施", "研究"], "unique": true, "text": "结附于本方秘社。进场触发 为本方秘社创建一个名为集团总部的区域。将本方墓地中的所有牌置于集团总部区。本局游戏中，你所拥有的卡牌上注明本方墓地的，改为集团总部区，将被置入本方墓地的，改为置入集团总部区。准备步骤触发 抓两张牌，然后弃一张牌。", "supported": true},
+    {"id":"WM063","name":"黑市","kind":"attachment","cost":2,"loyalty":["黑色"],"color":"黑","magic":"","icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"subtypes":["设施","罪犯"],"unique":false,"supported":true,"text":"持续 若敌方秘社上有隐秘，则敌方玩家也可以发动黑市的能力。行动2，弃一张事务牌：抓一张牌。行动1，弃一张角色牌：遏制2。行动1，弃一张附属牌：在目标角色上放置一个战斗能力图标标志。"},
     {
       "id": "BQ047",
       "name": "灭世魔",
@@ -12428,7 +12432,7 @@
         "杀伤1"
       ],
       "unique": false,
-      "supported": false,
+      "supported": true,
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -12448,12 +12452,12 @@
         "imageSha256": "14880ec17c29501d6b10eca7edded6b3c287ca1713acc5eda5482472aff65a29"
       }
     },
-    {"id": "JZ42", "name": "末日钟降临", "kind": "spell", "cost": 19, "loyalty": ["红色", "红色", "红色", "红色", "红色"], "color": "红", "magic": "", "society": "", "subtypes": ["灾难", "永恒意志"], "text": "唯一；末日钟降临不能被响应；额外费用 每有一个已毁灭的地区，打出末日钟降临的所需费用减少④。；额外费用 自本方卡牌上移除X个时间标志，使打出末日钟降临的所需费用减少X。；行动 将你的秘社牌替换为末日钟。", "defense": null, "keywords": ["唯一", "不能被响应", "非资产"], "unique": true, "supported": false, "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "JZ42", "image": "resource/ymsj-fun.github.io/cards/JZ42 末日钟降临.jpg", "imageSha256": "a1e754694aa8b45153a678f49fbfa7139d3bdaa0be55d88da7216ca88efb90f2"}},
-    {"id": "TK009", "name": "钟摆祭司", "kind": "character", "subtypes": ["人类", "法师", "邪教徒"], "cost": 0, "loyalty": [], "color": "红", "magic": "", "icons": {"permanent": {"investigation": 1, "combat": 2, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。", "keywords": ["非资产"], "unique": false, "society": "", "defense": 2, "supported": false, "costAppearance": "absent"},
-    {"id":"CQ13","name":"命定的薇儿丹迪","subtitle":"裁断众生者","kind":"character","type":"角色","cost":7,"loyalty":["红色","红色","红色","红色"],"color":"红","magic":"鲜血","subtypes":["人类","圣者","灾难"],"text":"进场触发 若本方秘社为末日钟，毁灭目标地区，或在目标已毁灭的地区上放置一个本方势力标志。快速行动③：进行一次隐秘对抗。若你赢得本次隐秘对抗，令命定的薇儿丹迪闪烁。离场强制触发 消灭本地区上的所有其他角色。","defense":1,"unique":true,"supported":false,"icons":{"permanent":{"investigation":2,"combat":0,"influence":2},"temporary":{"investigation":1,"combat":0,"influence":1}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ13","image":"resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg","imageSha256":"393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"}},
-    {"id":"CQ12","name":"深渊惧影盖罗涅","subtitle":"心之魔音","kind":"character","type":"角色","cost":5,"loyalty":["红色","红色"],"color":"红","magic":"心灵","subtypes":["梦魇","灾难"],"text":"手牌行动 先兆（从手中展示此牌），②：若你的资产区具有红红，在本地区生成一个邪教徒角色指示物。该能力只能在准备步骤发动且每回合只能发动一次。额外费用 牺牲X个角色。打出或付费现身深渊惧影盖罗涅的所需费用减少X。","defense":3,"unique":true,"supported":false,"icons":{"permanent":{"investigation":2,"combat":1,"influence":1},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ12","image":"resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg","imageSha256":"a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"}},
-    {"id":"CQ14","name":"盖罗涅的召令","kind":"spell","type":"事务","cost":3,"loyalty":["红色","红色"],"color":"红","magic":"","subtypes":["法术","异界"],"text":"持续 若你操控名为盖罗涅的角色，你可以从墓地中打出盖罗涅的召令，如同其在你手中一样，但需要弃一张红色牌作为额外费用。 行动 在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。","unique":false,"supported":false,"icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"status":"completeGameplayFieldsForPinnedImage","basis":"directOriginalImageReview","imagePath":"resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg","imageSha256":"61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422","evidenceId":"card-CQ14","scope":"完整原图人工核对游戏字段；单独登记版次、模式、规则时序疑点。不从定位JSON转写规则。","blockingFields":[]}},
-    {"id":"LC04","name":"卡德兰大王","subtitle":"残戮沙阿","kind":"character","type":"角色","cost":7,"loyalty":["鲜血","鲜血","鲜血"],"color":"红","society":"王座会","magic":"鲜血","subtypes":["吸血鬼"],"text":"领袖；混乱。进场强制触发 每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。","defense":3,"unique":true,"keywords":["领袖","混乱"],"supported":false,"icons":{"permanent":{"investigation":1,"combat":3,"influence":0},"temporary":{"investigation":0,"combat":1,"influence":2}},"source":{"file":"docs/factions/card-specifications.json","record":"LC04","image":"resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg","imageSha256":"482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"}},
+    {"id": "JZ42", "name": "末日钟降临", "kind": "spell", "cost": 19, "loyalty": ["红色", "红色", "红色", "红色", "红色"], "color": "红", "magic": "", "society": "", "subtypes": ["灾难", "永恒意志"], "text": "唯一；末日钟降临不能被响应；额外费用 每有一个已毁灭的地区，打出末日钟降临的所需费用减少④。；额外费用 自本方卡牌上移除X个时间标志，使打出末日钟降临的所需费用减少X。；行动 将你的秘社牌替换为末日钟。", "defense": null, "keywords": ["唯一", "不能被响应", "非资产"], "unique": true, "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "JZ42", "image": "resource/ymsj-fun.github.io/cards/JZ42 末日钟降临.jpg", "imageSha256": "a1e754694aa8b45153a678f49fbfa7139d3bdaa0be55d88da7216ca88efb90f2"}},
+    {"id": "TK009", "name": "钟摆祭司", "kind": "character", "subtypes": ["人类", "法师", "邪教徒"], "cost": 0, "loyalty": [], "color": "红", "magic": "", "icons": {"permanent": {"investigation": 1, "combat": 2, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。", "keywords": ["非资产"], "unique": false, "society": "", "defense": 2, "supported": true, "costAppearance": "absent"},
+    {"id":"CQ13","name":"命定的薇儿丹迪","subtitle":"裁断众生者","kind":"character","type":"角色","cost":7,"loyalty":["红色","红色","红色","红色"],"color":"红","magic":"鲜血","subtypes":["人类","圣者","灾难"],"text":"进场触发 若本方秘社为末日钟，毁灭目标地区，或在目标已毁灭的地区上放置一个本方势力标志。快速行动③：进行一次隐秘对抗。若你赢得本次隐秘对抗，令命定的薇儿丹迪闪烁。离场强制触发 消灭本地区上的所有其他角色。","defense":1,"unique":true,"supported":true,"icons":{"permanent":{"investigation":2,"combat":0,"influence":2},"temporary":{"investigation":1,"combat":0,"influence":1}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ13","image":"resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg","imageSha256":"393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"}},
+    {"id":"CQ12","name":"深渊惧影盖罗涅","subtitle":"心之魔音","kind":"character","type":"角色","cost":5,"loyalty":["红色","红色"],"color":"红","magic":"心灵","subtypes":["梦魇","灾难"],"text":"手牌行动 先兆（从手中展示此牌），②：若你的资产区具有红红，在本地区生成一个邪教徒角色指示物。该能力只能在准备步骤发动且每回合只能发动一次。额外费用 牺牲X个角色。打出或付费现身深渊惧影盖罗涅的所需费用减少X。","defense":3,"unique":true,"supported":true,"icons":{"permanent":{"investigation":2,"combat":1,"influence":1},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ12","image":"resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg","imageSha256":"a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"}},
+    {"id":"CQ14","name":"盖罗涅的召令","kind":"spell","type":"事务","cost":3,"loyalty":["红色","红色"],"color":"红","magic":"","subtypes":["法术","异界"],"text":"持续 若你操控名为盖罗涅的角色，你可以从墓地中打出盖罗涅的召令，如同其在你手中一样，但需要弃一张红色牌作为额外费用。 行动 在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。","unique":false,"supported":true,"icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"status":"completeGameplayFieldsForPinnedImage","basis":"directOriginalImageReview","imagePath":"resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg","imageSha256":"61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422","evidenceId":"card-CQ14","scope":"完整原图人工核对游戏字段；单独登记版次、模式、规则时序疑点。不从定位JSON转写规则。","blockingFields":[]}},
+    {"id":"LC04","name":"卡德兰大王","subtitle":"残戮沙阿","kind":"character","type":"角色","cost":7,"loyalty":["鲜血","鲜血","鲜血"],"color":"红","society":"王座会","magic":"鲜血","subtypes":["吸血鬼"],"text":"领袖；混乱。进场强制触发 每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。","defense":3,"unique":true,"keywords":["领袖","混乱"],"supported":true,"icons":{"permanent":{"investigation":1,"combat":3,"influence":0},"temporary":{"investigation":0,"combat":1,"influence":2}},"source":{"file":"docs/factions/card-specifications.json","record":"LC04","image":"resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg","imageSha256":"482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"}},
     {
       "id": "BQ058",
       "name": "控制小组",
@@ -12525,7 +12529,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ62",
@@ -12739,7 +12743,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM066",
@@ -12778,7 +12782,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "TK002",
@@ -12821,7 +12825,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ42",
@@ -12863,7 +12867,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC098",
@@ -12904,7 +12908,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC099",
@@ -12946,7 +12950,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC100",
@@ -12987,7 +12991,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC101",
@@ -13029,7 +13033,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC108",
@@ -13071,7 +13075,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC109",
@@ -13114,7 +13118,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC110",
@@ -13157,7 +13161,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ32",
@@ -13198,7 +13202,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM083",
@@ -13235,7 +13239,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ03",
@@ -13281,7 +13285,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM095",
@@ -13323,7 +13327,7 @@
       ],
       "unique": true,
       "society": "仙灵",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ096",
@@ -13366,7 +13370,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ097",
@@ -13406,7 +13410,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ102",
@@ -13443,7 +13447,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ05",
@@ -13484,7 +13488,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQCQ01",
@@ -13526,7 +13530,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQCQ03",
@@ -13568,7 +13572,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQWM003",
@@ -13610,7 +13614,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM093",
@@ -13651,7 +13655,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG41",
@@ -13692,7 +13696,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ098",
@@ -13739,7 +13743,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ099",
@@ -13776,7 +13780,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC119",
@@ -13816,7 +13820,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "TEST042",
@@ -13859,7 +13863,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ100",
@@ -13899,7 +13903,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ101",
@@ -13944,7 +13948,7 @@
       ],
       "unique": true,
       "society": "仙灵",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ29",
@@ -13987,7 +13991,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ31",
@@ -14031,7 +14035,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC105",
@@ -14071,7 +14075,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC106",
@@ -14111,7 +14115,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ63",
@@ -14149,7 +14153,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ51",
@@ -14187,7 +14191,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ75",
@@ -14227,7 +14231,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM065",
@@ -14264,7 +14268,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQWM005",
@@ -14306,7 +14310,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ06",
@@ -14348,7 +14352,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM076",
@@ -14385,7 +14389,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM084",
@@ -14426,7 +14430,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ33",
@@ -14464,7 +14468,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ04",
@@ -14510,7 +14514,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM090",
@@ -14549,7 +14553,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC111",
@@ -14589,7 +14593,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ65",
@@ -14627,7 +14631,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "ZHJZ65",
@@ -14674,7 +14678,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ66",
@@ -14719,7 +14723,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC17",
@@ -14761,7 +14765,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "TEST043",
@@ -14802,7 +14806,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM067",
@@ -14846,7 +14850,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM069",
@@ -14889,7 +14893,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM075",
@@ -14934,7 +14938,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG34",
@@ -14975,7 +14979,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM089",
@@ -15018,7 +15022,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM072",
@@ -15060,7 +15064,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM073",
@@ -15102,7 +15106,7 @@
       ],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG29",
@@ -15147,7 +15151,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG31",
@@ -15186,7 +15190,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQWM004",
@@ -15230,7 +15234,7 @@
       ],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM080",
@@ -15272,7 +15276,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM081",
@@ -15309,7 +15313,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM098",
@@ -15352,7 +15356,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM068",
@@ -15394,7 +15398,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM074",
@@ -15437,7 +15441,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG30",
@@ -15479,7 +15483,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG32",
@@ -15528,7 +15532,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM071",
@@ -15569,7 +15573,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG33",
@@ -15609,7 +15613,7 @@
       "keywords": [],
       "unique": false,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG35",
@@ -15652,7 +15656,7 @@
       ],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM070",
@@ -15694,7 +15698,7 @@
       ],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ34",
@@ -15733,7 +15737,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC122",
@@ -15772,7 +15776,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC123",
@@ -15813,7 +15817,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ004",
@@ -15855,7 +15859,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ006",
@@ -15900,7 +15904,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ007",
@@ -15947,7 +15951,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ008",
@@ -15989,7 +15993,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ010",
@@ -16032,7 +16036,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ005",
@@ -16071,7 +16075,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ011",
@@ -16111,7 +16115,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ003",
@@ -16154,7 +16158,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ014",
@@ -16194,7 +16198,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG43",
@@ -16233,7 +16237,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ002",
@@ -16277,7 +16281,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ015",
@@ -16317,7 +16321,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ012",
@@ -16357,7 +16361,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM078",
@@ -16397,7 +16401,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ013",
@@ -16434,7 +16438,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ02",
@@ -16475,7 +16479,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ08",
@@ -16516,7 +16520,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ09",
@@ -16566,7 +16570,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC011",
@@ -16606,7 +16610,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC012",
@@ -16646,7 +16650,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ05",
@@ -16686,7 +16690,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ01",
@@ -16732,7 +16736,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC010",
@@ -16771,7 +16775,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ01",
@@ -16816,7 +16820,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ03",
@@ -16857,7 +16861,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ103",
@@ -16897,7 +16901,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC013",
@@ -16937,7 +16941,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC009",
@@ -16975,7 +16979,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ39",
@@ -17021,7 +17025,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ01",
@@ -17062,7 +17066,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ03",
@@ -17105,7 +17109,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ04",
@@ -17145,7 +17149,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ35",
@@ -17186,7 +17190,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ72",
@@ -17233,7 +17237,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ02",
@@ -17276,7 +17280,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM008",
@@ -17313,7 +17317,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQCQ02",
@@ -17356,7 +17360,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ04",
@@ -17393,7 +17397,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC117",
@@ -17433,7 +17437,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ06",
@@ -17476,7 +17480,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM002",
@@ -17515,7 +17519,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC28",
@@ -17554,7 +17558,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM004",
@@ -17598,7 +17602,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM005",
@@ -17641,7 +17645,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM001",
@@ -17682,7 +17686,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM007",
@@ -17724,7 +17728,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC18",
@@ -17768,7 +17772,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ36",
@@ -17807,7 +17811,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM094",
@@ -17846,7 +17850,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ07",
@@ -17889,7 +17893,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM006",
@@ -17934,7 +17938,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ05",
@@ -17976,7 +17980,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ01",
@@ -18017,7 +18021,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG01",
@@ -18057,7 +18061,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ04",
@@ -18099,7 +18103,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG04",
@@ -18138,7 +18142,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ02",
@@ -18177,7 +18181,7 @@
       "keywords": [],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG05",
@@ -18217,7 +18221,7 @@
       ],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ106",
@@ -18260,7 +18264,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG42",
@@ -18301,7 +18305,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM009",
@@ -18345,7 +18349,7 @@
       ],
       "unique": true,
       "society": "炼金师学会",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ37",
@@ -18384,7 +18388,7 @@
       "keywords": [],
       "unique": false,
       "society": "炼金师学会",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "TK004",
@@ -18427,7 +18431,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG06",
@@ -18471,7 +18475,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ06",
@@ -18512,7 +18516,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM077",
@@ -18557,7 +18561,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG03",
@@ -18597,7 +18601,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM092",
@@ -18640,7 +18644,7 @@
       ],
       "unique": false,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM010",
@@ -18685,7 +18689,7 @@
       ],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG02",
@@ -18729,7 +18733,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ071",
@@ -18770,7 +18774,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC133",
@@ -18810,7 +18814,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM087",
@@ -18852,7 +18856,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC072",
@@ -18893,7 +18897,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ074",
@@ -18932,7 +18936,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ075",
@@ -18976,7 +18980,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC081",
@@ -19020,7 +19024,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC079",
@@ -19060,7 +19064,7 @@
       "keywords": [],
       "unique": true,
       "society": "炼金师学会",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC124",
@@ -19104,7 +19108,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ20",
@@ -19145,7 +19149,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ072",
@@ -19185,7 +19189,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ22",
@@ -19227,7 +19231,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ070",
@@ -19267,7 +19271,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ068",
@@ -19309,7 +19313,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ073",
@@ -19352,7 +19356,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ21",
@@ -19393,7 +19397,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ076",
@@ -19434,7 +19438,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "BQ069",
@@ -19477,7 +19481,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "CQ23",
@@ -19518,7 +19522,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC077",
@@ -19557,7 +19561,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC27",
@@ -19593,7 +19597,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC115",
@@ -19630,7 +19634,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQBQ07",
@@ -19671,7 +19675,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQWM002",
@@ -19711,7 +19715,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC120",
@@ -19752,7 +19756,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC121",
@@ -19799,7 +19803,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC05",
@@ -19838,7 +19842,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG44",
@@ -19881,7 +19885,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC07",
@@ -19921,7 +19925,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM088",
@@ -19965,7 +19969,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC080",
@@ -20005,7 +20009,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC082",
@@ -20042,7 +20046,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC083",
@@ -20089,7 +20093,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ47",
@@ -20126,7 +20130,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG45",
@@ -20164,7 +20168,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC08",
@@ -20203,7 +20207,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC09",
@@ -20239,7 +20243,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC29",
@@ -20279,7 +20283,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ71",
@@ -20319,7 +20323,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC13",
@@ -20358,7 +20362,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM048",
@@ -20396,7 +20400,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "ZHWM048",
@@ -20439,7 +20443,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM053",
@@ -20477,7 +20481,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM052",
@@ -20516,7 +20520,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM054",
@@ -20554,7 +20558,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC127",
@@ -20594,7 +20598,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC11",
@@ -20637,7 +20641,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM049",
@@ -20685,7 +20689,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC14",
@@ -20726,7 +20730,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC10",
@@ -20767,7 +20771,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM051",
@@ -20807,7 +20811,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ73",
@@ -20857,7 +20861,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "LC15",
@@ -20898,7 +20902,7 @@
       ],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG37",
@@ -20939,7 +20943,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ28",
@@ -20980,7 +20984,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG36",
@@ -21018,7 +21022,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQWM001",
@@ -21062,7 +21066,7 @@
       ],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG39",
@@ -21108,7 +21112,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ31",
@@ -21149,7 +21153,7 @@
       ],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG38",
@@ -21191,7 +21195,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ33",
@@ -21233,7 +21237,7 @@
       ],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG23",
@@ -21273,7 +21277,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ29",
@@ -21317,7 +21321,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG22",
@@ -21358,7 +21362,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XG24",
@@ -21394,7 +21398,7 @@
       "keywords": [],
       "unique": false,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "DQXQ01",
@@ -21438,7 +21442,7 @@
       ],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM050",
@@ -21479,7 +21483,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "WM055",
@@ -21519,7 +21523,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ30",
@@ -21558,7 +21562,7 @@
       "keywords": [],
       "unique": false,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "XQ32",
@@ -21946,7 +21950,7 @@
       "keywords": [],
       "unique": true,
       "society": "",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSBQ04",
@@ -21992,7 +21996,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSJC17",
@@ -22037,7 +22041,7 @@
       "keywords": [],
       "unique": true,
       "society": "梦境行者",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSWM04",
@@ -22082,7 +22086,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSCQ01",
@@ -22132,7 +22136,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSJC10",
@@ -22178,7 +22182,7 @@
       "keywords": [],
       "unique": true,
       "society": "帷幕守望",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSLC01",
@@ -22222,7 +22226,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSJC15",
@@ -22268,7 +22272,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSLC04",
@@ -22313,7 +22317,7 @@
       "keywords": [],
       "unique": true,
       "society": "圣贤",
-      "supported": false,
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSLC05",

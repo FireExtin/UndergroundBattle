@@ -1,4 +1,4 @@
-//! Closed JZ46 program: inspect one original-region hidden card privately,
+//! JZ46 program: inspect one original-region hidden card privately,
 //! then exhaust and lock it iff its actual front is a criminal. No reveal.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 const PLAY: &str = "jz46-attach-region";
@@ -91,7 +91,7 @@ impl Game {
             && catalog::catalog()
                 .cards
                 .iter()
-                .any(|d| d.id == inspected.definition && catalog::runtime_implemented(d) && d.kind == "character")
+                .any(|d| d.id == inspected.definition && d.supported && d.kind == "character")
             && self.valid_bound_target(f.actor, &f.source, &f.targets[0])
             && self
                 .board(&inspected.id)

@@ -1,6 +1,5 @@
 //! Image-verified BQ033/BQ034 adapters. The existing interpreter owns payment,
-//! targets, responses, contests and attachment entry. See the separate wiring
-//! contract before registering these definitions; public admission stays closed.
+//! targets, responses, contests and attachment entry.
 use crate::{
     catalog,
     engine::RuleResult,

@@ -19,7 +19,7 @@ fn finish(g: &mut Game, kind: &str) { pending(g); choose(g, vec![kind.into()]); 
 
 #[test]
 fn batch4_markers_fixed_fast_ritual_and_no_public_admission() {
-    let c = catalog::card("XQ21"); assert_eq!(c.cost, 1); assert_eq!(c.color, "红"); assert_eq!(c.subtypes, vec!["仪式"]); assert!(c.magic.is_empty()); assert!(!c.supported);
+    let c = catalog::card("XQ21"); assert_eq!(c.cost, 1); assert_eq!(c.color, "红"); assert_eq!(c.subtypes, vec!["仪式"]); assert!(c.magic.is_empty()); assert!(c.supported);
     let d = definition("XQ21"); let a = &d.abilities[0]; assert_eq!(a.timing, Timing::Fast); assert!(a.play_only);
     assert!(matches!(a.costs.as_slice(), [Cost::SacrificeSelectedControlledCharacter]));
 

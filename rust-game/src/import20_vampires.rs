@@ -1,5 +1,5 @@
 //! WM025/WM024 adapters. Payments, raid guards, death batches and contests all
-//! remain in the existing interpreter. Public admission stays closed.
+//! remain in the existing interpreter.
 use crate::{catalog, engine::RuleResult, model::*, mystic_contest::ContestOutcome, rules::*};
 use serde::{Deserialize, Serialize};
 

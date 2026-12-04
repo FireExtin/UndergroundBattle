@@ -1,4 +1,4 @@
-//! Closed XQ18 / JZ30 time programs. XQ18 carrier selection follows the explicit
+//! XQ18 / JZ30 time programs. XQ18 carrier selection follows the explicit
 //! user ruling; zone/reset ownership stays in the
 //! shared engine; no generic marker interpreter or configurable X is admitted.
 use crate::{catalog, engine::RuleResult, model::*, rules::{self, *}};

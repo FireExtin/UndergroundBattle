@@ -87,14 +87,14 @@ fn tentacle_original_icons_follow_live_core_controller_and_hide() {
 }
 
 #[test]
-fn tentacle_name_not_a_fabricated_subtype_and_current_directory_remains_closed() {
+fn tentacle_name_not_a_fabricated_subtype_and_current_directory_remains() {
     assert_current_serial_catalog();
     let mut g = game();
     let id = field(&mut g, "TK010", 0);
     let c = g.board(&id).unwrap().1;
     assert_eq!(crate::catalog::card("TK010").subtypes, ["突变体", "器官"]);
     assert!(crate::tentacle::character(c));
-    assert!(!crate::catalog::card("TK010").supported);
+    assert!(crate::catalog::card("TK010").supported);
     let source_card = g.make_card("BQ048", 0);
     let source = g.source_snapshot(&source_card, None);
     let victim = field(&mut g, "JC125", 1);

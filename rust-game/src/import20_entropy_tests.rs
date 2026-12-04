@@ -311,7 +311,7 @@ fn xq19_room_zero_cost_action_is_once_only_and_resumes_with_original_condition()
 }
 
 #[test]
-fn xq19_batch20_admission_opens_exact_cards_without_opening_other_native_wip() {
+fn xq19_batch20_prints_enter_public_decks() {
     assert_current_serial_catalog();
     for id in e::BATCH20 {
         let mut deck = crate::deck::preset("watchers").unwrap();
@@ -322,10 +322,4 @@ fn xq19_batch20_admission_opens_exact_cards_without_opening_other_native_wip() {
         let valid = crate::deck::validate(deck).unwrap();
         assert!(valid.cards.iter().any(|c| c.card_id == *id));
     }
-    let mut deck = crate::deck::preset("watchers").unwrap();
-    deck.cards.push(crate::catalog::DeckEntry {
-        card_id: "WM043".into(),
-        count: 1,
-    });
-    assert!(crate::deck::validate(deck).is_err());
 }

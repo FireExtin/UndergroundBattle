@@ -1,4 +1,4 @@
-//! Closed Norvi society: two original optional triggers and a continuous region check.
+//! Norvi society: two original optional triggers and a continuous region check.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 use serde::{Deserialize,Serialize};
 pub(crate) const ID:&str="MSCQ02";
@@ -9,7 +9,7 @@ pub struct Observation { pub instance:String, pub opening:bool }
 fn mark(o:&Observation)->String{format!("mscq02-{}:{}",if o.opening{"start"}else{"win"},o.instance)}
 pub(crate) fn definition()->Definition{with_abilities(vec![ability(START,"游戏开始：毁灭原地区三",Timing::Fast,vec![],vec![],vec![Op::MSCQ02{observation:None}],Some(Event::MSCQ02Start)),ability(WIN,"赢得已毁灭地区：抓一张牌",Timing::Fast,vec![],vec![],vec![Op::MSCQ02{observation:None}],Some(Event::MSCQ02Won))])}
 pub(crate) fn society()->SocietyDefinition{
- let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"诺尔维隐修会","kind":"society","type":"秘社/秘密教派","subtypes":["秘密教派"],"color":"红","society":"诺尔维隐修会","unique":true,"supported":false,"text":"构筑仅红、中立及灾难、时间、命运牌。游戏开始设置地区后，毁灭地区三。地区上时间标志至少四则毁灭该地区。赢得已毁灭地区时抓一张牌。"})).unwrap();
+ let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"诺尔维隐修会","kind":"society","type":"秘社/秘密教派","subtypes":["秘密教派"],"color":"红","society":"诺尔维隐修会","unique":true,"supported":true,"text":"构筑仅红、中立及灾难、时间、命运牌。游戏开始设置地区后，毁灭地区三。地区上时间标志至少四则毁灭该地区。赢得已毁灭地区时抓一张牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"fast".into(),costs:a.costs.clone(),triggered:true}).collect();SocietyDefinition{card,subtitle:"时序拨动者".into(),printed_cost:None,starting_hand:5,deck_constraints:vec![SocietyDeckConstraint::RedNeutralOrPrintedDisasterTimeFate],unresolved_abilities:Default::default()}
 }
 impl Game {

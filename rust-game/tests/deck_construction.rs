@@ -45,26 +45,16 @@ fn minimum_unlimited_multifaction_and_canonical_duplicate_entries() {
 
 #[test]
 fn printed_name_groups_versions_and_unique_is_distinct_from_in_play_unique() {
-    // Typed registry fixture represents two printed versions; no extra cards are opened to Game.
-    let mut cards = catalog::catalog().cards.clone();
-    let mut alias = catalog::card("LC20").clone();
-    alias.id = "fixture-other-print".into();
-    cards.push(alias.clone());
     let mut d = draft("same-name");
-    d.cards = vec![entry("JC125", 47), entry("LC20", 1), entry(&alias.id, 2)];
-    assert!(deck::validate_with_cards(d.clone(), &cards).is_ok());
+    d.cards = vec![entry("JC125", 47), entry("XQ14", 1), entry("BQ040", 2)];
+    assert!(deck::validate(d.clone()).is_ok());
     d.cards[1].count = 2;
-    assert!(deck::validate_with_cards(d, &cards)
-        .unwrap_err()
-        .contains("同名"));
-    cards.last_mut().unwrap().keywords = vec!["唯一".into()];
+    assert!(deck::validate(d).unwrap_err().contains("同名"));
     let mut d = draft("unique");
-    d.cards = vec![entry("JC125", 49), entry(&alias.id, 1)];
-    assert!(deck::validate_with_cards(d.clone(), &cards).is_ok());
-    d.cards.push(entry("LC20", 1));
-    assert!(deck::validate_with_cards(d, &cards)
-        .unwrap_err()
-        .contains("最多1张"));
+    d.cards = vec![entry("JC125", 49), entry("BQ015", 1)];
+    assert!(deck::validate(d.clone()).is_ok());
+    d.cards.push(entry("BQ015", 1));
+    assert!(deck::validate(d).unwrap_err().contains("最多1张"));
 }
 
 #[test]
@@ -93,11 +83,9 @@ fn malformed_disabled_overflow_versions_and_society_are_rejected() {
         value.as_object_mut().unwrap().remove(field);
         assert!(serde_json::from_value::<DeckDraft>(value).is_err());
     }
-    let mut cards = catalog::catalog().cards.clone();
-    cards.iter_mut().find(|c| c.id == "LC20").unwrap().supported = false;
     let mut d = draft("disabled");
-    d.cards = vec![entry("JC125", 49), entry("LC20", 1)];
-    assert!(deck::validate_with_cards(d, &cards).is_err());
+    d.cards = vec![entry("JC125", 49), entry("BQ058", 1)];
+    assert!(deck::validate(d).is_err());
 }
 
 #[test]

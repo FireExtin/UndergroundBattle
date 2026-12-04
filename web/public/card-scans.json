@@ -1633,5 +1633,1260 @@
     "url": "/cards/JZ64.jpg",
     "source": "resource/ymsj-fun.github.io/cards/JZ64 幽灵鲸.jpg",
     "sha256": "6b941e6b91529e0ea06a888609b95f98f8dc95c3e5a518c02885aa25c9130c83"
+  },
+  "BQ001": {
+    "url": "/cards/BQ001.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ001 脑叶专家.jpg",
+    "sha256": "b53cf8f1cc398a95a08ac6b37f9f2af9476616403aff8555e03f6e53f3095fdf"
+  },
+  "BQ002": {
+    "url": "/cards/BQ002.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ002 敏锐的猫头鹰.jpg",
+    "sha256": "3950fccecfd7dace846fe0f4d321873e1ce83be4677e8e00907e4f0f431a6572"
+  },
+  "BQ003": {
+    "url": "/cards/BQ003.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ003 领航员.jpg",
+    "sha256": "919f3ceb5a039b8019156d5142b5dd8e2ebba2b5568272e2f8001f173b098c19"
+  },
+  "BQ004": {
+    "url": "/cards/BQ004.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ004 奇兽设计师.jpg",
+    "sha256": "74eb409e6385de1484ddffa7f1b6d3ad4cecdc04bebda84e2b40f86294ffcc16"
+  },
+  "BQ005": {
+    "url": "/cards/BQ005.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ005 多重梦境迷宫.jpg",
+    "sha256": "7e7f38892fbf14e350762201f648882d01d7cbf624b61506f26fb579692d855e"
+  },
+  "BQ006": {
+    "url": "/cards/BQ006.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ006 梦境塑造师.jpg",
+    "sha256": "8dde99e8144fe500fdb08a485619e0beb9864589db7e6bb1de898eab918b49c7"
+  },
+  "BQ007": {
+    "url": "/cards/BQ007.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ007 塞西莉亚.jpg",
+    "sha256": "f144c03eb8b7243efa640cb6547ddb9f0ba593817e88299603eefb505e4a6016"
+  },
+  "BQ008": {
+    "url": "/cards/BQ008.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ008 费南迪尔·哈里曼.jpg",
+    "sha256": "0c7f34f253ce1d63020e63c92f0122075c66e73dd68773adcecbf0c8d8a674e5"
+  },
+  "BQ009": {
+    "url": "/cards/BQ009.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ009 精神锚点.jpg",
+    "sha256": "b2c56cd7884000543bf7fa2f0b1054e95581e4254ec8dbece0d8fe525224c941"
+  },
+  "BQ010": {
+    "url": "/cards/BQ010.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ010 读心术.jpg",
+    "sha256": "21ec11f6962f096ffbb2702dc8df8834d860a3fc06ea359291ab017bb37e80de"
+  },
+  "BQ011": {
+    "url": "/cards/BQ011.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ011 藏于深层意识.jpg",
+    "sha256": "e22c247a7c0bf29cffdd7e506234814f4d5e8c22e8e2f9275f0a966fb677be42"
+  },
+  "BQ012": {
+    "url": "/cards/BQ012.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ012 水镜占卜.jpg",
+    "sha256": "d234262cb2b1218e98912458804c2700969f6587488f7f17a7c425bceb70a044"
+  },
+  "BQ013": {
+    "url": "/cards/BQ013.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ013 召现雷霆.jpg",
+    "sha256": "432b7e5fbe4b0d2cce570cdd02432e0f65d84b341f0e73f1dc2bf1f62e0ad5f4"
+  },
+  "BQ014": {
+    "url": "/cards/BQ014.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ014 心灵拓扑学.jpg",
+    "sha256": "d2b8f0e1e867feeb8ab5feb4a67dfa2f5059086b37b141bd2eb7b654a3188539"
+  },
+  "BQ015": {
+    "url": "/cards/BQ015.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ015 “愿景”.jpg",
+    "sha256": "8627eb368b243c1a59facbf4b7776b6c46e6969fc15b138800ebfe7a091b5cca"
+  },
+  "BQ027": {
+    "url": "/cards/BQ027.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ027 血畜.jpg",
+    "sha256": "b405c1696d8c7fc9aac60d8cab0d498297c01544c28f6414bca5d1ade4475597"
+  },
+  "BQ031": {
+    "url": "/cards/BQ031.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ031 雾羽千军.jpg",
+    "sha256": "8b0f17ffdceb8ca1d48f5b35d3db6119e73783bea27b0773062ac1439c90172f"
+  },
+  "BQ032": {
+    "url": "/cards/BQ032.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ032 宴会司仪.jpg",
+    "sha256": "f96544217fa25ec49ad19004119c3bec8b5cc2c1dddba17beae9f649c5b40aa5"
+  },
+  "BQ033": {
+    "url": "/cards/BQ033.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ033 热夜之梦.jpg",
+    "sha256": "2f1cb25dee4ef60c417f0c022bca23ec791d7ad56b09e0f994fff7faccb3f2f1"
+  },
+  "BQ036": {
+    "url": "/cards/BQ036.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ036 菲尼克斯.jpg",
+    "sha256": "47762b7cd191be6dcb695eab4136b78e53e657857985cd5a55e21b8db4de1cfd"
+  },
+  "BQ038": {
+    "url": "/cards/BQ038.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ038 掠食时刻.jpg",
+    "sha256": "3a1ddaab2e5aa4a4e3fec290694333d0814d4640346db06eb8d016f142798815"
+  },
+  "BQ068": {
+    "url": "/cards/BQ068.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ068 易洛魁遗族祭司.jpg",
+    "sha256": "a5e0fbbffc6661a514d934f3867f91780808836b0e0e31205d544cad2d1929b1"
+  },
+  "BQ069": {
+    "url": "/cards/BQ069.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ069 忠心猎犬.jpg",
+    "sha256": "cf1498a5a796ddcedd44c35a138876461ef1ccb7059a15c21057b498671cef47"
+  },
+  "BQ070": {
+    "url": "/cards/BQ070.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ070 默温的无尽藏书.jpg",
+    "sha256": "941498ed0fc96488e812e593e8eb143dc613eb2b97bdfb93f3369fa9bd19cf30"
+  },
+  "BQ071": {
+    "url": "/cards/BQ071.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ071 老迈的考古学家.jpg",
+    "sha256": "3a712f20d51841426a8b1de285f867d5ed354eb1f9192b2d417029800221ea12"
+  },
+  "BQ072": {
+    "url": "/cards/BQ072.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ072 卢锡安博士.jpg",
+    "sha256": "44b4bdd437a6f15ec43e08848eeb36e1a1e1d4121ebadbc6d0d54d1d9d677394"
+  },
+  "BQ073": {
+    "url": "/cards/BQ073.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ073 安宁.jpg",
+    "sha256": "92bb5b3ab09bd9b74c7790fe7b28cd707bddd13866149b8f81ef0caea95c98c3"
+  },
+  "BQ074": {
+    "url": "/cards/BQ074.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ074 病理探究.jpg",
+    "sha256": "4d30365e89b721a61563ec6339d2b9b8dd17b58e075e2482969512252d5b4ac6"
+  },
+  "BQ075": {
+    "url": "/cards/BQ075.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ075 病理化验室.jpg",
+    "sha256": "87ea568d6eaed9d20f500e7dc4cdafd2fc111493b5ff68662ef4ed3465fb1705"
+  },
+  "BQ076": {
+    "url": "/cards/BQ076.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ076 心脑系统重塑实验室.jpg",
+    "sha256": "86d98cf21b1bb87949e2b458ba6b1cb33e085f54430e483629b877b080e0af97"
+  },
+  "BQ082": {
+    "url": "/cards/BQ082.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ082 毒药专家塞巴斯蒂安.jpg",
+    "sha256": "12865eda34916cad6fa19e9a948359ca63db501e84dddb3049a834ff84033fbd"
+  },
+  "BQ096": {
+    "url": "/cards/BQ096.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ096 烈焰宁芙妃卓拉.jpg",
+    "sha256": "344d23829b57445c777fcb4832663fe8f9da183f0d5a9a7e9bab5fa8f4e2eafe"
+  },
+  "BQ097": {
+    "url": "/cards/BQ097.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ097 灰败.jpg",
+    "sha256": "02b59fd6e29c87c233ebe71a9353dd680c7ea150b6c61e8c5a88ab5dbae6aff5"
+  },
+  "BQ098": {
+    "url": "/cards/BQ098.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ098 达｀克哈.jpg",
+    "sha256": "a162240116f3017709e3317385282cd752840fa4be4a33659bee00d664b6a92e"
+  },
+  "BQ099": {
+    "url": "/cards/BQ099.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ099 幼年比蒙巨兽.jpg",
+    "sha256": "d1c1638044bc000d494e2fda9bfc4011994456263e5a5a5c93a4e2d55f06db7f"
+  },
+  "BQ100": {
+    "url": "/cards/BQ100.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ100 无垠宫殿.jpg",
+    "sha256": "52afd68e289ea24f711c0a07fbb5d7af5d716b95358bf6bdbde9ccf962950762"
+  },
+  "BQ101": {
+    "url": "/cards/BQ101.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ101 漩涡体质.jpg",
+    "sha256": "bc714a579ab4d5b2be235a081b26cde3d1a242076e93a7ac3fda6b4835d189d1"
+  },
+  "BQ102": {
+    "url": "/cards/BQ102.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ102 心理阴影.jpg",
+    "sha256": "939516a18619ab7db4d6235f8757b32bf795ce98abe51ba6c83a4075c961fa06"
+  },
+  "BQ103": {
+    "url": "/cards/BQ103.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ103 雪原狼.jpg",
+    "sha256": "4b6258ef119f79636edf5db218fb182b9285397d66b0dd996b4eb7a26569a44c"
+  },
+  "BQ106": {
+    "url": "/cards/BQ106.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ106 若拉·雅罗文科大师.jpg",
+    "sha256": "2ef12f77e5bd47757742b4384d6f93ae0e0cb3acee6707e9b8c698c0f57f1539"
+  },
+  "CQ01": {
+    "url": "/cards/CQ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ01 导灵员裴恩熙.jpg",
+    "sha256": "bde9551f09bc2202cc7914bf70ef78c0344e22709572d5ac9aeb85ea0716336a"
+  },
+  "CQ02": {
+    "url": "/cards/CQ02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ02 本杰明·富兰克林.jpg",
+    "sha256": "50e113160debbb4348e3797470da022fe00fc10d3cf6dfacf756c9df19ab28b7"
+  },
+  "CQ03": {
+    "url": "/cards/CQ03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ03 空间转移术.jpg",
+    "sha256": "a594c67126326bc2af7e48840acb4a4f8912a403e50690e1853248e7ae508d08"
+  },
+  "CQ04": {
+    "url": "/cards/CQ04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ04 计划：诸界博物学.jpg",
+    "sha256": "e6e78a87e35a9ef3314b65b202a9bb2699a72f676ef20ab428d264afe8294234"
+  },
+  "CQ20": {
+    "url": "/cards/CQ20.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ20 湖中夫人.jpg",
+    "sha256": "3e565ee575465dde937dc04acf3177f4bffdb5b32fad7df15139c4d1bef6adfc"
+  },
+  "CQ21": {
+    "url": "/cards/CQ21.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ21 舍生刃恭太郎.jpg",
+    "sha256": "cdc27349449ee4a162ad37fcea3f47dea57875dc2fcfb0c3508929b86d4c388a"
+  },
+  "CQ22": {
+    "url": "/cards/CQ22.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ22 费卢蒙德抄本.jpg",
+    "sha256": "47ac3976c4948fd71ee20cf6bb0b11d4ca2d449576bf72da2e7503e6f20a3f35"
+  },
+  "CQ23": {
+    "url": "/cards/CQ23.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ23 断钢剑.jpg",
+    "sha256": "54e129000a176f314dc31ccabae71e25df27a8ce247ad75571468e3efed9998f"
+  },
+  "CQ29": {
+    "url": "/cards/CQ29.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ29 妖僧拉斯普京.jpg",
+    "sha256": "d9fad9a4b51befc7bb2b4877abbde43cd99c2835b17068fde4856add52d8290c"
+  },
+  "CQ31": {
+    "url": "/cards/CQ31.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ31 嗜杀怪客.jpg",
+    "sha256": "f3a600da2f9bf451d7ae6c85bbcc3d2351ed87f50d5048495d2aa67fb439aff2"
+  },
+  "CQ32": {
+    "url": "/cards/CQ32.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ32 巡游的里戈莱托.jpg",
+    "sha256": "39cee26a577820b296b5836b28b19fe1bf10dd95da13142b3b7017a6061ea077"
+  },
+  "CQ33": {
+    "url": "/cards/CQ33.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ33 血肉之屋.jpg",
+    "sha256": "34d851a4eec4adce3d5a35ec300aaeda13d23f11f498e06ee9c63e3ef53a63dd"
+  },
+  "CQ34": {
+    "url": "/cards/CQ34.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ34 灵能海豚基森.jpg",
+    "sha256": "f75275acaefe8d15014ab29857646bb5a6c05516c9e0d50e7bd69010b8d8b1f3"
+  },
+  "CQ35": {
+    "url": "/cards/CQ35.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ35 多功能人型作战平台.jpg",
+    "sha256": "25428dc4e69ed68c210ecb96869478432af526889f71e4e00206824488ea0664"
+  },
+  "CQ36": {
+    "url": "/cards/CQ36.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ36 防暴构装体，八.jpg",
+    "sha256": "5426c5f2ef2d22e58212c7b19ea885b4d08fd7b1e7d66527bf96ae0e99efaa20"
+  },
+  "CQ37": {
+    "url": "/cards/CQ37.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ37 尼古拉斯·勒梅大师.jpg",
+    "sha256": "b54f23187edc30bb55d800d7d41628948bcb20ad7ab60f85bb5b7aed70d6b5ac"
+  },
+  "CQ39": {
+    "url": "/cards/CQ39.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ39 超元域.jpg",
+    "sha256": "e605c75f5a29256e90c8d410cffdbc65b55d774f48ad96b1fd9e31986c5eeff5"
+  },
+  "DQBQ01": {
+    "url": "/cards/DQBQ01.png",
+    "source": "docs/factions/recovered-originals/DQBQ01 洛杉矶.png",
+    "sha256": "1adf03035f1d6852bf0cbc77d49891353f5a32a9b46d7311c42399bb8cecbd0a"
+  },
+  "DQBQ02": {
+    "url": "/cards/DQBQ02.png",
+    "source": "docs/factions/recovered-originals/DQBQ02 墨尔本.png",
+    "sha256": "8be5f13be2a2f9cf5bdc44e37cb3cffb588c2a30f17591f249fcec195884a3fa"
+  },
+  "DQBQ03": {
+    "url": "/cards/DQBQ03.png",
+    "source": "docs/factions/recovered-originals/DQBQ03 集体潜意识之海.png",
+    "sha256": "13612b114f028b3728d06819205f2390711183e7ce792856be4c1a53acbd81a4"
+  },
+  "DQBQ04": {
+    "url": "/cards/DQBQ04.png",
+    "source": "docs/factions/recovered-originals/DQBQ04 巴塞罗那.png",
+    "sha256": "2672d8a0e542aeb56a46447a8fb771a205092c27a02e7eaabbbc2419899562e3"
+  },
+  "DQBQ05": {
+    "url": "/cards/DQBQ05.png",
+    "source": "docs/factions/recovered-originals/DQBQ05 巴黎.png",
+    "sha256": "2bbcc90b88d6b30bc31400c0cff34690fee4ba677ac3aa8f7be9d03ce9c4b6f3"
+  },
+  "DQBQ06": {
+    "url": "/cards/DQBQ06.png",
+    "source": "docs/factions/recovered-originals/DQBQ06 日月潭.png",
+    "sha256": "4963a763266a214d6f475c2978ea97a61d5c616962313dc85d4231b60dc7ee6e"
+  },
+  "DQBQ07": {
+    "url": "/cards/DQBQ07.png",
+    "source": "docs/factions/recovered-originals/DQBQ07 杭州.png",
+    "sha256": "fb9a762d3fb49a78d20eccf6e494cea5933a6b3c77f7b085435928f0313090f0"
+  },
+  "DQBQ08": {
+    "url": "/cards/DQBQ08.png",
+    "source": "docs/factions/recovered-originals/DQBQ08 失落的神庙.png",
+    "sha256": "655f83e72f8708d9e6b5bda91383288ec8006e63d11f5be5f1df59ccddbe9266"
+  },
+  "DQBQ09": {
+    "url": "/cards/DQBQ09.png",
+    "source": "docs/factions/recovered-originals/DQBQ09 长滩.png",
+    "sha256": "a9fe153740d4ed78814729cc1cf55d590b98280069e5ba40ded55df38ef7f934"
+  },
+  "DQCQ01": {
+    "url": "/cards/DQCQ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQCQ01 劣地巴德兰兹.jpg",
+    "sha256": "c5864a21f5956497115dcc33e74831134357b1840f6e0e9c63fe1fb7404d36b4"
+  },
+  "DQCQ02": {
+    "url": "/cards/DQCQ02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQCQ02 加州一号公路.jpg",
+    "sha256": "20b2f4438d2b5165756f56be47d1088726f87e0287e3707f6243ea50b221d4b4"
+  },
+  "DQCQ03": {
+    "url": "/cards/DQCQ03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQCQ03 梦之回廊.jpg",
+    "sha256": "1dcc84eed2485b69c492ed53e7355cb1a36ba283b3deac09788338c6180c33ca"
+  },
+  "DQWM001": {
+    "url": "/cards/DQWM001.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQWM001 武陵源.jpg",
+    "sha256": "e3b439bed5fba8f523e50f88e5f35c57728890a77a1eca614c3de924250d2729"
+  },
+  "DQWM002": {
+    "url": "/cards/DQWM002.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQWM002 埃里伯斯山.jpg",
+    "sha256": "338f33b1b746a91be667beb803a309b3eda181b54d879bb08b39daad18daf4ef"
+  },
+  "DQWM003": {
+    "url": "/cards/DQWM003.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQWM003 古城瓦莱塔.jpg",
+    "sha256": "55d2186b4c2ba57659f8c3014b565f23faeade9cd156bc52b1bf117128fa7b5a"
+  },
+  "DQWM004": {
+    "url": "/cards/DQWM004.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQWM004 亚伯拉罕湖.jpg",
+    "sha256": "c3029a14d34cc59a5590621dc6b146714f06c8abcd35d69cbadab0072cf97d42"
+  },
+  "DQWM005": {
+    "url": "/cards/DQWM005.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQWM005 洛杉矶.jpg",
+    "sha256": "7876eb754f5d900d750f85023046f5c7dbd8cf679c7ca5eb121260f72f04e8e3"
+  },
+  "DQXQ01": {
+    "url": "/cards/DQXQ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQXQ01 拉斯维加斯.jpg",
+    "sha256": "e49e8cc77d0238ebaa217318d1d6bee0982d9933bc37b6ddfc59fdec14ec10b7"
+  },
+  "JC009": {
+    "url": "/cards/JC009.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC009 远东六号科研所.jpg",
+    "sha256": "29be5b425b81f2c299a67eb86dfa2ebcca4719d14af03458d62a6cbc45dfb3d7"
+  },
+  "JC010": {
+    "url": "/cards/JC010.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC010 青手费南迪尔.jpg",
+    "sha256": "0b9fb85aec7456c1c8c77df149c27a02cfa853fec793f8dc9a734f652fcc4c8a"
+  },
+  "JC011": {
+    "url": "/cards/JC011.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC011 德莫斯提尼，大魔法师.jpg",
+    "sha256": "de63e02f37236fbcb5f44e513e348699bbb062b8bdd9a2cf1cd217235cbef0ad"
+  },
+  "JC012": {
+    "url": "/cards/JC012.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC012 帷幕守望徽记.jpg",
+    "sha256": "ab216f5e0325ea5626089a34c3e9dcd9a9094b928d8121475ef97d1554819b07"
+  },
+  "JC013": {
+    "url": "/cards/JC013.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC013 貘.jpg",
+    "sha256": "a3ae9d4eb75212cd4cb19d7e74ea1329f6e601a003e50487a8b4ef597882fd8e"
+  },
+  "JC072": {
+    "url": "/cards/JC072.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC072 博学的贤者.jpg",
+    "sha256": "7a46c98d3d15f60f178ff298bea6c7585ff646360348312953dc7221a6b34859"
+  },
+  "JC077": {
+    "url": "/cards/JC077.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC077 庇佑圣灵.jpg",
+    "sha256": "8e8ed34f5d603306d33ef9fda0d97a82e69695667d995e7d0322cdcb4e06fdbd"
+  },
+  "JC079": {
+    "url": "/cards/JC079.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC079 圣婴.jpg",
+    "sha256": "5fd9538b93f1ede92d7865cc61fbd11bc8f94fde7ec2fe7fb16615019b5e0035"
+  },
+  "JC080": {
+    "url": "/cards/JC080.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC080 凯拉·歌迪亚教授.jpg",
+    "sha256": "8b4974b41dd8005d6269bb4655c63ac9bca0e965129896545ce9061cb89df9a9"
+  },
+  "JC081": {
+    "url": "/cards/JC081.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC081 亚洛尔.jpg",
+    "sha256": "d6a02c31921403ec70a12a0e37556f58ac9698c884117d981d860664d99edcec"
+  },
+  "JC082": {
+    "url": "/cards/JC082.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC082 索亚之书.jpg",
+    "sha256": "9e342b7d0dea679bf2afad92b63d9823740a73e2f44d696651831fa6b4a227d0"
+  },
+  "JC083": {
+    "url": "/cards/JC083.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC083 睿智的斯芬克司.jpg",
+    "sha256": "d7283e508f1629142f1b25a740c4582bc89e1f27344945d84ea6a9956c7209a6"
+  },
+  "JC098": {
+    "url": "/cards/JC098.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC098 陷入疯狂的人群.jpg",
+    "sha256": "0036cccecb286d14d89411f3d9811a2ff4eda3938f7d95d53c92a016584878ac"
+  },
+  "JC099": {
+    "url": "/cards/JC099.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC099 徘徊的鬼魂.jpg",
+    "sha256": "8636ca0811c63638838a959f67a296ae19439307d65c6d6d6a8d7444edd5a572"
+  },
+  "JC100": {
+    "url": "/cards/JC100.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC100 尖牙幻象.jpg",
+    "sha256": "4b47bdf504ae2e44bb14d320d5729e7957601be3e9c94d055b4fab40eab81391"
+  },
+  "JC101": {
+    "url": "/cards/JC101.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC101 直视深渊.jpg",
+    "sha256": "808590863ef595c8ad81b80fb96b19c8cf3f468659757e68fb99e6adc817df74"
+  },
+  "JC105": {
+    "url": "/cards/JC105.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC105 噩梦领主.jpg",
+    "sha256": "8a9e592e56a30e90bedcebdc447ee5641b2ad6651f582ca4bab13bbabdd578d1"
+  },
+  "JC106": {
+    "url": "/cards/JC106.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC106 酒神秘仪.jpg",
+    "sha256": "8835a37fa6c664974ee225876d9d4995add8cf3fdbad47cc2fec3c827a0150a3"
+  },
+  "JC108": {
+    "url": "/cards/JC108.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC108 乔治·帕佐，织梦人.jpg",
+    "sha256": "77b55b9cdde053f9699709aff706c32503203fd840f2384953c3bd1d68eb9b53"
+  },
+  "JC109": {
+    "url": "/cards/JC109.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC109 沉沦的巴德勒.jpg",
+    "sha256": "95d3a3ef69f6d440ee2bbf78b8397d11992fd0da9775ef6d83940b6770e1f852"
+  },
+  "JC110": {
+    "url": "/cards/JC110.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC110 闲人的绿地.jpg",
+    "sha256": "2519bbd3ece852da937667104aa5f1d0941c274e27cd703d2289ee806b789d2f"
+  },
+  "JC111": {
+    "url": "/cards/JC111.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC111 混沌蝴蝶.jpg",
+    "sha256": "96aa1966b5a94b5bd9d236bac3cb98642fa3a25b97214850cb06239c14a7e5ce"
+  },
+  "JC115": {
+    "url": "/cards/JC115.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC115 备用资金.jpg",
+    "sha256": "1e22c21e55fbc9b4bfeff56ac41f8c5b7e308b2967a62efd785ee34bb29b0ba7"
+  },
+  "JC117": {
+    "url": "/cards/JC117.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC117 红眼航班.jpg",
+    "sha256": "9926a87426d6f11372c2463b2c0536c4712648f40ded16fa9d50d9f0fc69d66f"
+  },
+  "JC119": {
+    "url": "/cards/JC119.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC119 守秘人.jpg",
+    "sha256": "8e5248ac059576fbea4edf718989854421503dc8fe949e41fff832ab661fbce2"
+  },
+  "JC120": {
+    "url": "/cards/JC120.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC120 庄严圣像.jpg",
+    "sha256": "66f7a026e42daada570bbaabee33b3ef58958712325b1387c88162de7017e249"
+  },
+  "JC121": {
+    "url": "/cards/JC121.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC121 空鸣御守.jpg",
+    "sha256": "1cdc1062e4310902f07b1a0a687c83ba8c92618b68e660265bc04a357d8b697c"
+  },
+  "JC122": {
+    "url": "/cards/JC122.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC122 哈克·亚当斯.jpg",
+    "sha256": "32a7a134bd9df48989fc02363ca6a936fafc31a4b2eb75f06cc2bf9976414169"
+  },
+  "JC123": {
+    "url": "/cards/JC123.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC123 饮魂者朱迪.jpg",
+    "sha256": "d3015661905db86404b77098f57f68d5ae3d8ced9afb304a32132ef4736edc30"
+  },
+  "JC124": {
+    "url": "/cards/JC124.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC124 尼古拉斯·勒梅.jpg",
+    "sha256": "fae3007e6cb1396728fd48da228b409b8c0545d0e75e2ebe85e849384537e8e1"
+  },
+  "JC127": {
+    "url": "/cards/JC127.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC127 终局.jpg",
+    "sha256": "0dabd30110679dcdeb6718378671606e9b722f025698c0e5a8593d49d25ff353"
+  },
+  "JC133": {
+    "url": "/cards/JC133.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC133 操控死尸.jpg",
+    "sha256": "0b3577b8ac60e1b6dae509658421ec917ba6085eac44652f4e96d63b2b600c98"
+  },
+  "JZ01": {
+    "url": "/cards/JZ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ01 芙瑞雅·迪.jpg",
+    "sha256": "825cc26cbd2ff867160c626aeb24c2a2ebf83cddf4f639ec0551f8863168ea13"
+  },
+  "JZ03": {
+    "url": "/cards/JZ03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ03 雪鸮信使.jpg",
+    "sha256": "e95bc0b88115d63a03910e8b3986fb294d6c1e4c2d1a5ce8c76dbb45ac0091f9"
+  },
+  "JZ04": {
+    "url": "/cards/JZ04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ04 传送门.jpg",
+    "sha256": "5fdd597261c517ded16a4ed3565be3638bb2c0c38ade0294f4e82a58a97ecb9e"
+  },
+  "JZ05": {
+    "url": "/cards/JZ05.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ05 闪烁.jpg",
+    "sha256": "b373c98944b2f2cb06456631ba1b17dca921ff9aa9f5b945c6628db6b467880b"
+  },
+  "JZ06": {
+    "url": "/cards/JZ06.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ06 时空浪潮.jpg",
+    "sha256": "b409f75e54d2a2e1d448cc412fc9ec5bd7fcc80511234eac126ec86addd875fb"
+  },
+  "JZ07": {
+    "url": "/cards/JZ07.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ07 咒法古卷.jpg",
+    "sha256": "66477545106139524e431e90d21598e1ba141f3f7e6a76e816a096e61f7187f3"
+  },
+  "JZ36": {
+    "url": "/cards/JZ36.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ36 血祭.jpg",
+    "sha256": "c6a4820a07e599d39abba91c2571796193fe1f65c86e08edd2c7cb91e97d5d54"
+  },
+  "JZ40": {
+    "url": "/cards/JZ40.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ40 蚀刻头骨.jpg",
+    "sha256": "45b956a0d3ad68bea17c41e5b6058bede891ad90cb469f45ad89ca032f04acea"
+  },
+  "JZ47": {
+    "url": "/cards/JZ47.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ47 雷鸟.jpg",
+    "sha256": "5d778415023ffc07754cc73bcbd19c3bbb42dc789485356b0999f09064305f18"
+  },
+  "JZ56": {
+    "url": "/cards/JZ56.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ56 亡者之夜.jpg",
+    "sha256": "d64ccf93674494b827350de79859a9cf24e511580997254bcbbd226bbbd690f9"
+  },
+  "JZ62": {
+    "url": "/cards/JZ62.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ62 幻境之茧.jpg",
+    "sha256": "3a9cf8f9e394ce7c7bcb01b0cbe59222cd11adabb595ab01ed940f90c8c815f8"
+  },
+  "JZ63": {
+    "url": "/cards/JZ63.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ63 噬想兽.jpg",
+    "sha256": "577219c688773a1430a5ed740e347ec7517d93d4ec0e95e060f877b02bdad3e9"
+  },
+  "JZ65": {
+    "url": "/cards/JZ65.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ65 葛丽特和汉塞尔.jpg",
+    "sha256": "136c31b71454e7f0dcf50ae53f6fd79b968ed0fc17ae80535789133fc5acea62"
+  },
+  "JZ66": {
+    "url": "/cards/JZ66.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ66 沉眠的海拉忒密沃森.jpg",
+    "sha256": "0c134ccc34264bdfec2f73afde273e7ba03d260eab8cf09dbcc241d498e7ed13"
+  },
+  "JZ71": {
+    "url": "/cards/JZ71.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ71 土御门真知子.jpg",
+    "sha256": "951298fb0b8a18f1b8b690b51af6a5acfb366b1f8a8e15f027e88508769270be"
+  },
+  "JZ72": {
+    "url": "/cards/JZ72.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ72 稻荷神社童子.jpg",
+    "sha256": "ec5aa8fda20326a2596d74899358bbe1d6429dc20885f2468e9ade17ea07573b"
+  },
+  "JZ73": {
+    "url": "/cards/JZ73.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ73 道祖神.jpg",
+    "sha256": "b8815caff89ac71a59f8e288712a348295f279a327878d6257af2a3eece4a709"
+  },
+  "JZ75": {
+    "url": "/cards/JZ75.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ75 群众歇斯底里.jpg",
+    "sha256": "8f8e7aef32c83f63af1fa21fcc21ac5941ab8072b2f567794d15233908e098e7"
+  },
+  "LC05": {
+    "url": "/cards/LC05.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC05 教堂执事.jpg",
+    "sha256": "9f7e4cc72eb074aff0791cdde321b00afd5b60b07664445e5cf49507c034d089"
+  },
+  "LC07": {
+    "url": "/cards/LC07.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC07 先人魂魄.jpg",
+    "sha256": "63abee5daa0b137dddaaa142c5fe0ca5476f1aa89967c97e001df6d80dae0ffe"
+  },
+  "LC08": {
+    "url": "/cards/LC08.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC08 破除.jpg",
+    "sha256": "49a7463282faa6256687d7cf6b4c257da7671cd0b2f556237f12703ca5b70a63"
+  },
+  "LC09": {
+    "url": "/cards/LC09.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC09 辟邪十字架.jpg",
+    "sha256": "ab4cfec11d0903b4b72082363325adc34e89a071ecaf06972c84be4d8b9a8fbb"
+  },
+  "LC10": {
+    "url": "/cards/LC10.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC10 圣公会教堂.jpg",
+    "sha256": "2903aa9f4c55639640a694b0c32dbcc4019ef561be61dfad017a9afe5a7cda1c"
+  },
+  "LC11": {
+    "url": "/cards/LC11.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC11 荒野长老.jpg",
+    "sha256": "8350576a4461587e1f70ceb39489567e5e8d59170a198c601b53e5253323de61"
+  },
+  "LC13": {
+    "url": "/cards/LC13.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC13 远古先祖的回应.jpg",
+    "sha256": "aec69c93d0fcb67a4912301740470c300ab4ac3d67e8b1e7601589f16b7b068c"
+  },
+  "LC14": {
+    "url": "/cards/LC14.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC14 米达伦.jpg",
+    "sha256": "268338942a6827ebe6557f1b0be49e685e3a07fbeeabb1ca74b77fafee77f64a"
+  },
+  "LC15": {
+    "url": "/cards/LC15.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC15 莲月合一.jpg",
+    "sha256": "0f7068fe3eae0a38652f4c4f6926062350f1dd1c174e89f526956d7767e803ff"
+  },
+  "LC16": {
+    "url": "/cards/LC16.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC16 江月.jpg",
+    "sha256": "18411a6d1abf7eb7918cf964bf5e1a1f33fc679f36c3a9d318fb09c5c5afe6a6"
+  },
+  "LC17": {
+    "url": "/cards/LC17.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC17 江莲.jpg",
+    "sha256": "fab4ddb8168cf4248521ad39e0ec27be9f97a012c40d83e3021afd52155daa6d"
+  },
+  "LC18": {
+    "url": "/cards/LC18.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC18 防暴构装体，九.jpg",
+    "sha256": "5d7b1a74fd445e129bef9adcc4f4fdfc52bd29c517309b7bf6b5c40108212024"
+  },
+  "LC27": {
+    "url": "/cards/LC27.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC27 狙击.jpg",
+    "sha256": "af7b40759cca2fb61ef0d369757d9ab08ac383c776b6f75402e7b7dfced9e61e"
+  },
+  "LC28": {
+    "url": "/cards/LC28.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC28 刑讯.jpg",
+    "sha256": "9524c5f306f804e113e16db21fd8a7dfde3f4799907300470c442b5d92ea348a"
+  },
+  "LC29": {
+    "url": "/cards/LC29.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC29 组织营救.jpg",
+    "sha256": "daf4df566a243fab2800a7680b73ae53ba932e2cdf49d121007fc89c03f2dfdc"
+  },
+  "MSBQ04": {
+    "url": "/cards/MSBQ04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSBQ04 天闻山庄.jpg",
+    "sha256": "00623971eab758125048968bf2c5f9cdcd928a7faa8eb242d63581fb4e9610f7"
+  },
+  "MSCQ01": {
+    "url": "/cards/MSCQ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSCQ01 水月.jpg",
+    "sha256": "ab7e55b1af884c2d16207d6afb1b22c74803c81f194ea3390e65981c09bebffd"
+  },
+  "MSJC10": {
+    "url": "/cards/MSJC10.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJC10 貘组.jpg",
+    "sha256": "d8b76011f56b9911bd47e45a8aa595f181b511ec8b93431f358f2eb50eeeb418"
+  },
+  "MSJC13": {
+    "url": "/cards/MSJC13.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJC13 计时者.jpg",
+    "sha256": "d8526dff405c8e0009f93ed89d59d2b4563a5b1a7e6563220c48b075a11c9e12"
+  },
+  "MSJC14": {
+    "url": "/cards/MSJC14.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJC14 哨兵.jpg",
+    "sha256": "ebe68a2cfbcb62fbf5498a59d2265b7eeee7b9ada63910c2c6ddf0755b346b82"
+  },
+  "MSJC15": {
+    "url": "/cards/MSJC15.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJC15 隐士.jpg",
+    "sha256": "2d09925bf2b46a8c5fc718b3d9c8366c60043fe6c10fe016eb1bf80237db9000"
+  },
+  "MSJC17": {
+    "url": "/cards/MSJC17.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJC17 梦魇族群.jpg",
+    "sha256": "5e1dc8986a4665660929a07e298a481c84a7bb3b56d50a3b2a4e3c83ef904c8b"
+  },
+  "MSLC01": {
+    "url": "/cards/MSLC01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSLC01 联席会议观察员.jpg",
+    "sha256": "a9ef73c14d4bc4e486692b8e38c05390a249c44dc349ef053765773dabccff81"
+  },
+  "MSLC04": {
+    "url": "/cards/MSLC04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSLC04 圣公会.jpg",
+    "sha256": "7033db3c6d755beb9001062a09d7b710cdc11f5ac755559e3907bf37dc87c157"
+  },
+  "MSLC05": {
+    "url": "/cards/MSLC05.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSLC05 劣地长老.jpg",
+    "sha256": "560a96e22b67bbe84ec3623693c896558bd896e70c6f4ee11c49200def3a2813"
+  },
+  "MSWM04": {
+    "url": "/cards/MSWM04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSWM04 梦魇主母.jpg",
+    "sha256": "d31b66827c590a44af4721dab4c3a35e59370608db9cc11a5cb7178785aadcd1"
+  },
+  "TEST042": {
+    "url": "/cards/TEST042.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TEST042 鸟居.jpg",
+    "sha256": "7cf6d44e9c0e46eb56ca188656c68a9d12fdc5305be43ea13e8888d7cd435cfd"
+  },
+  "TEST043": {
+    "url": "/cards/TEST043.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TEST043 意识漩涡.jpg",
+    "sha256": "1bf6a6560ef65f72cc9f9d3c4d81a47b3b33c72af4fb0d753afdf5f123ea574d"
+  },
+  "TK002": {
+    "url": "/cards/TK002.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TK002 黄昏界域.jpg",
+    "sha256": "13f508670938dd62dd45a024ad7e532a8e87364b1b9d4685d997e0beb9d92aaa"
+  },
+  "TK004": {
+    "url": "/cards/TK004.png",
+    "source": "docs/factions/recovered-originals/TK004 炼金巨像.png",
+    "sha256": "9e036be2f4d290e5fe4e3642aaa6853282c2e8724c923c03582119ea1ec49c8b"
+  },
+  "WM001": {
+    "url": "/cards/WM001.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM001 粗心学生.jpg",
+    "sha256": "f94b5e70a909cf06815514f536f51a895a612f70e70b641689def113819d4ec0"
+  },
+  "WM002": {
+    "url": "/cards/WM002.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM002 联会观察员.jpg",
+    "sha256": "eacd8d2deff1994c0676f614c5a142f653f4b4eb6cdf6a6e97dbf0a290a3f538"
+  },
+  "WM004": {
+    "url": "/cards/WM004.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM004 相位转化师.jpg",
+    "sha256": "7c1929505197e34d7d12a2e510221476a3f5acdb7d727ff01a5800436d18784a"
+  },
+  "WM005": {
+    "url": "/cards/WM005.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM005 剑宫使节.jpg",
+    "sha256": "d6122fe19ad0352eeaaf9a75d419ff154192974fa62ca0939ce2e2e48776f653"
+  },
+  "WM006": {
+    "url": "/cards/WM006.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM006 阿兰斯托曼v3．0.jpg",
+    "sha256": "04251aa4fb09fafd7d1645fcd0cdc3eea86b31f88020fdf5bf1358eb1964b049"
+  },
+  "WM007": {
+    "url": "/cards/WM007.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM007 天国之火.jpg",
+    "sha256": "ac45db9af5a428223285b85021ad9c29c0a5a925f4f274d04f71bc4ca3e7dda1"
+  },
+  "WM008": {
+    "url": "/cards/WM008.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM008 扭曲命运.jpg",
+    "sha256": "e70b506b1feac51e92e2146df5c917be78321f694ef666b38b9e8c016e28c407"
+  },
+  "WM009": {
+    "url": "/cards/WM009.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM009 尘归尘.jpg",
+    "sha256": "a9ff6e44f77ec67ad26565d09d5e9d21c302d9f31408a1536987f94f10fb71b4"
+  },
+  "WM010": {
+    "url": "/cards/WM010.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM010 计划：萨尔贡之笛.jpg",
+    "sha256": "fe26a06e162cfd98121dd9d04c0c9cd7c8d68de7414805ec39627c4778f7a332"
+  },
+  "WM021": {
+    "url": "/cards/WM021.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM021 秘闻记录官.jpg",
+    "sha256": "02a3b1e6b3eefaeb01c61fd7bfce5c8d6266e7ec44d0cce1e646bc78f2ab82f8"
+  },
+  "WM022": {
+    "url": "/cards/WM022.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM022 阴影之子.jpg",
+    "sha256": "16db0ce5b7d8380755d96bee1168e1c07fd9b25dc6f6ca73ba80e3d122b733ad"
+  },
+  "WM032": {
+    "url": "/cards/WM032.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM032 扭曲的布道者.jpg",
+    "sha256": "57ed473f178ff0e74fd8b255dd6c38b6f8c75fca25f1f7a082422f9d34482e3d"
+  },
+  "WM037": {
+    "url": "/cards/WM037.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM037 戴森的计谋.jpg",
+    "sha256": "f7ff2794c93d2a7e921bb96909ca3e3d79829d181bcf32843173c712f9ed6e0d"
+  },
+  "WM043": {
+    "url": "/cards/WM043.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM043 精准打击.jpg",
+    "sha256": "a924aaa6f0195dd422ab449a3ac655cf220a2ab139ae1eb9ad789a3be9279719"
+  },
+  "WM044": {
+    "url": "/cards/WM044.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM044 情报分析中心.jpg",
+    "sha256": "0b7b3da2f3b1296dcee28958cc7d5b99e353bead4bcdfd39c799b42ecf413f0d"
+  },
+  "WM048": {
+    "url": "/cards/WM048.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM048 凛冬之风英迪拉.jpg",
+    "sha256": "ef81c7b8959bc9723b57ab3c842d50a7c29a90a1f5944f627db897679f8caec8"
+  },
+  "WM049": {
+    "url": "/cards/WM049.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM049 灯塔看护人.jpg",
+    "sha256": "40979c9e3f45b5d0c9ad6afa53dadf82e1c369fa289ffd987072e0160149eef1"
+  },
+  "WM050": {
+    "url": "/cards/WM050.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM050 高文·卡尔森.jpg",
+    "sha256": "2ea9d70409e6d6942d5ceedacf79a4168e3ef052db97f68040c52fcf9f52af60"
+  },
+  "WM051": {
+    "url": "/cards/WM051.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM051 梦幻泡影.jpg",
+    "sha256": "efdb56a84315fc57f58d5e499fd910dc11035c9e7960f3e0a4405aab4f459bd1"
+  },
+  "WM052": {
+    "url": "/cards/WM052.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM052 隐居.jpg",
+    "sha256": "4892a0ac112379165ea16378a7e6578d1e221b90537aaac291dc6f369dc66823"
+  },
+  "WM053": {
+    "url": "/cards/WM053.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM053 学术交流会议.jpg",
+    "sha256": "62f10a6a77309740083fb9c0f9d0ce4f8277b539f9e5a98c6907050816cb7ead"
+  },
+  "WM054": {
+    "url": "/cards/WM054.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM054 宗祠.jpg",
+    "sha256": "b5f56720c2643f0fadd69ea2327f393a3d64c248c0e4f94abafd1b5cb74f9829"
+  },
+  "WM055": {
+    "url": "/cards/WM055.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM055 瓦伦丁的储存卡.jpg",
+    "sha256": "07170a5f62bf7e8d94fc3f43e44c61d9de48827ef868eebf8d75a727351420c5"
+  },
+  "WM061": {
+    "url": "/cards/WM061.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM061 土归土.jpg",
+    "sha256": "fdc03d99ad96a4403a5dfe10dc40ad011ee29236c3b03c7f0b5644420f42e272"
+  },
+  "WM065": {
+    "url": "/cards/WM065.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM065 诡辩家.jpg",
+    "sha256": "06805c364d07695fd41c834314c39953ff833217700c64f1d58a383d4e4a2deb"
+  },
+  "WM066": {
+    "url": "/cards/WM066.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM066 原初牧者贝拉斯克斯.jpg",
+    "sha256": "95153287c2c6a633adedb511c858270774dcabf6a056f8fa48cd0138ea99030b"
+  },
+  "WM067": {
+    "url": "/cards/WM067.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM067 尖鸣突变体.jpg",
+    "sha256": "f816bb37e995394a3821718cfbcc126c4fbc08c180faf9bd06ba1d5c345fb50d"
+  },
+  "WM068": {
+    "url": "/cards/WM068.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM068 幽明生.jpg",
+    "sha256": "bcf2ff327a27dd91d0f7705fddf7dc17b9f03a3993608fb939fdbc7b680f8a24"
+  },
+  "WM069": {
+    "url": "/cards/WM069.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM069 蠕动的灾祸.jpg",
+    "sha256": "aa131cae5fe87af12e71fa9e842a2b4e8c7c6da9432eb9522ac6fceefaeb635e"
+  },
+  "WM070": {
+    "url": "/cards/WM070.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM070 丝琪.jpg",
+    "sha256": "b39660296df311882a7b2ae6cc5a893e4e21b6a1eff9ba037b9e2414b101c591"
+  },
+  "WM071": {
+    "url": "/cards/WM071.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM071 贝兰丹娜.jpg",
+    "sha256": "cbe483a765ee164a2d9de6170cbb25b4e7048fc39e9c7df94f6151ecd81843c3"
+  },
+  "WM072": {
+    "url": "/cards/WM072.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM072 虚实翻转.jpg",
+    "sha256": "24cd2ef4542562fd093d1eee0237ff68fc9958e434414e5a618703502e381b35"
+  },
+  "WM073": {
+    "url": "/cards/WM073.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM073 深渊的呼唤.jpg",
+    "sha256": "d02c9d2c83dbee01bf23029e8dda711559a6e2c0b8f55601875db951d18f1c0c"
+  },
+  "WM074": {
+    "url": "/cards/WM074.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM074 小径分叉的花园.jpg",
+    "sha256": "a0563edb449acf087c3ec95afcc33ef4c90af2b1a7b91b3b4635a2dd97f3dd21"
+  },
+  "WM075": {
+    "url": "/cards/WM075.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM075 第六感.jpg",
+    "sha256": "ea2208e561db4c70ee58ffa2f19364f28dbe57a2615419c4dd89f2bcc4d80cfb"
+  },
+  "WM076": {
+    "url": "/cards/WM076.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM076 卧底.jpg",
+    "sha256": "759ea710becb07da9acaa12083ef8fcc34ccafba16ce003be9e10cd6de6b16ec"
+  },
+  "WM077": {
+    "url": "/cards/WM077.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM077 智囊团.jpg",
+    "sha256": "95abc2d3831b34d9405cb3652277c2013584d9c81483c5599309349c95934789"
+  },
+  "WM078": {
+    "url": "/cards/WM078.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM078 觅血猎犬.jpg",
+    "sha256": "4b16cf1f38c3643a63224db09792d3ef86fdea13c43805425d5ea696df5166fd"
+  },
+  "WM080": {
+    "url": "/cards/WM080.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM080 米娅·格雷.jpg",
+    "sha256": "21e73b3989b68a817396967fd4602931dc7a5eca11f26986468db52991343c52"
+  },
+  "WM081": {
+    "url": "/cards/WM081.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM081 井中厉鬼.jpg",
+    "sha256": "cadfbc0bddc35c3bde31a9ffb57a11bcff2b6a6174c2f1bc41ea62a74f06873a"
+  },
+  "WM083": {
+    "url": "/cards/WM083.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM083 隐秘对抗.jpg",
+    "sha256": "7924dcc8f01ffb4882990c60967cda42400eaba1e0e574424345576a1be4c3d0"
+  },
+  "WM084": {
+    "url": "/cards/WM084.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM084 命运无常.jpg",
+    "sha256": "c92fbcf4cd27a15df8d33e2c07330846a7a0563228818e104153b3c5578ab073"
+  },
+  "WM087": {
+    "url": "/cards/WM087.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM087 羔羊之血.jpg",
+    "sha256": "6cea1c57b566cdc72fa31c5e12e769b8841dbf5757ca969259fc277371b53326"
+  },
+  "WM088": {
+    "url": "/cards/WM088.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM088 现场调查.jpg",
+    "sha256": "d9683626537037b18112fef43fd76f4b4b29ee17105bd8bd49ef878fce4e6589"
+  },
+  "WM089": {
+    "url": "/cards/WM089.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM089 未解之谜.jpg",
+    "sha256": "d849c88970cd5a3f69b6e43200151b5aac11a378a135fd158903fec7fe489a59"
+  },
+  "WM090": {
+    "url": "/cards/WM090.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM090 茶叶占卜法.jpg",
+    "sha256": "f39a672a3d3b32871f9e4dae9e160548302036210c54fe4afe4b9a0e0646d9f9"
+  },
+  "WM092": {
+    "url": "/cards/WM092.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM092 计划：神秘学研究.jpg",
+    "sha256": "bb26c30b78f14cc8dd1ec3a38b2caaddc75f65901a99a73789067f77c8b10df0"
+  },
+  "WM093": {
+    "url": "/cards/WM093.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM093 帷幕之后.jpg",
+    "sha256": "0603f5ee58f7c9cc7c50c76a9aaf7ba40e5623dec5bde361ef323cf1e3234af6"
+  },
+  "WM094": {
+    "url": "/cards/WM094.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM094 临时指挥部.jpg",
+    "sha256": "c95fa674e9bd51e17001fc906ed8de22ce2cfbb28ee3e1071a7ce3ade30af51c"
+  },
+  "WM095": {
+    "url": "/cards/WM095.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM095 午夜电台.jpg",
+    "sha256": "acf53ed83ad2bcc4455dad7e274c52bdba71db3be7d474f44c03ee466bb82dc7"
+  },
+  "WM098": {
+    "url": "/cards/WM098.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM098 枯井.jpg",
+    "sha256": "3c13e6e2bb46fa5d50042db7b3804a0d3756293706662ff4b23b5365e7697072"
+  },
+  "XG01": {
+    "url": "/cards/XG01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG01 银钥探求者.jpg",
+    "sha256": "1f3547b53b60903fbc01f008182e4f94371927ba106ac6dac392d19e0f54ec21"
+  },
+  "XG02": {
+    "url": "/cards/XG02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG02 无瑕的索菲娅.jpg",
+    "sha256": "8b91be277351b0f5839ebf5b10ee7194c4b017d528b95d52b5b988d612812be0"
+  },
+  "XG03": {
+    "url": "/cards/XG03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG03 阿里阿德涅的魔咒.jpg",
+    "sha256": "540316004d085672b517feae92cbdd24db75429c3fcfd56d984c71ef0788fcc2"
+  },
+  "XG04": {
+    "url": "/cards/XG04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG04 斩断因果.jpg",
+    "sha256": "142794eaeb0ec27ac0ada93c8af66c29782d3fe36acb69af75f315ab41759de4"
+  },
+  "XG05": {
+    "url": "/cards/XG05.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG05 德莫斯提尼的魔法立方.jpg",
+    "sha256": "88edc26a0ef61ccfab2bc97efd4aa15ffe7823cb6619833d10414b6d15ed3478"
+  },
+  "XG06": {
+    "url": "/cards/XG06.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG06 磁欧石残片遗物.jpg",
+    "sha256": "a71ad2440d1a476ad4c108f9cdb3d1918b320f5c6c5ab523545c01524b545d90"
+  },
+  "XG16": {
+    "url": "/cards/XG16.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG16 计时人戴森·帕佐.jpg",
+    "sha256": "310c27db2e9d54870ad9f0152a7c7a0eec4b9f6269753d66e138df582be2aaf5"
+  },
+  "XG18": {
+    "url": "/cards/XG18.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG18 欧米伽小姐.jpg",
+    "sha256": "5ac03ce271ceb0723e3fa9f7aa2a0205daa799b601a3c1c1f6ed96c05123d2cc"
+  },
+  "XG21": {
+    "url": "/cards/XG21.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG21 计划：幻影英雄.jpg",
+    "sha256": "9b8fee344c7cd9e594868e3e4b089d93830a4c82c26f52bbdba289ec31f946c0"
+  },
+  "XG22": {
+    "url": "/cards/XG22.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG22 马图塔·帕度柯妮.jpg",
+    "sha256": "eba6d705476a2b91435a7ec0ef0f301ace923311b9647959ba6a3ef19f05ef8c"
+  },
+  "XG23": {
+    "url": "/cards/XG23.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG23 阿拜多斯的挽歌.jpg",
+    "sha256": "ce682d0c040fab957c31890b46624c956c2007a7d07ccc495d2c88f1262bf44f"
+  },
+  "XG24": {
+    "url": "/cards/XG24.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG24 寂静的山谷.jpg",
+    "sha256": "2fc244070cfa9a2e82dacbbfe0bd129458e90008c380cdf123b7768a03391735"
+  },
+  "XG29": {
+    "url": "/cards/XG29.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG29 昔日阴影.jpg",
+    "sha256": "ba4692913cf57b798d0fb091ae3a136121d5b403d70c9c0b944bf1f61c2bf89e"
+  },
+  "XG30": {
+    "url": "/cards/XG30.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG30 乔治·帕佐，幻象大师.jpg",
+    "sha256": "d9055d6dc569f4e6b1b5650d42228131d876383594b1edab9ebd042befbe28e7"
+  },
+  "XG31": {
+    "url": "/cards/XG31.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG31 谜之崔米拉奎亚.jpg",
+    "sha256": "fbcd881be4c6ae4f626f1af9201c7cb7e9876d66986ff537b590f7cd6e859a5b"
+  },
+  "XG32": {
+    "url": "/cards/XG32.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG32 贝兰丹娜的抚触.jpg",
+    "sha256": "1e62355dc16f8c712c2cccd253452fa779fac6b8386be2791ba7b63ae7fb159e"
+  },
+  "XG33": {
+    "url": "/cards/XG33.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG33 精神折磨.jpg",
+    "sha256": "85451c40b8b2a35457eeccbf50f1a0ce4668d287a3e31f5ad675e9fc9e8118f3"
+  },
+  "XG34": {
+    "url": "/cards/XG34.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG34 血中孕生.jpg",
+    "sha256": "6daa9759eed86ca0cfa117c4d18cb87fe64f5776865f29923fe6b3213a2574a7"
+  },
+  "XG35": {
+    "url": "/cards/XG35.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG35 痛苦的转变.jpg",
+    "sha256": "b1056ce9b65b8613738cd2bd2f26fab609a31bb4fcc4722d7e68e3b9b39b85ce"
+  },
+  "XG36": {
+    "url": "/cards/XG36.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG36 保留地猎人.jpg",
+    "sha256": "a840f0647b0f46b891e17103038a4e44c6602333d57ec68cbe084e1dd8b2f5d6"
+  },
+  "XG37": {
+    "url": "/cards/XG37.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG37 玫之米歇尔.jpg",
+    "sha256": "971dfe754245385d3ec9dca9d738b7427ff3340385a1a4d9e1a319951cf63241"
+  },
+  "XG38": {
+    "url": "/cards/XG38.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG38 缅因猫“高兴”.jpg",
+    "sha256": "27cc812082cf3efbc6f6b8f0b6d13fc06194ed9b33518733eab108c597829a01"
+  },
+  "XG39": {
+    "url": "/cards/XG39.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG39 驻唱歌手.jpg",
+    "sha256": "cfdde50cce3233b43e69e273a32703bc301533d538ea10d6507e0ab5a069ae9c"
+  },
+  "XG41": {
+    "url": "/cards/XG41.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG41 余时清零.jpg",
+    "sha256": "d04138324d3f1a5775392205e6bdfbc91764efd03fac70ecc63cdf87a6ca9b4e"
+  },
+  "XG42": {
+    "url": "/cards/XG42.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG42 连环爆炸.jpg",
+    "sha256": "04b6ffa44cee8ffebeee108466e007a812b18d109160820e0100a3545b4673b0"
+  },
+  "XG43": {
+    "url": "/cards/XG43.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG43 暗夜密谋.jpg",
+    "sha256": "d0e9a96c12acd50834cbd56eee6ee524084227633457f9c25b37d161c6fff356"
+  },
+  "XG44": {
+    "url": "/cards/XG44.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG44 街垒.jpg",
+    "sha256": "101ac86a58e6b341db8023a56796f8636ca422ddcb32691ec3c00cc101a85f62"
+  },
+  "XG45": {
+    "url": "/cards/XG45.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG45 头版头条.jpg",
+    "sha256": "2317ba26a0baf0624b3b3be65ae30f92467247ba3defd0d96773d91158454467"
+  },
+  "XQ01": {
+    "url": "/cards/XQ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ01 联会禁音使.jpg",
+    "sha256": "e59c3d34bd91f029a7a24283655d4d7484144ed1023b7e15e8fcf9acb90f0e39"
+  },
+  "XQ02": {
+    "url": "/cards/XQ02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ02 轮回秘仪.jpg",
+    "sha256": "14e2cf9b295fe296d8ddd61956e1fb83e95fe911242c32caa888f18987c4dea5"
+  },
+  "XQ04": {
+    "url": "/cards/XQ04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ04 抹除现实.jpg",
+    "sha256": "99c8db8104efa901125a98cedb38f8cf4052bcfddb987c684fe2b4b912a4d31c"
+  },
+  "XQ05": {
+    "url": "/cards/XQ05.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ05 天火的捷列娃.jpg",
+    "sha256": "face625471541e6aacffecf3e8efe4b89ec982afed093490a27a931da1104c7a"
+  },
+  "XQ06": {
+    "url": "/cards/XQ06.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ06 入梦的费南迪尔.jpg",
+    "sha256": "eea132ee4b5c3bf29d7e05306940b72056d857d9907dcdea8afa4ccbfbc6070b"
+  },
+  "XQ20": {
+    "url": "/cards/XQ20.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ20 灵魂通道.jpg",
+    "sha256": "66c5d82851c76f10b2d0fa388124369336e4d835824bc026a2889a8e514b48e3"
+  },
+  "XQ21": {
+    "url": "/cards/XQ21.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ21 臣服于命运.jpg",
+    "sha256": "705407c5e1f0fe6346e8e21c3d082fd77cf1517604591b06525ced9f62076b7c"
+  },
+  "XQ28": {
+    "url": "/cards/XQ28.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ28 冥想者.jpg",
+    "sha256": "4575e66f8fbc8faebc599de422ca3641acc083657ec8a102e99637fe769d791b"
+  },
+  "XQ29": {
+    "url": "/cards/XQ29.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ29 阿塔科拉安魂师.jpg",
+    "sha256": "f7e76705c8228269ea464d618f18568de6cf501208680f9e20b55fa160cae12e"
+  },
+  "XQ30": {
+    "url": "/cards/XQ30.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ30 阿瓦隆岛的迷雾.jpg",
+    "sha256": "872d164d8439389fb313784adc9cfa2c0eb52699490064a8208b9b0020a6c815"
+  },
+  "XQ31": {
+    "url": "/cards/XQ31.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ31 莫兰大主教.jpg",
+    "sha256": "e9918837fc245d6f551f3ec3630ab2f205594c1c041ef79663bc137337d7f107"
+  },
+  "XQ32": {
+    "url": "/cards/XQ32.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ32 面壁苦修.jpg",
+    "sha256": "ab822944065cb27df9fca5da0db631b72279fcaad8686150f28177801fb82ed7"
+  },
+  "XQ33": {
+    "url": "/cards/XQ33.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ33 慈悲.jpg",
+    "sha256": "0219c52036350dbced465fea9933ba095ecabc6854aaa1cec84a76f92624169c"
+  },
+  "XQ42": {
+    "url": "/cards/XQ42.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ42 幻华.jpg",
+    "sha256": "baa96cd75e9e1bcdb56868f0951606348badabecb4e5d1904d19308aedf9ba69"
+  },
+  "XQ51": {
+    "url": "/cards/XQ51.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ51 凯特琳女士.jpg",
+    "sha256": "cd1f838b5784bdec616a7619f490a3492e5a22f922639530006efe44dd941625"
+  },
+  "ZHJZ65": {
+    "url": "/cards/ZHJZ65.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/ZHJZ65 葛丽特和汉塞尔.jpg",
+    "sha256": "69bfc95c94e5a9f2d21efcf724e889817985572eae915717ad43ddc6834ec129"
+  },
+  "ZHWM048": {
+    "url": "/cards/ZHWM048.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/ZHWM048 凛冬之风英迪拉.jpg",
+    "sha256": "2b5b695a16bf5911e76e9d6e88481d65c9fe06435018e286d9143db616678389"
   }
 }

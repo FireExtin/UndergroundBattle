@@ -186,7 +186,6 @@ fn red_time_jz30_zero_short_empty_deck_and_declined_death_are_finite() {
 fn red_time_attachment_inheritance_transfer_and_death_snapshot_are_exact() {
     let mut g = initial(0); let priest = board(&mut g, "JC045", 0, 1); let j = deploy_jz30(&mut g, 0, true);
     let vest = attached(&mut g, "XQ47", 0, &priest);
-    // Explicit accumulated attachment time fixture; XQ18 is not admitted.
     g.board_mut(&vest).unwrap().time_markers = 1; checkpoint(&g);
     assert_eq!(g.board(&priest).unwrap().1.time_markers, 0);
     assert_eq!(g.effective_time_markers(g.board(&priest).unwrap().1), 1);

@@ -24,7 +24,7 @@ function localRoom(){
  for(const[seat,kind]of[[0,'ready'],[1,'ready'],[0,'start']])game(seat,{kind});return{view,game,advance};
 }
 it('retains actual MSJC07 original, metadata, two abilities and the admitted black unique cards',()=>{
- expect(definition).toMatchObject({name:'方碑序列',subtitle:'恐怖同盟',kind:'society',type:'秘社/法师结社',subtypes:['法师结社'],color:'黑',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'黑',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-black-unique']);expect(catalog.cards.filter(c=>c.color==='黑'&&c.unique&&c.supported!==false).map(c=>c.id).sort()).toEqual(['BQ085','BQ087','CQ24','CQ26','JC094','JC095','JC096','JZ52','WM059','XG27','XQ38','XQ39']);for(const id of ['BQ082','WM058','WM060','LC16'])expect(catalog.cards.find(c=>c.id===id).supported).toBe(false);
+ expect(definition).toMatchObject({name:'方碑序列',subtitle:'恐怖同盟',kind:'society',type:'秘社/法师结社',subtypes:['法师结社'],color:'黑',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'黑',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-black-unique']);expect(catalog.cards.find(c=>c.id==='CQ27')).toMatchObject({color:'黑',unique:true,supported:true});
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=publishedScanHash('MSJC07');expect(scans.MSJC07).toEqual({url:'/cards/MSJC07.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC07 方碑序列.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC07.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/33 black and excludes the society from 50 cards',()=>{

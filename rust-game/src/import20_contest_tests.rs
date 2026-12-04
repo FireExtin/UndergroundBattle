@@ -24,11 +24,10 @@ fn start_contest(g: &mut Game) -> String {
 }
 
 #[test]
-fn import20_source_fields_and_closed_public_admission() {
+fn import20_source_fields_and_public_admission() {
     for id in c::CARDS {
         let d = catalog::card(id);
         assert!(d.supported);
-        assert!(catalog::runtime_implemented(d));
         assert_eq!(d.kind, "spell");
     }
     let d = catalog::card("BQ090");

@@ -53,7 +53,7 @@ for(const s of scenarios)test('isolated Worker/D1 '+s.name,async t=>{
 });
 test('isolated Worker actual Sentinel deck selection and lobby commands',async t=>{
  const h=await harness(t),catalog=(await h.api('catalog')).body;
- assert(catalog.societies.some(s=>s.id==='MSJC14'));assert.equal(catalog.cards.find(c=>c.id==='WM044').supported,false);
+ assert(catalog.societies.some(s=>s.id==='MSJC14'));assert.equal(catalog.cards.find(c=>c.id==='WM044').supported,true);
  const deckDraft={id:'sentinel-local',name:'Sentinel local',description:'normal legal selection',societyId:'MSJC14',cards:[{cardId:'JC125',count:50}],rulesVersion:catalog.rulesVersion,cardPoolVersion:catalog.cardPoolVersion,engineVersion:catalog.engineVersion,updatedAt:'2026-10-23'};
  const create={requestId:crypto.randomUUID(),name:'P0',mode:'teams',deckDraft};const entry=await h.api('rooms',null,create);assert.equal(entry.status,200,JSON.stringify(entry.body));
  assert.deepEqual((await h.api('rooms',null,create)).body,entry.body);

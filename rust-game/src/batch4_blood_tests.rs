@@ -6,8 +6,8 @@ fn setup(n:usize)->(Game,String,Vec<String>,String){
 fn carrier(g:&mut Game,source:&str,target:&str,cost:Option<Vec<String>>){act(g,0,Action{card_id:Some(source.into()),option:Some("carrier".into()),target_id:Some(target.into()),cost_selected:cost,..Action::new("play")});}
 fn region(g:&mut Game,source:&str,r:usize,cost:Option<Vec<String>>){act(g,0,Action{card_id:Some(source.into()),option:Some("region".into()),region:Some(r),cost_selected:cost,..Action::new("play")});}
 #[test]
-fn batch4_blood_exact_print_and_closed_modes_and_cost_program(){
- let c=catalog::card("JZ36");assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported),("spell",1,"鲜血",false));assert_eq!(c.subtypes,["仪式"]);
+fn batch4_blood_exact_print_and_modes_and_cost_program(){
+ let c=catalog::card("JZ36");assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported),("spell",1,"鲜血",true));assert_eq!(c.subtypes,["仪式"]);
  let d=blood::definition();assert_eq!(d.abilities[0].modes.len(),2);assert_eq!(d.abilities[0].timing,Timing::Standard);
 }
 #[test]

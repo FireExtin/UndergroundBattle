@@ -10,8 +10,8 @@ fn drain(g:&mut Game,plan:&str)->u32{let mut maximum=0;for _ in 0..384{
     else if !g.stack.is_empty(){pass(g);}else if !g.effects.is_empty(){g.drive().unwrap();restore(g);}else{return maximum;}
 }panic!("bounded entry/order/response chain");}
 #[test]
-fn batch4_conference_exact_print_and_closed_registry() {
-    let c = catalog::card("XG17"); assert_eq!((c.cost,c.defense,c.supported,c.unique),(4,Some(2),false,false));
+fn batch4_conference_exact_print() {
+    let c = catalog::card("XG17"); assert_eq!((c.cost,c.defense,c.supported,c.unique),(4,Some(2),true,false));
     assert_eq!(c.loyalty,["灰色","灰色"]);assert!(definition("XG17").traits.public);assert!(!definition("XG17").traits.renown);
 
 }

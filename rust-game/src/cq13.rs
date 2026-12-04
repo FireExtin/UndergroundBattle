@@ -1,4 +1,4 @@
-//! Closed CQ13. Uses the original event queue, paid contest, and removal wave.
+//! CQ13. Uses the original event queue, paid contest, and removal wave.
 use crate::{engine::RuleResult,model::*,rules::*,mystic_contest::ContestOutcome};
 pub(crate) const ID:&str="CQ13";
 pub(crate) const ENTRY:&str="cq13-clock-entry";

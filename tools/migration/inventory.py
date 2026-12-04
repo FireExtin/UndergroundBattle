@@ -38,9 +38,11 @@ def read_json(path):
 
 
 def roster():
+    # Preserve the published batch schedule against its preparation baseline.
+    source = subprocess.check_output(["git", "show", "321de63a:docs/STATUS.md"], cwd=ROOT, text=True)
     status = {}
     for state, entries in re.findall(r"^\- \*\*(已实现|未实现|部分实现)（\d+）\*\*　(.+)$",
-                                     (ROOT / "docs/STATUS.md").read_text(), re.M):
+                                     source, re.M):
         status.update((card, state) for card in re.findall(r"(?:^|、)([A-Z]+\d+) ", entries))
     return status
 

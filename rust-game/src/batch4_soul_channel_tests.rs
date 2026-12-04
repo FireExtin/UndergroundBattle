@@ -25,9 +25,9 @@ fn plan(g: &mut Game, printed: &str, secret: bool, n: u32) -> String {
 }
 
 #[test]
-fn batch4_soul_channel_printed_fields_timing_and_closed_public_admission() {
+fn batch4_soul_channel_printed_fields_timing_and_public_admission() {
     let d = catalog::card("XQ20"); assert_eq!(d.cost, 2); assert_eq!(d.color, "红"); assert_eq!(d.magic, "鲜血");
-    assert_eq!(d.subtypes, vec!["法术", "生命"]); assert!(!d.supported);
+    assert_eq!(d.subtypes, vec!["法术", "生命"]); assert!(d.supported);
     let d = definition("XQ20"); let a = &d.abilities[0];
     assert_eq!(a.timing, Timing::Standard); assert!(a.play_only); assert_eq!(a.targets.len(), 2);
 

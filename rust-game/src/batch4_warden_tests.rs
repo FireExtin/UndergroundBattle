@@ -47,7 +47,7 @@ fn hide(g: &mut Game, target: &str) {
 #[test]
 fn batch4_warden_original_print_public_guard_and_native_only_catalog() {
     let c = catalog::card("BQ053");
-    assert_eq!((c.cost, c.defense, c.supported), (1, Some(1), false));
+    assert_eq!((c.cost, c.defense, c.supported), (1, Some(1),true));
     assert_eq!(c.permanent_icons.influence, 1);
     let d = crate::rules::definition("BQ053");
     assert!(d.traits.public); assert_eq!(d.traits.guard, 1);

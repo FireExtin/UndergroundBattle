@@ -34,7 +34,7 @@ it('delivers the pinned original dash-cost face without enabling public construc
  const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
  expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve('public/cards/XQ35.jpg'))).toBe(publishedScanHash('XQ35'));
  expect(scans.XQ35).toMatchObject({url:'/cards/XQ35.jpg',source:imagePath});expect(cardScanUrl('XQ35')).toBe('/cards/XQ35.jpg');
- expect(card).toMatchObject({supported:false,costAppearance:'dash',permanentIcons:{combat:1},defense:1});
+ expect(card).toMatchObject({supported:true,costAppearance:'dash',permanentIcons:{combat:1},defense:1});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:'白骨仆人原始牌面'})).toHaveAttribute('src','/cards/XQ35.jpg');
 });
 it('submits the actual grave action including its selected sealing cost from the table',()=>{

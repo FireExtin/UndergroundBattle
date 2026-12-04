@@ -1345,7 +1345,7 @@ impl Game {
                         return Ok(());
                     }
                 }
-                if source.card.definition==crate::msjc16::ID&&spec.key==crate::msjc16::REVIVE&&a.cost_selected.is_none(){return self.msjc16_begin_payment(seat,source,a,targets);}
+                if source.card.definition==crate::msjc16::ID&&spec.key==crate::msjc16::REVIVE&&a.cost_selected.is_none(){return self.msjc16_begin_payment(seat,source,a,targets,spec);}
                 if source.card.definition == "JC055" { return self.jc055_begin_payment(source, &a); }
                 if source.card.definition == "XG21" && spec.key == crate::batch4_phantom::KEY { self.phantom_validate_activation(&source)?; }
                 let paid = self.pay_ability_costs(seat, &source, &spec, &a)?;
@@ -1402,7 +1402,6 @@ impl Game {
         let decks=self.players.iter().map(|p|match p.deck_snapshot.clone(){Some(d)=>crate::deck::validate(d),None=>crate::deck::preset(&p.deck_id)}).collect::<RuleResult<Vec<_>>>()?;
         self.start_validated_decks(decks)
     }
-    // Internal initialization shared with a closed-registry construction test.
     // Every production caller validates against the public admission registry above.
     pub(crate) fn start_validated_decks(&mut self,decks:Vec<crate::deck::DeckDraft>)->RuleResult<()> {
         self.core_zones.clear();
@@ -2252,11 +2251,7 @@ impl Game {
                 region,
                 region_instance,
             } => self.declare_region_renown(region, &region_instance),
-            Effect::Declare { declaration } => {
-                if declaration.ability.event != Some(Event::PlanObserved) || !self.turn_limit_reached(&declaration.source, &declaration.ability, &declaration.ability.key) {
-                    self.declare_trigger(declaration)?;
-                }
-            }
+            Effect::Declare { declaration } => self.declare_trigger(declaration)?,
             Effect::Frame { frame } => self.resolve_frame(*frame)?,
             Effect::Draw { seat, count } => self.draw(seat, count)?,
             Effect::MSWM03Opening{seat}=>self.mswm03_open(seat)?,
@@ -4061,13 +4056,6 @@ mod tests {
                 .collect::<BTreeSet<_>>()
         );
         assert!(active.contains("DQJC116"));
-        // The original193 remain a valid mechanism fixture; current admission
-        // additionally includes the reviewed third20 and the pending-acceptance import20.
-        assert_eq!(c.cards[..193].iter().filter(|d| d.kind != "region").count(), 183);
-        assert!(c.cards[..213].iter().all(|card| card.supported));
-        assert_eq!(c.cards[213..].iter().filter(|card| card.supported)
-            .map(|card| card.id.as_str()).collect::<BTreeSet<_>>(),
-            crate::import20_entropy::BATCH20.iter().copied().chain(["BQ034","CQ25","XG25","TK005","CQ30","JZ60","JZ64"]).collect::<BTreeSet<_>>());
         assert_eq!(c.decks.len(), 5);
         for deck in &c.decks {
             assert_eq!(deck.card_count, 50);

@@ -1,5 +1,4 @@
-//! Package B's independent native slices. These five cards remain unsupported:
-//! their contest clauses use the shared protocol through B finite adapters.
+//! These five vampires resolve their contest clauses through the shared contest protocol.
 //! Blood uses the established grave/seal sources and normal attachment entry.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};

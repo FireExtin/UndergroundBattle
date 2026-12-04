@@ -5,7 +5,7 @@ use crate::{catalog, import20_swords as swords, jc029_tests::pass_top, model::*,
 
 #[test]
 fn bq001_shared_grant_sword_payment_private_search_and_continuation_use_original_host() {
-    assert!(!catalog::card("BQ001").supported);
+    assert!(catalog::card("BQ001").supported);
     let mut g = game();
     let host = field(&mut g, "BQ001", 0);
     fund(&mut g, 0, "LC16", 6);
@@ -91,7 +91,7 @@ fn bq001_shared_grant_sword_payment_private_search_and_continuation_use_original
         },
     );
     assert_eq!(serde_json::to_string(&g).unwrap(), state);
-    assert!(!catalog::card("BQ001").supported);
+    assert!(catalog::card("BQ001").supported);
 }
 
 fn shared_death_layout() -> (Game, String, String, String, String) {

@@ -9,7 +9,7 @@ const fixture=loadCurrentFixture('bq095');
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it.each([0,1,2,3])('seat%s sees headquarters as a distinct public zone with original card kinds',seat=>{
  const c=fixture.cases[0],view=JSON.parse(kernel.view(c.steps.at(-1).expected.state,seat)),send=vi.fn();
- expect(catalog.cards.find(c=>c.id==='BQ095').supported).toBe(false);expect(view.graveyard).toHaveLength(0);expect(view.headquarters).toHaveLength(1);expect(view.headquarters[0].cards).toHaveLength(1);expect(view.headquarters[0].cards[0].kind).toBe('character');
+ expect(catalog.cards.find(c=>c.id==='BQ095').supported).toBe(true);expect(view.graveyard).toHaveLength(0);expect(view.headquarters).toHaveLength(1);expect(view.headquarters[0].cards).toHaveLength(1);expect(view.headquarters[0].cards[0].kind).toBe('character');
  const ui=render(<Table catalog={catalog} view={view} busy={false} onAction={send}/>),hq=ui.container.querySelector('[data-pile-owner="p0"][data-pile-kind="headquarters"]'),grave=ui.container.querySelector('[data-pile-owner="p0"][data-pile-kind="graveyard"]');
  expect(hq).toBeTruthy();expect(hq.textContent).toContain('集团总部');expect(hq.textContent).toContain('无知路人');expect(grave.textContent).not.toContain('无知路人');fireEvent.click(hq.querySelector('summary'));expect(send).not.toHaveBeenCalled();
 });

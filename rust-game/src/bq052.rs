@@ -1,4 +1,4 @@
-//! Closed original BQ052. Generation uses the existing preparation observation;
+//! BQ052. Generation uses the existing preparation observation;
 //! the three sacrifices are an atomic cost, never a post-response choice.
 use crate::{engine::RuleResult, model::*, rules::*};
 use std::collections::BTreeSet;

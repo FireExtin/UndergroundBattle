@@ -8,14 +8,12 @@ import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
 const fixture=loadCurrentFixture('bq052');
 afterEach(()=>{cleanup();sessionStorage.clear();});
-it('keeps book and generated token closed while retaining the real 50+1 input',()=>{
+it('BQ052 uses the public catalog and printed construction rules',()=>{
  const scenario=fixture.cases[0],draft=scenario.construction.deck;
  expect(scenario.construction).toMatchObject({ordinaryCards:50,separateCore:1,minimumCommandCards:12,generatedTentacles:3,noLayoutOrResourceMutation:true});
- expect(catalog.cards.find(c=>c.id==='BQ052')).toMatchObject({color:'红',supported:false,cost:2,unique:true});
- expect(catalog.cards.find(c=>c.id==='TK010')).toMatchObject({color:'红',supported:false,subtypes:['突变体','器官']});
- expect(validateDeckDraft(draft,catalog).valid).toBe(false);
- const candidate={...catalog,cards:catalog.cards.map(c=>['BQ046','BQ048','BQ050','BQ063','BQ052'].includes(c.id)?{...c,supported:true}:c),societies:catalog.societies.map(s=>s.id==='MSBQ02'?{...s,supported:true}:s)};
- expect(validateDeckDraft(draft,candidate).valid).toBe(true);
+ expect(catalog.cards.find(c=>c.id==='BQ052')).toMatchObject({color:'红',supported:true,cost:2,unique:true});
+ expect(catalog.cards.find(c=>c.id==='TK010')).toMatchObject({color:'红',supported:true,subtypes:['突变体','器官']});
+ expect(validateDeckDraft(draft,catalog).valid).toBe(true);
  expect(draft.cards.some(c=>c.cardId==='TK010')).toBe(false);
 });
 it('submits all three actual sacrifice instances from the book action',()=>{

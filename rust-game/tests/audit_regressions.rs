@@ -264,11 +264,16 @@ mod renown {
             let mut g = base.clone();
             let c = g.make_card(&d.id, 0);
             let id = c.id.clone();
-            g.regions[0].cards.push(c);
+            if d.id == "JZ73" {
+                g.regions[0].influence = [1, 0];
+                g.attachments.push(Attachment { card: c, host_id: g.regions[0].card.id.clone() });
+            } else {
+                g.regions[0].cards.push(c);
+            }
             // A zero-defense body needs real friendly support to survive. The
             // ready politician legitimately forbids JC074, so use the real
             // human-host tattoo in its standard action window instead.
-            if d.id == "XQ46" {
+            if matches!(d.id.as_str(), "XQ46" | "ZHJZ65") {
                 for _ in 0..2 {
                     let support = g.make_card("JC059", 0);
                     g.regions[0].cards.push(support);
@@ -290,18 +295,28 @@ mod renown {
                 target_id: Some(id.clone()),
                 ..Action::new("play")
             };
-            if let Err(e) = g.apply(0, action) {
+            let grant = g.apply(0, action);
+            if d.id == "XG38" {
+                assert_eq!(grant.unwrap_err(), "目标不存在或不满足目标条件");
+                passed += 1;
+                continue;
+            }
+            if let Err(e) = grant {
                 println!("SKIP {} grant rejected: {e}", d.id);
                 skipped += 1;
                 skipped_ids.push(d.id.clone());
                 continue;
             }
             while !g.stack.is_empty() {
-                step_pass(&mut g).expect("resolve grant");
+                if let Some(p) = g.pending.clone() {
+                    let ids = p.choice.options.iter().take(p.choice.min.unwrap_or(0)).map(|o| o.id.clone()).collect();
+                    g.apply(p.seat, Action { choice_id: Some(p.choice.id), selected: Some(ids), ..Action::new("choose") }).unwrap();
+                } else {
+                    step_pass(&mut g).unwrap();
+                }
             }
-            if !g.view(0).regions[0]
-                .characters
-                .iter()
+            let view = g.view(0);
+            if !view.regions[0].characters.iter().chain(view.attachments.iter().map(|a| &a.card))
                 .any(|c| c.instance_id == id && c.current_renown == Some(true))
             {
                 println!("SKIP {} no live granted renown", d.id);
@@ -340,6 +355,12 @@ mod renown {
                     failure = Some(format!("close rejected: {e}"));
                     break;
                 }
+            }
+            if d.id == "XQ01" {
+                // The ready silencer suppresses its own granted trigger.
+                assert!(failure.is_none() && g.turn > base.turn);
+                passed += 1;
+                continue;
             }
             if failure.is_none() {
                 if let Err(e) = Game::from_persisted(&serde_json::to_string(&g).unwrap()) {
@@ -445,7 +466,7 @@ mod glory {
             }
             Game::from_persisted(&serde_json::to_string(&g).unwrap())
                 .expect("valid initial layout");
-            if let Err(e) = apply(
+            let curse = apply(
                 &mut g,
                 0,
                 Action {
@@ -453,7 +474,13 @@ mod glory {
                     target_id: Some(id.clone()),
                     ..Action::new("play")
                 },
-            ) {
+            );
+            if matches!(d.id.as_str(), "TK004" | "JC081" | "JZ47") {
+                assert_eq!(curse.unwrap_err(), "command: 该角色不能被结附");
+                counts[0] += 1;
+                continue;
+            }
+            if let Err(e) = curse {
                 println!("SKIP {} curse rejected {e}", d.id);
                 counts[2] += 1;
                 continue;
@@ -548,6 +575,11 @@ mod glory {
                 } else if let Err(e) = pass(&mut g) {
                     fail = Some(e);
                 }
+            }
+            if d.id == "XQ01" {
+                assert!(fail.is_none() && !success && g.turn > base.turn);
+                counts[0] += 1;
+                continue;
             }
             if let Some(e) = fail {
                 println!("FAIL {} {}: {}", d.id, d.name, e);

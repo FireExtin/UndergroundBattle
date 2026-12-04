@@ -130,7 +130,7 @@ fn batch4_phantom_pending_corruption_rejected_by_game_and_room() {
 #[test]
 fn batch4_phantom_program_cannot_be_transplanted_or_given_a_completion_threshold() {
     let (mut g, id) = plan(false, 2); library(&mut g, &["JC070"]); activate(&mut g, &id);
-    assert!(!catalog::card("XG21").supported);
+    assert!(catalog::card("XG21").supported);
 }
 
 #[test]

@@ -21,7 +21,7 @@ fn until_choice(g: &mut Game) {
 
 #[test]
 fn batch4_tattoo_exact_print_whole_definition_and_nested_cost_program_cannot_be_transplanted() {
-    let c = catalog::card("JZ39"); assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported), ("attachment",2,"鲜血",false));
+    let c = catalog::card("JZ39"); assert_eq!((c.kind.as_str(),c.cost,c.magic.as_str(),c.supported), ("attachment",2,"鲜血",true));
     assert_eq!(c.subtypes,["纹身"]); assert_eq!(c.loyalty,["红色"]);
     let d = tattoo::definition(); assert_eq!(d.abilities.len(),2); assert_eq!(d.attachment.as_ref().unwrap().host.subtype.as_deref(),Some("人类")); 
 }

@@ -58,8 +58,8 @@ fn xq35_source_leaving_after_payment_does_not_refund_or_reanimate_other_copy(){
  assert!(!g.regions.iter().any(|r|r.cards.iter().any(|c|c.definition=="XQ35")));assert!(g.players[0].assets[0].exhausted);assert_eq!(g.sealed_cards.len(),1);
 }
 #[test]
-fn xq35_printed_restrictions_and_closed_catalog(){
- let(mut g,_,_)=setup();let c=catalog::card("XQ35");assert!(!c.supported);assert_eq!(c.cost_appearance,Some(catalog::CostAppearance::Dash));assert_eq!(c.permanent_icons.combat,1);
+fn xq35_printed_restrictions(){
+ let(mut g,_,_)=setup();let c=catalog::card("XQ35");assert!(c.supported);assert_eq!(c.cost_appearance,Some(catalog::CostAppearance::Dash));assert_eq!(c.permanent_icons.combat,1);
  let id=held(&mut g,"XQ35",0);reject(&mut g,0,Action{card_id:Some(id.clone()),region:Some(0),..Action::new("deploy")});
  act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("conceal")});
  let hidden=g.regions[0].cards.iter().find(|c|c.definition=="XQ35").unwrap().id.clone();reject(&mut g,0,Action{card_id:Some(hidden),..Action::new("reveal")});

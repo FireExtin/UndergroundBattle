@@ -1,7 +1,4 @@
-//! Internal candidate construction only. The ordinary mainline catalog keeps
-//! BQ001/BQ009/BQ033 closed. The ignored trajectory runs on a separately hashed
-//! catalog variant; it never changes validators, constructs runtime cards, or
-//! writes assets, graves, sealed cards, markers or game state after creation.
+//! Natural public-deck trajectory for the three anchor cards.
 use crate::{
     catalog::{self, DeckEntry},
     deck::DeckDraft,
@@ -80,7 +77,7 @@ fn draft(seat: usize) -> DeckDraft {
         id: format!("bq001-candidate-{seat}"),
         name: format!("BQ001 candidate seat {seat}"),
         description:
-            "Internal catalog candidate; normal fifty-card construction and real Room commands"
+            "Fifty-card construction and real Room commands"
                 .into(),
         society_id: None, core_card_id:None,
         cards: entries,
@@ -100,39 +97,9 @@ fn draft(seat: usize) -> DeckDraft {
     d
 }
 #[test]
-fn bq001_supply_public_gate_rejects_all_three_closed_cards_at_create_and_join() {
-    let ordinary = draft(1);
-    crate::deck::validate(ordinary.clone()).unwrap();
-    for id in CANDIDATES {
-        assert!(!catalog::card(id).supported);
-        let mut bad = ordinary.clone();
-        bad.cards[0].count -= 1;
-        bad.cards.push(DeckEntry {
-            card_id: (*id).into(),
-            count: 1,
-        });
-        assert!(Game::new_with_deck(
-            "bq001-closed".into(),
-            "CLOSED".into(),
-            "duel".into(),
-            "P0".into(),
-            bad.clone(),
-            37
-        )
-        .is_err());
-        let mut g = Game::new_with_deck(
-            "bq001-closed".into(),
-            "CLOSED".into(),
-            "duel".into(),
-            "P0".into(),
-            ordinary.clone(),
-            37,
-        )
-        .unwrap();
-        let before = serde_json::to_string(&g).unwrap();
-        assert!(g.join_with_deck("P1".into(), bad).is_err());
-        assert_eq!(serde_json::to_string(&g).unwrap(), before);
-    }
+fn bq001_supply_public_decks_create_and_join() {
+    let mut g = Game::new_with_deck("bq001".into(), "LOCAL".into(), "duel".into(), "P0".into(), draft(0), 37).unwrap();
+    g.join_with_deck("P1".into(), draft(1)).unwrap();
 }
 struct Natural {
     room: RoomEnvelope,
@@ -182,7 +149,7 @@ impl Natural {
             stage: 0,
         };
         if record {
-            t.write(&json!({"kind":"initial","format":"bq001-natural-candidate-room-v1","candidateConstructionOnly":CANDIDATES,"publicAdmission":false,"seedDecimal":seed.to_string(),"decks":decks,"createGameState":create,"state":serde_json::to_string(&t.room).unwrap(),"catalog":catalog::catalog(),"views":t.views()}));
+            t.write(&json!({"kind":"initial","format":"bq001-natural-candidate-room-v1","publicAdmission":true,"seedDecimal":seed.to_string(),"decks":decks,"createGameState":create,"state":serde_json::to_string(&t.room).unwrap(),"catalog":catalog::catalog(),"views":t.views()}));
         }
         t
     }
@@ -464,15 +431,7 @@ impl Natural {
     }
 }
 #[test]
-#[ignore = "Internal candidate catalog variant only; mainline admission remains closed"]
 fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
-    assert_eq!(
-        std::env::var("BQ001_CATALOG_VARIANT").as_deref(),
-        Ok("internal-three-only")
-    );
-    for id in CANDIDATES {
-        assert!(catalog::card(id).supported);
-    }
     // First naturally matching opening found by the retained bounded search.
     let seed = 345;
     eprintln!("BQ001 CANDIDATE SELECTED seed={seed}");
@@ -635,7 +594,7 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
                 );
                 t.step(0, SessionAction::PauseRoom);
                 t.step(0, SessionAction::ResumeRoom);
-                t.write(&json!({"kind":"complete","candidateConstructionOnly":CANDIDATES,"publicAdmission":false,"seedDecimal":t.seed.to_string(),"commands":t.sequence,"turn":t.room.game.turn,"details":{"normalFiftyCardDecks":true,"allPostStartActions":"RoomCommand","realConcealAndPaidReveal":true,"anchorSealedFromHand":true,"forecastChoices":t.forecast,"frozenContest":contest,"paymentReceipt":paid,"sealedAnchorInstance":sealed_id,"dreamEntered":true,"enemyRandomDiscard":true},"finalState":serde_json::to_string(&t.room).unwrap(),"views":t.views()}));
+                t.write(&json!({"kind":"complete","publicAdmission":true,"seedDecimal":t.seed.to_string(),"commands":t.sequence,"turn":t.room.game.turn,"details":{"normalFiftyCardDecks":true,"allPostStartActions":"RoomCommand","realConcealAndPaidReveal":true,"anchorSealedFromHand":true,"forecastChoices":t.forecast,"frozenContest":contest,"paymentReceipt":paid,"sealedAnchorInstance":sealed_id,"dreamEntered":true,"enemyRandomDiscard":true},"finalState":serde_json::to_string(&t.room).unwrap(),"views":t.views()}));
                 eprintln!(
                     "BQ001 CANDIDATE COMPLETE seed={} commands={} turn={}",
                     t.seed, t.sequence, t.room.game.turn

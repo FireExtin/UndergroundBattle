@@ -16,10 +16,10 @@ fn complete_window(g:&mut Game){for _ in 0..64{if g.stack.last().and_then(|i|i.f
 fn view_secret(g:&Game,id:&str,n:u32){for seat in 0..4{let v=g.view(seat);let a=v.attachments.iter().find(|a|a.card.instance_id==id).unwrap();assert_eq!(a.card.name,"秘密计划");assert_eq!(a.card.kind,"attachment");assert_eq!(a.card.cost,Some(1));assert_eq!(a.card.advancement_markers,Some(n));assert!(a.card.face_down);if seat!=0{assert!(a.card.card_id.is_none()&&a.card.text.is_none()&&a.card.magic.is_none());}}}
 
 #[test]
-fn batch4_plans_fixed_thresholds_and_closed_pilot_admission() {
+fn batch4_plans_fixed_thresholds_and_pilot_admission() {
     for (id, threshold) in [("WM046",2),("WM047",5)] {
         assert_eq!(crate::batch4_plans::threshold(id),Some(threshold));
-        assert!(!catalog::card(id).supported);
+        assert!(catalog::card(id).supported);
         let a=definition(id).abilities.iter().find(|a|a.key==crate::batch4_plans::ADVANCE).unwrap();
         assert!(a.activation_only);assert!(a.per_turn_limit.is_none());assert!(!a.once_per_game);
     }

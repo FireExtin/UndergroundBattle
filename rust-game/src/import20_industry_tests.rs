@@ -106,7 +106,7 @@ fn start_mill(g: &mut Game) -> String {
     source
 }
 #[test]
-fn import20_industry_original_fields_exact_both_exhaustions_and_closed_gate() {
+fn import20_industry_original_fields_exact_both_exhaustions() {
     for (id, cost) in [("BQ092", 1), ("BQ093", 2)] {
         let d = catalog::card(id);
         assert_eq!(
@@ -120,7 +120,7 @@ fn import20_industry_original_fields_exact_both_exhaustions_and_closed_gate() {
         );
         assert_eq!(d.loyalty, ["黑色"]);
         assert!(d.supported && !d.unique);
-        assert!(catalog::runtime_implemented(d));
+        assert!(d.supported);
     }
     assert!(catalog::card("BQ092").text.contains("横置本牌"));
     let d = definition("BQ092");

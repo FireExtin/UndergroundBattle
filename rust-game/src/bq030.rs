@@ -1,4 +1,4 @@
-//! Closed BQ030 attachment observation and optional simultaneous declarations.
+//! BQ030 attachment observation and optional simultaneous declarations.
 //!
 //! The caller records a successful attachment after continuous control changes
 //! and before any departure cleanup. The immutable event survives removal of

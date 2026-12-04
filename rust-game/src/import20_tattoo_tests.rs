@@ -9,9 +9,9 @@ fn action(source:&str,cost:&str,target:&str)->Action {Action{card_id:Some(source
 fn hidden(g:&mut Game,id:&str,actor:usize)->String {let uid=field(g,id,actor);g.board_mut(&uid).unwrap().face_down=true;uid}
 fn priority(g:&mut Game,actor:usize){for _ in 0..8{if g.can_fast(actor){return;}pass(g);}panic!("missing priority");}
 #[test]
-fn import20_wm064_exact_printed_attachment_and_closed_definition(){
+fn import20_wm064_exact_printed_attachment_and_definition(){
     let c=catalog::card(t::ID);assert_eq!((c.cost,c.color.as_str(),c.kind.as_str()),(6,"黑","attachment"));assert_eq!(c.loyalty,["黑色"]);
-    assert!(c.supported&&!c.unique);assert!(catalog::runtime_implemented(c));let d=definition(t::ID);assert!(d.attachment.is_some());
+    assert!(c.supported&&!c.unique);assert!(c.supported);let d=definition(t::ID);assert!(d.attachment.is_some());
     assert_eq!(d.attachment.as_ref().unwrap().host_icons,Icons{investigation:1,combat:2,influence:1});assert_eq!(d.attachment.as_ref().unwrap().host_defense_bonus,2);
 
 

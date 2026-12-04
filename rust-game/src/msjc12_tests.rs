@@ -4,8 +4,8 @@ fn setup()->Game {let mut g=game();g.players[0].society_zone.card=Some(g.make_ca
 fn action(g:&Game,key:&str,ids:Vec<String>,target:Option<usize>)->Action {Action{card_id:Some(g.players[0].society_zone.card.as_ref().unwrap().id.clone()),ability_id:Some(key.into()),cost_selected:Some(ids),target_id:target.map(player_id),..Action::new("activate")}}
 fn trio(g:&mut Game,def:&str)->Vec<String>{(0..3).map(|r|{let c=g.make_card(def,0);let id=c.id.clone();g.regions[r].cards.push(c);id}).collect()}
 #[test]
-fn msjc12_catalog_printed_construction_and_closed_admission(){
- let s=crate::society::definition(m::ID).unwrap();assert!(!s.card.supported);assert_eq!(s.card.color,"蓝");assert_eq!(s.starting_hand,6);assert_eq!(s.subtitle,"黑色家族");
+fn msjc12_catalog_printed_construction_and_admission(){
+ let s=crate::society::definition(m::ID).unwrap();assert!(s.card.supported);assert_eq!(s.card.color,"蓝");assert_eq!(s.starting_hand,6);assert_eq!(s.subtitle,"黑色家族");
  let cards=&catalog::catalog().cards;
  for c in cards {let expected=matches!(c.color.as_str(),"蓝"|"中立")||(c.kind=="character"&&c.subtypes.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"奴仆")));assert_eq!(crate::society::validate_construction(s,&[catalog::DeckEntry{card_id:c.id.clone(),count:1}],cards).is_ok(),expected,"{}",c.id);}
  let mut d=crate::deck::preset("watchers").unwrap();d.society_id=Some(m::ID.into());assert!(crate::deck::validate(d).is_err());
@@ -38,8 +38,8 @@ fn finish_trace(t:crate::abi112_review_play_tests::Trace)->serde_json::Value {
 fn msjc12_natural_fifty_card_deck_to_three_humans_paid_draw_room_witness(){
  use crate::{abi112_review_play_tests::Trace,deck};
  let mut d=deck::preset("watchers").unwrap();d.society_id=Some(m::ID.into());d.cards=vec![catalog::DeckEntry{card_id:"JC125".into(),count:50}];
- let mut societies=catalog::catalog().societies.clone();societies.iter_mut().find(|s|s.card.id==m::ID).unwrap().card.supported=true;
- let d=deck::validate_with_registry(d,&catalog::catalog().cards,&societies).unwrap();
+
+ let d=deck::validate(d).unwrap();
  let mut g=Game::new("natural-msjc12".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),84).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}
  g.start_validated_decks(vec![d.clone(),deck::preset("watchers").unwrap(),deck::preset("watchers").unwrap(),deck::preset("watchers").unwrap()]).unwrap();g.drive().unwrap();assert_eq!(g.players[0].hand.len(),6);
  let mut t=Trace::new_preserving_rng(g,"msjc12-natural-fifty-card-draw".into(),630);let mut invoked=false;let mut before=0;let mut done=false;

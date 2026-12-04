@@ -8,8 +8,8 @@ fn accept_all(g:&mut Game){for _ in 0..64{let Some(p)=g.pending.clone()else{retu
 fn drain(g:&mut Game){for _ in 0..128{if g.pending.is_some(){resolve_choice(g);}else if !g.effects.is_empty(){g.drive().unwrap();restore(g);}else if !g.stack.is_empty(){pass(g);}else{return;}}panic!("bounded death resolution");}
 
 #[test]
-fn batch4_statue_exact_personal_society_attachment_and_current_death_registry_are_closed(){
-    let c=catalog::card("JZ38");assert_eq!((c.cost,c.magic.as_str(),c.supported),(2,"心灵",false));assert_eq!(c.loyalty,["红色"]);
+fn batch4_statue_exact_personal_society_attachment_and_current_death_registry(){
+    let c=catalog::card("JZ38");assert_eq!((c.cost,c.magic.as_str(),c.supported),(2,"心灵",true));assert_eq!(c.loyalty,["红色"]);
     let d=statue::definition();assert_eq!(d.attachment.as_ref().unwrap().host.zone,Zone::Society);assert_eq!(d.abilities[1].event,Some(Event::JZ38HostDied));
     let mut count=0;for(id,d)in crate::rules::definitions(){let deaths=d.abilities.iter().filter(|a|a.event==Some(Event::Death)).collect::<Vec<_>>();if deaths.is_empty(){continue;}count+=1;println!("current-death {id} keys={:?} costs={} modes={} targets={} ops={:?}",deaths.iter().map(|a|&a.key).collect::<Vec<_>>(),deaths[0].costs.len(),deaths[0].modes.len(),deaths[0].targets.len(),deaths[0].ops);assert_eq!(deaths.len(),1);assert!(deaths[0].costs.is_empty()&&deaths[0].modes.is_empty()&&deaths[0].targets.len()<=1);}assert!(count>=7);
 }

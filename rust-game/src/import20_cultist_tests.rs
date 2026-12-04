@@ -59,19 +59,18 @@ fn destruction_response(g: &mut Game, target: &str) {
 }
 
 #[test]
-fn import20_xg13_original_fields_unique_two_loyalty_and_closed_public_pool() {
+fn import20_xg13_original_fields_unique_two_loyalty() {
     let d = catalog::card(c::ID);
     assert_eq!((d.name.as_str(), d.subtitle.as_deref(), d.cost, d.color.as_str(), d.magic.as_str()),
         ("玛丽·林德博格", Some("狂信者"), 2, "红", "鲜血"));
     assert_eq!(d.loyalty, ["红色", "红色"]);
     assert_eq!(d.subtypes, ["人类", "邪教徒"]);
-    assert!(d.unique && d.supported && catalog::runtime_implemented(d));
+    assert!(d.unique && d.supported );
     assert_eq!(d.permanent_icons, Icons { combat: 1, ..Icons::default() });
     assert_eq!(d.temporary_icons, Icons { influence: 1, ..Icons::default() });
     assert_eq!(d.defense, Some(1));
     assert!(d.text.contains("下一张鸣钟教派牌")); assert!(!d.text.contains("下一张灾难牌"));
     crate::unit_support::assert_current_serial_catalog();
-    assert_eq!(catalog::catalog().cards.iter().filter(|d| d.supported).count(), 240);
     assert_eq!(catalog::card("XQ19").cost_appearance,Some(catalog::CostAppearance::Dash));
     assert_eq!(definition(c::ID).abilities[1].timing, Timing::Fast);
     assert_eq!(definition(c::ID).abilities[1].response_policy, ResponsePolicy::Respondable);

@@ -20,7 +20,7 @@ it.each(['BQ046','BQ055','BQ048','BQ056'])('%s preserves original, public scan, 
  expect(hash(resolve('..',imagePath))).toBe(imageSha256);expect(hash(resolve(`public/cards/${id}.jpg`))).toBe(publishedScanHash(id));
  expect(scans[id]).toMatchObject({url:`/cards/${id}.jpg`,source:imagePath});expect(cardScanUrl(id)).toBe(`/cards/${id}.jpg`);
  const sourceCards=JSON.parse(readFileSync(resolve('../rust-game/data/cards.json')));expect((sourceCards.cards.find(c=>c.id===id).subtitle??null)).toBe(spec.fields.subtitle??null);
- const card=catalog.cards.find(c=>c.id===id);expect(card).toMatchObject({supported:false,name:spec.fields.name,cost:spec.fields.printedCost,permanentIcons:spec.fields.permanentIcons,temporaryIcons:spec.fields.temporaryIcons,...(spec.fields.defense===null?{}:{defense:spec.fields.defense})});
+ const card=catalog.cards.find(c=>c.id===id);expect(card).toMatchObject({supported:true,name:spec.fields.name,cost:spec.fields.printedCost,permanentIcons:spec.fields.permanentIcons,temporaryIcons:spec.fields.temporaryIcons,...(spec.fields.defense===null?{}:{defense:spec.fields.defense})});
  render(<DeckCardFace card={card} large/>);expect(screen.getByRole('img',{name:`${card.name}原始牌面`})).toHaveAttribute('src',`/cards/${id}.jpg`);
 });
 it('shows the actual parked core outside all regions without inventing a core activation button',()=>{

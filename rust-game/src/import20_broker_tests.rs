@@ -50,8 +50,8 @@ fn repress_to_peek(g:&mut Game){
     assert!(matches!(p.resolution,ChoiceResolution::Frame{choice:FrameChoice::RepressOne{..},..}));choose(g,vec!["region:0".into()]);}
 
 #[test]
-fn import20_black_original_prints_single_latest_kernel_and_closed_public_gate(){
-    for id in b::CARDS{assert!(catalog::card(id).supported);assert!(catalog::runtime_implemented(catalog::card(id)));}
+fn import20_black_original_prints_single_latest_kernel_and_public_gate(){
+    for id in b::CARDS{assert!(catalog::card(id).supported);}
     let c=catalog::card("BQ081");assert_eq!((c.cost,c.defense,c.color.as_str(),c.magic.as_str()),(3,Some(1),"黑","死亡"));
     assert_eq!(c.loyalty,["黑色"]);assert_eq!(c.subtypes,["不死生物","食尸鬼","植物"]);assert_eq!(c.permanent_icons,Icons{combat:1,influence:1,..Icons::default()});assert_eq!(c.temporary_icons.combat,1);
     assert!(c.text.contains("牌库顶的一张牌"));assert!(!c.text.contains("三张"));

@@ -1,4 +1,4 @@
-// Fresh Native prepared and optional closed-registry natural cases; local HTTP/Worker/D1, not browser play.
+// Fresh Native prepared and natural public deck cases; local HTTP/Worker/D1, not browser play.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';

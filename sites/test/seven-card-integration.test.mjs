@@ -41,7 +41,7 @@ for (const fixture of fixtures) test(`seven93 BQ028 attachment=${fixture.attachm
   assert.equal(health.engineVersion,catalog.engineVersion);
   const roomCatalog = await (await mf.dispatchFetch(`http://localhost/api/rooms/${id}/catalog`, { headers: { Authorization: 'Bearer ' + tokens[0] } })).json();
   assert.deepEqual(roomCatalog,{...catalog,transport:'polling',entryIdempotency:true});
-  assert.equal(roomCatalog.cards.length,sourcePool.cards.length);assert.equal(roomCatalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);for(const id of ['BQ033','BQ009','BQ001'])assert.equal(roomCatalog.cards.find(card=>card.id===id).supported,false);assert.deepEqual(roomCatalog.societies, currentKernelCatalog.societies);
+  assert.equal(roomCatalog.cards.length,sourcePool.cards.length);assert.equal(roomCatalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);assert.deepEqual(roomCatalog.societies, currentKernelCatalog.societies);
   assert(roomCatalog.cards.some(card=>card.id==='BQ035'));
   const httpViews = async expected => {
     for (let seat = 0; seat < 4; seat++) {

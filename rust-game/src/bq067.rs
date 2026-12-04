@@ -1,4 +1,4 @@
-//! Closed original BQ067. Ordinary effects apply to the same live owned core
+//! BQ067. Ordinary effects apply to the same live owned core
 //! recipients as BQ049; reading rest counters does not target the core zone.
 use crate::{engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};

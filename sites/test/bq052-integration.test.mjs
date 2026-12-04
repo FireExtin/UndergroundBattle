@@ -1,4 +1,4 @@
-// Current closed Native scenarios, local HTTP/Worker/D1; not browser play.
+// Current Native scenarios, local HTTP/Worker/D1; not browser play.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';

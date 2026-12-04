@@ -1,4 +1,4 @@
-//! Pinned closed Shoggoth command: region sweep or two sequential core invocations, then repress one.
+//! Printed Shoggoth command: region sweep or two sequential core invocations, then repress one.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 pub(crate) const ID: &str = "BQ063";
 pub(crate) const KEY: &str = "bq063-command";

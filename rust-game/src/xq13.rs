@@ -1,4 +1,4 @@
-//! Closed original Burning Blood Path. No invented replacement/sacrifice for a second path.
+//! Burning Blood Path. No invented replacement/sacrifice for a second path.
 use crate::{catalog,model::*,rules::*};
 pub(crate) const ID:&str="XQ13";
 pub(crate) fn definition()->Definition{attachment_definition(target(Zone::Society,EntityKind::Any,Relation::ControlledByActor,Range::Anywhere))}

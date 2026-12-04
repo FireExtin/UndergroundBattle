@@ -29,7 +29,7 @@ it('uses the current candidate and retains the reviewed XQ18', () => {
   expect(catalog.engineVersion).toBe(sourcePool.engineVersion);
   expect(catalog.cardPoolVersion).toBe(sourcePool.cardPoolVersion);
   expect(catalog.cards).toHaveLength(sourcePool.cards.length);
-  for(const id of ['BQ033','BQ009','BQ001'])expect(definitions.get(id).supported,id).toBe(false);
+  for(const id of ['BQ033','BQ009','BQ001'])expect(definitions.get(id).supported,id).toBe(true);
   for(const id of ['BQ034','CQ25','XG25'])expect(definitions.get(id).supported,id).toBe(true);
   expect(catalog.cards.filter(card => card.supported)).toHaveLength(sourcePool.cards.filter(c => c.supported !== false).length);
   expect(definitions.has('XQ18')).toBe(true);

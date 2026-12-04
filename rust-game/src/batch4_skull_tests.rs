@@ -12,8 +12,8 @@ fn fire(g:&mut Game,seat:usize,source:&str,target:&str){
     act(g,seat,Action{card_id:Some(source.into()),ability_id:Some(skull::KEY.into()),target_id:Some(target.into()),..Action::new("activate")});
 }
 #[test]
-fn batch4_skull_exact_source_and_closed_definition_reject_transplants() {
-    let c=catalog::card("JZ40");assert_eq!((c.cost,c.kind.as_str(),c.magic.as_str(),c.supported),(4,"attachment","死亡",false));
+fn batch4_skull_exact_source_and_definition_reject_transplants() {
+    let c=catalog::card("JZ40");assert_eq!((c.cost,c.kind.as_str(),c.magic.as_str(),c.supported),(4,"attachment","死亡",true));
     assert_eq!(c.subtypes,["法器"]);assert_eq!(c.permanent_icons,Icons{investigation:1,combat:0,influence:1});
     let d=skull::definition();assert_eq!(d.abilities.len(),2);
 }

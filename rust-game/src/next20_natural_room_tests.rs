@@ -4,7 +4,6 @@ use crate::{catalog::{self,DeckEntry},deck::DeckDraft,model::*,room::{Decision,R
 use serde_json::{json,Value};
 use std::{collections::BTreeMap,fs::File,io::Write,path::PathBuf};
 
-const ADMITTED:&[&str]=&["BQ034","CQ25","XG25"];
 
 #[derive(Clone,Copy,Debug,PartialEq)]
 enum Case {Entry,Shown,Black,Unique}
@@ -52,7 +51,7 @@ impl Natural {
         let room=RoomEnvelope::from_game(game);
         let out=if record {std::env::var_os("NEXT20_NATURAL_OUT_DIR").map(|dir|{let p=PathBuf::from(dir);std::fs::create_dir_all(&p).unwrap();File::options().write(true).create_new(true).open(p.join(format!("{}.jsonl",case.name()))).unwrap()})}else{None};
         let mut t=Self{case,room,sequence:0,out,record,region:0,adjacent:1,targets:BTreeMap::new(),show_bq034:false,unique_choices:0};
-        if record {t.write(&json!({"kind":"initial","format":"next20-natural-public-room-v1","case":case.name(),"seedDecimal":seed.to_string(),"candidateConstructionOnly":[],"admittedCards":ADMITTED,"publicAdmission":true,"decks":decks,"createGameState":created,"state":serde_json::to_string(&t.room).unwrap(),"catalog":catalog::catalog(),"views":t.views()}));}t
+        if record {t.write(&json!({"kind":"initial","format":"next20-natural-public-room-v1","case":case.name(),"seedDecimal":seed.to_string(),"publicAdmission":true,"decks":decks,"createGameState":created,"state":serde_json::to_string(&t.room).unwrap(),"catalog":catalog::catalog(),"views":t.views()}));}t
     }
     fn write(&mut self,v:&Value){if let Some(out)=&mut self.out {serde_json::to_writer(&mut *out,v).unwrap();out.write_all(b"\n").unwrap();out.flush().unwrap();}}
     fn views(&self)->Vec<Value>{(0..2).map(|s|serde_json::to_value(self.room.view(s,0)).unwrap()).collect()}
@@ -134,7 +133,7 @@ impl Natural {
     fn finish(&mut self,details:Value){assert!(self.idle());assert!(self.room.game.death_replacements.is_empty());
         self.step(0,SessionAction::PauseRoom);assert!(self.room.pacing.pause.is_some());
         self.step(0,SessionAction::ResumeRoom);assert!(self.room.pacing.pause.is_none());
-        self.write(&json!({"kind":"complete","case":self.case.name(),"seedDecimal":self.room.game.seed.to_string(),"commands":self.sequence,"publicAdmission":true,"candidateConstructionOnly":[],"admittedCards":ADMITTED,"details":details,"finalState":serde_json::to_string(&self.room).unwrap(),"views":self.views()}));
+        self.write(&json!({"kind":"complete","case":self.case.name(),"seedDecimal":self.room.game.seed.to_string(),"commands":self.sequence,"publicAdmission":true,"details":details,"finalState":serde_json::to_string(&self.room).unwrap(),"views":self.views()}));
         eprintln!("NATURAL COMPLETE {} seed={} commands={} turn={}",self.case.name(),self.room.game.seed,self.sequence,self.room.game.turn);}
 }
 
@@ -215,10 +214,8 @@ fn black(){
 }
 
 #[test]
-fn next20_natural_public_admission_keeps_anchor_closed_and_copy_limits(){
-    for id in ADMITTED {assert!(catalog::card(id).supported);}
+fn next20_natural_public_admission_and_copy_limits(){
     let d=draft(Case::Black,0);assert!(crate::deck::validate(d.clone()).is_ok());
-    for id in ["BQ009","BQ033"] {assert!(!catalog::card(id).supported);let mut bad=d.clone();bad.cards.push(DeckEntry{card_id:id.into(),count:1});assert!(crate::deck::validate(bad).unwrap_err().contains("不能加入"));}
     let mut bad=d.clone();bad.cards.iter_mut().find(|e|e.card_id=="XG25").unwrap().count=4;assert!(crate::deck::validate(bad).unwrap_err().contains("同名"));
     let source=draft(Case::Entry,0);let yayoi=catalog::card("BQ034");assert!(yayoi.unique);assert!(yayoi.keywords.is_empty());assert_eq!(yayoi.deck_copy_limit,Some(3));
     for copies in 1..=3 {let mut legal=source.clone();legal.cards.iter_mut().find(|e|e.card_id=="BQ034").unwrap().count=copies;assert!(crate::deck::validate(legal).is_ok());}

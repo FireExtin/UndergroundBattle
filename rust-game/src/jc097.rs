@@ -1,4 +1,4 @@
-//! Closed JC097. Project ruling: freeze derived raid X at the reveal event.
+//! JC097. Project ruling: freeze derived raid X at the reveal event.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="JC097";

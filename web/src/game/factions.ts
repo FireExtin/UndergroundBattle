@@ -1,3 +1,4 @@
+import { isPlayerCard } from './deckLibrary';
 import type { CardDefinition, Deck } from './types';
 
 // Reviewed public names/colors only: docs/factions/README.md, “官方颜色及实际覆盖”.
@@ -23,7 +24,7 @@ function factionFor(color?: string): Faction {
   return factions.find(faction => faction.color === normalized) || unknown;
 }
 function playerDefinitions(cards: CardDefinition[]) {
-  return [...new Map(cards.filter(card => card.supported !== false && !['region', 'society'].includes(card.kind))
+  return [...new Map(cards.filter(isPlayerCard)
     .map(card => [card.id, card])).values()];
 }
 

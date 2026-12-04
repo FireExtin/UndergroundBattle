@@ -1,22 +1,19 @@
-// Candidate evidence is opt-in; it never admits these cards to a public deck.
 import {render,screen} from '@testing-library/react';
 import {describe,expect,it,vi} from 'vitest';
 import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {kernel,catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {Table} from './Table';
 
-const closed=['BQ033','BQ009','BQ001'];
 const draft=()=>({id:'next20-public-reject',name:'Public admission control',description:'local synthetic test',societyId:null,
-  cards:structuredClone(catalog.decks.find(d=>d.id==='watchers').cards),rulesVersion:catalog.rulesVersion,
+  cards:[...catalog.decks.find(d=>d.id==='watchers').cards,{cardId:'BQ033',count:1},{cardId:'BQ009',count:1},{cardId:'BQ001',count:1}],rulesVersion:catalog.rulesVersion,
   cardPoolVersion:catalog.cardPoolVersion,engineVersion:catalog.engineVersion,updatedAt:'2026-10-25T00:00:00Z'});
 
-it('public new/join reject all three closed WIP definitions while a normal Room creates, restores and resumes',()=>{
+it('public decks create, join, restore and resume with admission enforced',()=>{
   for(const id of ['BQ034','CQ25','XG25'])expect(catalog.cards.find(card=>card.id===id).supported,id).toBe(true);
   const valid=draft();
   let result=JSON.parse(kernel.newGameWithDeck('a11200000000000000000001','N20PUB','duel','P0',JSON.stringify(valid),'18446744073709551503'));
   const created=result.state;
-  for(const id of closed){
-    expect(catalog.cards.find(c=>c.id===id).supported).toBe(false);
+  for(const id of ['BQ058','TK002','ZHJZ65']){
     const bad=draft();bad.cards.push({cardId:id,count:1});
     expect(()=>kernel.newGameWithDeck('a11200000000000000000002','N20BAD','duel','P0',JSON.stringify(bad),'7')).toThrow();
     expect(()=>kernel.joinGameWithDeck(created,'P1',JSON.stringify(bad))).toThrow();
@@ -44,9 +41,8 @@ it('public new/join reject all three closed WIP definitions while a normal Room 
 });
 
 const fixture=loadCurrentFixture('next20-candidate-room');
-describe('internal closed-card Native candidates, not public reachability',()=>{
+describe('Native card scenarios',()=>{
   it.each(fixture.cases)('$name matches actual Room commands, restore, duplicate probes and private chooser rendering',scenario=>{
-    expect(fixture.publicAdmission).toBe(false);
     let state=scenario.initial.state,views=scenario.initial.views;
     for(const row of scenario.steps){
       expect(row.state).toBe(state);

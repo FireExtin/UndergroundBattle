@@ -35,7 +35,7 @@ fn bq046_core_zone_cannot_asset_or_conceal_but_hand_has_ordinary_permissions(){
  if kind=="asset" {assert!(g.players[0].assets.iter().any(|c|c.definition==b::ID));}
  else if kind=="conceal" {let id=g.regions[0].cards.iter().find(|c|c.definition==b::ID).unwrap().id.clone();act(&mut g,0,Action{card_id:Some(id),..Action::new("reveal")});pass_top(&mut g);assert!(!g.regions[0].cards.iter().find(|c|c.definition==b::ID).unwrap().face_down);}
  else{pass_top(&mut g);}restore(&mut g);}
- assert!(!crate::catalog::card(b::ID).supported);
+ assert!(crate::catalog::card(b::ID).supported);
 }
 fn core_layout(parked:bool)->Game {
  let mut g=game();let c=if parked {Some(g.make_card(b::ID,0))} else {field(&mut g,b::ID,0);None};

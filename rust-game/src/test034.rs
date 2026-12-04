@@ -1,4 +1,4 @@
-//! Pinned TEST-watermarked blue attachment, closed and not confirmed for formal release.
+//! Pinned TEST-watermarked blue attachment. Its formal-print status is unconfirmed.
 use crate::{engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="TEST034";
 pub(crate) fn definition()->Definition{let mut host=target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere);host.subtype=Some("吸血鬼".into());let mut d=attachment_definition(host);d.attachment.as_mut().unwrap().host_icons.investigation=1;d.abilities.push(crate::import20_contest::hand_ability(ID).unwrap());d}

@@ -52,12 +52,12 @@ fn decline_pending(g: &mut Game) {
     panic!("bounded optional trigger cleanup");
 }
 #[test]
-fn bq001_printed_whole_card_is_registered_closed_and_image_specific() {
+fn bq001_printed_whole_card_is_registered_and_image_specific() {
     require_card();
     let d = catalog::card(ID);
     assert_eq!(
         (d.cost, d.defense, d.unique, d.supported),
-        (1, Some(1), false, false)
+        (1, Some(1), false, true)
     );
     assert_eq!(d.color, "黄");
     assert_eq!(d.loyalty, ["黄色"]);

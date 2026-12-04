@@ -20,7 +20,7 @@ const catalog=JSON.parse(abi.catalog());
 assert.deepEqual(catalog,fixtures.catalog);
 assert.equal(catalog.engineVersion,sourcePool.engineVersion);
 assert.equal(catalog.cardPoolVersion,sourcePool.cardPoolVersion);
-assert.equal(catalog.cards.length,sourcePool.cards.length);assert.equal(catalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);for(const id of ['BQ033','BQ009','BQ001'])assert.equal(catalog.cards.find(card=>card.id===id).supported,false);
+assert.equal(catalog.cards.length,sourcePool.cards.length);assert.equal(catalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);
 assert.equal(fixtures.scenarios.length,37);
 assert.equal(new Set(fixtures.scenarios.map(s=>s.name)).size,37);
 

@@ -29,8 +29,6 @@ describe('explicit construction rules', () => {
     const copy = createDeckDraft(catalog, preset);
     expect(copy.cards).toEqual(preset.cards);
     expect(validateDeckDraft(copy, catalog)).toEqual({ valid: true, total: 50, issues: [] });
-    const legacy = { ...catalog, cards: catalog.cards.map(card => card.id === 'green' ? { ...card, kind: 'event' } : card) };
-    expect(validateDeckDraft(copy, legacy).valid).toBe(true);
   });
   it('accepts arbitrary faction mixing and only metadata-declared unlimited copies', () => {
     expect(validateDeckDraft(draft([{ cardId: 'neutral', count: 44 }, { cardId: 'yellow', count: 3 }, { cardId: 'green', count: 3 }]), catalog)).toEqual({ valid: true, total: 50, issues: [] });

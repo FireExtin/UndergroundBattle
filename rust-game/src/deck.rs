@@ -56,17 +56,17 @@ pub fn copy_limit(card: &CardDefinition) -> Option<usize> {
     }
 }
 pub(crate) fn copy_limit_for_society(card: &CardDefinition, society_id: Option<&str>) -> Option<usize> {
-    if crate::effect_plan::plans().get(&card.id).is_some_and(|p| p.grants.iter().any(|g| matches!(g, crate::effect_plan::Grant::UnlimitedCopiesWith { society } if Some(society.as_str()) == society_id))) || (card.name=="无名尸体" && society_id==Some("MSBQ03")) || (card.name=="鲜血" && society_id==Some("MSBQ01")) { None } else { copy_limit(card) }
+    if society_id.is_some() && society_id == card.unlimited_copies_with.as_deref() { None } else { card.deck_copy_limit }
 }
-pub fn validate(draft: DeckDraft) -> Result<DeckDraft, String> {
-    validate_with_cards(draft, &catalog::catalog().cards)
+
+pub fn is_player_card(card: &CardDefinition) -> bool {
+    card.supported && !card.id.starts_with("TK") && !card.id.starts_with("ZH")
+        && (matches!(card.kind.as_str(), "character" | "spell" | "attachment") || catalog::has_kind(card, "task"))
 }
-/// The caller supplies a typed registry; game entry points always use the active catalog.
-pub fn validate_with_cards(
-    draft: DeckDraft,
-    cards: &[CardDefinition],
-) -> Result<DeckDraft, String> {validate_with_registry(draft,cards,&catalog::catalog().societies)}
-pub(crate) fn validate_with_registry(mut draft:DeckDraft,cards:&[CardDefinition],societies:&[crate::society::SocietyDefinition])->Result<DeckDraft,String>{
+pub fn validate(mut draft: DeckDraft) -> Result<DeckDraft, String> {
+    let catalog = catalog::catalog();
+    let cards = &catalog.cards;
+    let societies = &catalog.societies;
     if draft.rules_version != catalog::RULES_VERSION
         || draft.card_pool_version != catalog::POOL_VERSION
         || draft.engine_version != catalog::ENGINE_VERSION
@@ -109,13 +109,10 @@ pub(crate) fn validate_with_registry(mut draft:DeckDraft,cards:&[CardDefinition]
             .iter()
             .find(|card| card.id == entry.card_id)
             .ok_or_else(|| format!("未知或未开放卡牌：{}", entry.card_id))?;
-        if matches!(card.id.as_str(),"TK010"|"TK008"|"TK005"|"TK003"|"TK001") || !card.supported
-            || (!matches!(card.kind.as_str(), "character" | "spell" | "attachment") && !catalog::has_kind(card, "task"))
-        {
+        if !is_player_card(card) {
             return Err(format!("{}不能加入当前玩家卡组", card.name));
         }
-        if crate::effect_plan::plans().get(&card.id).is_some_and(|p| p.grants.iter().any(|g|
-            matches!(g, crate::effect_plan::Grant::RequiresSociety { faction } if !society.is_some_and(|s| s.card.society == *faction)))) {
+        if card.required_society.as_ref().is_some_and(|faction| !society.is_some_and(|s| s.card.society == *faction)) {
             return Err(format!("{}只能加入印刷派系的秘社", card.name));
         }
         total = total

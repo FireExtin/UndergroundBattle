@@ -34,7 +34,7 @@ fn show(g: &mut Game, ids: [&str;4]) {
 #[test]
 fn wm043_source_fields_registry_and_wip_admission() {
     let c=catalog::card("WM043");assert_eq!((&*c.color,&*c.kind,c.cost),("灰","spell",1));
-    assert_eq!(c.loyalty,["灰色"]);assert!(!c.supported);assert!(catalog::runtime_implemented(c));
+    assert_eq!(c.loyalty,["灰色"]);assert!(c.supported);
     let d=definition("WM043");assert_eq!(d.abilities.len(),1);assert_eq!(d.abilities[0].modes.len(),2);
     assert!(d.abilities[0].play_only);assert_eq!(d.abilities[0].timing,Timing::Fast);
 }

@@ -1,4 +1,4 @@
-//! Closed third-batch red continuations. A graveyard selection is made when
+//! Third-batch red continuations. A graveyard selection is made when
 //! resolving, without introducing a target absent from the printed text.
 use crate::{catalog, engine::RuleResult, model::*};
 

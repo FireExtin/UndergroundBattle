@@ -44,7 +44,7 @@ fn cq10_private_discard_rejects_wrong_seat_payload_repeat_and_corrupt_continuati
  act(&mut g,1,a.clone());reject(&mut g,1,a);assert_eq!(discard_all(&mut g),1);
 }
 #[test]
-fn cq10_closed_printed_traits_loyalty_and_dynamic_public_leader(){let(mut g,_)=setup(0,1);let c=catalog::card(cq10::ID);assert!(!c.supported&&c.unique);assert_eq!(c.loyalty,vec!["蓝色";4]);assert_eq!(c.subtitle.as_deref(),Some("永劫的智者"));assert_eq!((c.cost,c.defense),(8,Some(4)));let id=field(&mut g,cq10::ID,0);g.players[0].society_zone.exposure=0;assert!(!g.current_leader(g.board(&id).unwrap().1));g.players[0].society_zone.exposure=1;assert!(g.current_leader(g.board(&id).unwrap().1));g.regions[0].cards.iter_mut().find(|c|c.id==id).unwrap().face_down=true;assert!(!g.current_leader(g.board(&id).unwrap().1));
+fn cq10_printed_traits_loyalty_and_dynamic_public_leader(){let(mut g,_)=setup(0,1);let c=catalog::card(cq10::ID);assert!(c.supported&&c.unique);assert_eq!(c.loyalty,vec!["蓝色";4]);assert_eq!(c.subtitle.as_deref(),Some("永劫的智者"));assert_eq!((c.cost,c.defense),(8,Some(4)));let id=field(&mut g,cq10::ID,0);g.players[0].society_zone.exposure=0;assert!(!g.current_leader(g.board(&id).unwrap().1));g.players[0].society_zone.exposure=1;assert!(g.current_leader(g.board(&id).unwrap().1));g.regions[0].cards.iter_mut().find(|c|c.id==id).unwrap().face_down=true;assert!(!g.current_leader(g.board(&id).unwrap().1));
 }
 fn prepare(g:&mut Game,source:&str){g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();restore(g);choose(g,vec![source.into()]);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"cq10-preparation-target");choose(g,vec!["region:1".into()]);}
 #[test]

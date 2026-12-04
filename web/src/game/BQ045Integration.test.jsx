@@ -8,10 +8,10 @@ import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
 const fixture=loadCurrentFixture('bq045');
 afterEach(()=>{cleanup();sessionStorage.clear();});
-it('retains closed public admission and the actual private 50+1 natural input',()=>{
- const scenario=fixture.cases.find(c=>c.construction);expect(scenario.construction).toMatchObject({ordinaryCards:50,separateCore:1,minimumCommandCards:12,privateRegistryOnly:true,noLayoutOrResourceMutation:true});
- expect(catalog.cards.find(c=>c.id==='BQ045')).toMatchObject({supported:false,cost:3,loyalty:['灰色'],subtitle:'修格斯'});
- expect(validateDeckDraft(scenario.construction.deck,catalog).valid).toBe(false);
+it('BQ045 uses the public catalog and printed construction rules',()=>{
+ const scenario=fixture.cases.find(c=>c.construction);expect(scenario.construction).toMatchObject({ordinaryCards:50,separateCore:1,minimumCommandCards:12,noLayoutOrResourceMutation:true});
+ expect(catalog.cards.find(c=>c.id==='BQ045')).toMatchObject({supported:true,cost:3,loyalty:['灰色'],subtitle:'修格斯'});
+ expect(validateDeckDraft(scenario.construction.deck,catalog).valid).toBe(true);
 });
 it('submits the real hunt with one visible original tentacle payment',()=>{
  const step=fixture.cases.find(c=>c.construction).steps.find(s=>s.command.action.action?.abilityId==='bq045-locked-hunt');expect(step).toBeDefined();

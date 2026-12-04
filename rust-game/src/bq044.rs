@@ -1,5 +1,5 @@
 //! BQ044: actual personal sacrifice observation and paid optional trigger.
-//! Command-invoked core continuation lives in bq044_core; public admission stays closed.
+//! Command-invoked core continuation lives in bq044_core.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,black_next20::BlackDeathObservation};
 pub(crate) const ID:&str="BQ044";
 pub(crate) const KEY:&str="bq044-personal-sacrifice";

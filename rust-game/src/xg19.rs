@@ -1,4 +1,4 @@
-//! Closed XG19 / TK003. Targets and modes are declared before payment.
+//! XG19 / TK003. Targets and modes are declared before payment.
 use crate::{engine::RuleResult,model::*,rules::*};
 use std::collections::BTreeSet;
 pub(crate) const ID:&str="XG19";

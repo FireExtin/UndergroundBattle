@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { factions, neutral } from './factions';
-import { createDeckDraft, deckCardAdmission, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, revalidateDraftVersions, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
+import { cardKinds, createDeckDraft, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, revalidateDraftVersions, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
 import type { DeckCardDefinition, DeckCatalog, DeckDraft, DeckStorage, DeckIssue } from './deckLibrary';
 import { DeckCardFace } from './DeckCardFace';
 import { DeckCardPreview } from './DeckCardPreview';
@@ -10,7 +10,7 @@ import { defaultCollectionFilters, readDeckWorkspace, saveDeckWorkspace } from '
 import { UwDeckImportPanel } from './UwDeckImportPanel';
 import './deck-library.css';
 
-const kinds: Record<string, string> = { character: '角色', spell: '事务', event: '事务（旧目录）', attachment: '附属', region: '地区', society: '秘社' };
+const kinds: Record<string, string> = { character: '角色', spell: '事务', task: '任务', attachment: '附属', region: '地区', society: '秘社' };
 function factionId(card: DeckCardDefinition) {
   const color = card.color?.trim().replace(/色$/, '');
   if (color === '中立' || color === '褐') return 'neutral';
@@ -20,8 +20,21 @@ function factionName(card: DeckCardDefinition) {
   const id = factionId(card);
   return id === 'neutral' ? neutral.name : factions.find(faction => faction.id === id)?.name || '颜色未标';
 }
-function copyLabel(card?: DeckCardDefinition) {
-  return !card || card.deckCopyLimit === undefined ? '副本限制待确认' : card.deckCopyLimit === null ? '同名数量不限' : `同名最多 ${card.deckCopyLimit} 张`;
+function copyLabel(card: DeckCardDefinition | undefined, societyId: string | null) {
+  const limit = card && deckCopyLimit(card, societyId);
+  return limit === undefined ? '副本限制待确认' : limit === null ? '同名数量不限' : `同名最多 ${limit} 张`;
+}
+export function CoreSelect({ catalog, draft, disabled, onChange }: {
+  catalog: DeckCatalog; draft: DeckDraft; disabled: boolean; onChange: (draft: DeckDraft) => void;
+}) {
+  const cores = catalog.cards.filter(isCoreCard);
+  return <label className="hg-field">独立核心（50+1）<select value={draft.coreCardId || ''} disabled={disabled}
+    onChange={event => onChange({ ...draft, coreCardId: event.target.value || undefined })}>
+    <option value="">请选择核心</option>
+    {cores.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
+    {draft.coreCardId && !cores.some(card => card.id === draft.coreCardId) &&
+      <option value={draft.coreCardId}>已保存核心 · {draft.coreCardId}（未开放）</option>}
+  </select></label>;
 }
 function issuesForCard(card: DeckCardDefinition, issues: DeckIssue[], definitions: Map<string, DeckCardDefinition>) {
   return issues.filter(issue => issue.cardId === card.id || (
@@ -123,6 +136,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   const society = societies.find(card => card.id === draft.societyId);
   const definitions = useMemo(() => new Map(catalog.cards.map(card => [card.id, card])), [catalog.cards]);
   const counts = useMemo(() => new Map(draft.cards.map(entry => [entry.cardId, entry.count])), [draft.cards]);
+  const availableKinds = new Set(catalog.cards.flatMap(cardKinds));
   const costs = [...new Set(catalog.cards.map(card => card.cost))].sort((a, b) => a - b);
   const features = [...new Set(catalog.cards.flatMap(cardFeatures))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
   const featureLabel = (value: string) => {
@@ -144,7 +158,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   });
   const choices = catalog.cards.filter(card => {
     const query = search.trim().toLocaleLowerCase();
-    return (!query || `${card.name} ${card.id} ${card.text} ${card.subtypes?.join(' ') || ''} ${card.keywords?.join(' ') || ''} ${card.magic || ''}`.toLocaleLowerCase().includes(query)) && (faction === 'all' || factionId(card) === faction) && (kind === 'all' || kind === card.kind) && (cost === 'all' || String(card.cost) === cost) && (feature === 'all' || cardFeatures(card).includes(feature)) && (!selectedOnly || (counts.get(card.id) || 0) > 0) && (implementation === 'all' || (implementation === 'implemented' ? isEditableDeckCard(card) : !isEditableDeckCard(card)));
+    return (!query || `${card.name} ${card.id} ${card.text} ${card.subtypes?.join(' ') || ''} ${card.keywords?.join(' ') || ''} ${card.magic || ''}`.toLocaleLowerCase().includes(query)) && (faction === 'all' || factionId(card) === faction) && (kind === 'all' || cardKinds(card).includes(kind)) && (cost === 'all' || String(card.cost) === cost) && (feature === 'all' || cardFeatures(card).includes(feature)) && (!selectedOnly || (counts.get(card.id) || 0) > 0) && (implementation === 'all' || (implementation === 'implemented' ? isEditableDeckCard(card) : !isEditableDeckCard(card)));
   }).sort((a, b) => sort === 'cost-up' ? a.cost - b.cost : sort === 'cost-down' ? b.cost - a.cost
     : sort === 'selected' ? (counts.get(b.id) || 0) - (counts.get(a.id) || 0)
     : sort === 'name' ? a.name.localeCompare(b.name, 'zh-CN') : 0);
@@ -248,14 +262,14 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             {draft.societyId && !society && <option value={draft.societyId}>已保存选择 · {draft.societyId}（当前未开放）</option>}
             {societies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
-          {draft.societyId==='MSBQ02'&&<label className="hg-field">独立核心（50+1）<select aria-label="独立核心（50+1）" value={draft.coreCardId||''} disabled={disabled} onChange={event=>edit({...draft,coreCardId:event.target.value||undefined})}><option value="">请选择核心</option>{catalog.cards.filter(c=>['BQ044','BQ045','BQ046'].includes(c.id)&&c.supported!==false&&c.subtitle==='修格斯').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{draft.coreCardId&&!catalog.cards.some(c=>c.id===draft.coreCardId&&c.supported!==false)&&<option value={draft.coreCardId}>已保存核心 · {draft.coreCardId}（未开放）</option>}</select></label>}
+          {draft.societyId === 'MSBQ02' && <CoreSelect catalog={catalog} draft={draft} disabled={disabled} onChange={edit} />}
           {draft.societyId !== null && <button type="button" className="hg-button hg-button-quiet" disabled={disabled} onClick={() => edit({ ...draft, societyId: null, coreCardId:undefined })}>清除秘社选择</button>}
           <p>{!societies.length && '当前目录尚未开放秘社。'}{draft.societyId === null ? '不选择秘社时，起手 6 张。' : society ? `选定秘社起手 ${Number.isSafeInteger(society.startingHand) && society.startingHand >= 0 ? society.startingHand : '待确认'} 张。` : '已保存的秘社当前不可用于开局。'}</p>
           {society && <>
             {society.subtitle && <strong>{society.subtitle}</strong>}
             <p className="hg-library-card-text">{society.text}</p>
-            <strong>构筑要求</strong>
-            {!Array.isArray(society.deckConstraints) ? <p>构筑要求待确认。</p> : society.deckConstraints.length ? <ul>{society.deckConstraints.map((constraint, index) => <li key={index}>{constraint.kind === 'minimumColor' && typeof constraint.color === 'string' ? `至少 ${constraint.count} 张${constraint.color.replace(/色$/, '')}色卡 · 当前 ${societyColorCount(draft, catalog, constraint.color)} 张` : constraint.kind === 'greenNeutralOrPrintedHumanCombat' && society.id === 'MSJC11' ? '绿、中立牌；其它派系仅限印刷人类角色且具有永久战斗图标。' : '构筑要求待确认'}</li>)}</ul> : <p>无额外颜色数量要求。</p>}
+            {society.deckConstraints?.map((rule, index) => rule.kind === 'minimumColor' &&
+              <p key={index}>至少 {rule.count} 张{rule.color.replace(/色$/, '')}色卡 · 当前 {societyColorCount(draft, catalog, rule.color)} 张</p>)}
           </>}
           <small>秘社不加入牌组组成；所有已选秘社在开局时同时公开。</small>
         </section>
@@ -270,7 +284,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           const label = card ? `${card.name}（${card.id}）` : `未知卡牌（${entry.cardId}）`;
           const editable = !!card && isEditableDeckCard(card);
           return <li key={entry.cardId} data-draft-card={entry.cardId}>
-            <div>{card ? <button type="button" className="hg-library-entry-preview" aria-label={`预览已选 ${label}`} onClick={event => openPreview(card.id, event.currentTarget, draft.cards.map(item => item.cardId))}><DeckCardFace key={card.id} card={card} /><strong>{card.name}</strong></button> : <strong>未知卡牌</strong>}<small>{entry.cardId} · {copyLabel(card)}{!editable ? ' · 不可用于开局' : ''}</small></div>
+            <div>{card ? <button type="button" className="hg-library-entry-preview" aria-label={`预览已选 ${label}`} onClick={event => openPreview(card.id, event.currentTarget, draft.cards.map(item => item.cardId))}><DeckCardFace key={card.id} card={card} /><strong>{card.name}</strong></button> : <strong>未知卡牌</strong>}<small>{entry.cardId} · {copyLabel(card, draft.societyId)}{!editable ? ' · 不可用于开局' : ''}</small></div>
             <div className="hg-library-counter">
               <button type="button" aria-label={`减少 ${label}`} disabled={disabled} onClick={() => changeCount(entry.cardId, -1)}>−</button>
               <input type="number" min={0} step={1} aria-label={`${label}张数`} value={entry.count} disabled={disabled || !editable} onChange={event => { if (event.target.value !== '') setCount(entry.cardId, Number(event.target.value)); }} />
@@ -290,7 +304,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           <label className="hg-field hg-library-search"><span>检索卡牌</span><input ref={searchBox} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="名称、编号或规则文字" disabled={disabled} /></label>
           <div id={filtersId} className="hg-library-filters" hidden={(expanded || pageMode) && !showFilters}>
             <label className="hg-field">派系<select value={faction} onChange={event => setFaction(event.target.value)} disabled={disabled}><option value="all">全部派系</option>{[...factions, neutral].map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="unknown">颜色未标</option></select></label>
-            <label className="hg-field">卡牌类型<select value={kind} onChange={event => setKind(event.target.value)} disabled={disabled}><option value="all">全部类型</option>{kind !== 'all' && !catalog.cards.some(card => card.kind === kind) && <option value={kind}>{kinds[kind] || kind}（当前目录无此类型）</option>}{Object.entries(kinds).filter(([value]) => catalog.cards.some(card => card.kind === value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="hg-field">卡牌类型<select value={kind} onChange={event => setKind(event.target.value)} disabled={disabled}><option value="all">全部类型</option>{kind !== 'all' && !availableKinds.has(kind) && <option value={kind}>{kinds[kind] || kind}（当前目录无此类型）</option>}{Object.entries(kinds).filter(([value]) => availableKinds.has(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="hg-field">印刷费用<select value={cost} onChange={event => setCost(event.target.value)} disabled={disabled}><option value="all">全部费用</option>{cost !== 'all' && !costs.some(value => String(value) === cost) && <option value={cost}>{cost} 费（当前目录无此费用）</option>}{costs.map(value => <option key={value} value={value}>{value} 费</option>)}</select></label>
             <label className="hg-field">特性<select value={feature} onChange={event => setFeature(event.target.value)} disabled={disabled}><option value="all">全部特性</option>{feature !== 'all' && !features.includes(feature) && <option value={feature}>{featureLabel(feature)}（当前目录无此特性）</option>}{features.map(value => <option key={value} value={value}>{featureLabel(value)}</option>)}</select></label>
             <label className="hg-field">组牌准入<select value={implementation} onChange={event => setImplementation(event.target.value)} disabled={disabled}><option value="implemented">可组牌</option><option value="unavailable">仅查看 / 暂不可用</option><option value="all">当前目录全部</option></select></label>
@@ -311,8 +325,8 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             <button type="button" className="hg-library-card-preview" aria-label={`预览 ${label}`} onKeyDown={event => moveCardGridFocus(event, catalogGrid.current)} onClick={event => openPreview(card.id, event.currentTarget, choices.map(item => item.id))}><DeckCardFace key={card.id} card={card} /><span className={`hg-library-card-badge hg-admission-${admission.status}`}>{admission.label}{count ? ` · 已加入 ×${count}` : ''}</span></button>
             <div className="hg-library-card-heading"><strong>{card.name}</strong></div>
             <div className="hg-library-grid-counter"><button type="button" className="hg-button hg-button-quiet" aria-label={`目录减少 ${label}`} disabled={disabled || count === 0} onClick={() => changeCount(card.id, -1)}>−</button><span aria-label={`${label}已加入张数`}>{count} 张</span><button type="button" className="hg-button hg-button-quiet" aria-label={`添加 ${label}`} disabled={disabled || !isEditableDeckCard(card)} onClick={() => changeCount(card.id, 1)}>{density === 'compact' ? '+' : '+ 添加'}</button></div>
-            <small>{card.id} · {factionName(card)} · {kinds[card.kind] || card.kind}{card.kind !== 'society' && ` · 费用 ${card.costAppearance === 'absent' ? '无' : card.costAppearance === 'dash' ? '—' : card.cost}`}</small>
-            <small>{copyLabel(card)}</small>
+            <small>{card.id} · {factionName(card)} · {cardKinds(card).map(type => kinds[type] || type).join('／')}{card.kind !== 'society' && ` · 费用 ${card.costAppearance === 'absent' ? '无' : card.costAppearance === 'dash' ? '—' : card.cost}`}</small>
+            <small>{copyLabel(card, draft.societyId)}</small>
             {issue && <p className="hg-library-warning">当前牌组：{issue.message}</p>}
             {admission.status !== 'buildable' && <p className="hg-library-warning">{admission.reason}</p>}
             <details><summary>查看规则文字</summary><p className="hg-library-card-text">{card.text}</p>{card.loyaltyText && <p>{card.loyaltyText}</p>}</details>
@@ -321,7 +335,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
         {choices.length === 0 && <p className="hg-muted">当前开放目录没有符合筛选的卡牌。</p>}
       </div>
     </div>
-    {preview && <DeckCardPreview card={preview} count={counts.get(preview.id) || 0} disabled={disabled} copyLabel={copyLabel(preview)}
+    {preview && <DeckCardPreview card={preview} count={counts.get(preview.id) || 0} disabled={disabled} copyLabel={copyLabel(preview, draft.societyId)}
       sameNameCount={draft.cards.reduce((total, entry) => total + (definitions.get(entry.cardId)?.name.trim() === preview.name.trim() ? entry.count : 0), 0)}
       issues={issuesForCard(preview, validation.issues, definitions)} validation={validation}
       navigation={{ index: previewIndex, total: previewSequence.length, previous: () => navigatePreview(-1), next: () => navigatePreview(1) }}

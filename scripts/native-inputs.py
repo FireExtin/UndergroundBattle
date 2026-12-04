@@ -111,7 +111,7 @@ def selected_inputs():
 
 def projected_inputs():
     subprocess.run(['cargo', 'test', '--locked', '-j', '12', '-p', 'hegemony-server', '--lib',
-                    'shoggoth_tests::shoggoth_natural_closed_registry_50plus1_room_commands', '--', '--exact'],
+                    'shoggoth_tests::shoggoth_natural_registry_50plus1_room_commands', '--', '--exact'],
                    env={**os.environ, 'SHOGGOTH_NATIVE_OUT': str(OUTPUT / 'shoggoth-natural.json')}, check=True)
     # Earlier UI cases select a projection from the Native rule tests.
     for name, variable in [('jz31', 'JZ31_FRONTEND_DIR'), ('jz48', 'JZ48_FRONTEND_DIR'),

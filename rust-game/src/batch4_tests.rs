@@ -15,9 +15,9 @@ fn disaster(g: &mut Game) {
 }
 
 #[test]
-fn batch4_xg14_exact_print_and_closed_chaos_and_nested_program_admission() {
+fn batch4_xg14_exact_print_and_chaos_and_nested_program_admission() {
     let d = catalog::card("XG14");
-    assert_eq!((d.cost, d.defense, d.unique, d.supported), (4, Some(1), false, false));
+    assert_eq!((d.cost, d.defense, d.unique, d.supported), (4, Some(1), false,true));
     assert_eq!(d.loyalty, ["红色", "红色", "红色"]);
     assert_eq!(d.subtypes, ["熵", "法师", "灾难"]);
     assert_eq!(d.permanent_icons, Icons { combat: 2, ..Icons::default() });
@@ -188,8 +188,8 @@ fn reveal_kraken(g: &mut Game) -> String {
 }
 
 #[test]
-fn batch4_xg15_exact_print_and_complete_chaos_water_and_reveal_program_are_closed() {
-    let c = catalog::card("XG15"); assert_eq!((c.cost, c.defense, c.unique, c.supported), (6, Some(4), false, false));
+fn batch4_xg15_exact_print_and_complete_chaos_water_and_reveal_program() {
+    let c = catalog::card("XG15"); assert_eq!((c.cost, c.defense, c.unique, c.supported), (6, Some(4), false,true));
     assert_eq!(c.loyalty, ["红色"]); assert_eq!(c.magic, ""); assert_eq!(c.subtypes, ["海怪", "灾难"]);
     assert_eq!(c.permanent_icons, Icons { combat: 2, ..Icons::default() });
     assert_eq!(c.temporary_icons, Icons { investigation: 1, influence: 1, ..Icons::default() });

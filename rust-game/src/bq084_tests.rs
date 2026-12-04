@@ -57,8 +57,8 @@ fn bq084_pending_restore_rejects_wrong_seat_options_program_and_payload(){
  let mut bad_action=Action{choice_id:Some(p.choice.id.clone()),selected:Some(vec![anchor.unwrap()]),region:Some(1),..Action::new("choose")};reject(&mut g,0,bad_action.clone());bad_action.region=None;reject(&mut g,1,bad_action);
 }
 #[test]
-fn bq084_original_traits_and_definition_remain_closed(){
- let(mut g,source,_,_)=setup(None);let c=catalog::card(bq084::ID);assert!(!c.supported);assert_eq!((c.cost,c.defense),(5,Some(1)));assert_eq!(c.temporary_icons.combat,1);assert_eq!(c.magic,"星辰");assert!(definition(bq084::ID).traits.spirit);
+fn bq084_original_traits_and_definition_remain(){
+ let(mut g,source,_,_)=setup(None);let c=catalog::card(bq084::ID);assert!(c.supported);assert_eq!((c.cost,c.defense),(5,Some(1)));assert_eq!(c.temporary_icons.combat,1);assert_eq!(c.magic,"星辰");assert!(definition(bq084::ID).traits.spirit);
  reject(&mut g,0,Action{card_id:Some(source.clone()),..Action::new("asset")});reject(&mut g,0,Action{card_id:Some(source),region:Some(0),cost_selected:Some(vec!["fake".into()]),..Action::new("deploy")});
 }
 #[test]

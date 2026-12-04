@@ -1,9 +1,10 @@
 use hegemony_server::{
     catalog::{self, DeckEntry},
     deck,
-    model::{Action, Card, ChoiceOption, ChoiceResolution, Effect, Game},
+    model::{Action, Card, ChoiceResolution, Effect, Game},
+    society::SocietyDeckConstraint,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 // SplitMix64 keeps the driver's draws independent of the kernel's PRNG.
 pub struct Rng(pub u64);
@@ -26,101 +27,78 @@ impl Rng {
     }
 }
 
+pub fn draft(seed: u64, seat: usize) -> deck::DeckDraft {
+    let mut rng = Rng(seed.wrapping_add((seat as u64).wrapping_mul(0xd1342543de82ef95)));
+    let catalog = catalog::catalog();
+    let societies: Vec<_> = catalog.societies.iter().filter(|s| s.card.supported
+        && !s.deck_constraints.iter().any(|r| matches!(r, SocietyDeckConstraint::NotStartingSociety))).collect();
+    let society = societies.get(rng.index(societies.len() + 1)).copied();
+    let constraint = society.and_then(|s| s.deck_constraints.first());
+    let shoggoth = matches!(constraint, Some(SocietyDeckConstraint::Shoggoth));
+    let core = if shoggoth {
+        let cores: Vec<_> = catalog.cards.iter().filter(|c| c.supported && c.kind == "character" && c.subtitle.as_deref() == Some("修格斯")).collect();
+        Some(cores[rng.index(cores.len())])
+    } else { None };
+    let mut pool: Vec<_> = catalog.cards.iter().filter(|c| {
+        deck::is_player_card(c) && !core.is_some_and(|core| core.name == c.name)
+            && c.required_society.as_ref().is_none_or(|faction| society.is_some_and(|s| s.card.society == *faction))
+            && (constraint.is_none() || society.is_some_and(|s| c.color == s.card.color)
+                || (c.color == "中立" && !matches!(constraint, Some(SocietyDeckConstraint::PurpleOnly)))
+                || (shoggoth && c.color == "红"))
+    }).collect();
+    rng.shuffle(&mut pool);
+    let mut names = BTreeSet::new();
+    pool.retain(|c| names.insert(&c.name));
+    let mut copies: Vec<_> = pool.into_iter().flat_map(|c|
+        std::iter::repeat_n(c, c.deck_copy_limit.unwrap_or(3).min(3))).collect();
+    rng.shuffle(&mut copies);
+    let quota = match constraint {
+        Some(SocietyDeckConstraint::MinimumColor { color, count }) => {
+            copies.sort_by_key(|c| c.color != *color);
+            *count
+        }
+        Some(SocietyDeckConstraint::Shoggoth) => {
+            copies.sort_by_key(|c| !c.subtypes.iter().any(|t| t == "命令"));
+            12
+        }
+        _ => 0,
+    };
+    rng.shuffle(&mut copies[quota..]);
+    let mut counts = BTreeMap::new();
+    for c in copies.iter().take(deck::MINIMUM_CARDS) {
+        *counts.entry(c.id.clone()).or_default() += 1;
+    }
+    deck::DeckDraft {
+        id: format!("seat-{seat}"), name: format!("自对弈 P{seat}"), description: String::new(),
+        society_id: society.map(|s| s.card.id.clone()), core_card_id: core.map(|c| c.id.clone()),
+        cards: counts.into_iter().map(|(card_id, count)| DeckEntry { card_id, count }).collect(),
+        rules_version: catalog.rules_version.clone(), card_pool_version: catalog.card_pool_version.clone(),
+        engine_version: catalog.engine_version.clone(), updated_at: String::new(),
+    }
+}
+
 pub fn opening(mode: &str, seed: u64) -> Result<Game, String> {
-    let mut g = Game::new(
-        format!("{seed:024x}"),
-        "ABCDEF".into(),
-        mode.into(),
-        "P0".into(),
-        "hunters".into(),
-        seed,
-    )?;
+    let mut g = Game::new_with_deck(format!("{seed:024x}"), "ABCDEF".into(), mode.into(),
+        "P0".into(), draft(seed, 0), seed)?;
     for seat in 1..g.capacity() {
-        g.join(format!("P{seat}"), "hunters".into())?;
+        g.join_with_deck(format!("P{seat}"), draft(seed, seat))?;
     }
     for seat in 0..g.capacity() {
         g.apply(seat, Action::new("ready"))?;
     }
     g.apply(0, Action::new("start"))?;
-    deal(&mut g);
+    mix_world(&mut g);
     Ok(g)
 }
 
-// The HTTP lobby admits public decks. Install the private fixture at the first
-// mulligan, after public admission and before a player has acted on a hand.
-pub fn deal(g: &mut Game) {
-    let mut rng = Rng(g.seed);
-    let catalog = catalog::catalog();
-    let mut pool = vec![];
-    for c in &catalog.cards {
-        if (matches!(c.kind.as_str(), "character" | "spell" | "attachment") || catalog::has_kind(c, "task"))
-            && !c.id.starts_with("TK")
-            && !c.id.starts_with("ZH")
-        {
-            let weight = if !c.supported && matches!(c.color.as_str(), "紫" | "中立") {
-                9
-            } else {
-                1
-            };
-            pool.extend(std::iter::repeat_n(c, weight));
-        }
-    }
-    for seat in 0..g.players.len() {
-        rng.shuffle(&mut pool);
-        let mut names = BTreeSet::new();
-        let mut prints: Vec<_> = pool
-            .iter()
-            .copied()
-            .filter(|c| names.insert(&c.name))
-            .take(deck::MINIMUM_CARDS)
-            .collect();
-        let mut entries = prints
-            .iter()
-            .map(|c| DeckEntry {
-                card_id: c.id.clone(),
-                count: 1,
-            })
-            .collect::<Vec<_>>();
-        entries.sort_by(|a, b| a.card_id.cmp(&b.card_id));
-        rng.shuffle(&mut prints);
-        let mut cards: Vec<_> = prints.iter().map(|c| g.make_card(&c.id, seat)).collect();
-        let p = &mut g.players[seat];
-        p.deck = cards.split_off(p.hand.len());
-        p.hand = cards;
-        p.deck_id = "custom".into();
-        let draft = p.deck_snapshot.as_mut().unwrap();
-        draft.id = format!("seat-{seat}");
-        draft.name = format!("自对弈 P{seat}");
-        draft.description.clear();
-        draft.cards = entries;
-    }
-    let mut world: Vec<_> = catalog
-        .cards
-        .iter()
-        .filter(|c| c.kind == "region" && !catalog::has_kind(c, "task"))
+// Preserve opening regions and their entry triggers. Later regions sample the full world pool.
+pub fn mix_world(g: &mut Game) {
+    let mut world: Vec<_> = catalog::catalog().cards.iter()
+        .filter(|c| c.supported && c.kind == "region" && !catalog::has_kind(c, "task")
+            && !g.regions.iter().any(|r| r.card.definition == c.id))
         .collect();
-    rng.shuffle(&mut world);
-    let regions = g.regions.len();
-    let mut cards: Vec<_> = world[..regions + g.world.len()]
-        .iter()
-        .map(|c| g.make_card(&c.id, 0))
-        .collect();
-    g.world = cards.split_off(regions);
-    for (r, c) in g.regions.iter_mut().zip(cards) {
-        r.card = c;
-    }
-    let seat = g.pending.as_ref().unwrap().seat;
-    let options = g
-        .view(seat)
-        .hand
-        .into_iter()
-        .map(|c| ChoiceOption {
-            id: c.instance_id.clone(),
-            label: c.name.clone(),
-            card: Some(c),
-        })
-        .collect();
-    g.pending.as_mut().unwrap().choice.options = options;
+    Rng(g.seed).shuffle(&mut world);
+    g.world = world.iter().take(g.world.len()).map(|c| g.make_card(&c.id, 0)).collect();
 }
 
 pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
@@ -177,12 +155,16 @@ pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
         visit(c);
     }
     for e in &g.effects {
-        if let Effect::Bury { card } | Effect::GraveSeal { card } = e {
-            visit(card);
+        match e {
+            Effect::Bury { card } | Effect::GraveSeal { card } => visit(card),
+            Effect::CoreReturn { departure } => visit(&departure.card),
+            _ => {}
         }
     }
-    if let Some(ChoiceResolution::GraveSeal { card }) = g.pending.as_ref().map(|p| &p.resolution) {
-        visit(card);
+    match g.pending.as_ref().map(|p| &p.resolution) {
+        Some(ChoiceResolution::GraveSeal { card }) => visit(card),
+        Some(ChoiceResolution::CoreReturn { departure }) => visit(&departure.card),
+        _ => {}
     }
 }
 

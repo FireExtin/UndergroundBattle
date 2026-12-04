@@ -1,4 +1,4 @@
-//! Closed candidate CQ14: total at most three cultists, at most three regions.
+//! CQ14: total at most three cultists, at most three regions.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 use crate::bq095::Destination;

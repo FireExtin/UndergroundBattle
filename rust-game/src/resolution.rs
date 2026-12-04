@@ -1531,6 +1531,10 @@ impl Game {
         self.declare_trigger_ordered(declaration)
     }
     pub(crate) fn declare_trigger_ordered(&mut self, mut declaration: Declaration) -> RuleResult<()> {
+        let ability = &declaration.ability;
+        if ability.event == Some(Event::PlanObserved) && self.turn_limit_reached(&declaration.source, ability, &ability.key) {
+            return Ok(());
+        }
         if self.local_abilities_silenced(&declaration.source.card.id) { return Ok(()); }
         self.bq044_prepare(&mut declaration);
         if self.lc04_forced(&declaration) || self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration) || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration) || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }

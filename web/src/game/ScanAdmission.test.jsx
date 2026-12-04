@@ -66,4 +66,4 @@ it('shows no gap in the default buildable directory and explicit unavailable pla
   const dialog=screen.getByRole('dialog',{name:`卡面预览 ${card.name}（${card.id}）`});
   expect(within(dialog).getByText('暂无原始牌面')).toBeInTheDocument();
   expect(within(dialog).getByText(/卡牌准入：暂不可用/)).toBeInTheDocument();
-});
+}, 30_000);

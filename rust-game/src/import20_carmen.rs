@@ -74,7 +74,7 @@ impl Game {
     pub(crate) fn cq24_host_binding(&self, actor: usize, source: &SourceSnapshot, slot: &TargetSlotSpec, id: &str) -> bool {
         let Some(AttachmentHostCondition::CQ24Host { attachment, host }) = &slot.attachment_host_condition else { return false; };
         source.card.definition == ID && source.card.controller == actor && attachment.card.controller == actor && id != attachment.card.id
-            && catalog::catalog().cards.iter().any(|d| d.id == attachment.card.definition && catalog::runtime_implemented(d)
+            && catalog::catalog().cards.iter().any(|d| d.id == attachment.card.definition && d.supported
                 && catalog::has_kind(d, "attachment") && d.cost <= 3)
             && host_slot((**attachment).clone()).is_some_and(|expected| same(slot, &expected))
             && self.valid_binding(actor, attachment, host, id)

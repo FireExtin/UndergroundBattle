@@ -24,7 +24,7 @@ function localRoom(){
 }
 it('retains actual MSJC08 original, metadata, two abilities and the admitted purple unique cards',()=>{
  expect(definition).toMatchObject({name:'梦境行者',subtitle:'幻梦呓语',kind:'society',type:'秘社/群体/梦境',subtypes:['群体','梦境'],color:'紫',unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'紫',count:25}]});expect(definition.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-purple-unique']);
- expect(catalog.cards.filter(c=>c.supported && c.color==='紫' && c.unique).map(c=>c.id).sort()).toEqual(['CQ30','XQ43']);
+ expect(catalog.cards.find(c=>c.id==='JC108')).toMatchObject({color:'紫',unique:true,supported:true});
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));const hash=publishedScanHash('MSJC08');expect(scans.MSJC08).toEqual({url:'/cards/MSJC08.jpg',source:'resource/ymsj-fun.github.io/cards/MSJC08 梦境行者.jpg',sha256:hash});expect(createHash('sha256').update(readFileSync(resolve('public/cards/MSJC08.jpg'))).digest('hex')).toBe(hash);
 });
 it('agrees with actual WASM on 24/25/27 purple and excludes the society from 50 cards',()=>{

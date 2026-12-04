@@ -28,8 +28,6 @@ fn control_simultaneous_nonhuman_death_card_still_invalid_for_jz27() {
     assert_eq!(death_cards[2].subtypes, vec!["人类", "宿主"]);
     assert_eq!(death_cards[3].subtypes, vec!["人类", "宿主"]);
     assert_eq!(death_cards[8].subtypes, vec!["幽灵", "诅咒"]);
-    assert!(death_cards[8].supported);
-    assert!(!death_cards[9].supported);
     for card in ["XQ12", "XG25"] {
         let mut g = game();
         let target = field(&mut g, card, 2);

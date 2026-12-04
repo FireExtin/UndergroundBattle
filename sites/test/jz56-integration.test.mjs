@@ -27,5 +27,5 @@ for(const scenario of fixture.cases)test(`current JZ56 actual Worker ${scenario.
   }
  }
  const final=await h.snapshot();assert.equal(final.commands.length,scenario.steps.length);assert.equal(final.journal.length,scenario.steps.length);
- t.diagnostic(JSON.stringify({scenario:scenario.name,nativeCommands:scenario.steps.length,projections,reopened,identicalReceipts:true,exactOpaqueStates:true,opaqueU64Preserved:true,publicAdmission:false}));
+ t.diagnostic(JSON.stringify({scenario:scenario.name,nativeCommands:scenario.steps.length,projections,reopened,identicalReceipts:true,exactOpaqueStates:true,opaqueU64Preserved:true}));
 });

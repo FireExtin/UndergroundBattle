@@ -27,15 +27,15 @@ fn dead(g: &mut Game, seat: usize, count: usize) {
 }
 
 #[test]
-fn batch4_night_original_cost_loyalty_full_program_and_closed_deck_gate() {
+fn batch4_night_original_cost_loyalty_full_program() {
     let c = catalog::card("JZ56");
-    assert_eq!((c.cost, c.defense, c.unique, c.supported), (2, None, false, false));
+    assert_eq!((c.cost, c.defense, c.unique, c.supported), (2, None, false,true));
     assert_eq!(c.loyalty, ["黑色"]); assert_eq!(c.subtypes, ["仪式"]); assert_eq!(c.magic, "死亡");
-    assert!(catalog::runtime_implemented(c));
+    assert!(c.supported);
     let draft = crate::deck::DeckDraft { id: "night".into(), name: "native only".into(), description: String::new(), society_id: None, core_card_id:None,
         cards: vec![catalog::DeckEntry { card_id: "JC125".into(), count: 49 }, catalog::DeckEntry { card_id: "JZ56".into(), count: 1 }],
         rules_version: catalog::RULES_VERSION.into(), card_pool_version: catalog::POOL_VERSION.into(), engine_version: catalog::ENGINE_VERSION.into(), updated_at: "2026-10-23".into() };
-    assert!(crate::deck::validate(draft).is_err());
+    assert!(crate::deck::validate(draft).is_ok());
     let d = definition("JZ56"); assert_eq!(d.abilities.len(), 2);
     assert_eq!(d.abilities[1].event, Some(Event::Enter));
     assert!(serde_json::to_value(&d.modifiers).unwrap().to_string().contains("JZ56ChosenUndeadAura"));

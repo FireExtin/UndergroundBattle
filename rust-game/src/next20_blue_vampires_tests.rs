@@ -311,11 +311,11 @@ fn next20_blue_target_observer_is_personal_vampire_and_unique_per_bound_instance
     }
 }
 #[test]
-fn next20_blue_printed_fields_keep_dream_closed_and_admit_yayoi() {
+fn next20_blue_printed_fields_keep_dream_and_admit_yayoi() {
     let dream = catalog::card("BQ033");
     assert_eq!(
         (dream.cost, dream.defense, dream.unique, dream.supported),
-        (3, Some(1), false, false)
+        (3, Some(1), false, true)
     );
     let yayoi = catalog::card("BQ034");
     assert_eq!(

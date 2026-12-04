@@ -78,7 +78,7 @@ fn xg25()->Value {
     assert!(t.room.game.death_replacements.is_empty()&&t.room.game.effects.is_empty());t.value()
 }
 #[test]
-fn next20_candidate_actual_room_four_closed_card_witnesses() {
+fn next20_candidate_actual_room_four_card_witnesses() {
     let mut cases=vec![bq033(),bq034(),cq25(),xg25()];
     for case in &mut cases {
         for step in case["steps"].as_array_mut().unwrap() {
@@ -92,19 +92,18 @@ fn next20_candidate_actual_room_four_closed_card_witnesses() {
             step["duplicate"]=serde_json::to_value(duplicate).unwrap();
         }
     }
-    for id in ["BQ033","BQ009"] {assert!(!catalog::card(id).supported);}
+    for id in ["BQ033","BQ009"] {assert!(catalog::card(id).supported);}
     for id in ["BQ034","CQ25","XG25"] {assert!(catalog::card(id).supported);}
     if let Ok(file)=std::env::var("NEXT20_CANDIDATE_NATIVE_OUT") {
         use std::io::Write;
         let mut f=std::fs::OpenOptions::new().write(true).create_new(true).open(file).unwrap();
-        f.write_all(&serde_json::to_vec(&json!({"format":"next20-candidate-room-native-v1","publicAdmission":false,
+        f.write_all(&serde_json::to_vec(&json!({"format":"next20-candidate-room-native-v1","publicAdmission":true,
             "scope":"Explicit internal layouts; BQ009 seal is pre-arranged, no supply producer. Every later operation is an actual Room command.","catalog":catalog::catalog(),"cases":cases})).unwrap()).unwrap();
     }
 }
 #[test]
-fn next20_candidate_public_new_and_join_admit_exactly_three_and_reject_dependencies_atomically() {
-    for id in ["BQ033","BQ034","CQ25","XG25","BQ009"] {
-        let admitted=["BQ034","CQ25","XG25"].contains(&id);
+fn next20_candidate_public_new_and_join_reject_incomplete_or_nonplayer_cards_atomically() {
+    for (id, admitted) in [("BQ009", true), ("BQ058", false), ("ZHJZ65", false), ("TK002", false)] {
         let mut draft=crate::deck::preset("watchers").unwrap();
         draft.cards.push(crate::catalog::DeckEntry{card_id:id.into(),count:1});
         let created=Game::new_with_deck("candidate-public".into(),"PUBLIC".into(),"teams".into(),"P0".into(),draft.clone(),7);

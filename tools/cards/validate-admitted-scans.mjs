@@ -41,9 +41,9 @@ export function validateAdmittedScans(root = repository, readFile = readFileSync
   }
   for (const card of pool.cards) {
     const pin = original(card.id);
-    const privateSubtitle = card.supported === false && pin.status === 'blocked'
+    const unresolvedSubtitle = pin.status === 'blocked'
       && pin.blockingFields?.length === 1 && pin.blockingFields[0] === 'subtitle';
-    if (pin.status !== 'completeGameplayFieldsForPinnedImage' && !privateSubtitle) throw Error(card.id + ': incomplete pinned original');
+    if (pin.status !== 'completeGameplayFieldsForPinnedImage' && !unresolvedSubtitle) throw Error(card.id + ': incomplete pinned original');
     if (card.supported !== false && !client[card.id]) throw Error(card.id + ': supported card is missing its face');
     const declared = [card.source?.image, card.source?.imagePath, card.source?.file?.match(/\.(?:jpg|jpeg|png)$/i) && card.source.file];
     if (declared.some(value => value && value !== pin.imagePath)) throw Error(card.id + ': pool original path differs');

@@ -1,4 +1,4 @@
-//! Closed original BQ049: three original modes; generated TK010 retains its own ruling.
+//! BQ049: three original modes; generated TK010 retains its own ruling.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="BQ049";

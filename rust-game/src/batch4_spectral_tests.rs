@@ -7,8 +7,8 @@ fn reveal(g:&mut Game,id:&str){act(g,0,Action{card_id:Some(id.into()),..Action::
 fn caster(g:&Game)->String{g.regions.iter().flat_map(|r|&r.cards).find(|c|c.definition=="XG11"&&!c.face_down).unwrap().id.clone()}
 fn damage(g:&Game,id:&str)->u32{g.board(id).unwrap().1.damage}
 #[test]
-fn batch4_spectral_exact_original_metadata_and_closed_conditional_registry(){
-    let d=catalog::card("XG11");assert_eq!((d.cost,d.defense,d.supported,d.unique),(4,Some(1),false,false));assert_eq!(d.loyalty,["蓝色"]);assert_eq!(d.magic,"死亡");assert_eq!(d.subtypes,["阴魂","法师","诅咒"]);assert_eq!(d.permanent_icons,Icons{influence:1,..Icons::default()});assert_eq!(d.temporary_icons,Icons{investigation:1,combat:1,..Icons::default()});assert!(!definition("XG11").traits.spirit);
+fn batch4_spectral_exact_original_metadata_and_conditional_registry(){
+    let d=catalog::card("XG11");assert_eq!((d.cost,d.defense,d.supported,d.unique),(4,Some(1),true,false));assert_eq!(d.loyalty,["蓝色"]);assert_eq!(d.magic,"死亡");assert_eq!(d.subtypes,["阴魂","法师","诅咒"]);assert_eq!(d.permanent_icons,Icons{influence:1,..Icons::default()});assert_eq!(d.temporary_icons,Icons{investigation:1,combat:1,..Icons::default()});assert!(!definition("XG11").traits.spirit);
 
 }
 

@@ -7,39 +7,6 @@ use crate::{
 };
 
 #[test]
-fn every_batch_print_is_registered_and_closed_to_player_decks() {
-    for id in [
-        "JZ62", "WM066", "TK002", "XQ42", "JC098", "JC099", "JC100", "JC101", "JC108", "JC109", "JC110", "CQ32",
-        "WM083", "DQBQ03", "WM095",
-        "BQ096","BQ097","BQ102","DQBQ05","DQCQ01","DQCQ03","DQWM003","WM093","XG41","BQ098",
-        "BQ099","JC119","TEST042","BQ100","BQ101","CQ29","CQ31","JC105","JC106","JZ63",
-        "XQ51","JZ75","WM065","DQWM005",
-        "CQ34","JC122","JC123","BQ001","BQ002","BQ003","BQ004","WM078","BQ005","BQ006","BQ007","BQ008","BQ009","XG43","BQ010","BQ011","BQ012","BQ013","BQ014","BQ015",
-        "DQBQ02","DQBQ08","DQBQ09","JC011","JC012",
-        "JZ05","JZ01","JC010","DQBQ01","JZ03","BQ103","JC013","JC009",
-        "CQ39","CQ01","CQ03","CQ04","CQ35","JZ72","CQ02",
-        "WM008","DQCQ02","JZ04","JC117","JZ06","WM002","LC28",
-        "WM004","WM005","WM001","WM007","LC18","CQ36",
-        "WM094","JZ07","WM006",
-        "XQ05","XQ01","XG01","XQ04","XG04","XQ02",
-        "XG05","BQ106","XG42","WM009","CQ37","TK004","XG06","XQ06",
-        "WM077","XG03","WM092","WM010","XG02",
-        "JC077","LC27","JC115","DQBQ07","DQWM002","JC120","JC121","LC05","XG44","LC07",
-        "WM088","JC080","JC082","JC083","JZ47","XG45","LC08","LC09",
-        "BQ071","JC133","WM087","JC072","BQ074",
-        "BQ075","JC081","JC079","JC124","CQ20","BQ072","CQ22",
-        "BQ070","BQ068","BQ073","CQ21","BQ076","BQ069","CQ23",
-        "WM075","XG34","WM089","WM072","WM073","XG29","XG31",
-        "DQWM004","WM080","WM081","WM098","WM068","WM074","XG30","XG32","WM071","XG33","XG35","WM070",
-    ] {
-        assert!(!catalog::card(id).supported, "{id}");
-        let mut draft = deck::preset("hunters").unwrap();
-        draft.cards.push(catalog::DeckEntry { card_id: id.into(), count: 1 });
-        assert!(deck::validate(draft).is_err(), "{id}");
-    }
-}
-
-#[test]
 fn unlimited_touch_depends_on_the_starting_society() {
     let touch = catalog::card("XG32");
     assert_eq!(deck::copy_limit_for_society(touch, Some("MSWM04")), None);
@@ -264,7 +231,7 @@ fn veil_societies_use_their_printed_deck_exceptions() {
         let entry = catalog::DeckEntry { card_id: id.into(), count: 1 };
         for (society, allowed) in ["MSCQ01", "MSJC10", "MSLC01"].into_iter().zip(allowed) {
             let def = crate::society::definition(society).unwrap();
-            assert_eq!((def.starting_hand, def.card.supported), (6, false));
+            assert_eq!((def.starting_hand, def.card.supported), (6,true));
             assert_eq!(crate::society::validate_construction(def, std::slice::from_ref(&entry), cards).is_ok(), allowed, "{society} {id}");
         }
     }

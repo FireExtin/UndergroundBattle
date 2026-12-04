@@ -1,4 +1,4 @@
-//! Closed BQ050/BQ051 command programs, pinned to the tracked original images.
+//! BQ050/BQ051 command programs, pinned to the tracked original images.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 pub(crate) const IDS:[&str;2]=["BQ050","BQ051"];
 fn damage()->TargetSlotSpec{target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere)}

@@ -527,6 +527,7 @@ impl Game {
                     && (!e.own_society_host || host_id.and_then(|id| self.society_host_seat(id)) == Some(observer.controller))
                     && e.host.as_ref().is_none_or(|f| host.is_some_and(|h| f.matches(self, observer, h, false)))) { continue; }
                 let mut source = self.source_snapshot(observer, region);
+                if self.turn_limit_reached(&source, ability, &ability.key) { continue; }
                 if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {}, .. }))))) {
                     source.attachment_host_instance = host.map(|c| c.id.clone());
                 }

@@ -40,9 +40,9 @@ fn rescue(g: &mut Game, target: &str) {
 }
 
 #[test]
-fn batch4_timekeeper_exact_source_and_closed_definition() {
+fn batch4_timekeeper_exact_source_and_definition() {
     let c = catalog::card("XG16");
-    assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported), ("计时人戴森·帕佐",6,Some(2),true,false));
+    assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported), ("计时人戴森·帕佐",6,Some(2),true,true));
     assert_eq!(c.subtitle.as_deref(),Some("策划阴谋")); assert_eq!(c.loyalty,["红色","红色","红色"]);
     assert_eq!(c.subtypes,["人类","超能力者","邪教徒"]); assert_eq!(c.magic,"心灵");
     assert_eq!(c.permanent_icons,Icons { investigation:2,combat:1,influence:1 });

@@ -7,16 +7,14 @@ import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
 const fixture=loadCurrentFixture('mswm01');
 afterEach(()=>{cleanup();sessionStorage.clear();});
-it('keeps the blue family closed and validates only printed off-color Vampire/Specter characters',()=>{
+it('MSWM01 uses the public catalog and printed construction rules',()=>{
  const draft=fixture.cases[0].construction.deck;
- expect(catalog.societies.find(s=>s.id==='MSWM01')).toMatchObject({color:'蓝',supported:false,startingHand:6});
- expect(validateDeckDraft(draft,catalog).valid).toBe(false);
- const candidate={...catalog,societies:catalog.societies.map(s=>s.id==='MSWM01'?{...s,supported:true}:s)};
- expect(validateDeckDraft(draft,candidate).valid).toBe(true);
+ expect(catalog.societies.find(s=>s.id==='MSWM01')).toMatchObject({color:'蓝',supported:true,startingHand:6});
+ expect(validateDeckDraft(draft,catalog).valid).toBe(true);
  for(const card of catalog.cards.filter(c=>c.supported&&c.kind!=='region')){
   const probe={...draft,cards:[{cardId:'JC125',count:49},{cardId:card.id,count:1}]};
   const allowed=['蓝','黄','中立'].includes(card.color)||(card.kind==='character'&&card.subtypes.some(s=>['吸血鬼','阴魂'].includes(s)));
-  expect(validateDeckDraft(probe,candidate).issues.some(i=>i.code==='society-vampire-specter'),card.id).toBe(!allowed);
+  expect(validateDeckDraft(probe,catalog).issues.some(i=>i.code==='society-vampire-specter'),card.id).toBe(!allowed);
  }
 });
 const steps=fixture.cases[0].steps;

@@ -1,4 +1,4 @@
-//! Closed PSC society. Costs, once-per-game use and hidden contest share existing machinery.
+//! PSC society. Costs, once-per-game use and hidden contest share existing machinery.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 pub(crate) const ID:&str="MSWM02";
 pub(crate) const CLEAR:&str="mswm02-clear";
@@ -10,7 +10,7 @@ pub(crate) fn definition()->Definition{
  let mut contest=ability(CONTEST,"弃媒体或互联网：隐秘对抗，按印刷费用加值",Timing::Standard,vec![Cost::Assets(2),Cost::ExhaustSource,Cost::MSWM02MediaDiscard],vec![],vec![Op::MysticContest{actor_bonus:0}],None);contest.activation_only=true;with_abilities(vec![clear,contest])
 }
 pub(crate) fn society()->SocietyDefinition{
- let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"公众安全委员会","kind":"society","type":"秘社/机构","subtypes":["机构"],"color":"灰","society":"公众安全委员会","unique":true,"supported":false,"text":"构筑只允许灰、黄、中立及其他派系特工、媒体、互联网牌。行动横置：移除目标秘社全部暴露或隐秘，每局限一次。行动2、横置、弃一张媒体或互联网牌：隐秘对抗，本人加值等于弃牌印刷费用。"})).unwrap();
+ let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"公众安全委员会","kind":"society","type":"秘社/机构","subtypes":["机构"],"color":"灰","society":"公众安全委员会","unique":true,"supported":true,"text":"构筑只允许灰、黄、中立及其他派系特工、媒体、互联网牌。行动横置：移除目标秘社全部暴露或隐秘，每局限一次。行动2、横置、弃一张媒体或互联网牌：隐秘对抗，本人加值等于弃牌印刷费用。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();SocietyDefinition{card,subtitle:"P.S.C".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::GrayYellowNeutralOrPrintedAgentMediaInternet],unresolved_abilities:Default::default()}
 }
 impl Game {

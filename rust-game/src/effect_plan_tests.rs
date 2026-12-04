@@ -15,7 +15,7 @@ fn ability(op: Value) -> Value {
     json!([{"id":"card","abilities":[{"key":"ability","label":"ability","activation":"play","timing":"Fast","ops":[op]}]}])
 }
 #[test]
-fn strict_fields_and_closed_ops() {
+fn strict_fields_and_ops() {
     assert!(read(json!([{"id":"card","vanilla":true,"unexpected":0}]), &[]).is_err());
     assert!(read(ability(json!({"op":"teleport"})), &[]).is_err());
     assert!(read(ability(json!({"op":"apply","effects":[{"op":"destroyMatching","filter":{"op":"hidden","extra":0}}]})), &[]).is_err());
@@ -105,7 +105,7 @@ fn cocoon_seals_only_a_printed_nonhuman_purple_character_up_to_three_then_shuffl
 }
 
 #[test]
-fn cocoon_movement_prohibition_ends_when_hidden_and_public_construction_stays_closed() {
+fn cocoon_movement_prohibition_ends_when_hidden() {
     use crate::{catalog, deck, unit_support as u};
     let mut g = u::game();
     let id = u::field(&mut g, "JZ62", 0);
@@ -114,7 +114,7 @@ fn cocoon_movement_prohibition_ends_when_hidden_and_public_construction_stays_cl
     let hidden = g.hide_in_place_successor(&id).unwrap().id;
     g.move_on_board_instance(&hidden, 1);
     assert_eq!(g.board(&hidden).unwrap().0, 1);
-    assert!(catalog::runtime_implemented(catalog::card("JZ62")));
+    assert!(catalog::card("JZ62").supported);
     let draft = deck::DeckDraft {
         id: "cocoon".into(),
         name: "test".into(),
@@ -136,10 +136,7 @@ fn cocoon_movement_prohibition_ends_when_hidden_and_public_construction_stays_cl
         engine_version: catalog::ENGINE_VERSION.into(),
         updated_at: String::new(),
     };
-    assert_eq!(
-        deck::validate(draft).unwrap_err(),
-        "幻境之茧不能加入当前玩家卡组"
-    );
+    assert!(deck::validate(draft).is_ok());
 }
 
 #[test]
@@ -259,14 +256,9 @@ fn dreamwalker_plan_loader_checks_new_references_and_grant_fields() {
 
 #[test]
 #[cfg(not(feature = "society-fixtures"))]
-fn private_dream_societies_apply_their_printed_construction_conditions() {
+fn dream_societies_apply_their_printed_construction_conditions() {
     use crate::{catalog::{catalog, DeckEntry}, society};
     let catalog = catalog();
-    for id in ["DQBQ06","WM076","WM084","CQ33","DQBQ04","WM090","JC111","JZ65","ZHJZ65","JZ66","LC17","TEST043","DQWM005","JZ75","XQ51","WM065","WM067","WM069"] {
-        let c = crate::catalog::card(id);
-        assert!(crate::catalog::runtime_implemented(c));
-        assert!(!c.supported);
-    }
     for (id, hand, legal, illegal) in [
         ("MSBQ04", 6, vec!["JC125", "JC003"], vec!["JC003", "JZ62"]),
         ("MSJC17", 6, vec!["JZ62", "JC125", "JC111"], vec!["JC003"]),
@@ -274,7 +266,7 @@ fn private_dream_societies_apply_their_printed_construction_conditions() {
     ] {
         let s = society::definition(id).unwrap();
         assert_eq!(s.starting_hand,hand);
-        assert!(!s.card.supported);
+        assert!(s.card.supported);
         assert!(!catalog.cards.iter().any(|c|c.id==id));
         for (ids, expected) in [(legal,true),(illegal,false)] {
             let entries = ids.iter().map(|i|DeckEntry{card_id:i.to_string(),count:1}).collect::<Vec<_>>();

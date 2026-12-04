@@ -8,15 +8,13 @@ import {actionForRoom} from './api';
 import {validateDeckDraft} from './deckLibrary';
 const fixture=loadCurrentFixture('msjc12');
 afterEach(()=>{cleanup();sessionStorage.clear();});
-it('keeps production admission closed and uses printed vampire/slave construction in the private test registry',()=>{
+it('MSJC12 uses the public catalog and printed construction rules',()=>{
  const natural=fixture.cases.find(c=>c.construction),draft=natural.construction.deck;
- expect(validateDeckDraft(draft,catalog).valid).toBe(false);
- const candidate={...catalog,societies:catalog.societies.map(s=>s.id==='MSJC12'?{...s,supported:true}:s)};
- expect(validateDeckDraft(draft,candidate).valid).toBe(true);
+ expect(validateDeckDraft(draft,catalog).valid).toBe(true);
  for(const card of catalog.cards.filter(c=>c.supported&&c.kind!=='region')){
   const probe={...draft,cards:[{cardId:'JC125',count:49},{cardId:card.id,count:1}]};
   const allowed=['蓝','中立'].includes(card.color)||(card.kind==='character'&&card.subtypes.some(s=>['吸血鬼','奴仆'].includes(s)));
-  expect(validateDeckDraft(probe,candidate).issues.some(i=>i.code==='society-vampire-slave')).toBe(!allowed);
+  expect(validateDeckDraft(probe,catalog).issues.some(i=>i.code==='society-vampire-slave')).toBe(!allowed);
  }
 });
 const activations=fixture.cases.flatMap(c=>c.steps.filter(s=>s.command.action.action?.abilityId?.startsWith('msjc12-')).map(step=>({name:c.name,step})));

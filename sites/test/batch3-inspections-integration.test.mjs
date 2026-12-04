@@ -48,6 +48,6 @@ test(`current ${label} and four private views survive D1 reopen and identical re
   }
   const receipts=await db.prepare('SELECT COUNT(*) AS n FROM commands WHERE room_id=?').bind(id).first();assert.equal(receipts.n,native.steps.length);
   const journalCount=await db.prepare('SELECT COUNT(*) AS n FROM journal WHERE room_id=?').bind(id).first();assert.equal(journalCount.n,native.steps.length);
-  t.diagnostic(JSON.stringify({engine:native.catalog.engineVersion,nativeCommands:native.steps.length,privateViews:native.steps.length*4,reopened:true,identicalReceipts:true,opaqueU64Preserved:true,publicAdmissions:0}));
+  t.diagnostic(JSON.stringify({engine:native.catalog.engineVersion,nativeCommands:native.steps.length,privateViews:native.steps.length*4,reopened:true,identicalReceipts:true,opaqueU64Preserved:true}));
 });
 }

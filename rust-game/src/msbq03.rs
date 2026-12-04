@@ -1,4 +1,4 @@
-//! Closed printed Scarab society: corpse selection is an effect, never a cost.
+//! Scarab society: corpse selection is an effect, never a cost.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 pub(crate) const ID:&str="MSBQ03";
 pub(crate) const SEAL:&str="msbq03-seal";
@@ -10,7 +10,7 @@ pub(crate) fn definition()->Definition{
  let mut search=ability(SEARCH,"每局一次：检索产业，展示入手后洗牌",Timing::Standard,vec![Cost::Assets(3),Cost::ExhaustSource],vec![],vec![Op::MSBQ03{search:true}],None);search.activation_only=true;search.once_per_game=true;with_abilities(vec![seal,search])
 }
 pub(crate) fn society()->SocietyDefinition{
- let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"圣甲虫药业","kind":"society","type":"秘社/企业","subtypes":["企业"],"color":"黑","society":"圣甲虫药业","unique":true,"supported":false,"text":"构筑只允许黑、白、中立，无名尸体不限张。行动1、横置：将本人墓地一张无名尸体封印在目标本方圣甲虫产业附属上。本方产业每封印一张角色牌获得永久势力1。行动3、横置，每局一次：检索一张圣甲虫产业牌，展示入手后洗牌。"})).unwrap();
+ let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"圣甲虫药业","kind":"society","type":"秘社/企业","subtypes":["企业"],"color":"黑","society":"圣甲虫药业","unique":true,"supported":true,"text":"构筑只允许黑、白、中立，无名尸体不限张。行动1、横置：将本人墓地一张无名尸体封印在目标本方圣甲虫产业附属上。本方产业每封印一张角色牌获得永久势力1。行动3、横置，每局一次：检索一张圣甲虫产业牌，展示入手后洗牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();SocietyDefinition{card,subtitle:"斯卡拉跨国集团".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlackWhiteNeutralCorpse],unresolved_abilities:Default::default()}
 }
 impl Game{

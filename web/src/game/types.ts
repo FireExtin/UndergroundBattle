@@ -6,7 +6,8 @@ export type CardDefinition = {
   icons?: { permanent: Icons; temporary: Icons };
   permanentIcons?: Icons; temporaryIcons?: Icons; defense?: number;
   threshold?: number; points?: number; keywords?: string[]; supported?: boolean;
-  deckCopyLimit?: number | null;
+  deckCopyLimit?: number | null; requiredSociety?: string; unlimitedCopiesWith?: string; society?: string;
+  ruleTraits?: { spirit?: boolean };
   abilities?: { key: string; label: string; timing: 'standard' | 'fast' | 'actionFast'; triggered: boolean }[];
 };
 export type SocietyDefinition = CardDefinition & {
@@ -14,7 +15,11 @@ export type SocietyDefinition = CardDefinition & {
   subtitle?: string;
   printedCost?: null;
   startingHand: number;
-  deckConstraints: ({ kind: 'minimumColor'; color: string; count: number } | { kind: 'greenNeutralOrPrintedHumanCombat' } | {kind:'shoggoth'} | {kind:'blueNeutralOrPrintedVampireSlave'|'blueYellowNeutralOrPrintedVampireSpecter'} | {kind:'notStartingSociety' | 'coldMountainOffColorMaximum' | 'clockmakersOffColorMaximum' | 'redNeutralOrPrintedDisasterTimeFate' | 'grayYellowNeutralOrPrintedAgentMediaInternet' | 'blackWhiteNeutralCorpse' | 'blackNeutralOrDeath' | 'redPurpleNeutral' | 'blueGreenNeutral'})[];
+  deckConstraints: ({ kind: 'oneColorNeutral' } | { kind: 'purpleNeutralSpiritDream' } | { kind: 'purpleOnly' } | { kind: 'grayNeutralOrNoMagic' }
+    | { kind: 'yellowNeutral'; domain?: string; exceptions?: string[] }
+    | { kind: 'colorNeutral'; color: string; domain?: string | null }
+    | { kind: 'offColorMaximum'; color: string; count: number }
+    | { kind: 'minimumColor'; color: string; count: number } | { kind: 'greenNeutralOrPrintedHumanCombat' } | {kind:'shoggoth'} | {kind:'blueNeutralOrPrintedVampireSlave'|'blueYellowNeutralOrPrintedVampireSpecter'} | {kind:'notStartingSociety' | 'coldMountainOffColorMaximum' | 'clockmakersOffColorMaximum' | 'redNeutralOrPrintedDisasterTimeFate' | 'grayYellowNeutralOrPrintedAgentMediaInternet' | 'blackWhiteNeutralCorpse' | 'blackNeutralOrDeath' | 'redPurpleNeutral' | 'blueGreenNeutral'})[];
   unresolvedAbilities: Record<string, string>;
 };
 export type Card = {

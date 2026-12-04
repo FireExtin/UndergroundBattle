@@ -7,7 +7,8 @@ import { UW_PLAYER_MAPPINGS, UW_SOCIETY_MAPPINGS } from '../game/uwDeckManifest'
 export const importCatalog: DeckCatalog = {
   rulesVersion: raw.rulesVersion, cardPoolVersion: raw.cardPoolVersion, engineVersion: raw.engineVersion,
   decks: [], deckBuildRules: { minimumCards: 50, serviceCardCapacity: 2048, societySupported: true },
-  cards: raw.cards.map(card => ({ ...card, cost: card.cost ?? 0, supported: true,
+  cards: raw.cards.filter(card => UW_PLAYER_MAPPINGS.some(item => item.targetId === card.id)).map(card => ({
+    ...card, cost: card.cost ?? 0, supported: card.supported !== false,
     deckCopyLimit: (card.keywords as string[] | undefined)?.includes('唯一') ? 1 : card.id === 'JC125' ? null : 3,
     permanentIcons: card.icons.permanent, temporaryIcons: card.icons.temporary,
   })) as unknown as DeckCatalog['cards'],

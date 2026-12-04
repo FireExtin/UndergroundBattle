@@ -1,4 +1,4 @@
-//! Closed BQ061. Project ruling: recover exactly one eligible card, if any.
+//! BQ061. Project ruling: recover exactly one eligible card, if any.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 pub(crate) const ID: &str = "BQ061";
 pub(crate) const KEY: &str = "bq061-recover-one";

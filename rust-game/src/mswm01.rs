@@ -1,4 +1,4 @@
-//! Closed Manniu family: owner-bound whole-game type grant, live reveal bonus,
+//! Manniu family: owner-bound whole-game type grant, live reveal bonus,
 //! and a paid Specter action whose exposure condition is checked on resolution.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,society::{SocietyDefinition,SocietyDeckConstraint}};
 use serde::{Serialize,Deserialize};
@@ -14,7 +14,7 @@ pub(crate) fn definition()->Definition {
  grant.activation_only=true;draw.activation_only=true;with_abilities(vec![grant,draw])
 }
 pub(crate) fn society()->SocietyDefinition {
- let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"曼纽家族","kind":"society","type":"秘社/家族/吸血鬼","subtypes":["家族","吸血鬼"],"color":"蓝","society":"曼纽家族","unique":true,"supported":false,"text":"构筑仅蓝、黄、中立及其他派系吸血鬼或阴魂角色。隐秘对抗中你展示的阴魂牌获得+1。行动4、横置：本局所有你拥有的吸血鬼和法师角色额外具有阴魂类别。行动横置、横置一个本方阴魂角色：若本方秘社没有暴露，抓一张牌。"})).unwrap();
+ let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"曼纽家族","kind":"society","type":"秘社/家族/吸血鬼","subtypes":["家族","吸血鬼"],"color":"蓝","society":"曼纽家族","unique":true,"supported":true,"text":"构筑仅蓝、黄、中立及其他派系吸血鬼或阴魂角色。隐秘对抗中你展示的阴魂牌获得+1。行动4、横置：本局所有你拥有的吸血鬼和法师角色额外具有阴魂类别。行动横置、横置一个本方阴魂角色：若本方秘社没有暴露，抓一张牌。"})).unwrap();
  card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"standard".into(),costs:a.costs.clone(),triggered:false}).collect();
  SocietyDefinition{card,subtitle:"不死阴魂".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![SocietyDeckConstraint::BlueYellowNeutralOrPrintedVampireSpecter],unresolved_abilities:Default::default()}
 }

@@ -1,4 +1,4 @@
-//! Closed JZ53: actual grave departures, never inferred from end-of-command counts.
+//! JZ53: actual grave departures, never inferred from end-of-command counts.
 use crate::{catalog,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="JZ53";

@@ -221,20 +221,16 @@ fn next20_anchor_core_other_hosts_do_not_emit_society_trigger() {
     }
 }
 #[test]
-fn next20_anchor_core_copy_limit_is_conditional_and_public_admission_remains_closed() {
+fn next20_anchor_core_copy_limit_is_conditional_and_public_admission() {
     require_anchor();
     let c = catalog::card("BQ009");
-    assert!(!c.supported);
+    assert!(c.supported);
     assert_eq!(crate::deck::copy_limit(c), Some(3));
     assert_eq!(crate::deck::copy_limit_for_society(c, Some("MSJC10")), None);
     assert_eq!(
         crate::deck::copy_limit_for_society(c, Some("MSJC09")),
         Some(3)
     );
-    assert!(!crate::society::definition("MSJC10").unwrap().card.supported);
-    assert!(["BQ033", "BQ009"]
-        .iter()
-        .all(|id| !catalog::card(id).supported));
 }
 #[test]
 fn next20_anchor_core_recovery_rejects_changed_event_host_mode_and_private_choice() {

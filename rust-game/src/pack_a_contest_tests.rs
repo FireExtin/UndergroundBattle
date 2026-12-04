@@ -73,12 +73,8 @@ fn decline_triggers(g: &mut Game) {
 }
 #[test]
 fn pack_a_original_data_and_fixed_programs() {
-    // This registry is the fixed core batch4 slice, not all reviewed cards or the50-card roster.
-    assert_eq!(crate::batch4::IMPLEMENTING, &["WM037", "LC16", "XQ20", "XQ21", "JZ51", "XG14", "XG15", "JZ39", "XG12", "WM060", "BQ041", "JZ38", "WM045", "WM046", "WM047", "XG17", "XG11", "WM029", "WM058", "BQ053", "XQ15", "JZ40", "JZ36", "XG16", "XG18", "XG21", "JZ56"]);
-    assert!(crate::batch4::IMPLEMENTING.contains(&"XG21") && !catalog::card("XG21").supported);
-    assert!(a::CARDS.iter().all(|id|!crate::batch4::IMPLEMENTING.contains(id)));
     for (id,cost,def) in [("WM021",1,Some(1)),("WM022",3,Some(1)),("WM032",3,Some(1)),("WM061",2,None),("BQ082",4,Some(1))] {
-        let c=catalog::card(id);assert_eq!((c.cost,c.defense,c.supported),(cost,def,false));
+        let c=catalog::card(id);assert_eq!((c.cost,c.defense,c.supported),(cost,def,true));
     }
     assert_eq!(catalog::card("BQ082").subtitle.as_deref(),Some("首席药剂师"));
     assert_eq!(catalog::card("BQ082").loyalty,["黑色","黑色"]);
@@ -315,10 +311,10 @@ fn ab_card_closure_all_ten_paid_runtime_entries_views_and_deck_gate() {
         engine_version:catalog::ENGINE_VERSION.into(),updated_at:"2026-10-22".into()};
     assert!(validate(control.clone()).is_ok());
     for id in ["WM021","WM022","WM032","WM061","BQ082","BQ027","BQ031","BQ032","BQ036","BQ038"] {
-        let d=catalog::card(id);assert!(catalog::runtime_implemented(d)&&!d.supported);
+        let d=catalog::card(id);assert!(d.supported);
         assert!(definitions().contains_key(id));
-        let mut blocked=control.clone();blocked.cards=vec![DeckEntry{card_id:"JC125".into(),count:49},DeckEntry{card_id:id.into(),count:1}];
-        assert!(validate(blocked).is_err(),"native entry must not open construction for {id}");
+        let mut draft=control.clone();draft.cards=vec![DeckEntry{card_id:"JC125".into(),count:49},DeckEntry{card_id:id.into(),count:1}];
+        assert!(validate(draft).is_ok(),"{id}");
         let mut g=layout();fund(&mut g,0,id,d.cost as usize);let hand=held(&mut g,id,0);
         let action=match d.kind.as_str(){
             "character"=>Action{card_id:Some(hand),region:Some(0),..Action::new("deploy")},

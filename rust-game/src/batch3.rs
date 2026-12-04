@@ -1,5 +1,4 @@
-//! Third twenty-card batch under development. Entries remain disabled for deck
-//! construction until the complete batch is ready for its publication checks.
+//! Printed abilities and action rules for the third twenty-card batch.
 use crate::{
     catalog,
     engine::RuleResult,

@@ -18,7 +18,7 @@ const native=(args,input)=>execFileSync(binary,args,{input,encoding:'utf8',maxBu
 const wrapper = `import {kernel} from './src/kernel.mjs';
 import {createWorker} from './src/http.mjs';
 export default {fetch(request,env) {
-  const local={...kernel,newGame:(id,invite,mode,name,deck)=>kernel.newGame(id,invite,mode,name,deck,env.SEED)};
+  const local={...kernel,newGameWithDeck:(id,invite,mode,name,deck)=>kernel.newGameWithDeck(id,invite,mode,name,deck,env.SEED)};
   return createWorker(local,()=>0).fetch(request,env);
 }};`;
 
@@ -95,8 +95,9 @@ export async function game({mode,seed,limit,out}) {
   };
   let failure, auditFailure;
   try {
+    const decks=JSON.parse(native(['decks',seed]));
     for (let seat=0;seat<seats;seat++) {
-      const body={name:`P${seat}`,deckId:'hunters',requestId:crypto.randomUUID(),
+      const body={name:`P${seat}`,deckDraft:decks[seat],requestId:crypto.randomUUID(),
         ...(seat?{inviteCode:sessions[0].inviteCode}:{mode})};
       const {data}=await request(mf,seat?'/join':'',body);
       roomId=data.roomId;

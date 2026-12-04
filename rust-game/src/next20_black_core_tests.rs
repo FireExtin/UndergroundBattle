@@ -52,10 +52,9 @@ fn fire(g: &mut Game, target: &str) {
 fn next20_black_core_three_admitted_without_fake_anchor_dream() {
     assert_current_serial_catalog();
     for id in ["BQ033", "BQ034", "CQ25", "XG25"] {
-        assert_eq!(catalog::card(id).supported,id!="BQ033");
+        assert!(catalog::card(id).supported);
     }
-    assert!(!catalog::card("BQ009").supported);
-    assert!(catalog::runtime_implemented(catalog::card("BQ009")));
+    assert!(catalog::card("BQ009").supported);
     assert!(catalog::card("CQ25").text.contains("敌方角色"));
 }
 

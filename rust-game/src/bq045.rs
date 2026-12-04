@@ -1,4 +1,4 @@
-//! Closed BQ045: paid tentacle exhaustion, and the separately invoked core program.
+//! BQ045: paid tentacle exhaustion, and the separately invoked core program.
 use crate::{engine::RuleResult,model::*,rules::*};
 use serde::{Serialize,Deserialize};
 pub(crate) const ID:&str="BQ045";
@@ -10,7 +10,6 @@ pub(crate) fn definition()->Definition{
  let mut hunt=ability(HUNT,"支付2并横置一个本方触手：消灭锁定角色，获得1名誉",Timing::Standard,vec![Cost::Assets(2),Cost::BQ045ExhaustTentacle],vec![target_slot(true)],vec![Op::Destroy(EntityRef::Target(0)),Op::BQ045Honor],None);hunt.activation_only=true;
  with_abilities(vec![shield,hunt])
 }
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("bq045-")||a.costs.iter().any(|c|matches!(c,Cost::BQ045ExhaustTentacle))||a.targets.iter().any(|t|t.predicate==Some(TargetPredicate::BQ045Locked))||a.ops.iter().any(|o|matches!(o,Op::BQ045Shield|Op::BQ045Honor))}
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  let expected=if matches!(a.kind.as_str(),"deploy"|"conceal"|"reveal"|"asset"){Action{card_id:a.card_id.clone(),region:if matches!(a.kind.as_str(),"deploy"|"conceal"){a.region}else{None},option:if a.kind=="deploy"&&a.option.as_deref()==Some("honor-rest"){a.option.clone()}else{None},..Action::new(&a.kind)}}else{Action{card_id:a.card_id.clone(),ability_id:Some(HUNT.into()),target_id:a.target_id.clone(),cost_selected:a.cost_selected.clone(),..Action::new("activate")}};
  if *a!=expected{return Err("赫卡忒只允许普通区域动作或原付费行动，核心不能作为免费行动".into());}Ok(())}
@@ -24,7 +23,7 @@ impl Game{
   let(r,c)=self.board(&ids[0]).unwrap();let mut paid=self.source_snapshot(c,Some(r));paid.source_region_instance=Some(self.regions[r].card.id.clone());
   self.set_exhausted(&ids[0],true);Ok(PaidCost::BQ045Exhausted(Box::new(paid)))
  }
- pub(crate) fn bq045_forced(&mut self,d:&Declaration) -> bool {if d.source.card.definition!=ID&&!related(&d.ability){return false;}
+ pub(crate) fn bq045_forced(&mut self,d:&Declaration) -> bool {if d.ability.key!=SHIELD{return false;}
   if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true
  }
  pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.ability_key==SHIELD{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}}else{self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?;}Ok(())}

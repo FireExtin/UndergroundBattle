@@ -1,4 +1,4 @@
-//! Closed BQ048: three printed modes; the named-core ready mode has a scoped project ruling.
+//! BQ048: three printed modes; the named-core ready mode has a scoped project ruling.
 //! This is a paid command spell producer, never a free core player action.
 use crate::{engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="BQ048";

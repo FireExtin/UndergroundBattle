@@ -1,4 +1,4 @@
-//! Closed Ashes to Ashes. Reuses the existing per-player sacrifice and death caller.
+//! Ashes to Ashes. Reuses the existing per-player sacrifice and death caller.
 use crate::{catalog,engine::RuleResult,model::*,rules::*};
 pub(crate) const ID:&str="WM036";
 pub(crate) const PLAY:&str="wm036-each-sacrifice";

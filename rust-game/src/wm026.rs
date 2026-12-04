@@ -1,4 +1,4 @@
-//! Closed WM026 transformation, using the ordinary declaration/response frame.
+//! WM026 transformation, using the ordinary declaration/response frame.
 use crate::{model::*,rules::*};
 pub(crate) const ID:&str="WM026";
 pub(crate) const FORM:&str="ZHWM026";

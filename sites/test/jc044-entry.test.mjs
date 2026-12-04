@@ -26,7 +26,7 @@ for(const societyId of ['MSJC04'])test(`JC044 in ${societyId} enters with a name
   };
   const catalog=(await api('/api/catalog')).body;assert.equal(catalog.engineVersion,sourcePool.engineVersion);
   assert.equal(catalog.cards.length,sourcePool.cards.length);
-  for(const id of ['BQ033','BQ009','BQ001'])assert.equal(catalog.cards.find(card=>card.id===id).supported,false);
+
   assert.equal(catalog.cards.filter(card=>card.supported).length,sourcePool.cards.filter(c => c.supported !== false).length);assert.deepEqual(catalog.societies, currentKernelCatalog.societies);
   const draft=(id,count=25)=>{
     const society=catalog.societies.find(c=>c.id===id);let left=count-3;const cards=[{cardId:'JC044',count:3}];

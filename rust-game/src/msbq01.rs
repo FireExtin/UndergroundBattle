@@ -1,4 +1,4 @@
-//! Closed MSBQ01: personal blood departure and pre-hand search.
+//! MSBQ01: personal blood departure and pre-hand search.
 //! Blood destinations use the existing finite departure queue, never a second interpreter.
 use crate::{catalog,engine::RuleResult,model::*,rules::*,death_continuation::{PendingDeath,DeathDestination},society::SocietyDefinition};
 use serde::{Serialize,Deserialize};
@@ -10,7 +10,7 @@ pub(crate) const KEY:&str="msbq01-blood-departure";
 pub struct BloodDeparture { pub host:SourceSnapshot, pub society:SourceSnapshot }
 pub(crate) fn blood(c:&Card)->bool{let d=catalog::card(&c.definition);!c.face_down&&d.kind=="attachment"&&d.name=="鲜血"}
 pub(crate) fn definition()->Definition{with_abilities(vec![ability(KEY,"本方角色离场：将其鲜血附属封印于原龙之欢宴，替代入墓",Timing::Fast,vec![],vec![],vec![Op::MSBQ01Seal{attachment:None}],Some(Event::MSBQ01BloodLeft))])}
-pub(crate) fn society()->SocietyDefinition{let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"龙之欢宴","subtitle":"王座逆党","kind":"society","type":"秘社/群体/吸血鬼","subtypes":["群体","吸血鬼"],"color":"蓝","society":"龙之欢宴","unique":true,"supported":false,"text":"构筑时只允许蓝、绿、中立，名称为鲜血的牌数量不限。抓起手牌前寻找一张鲜血封印于本秘社，然后洗牌。每当一个本方角色离场，若其上有鲜血附属，将该附属封印在本秘社上，而非置于墓地。"})).unwrap();card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"fast".into(),costs:a.costs.clone(),triggered:true}).collect();SocietyDefinition{card,subtitle:"王座逆党".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![crate::society::SocietyDeckConstraint::BlueGreenNeutral],unresolved_abilities:BTreeMap::new()}}
+pub(crate) fn society()->SocietyDefinition{let mut card:catalog::CardDefinition=serde_json::from_value(serde_json::json!({"id":ID,"name":"龙之欢宴","subtitle":"王座逆党","kind":"society","type":"秘社/群体/吸血鬼","subtypes":["群体","吸血鬼"],"color":"蓝","society":"龙之欢宴","unique":true,"supported":true,"text":"构筑时只允许蓝、绿、中立，名称为鲜血的牌数量不限。抓起手牌前寻找一张鲜血封印于本秘社，然后洗牌。每当一个本方角色离场，若其上有鲜血附属，将该附属封印在本秘社上，而非置于墓地。"})).unwrap();card.abilities=definition().abilities.iter().map(|a|catalog::AbilitySummary{key:a.key.clone(),label:a.label.clone(),timing:"fast".into(),costs:a.costs.clone(),triggered:true}).collect();SocietyDefinition{card,subtitle:"王座逆党".into(),printed_cost:None,starting_hand:6,deck_constraints:vec![crate::society::SocietyDeckConstraint::BlueGreenNeutral],unresolved_abilities:BTreeMap::new()}}
 pub(crate) fn declaration_id(d:&Declaration)->Option<&str>{if d.ability.key!=KEY{return None;}match d.ability.ops.as_slice(){[Op::MSBQ01Seal{attachment:Some(id)}]=>Some(id),_=>None}}
 pub(crate) fn frame_id(f:&ResolutionFrame)->Option<&str>{if f.ability_key!=KEY{return None;}match f.steps.as_slice(){[Step{op:Op::MSBQ01Seal{attachment:Some(id)},..}]=>Some(id),_=>None}}
 impl Game {

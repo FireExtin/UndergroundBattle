@@ -3,11 +3,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
-pub const POOL_VERSION: &str = "limited-v2.120-sage";
+pub const POOL_VERSION: &str = "limited-v2.121-open";
 #[cfg(not(feature = "society-fixtures"))]
-pub const ENGINE_VERSION: &str = "rust-v0.2.129-sage";
+pub const ENGINE_VERSION: &str = "rust-v0.2.130-open";
 #[cfg(feature = "society-fixtures")]
-pub const ENGINE_VERSION: &str = "rust-v0.2.129-sage-fixture";
+pub const ENGINE_VERSION: &str = "rust-v0.2.130-open-fixture";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]
@@ -64,6 +64,10 @@ pub struct CardDefinition {
     pub supported: bool,
     #[serde(skip_deserializing)]
     pub deck_copy_limit: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_society: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlimited_copies_with: Option<String>,
 }
 impl Default for crate::rules::MagicIcon {
     fn default() -> Self {
@@ -161,6 +165,20 @@ pub fn catalog() -> &'static Catalog {
                 let rules = crate::rules::definition(&definition.id);
                 definition.rule_traits = rules.traits.clone();
                 definition.deck_copy_limit = crate::deck::copy_limit(&definition);
+                if let Some(plan) = crate::effect_plan::plans().get(&definition.id) {
+                    for grant in &plan.grants {
+                        match grant {
+                            crate::effect_plan::Grant::RequiresSociety { faction } => definition.required_society = Some(faction.clone()),
+                            crate::effect_plan::Grant::UnlimitedCopiesWith { society } => definition.unlimited_copies_with = Some(society.clone()),
+                            _ => {}
+                        }
+                    }
+                }
+                match definition.name.as_str() {
+                    "无名尸体" => definition.unlimited_copies_with = Some("MSBQ03".into()),
+                    "鲜血" => definition.unlimited_copies_with = Some("MSBQ01".into()),
+                    _ => {}
+                }
                 definition.abilities = rules
                     .abilities
                     .iter()
@@ -247,19 +265,4 @@ pub fn deck(id: &str) -> Option<&'static DeckDefinition> {
 /// The reviewed dual print retains both types in every physical zone.
 pub fn has_kind(d: &CardDefinition, kind: &str) -> bool {
     d.kind == kind || d.additional_kinds.iter().any(|k| k == kind)
-}
-
-/// Snapshot validation admits only this fixed implemented pool. Deck and preset
-/// admission deliberately continue to use supported alone during batch work.
-pub(crate) fn runtime_implemented(d: &CardDefinition) -> bool {
-    if matches!(d.id.as_str(), "BQ058"|"LC04"|"CQ12"|"CQ14"|"CQ13"|"MSJZ03"|"JZ42"|"TK009"|"BQ047"|"MSWM03"|"WM063"|"BQ095"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"WM036"|"WM027"|"XQ13"|"JC053"|"JC028"|"JC097"|"JZ53"|"CQ27" | "BQ088" | "TK001" | "XG19" | "TK003" | "CQ11" | "TK008" | "BQ062" | "BQ060" | "BQ067" | "BQ065" | "MSJZ04" | "BQ049" | "BQ061" | "BQ045" | "BQ052" | "TK010" | "BQ063" | "BQ050" | "BQ051" | "TEST034" | "MSCQ02" | "MSWM02" | "MSWM01" | "MSJC12" | "MSBQ02" | crate::bq056::ID | crate::bq048::ID | crate::bq055::ID | crate::bq046::ID | crate::xq35::ID | crate::bq084::ID | crate::cq10::ID | crate::cq09::ID | crate::bq086::ID) { return true; }
-    if crate::next20_black_wraiths::CARDS.contains(&d.id.as_str()) { return true; }
-    if crate::next20_blue_vampires::CARDS.contains(&d.id.as_str()) { return true; }
-    if d.id=="XQ19" { return true; }
-    if d.id=="CQ28" { return true; }
-    if d.id=="CQ15" { return true; }
-    if crate::import20_tax_ban::CARDS.contains(&d.id.as_str()) { return true; }
-    if crate::import20_industry::CARDS.contains(&d.id.as_str()) { return true; }
-    if d.id == crate::import20_carmen::ID || d.id == crate::import20_tattoo::ID || d.id == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&d.id.as_str()) || crate::import20_vampires::CARDS.contains(&d.id.as_str()) || crate::import20_contest::CARDS.contains(&d.id.as_str()) || crate::import20_observers::CARDS.contains(&d.id.as_str()) { return true; }
-    d.supported || crate::effect_plan::plans().contains_key(&d.id) || matches!(d.id.as_str(), "MSJC13" | "WM043" | "WM044") || crate::batch4_vampires::CARDS.contains(&d.id.as_str()) || crate::batch3::IMPLEMENTING.contains(&d.id.as_str()) || crate::batch4::IMPLEMENTING.contains(&d.id.as_str()) || crate::pack_a_contest::CARDS.contains(&d.id.as_str())
 }
