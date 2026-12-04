@@ -116,14 +116,14 @@ impl Game {
         );
         true
     }
-    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, move_source_adjacent: bool, move_target: Option<usize>) {
-        let mover = move_target.map(|i| &frame.targets[i].id).or(move_source_adjacent.then_some(&frame.source.card.id));
+    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, adjacent: bool, move_target: Option<usize>) -> RuleResult<()> {
+        let mover = move_target.map(|i| &frame.targets[i].id).or(adjacent.then_some(&frame.source.card.id));
         let options = self
             .regions
             .iter()
             .enumerate()
             .filter(|(r, reg)| !reg.vacant && mover.is_none_or(|id|
-                self.board(id).is_some_and(|(from, c)| from != *r && (!move_source_adjacent || self.regions_adjacent(from, *r))
+                self.board(id).is_some_and(|(from, c)| from != *r && (!adjacent || self.regions_adjacent(from, *r))
                     && !self.attached_character(&c.id) && !self.immobile(c) && !self.jc064_blocks_character(c, *r))))
             .map(|(r, reg)| ChoiceOption {
                 id: format!("region:{r}"),
@@ -131,7 +131,9 @@ impl Game {
                 card: None,
             })
             .collect::<Vec<_>>();
-        if options.is_empty() { return; }
+        if options.is_empty() {
+            return if mover.is_some() { self.resolve_frame(frame) } else { Ok(()) };
+        }
         self.choice(
             frame.actor, kind, title.into(),
             options,
@@ -140,9 +142,10 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice: move_target.map_or(if move_source_adjacent { FrameChoice::MoveSource } else { FrameChoice::Region }, |slot| FrameChoice::MoveTarget { slot }),
+                choice: move_target.map_or(if adjacent { FrameChoice::MoveSource } else { FrameChoice::Region }, |slot| FrameChoice::MoveTarget { slot }),
             },
         );
+        Ok(())
     }
     pub(crate) fn world_graveyard_choice(
         &mut self,

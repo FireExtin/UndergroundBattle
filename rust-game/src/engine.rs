@@ -167,6 +167,7 @@ impl Game {
         }
     }
     pub(crate) fn fresh(&mut self, mut c: Card) -> Card {
+        if let Some(original) = c.copy_original.take() { c.definition = original; }
         c.text_was_blank = false;
         if matches!(c.definition.as_str(), "ZHJZ65" | "ZHWM048") { c.definition = c.definition[2..].into(); }
         if c.definition==crate::wm026::FORM {c.definition=crate::wm026::ID.into();}
@@ -232,6 +233,7 @@ impl Game {
             return_exhausted_turn: None,
             chosen_number: None,
             chosen_subtype: None,
+            copy_original: None,
             form: None,
             permanent_combat_markers: 0,
             permanent_investigation_markers: 0,
@@ -1144,6 +1146,7 @@ impl Game {
                 let id = a.card_id.as_deref().ok_or("请选择事务或附属")?;
                 if let Some(c)=self.bq095_self_grave_sources(seat).into_iter().find(|c|c.id==id&&c.definition=="CQ14").cloned(){return self.cq14_begin(seat,c,true,false,&a);}
                 let c = free.or_else(|| self.players[seat].hand.iter().find(|c| c.id == id))
+                    .or_else(|| self.players[seat].assets.iter().find(|c| c.id == id && self.plays_from_assets(seat, c)))
                     .ok_or("手牌引用已失效")?.clone();
                 if c.definition=="CQ14" {return self.cq14_begin(seat,c,false,free.is_some(),&a);}
                 if c.definition=="CQ28" && a.option.is_none() { return self.cq28_begin(seat,&c,&a,free.is_some()); }
@@ -1167,14 +1170,16 @@ impl Game {
                 crate::plan_exec::ability_input(&c, &a)?;
                 self.msbq02_allow_play(seat,&c)?;
                 self.bq_command_action(seat,&c,&a)?;
-                let spec = self.ability_for_action(&c.definition, &a)?;
+                let mut spec = self.ability_for_action(&c.definition, &a)?;
+                if d.kind == "attachment" && self.fast_attachment(seat, &c) {
+                    spec.timing = rules::Timing::Fast;
+                }
                 if free.is_none() { self.check_timing(seat, &spec)?; }
                 if waived { self.msjz03_allow_play(seat, &c)?; }
                 if !waived && !self.loyalty(seat, &c.definition) {
                     return Err("忠诚不足".into());
                 }
                 let mut c = c;
-                let mut spec = spec;
                 self.plan_play_spec(seat, &mut c, &a, &mut spec)?;
                 let source = self.source_snapshot(&c, None);
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
@@ -1237,7 +1242,11 @@ impl Game {
                         self.pay_printed_reduced(seat, &c, true, false, discount)?
                     };
                     paid.extend(self.pay_ability_costs(seat, &source, &spec, &a)?);
-                    (paid, self.remove_hand(seat, id)?)
+                    let card = if from_hand { self.remove_hand(seat, id)? } else {
+                        let i = self.players[seat].assets.iter().position(|c| c.id == id).unwrap();
+                        self.players[seat].assets.remove(i)
+                    };
+                    (paid, card)
                 };
                 let c = self.fresh(c);
                 let mut c = c;
@@ -1296,6 +1305,11 @@ impl Game {
                     return Err("只能发动自己操控的正面角色或完整准入的暗藏者能力".into());
                 }
                 if self.text_blanked(c) { return Err("该角色的印刷文本框为空白".into()); }
+                let retained;
+                let c = if let Some(original) = c.copy_original.as_ref().filter(|_| a.ability_id.as_deref() == Some("copy-character")) {
+                    retained = Card { definition: original.clone(), ..c.clone() };
+                    &retained
+                } else { c };
                 crate::next20_red::validate_action(&c.definition, &a)?;
                 crate::batch3::validate_action(&c.definition, &a)?;
                 crate::batch4::validate_action(&c.definition, &a)?;
@@ -2539,13 +2553,13 @@ impl Game {
                 let in_play = self.in_play_cards();
                 for (r, c) in &in_play {
                     if c.controller == seat && !c.face_down && card(&c.definition).unique {
-                        let name = &card(&c.definition).name;
+                        let name = c.name();
                         let count = in_play
                             .iter()
                             .filter(|(_, other)| {
                                 other.controller == seat
                                     && !other.face_down
-                                    && card(&other.definition).name == *name
+                                    && other.name() == name
                             })
                             .count();
                         if count > 1 && group.as_ref().is_none_or(|n| n == name) {
@@ -3285,7 +3299,7 @@ impl Game {
             } else if hidden {
                 "暗藏者".into()
             } else {
-                d.name.clone()
+                c.name().clone()
             },
             owner: player_id(c.owner),
             controller: player_id(c.controller),
@@ -3313,7 +3327,9 @@ impl Game {
             text: if hidden || asset {
                 None
             } else {
-                Some(if self.text_blanked(c) { String::new() } else { d.text.clone() })
+                Some(if self.text_blanked(c) { String::new() } else if let Some(original) = c.copy_original.as_ref().filter(|id| *id != &c.definition) {
+                    format!("{}\n{}", d.text, card(original).text.lines().last().unwrap())
+                } else { d.text.clone() })
             },
             icons: if hidden || asset {
                 None
@@ -3750,6 +3766,9 @@ impl Game {
                         candidates.push((Action {card_id:Some(c.id.clone()),ability_id:Some(crate::import20_tax_ban::ASSET.into()),region:Some(r),..Action::new("activate")},format!("皮特：支付名誉3，从资产区进场至地区{}",r+1)));
                     }}
                 }}
+                for c in self.players[seat].assets.iter().filter(|c| self.plays_from_assets(seat, c)) {
+                    candidates.extend(self.rule_action_candidates(seat, c, None, "play"));
+                }
                 if self.omega_can_play_assets(seat) { for c in &self.players[seat].assets {
                     if self.omega_asset_play(seat, c).is_none() { continue; }
                     if rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {

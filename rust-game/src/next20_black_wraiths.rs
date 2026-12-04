@@ -234,7 +234,7 @@ impl Game {
     }
     fn cq25_search_options(&self, actor: usize, source:&Card) -> Vec<ChoiceOption> {
         let matches = |c: &&Card| {
-            catalog::card(&c.definition).name == "伥鬼"
+            c.name() == "伥鬼"
                 && catalog::card(&c.definition).kind == "character"
         };
         let forbidden = self.own_search_forbidden();

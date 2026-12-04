@@ -14,7 +14,7 @@ pub(crate) fn generated(c: &Card) -> bool { c.generated.as_ref().is_some_and(|o|
 // “触手角色” names the character. TK010's printed subtypes are 突变体/器官.
 pub(crate) fn character(c: &Card) -> bool {
     !c.face_down && catalog::has_kind(catalog::card(&c.definition), "character")
-        && catalog::card(&c.definition).name == "触手"
+        && c.name() == "触手"
 }
 
 impl Game {

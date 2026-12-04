@@ -3,7 +3,7 @@
     {"key":"counter","label":"终止目标事务牌","activation":"play","timing":"Fast","ops":[{"op":"apply","effects":[{"op":"terminate","slot":0}]}],"targets":[{"zone":"StackCard","kind":"Any","relation":"Any","filter":{"op":"kind","value":"spell"}}],"input":{"op":"printed"}}
   ]},
   {"id":"DQCQ02","abilities":[
-    {"key":"highway","label":"横置，移至相邻地区","activation":"regionCharacterAction","timing":"Standard","ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"moveSourceAdjacent":true}],"costs":[{"op":"exhaustSource"}],"input":{"op":"printed"}}
+    {"key":"highway","label":"横置，移至相邻地区","activation":"regionCharacterAction","timing":"Standard","ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"adjacent":true}],"costs":[{"op":"exhaustSource"}],"input":{"op":"printed"}}
   ]},
   {"id":"JZ04","attachTo":"region","abilities":[
     {"key":"gate","label":"移走本地区的目标本方角色或暗藏者","activation":"activate","timing":"Standard","ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择另一个地区"},"moveTarget":0}],"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"CharacterOrHidden","relation":"ControlledByActor","range":"SourceRegion"}],"input":{"op":"printed"}}

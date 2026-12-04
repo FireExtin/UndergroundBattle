@@ -42,6 +42,7 @@ pub struct CardPlan {
     pub vanilla: bool,
     pub attach_to: Option<AttachmentHost>,
     pub host_subtype: Option<String>,
+    pub host_leaves: Option<crate::rules::HostLeaveDestination>,
     #[serde(default)]
     pub host_defense: u32,
     #[serde(default)]
@@ -55,6 +56,8 @@ pub struct CardPlan {
     pub continuous: Vec<Prohibition>,
     #[serde(default)]
     pub capture_region: bool,
+    #[serde(default)]
+    pub capture_host: bool,
     pub fragment: Option<NativeFragment>,
     #[serde(default)]
     pub reveal_region: bool,
@@ -161,6 +164,8 @@ pub enum Grant {
         #[serde(default, rename = "denyEnemyTargets")] deny_enemy_targets: bool,
         #[serde(default, rename = "loseCombat")] lose_combat: bool },
     DefenseFromInfluence {},
+    FastPlay { filter: PlanFilter },
+    PlayFromAssets { condition: PlanCondition },
     FreePlayWithSeal { name: String, filter: PlanFilter },
     CombatDamageable {},
     RedirectDamage { from: DamageSubject },
@@ -348,7 +353,7 @@ pub enum PlanCost {
     BottomGrave { filter: PlanFilter },
     SealCards { from: CostZone, count: usize, subtype: Option<String>, #[serde(default, rename = "onSource")] on_source: bool },
     ExhaustAttachment { name: String },
-    ExhaustCharacter { seats: CostSeats, count: Option<usize>, #[serde(default)] renown: bool, #[serde(default)] local: bool, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
+    ExhaustCharacter { seats: CostSeats, count: Option<usize>, #[serde(default)] renown: bool, #[serde(default)] local: bool, name: Option<String>, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
     SacrificeSource {},
 }
 
@@ -362,6 +367,7 @@ pub enum CostSeats { Actor }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PlanTarget {
+    pub host_of: Option<usize>,
     pub minimum_advancement: Option<u32>,
     pub range: Option<crate::rules::Range>,
     pub zone: Zone,
@@ -404,6 +410,7 @@ pub enum PlanFilter {
     Renown {},
     CombatIcon { #[serde(default, rename = "blackOrWhite")] black_or_white: bool },
     InvestigationIcon {},
+    FitsSourceHost {},
     FewerPermanentCombat {},
     Controlled {},
     #[serde(rename = "self")]
@@ -552,7 +559,7 @@ pub enum PlanOp {
     ChooseHostReadiness { #[serde(default)] draw_on_exhaust: bool, condition: Option<PlanCondition> },
     FreePlayByRevival {},
     ExchangeDyingSeal { assets: u32 },
-    ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] move_source_adjacent: bool, move_target: Option<usize> },
+    ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize> },
     Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, revival_if_exhausted: Option<PlanFilter> },
     Search { spec: SearchSpec },
 }
@@ -583,6 +590,7 @@ pub enum Effect {
         #[serde(default)] defense: i32,
         icons: Option<PlanIcons>,
     },
+    CopyCharacter { target: usize },
     Transform { face: String },
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
     Wound { entity: Entity, #[serde(default, rename = "eventAmount")] event_amount: bool, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
@@ -641,6 +649,7 @@ pub enum GenerateRegion { Context(Region), Target { target: usize } }
 pub enum MoveDestination {
     OwnerDeck { end: crate::rules::DeckEnd, #[serde(default)] shuffle: bool },
     FirstRegion {},
+    Attached { host: Entity },
     ActorScore {},
     ActorDeckTop {},
     OwnerHand {},
@@ -826,9 +835,10 @@ impl Effect {
             Self::GiveControl { player } | Self::ClearInfluence { target: player } => *player < slots,
             Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
             Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
-                entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots),
+                entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots)
+                    && !matches!(to, Some(MoveDestination::Attached { host }) if !host.fits(slots)),
             Self::AddExposure { target } => target.is_none_or(|i| i < slots),
-            Self::AttachSource { target } => *target < slots,
+            Self::CopyCharacter { target } | Self::AttachSource { target } => *target < slots,
             Self::Terminate { slot, .. } => *slot < slots,
             Self::Move { entity: MoveEntities::Group(group), to, region, journal } =>
                 region.is_none() && journal.is_none() && match group {
@@ -895,6 +905,9 @@ fn load(
                 }
                 if !keys.insert(&a.key) || (!a.ops.is_empty() && !a.modes.is_empty() || a.ops.is_empty() && a.modes.is_empty() && a.activation != Activation::Play) {
                     return Err(format!("{id}: duplicate or empty ability {}", a.key));
+                }
+                if a.targets.iter().enumerate().any(|(i, t)| t.host_of.is_some_and(|slot| slot >= i)) {
+                    return Err(format!("{id}/{}: invalid attachment slot", a.key));
                 }
                 for (op, slots) in a.ops.iter().map(|op| (op, a.targets.len())).chain(
                     a.modes.iter().flat_map(|m| m.ops.iter().map(|op| (op, m.targets.len())))) {

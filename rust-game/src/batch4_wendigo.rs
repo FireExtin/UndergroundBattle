@@ -16,7 +16,7 @@ pub struct GraveDraft { pub source: SourceSnapshot, pub turn: u32 }
 #[serde(deny_unknown_fields)]
 pub struct CorpsePayment { pub turn: u32, pub host_id: String, pub corpses: Vec<Card> }
 use crate::rules::same;
-fn corpse(c: &Card) -> bool { let d = catalog::card(&c.definition); d.kind == "character" && d.name == "无名尸体" }
+fn corpse(c: &Card) -> bool { let d = catalog::card(&c.definition); d.kind == "character" && c.name() == "无名尸体" }
 pub(crate) fn definition() -> Definition {
     let mut grave = ability(GRAVE, "墓地行动：封印本人墓地三张无名尸体，温迪戈放置进场", Timing::Standard,
         vec![Cost::JZ51SealThreeCorpses], vec![], vec![Op::JZ51GraveEntry], None);

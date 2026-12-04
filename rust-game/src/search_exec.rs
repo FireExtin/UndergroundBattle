@@ -33,7 +33,7 @@ impl SearchSpec {
             .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
             .filter(|c| match self.destination {
                 SearchDestination::Attach { target } => self.attach_host(game, frame, target).is_some_and(|host|
-                    game.attachment_host_valid(&Attachment { card: (*c).clone(), host_id: host.into() })),
+                    game.attachment_fits(c, host)),
                 _ => true,
             })
             .collect()

@@ -12,7 +12,7 @@ pub struct SecretPlay { pub turn: u32, pub controller: usize, pub concealment: u
 pub(crate) fn is_plan(c: &Card) -> bool { crate::rules::definition(&c.definition).traits.secret_plan }
 pub(crate) fn secret(c: &Card) -> bool { c.face_down && is_plan(c) }
 pub(crate) fn threshold(id: &str) -> Option<u32> { match id { "WM045" => Some(3), "WM046" => Some(2), "WM047" => Some(5), _ => crate::effect_plan::plans().get(id)?.abilities.iter().find_map(|p| match p.activation { crate::effect_plan::Activation::PlanReached(n) => Some(n), _ => None }) } }
-pub(crate) fn label(c: &Card) -> &str { if secret(c) { "秘密计划" } else { &catalog::card(&c.definition).name } }
+pub(crate) fn label(c: &Card) -> &str { if secret(c) { "秘密计划" } else { c.name() } }
 pub(crate) fn add_advancement(d: &mut Definition, response: ResponsePolicy) {
     d.traits.secret_plan = true;
     d.abilities[0].ops = vec![Op::PlanPlayed { secrecy: None }];

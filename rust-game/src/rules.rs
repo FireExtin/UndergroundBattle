@@ -221,6 +221,7 @@ pub enum TargetPredicate {
     JZ34DestroyedRegion,
     JC043SocietyOrOriginalRegion,
     JC039BlueCharacter,
+    HostsGraveAttachment(String),
     JC015NonHumanPrintedCostAtLeastThree,
     JZ55UniqueCharacter,
     JC069LockedAnchor,
@@ -868,6 +869,7 @@ pub enum IconCondition {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HostLeaveDestination {
+    ControllerHand,
     OwnerGraveyard,
     OwnerHand,
 }

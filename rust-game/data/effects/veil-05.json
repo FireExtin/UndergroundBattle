@@ -40,7 +40,7 @@
   {"id":"BQ012","abilities":[
     {"key":"divine","label":"加一卜卦，按卜卦数预测并抓牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"addDivination"}]},{"op":"forecast","divinationDraw":true,"actorOnly":true}]}]},
   {"id":"WM078","traits":["cannotBeEquipped",{"wound":2}],"grants":[{"op":"icons","to":{"selfWhen":{"op":"localEnemy","filter":{"op":"marked","markers":["Lock","Wound"]}}},"permanent":{"investigation":1}}],"abilities":[
-    {"key":"move","label":"移动到相邻地区","activation":"activate","timing":"Standard","perTurnLimit":1,"costs":[{"op":"assets","count":2}],"input":{"op":"printed"},"ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"moveSourceAdjacent":true}]}]},
+    {"key":"move","label":"移动到相邻地区","activation":"activate","timing":"Standard","perTurnLimit":1,"costs":[{"op":"assets","count":2}],"input":{"op":"printed"},"ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"adjacent":true}]}]},
   {"id":"BQ013","abilities":[
     {"key":"thunder","label":"对当地横置角色造成四点伤害，再横置其余角色","activation":"play","timing":"Standard","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"costs":[{"op":"exhaustCharacter","seats":"actor","subtype":"法师","discountEach":true}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"regionCharacters","region":0,"exhausted":true,"effect":{"damage":4}}]},{"op":"apply","effects":[{"op":"regionCharacters","region":0,"exhausted":false,"effect":"exhaust"}]}]}]},
   {"id":"BQ009","grants":[{"op":"unlimitedCopiesWith","society":"MSJC10"}],"abilities":[

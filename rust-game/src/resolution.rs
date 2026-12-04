@@ -160,9 +160,11 @@ impl Game {
         let source = self.source_snapshot(c, region);
         let waived = kind == "play" && self.free_printed_play(actor, c);
         let mut result = vec![];
+        let retained = c.copy_original.iter().filter(|id| *id != &c.definition)
+            .flat_map(|id| &rules::definition(id).abilities).filter(|a| a.key == "copy-character");
         for ability in rules::definition(&c.definition)
             .abilities
-            .iter()
+            .iter().chain(retained)
             .filter(|a| a.event.is_none())
             .filter(|a| {
                 !(kind == "play" && a.activation_only) && !(kind == "activate" && a.play_only)
@@ -558,7 +560,7 @@ impl Game {
             source_region_instance: if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_region) || c.definition==crate::bq047::ID || matches!(c.definition.as_str(),"LC04"|"CQ12"|"CQ13"|"WM026"|"ZHWM026"|"BQ044"|"WM031"|"JC028"|"JC097"|"TK008"|"TK001"|"TK009") || c.definition==crate::bq045::ID || c.definition==crate::bq058::ID || c.definition==crate::bq056::ID || c.definition==crate::bq055::ID || c.definition==crate::bq046::ID || c.definition==crate::bq086::ID || c.definition==crate::cq09::ID || c.definition==crate::cq10::ID || c.definition==crate::bq084::ID || crate::next20_black_wraiths::CARDS.contains(&c.definition.as_str()) || crate::next20_blue_vampires::CARDS.contains(&c.definition.as_str()) || c.definition=="BQ057" || c.definition=="CQ18" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_carmen::ID || c.definition == crate::import20_tattoo::ID || c.definition == crate::import20_cultist::ID || crate::import20_broker::CARDS.contains(&c.definition.as_str()) || crate::import20_vampires::CARDS.contains(&c.definition.as_str()) || crate::import20_observers::CARDS.contains(&c.definition.as_str()) || crate::batch4_vampires::CARDS.contains(&c.definition.as_str()) || crate::batch3::IMPLEMENTING.contains(&c.definition.as_str()) || crate::batch4::IMPLEMENTING.contains(&c.definition.as_str()) || crate::pack_a_contest::CARDS.contains(&c.definition.as_str()) || matches!(c.definition.as_str(), "BQ077" | "BQ085" | "CQ26" | "XG27" | "JZ24" | "JZ43" | "JZ44" | "JZ45" | "XQ24" | "WM059" | "BQ078" | "XQ18" | "JZ30" | "BQ028" | "BQ030" | "JC061" | "JC087" | "JC094" | "WM056" | "WM023" | "JC046" | "JC054" | "JC095" | "BQ035" | "JZ46" | "JC057" | "JC044" | "JC066" | "JC041" | "JC035" | "JC043" | "BQ054" | "JC048" | "WM034" | "BQ091" | "BQ094" | "JZ57" | "JC038" | "JZ33" | "JZ52" | "JC040" | "JZ23" | "JC051" | "JC055" | "JZ32" | "JZ34" | "JZ41" | "WM039" | "WM040") {
                 region.and_then(|r| self.regions.get(r)).filter(|r| !r.vacant).map(|r| r.card.id.clone())
             } else { None },
-            attachment_host_instance: (crate::effect_plan::plans().get(&c.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety | crate::effect_plan::AttachmentHost::OwnCharacterOrOwnSociety))) || crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
+            attachment_host_instance: (crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.capture_host || matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety | crate::effect_plan::AttachmentHost::OwnCharacterOrOwnSociety))) || crate::batch4_plans::is_plan(c) || c.definition=="WM031" || c.definition=="WM027" || c.definition=="XG20" || c.definition=="CQ19" || crate::import20_industry::CARDS.contains(&c.definition.as_str()) || c.definition == crate::import20_tattoo::ID || matches!(c.definition.as_str(), "WM063" | "BQ095" | "BQ052" | "BQ039" | "WM028" | "WM044" | "BQ038" | "JZ40" | "JZ56" | "XQ15" | "BQ067" | "JZ38" | "BQ041" | "XG12" | "JZ39" | "BQ026" | "XQ26" | "JC064" | "XG28" | "XQ39" | "JC090" | "WM038" | "JZ46" | "JC035" | "JC048" | "BQ091" | "JC068" | "BQ094" | "JZ57" | "JC033" | "JC034" | "JZ29" | "JC039" | "JC053" | "JZ41") || rules::definition(&c.definition)
                 .abilities
                 .iter()
                 .any(|a| {
@@ -907,6 +909,8 @@ impl Game {
                                                 !r.vacant && source.source_region_instance.as_ref() == Some(&r.card.id)
                                                     && a.host_id == r.card.id)))
                                 }
+                                TargetPredicate::HostsGraveAttachment(id) => self.bq095_reference_cards(&source.card).iter()
+                                    .find(|a| &a.id == id).is_some_and(|a| self.attachment_fits(a, &c.id)),
                                 rules::TargetPredicate::JC015NonHumanPrintedCostAtLeastThree => {
                                     source.card.definition == "JC015"
                                         && !c.face_down
@@ -1091,7 +1095,12 @@ impl Game {
                 } else {
                     a.target_id.clone().ok_or("请选择目标")?
                 };
-                if !self.valid_binding(actor, source, slot, &id) {
+                let mut slot = slot.clone();
+                if let Some(from) = crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
+                    .and_then(|p| p.targets.get(i)).and_then(|t| t.host_of) {
+                    slot.predicate = Some(TargetPredicate::HostsGraveAttachment(a.selected.as_ref().unwrap()[from].clone()));
+                }
+                if !self.valid_binding(actor, source, &slot, &id) {
                     return Err("目标不存在或不满足目标条件".into());
                 }
                 // The FAQ forbids choosing an in-place movement. This is an
@@ -1103,15 +1112,15 @@ impl Game {
                 {
                     return Err("不能原地移动".into());
                 }
-                let public = self.public_target(actor, source, slot, &id);
+                let public = self.public_target(actor, source, &slot, &id);
                 if pair && slot.zone == Zone::Region && self.board(&a.selected.as_ref().unwrap()[0]).map(|(r, _)| r) == public.region {
                     return Err("不能原地移动".into());
                 }
                 Ok(BoundTarget {
-                    region_instance: Self::requires_region_instance(source, slot)
+                    region_instance: Self::requires_region_instance(source, &slot)
                         .then(|| self.regions[public.region.unwrap()].card.id.clone()),
                     id,
-                    spec: slot.clone(),
+                    spec: slot,
                     public,
                 })
             })
@@ -1903,7 +1912,7 @@ impl Game {
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
                     .filter(|a| matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
                         || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
-                        || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {}))
+                        || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {} | PlanCondition::NoExposure {}))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
                     .and_then(|a| a.condition.as_ref())
                     .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
@@ -2305,7 +2314,7 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, move_source_adjacent, move_target } => { self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *move_source_adjacent, *move_target); return Ok(()); }
+                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, adjacent, move_target } => return self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *adjacent, *move_target),
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
@@ -3164,8 +3173,7 @@ impl Game {
                     }
                 }
                 Op::ChooseRegion => {
-                    self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None);
-                    return Ok(());
+                    return self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None);
                 }
                 Op::GraveyardEntry { player, region } => {
                     let seat = self.frame_player(&frame, step.context, player);

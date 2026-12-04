@@ -176,6 +176,10 @@ impl Game {
         }
         Ok(())
     }
+    pub(crate) fn attachment_fits(&self, card: &Card, host: &str) -> bool {
+        self.attachment_host_valid(&Attachment { card: card.clone(), host_id: host.into() })
+    }
+
     pub(crate) fn attachment_host_valid(&self, attachment: &Attachment) -> bool {
         let Some(spec) = rules::definitions().get(&attachment.card.definition).and_then(|d| d.attachment.as_ref()) else {
             return false;
@@ -259,9 +263,16 @@ impl Game {
                 .attachment
                 .as_ref()
                 .map_or(HostLeaveDestination::OwnerGraveyard, |s| s.host_leaves);
-            let c = self.reset_zone_card(attachment.card);
-            if !self.players[owner].eliminated {
+            let controller = attachment.card.controller;
+            let mut c = self.reset_zone_card(attachment.card);
+            let recipient = if destination == HostLeaveDestination::ControllerHand { controller } else { owner };
+            if !self.players[recipient].eliminated {
                 match destination {
+                    HostLeaveDestination::ControllerHand => {
+                        c.controller = controller;
+                        self.players[controller].hand.push(c);
+                        self.note(format!("{name}：宿主离场，回收至操控者手牌"));
+                    }
                     HostLeaveDestination::OwnerHand => {
                         self.players[owner].hand.push(c);
                         self.note(format!("{name}：宿主离场，回收至拥有者手牌"));

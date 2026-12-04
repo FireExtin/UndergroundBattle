@@ -52,6 +52,17 @@ impl Game {
     pub(crate) fn has_named_seal(&self, host: &Card, name: &str) -> bool {
         self.sealed_cards.iter().any(|s| s.host_id == host.id && !s.card.face_down && card(&s.card.definition).name == name)
     }
+    pub(crate) fn fast_attachment(&self, actor: usize, card: &Card) -> bool {
+        self.attachments.iter().any(|a| a.card.controller == actor && !a.card.face_down
+            && grants(&a.card).iter().any(|g| matches!(g, Grant::FastPlay { filter }
+                if !self.text_blanked(&a.card) && filter.matches(self, &a.card, card, false))))
+    }
+
+    pub(crate) fn plays_from_assets(&self, actor: usize, card: &Card) -> bool {
+        grants(card).iter().any(|g| matches!(g, Grant::PlayFromAssets { condition }
+            if self.plan_condition(condition, actor, &self.source_snapshot(card, None), None)))
+    }
+
     pub(crate) fn free_printed_play(&self, actor: usize, c: &Card) -> bool {
         self.attachments.iter().filter(|a| a.card.controller == actor && !a.card.face_down)
             .any(|a| grants(&a.card).iter().any(|grant| matches!(grant, Grant::FreePlayWithSeal { name, filter }

@@ -3,5 +3,27 @@
   {"id":"BQ021","traits":["nonAsset",{"mysticBonus":3}],"abilities":[
     {"key":"equip","label":"寻找装备、武器或状态附属，展示后入手并洗牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[{"op":"search","spec":{"filter":{"op":"all","items":[{"op":"kind","value":"attachment"},{"op":"any","items":[{"op":"subtype","value":"装备"},{"op":"subtype","value":"武器"},{"op":"subtype","value":"状态"}]}]},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"展示{card}并置入手牌"},"choiceMeta":{"kind":"search","title":"寻找装备、武器或状态附属"}}}]}
   ]},
-  {"id":"XQ52","traits":["unlimitedCopies"]}
+  {"id":"XQ52","traits":["unlimitedCopies"]},
+  {"id":"BQ017","abilities":[
+    {"key":"equip","label":"将墓地的装备或武器附属结附于星野葵","activation":"enter","timing":"Fast","condition":{"op":"noExposure"},"targets":[{"zone":"Graveyard","kind":"Attachment","relation":"OwnedByActor","filter":{"op":"all","items":[{"op":"fitsSourceHost"},{"op":"any","items":[{"op":"subtype","value":"装备"},{"op":"subtype","value":"武器"}]}]}}],"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"attached","host":{"op":"source"}}}]}]},
+    {"key":"barrier","label":"横置星野葵，获得屏障至回合末","activation":"activate","timing":"Fast","costs":[{"op":"assets","count":1}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"source"}},{"op":"untilTurnEnd","entity":{"op":"source"},"barrier":true}]}]}
+  ]},
+  {"id":"CQ05","traits":[{"mysticBonus":4}],"abilities":[
+    {"key":"copy-character","label":"成为目标角色的复制品，保留本名和此行动","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":2}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"copyCharacter","target":0}]}]}
+  ]},
+  {"id":"BQ110","attachTo":"character","hostLeaves":"ControllerHand","grants":[{"op":"icons","to":{"host":{"op":"kind","value":"character"}},"permanent":{"combat":1},"temporary":{"influence":1}},{"op":"keyword","keyword":"wound","to":"host"}]},
+  {"id":"BQ023","attachTo":"ownSociety","grants":[{"op":"fastPlay","filter":{"op":"any","items":[{"op":"subtype","value":"装备"},{"op":"subtype","value":"武器"}]}}],"abilities":[
+    {"key":"search","label":"寻找装备或武器，展示后入手并洗牌","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":3},{"op":"exhaustSource"}],"input":{"op":"printed"},"ops":[{"op":"search","spec":{"filter":{"op":"any","items":[{"op":"subtype","value":"装备"},{"op":"subtype","value":"武器"}]},"min":1,"max":1,"destination":{"op":"actorHand","reveal":"展示{card}并置入手牌"},"choiceMeta":{"kind":"search","title":"寻找装备或武器"}}}]}
+  ]},
+  {"id":"LC26","attachTo":"ownCharacter","hostSubtype":"人类","captureRegion":true,"captureHost":true,"abilities":[
+    {"key":"throw","label":"横置原宿主，对本地区目标角色造成创伤一","activation":"activate","timing":"Standard","costs":[{"op":"assets","count":1},{"op":"sacrificeSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any","range":"SourceRegion"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"exhaust","entity":{"op":"host"}},{"op":"wound","entity":{"op":"target","slot":0}}]}]},
+    {"key":"recover","label":"横置本方无知路人，将本牌从墓地移回手牌","activation":"graveAction","timing":"Standard","costs":[{"op":"assets","count":1},{"op":"exhaustCharacter","seats":"actor","name":"无知路人"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"actorHand"}}]}]}
+  ]},
+  {"id":"WM086","grants":[{"op":"playFromAssets","condition":{"op":"controlAtLeast","count":1,"filter":{"op":"subtype","value":"超能力者","current":true}}}],"abilities":[
+    {"key":"equip","label":"将墓地目标装备返场并结附于目标角色","activation":"play","timing":"Standard","targets":[{"zone":"Graveyard","kind":"Attachment","relation":"OwnedByActor","subtype":"装备"},{"zone":"Board","kind":"Character","relation":"Any","hostOf":0}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"target","slot":0},"to":{"op":"attached","host":{"op":"target","slot":1}}}]}]}
+  ]},
+  {"id":"BQ020","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+    {"key":"patrol","label":"将本方暗藏者移至相邻地区，抓一张牌","activation":"play","timing":"Fast","targets":[{"zone":"Board","kind":"Hidden","relation":"ControlledByActor"}],"input":{"op":"printed"},"ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"moveTarget":0,"adjacent":true},{"op":"draw","count":1}]},
+    {"key":"contest","label":"弃掉本牌，进行隐秘对抗","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}
+  ]}
 ]

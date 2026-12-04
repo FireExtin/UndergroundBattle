@@ -401,6 +401,8 @@ pub struct PrivateInspectionView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_original: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added_subtype: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub return_exhausted_turn: Option<u32>,
@@ -453,6 +455,10 @@ pub struct Card {
     pub lock_markers: u32,
 }
 impl Card {
+    pub(crate) fn name(&self) -> &'static String {
+        &crate::catalog::card(self.copy_original.as_deref().unwrap_or(&self.definition)).name
+    }
+
     pub fn is_generated(&self) -> bool {
         self.generated.is_some() || self.spell_copy
     }

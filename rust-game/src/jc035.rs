@@ -178,9 +178,9 @@ impl Game {
         let index = ds.iter().position(|d| d.source.card.id == selected[0]).ok_or("JC035准备来源不在待选列表")?;
         let d = ds.remove(index);
         if plan_exec::ability_plan(&d.source.card.definition, &d.ability.key).is_some_and(|a| a.shared_by_name) {
-            let name = &catalog::card(&d.source.card.definition).name;
+            let name = d.source.card.name();
             let (siblings, remaining): (Vec<_>, _) = ds.into_iter().partition(|other|
-                other.actor == d.actor && catalog::card(&other.source.card.definition).name == *name);
+                other.actor == d.actor && other.source.card.name() == name);
             self.jc035_decline(&siblings);
             ds = remaining;
         }

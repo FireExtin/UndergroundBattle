@@ -2903,5 +2903,40 @@
     "url": "/cards/XQ52.jpg",
     "source": "resource/ymsj-fun.github.io/cards/XQ52 无知路人（女）.jpg",
     "sha256": "d41c46ce9899a056398fd931d3013952128f17cb16dab77520adcc23f2029d0f"
+  },
+  "BQ017": {
+    "url": "/cards/BQ017.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ017 星野葵.jpg",
+    "sha256": "8faa567fc7d99141665996bc6bd780b64131a3c4e6dca1e083c43bd0f3ba350e"
+  },
+  "CQ05": {
+    "url": "/cards/CQ05.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ05 换生灵马克西姆.jpg",
+    "sha256": "2d74f07a9b39c4a8a52ae1d724b6b3e2fc23e77eede6885523c868df388cfa82"
+  },
+  "BQ110": {
+    "url": "/cards/BQ110.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ110 M16步枪.jpg",
+    "sha256": "45b7d7d32b93bb39c4f02521b2b2cfed7cca8a1442894c032949c809fbd57ad9"
+  },
+  "BQ023": {
+    "url": "/cards/BQ023.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ023 私人军械库.jpg",
+    "sha256": "bca217350928f34f8ad4579104a6df85fe536a225c379596b847f5402ae96a22"
+  },
+  "LC26": {
+    "url": "/cards/LC26.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC26 莫洛托夫鸡尾酒.jpg",
+    "sha256": "948dfff4813873629677cc6a9c3ac78a5865a37d33fb94fb5f1f7216320953e3"
+  },
+  "WM086": {
+    "url": "/cards/WM086.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM086 隔空御物.jpg",
+    "sha256": "57dbc9d8d1b30ef1c000a00051b1cf7c134b4087c66915445cda22d0e1cdec61"
+  },
+  "BQ020": {
+    "url": "/cards/BQ020.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ020 夜巡.jpg",
+    "sha256": "99ed1d3ecf48bb68b8d32e9a823122dac460fcc45ef5b135c20dc7a24ff1542b"
   }
 }

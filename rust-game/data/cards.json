@@ -21684,6 +21684,279 @@
         "image": "resource/ymsj-fun.github.io/cards/XQ52 无知路人（女）.jpg",
         "imageSha256": "a8cb1fa5c6a14aaf5e5ccbddf0912e7d3eeabde43665b4e4cd9e0c6ba3562b10"
       }
+    },
+    {
+      "id": "BQ017",
+      "name": "星野葵",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "text": "进场触发：若本方秘社上没有【暴露】，将你墓地中的目标装备或武器附属牌放置进场并结附于星野葵上。\n快速行动1：横置星野葵，其获得屏障直到回合结束。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "defense": 1,
+      "subtitle": "矫健高手",
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ017",
+        "image": "resource/ymsj-fun.github.io/cards/BQ017 星野葵.jpg",
+        "imageSha256": "14d68ab01e83c14d8f174b2e16b0818472ce0b20d617d7e07adb5db4db93d657"
+      }
+    },
+    {
+      "id": "CQ05",
+      "name": "换生灵马克西姆",
+      "kind": "character",
+      "subtypes": [
+        "换生灵"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：+4。\n行动2：换生灵马克西姆成为目标角色的复制品，但其名称仍为换生灵马克西姆，且仍然具有此能力。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "defense": 1,
+      "subtitle": "S.P.T.董事",
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ05",
+        "image": "resource/ymsj-fun.github.io/cards/CQ05 换生灵马克西姆.jpg",
+        "imageSha256": "86a8b8f02b1893c3516d82babaea3f85eac3894e08946fbf53ac7ee4b45ad111"
+      }
+    },
+    {
+      "id": "BQ110",
+      "name": "M16步枪",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "武器"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标角色\n回收（当受此结附的角色离场时，将该附属移回你的手中）\n持续：受此结附的角色获得［黑刀］［白星］和创伤1。",
+      "keywords": [
+        "回收"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ110",
+        "image": "resource/ymsj-fun.github.io/cards/BQ110 M16步枪.jpg",
+        "imageSha256": "5a4c7f533153d73772c11beef0644a9ccd85cb32b55d7a3caa61ff09978a4be2"
+      }
+    },
+    {
+      "id": "BQ023",
+      "name": "私人军械库",
+      "kind": "attachment",
+      "subtypes": [
+        "设施"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n持续：你可以在【快速】行动的时机打出装备和武器附属。\n行动3，横置：从你的牌库中寻找一张装备或武器牌，展示该牌后将其置于你的手中，然后洗牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ023",
+        "image": "resource/ymsj-fun.github.io/cards/BQ023 私人军械库.jpg",
+        "imageSha256": "8108e1507f44ef9b5f7a6ae8b4e6e6151094c6db5606de00834621519c59d444"
+      }
+    },
+    {
+      "id": "LC26",
+      "name": "莫洛托夫鸡尾酒",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "武器"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标本方人类角色\n行动1，牺牲莫洛托夫鸡尾酒：横置受此结附的角色，然后对本地区的目标角色造成1点创伤。\n墓地行动1，横置一个名为无知路人的本方角色：将莫洛托夫鸡尾酒从本方墓地移回你的手中。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC26",
+        "image": "resource/ymsj-fun.github.io/cards/LC26 莫洛托夫鸡尾酒.jpg",
+        "imageSha256": "f97b600f99f4046bfd9a827798b5e1a100699d7f3cd204d5e2c971b30d9f3f68"
+      }
+    },
+    {
+      "id": "WM086",
+      "name": "隔空御物",
+      "kind": "spell",
+      "subtypes": [
+        "超能力"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "心灵"
+      ],
+      "loyaltyText": "心灵",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续：若你操控超能力者，你可以从本方资产区中打出隔空御物。（你需要支付其费用，并满足其忠诚需求。结算后将其置入墓地。）\n行动：将你墓地中的目标装备附属牌移回场上，并结附于合法目标。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM086",
+        "image": "resource/ymsj-fun.github.io/cards/WM086 隔空御物.jpg",
+        "imageSha256": "628c01e659e455cc89eedbfb5a7e264b06024b1861d52fbc121ded1108a68f40"
+      }
+    },
+    {
+      "id": "BQ020",
+      "name": "夜巡",
+      "kind": "spell",
+      "subtypes": [
+        "战术"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【暴露】非资产\n快速行动：将目标本方暗藏者移动到相邻地区，抓一张牌。\n神秘学博弈2。（手牌行动2，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [
+        "日形非资产"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ020",
+        "image": "resource/ymsj-fun.github.io/cards/BQ020 夜巡.jpg",
+        "imageSha256": "26f1c491d55667fec794995c69611680196473bdd520ff7c64ad68554dd1ec72"
+      }
     }
   ],
   "decks": [

@@ -22,6 +22,9 @@ impl CardPlan {
             let mut target = rules::target(zone, kind, relation, Range::Anywhere);
             target.subtype.clone_from(&self.host_subtype);
             *d = rules::attachment_definition(target);
+            if let Some(destination) = self.host_leaves {
+                d.attachment.as_mut().unwrap().host_leaves = destination;
+            }
             if attach_on_entry {
                 d.abilities.clear();
             }
@@ -287,7 +290,7 @@ impl PlanFilter {
             },
             Self::Subtitle { value } => !hidden && d.subtitle.as_ref() == Some(value),
             Self::Society { value } => !hidden && d.society == *value,
-            Self::Name { value } => !hidden && d.name == *value,
+            Self::Name { value } => !hidden && subject.name() == value,
             Self::Id { value } => !hidden && d.id == *value,
             Self::Domain { value } => {
                 !hidden
@@ -314,6 +317,7 @@ impl PlanFilter {
             Self::This {} => source.id == subject.id,
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
+            Self::FitsSourceHost {} => game.attachment_fits(subject, &source.id),
             Self::FewerPermanentCombat {} => !hidden && game.board(&source.id).is_some_and(|(_, live)| {
                 let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
                 combat(subject) < combat(live)
@@ -365,7 +369,7 @@ impl Game {
             PlanCost::ExhaustCharacter {
                 seats: CostSeats::Actor,
                 local,
-                subtype, renown, ..
+                name, subtype, renown, ..
             } => self
                 .in_play_cards()
                 .into_iter()
@@ -373,6 +377,7 @@ impl Game {
                     !c.face_down
                         && !c.exhausted
                         && card(&c.definition).kind == "character"
+                        && name.as_ref().is_none_or(|name| c.name() == name)
                         && (!renown || self.has_renown(c))
                         && (!local || *r == source.region)
                         && c.controller == actor
@@ -898,6 +903,14 @@ impl Game {
                     let marks = &mut self.players[f.actor].society_zone.revival;
                     *marks = (*marks + 1).min(8);
                 }
+                Effect::CopyCharacter { target } => {
+                    let face = self.in_play(&f.targets[*target].id).unwrap().1.definition.clone();
+                    if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| !c.face_down) {
+                        c.copy_original.get_or_insert_with(|| c.definition.clone());
+                        c.definition = face;
+                        self.settle_deaths();
+                    }
+                }
                 Effect::Transform { face } => {
                     if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| !c.face_down && c.definition == f.source.card.definition) {
                         c.definition.clone_from(face);
@@ -1146,6 +1159,10 @@ impl Game {
                     if let Some(c) = moved {
                         let mut c = self.reset_zone_card(c);
                         match to.as_ref().unwrap() {
+                            MoveDestination::Attached { host } => {
+                                c.controller = f.actor;
+                                self.attach_card(c, host.id(f));
+                            }
                             MoveDestination::FirstRegion {} => {
                                 c.controller = f.actor;
                                 self.attach_card(c, &self.regions[0].card.id.clone());
