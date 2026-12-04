@@ -58,7 +58,7 @@ it('shows no gap in the default buildable directory and explicit unavailable pla
     const card = definition(id), row = rows.get(id);
     expect(row).toHaveAttribute('data-card-admission', 'unavailable');
     expect(row.querySelector('[data-deck-face]')).toHaveAttribute('data-face-state', 'missing');
-    expect(within(row).getByLabelText(`添加 ${card.name}（${id}）`, {selector: 'button'})).toBeDisabled();
+    expect(within(row).getByRole('button', {name: `添加 ${card.name}（${id}）`})).toBeDisabled();
   }
   const card = definition(unavailableFaces[0]);
   const row = rows.get(card.id);
