@@ -1,3 +1,4 @@
+@font-face { font-family: "WenKai"; src: url("/fonts/wenkai-medium.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 :root {
   color-scheme: dark;
   --desk: #17140f;
@@ -22,7 +23,7 @@
   --gray: #a3abad;
   --white: #e4dfd2;
   --black: #948e93;
-  --serif: "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "STSong", serif;
+  --serif: "WenKai", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "STSong", serif;
   --sans: "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --number: Georgia, "Times New Roman", serif;
   --typewriter: "Courier New", monospace;

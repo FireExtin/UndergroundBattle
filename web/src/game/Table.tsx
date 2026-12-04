@@ -1,6 +1,6 @@
 import { VariableActionButton } from './VariableActionButton';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { instanceTag, CardContent, CardTile, sameNameTags, visibleCard } from './CardTile';
 import { ChoicePanel } from './ChoicePanel';
 import { createChoiceDraftStore, reconcileChoiceDraft } from './choiceDraftStorage';
@@ -19,6 +19,7 @@ import { actionSource, groupObjectActions } from './objectActions';
 import { actionHints } from './actionHints';
 import type { ObjectActionGroup } from './objectActions';
 import './table.css';
+import { tablecloth } from './tablecloth';
 import { ArchiveArtwork, ArchivePresentation } from './ArchivePresentation';
 import type { Action, Attachment, SealedCard, Card, CardDefinition, Catalog, LegalAction, Player, Region, View } from './types';
 
@@ -455,6 +456,22 @@ function TableSurface({ recoveryNotices, view, catalog, busy, uncertain = false,
   const choicePlayer = view.pendingChoice?.playerId || view.waitingChoice?.playerId;
   const choiceName = view.players.find(player => player.id === choicePlayer)?.name;
   const status = view.status === 'finished' ? '对局已结束' : view.pendingChoice ? '请你完成选择' : view.waitingChoice ? `等待 ${choiceName || '另一位玩家'}：${view.waitingChoice.title}` : view.legalActions.length ? '轮到你参与行动' : `等待 ${teamName(view.priorityTeam, view)} 行动`;
+  const myTurn = view.status === 'playing' && !view.pause && (!!view.pendingChoice || (!view.waitingChoice && view.legalActions.some(action => action.kind !== 'inspect-hidden')));
+  const cloth = useMemo(() => tablecloth(view, definitions), [view, definitions]);
+  const waitKey = view.status === 'playing' && !myTurn ? status : '';
+  const [waitSince, setWaitSince] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { setWaitSince(Date.now()); }, [waitKey]);
+  useEffect(() => { if (!waitKey) return; const timer = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(timer); }, [waitKey]);
+  const waited = Math.max(0, Math.floor((clock - waitSince) / 1000));
+  const [sealCount, setSealCount] = useState(0);
+  const wasMyTurn = useRef(myTurn);
+  useEffect(() => { if (myTurn && !wasMyTurn.current) setSealCount(count => count + 1); wasMyTurn.current = myTurn; }, [myTurn]);
+  const handResources = (you ? view.assets.filter(card => card.controller === you.id && !card.exhausted).length + (you.stepResources ?? 0) : 0);
+  const blockedReason = (card: Card) => hints.cards.has(card.instanceId) || view.status !== 'playing' ? undefined
+    : !myTurn ? '未轮到你行动'
+    : (card.effectiveCost ?? card.cost ?? 0) > handResources ? `费用不足（需 ${card.effectiveCost ?? card.cost}，可用 ${handResources}）`
+    : '当前时机不能打出';
   const browsingOnly = view.status !== 'playing' || !view.legalActions.some(action => action.kind !== 'choose') || !!view.waitingChoice;
   const nextStep = view.status === 'finished' ? '本局已结束，可回顾牌桌' : view.pendingChoice ? `下一步：${view.pendingChoice.title}` : view.waitingChoice ? `等待 ${choiceName || '另一位玩家'} 完成选择，可浏览牌桌` : activeGroup ? matchingActions.length ? '下一步：确认所选目标，或取消' : `下一步：点选高亮${needsTarget && !selectedTarget ? '目标' : '地区'}，或取消` : previewDeadlineExpired ? '等待服务器确认响应窗口' : responseWindow?.canBegin ? '下一步：选择连锁以查看并确认响应，或让过' : !view.legalActions.length ? `等待 ${teamName(view.priorityTeam, view)} 行动，可浏览牌桌` : view.legalActions.length === 1 && globalActions[0]?.kind === 'pass' ? '下一步：让过，推进当前窗口' : societyCards.length ? '下一步：点选手牌、角色、附属、秘社或地区查看动作' : '下一步：点选手牌、角色、附属或地区查看动作';
   const candidateStatus = view.pause ? '牌桌已暂停'
@@ -480,15 +497,15 @@ function TableSurface({ recoveryNotices, view, catalog, busy, uncertain = false,
   useLayoutEffect(() => { commandBody.current!.scrollTop = 0; }, [panelKey, selectedCard, selectedRegion]);
   const expanded = foldedPanel !== panelKey;
   const panelTitle = view.pendingChoice ? '待完成的选择' : view.responseWindow ? '响应窗口' : '行动栏';
-  return <main ref={tableRoot} className={`hg-table hg-table-${view.mode}`} data-panel-open={expanded}>
-    <div className="hg-table-status"><div className="hg-round"><b>第 {view.turn} 回合</b><span>{phaseLabel(view.phase)} · {phaseLabel(view.step)}</span></div><div className="hg-table-tallies">{[yourTeam, 1 - yourTeam].map(team => <span key={team} className={`hg-team-tally hg-team-${team}`}>{team === yourTeam ? '我方' : '对方'} <b>{view.players.filter(player => player.team === team).reduce((total, player) => total + player.score, 0)}</b> / {view.teamWinScores?.[team] ?? view.winScore}</span>)}</div><div className="hg-phase-line"><span>先手 <b>{teamName(view.firstTeam, view)}</b></span><span>行动团队 <b>{teamName(view.activeTeam, view)}</b></span><span>优先权 <b>{teamName(view.priorityTeam, view)}</b></span><strong data-active={!!view.legalActions.length}>{status}</strong></div>{!!sealedCards.length && <details className="hg-sealed-cards-menu"><summary>封印牌 · {sealedCards.length}</summary><SealedCards view={view} onRead={readCard} /></details>}<TableRecords view={view} /></div>
+  return <main ref={tableRoot} className={`hg-table hg-table-${view.mode}`} data-panel-open={expanded} data-my-turn={myTurn} style={{ '--mine-a': `var(--cloth-${cloth.mine[0]})`, '--mine-b': `var(--cloth-${cloth.mine[1]})`, '--mine-tint': `var(--tint-${cloth.mine[0]})`, '--mine-tint-b': `var(--tint-${cloth.mine[1]})`, '--theirs-a': `var(--cloth-${cloth.theirs[0]})`, '--theirs-b': `var(--cloth-${cloth.theirs[1]})`, '--theirs-tint': `var(--tint-${cloth.theirs[0]})`, '--theirs-tint-b': `var(--tint-${cloth.theirs[1]})` } as CSSProperties} data-cloth={`${cloth.mine.join('-')}/${cloth.theirs.join('-')}`}>{sealCount > 0 && <div key={sealCount} className="hg-turn-seal" aria-hidden="true"><span>轮到你</span></div>}
+    <div className="hg-table-status"><div className="hg-round"><b>第 {view.turn} 回合</b><span>{phaseLabel(view.phase)} · {phaseLabel(view.step)}</span></div><div className="hg-table-tallies">{[yourTeam, 1 - yourTeam].map(team => <span key={team} className={`hg-team-tally hg-team-${team}`}>{team === yourTeam ? '我方' : '对方'} <b>{view.players.filter(player => player.team === team).reduce((total, player) => total + player.score, 0)}</b> / {view.teamWinScores?.[team] ?? view.winScore}</span>)}</div><div className="hg-phase-line"><span>先手 <b>{teamName(view.firstTeam, view)}</b></span><span>行动团队 <b>{teamName(view.activeTeam, view)}</b></span><span>优先权 <b>{teamName(view.priorityTeam, view)}</b></span><strong data-active={!!view.legalActions.length}>{status}{waitKey && <small className="hg-wait-clock"> · 已等 {Math.floor(waited / 60)}:{String(waited % 60).padStart(2, '0')}</small>}</strong></div>{!!sealedCards.length && <details className="hg-sealed-cards-menu"><summary>封印牌 · {sealedCards.length}</summary><SealedCards view={view} onRead={readCard} /></details>}<TableRecords view={view} /></div>
     <div className="hg-play-area">
       <section className="hg-team-edge hg-opponent-edge" aria-label="对方玩家区" data-side="opponent">{opponents.map(renderMat)}</section>
       <section className="hg-battlefield" aria-label="中央世界与争夺区，可上下滚动查看双方角色" tabIndex={0}><div className="hg-field-heading"><h2>争夺地区</h2><small className="hg-swipe-hint">左右滑动地区 ↔</small><span className="hg-world-deck" aria-label="世界牌库">世界牌库 {view.worldDeckCount !== undefined && <b>{view.worldDeckCount}</b>}</span></div><div tabIndex={0} className={`hg-board hg-board-${view.mode}`}>{view.regions.map(item => <RegionTile key={item.id} region={item} view={view} definitions={definitions} candidateHints={hints.cards} selected={selectedRegion === item.index} targeted={previewRegion === item.index || (!!activeGroup && regionIds.has(item.index))} selectedCard={selectedCard} targetIds={targetIds} selectedTarget={selectedTarget} available={activeGroup ? regionIds.has(item.index) : view.legalActions.some(action => action.region === item.index && (!selectedCard || action.cardId === selectedCard))} onRead={readCard} onRegion={() => selectRegion(item.index)} onCard={selectCard} onPreview={setHoveredCard} tagFor={tagFor} />)}</div></section>
       <section className="hg-team-edge hg-mine-edge" aria-label="我方玩家区" data-side="mine">{teammates.map(renderMat)}</section>
     </div>
     <section className="hg-hand-dock" aria-label="固定手牌与下一步行动">
-      <section className="hg-hand-section" aria-label="你的手牌"><span className="hg-hand-label">你的手牌 <b>{view.hand.length}</b></span><div className="hg-hand">{view.hand.map(item => <CardTile onRead={() => readCard(item)} key={item.instanceId} card={item} definition={definitions.get(item.cardId || '')} viewerId={view.you} compact sameNameTag={tagFor(item)} actionable={hints.cards.has(item.instanceId)} actionHint={hints.cards.get(item.instanceId)} selected={selectedCard === item.instanceId} targeted={targetIds.has(item.instanceId)} onSelect={() => view.pendingChoice ? readCard(item) : selectCard(item.instanceId)} onPreview={() => setHoveredCard(item.instanceId)} onPreviewEnd={() => setHoveredCard(null)} />)}{!view.hand.length && <p className="hg-empty">目前没有手牌。</p>}</div></section>
+      <section className="hg-hand-section" aria-label="你的手牌"><span className="hg-hand-label">你的手牌 <b>{view.hand.length}</b></span><div className="hg-hand">{view.hand.map(item => <CardTile onRead={() => readCard(item)} key={item.instanceId} card={item} definition={definitions.get(item.cardId || '')} viewerId={view.you} compact sameNameTag={tagFor(item)} actionable={hints.cards.has(item.instanceId)} actionHint={hints.cards.get(item.instanceId)} blockedReason={blockedReason(item)} selected={selectedCard === item.instanceId} targeted={targetIds.has(item.instanceId)} onSelect={() => view.pendingChoice ? readCard(item) : selectCard(item.instanceId)} onPreview={() => setHoveredCard(item.instanceId)} onPreviewEnd={() => setHoveredCard(null)} />)}{!view.hand.length && <p className="hg-empty">目前没有手牌。</p>}</div></section>
     </section>
     <section className="hg-command-dock" aria-label="行动与响应">
       <button type="button" className="hg-drawer-toggle" aria-label={`${expanded ? '收起' : '展开'}${panelTitle}`} aria-controls="hg-command-body" aria-expanded={expanded} onClick={() => setFoldedPanel(expanded ? panelKey : null)}>

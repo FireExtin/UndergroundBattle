@@ -226,3 +226,67 @@
   .hg-command-body > :not(:empty) { padding: 8px; }
   .hg-command-body { scrollbar-gutter: auto; }
 }
+
+:root {
+  --cloth-yellow: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2228%22 height=%2264%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Cpath d=%22M7 0C-3 16 17 32 7 48S-3 64 7 64M21 0C11 16 31 32 21 48S11 64 21 64%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-green: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%2248%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Cpath d=%22M4 44L44 4M36 4h8v8M10 34l4 4M16 28l4 4M28 44L44 28M44 36l-4 4%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-blue: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2236%22 height=%2236%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Cpath d=%22M18 2L34 18L18 34L2 18Z%22/%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%222%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-red: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%2238%22/%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%2228%22/%3E%3Cpath d=%22M48 10v6M48 80v6M10 48h6M80 48h6M21 21l4 4M71 71l4 4M75 21l-4 4M25 71l-4 4M48 48L48 26M48 48l14 8%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-gray: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2244%22 height=%2244%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Cpath d=%22M0 .5h44M.5 0v44%22/%3E%3Crect x=%228%22 y=%228%22 width=%2218%22 height=%2212%22/%3E%3Cpath d=%22M8 28h26M8 33h20%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-white: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%2212%22/%3E%3Cpath d=%22M48 4v22M48 70v22M4 48h22M70 48h22M17 17l15 15M64 64l15 15M79 17L64 32M32 64L17 79%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-black: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2284%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Cpath d=%22M12 80V20L20 6L28 20V80Z M16 34h8M16 46h8M16 58h8%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-purple: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2290%22 height=%2290%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Cpath d=%22M45 45m-3 0a3 3 0 1 0 6 0a9 9 0 1 0-18 0a15 15 0 1 0 30 0a21 21 0 1 0-42 0%22/%3E%3Cpath d=%22M12 10l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM78 70l1 3 3 1-3 1-1 3-1-3-3-1 3-1z%22/%3E%3Ccircle cx=%2275%22 cy=%2218%22 r=%221%22/%3E%3Ccircle cx=%2220%22 cy=%2275%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E");
+  --cloth-neutral: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cg stroke=%22%23e9ddc4%22 stroke-opacity=%22.18%22 fill=%22none%22 stroke-width=%221%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%22.8%22/%3E%3C/g%3E%3C/svg%3E");
+  --tint-yellow: #d7b35f24;
+  --tint-green: #88ae8724;
+  --tint-blue: #6f95b02b;
+  --tint-red: #b3584a2e;
+  --tint-gray: #a3abad1f;
+  --tint-white: #e4dfd21c;
+  --tint-black: #6d667433;
+  --tint-purple: #9f7fb12b;
+  --tint-neutral: #b1946814;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .5  0 0 0 0 .42  0 0 0 0 .3  0 0 0 .55 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url%28%23n%29%22/%3E%3C/svg%3E");
+}
+
+/* Faction tablecloth: each side blends its two main factions, motif A fading in from the left and motif B from the right. */
+.hg-region-side { position: relative; isolation: isolate; }
+.hg-region-side::before, .hg-region-side::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.hg-region-side[data-side="mine"] { background: linear-gradient(105deg, var(--mine-tint), transparent 48%, transparent 52%, var(--mine-tint-b)); }
+.hg-region-side[data-side="opponent"] { background: linear-gradient(105deg, var(--theirs-tint), transparent 48%, transparent 52%, var(--theirs-tint-b)); }
+.hg-region-side[data-side="mine"]::before { background: var(--mine-a); -webkit-mask: linear-gradient(90deg, #000, transparent 70%); mask: linear-gradient(90deg, #000, transparent 70%); }
+.hg-region-side[data-side="mine"]::after { background: var(--mine-b); -webkit-mask: linear-gradient(270deg, #000, transparent 70%); mask: linear-gradient(270deg, #000, transparent 70%); }
+.hg-region-side[data-side="opponent"]::before { background: var(--theirs-a); -webkit-mask: linear-gradient(90deg, #000, transparent 70%); mask: linear-gradient(90deg, #000, transparent 70%); }
+.hg-region-side[data-side="opponent"]::after { background: var(--theirs-b); -webkit-mask: linear-gradient(270deg, #000, transparent 70%); mask: linear-gradient(270deg, #000, transparent 70%); }
+.hg-hand-dock { background: var(--mine-a), linear-gradient(105deg, var(--mine-tint), transparent 60%), linear-gradient(180deg, #2a241c, var(--well)); }
+
+/* Candlelight: the side that must act glows; the other side dims. */
+@keyframes hg-candle { from { opacity: .75; } 50% { opacity: 1; } 70% { opacity: .85; } to { opacity: .95; } }
+.hg-region-side > .hg-candle, .hg-table::after { pointer-events: none; }
+.hg-table { position: relative; }
+.hg-table::after { content: ''; position: absolute; inset: 0; z-index: 30; background: radial-gradient(ellipse 70% 45% at 40% 100%, #f2b55a1f, transparent 70%); opacity: 0; transition: opacity .8s; animation: hg-candle 5s ease-in-out infinite alternate; mix-blend-mode: screen; }
+.hg-table[data-my-turn="true"]::after { opacity: 1; }
+.hg-table[data-my-turn="true"] .hg-hand-dock { border-top-color: #f2c172; box-shadow: 0 -10px 30px #f2b55a26, 0 -8px 20px #0000004d; }
+.hg-table[data-my-turn="false"] .hg-region-side[data-side="mine"] { filter: brightness(.86); }
+.hg-wait-clock { font: 12px var(--number); color: var(--muted); }
+
+/* "轮到你" wax seal stamped in the middle of the table, then fading. */
+@keyframes hg-seal { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8) rotate(-24deg); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-10deg); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1) rotate(-10deg); } }
+.hg-turn-seal { position: fixed; left: 42%; top: 46%; z-index: 70; width: 132px; height: 132px; display: grid; place-items: center; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 38% 32%, #c0574a, #8a2f27 62%, #5d1d18); box-shadow: 0 0 0 6px #8a2f2766, 0 14px 40px #000a, inset 0 -6px 14px #0006, inset 0 6px 12px #ffffff22; animation: hg-seal 1.7s ease-out forwards; }
+.hg-turn-seal span { padding: 10px 8px; border: 2px solid #f3d6b855; border-radius: 50%; color: #f8e6cf; font: 26px/1 var(--serif); letter-spacing: .08em; text-shadow: 0 1px 0 #0007; }
+
+/* Hidden characters read as sealed dossiers. */
+.hg-archive-back { background: radial-gradient(circle at 50% 46%, #8a2f27 0 13px, transparent 14px), linear-gradient(180deg, transparent 44%, #4a3c2a55 44% 46%, transparent 46%), linear-gradient(160deg, #6d5838, #4a3b25); box-shadow: inset 0 0 0 3px #3b2f1e, inset 0 0 0 4px #8a7350aa; }
+.hg-archive-back .hg-archive-sigil { color: #f3d6b8; text-shadow: 0 1px 0 #0008; }
+
+/* Hand cards that cannot be played say why. */
+.hg-card-blocked { display: block; grid-column: 2; color: var(--pencil); font-size: 11px; line-height: 1.3; }
+.hg-hand .hg-card[data-card-blocked] { filter: saturate(.75); }
+
+/* Long names shrink instead of pushing markers out of the card. */
+.hg-card-compact .hg-card-name-long { font-size: 12px; letter-spacing: -.02em; line-height: 1.25; }
+.hg-region-threshold em { position: absolute; right: 8px; bottom: -9px; z-index: 2; padding: 0 6px; border-radius: 2px; font: bold 10px/16px var(--sans); transform: rotate(-2deg); box-shadow: 0 2px 6px #0006; }
+.hg-region-title .hg-region-skip { position: absolute; left: 10px; bottom: -9px; z-index: 2; padding: 0 6px; border-radius: 2px; color: var(--paper); background: var(--wax); font: 10px/16px var(--sans); transform: rotate(-2deg); }
+.hg-region-side[data-side="opponent"] { padding-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) { .hg-table::after { animation: none; } .hg-turn-seal { animation-duration: .01s; } }
