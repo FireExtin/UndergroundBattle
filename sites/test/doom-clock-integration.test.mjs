@@ -1,4 +1,4 @@
-// Closed source-bound real Native Room inputs, local HTTP/Worker/D1 only.
+// Source-bound Native room commands through the local HTTP Worker and D1.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';
@@ -20,5 +20,5 @@ test(`${scenario.name}: JZ42 conversion, clock actions and BQ047 conditional ass
   commands++;await h.reopen();reopens++;if(commands%50===0)console.log(JSON.stringify({scenario:scenario.name,commands,reopens,total:scenario.steps.length}));
  }
  const first=scenario.steps[0],saved=await h.snapshot();const again=await h.api('commands',first.seat,first.command);assert.equal(again.status,200);assertPublicView(again.body,first.expected.view);assert.deepEqual(await h.snapshot(),saved);
- t.diagnostic(JSON.stringify({commands,reopens,views:commands*4,nativePreparationCommands:scenario.nativePreparationCommands||0,naturalClosedRegistry:!!scenario.construction,preparedNativeLayout:!scenario.construction,originalReceiptAfterCompletion:true}));
+ t.diagnostic(JSON.stringify({commands,reopens,views:commands*4,nativePreparationCommands:scenario.nativePreparationCommands||0,preparedNativeLayout:!scenario.construction,originalReceiptAfterCompletion:true}));
 });

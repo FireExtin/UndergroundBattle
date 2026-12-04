@@ -1,4 +1,4 @@
-// Closed source-bound real Native Room inputs, local HTTP/Worker/D1 only.
+// Source-bound Native room commands through the local HTTP Worker and D1.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadCurrentFixture} from '../../tools/current-native-source.mjs';

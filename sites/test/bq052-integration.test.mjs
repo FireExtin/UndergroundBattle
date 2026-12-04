@@ -31,5 +31,5 @@ test(`${scenario.name}: actual Native generation/lifecycle, receipts and cold re
  const first=scenario.steps[0],saved=await h.snapshot();
  const duplicate=await h.api('commands',first.seat,first.command);assert.equal(duplicate.status,200);assertPublicView(duplicate.body,first.expected.view);assert.deepEqual(await h.snapshot(),saved);
  assert.equal(rejectedPaidReveal,scenario.paidRevealRejection?1:0);
- t.diagnostic(JSON.stringify({rejectedPaidReveal,preparedNativeLayout:!scenario.construction,naturalClosedRegistry:!!scenario.construction,commands:scenario.steps.length,coldReopens:reopened,originalReceiptAfterCompletion:true}));
+ t.diagnostic(JSON.stringify({rejectedPaidReveal,preparedNativeLayout:!scenario.construction,commands:scenario.steps.length,coldReopens:reopened,originalReceiptAfterCompletion:true}));
 });

@@ -20,5 +20,5 @@ test(`MSWM02 ${scenario.name}: HTTP media payment, hidden contest and once-only 
  }
  const first=scenario.steps[0],saved=await h.snapshot();
  const duplicate=await h.api('commands',first.seat,first.command);assert.equal(duplicate.status,200);assertPublicView(duplicate.body,first.expected.view);assert.deepEqual(await h.snapshot(),saved);
- t.diagnostic(JSON.stringify({preparedNativeLayout:!scenario.construction,naturalClosedRegistry:!!scenario.construction,commands:scenario.steps.length,coldReopens:reopened,originalReceiptAfterCompletion:true}));
+ t.diagnostic(JSON.stringify({preparedNativeLayout:!scenario.construction,commands:scenario.steps.length,coldReopens:reopened,originalReceiptAfterCompletion:true}));
 });

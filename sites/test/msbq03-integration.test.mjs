@@ -20,5 +20,5 @@ test(`MSBQ03 ${scenario.name}: HTTP paid corpse sealing and once-per-game indust
  }
  const first=scenario.steps[0],saved=await h.snapshot();
  const duplicate=await h.api('commands',first.seat,first.command);assert.equal(duplicate.status,200);assertPublicView(duplicate.body,first.expected.view);assert.deepEqual(await h.snapshot(),saved);
- t.diagnostic(JSON.stringify({preparedNativeLayout:!scenario.construction,naturalClosedRegistry:!!scenario.construction,commands:scenario.steps.length,coldReopens:reopened,originalReceiptAfterCompletion:true}));
+ t.diagnostic(JSON.stringify({preparedNativeLayout:!scenario.construction,commands:scenario.steps.length,coldReopens:reopened,originalReceiptAfterCompletion:true}));
 });

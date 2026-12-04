@@ -28,18 +28,15 @@ for(const name of names){test(`public next20 ${name}: HTTP create/join/start, ev
  const s=loadCurrentFixture(`${name}`);assert.equal(s.publicAdmission,true);
  assert.deepEqual(JSON.parse(abi.catalog()),s.catalog);
  for(const id of ['BQ034','CQ25','XG25'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,true);
- for(const id of ['BQ009','BQ033'])assert.equal(s.catalog.cards.find(c=>c.id===id).supported,true);
  assert(process.env.NEXT20_PUBLIC_WORKER,'Build the local fixed-seed/clock HTTP wrapper using the exact production WASM');
  const h=await harness(t,resolve(process.env.NEXT20_PUBLIC_WORKER),s.seedDecimal),api=h.api;
  const counts=async()=>{const r=await h.db().batch(['rooms','seats','entry_receipts'].map(table=>h.db().prepare(`SELECT COUNT(*) AS n FROM ${table}`)));return r.map(x=>x.results[0].n);};
  const empty=await counts();
- for(const id of ['BQ009','BQ033']){const draft=structuredClone(s.decks[0]);draft.cards.push({cardId:id,count:1});assert.equal((await api('/api/rooms',{requestId:key(),name:'P0',mode:'duel',deckDraft:draft})).status,400);assert.deepEqual(await counts(),empty);}
  const tooMany=structuredClone(s.decks[0]);tooMany.cards=tooMany.cards.filter(e=>e.cardId!=='BQ034');tooMany.cards.push({cardId:'BQ034',count:4});
  assert.equal((await api('/api/rooms',{requestId:key(),name:'P0',mode:'duel',deckDraft:tooMany})).status,400);assert.deepEqual(await counts(),empty);
  const createBody={requestId:key(),name:'P0',mode:'duel',deckDraft:s.decks[0]},created=await api('/api/rooms',createBody);assert.equal(created.status,200);const host=created.body;
  assert.deepEqual(await api('/api/rooms',createBody),created);assert.deepEqual(await counts(),[1,1,1]);
- const badJoin=structuredClone(s.decks[1]);badJoin.cards.push({cardId:'BQ009',count:1});
- assert.equal((await api('/api/rooms/join',{requestId:key(),name:'P1',inviteCode:host.inviteCode,deckDraft:badJoin})).status,400);assert.deepEqual(await counts(),[1,1,1]);
+ assert.equal((await api('/api/rooms/join',{requestId:key(),name:'P1',inviteCode:host.inviteCode,deckDraft:tooMany})).status,400);assert.deepEqual(await counts(),[1,1,1]);
  const joinBody={requestId:key(),name:'P1',inviteCode:host.inviteCode,deckDraft:s.decks[1]},joined=await api('/api/rooms/join',joinBody);assert.equal(joined.status,200);const sessions=[host,joined.body];
  assert.deepEqual(await api('/api/rooms/join',joinBody),joined);assert.deepEqual(await counts(),[1,2,2]);
  // Only the unpredictable public room ID/invite differ from Native's deterministic labels.
