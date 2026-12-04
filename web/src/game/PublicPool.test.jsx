@@ -92,11 +92,11 @@ it('selects and clears the independent core at the lobby before creating a real 
 it('admits the batch 14 player prints and starts the selected lobby deck', () => {
   history.replaceState({}, '', '/#play');
   const ids = 'CQ06 BQ108 JC113 JC135 XQ50 JC017 CQ38 WM096 XG47 JC019 JC021 XG46 XG48 JC022 JC023 JC024'.split(' ');
-  const draft = deck('MSJC02', ids.map(id => [id, 1]));
+  const draft = deck(null, ids.map(id => [id, 1]));
   check(draft, true);
   for (const id of ['DQBQ10', 'TK006']) {
     expect(deckCardAdmission(catalog.cards.find(c => c.id === id)).status).toBe('view-only');
-    check(deck('MSJC02', [[id, 1]]), false);
+    check(deck(null, [[id, 1]]), false);
   }
   saveDeckDraft(draft);
   const create = vi.fn();

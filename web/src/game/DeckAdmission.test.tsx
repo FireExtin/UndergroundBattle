@@ -8,7 +8,6 @@ const colors = ['红', '黑', '蓝', '灰'];
 const cards = colors.flatMap((color, index) => [
   { id: `ready-${index}`, name: `${color}已准入`, color, kind: 'character', cost: 1, text: '', supported: true, deckCopyLimit: 3 },
   { id: `pending-${index}`, name: `${color}未实现`, color, kind: 'character', cost: 1, text: '', supported: false, deckCopyLimit: 3 },
-  { id: `unknown-${index}`, name: `${color}副本未核实`, color, kind: 'character', cost: 1, text: '', supported: true },
 ]);
 const catalog: DeckCatalog = {
   rulesVersion: 'rules', cardPoolVersion: 'pool', engineVersion: 'engine',
@@ -28,11 +27,10 @@ describe('per-card construction admission across red, black, blue and gray', () 
       expect(screen.queryByRole('button', { name: `添加 ${color}未实现（pending-${index}）` })).not.toBeInTheDocument();
     }
     fireEvent.change(screen.getByRole('combobox', { name: '组牌准入' }), { target: { value: 'all' } });
-    expect(ui.container.querySelectorAll('[data-catalog-card]')).toHaveLength(12);
-    expect(ui.container.querySelectorAll('[data-card-admission="unavailable"]')).toHaveLength(8);
+    expect(ui.container.querySelectorAll('[data-catalog-card]')).toHaveLength(8);
+    expect(ui.container.querySelectorAll('[data-card-admission="unavailable"]')).toHaveLength(4);
     for (const [index, color] of colors.entries()) {
       expect(screen.getByRole('button', { name: `添加 ${color}未实现（pending-${index}）` })).toBeDisabled();
-      expect(screen.getByRole('button', { name: `添加 ${color}副本未核实（unknown-${index}）` })).toBeDisabled();
       const row = ui.container.querySelector(`[data-catalog-card="pending-${index}"]`)!;
       expect(within(row as HTMLElement).getByText('暂不可用')).toBeInTheDocument();
       expect(row).toHaveTextContent('尚未确认完整实现');

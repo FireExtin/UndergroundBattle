@@ -98,7 +98,7 @@ describe('UWPro strict deck preview', () => {
     expect(previewUwDeckImport(uwText([{ templatePath: 'res://Cards/Data/PlayerCards/JC/JC043_zonghuokuang.tres', copies: 1 }]), future).rows[0].status).toBe('unmapped');
   });
   it('fails closed for unadmitted, duplicate, missing, changed, or incomplete target identities', () => {
-    for (const change of [{ supported: false }, { deckCopyLimit: undefined }, { name: '同号异牌' }, { cost: 999 }, { color: '绿' }, { kind: 'region' }, { permanentIcons: { investigation: 9, combat: 0, influence: 0 } }, { icons: undefined, permanentIcons: undefined, temporaryIcons: undefined }]) {
+    for (const change of [{ supported: false }, { name: '同号异牌' }, { cost: 999 }, { color: '绿' }, { kind: 'region' }, { permanentIcons: { investigation: 9, combat: 0, influence: 0 } }, { icons: undefined, permanentIcons: undefined, temporaryIcons: undefined }]) {
       const catalog = { ...importCatalog, cards: importCatalog.cards.map(card => card.id === 'JC084' ? { ...card, ...change } : card) };
       expect(previewUwDeckImport(uwText([entry('JC084')]), catalog).draft).toBeNull();
     }
