@@ -470,7 +470,8 @@ impl Store {
         for _ in 0..8 {
             let Some((seat,command)) = crate::matchmaking::next_bot(current) else { break };
             let next = current.transition(seat,Some(command.clone()),now).map_err(ApiError::bad)?;
-            if self.persist(id,current.revision,&next,Some(&command))? {
+            let receipt = (next.outcome == "accepted").then_some(&command);
+            if self.persist(id,current.revision,&next,receipt)? {
                 *current = serde_json::from_str(&next.state)?;
                 target.sender.send_replace(Arc::new(current.clone()));
             } else {

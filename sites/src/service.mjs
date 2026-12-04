@@ -69,6 +69,7 @@ function call(operation) {
   try { return operation(); }
   catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, typeof error === 'string' ? error : '此行动当前不可执行'); }
 }
+const hasPlayingBot = view => view.status === 'playing' && view.players.some(p => p.isBot);
 export class RoomService {
   constructor(db, kernel, now = Date.now) { this.store = new RoomStore(db); this.kernel = kernel; this.now = now; }
   view(state, seat) { return JSON.parse(this.kernel.view(state, seat)); }
@@ -171,7 +172,7 @@ export class RoomService {
     const seat = await this.authenticated(id, authorization);
     // A version poll must evaluate the persisted deadline even at an unchanged revision.
     const { room, view } = await this.refreshedRoom(id, seat);
-    const latest = await this.runBots(room, view);
+    const latest = hasPlayingBot(view) ? await this.runBots(room, view) : view;
     if (afterVersion !== null && afterVersion === String(latest.version)) return null;
     return latest;
   }
@@ -185,7 +186,7 @@ export class RoomService {
     // The whole operation repeats its original actor, ID, version and intent.
     // Receipt lookup precedes CAS, so even an unknown commit outcome is safe.
     const view = await retryOriginalCommand(() => this.commandAttempt(id, authorization, body));
-    if (view.status === 'playing' && view.players.some(p => p.isBot)) {
+    if (hasPlayingBot(view)) {
       const seat = view.players.find(p => p.id === view.you).seat;
       const latest = await this.refreshedRoom(id, seat);
       await this.runBots(latest.room, latest.view);
@@ -193,7 +194,6 @@ export class RoomService {
     return view;
   }
   async runBots(room, view) {
-    if (view.status !== 'playing' || !view.players.some(p => p.isBot)) return view;
     const viewer = view.players.find(p => p.id === view.you).seat;
     for (let step = 0; step < 8; step++) {
       const move = JSON.parse(this.kernel.nextBot(room.state));

@@ -36,6 +36,11 @@ async function contract(fetchApi) {
     assert.deepEqual(s.view.players.map(p => [p.name,p.team]), [['甲',0],['乙',0],['丙',1],['丁',1]]);
   }
   assert.equal((await call(tickets[0], 'DELETE')).status, 409);
+  const duels = [];
+  for (const name of ['甲','乙','丙','丁']) duels.push(await join(name, { mode: 'duel' }));
+  const waiting = (await call(duels[3])).body;
+  assert.deepEqual([waiting.status, waiting.count], ['queued', 2]);
+  assert.deepEqual((await call(duels[3])).body.view.players.map(p => p.name), ['丙','丁']);
   const human = await join('只等真人');
   const timed = await join('愿意补位', { allowBots: true, botAfterSeconds: 1, deck: 'random' });
   const practice = await join('独自陪练', { allowBots: true, botAfterSeconds: 0 });

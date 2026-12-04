@@ -101,7 +101,7 @@ impl Game {
         if c.face_down || catalog::card(&c.definition).color != "红" || catalog::card(&c.definition).kind != "character" { return 0; }
         self.regions.iter().flat_map(|r| &r.cards).filter(|s| self.printed_as(s, "JC051") && !s.face_down && s.id != c.id && s.controller == c.controller).count() as u32
     }
-    fn jc055_time_options(&self, actor: usize) -> Vec<ChoiceOption> {
+    pub(crate) fn jc055_time_options(&self, actor: usize) -> Vec<ChoiceOption> {
         self.in_play_cards().into_iter().filter(|(_, c)| c.controller == actor && !c.face_down && c.time_markers > 0
             && matches!(catalog::card(&c.definition).kind.as_str(), "character" | "attachment"))
             .flat_map(|(_, c)| (0..c.time_markers).map(move |n| ChoiceOption { id: format!("{}/time/{n}", c.id),

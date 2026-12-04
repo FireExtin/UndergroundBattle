@@ -161,24 +161,19 @@ pub fn open(
     Ok(RoomEnvelope::from_game(g))
 }
 pub fn next_bot(room: &RoomEnvelope) -> Option<(usize, RoomCommand)> {
-    if room.status != "playing" || room.pacing.pause.is_some() {
-        return None;
-    }
     if let Some(p) = &room.pending {
-        return (room.players[p.seat].seat_kind == SeatKind::Bot)
-            .then(|| (p.seat, bot::command(room, p.seat).unwrap()));
+        return match room.players[p.seat].seat_kind {
+            SeatKind::Bot => bot::command(room, p.seat).map(|cmd| (p.seat, cmd)),
+            _ => None,
+        };
     }
-    let eligible = |p: &&Player| room.can_fast(p.seat) && !room.passed.contains(&p.seat);
-    if room
-        .players
-        .iter()
-        .filter(eligible)
-        .any(|p| p.seat_kind == SeatKind::Human)
-    {
+    if room.players.iter().any(|p| {
+        p.seat_kind == SeatKind::Human && room.can_fast(p.seat) && !room.passed.contains(&p.seat)
+    }) {
         return None;
     }
     room.players
         .iter()
-        .filter(eligible)
+        .filter(|p| p.seat_kind == SeatKind::Bot)
         .find_map(|p| bot::command(room, p.seat).map(|cmd| (p.seat, cmd)))
 }

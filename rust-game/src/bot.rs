@@ -140,6 +140,18 @@ fn deploy_score(g: &Game, seat: usize, a: &Action) -> i64 {
         - 20 * i64::from(region.skip)
 }
 
+fn disaster_payment(g: &Game, seat: usize, markers: usize) -> usize {
+    let resources = g.resources(seat);
+    g.players[seat]
+        .hand
+        .iter()
+        .filter(|c| rules::CardFilter::JC055Disaster.matches(card(&c.definition)))
+        .map(|c| g.effective_cost(seat, c).saturating_sub(resources) as usize)
+        .filter(|&needed| needed > 0 && needed <= markers)
+        .min()
+        .unwrap_or(0)
+}
+
 fn priority(g: &Game, seat: usize, a: &Action) -> Option<i64> {
     let player = &g.players[seat];
     let mut score = match a.kind.as_str() {
@@ -208,7 +220,14 @@ fn priority(g: &Game, seat: usize, a: &Action) -> Option<i64> {
                         .abilities
                         .iter()
                         .any(|ability| {
-                            Some(&ability.key) == a.ability_id.as_ref() && !ability.costs.is_empty()
+                            Some(&ability.key) == a.ability_id.as_ref()
+                                && match ability.costs.as_slice() {
+                                    [] => false,
+                                    [rules::Cost::JC055RemoveTime] => {
+                                        disaster_payment(g, seat, g.jc055_time_options(seat).len()) > 0
+                                    }
+                                    _ => true,
+                                }
                         })
                 }) {
                     return None;
@@ -376,6 +395,7 @@ fn choice(g: &Game, seat: usize, ch: &Choice) -> Action {
                     }
                 }
                 "showHand" => count = options.len(),
+                "jc055-time-payment" => count = disaster_payment(g, seat, options.len()),
                 "target" | "trigger" => {
                     let rank = |o: &ChoiceOption| {
                         g.board(&o.id).map_or(0, |(r, c)| {

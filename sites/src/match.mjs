@@ -38,18 +38,13 @@ async function allocate({ store, kernel }, mode, group) {
     batch.push(store.stmt('INSERT INTO seats(room_id,seat,token_hash) SELECT id,?,? FROM rooms WHERE id=?', seat, p.token_hash, id),
       store.stmt('UPDATE match_tickets SET room_id=?,seat=? WHERE ticket_hash=? AND EXISTS(SELECT 1 FROM rooms WHERE id=?)', id, seat, p.ticket_hash, id));
   }
-  return (await store.db.batch(batch))[0].meta.changes === 1;
+  await store.db.batch(batch);
 }
 
 export async function matchStatus(service, ticket, fill) {
   const { store } = service, hash = await digest(ticket);
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const mine = await row(store, hash);
-    if (mine.room_id) {
-      const room = await store.room(mine.room_id);
-      const view = await service.publicView(service.view(room.state, mine.seat));
-      return { status: 'matched', roomId: room.id, inviteCode: room.invite, token: await seatToken(ticket), seat: mine.seat, view };
-    }
+  let mine = await row(store, hash);
+  if (!mine.room_id) {
     const now = service.now(), waitedSeconds = Math.max(0, Math.floor((now - mine.created_ms) / 1000));
     if (fill && waitedSeconds < 15) throw error(400, '排队满15秒后可立即补位');
     const capacity = mine.mode === 'teams' ? 4 : 2;
@@ -60,8 +55,15 @@ export async function matchStatus(service, ticket, fill) {
       queue.filter(p => (fill && hash === p.ticket_hash) || (p.allow_bots && now >= p.created_ms + p.bot_after_seconds * 1000));
     if (!group.length) return { status: 'queued', count: queue.length, capacity, waitedSeconds };
     await allocate(service, mine.mode, group);
+    mine = await row(store, hash);
+    if (!mine.room_id) {
+      const count = await store.stmt('SELECT COUNT(*) AS count FROM (SELECT 1 FROM match_tickets WHERE mode=? AND room_id IS NULL AND (allow_bots=0 OR bot_after_seconds>0) LIMIT ?)', mine.mode, capacity).first('count');
+      return { status: 'queued', count, capacity, waitedSeconds };
+    }
   }
-  throw error(409, '排队状态正在变化，请重新轮询');
+  const room = await store.room(mine.room_id);
+  const view = await service.publicView(service.view(room.state, mine.seat));
+  return { status: 'matched', roomId: room.id, inviteCode: room.invite, token: await seatToken(ticket), seat: mine.seat, view };
 }
 
 export async function cancelMatch({ store }, ticket) {

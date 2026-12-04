@@ -460,6 +460,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bot_plays_through_a_legal_zero_marker_discount() {
+        let seed = 33;
+        let mut game = setup::opening("duel", seed).unwrap();
+        let players = ["bot".into(), "random".into()];
+        for step in 0..1000 {
+            if game.turn > 6 || game.status == "finished" {
+                break;
+            }
+            let mut rng = step_rng(seed, step);
+            let (seat, actions) = options(&game, &mut rng, &players).unwrap();
+            game.apply(seat, actions[rng.index(actions.len())].clone()).unwrap();
+        }
+        assert!(game.turn > 6 || game.status == "finished");
+    }
+
+    #[test]
     fn random_public_decks_cover_every_player_print_and_starting_society() {
         use hegemony_server::catalog::catalog;
         let mut prints = BTreeSet::new();

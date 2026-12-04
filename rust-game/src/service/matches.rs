@@ -206,8 +206,9 @@ async fn set_bot(
     State(s): State<Store>,
     Path(id): Path<String>,
     headers: HeaderMap,
-    Json(input): Json<BotSeat>,
+    input: Result<Json<BotSeat>, axum::extract::rejection::JsonRejection>,
 ) -> Result<Json<RoomView>, ApiError> {
+    let Json(input) = input.map_err(|_| ApiError::bad("人机入座参数无效"))?;
     let cmd = Command {
         command_id: input.command_id,
         expected_version: input.expected_version,
