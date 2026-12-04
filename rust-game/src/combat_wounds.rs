@@ -119,6 +119,7 @@ impl Game {
         let mut recipients = vec![];
         for (id, amount) in allocations.into_iter().filter(|(_, n)| *n > 0) {
             if let Some((_, c)) = self.in_play(&id) {
+                if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::PreventWound) { continue; }
                 c.wounds.checked_add(amount).ok_or("创伤标志超出数值范围")?;
                 self.place_board_markers(&id, crate::batch4_markers::MarkerKind::Wound, amount);
                 recipients.push(id);

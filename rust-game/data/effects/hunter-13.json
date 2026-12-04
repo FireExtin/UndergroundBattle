@@ -25,5 +25,25 @@
   {"id":"BQ020","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
     {"key":"patrol","label":"将本方暗藏者移至相邻地区，抓一张牌","activation":"play","timing":"Fast","targets":[{"zone":"Board","kind":"Hidden","relation":"ControlledByActor"}],"input":{"op":"printed"},"ops":[{"op":"chooseRegion","choiceMeta":{"kind":"moveRegion","title":"选择相邻地区"},"moveTarget":0,"adjacent":true},{"op":"draw","count":1}]},
     {"key":"contest","label":"弃掉本牌，进行隐秘对抗","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}
+  ]},
+  {"id":"BQ018","traits":["spirit"],"grants":[{"op":"keyword","keyword":"glory","to":{"selfWhen":{"op":"sourceAlive"}}}],"abilities":[
+    {"key":"midsummer","label":"目标灵体获得白刀、黑刀和屏障至回合末","activation":"enter","timing":"Fast","condition":{"op":"namedSeal","name":"精神锚点","onSociety":true},"targets":[{"zone":"Board","kind":"Character","relation":"Any","filter":{"op":"spirit"}}],"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"target","slot":0},"whiteCombat":1,"blackCombat":1,"barrier":true}]}]}
+  ]},
+  {"id":"BQ016","traits":["public","immobile"],"abilities":[
+    {"key":"bless","label":"牺牲自身，令本方仙灵和猎手获得黑刀及死亡抓一至回合末","activation":"activate","timing":"Fast","costs":[{"op":"sacrificeSource"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"controlled":{"op":"any","items":[{"op":"subtype","value":"仙灵","current":true},{"op":"subtype","value":"猎手","current":true}]}},"blackCombat":1,"death":{"draw":1}}]}]}
+  ]},
+  {"id":"BQ111","attachTo":"character","hostSubtype":"人类","hostLeaves":"ControllerHand","hostDefense":1,"grants":[{"op":"hostDeath","benefit":{"mill":2}}]},
+  {"id":"TEST027","attachTo":"character","hostSubtypes":["人类","吸血鬼"],"hostLeaves":"ControllerHand","abilities":[
+    {"key":"combat","label":"赢得宿主所参与的战斗，抓一张牌","activation":"hostCombatWin","timing":"Fast","ops":[{"op":"draw","count":1}]}
+  ]},
+  {"id":"BQ024","attachTo":"character","hostSubtypes":["人类","吸血鬼"],"grants":[{"op":"perCharacterAttachment","permanent":{"combat":1,"influence":1},"defense":1},{"op":"keyword","keyword":"preventWound","to":"host"}],"abilities":[
+    {"key":"draw","label":"本方秘社无暴露时抓一张牌","activation":"enter","timing":"Fast","condition":{"op":"noExposure"},"ops":[{"op":"draw","count":1}]}
+  ]},
+  {"id":"BQ025","attachTo":"character","captureRegion":true,"abilities":[
+    {"key":"replace","label":"展示至首张角色，放入原地区后将本牌横置并改附","activation":"hostDeath","timing":"Fast","condition":{"op":"sourceReady"},"ops":[{"op":"placeCharacter","from":"firstDeckCharacter"}]}
+  ]},
+  {"id":"BQ019","traits":["nonAsset"],"abilities":[
+    {"key":"protect","label":"本方目标获得屏障，若有附属则本回合不能被消灭","activation":"play","timing":"Fast","targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor"}],"input":{"op":"printed"},"ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"target","slot":0},"barrier":true,"protectIfAttached":true}]}]},
+    {"key":"contest","label":"弃掉本牌，进行隐秘对抗","activation":"hand","timing":"Standard","costs":[{"op":"assets","count":2},{"op":"discardSource"}],"input":{"op":"printed"},"ops":[{"op":"mysticContest"}]}
   ]}
 ]

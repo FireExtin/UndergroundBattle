@@ -21957,6 +21957,287 @@
         "image": "resource/ymsj-fun.github.io/cards/BQ020 夜巡.jpg",
         "imageSha256": "26f1c491d55667fec794995c69611680196473bdd520ff7c64ad68554dd1ec72"
       }
+    },
+    {
+      "id": "BQ018",
+      "name": "仲夏欢宴",
+      "kind": "character",
+      "subtypes": [
+        "梦境",
+        "造物",
+        "仙灵"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "星辰"
+      ],
+      "loyaltyText": "星辰",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 2
+        }
+      },
+      "text": "灵体 威名\n进场触发：若有名为精神锚点的牌封印在本方秘社上，目标灵体角色获得［白刀］［黑刀］和屏障直到回合结束。",
+      "keywords": [
+        "灵体",
+        "威名"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "defense": 1,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ018",
+        "image": "resource/ymsj-fun.github.io/cards/BQ018 仲夏欢宴.jpg",
+        "imageSha256": "c23124930727759ea589dbbc73920a77adfbc860afd9872652bca500033719e1"
+      }
+    },
+    {
+      "id": "BQ016",
+      "name": "受困仙子",
+      "kind": "character",
+      "subtypes": [
+        "仙灵"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "公开 不能移动\n快速行动，牺牲受困仙子：所有本方仙灵和猎手角色获得［黑刀］和“死亡触发：抓一张牌”直到回合结束。",
+      "keywords": [
+        "公开",
+        "不能移动"
+      ],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "defense": 1,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ016",
+        "image": "resource/ymsj-fun.github.io/cards/BQ016 受困仙子.jpg",
+        "imageSha256": "5e9825832f3a994b0ab083b5d469c316d0a7f7270d53bb918d908339b4d8ab10"
+      }
+    },
+    {
+      "id": "BQ111",
+      "name": "生化防毒面具",
+      "kind": "attachment",
+      "subtypes": [
+        "装备"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标人类角色\n回收（当受此结附的角色离场时，将该附属移回你的手中）\n持续：受此结附的角色获得+1防御力和“死亡触发：将你牌库顶的两张牌置于本方墓地。”的能力。",
+      "keywords": [
+        "回收"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ111",
+        "image": "resource/ymsj-fun.github.io/cards/BQ111 生化防毒面具.jpg",
+        "imageSha256": "e9a9d9f55a4ea60ec830d5c74896dd1c060a53aec8d9e21b2cb702fffd03dadf"
+      }
+    },
+    {
+      "id": "TEST027",
+      "name": "战术头盔",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "武器"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标人类或吸血鬼角色\n回收（当受此结附的角色离场时，将该附属移回你的手中）\n触发：当你赢得受此结附的角色所参与的战斗对抗时，抓一张牌。",
+      "keywords": [
+        "回收"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TEST027",
+        "image": "resource/ymsj-fun.github.io/cards/TEST027 战术头盔.jpg",
+        "imageSha256": "24e8ac3af89b45530f95a41993007c37fc6c0f24ac705da1224bd58aef0953b5"
+      }
+    },
+    {
+      "id": "BQ024",
+      "name": "脊椎强殖装甲",
+      "kind": "attachment",
+      "subtypes": [
+        "装备"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标人类或吸血鬼角色\n进场触发：若本方秘社上没有【暴露】，抓一张牌。\n持续：你每操控一个结附于角色上的附属，受此结附的角色就获得［黑刀］［黑星］和+1防御力。\n持续：防止受此结附的角色将受到的创伤。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ024",
+        "image": "resource/ymsj-fun.github.io/cards/BQ024 脊椎强殖装甲.jpg",
+        "imageSha256": "96a74fa7ed0c887fdb4f24a4a1ea2636455c83b5d830aeaaa9f5689d5a238e37"
+      }
+    },
+    {
+      "id": "BQ025",
+      "name": "百变王牌",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "法器",
+        "护身符"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标角色\n触发：当受此结附的角色死亡时，若百变王牌未横置，则从你的牌库顶开始展示卡牌，直到展示出一张角色牌为止，将该角色放置进场并置于本地区，将百变王牌横置并结附于其上，然后将其余展示的牌洗回牌库。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ025",
+        "image": "resource/ymsj-fun.github.io/cards/BQ025 百变王牌.jpg",
+        "imageSha256": "26208cccbb1d38bd50d88d9616414754fe7cfb95cd2f6f64617d526b985feaa1"
+      }
+    },
+    {
+      "id": "BQ019",
+      "name": "超越极限",
+      "kind": "spell",
+      "subtypes": [
+        "战术"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n快速行动：目标本方角色获得屏障直到回合结束。若有附属结附于其上，则本回合中该角色不能被消灭（该角色不会因致命伤害或其他消灭效应而死亡）。\n神秘学博弈2。（手牌行动2，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ019",
+        "image": "resource/ymsj-fun.github.io/cards/BQ019 超越极限.jpg",
+        "imageSha256": "d63cf2e6e72f8ead705ed5d6252322d01bfdf831d23b6a4abca0bde1a3c8f41d"
+      }
     }
   ],
   "decks": [

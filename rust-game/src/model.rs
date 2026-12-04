@@ -1111,6 +1111,14 @@ pub struct TurnAttributeModifier {
     #[serde(default, skip_serializing_if = "is_zero")]
     pub black_influence: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
+    pub black_combat: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub white_combat: u32,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub prevents_destruction: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub death_benefit: Option<crate::effect_plan::DeathBenefit>,
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub white_influence: u32,
     #[serde(default, skip_serializing_if = "is_false")]
     pub prevents_damage: bool,

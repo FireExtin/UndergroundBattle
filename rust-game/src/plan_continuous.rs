@@ -40,6 +40,30 @@ impl Game {
                 _ => None,
             })).sum()
     }
+    pub(crate) fn character_attachment_bonus(&self, host: &Card) -> (crate::model::Icons, u32) {
+        let mut icons = crate::model::Icons::default();
+        let mut defense = 0;
+        for a in self.attachments.iter().filter(|a| a.host_id == host.id && !a.card.face_down) {
+            for grant in grants(&a.card) {
+                if let Grant::PerCharacterAttachment { permanent, defense: per } = grant {
+                    if self.text_blanked(&a.card) || !self.attachment_host_valid(a) { continue; }
+                    let count = self.attachments.iter().filter(|other| other.card.controller == a.card.controller
+                        && self.board(&other.host_id).is_some_and(|(_, c)| !c.face_down && card(&c.definition).kind == "character")).count() as u32;
+                    let add: crate::model::Icons = (*permanent).into();
+                    icons.combat += count * add.combat;
+                    icons.influence += count * add.influence;
+                    icons.investigation += count * add.investigation;
+                    defense += count * per;
+                }
+            }
+        }
+        (icons, defense)
+    }
+
+    pub(crate) fn prevents_destruction(&self, id: &str) -> bool {
+        self.turn_attribute_modifiers.iter().any(|m| m.target_instance == id && m.expires_turn == self.turn && m.prevents_destruction)
+    }
+
     pub(crate) fn local_plan_defense(&self, c: &Card, region: usize) -> u32 {
         if c.face_down || card(&c.definition).kind != "character" { return 0; }
         self.attachments.iter().filter(|a| a.host_id == self.regions[region].card.id && !a.card.face_down && !self.text_blanked(&a.card))
@@ -49,8 +73,8 @@ impl Game {
                 _ => None,
             })).sum()
     }
-    pub(crate) fn has_named_seal(&self, host: &Card, name: &str) -> bool {
-        self.sealed_cards.iter().any(|s| s.host_id == host.id && !s.card.face_down && card(&s.card.definition).name == name)
+    pub(crate) fn has_named_seal(&self, host: &str, name: &str) -> bool {
+        self.sealed_cards.iter().any(|s| s.host_id == host && !s.card.face_down && card(&s.card.definition).name == name)
     }
     pub(crate) fn fast_attachment(&self, actor: usize, card: &Card) -> bool {
         self.attachments.iter().any(|a| a.card.controller == actor && !a.card.face_down
@@ -66,7 +90,7 @@ impl Game {
     pub(crate) fn free_printed_play(&self, actor: usize, c: &Card) -> bool {
         self.attachments.iter().filter(|a| a.card.controller == actor && !a.card.face_down)
             .any(|a| grants(&a.card).iter().any(|grant| matches!(grant, Grant::FreePlayWithSeal { name, filter }
-                if !self.text_blanked(&a.card) && self.has_named_seal(&a.card, name) && filter.matches(self, &a.card, c, false))))
+                if !self.text_blanked(&a.card) && self.has_named_seal(&a.card.id, name) && filter.matches(self, &a.card, c, false))))
     }
     pub(crate) fn named_discount(&self, actor: usize, c: &Card) -> u32 {
         grants(c).iter().find_map(|g| match g {
@@ -196,7 +220,7 @@ impl Game {
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
                 !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
-            GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
@@ -260,6 +284,7 @@ impl Game {
         white: &mut crate::model::Icons,
     ) {
         use crate::effect_plan::IconRecipients;
+        *black = black.add(self.character_attachment_bonus(c).0);
         black.combat += self.exposure_bonus(c).0;
         if let Some(f) = self.active_form(c) {
             *black = black.add(f.permanent.into());

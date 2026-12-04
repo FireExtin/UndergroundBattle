@@ -39,6 +39,7 @@ pub enum Event {
     FirstMysticEnd,
     HostSealed,
     HostDeath,
+    HostCombatWin,
     HostBlink,
     BQ044Sacrifice,
     MarkerPlaced,

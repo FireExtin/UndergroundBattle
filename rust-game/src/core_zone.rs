@@ -27,7 +27,7 @@ impl Game {
         if let Some(c)=&z.card {return Ok(self.source_snapshot(c,None));}
         let sources=self.regions.iter().enumerate().filter(|(_,r)|!r.vacant)
             .flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c)))
-            .filter(|(_,c)|c.definition==z.definition&&c.owner==seat&&c.controller==seat&&!c.face_down).collect::<Vec<_>>();
+            .filter(|(_,c)|c.copy_original.is_none()&&c.definition==z.definition&&c.owner==seat&&c.controller==seat&&!c.face_down).collect::<Vec<_>>();
         if sources.len()!=1 {return Err("所选核心不在核心区或本人操控的正面场上".into());}
         Ok(self.source_snapshot(sources[0].1,Some(sources[0].0)))
     }
@@ -58,7 +58,7 @@ pub struct Departure {pub source:SourceSnapshot,pub card:Card,pub destination:De
 pub enum Destination {Hand,Top,Bottom,Shuffle,ShuffleWithOthers,Grave}
 fn options()->Vec<ChoiceOption>{vec![ChoiceOption{id:"core".into(),label:"回核心区并增加1休整标志".into(),card:None},ChoiceOption{id:"destination".into(),label:"保留原离场去向".into(),card:None}]}
 impl Game {
- pub(crate) fn selected_core_card(&self,c:&Card)->bool {is_core(&c.definition)&&self.core_zones.iter().any(|z|z.owner==c.owner&&z.definition==c.definition&&z.card.is_none())}
+ pub(crate) fn selected_core_card(&self,c:&Card)->bool {c.copy_original.is_none()&&is_core(&c.definition)&&self.core_zones.iter().any(|z|z.owner==c.owner&&z.definition==c.definition&&z.card.is_none())}
  pub(crate) fn defer_core_departure(&mut self,source:SourceSnapshot,card:Card,destination:Destination){
   self.effects.push_back(Effect::CoreReturn{departure:Box::new(Departure{source,card,destination,turn:self.turn})});
  }

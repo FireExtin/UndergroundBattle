@@ -2938,5 +2938,40 @@
     "url": "/cards/BQ020.jpg",
     "source": "resource/ymsj-fun.github.io/cards/BQ020 夜巡.jpg",
     "sha256": "99ed1d3ecf48bb68b8d32e9a823122dac460fcc45ef5b135c20dc7a24ff1542b"
+  },
+  "BQ018": {
+    "url": "/cards/BQ018.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ018 仲夏欢宴.jpg",
+    "sha256": "5717c70f3f4a2f13acffcc54208ad1bc0b5c1e38fddd7b007e2c29626f61e5fe"
+  },
+  "BQ016": {
+    "url": "/cards/BQ016.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ016 受困仙子.jpg",
+    "sha256": "b575f2d47c04329761a55e92f118ed709a083a917af3b246910deb9d304669a8"
+  },
+  "BQ111": {
+    "url": "/cards/BQ111.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ111 生化防毒面具.jpg",
+    "sha256": "aa06f91ef6a178ac0fecd30750a412bca5a17529bfce15678af11cc85fe79eb0"
+  },
+  "TEST027": {
+    "url": "/cards/TEST027.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TEST027 战术头盔.jpg",
+    "sha256": "e5f46834d1fecc7719756e5d920856bda2d102dba1fb5a7068597ef74c2311d9"
+  },
+  "BQ024": {
+    "url": "/cards/BQ024.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ024 脊椎强殖装甲.jpg",
+    "sha256": "bda0692b39810945bdd4628f2b6a6d14036c4491340c40d24d816a54eb32d795"
+  },
+  "BQ025": {
+    "url": "/cards/BQ025.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ025 百变王牌.jpg",
+    "sha256": "7421a4308b800cb87e1333f1e5cbf3be91961cb7ed98a4732d2e7eaafc2e8e13"
+  },
+  "BQ019": {
+    "url": "/cards/BQ019.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ019 超越极限.jpg",
+    "sha256": "1fb1b90c4da96a33cb4afdf877943645ba5e75da06d716388d5e2655a560a9b5"
   }
 }

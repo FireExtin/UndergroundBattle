@@ -126,7 +126,7 @@ impl Game {
     }
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) {
         if f.steps.iter().any(|s| matches!(&s.op, crate::rules::Op::Plan(r) if matches!(r.op(),
-            crate::effect_plan::PlanOp::CollectOnSociety {} | crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost, .. })))
+            crate::effect_plan::PlanOp::CollectOnSociety {} | crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost | crate::effect_plan::PlaceFrom::FirstDeckCharacter, .. })))
             && self.awaiting_collection.remove(&f.source.card.id) {
             self.settle_attachments();
         }

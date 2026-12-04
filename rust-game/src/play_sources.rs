@@ -127,6 +127,14 @@ impl Game {
             else {let grant=self.jz52_play_grant(actor,c).ok_or("原墓地出牌许可失效")?.clone();match self.bq095_own_reference(&grant) {crate::bq095::Destination::Headquarters(zone)=>PlaySource::HeadquartersByJZ52{zone,grant:Box::new(grant)},_=>PlaySource::GraveyardByJZ52(Box::new(grant))}};
         let mut c=c.clone();c.controller=actor;Ok((c, source))
     }
+    pub(crate) fn take_play_asset(&mut self, actor: usize, id: &str) -> Card {
+        let i = self.players[actor].assets.iter().position(|c| c.id == id).unwrap();
+        let mut c = self.players[actor].assets.remove(i);
+        c.exhausted = false;
+        c.face_down = false;
+        c
+    }
+
     pub(crate) fn take_character_play_source(
         &mut self,
         actor: usize,
@@ -150,12 +158,7 @@ impl Game {
             }
             PlaySource::FreeSealed => { let mut c = self.take_free_play(actor, id); c.controller = actor; c.face_down = false; Ok(c) }
             PlaySource::Hand => self.remove_hand(actor, id),
-            PlaySource::AssetByXG18(_) => {
-                let i = self.players[actor].assets.iter().position(|c| c.id == id).ok_or("资产出牌引用已失效")?;
-                let mut c = self.players[actor].assets.remove(i);
-                c.exhausted = false; c.face_down = false;
-                Ok(c)
-            },
+            PlaySource::AssetByXG18(_) => Ok(self.take_play_asset(actor, id)),
             PlaySource::Graveyard => {
                 let c=self.bq095_self_grave_sources(actor).into_iter().find(|c|c.id==id).cloned().ok_or("墓地出牌引用已失效")?;
                 self.bq095_take_reference(&c,id)

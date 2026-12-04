@@ -211,7 +211,7 @@ impl Game {
         };
         let search = SwordSearch {
             controller: c.controller,
-            name: catalog::card(&c.definition).name.clone(),
+            name: c.name().clone(),
             offered: vec![],
         };
         let before_deaths = self.death_instances();

@@ -21,6 +21,7 @@ impl CardPlan {
             };
             let mut target = rules::target(zone, kind, relation, Range::Anywhere);
             target.subtype.clone_from(&self.host_subtype);
+            target.subtypes_any.clone_from(&self.host_subtypes);
             *d = rules::attachment_definition(target);
             if let Some(destination) = self.host_leaves {
                 d.attachment.as_mut().unwrap().host_leaves = destination;
@@ -126,6 +127,7 @@ impl CardPlan {
                 Activation::MysticEnd => Some(Event::MysticEnd),
                 Activation::FirstMysticEnd => Some(Event::FirstMysticEnd),
                 Activation::HostBlink => Some(Event::HostBlink),
+                Activation::HostCombatWin => Some(Event::HostCombatWin),
                 Activation::HostDeath => Some(Event::HostDeath),
                 Activation::GraveMysticWin | Activation::MysticWin => Some(Event::MysticContestWon),
                 Activation::InvestigationWin | Activation::OwnInvestigationWin => Some(Event::InvestigationWin),
@@ -365,7 +367,7 @@ impl Game {
                 ..
             } => self.bq095_reference_cards(&source.card).iter().collect(),
             PlanCost::ExhaustAttachment { name } => self.attachments.iter().map(|a| &a.card)
-                .filter(|c| c.controller == actor && !c.face_down && !c.exhausted && card(&c.definition).name == *name).collect(),
+                .filter(|c| c.controller == actor && !c.face_down && !c.exhausted && c.name() == name).collect(),
             PlanCost::ExhaustCharacter {
                 seats: CostSeats::Actor,
                 local,
@@ -539,7 +541,7 @@ impl Game {
                 }
                 if matches!(event, ObservedEvent::Death | ObservedEvent::PlayFromHand) || printed.is_some_and(|p| p.ops.iter().any(|op|
                     matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e|
-                        matches!(e, Effect::UntilTurnEnd {entity: Entity::Observed {}, ..}))))) {
+                        matches!(e, Effect::UntilTurnEnd {entity: TurnRecipients::One(Entity::Observed {}), ..}))))) {
                     source.observed_instance = Some(subject.id.clone());
                 }
                 if printed.and_then(|p| p.condition.as_ref()).is_some_and(|c| !self.plan_condition(c, observer.controller, &source, None)) { continue; }
@@ -723,7 +725,9 @@ impl Game {
             PlanCondition::SecrecyAtLeast { count } => self.players[actor].society_zone.secrecy >= *count,
             PlanCondition::MoreHandThanEnemies {} => self.players.iter().filter(|p| !p.eliminated && self.team(p.seat) != self.team(actor))
                 .all(|p| self.players[actor].hand.len() > p.hand.len()),
-            PlanCondition::NamedSeal { name } => self.has_named_seal(&source.card, name),
+            PlanCondition::NamedSeal { name, on_society } => if *on_society {
+                self.has_named_seal(&format!("society:p{actor}"), name)
+            } else { self.has_named_seal(&source.card.id, name) },
             PlanCondition::HandAtLeast { count } => self.players[actor].hand.len() >= *count,
             PlanCondition::OwnSociety { id } => self.players[actor].society_zone.card.as_ref().is_some_and(|c| c.definition == *id),
             PlanCondition::GraveAtLeast { count } => self.bq095_reference_cards(&source.card).len() >= *count,
@@ -906,8 +910,10 @@ impl Game {
                 Effect::CopyCharacter { target } => {
                     let face = self.in_play(&f.targets[*target].id).unwrap().1.definition.clone();
                     if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| !c.face_down) {
-                        c.copy_original.get_or_insert_with(|| c.definition.clone());
-                        c.definition = face;
+                        if c.definition != face {
+                            c.copy_original.get_or_insert_with(|| c.definition.clone());
+                            c.definition = face;
+                        }
                         self.settle_deaths();
                     }
                 }
@@ -922,7 +928,7 @@ impl Game {
                 Effect::Wound { entity, seals_on_local_attachments, event_amount } => {
                     let count = seals_on_local_attachments.as_ref().map_or_else(|| if *event_amount { f.source.event_amount.unwrap() } else { 1 }, |name| {
                         self.original_region(&f.source).into_iter().flat_map(|r| self.region_attachment_cards(r))
-                            .filter(|c| c.controller == f.actor && !c.face_down && card(&c.definition).name == *name)
+                            .filter(|c| c.controller == f.actor && !c.face_down && c.name() == name)
                             .map(|c| self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32).sum()
                     });
                     self.place_wounds([(entity.id(f).to_owned(), count)].into())?;
@@ -1037,11 +1043,19 @@ impl Game {
                     }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
-                    let id = entity.id(f);
-                    if self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
+                Effect::UntilTurnEnd { entity, black_combat, white_combat, death, protect_if_attached, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
+                    let ids = match entity {
+                        TurnRecipients::One(e) => self.in_play(e.id(f)).filter(|(_, c)| !c.face_down)
+                            .map(|(_, c)| c.id.clone()).into_iter().collect::<Vec<_>>(),
+                        TurnRecipients::Controlled { controlled } => self.in_play_cards().into_iter()
+                            .filter(|(_, c)| c.controller == f.actor && !c.face_down && card(&c.definition).kind == "character"
+                                && controlled.matches(self, &f.source.card, c, false)).map(|(_, c)| c.id.clone()).collect(),
+                    };
+                    for id in ids {
+                        let prevents_destruction = *protect_if_attached && self.attachments.iter().any(|a| a.host_id == id);
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
-                            target_instance: id.into(), expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
+                            prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, death_benefit: *death,
+                            target_instance: id, expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
                             blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier, prevents_damage: *prevent_damage, grants_renown: *renown,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()
                         });

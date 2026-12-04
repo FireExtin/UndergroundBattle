@@ -42,6 +42,8 @@ pub struct CardPlan {
     pub vanilla: bool,
     pub attach_to: Option<AttachmentHost>,
     pub host_subtype: Option<String>,
+    #[serde(default)]
+    pub host_subtypes: Vec<String>,
     pub host_leaves: Option<crate::rules::HostLeaveDestination>,
     #[serde(default)]
     pub host_defense: u32,
@@ -158,6 +160,8 @@ pub enum Grant {
     DiscountPerSecrecy {},
     DefensePerSeal {},
     PerExposure { combat: u32, defense: u32 },
+    PerCharacterAttachment { permanent: PlanIcons, defense: u32 },
+    HostDeath { benefit: DeathBenefit },
     Domain { value: String, condition: PlanCondition },
     LocalDefense { filter: PlanFilter, amount: u32 },
     ControlledCharacters { filter: Option<PlanFilter>, defense: u32,
@@ -193,7 +197,7 @@ pub enum DamageSubject { Host, Local(PlanFilter) }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility }
+pub enum GrantedKeyword { Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -271,6 +275,7 @@ pub enum Activation {
     RegionCharacterAction,
     GraveAction,
     HostDeath,
+    HostCombatWin,
     HostBlink,
     PlanReached(u32),
     SecretAffected,
@@ -456,7 +461,7 @@ pub enum PlanCondition {
     PrepareStep {},
     SecrecyAtLeast { count: u32 },
     MoreHandThanEnemies {},
-    NamedSeal { name: String },
+    NamedSeal { name: String, #[serde(default, rename = "onSociety")] on_society: bool },
     HandAtLeast { count: usize },
     OwnSociety { id: String },
     EnemyHandAtMost { count: usize },
@@ -577,7 +582,11 @@ pub enum Effect {
     AttachSource { target: usize },
     RegionUntilTurnEnd { rule: RegionContestRule },
     UntilTurnEnd {
-        entity: Entity,
+        entity: TurnRecipients,
+        #[serde(default, rename = "blackCombat")] black_combat: u32,
+        #[serde(default, rename = "whiteCombat")] white_combat: u32,
+        #[serde(default, rename = "protectIfAttached")] protect_if_attached: bool,
+        death: Option<DeathBenefit>,
         #[serde(default, rename = "blankText")] blank_text: bool,
         #[serde(default, rename = "loseIcons")] lose_icons: bool,
         #[serde(default)] spirit: bool,
@@ -656,6 +665,14 @@ pub enum MoveDestination {
     ActorHand {},
     ActorAsset { exhausted: bool },
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeathBenefit { Draw(usize), Mill(usize) }
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum TurnRecipients { One(Entity), Controlled { controlled: PlanFilter } }
+
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 pub enum MoveEntities { One(Entity), Group(MoveGroup) }
@@ -681,7 +698,7 @@ pub enum SealHost { TargetOwnerSociety { slot: usize }, Source {}, Target { slot
 pub enum SealFrom { MatchingCharacters, Resolving, PlayedSpell, Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum PlaceFrom { HandHidden, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
+pub enum PlaceFrom { HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -833,7 +850,11 @@ impl Effect {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
             Self::DestroyMatching { attachments, filter, .. } => attachments.is_some() != filter.is_some(),
             Self::GiveControl { player } | Self::ClearInfluence { target: player } => *player < slots,
-            Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } | Self::UntilTurnEnd { entity, .. } => entity.fits(slots),
+            Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::UntilTurnEnd { entity, .. } => match entity {
+                TurnRecipients::One(e) => e.fits(slots),
+                TurnRecipients::Controlled { .. } => true,
+            },
             Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
                 entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots)
                     && !matches!(to, Some(MoveDestination::Attached { host }) if !host.fits(slots)),

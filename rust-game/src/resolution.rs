@@ -1810,6 +1810,7 @@ impl Game {
         cq18_observations: Option<Vec<Declaration>>,
         replace_grave: bool,
         retained_hosts: Vec<SourceSnapshot>,
+        benefits: Vec<crate::effect_plan::DeathBenefit>,
     ) -> Option<crate::death_observers::CharacterDeathReceipt> {
         // Host departure can remove an attached control grant. Freeze before it;
         // an already captured simultaneous lethal-set snapshot remains authoritative.
@@ -1878,6 +1879,16 @@ impl Game {
                 }
             ));
             if character {
+                for (index, benefit) in benefits.into_iter().enumerate() {
+                    use crate::effect_plan::DeathBenefit;
+                    let (key, label, op) = match benefit {
+                        DeathBenefit::Draw(count) => ("death-draw", "死亡时抓牌", Op::Draw { player: PlayerRef::Actor, count, end: DeckEnd::Top }),
+                        DeathBenefit::Mill(count) => ("death-mill", "死亡时将库顶牌置入墓地", Op::MoveDeckTopToGraveyard { player: PlayerRef::Actor, count }),
+                    };
+                    let mut ability = rules::ability(key, label, Timing::Fast, vec![], vec![], vec![op], Some(Event::Death));
+                    ability.observed_subject = Some(format!("{}:{index}", snapshot.card.id));
+                    self.effects.push_back(Effect::Declare { declaration: Declaration { actor: controller, source: snapshot.clone(), ability } });
+                }
                 self.emit_event(controller, snapshot, Event::Death);
                 return Some(crate::death_observers::CharacterDeathReceipt {
                     old_instance: target.into(),
@@ -1910,7 +1921,8 @@ impl Game {
                 .iter()
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
-                    .filter(|a| matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
+                    .filter(|a| a.activation == Activation::HostDeath && matches!(a.condition, Some(PlanCondition::SourceReady {}))
+                        || matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
                         || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
                         || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {} | PlanCondition::NoExposure {}))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))

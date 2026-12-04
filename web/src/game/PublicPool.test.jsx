@@ -88,3 +88,24 @@ it('selects and clears the independent core at the lobby before creating a real 
   fireEvent.change(society, { target: { value: 'MSBQ02' } });
   expect(screen.getByRole('combobox', { name: '独立核心（50+1）' })).toHaveValue('');
 });
+
+it('opens a lobby with every batch 13 print and both unlimited passerby prints', () => {
+  const ids = 'BQ016 BQ110 BQ111 LC25 LC26 TEST027 WM086 BQ017 BQ018 BQ019 BQ020 BQ021 BQ023 BQ024 BQ025 CQ05'.split(' ');
+  const entries = ids.map(id => [id, 1]);
+  const draft = deck(null, [...entries, ['XQ52', 29]]);
+  for (const id of [...ids, 'XQ52']) {
+    expect(deckCardAdmission(catalog.cards.find(c => c.id === id)).status).toBe('buildable');
+  }
+  check(deck(null, [...entries.filter(([id]) => id !== 'LC25'), ['LC25', 4], ['XQ52', 26]]), false);
+  expect(validateDeckDraft(draft, catalog).valid).toBe(true);
+  const encoded = JSON.stringify(draft);
+  let room = JSON.parse(kernel.newGameWithDeck('hunter-13', 'PUBLIC', 'duel', 'P0', encoded, '18446744073709551615'));
+  room = JSON.parse(kernel.joinGameWithDeck(room.state, 'P1', encoded));
+  for (const [seat, kind] of [[0, 'ready'], [1, 'ready'], [0, 'start']]) {
+    room = JSON.parse(kernel.applyRoom(room.state, seat, JSON.stringify({
+      commandId: kind + seat, expectedVersion: room.version, action: { kind: 'game', action: { kind } },
+    }), '0'));
+  }
+  expect(room.view.status).toBe('playing');
+  expect(room.view.hand.length).toBeGreaterThan(0);
+});

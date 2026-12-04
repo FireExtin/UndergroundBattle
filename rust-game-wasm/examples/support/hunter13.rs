@@ -1,5 +1,5 @@
 use super::{
-    dreamwalker::{attach, command, pick, see},
+    dreamwalker::{attach, command, next_window, pick, see},
     dreamwalker02::{deploy, priority},
     next20::{deck, field, fund, grave, held, initial, reject, until},
     sage11::act,
@@ -13,6 +13,46 @@ const CASES: &[(&str, &[&str])] = &[
     ("LC25", &["second"]),
     ("BQ021", &["equipment", "status", "empty", "show"]),
     ("XQ52", &["lobby"]),
+    ("BQ018", &["first", "second", "foreignSeal"]),
+    ("BQ016", &["grant", "expire"]),
+    ("BQ111", &["cross", "short", "leave"]),
+    (
+        "TEST027",
+        &[
+            "participate",
+            "vampire",
+            "tapped",
+            "lose",
+            "foreignHost",
+            "allyOnly",
+            "recover",
+        ],
+    ),
+    ("BQ024", &["armor", "exposed", "vampire"]),
+    (
+        "BQ025",
+        &[
+            "hit",
+            "first",
+            "miss",
+            "tapped",
+            "decline",
+            "cannotEquip",
+            "response",
+        ],
+    ),
+    (
+        "BQ019",
+        &[
+            "shield",
+            "lethal",
+            "plain",
+            "lostBefore",
+            "lostAfter",
+            "sacrifice",
+            "contest",
+        ],
+    ),
     ("BQ017", &["return", "exposed", "barrier"]),
     ("CQ05", &["copy", "show"]),
     ("BQ110", &["recover", "first"]),
@@ -38,6 +78,14 @@ fn visit(mut save: impl FnMut(Value)) {
             for &branch in branches {
                 let g = prepared_game(mode, "102938475610293847561046", seed);
                 let (_, steps) = match id {
+                    "BQ018" => midsummer(g, branch),
+                    "BQ016" => fairy(g, branch),
+                    "BQ111" => mask(g, branch),
+                    "TEST027" => helmet(g, branch),
+                    "BQ024" => armor(g, branch),
+                    "BQ025" => ace(g, branch),
+                    "BQ019" if branch == "contest" => mystic(g, id, true),
+                    "BQ019" => protect(g, branch),
                     "LC25" => dagger(g),
                     "BQ021" => equipment(g, branch),
                     "XQ52" => lobby(mode, seed),
@@ -122,15 +170,30 @@ fn equipment(mut g: Game, branch: &str) -> Tape {
 
 fn lobby(mode: &str, seed: u64) -> Tape {
     let mut draft = deck::preset("hunters").unwrap();
-    draft.cards = [("JC125", 5), ("XQ52", 43), ("LC25", 1), ("BQ021", 1)]
-        .into_iter()
-        .map(|(id, count)| catalog::DeckEntry {
+    draft.cards = CASES
+        .iter()
+        .map(|&(id, _)| catalog::DeckEntry {
             card_id: id.into(),
-            count,
+            count: if id == "XQ52" { 29 } else { 1 },
         })
+        .chain(std::iter::once(catalog::DeckEntry {
+            card_id: "JC125".into(),
+            count: 5,
+        }))
         .collect();
     let mut illegal = draft.clone();
-    illegal.cards[2].count = 4;
+    illegal
+        .cards
+        .iter_mut()
+        .find(|e| e.card_id == "LC25")
+        .unwrap()
+        .count = 4;
+    illegal
+        .cards
+        .iter_mut()
+        .find(|e| e.card_id == "XQ52")
+        .unwrap()
+        .count -= 3;
     assert!(deck::validate(illegal).is_err());
     let mut g = Game::new_with_deck(
         "102938475610293847561046".into(),
@@ -398,6 +461,12 @@ fn telekinesis(mut g: Game, b: &str) -> Tape {
         ..command("play", &spell, None)
     };
     let (mut r, mut t) = initial(g);
+    let offered = r.legal_actions(0).into_iter().any(|a| {
+        a.action.kind == "play"
+            && a.action.card_id.as_ref() == Some(&spell)
+            && a.action.selected == pair(&host).selected
+    });
+    assert_eq!(offered, !matches!(b, "noPsychic" | "cost" | "loyalty"));
     reject(&mut r, &mut t, 0, pair(&illegal));
     if matches!(b, "noPsychic" | "cost" | "loyalty") {
         reject(&mut r, &mut t, 0, pair(&host));
@@ -470,6 +539,364 @@ fn patrol(mut g: Game, b: &str) -> Tape {
         if b != "lost" {
             assert!(r.regions[1].cards[0].face_down);
         }
+    }
+    (r, t)
+}
+
+fn midsummer(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let seat = if b == "second" { foe } else { 0 };
+    let host = field(&mut g, "BQ084", seat, 1);
+    let before = g.current_icons(see(&g, &host).unwrap(), 1).combat;
+    let c = held(&mut g, "BQ018", 0);
+    let seal = g.make_card("BQ009", 0);
+    let seal_seat = if b == "foreignSeal" { foe } else { 0 };
+    g.sealed_cards.push(hegemony_server::model::SealedCard {
+        card: seal,
+        host_id: format!("society:p{seal_seat}"),
+    });
+    fund(&mut g, 0, "BQ009", 3);
+    let (mut r, mut t) = initial(g);
+    apply_game(&mut r, &mut t, 0, deploy(&c, Some(0)));
+    finish(&mut r, &mut t, false, Some(&host));
+    assert_eq!(
+        r.game.view(0).regions[0].characters[0].current_combat_glory,
+        Some(true)
+    );
+    let active = b != "foreignSeal";
+    assert_eq!(
+        r.current_icons(see(&r, &host).unwrap(), 1).combat,
+        before + u32::from(active) * (1 + u32::from(seat == 0))
+    );
+    assert_eq!(
+        r.game.view(0).regions[1].characters[0].current_barrier,
+        active.then_some(true)
+    );
+    (r, t)
+}
+
+fn fairy(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let src = field(&mut g, "BQ016", 0, 0);
+    let hunter = field(&mut g, "BQ017", 0, 1);
+    g.regions[1].cards[0].added_subtype = Some("仙灵".into());
+    let spirit = field(&mut g, "BQ018", 0, 2);
+    let neighbor = if g.mode == "teams" { 1 } else { foe };
+    field(&mut g, "BQ017", neighbor, 0);
+    let plain = field(&mut g, "JC125", 0, 2);
+    let late = held(&mut g, "BQ016", 0);
+    fund(&mut g, 0, "JC091", 5);
+    fund(&mut g, 0, "JC014", 2);
+    let kill = held(&mut g, "JC091", 0);
+    deck(&mut g, 0, &["XQ52", "JC125", "JC125", "JC125"]);
+    let before = g.current_icons(see(&g, &hunter).unwrap(), 1).combat;
+    let (mut r, mut t) = initial(g);
+    apply_game(&mut r, &mut t, 0, act(&src, "bless", None));
+    finish(&mut r, &mut t, false, None);
+    let grants = r
+        .turn_attribute_modifiers
+        .iter()
+        .filter(|m| m.death_benefit.is_some())
+        .map(|m| m.target_instance.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(grants.len(), 2);
+    assert!(
+        grants.contains(&hunter.as_str())
+            && grants.contains(&spirit.as_str())
+            && !grants.contains(&plain.as_str())
+    );
+    assert_eq!(
+        r.current_icons(see(&r, &hunter).unwrap(), 1).combat,
+        before + 1
+    );
+    if b == "expire" {
+        let turn = r.turn;
+        while r.turn == turn {
+            if r.pending.is_some() {
+                let (s, a) = pick_choice(&r);
+                apply_game(&mut r, &mut t, s, a);
+            } else {
+                super::next20::pass(&mut r, &mut t);
+            }
+        }
+        assert!(!r
+            .turn_attribute_modifiers
+            .iter()
+            .any(|m| m.death_benefit.is_some()));
+    } else {
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, deploy(&late, Some(1)));
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(r.current_icons(&r.regions[1].cards[1], 1).combat, 0);
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, command("play", &kill, Some(&hunter)));
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(
+            r.players[0]
+                .hand
+                .iter()
+                .filter(|c| c.definition == "XQ52")
+                .count(),
+            1
+        );
+    }
+    (r, t)
+}
+
+fn mask(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let host = field(&mut g, "JC125", foe, 0);
+    let invalid = field(&mut g, "JC029", foe, 1);
+    let mask = held(&mut g, "BQ111", 0);
+    let spell = held(&mut g, if b == "leave" { "JC063" } else { "JC091" }, 0);
+    fund(&mut g, 0, "JC091", 4);
+    fund(&mut g, 0, "JC063", 2);
+    deck(
+        &mut g,
+        foe,
+        if b == "short" {
+            &["XQ52"]
+        } else {
+            &["XQ52", "LC25", "JC125"]
+        },
+    );
+    let (mut r, mut t) = initial(g);
+    reject(&mut r, &mut t, 0, command("play", &mask, Some(&invalid)));
+    apply_game(&mut r, &mut t, 0, command("play", &mask, Some(&host)));
+    finish(&mut r, &mut t, false, None);
+    assert_eq!(r.defense(see(&r, &host).unwrap(), 0), 2);
+    priority(&mut r, &mut t, 0);
+    let action = Action {
+        option: (b == "leave").then(|| "hide".into()),
+        ..command("play", &spell, Some(&host))
+    };
+    apply_game(&mut r, &mut t, 0, action);
+    finish(&mut r, &mut t, false, None);
+    assert!(r.players[0].hand.iter().any(|c| c.definition == "BQ111"));
+    let milled = r.players[foe]
+        .graveyard
+        .iter()
+        .filter(|c| c.definition == "XQ52" || c.definition == "LC25")
+        .count();
+    assert_eq!(
+        milled,
+        match b {
+            "cross" => 2,
+            "short" => 1,
+            _ => 0,
+        }
+    );
+    (r, t)
+}
+
+fn helmet(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let host_seat = match b {
+        "foreignHost" => foe,
+        "allyOnly" => 1,
+        _ => 0,
+    };
+    let host = field(
+        &mut g,
+        if b == "vampire" { "JC029" } else { "LC22" },
+        host_seat,
+        0,
+    );
+    let not_host = field(&mut g, "BQ016", foe, 1);
+    g.regions[0].cards[0].exhausted = b == "tapped";
+    let gear = held(&mut g, "TEST027", 0);
+    let kill = held(&mut g, "JC091", 0);
+    fund(&mut g, 0, "JC091", 4);
+    field(&mut g, "JC125", foe, 0);
+    if b == "lose" {
+        field(&mut g, "JC086", foe, 0);
+    }
+    if b == "foreignHost" {
+        field(&mut g, "JC086", 0, 0);
+    }
+    if b == "allyOnly" {
+        field(&mut g, "JC125", 0, 0);
+    }
+    if b == "tapped" {
+        field(&mut g, "LC22", 0, 0);
+    }
+    deck(&mut g, 0, &["XQ52", "JC125"]);
+    let (mut r, mut t) = initial(g);
+    reject(&mut r, &mut t, 0, command("play", &gear, Some(&not_host)));
+    apply_game(&mut r, &mut t, 0, command("play", &gear, Some(&host)));
+    finish(&mut r, &mut t, false, None);
+    if b == "recover" {
+        priority(&mut r, &mut t, 0);
+        apply_game(&mut r, &mut t, 0, command("play", &kill, Some(&host)));
+        finish(&mut r, &mut t, false, None);
+        assert!(r.players[0].hand.iter().any(|c| c.definition == "TEST027"));
+    } else {
+        next_window(&mut r, &mut t, |w| matches!(w, Window::Before(0, 1)));
+        until(&mut r, &mut t, "damage");
+        let (s, a) = pick_choice(&r.game);
+        apply_game(&mut r, &mut t, s, a);
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(
+            r.players[0].hand.iter().any(|c| c.definition == "XQ52"),
+            matches!(b, "participate" | "vampire" | "foreignHost")
+        );
+    }
+    (r, t)
+}
+
+fn armor(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let host = field(
+        &mut g,
+        if b == "vampire" { "JC029" } else { "JC125" },
+        foe,
+        0,
+    );
+    let own = field(&mut g, "JC125", 0, 0);
+    let nonhuman = field(&mut g, "BQ016", foe, 2);
+    let bomb = attach(&mut g, "LC26", &own, 0);
+    attach(&mut g, "BQ023", "society:p0", 0);
+    attach(&mut g, "LC25", &own, foe);
+    let src = held(&mut g, "BQ024", 0);
+    let burn = held(&mut g, "JC102", 0);
+    g.players[0].society_zone.exposure = u32::from(b == "exposed");
+    fund(&mut g, 0, "JC014", 4);
+    fund(&mut g, 0, "JC102", 2);
+    deck(&mut g, 0, &["XQ52", "JC125"]);
+    let before = g.current_icons(see(&g, &host).unwrap(), 0);
+    let defense = g.defense(see(&g, &host).unwrap(), 0);
+    let (mut r, mut t) = initial(g);
+    reject(&mut r, &mut t, 0, command("play", &src, Some(&nonhuman)));
+    apply_game(&mut r, &mut t, 0, command("play", &src, Some(&host)));
+    finish(&mut r, &mut t, false, None);
+    assert_eq!(
+        r.players[0].hand.iter().any(|c| c.definition == "XQ52"),
+        b != "exposed"
+    );
+    let icons = r.current_icons(see(&r, &host).unwrap(), 0);
+    assert_eq!(
+        (icons.combat, icons.influence, icons.investigation),
+        (
+            before.combat + 2,
+            before.influence + 2,
+            before.investigation
+        )
+    );
+    assert_eq!(r.defense(see(&r, &host).unwrap(), 0), defense + 2);
+    priority(&mut r, &mut t, 0);
+    apply_game(&mut r, &mut t, 0, act(&bomb, "throw", Some(&host)));
+    finish(&mut r, &mut t, false, None);
+    assert_eq!(see(&r, &host).unwrap().wounds, 0);
+    assert_eq!(r.defense(see(&r, &host).unwrap(), 0), defense + 1);
+    priority(&mut r, &mut t, 0);
+    apply_game(&mut r, &mut t, 0, command("play", &burn, Some(&host)));
+    finish(&mut r, &mut t, false, None);
+    assert_eq!(see(&r, &host).unwrap().damage, 1);
+    (r, t)
+}
+
+fn ace(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let host = field(&mut g, "JC125", foe, 1);
+    let src = attach(&mut g, "BQ025", &host, 0);
+    g.attachments.last_mut().unwrap().card.exhausted = b == "tapped";
+    let kill = held(&mut g, "JC091", 0);
+    let destroy = held(&mut g, "JC005", foe);
+    fund(&mut g, 0, "JC091", 4);
+    fund(&mut g, foe, "JC005", 4);
+    let library: &[&str] = match b {
+        "miss" => &["BQ019", "BQ020"],
+        "first" => &["XQ52", "LC25"],
+        "cannotEquip" => &["LC25", "JC001"],
+        _ => &["BQ019", "LC25", "XQ52", "JC125"],
+    };
+    deck(&mut g, 0, library);
+    let (mut r, mut t) = initial(g);
+    apply_game(&mut r, &mut t, 0, command("play", &kill, Some(&host)));
+    if b == "response" {
+        until(&mut r, &mut t, "trigger");
+        pick(&mut r, &mut t, "trigger", "accept");
+        priority(&mut r, &mut t, foe);
+        apply_game(&mut r, &mut t, foe, command("play", &destroy, Some(&src)));
+    }
+    finish(&mut r, &mut t, b == "decline", None);
+    let placed = matches!(b, "hit" | "first" | "cannotEquip");
+    let attached = matches!(b, "hit" | "first");
+    assert_eq!(r.regions[1].cards.len(), usize::from(placed));
+    if attached {
+        let a = r.attachments.iter().find(|a| a.card.id == src).unwrap();
+        assert!(a.card.exhausted);
+        assert_eq!(a.host_id, r.regions[1].cards[0].id);
+        assert_eq!(r.regions[1].cards[0].definition, "XQ52");
+    } else {
+        assert!(r.players[0]
+            .graveyard
+            .iter()
+            .any(|c| c.definition == "BQ025"));
+    }
+    assert!(r.awaiting_collection.is_empty());
+    assert_eq!(r.players[0].deck.len(), library.len() - usize::from(placed));
+    (r, t)
+}
+
+fn protect(mut g: Game, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let target = field(
+        &mut g,
+        if b == "sacrifice" { "BQ016" } else { "JC125" },
+        0,
+        0,
+    );
+    let other = field(&mut g, "JC125", foe, 1);
+    let gear = (b != "plain").then(|| attach(&mut g, "BQ025", &target, 0));
+    let src = held(&mut g, "BQ019", 0);
+    let kill = held(&mut g, if b == "lethal" { "JC102" } else { "JC091" }, 0);
+    let strip = held(&mut g, "JC005", foe);
+    fund(&mut g, 0, "JC014", 1);
+    fund(&mut g, 0, if b == "lethal" { "JC102" } else { "JC091" }, 4);
+    fund(&mut g, foe, "JC005", 4);
+    let (mut r, mut t) = initial(g);
+    reject(&mut r, &mut t, 0, command("asset", &src, None));
+    reject(&mut r, &mut t, 0, command("play", &src, Some(&other)));
+    apply_game(&mut r, &mut t, 0, command("play", &src, Some(&target)));
+    if b == "lostBefore" {
+        priority(&mut r, &mut t, foe);
+        apply_game(
+            &mut r,
+            &mut t,
+            foe,
+            command("play", &strip, gear.as_deref()),
+        );
+    }
+    finish(&mut r, &mut t, false, None);
+    assert_eq!(
+        r.game.view(0).regions[0].characters[0].current_barrier,
+        Some(true)
+    );
+    if b == "lostAfter" {
+        priority(&mut r, &mut t, foe);
+        apply_game(
+            &mut r,
+            &mut t,
+            foe,
+            command("play", &strip, gear.as_deref()),
+        );
+        finish(&mut r, &mut t, false, None);
+    }
+    priority(&mut r, &mut t, 0);
+    let action = if b == "sacrifice" {
+        act(&target, "bless", None)
+    } else {
+        command("play", &kill, Some(&target))
+    };
+    apply_game(&mut r, &mut t, 0, action);
+    finish(&mut r, &mut t, true, None);
+    assert_eq!(
+        see(&r, &target).is_some(),
+        matches!(b, "shield" | "lethal" | "lostAfter")
+    );
+    if b == "lethal" {
+        assert_eq!(see(&r, &target).unwrap().damage, 1);
     }
     (r, t)
 }

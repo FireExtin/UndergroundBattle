@@ -602,6 +602,10 @@ impl Game {
                     temporary_result.add(spec.host_temporary_icons.unwrap_or_default());
             }
         }
+        for m in self.turn_attribute_modifiers.iter().filter(|m| m.target_instance == c.id && m.expires_turn == self.turn) {
+            permanent_result.combat += m.black_combat;
+            temporary_result.combat += m.white_combat;
+        }
         self.plan_icons(c, region, &mut permanent_result, &mut temporary_result);
         let (mut black, mut white, mut granted) =
             self.xq13_icons(c, self.xg15_double_icons(c, region, (permanent_result, temporary_result, ordinary)));
@@ -704,6 +708,7 @@ impl Game {
             .printed_defense_override(c)
             .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
+            + self.character_attachment_bonus(c).1
             + self.local_plan_defense(c, region)
             + self.controlled_character_bonus(c, |defense, _, _| defense)
             + self.exposure_bonus(c).1
@@ -1145,9 +1150,12 @@ impl Game {
             "play" => {
                 let id = a.card_id.as_deref().ok_or("请选择事务或附属")?;
                 if let Some(c)=self.bq095_self_grave_sources(seat).into_iter().find(|c|c.id==id&&c.definition=="CQ14").cloned(){return self.cq14_begin(seat,c,true,false,&a);}
-                let c = free.or_else(|| self.players[seat].hand.iter().find(|c| c.id == id))
-                    .or_else(|| self.players[seat].assets.iter().find(|c| c.id == id && self.plays_from_assets(seat, c)))
-                    .ok_or("手牌引用已失效")?.clone();
+                let hand = self.players[seat].hand.iter().find(|c| c.id == id);
+                let from_hand = hand.is_some();
+                let c = free.or(hand).cloned().or_else(|| self.players[seat].assets.iter()
+                    .find(|c| c.id == id && self.plays_from_assets(seat, c))
+                    .map(|c| Card { exhausted: false, face_down: false, ..c.clone() }))
+                    .ok_or("手牌引用已失效")?;
                 if c.definition=="CQ14" {return self.cq14_begin(seat,c,false,free.is_some(),&a);}
                 if c.definition=="CQ28" && a.option.is_none() { return self.cq28_begin(seat,&c,&a,free.is_some()); }
                 let waived = self.free_printed_play(seat, &c);
@@ -1222,14 +1230,11 @@ impl Game {
                         ChoiceResolution::PlanCostSelection { action: a });
                     return Ok(());
                 }
-                let from_hand = self.players[seat].hand.iter().any(|c| c.id == id);
-                let (paid, c) = if free_cost {
-                    let paid = if spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
+                let paid = if free_cost {
+                    if spec.costs.iter().any(|c| matches!(c, rules::Cost::Plan(r)
                         if matches!(r.cost(), crate::effect_plan::PlanCost::RemoveTime { source: false }))) { vec![PaidCost::RemovedTimeCount(0)] }
                         else if c.definition == "JZ36" { vec![PaidCost::JZ36Sacrificed(vec![])] }
-                        else { vec![] };
-                    let mut card = self.take_free_play(seat, id); card.controller = seat; card.face_down = false;
-                    (paid, card)
+                        else { vec![] }
                 } else {
                     let mut paid = if c.definition==crate::jz42::ID{self.jz42_pay(seat,&c,&a)?}else if discount_cost.is_some() {
                         self.pay_printed_reduced(seat, &c, true, false, a.cost_selected.as_ref().unwrap().len() as u32)?
@@ -1242,12 +1247,12 @@ impl Game {
                         self.pay_printed_reduced(seat, &c, true, false, discount)?
                     };
                     paid.extend(self.pay_ability_costs(seat, &source, &spec, &a)?);
-                    let card = if from_hand { self.remove_hand(seat, id)? } else {
-                        let i = self.players[seat].assets.iter().position(|c| c.id == id).unwrap();
-                        self.players[seat].assets.remove(i)
-                    };
-                    (paid, card)
+                    paid
                 };
+                let mut c = if from_hand { self.remove_hand(seat, id)? }
+                    else if free.is_some() { self.take_sealed(id) }
+                    else { self.take_play_asset(seat, id) };
+                if free_cost { c.controller = seat; c.face_down = false; }
                 let c = self.fresh(c);
                 let mut c = c;
                 c.face_down = crate::batch4_plans::secret(&source.card);
@@ -2041,6 +2046,10 @@ impl Game {
             // damage or departure. Exactly one optional 威名 declaration,
             // even when printed JC018 or several curses/hosts contributed.
             let glory = self.jc089_combat_glory(team, region);
+            let host_wins = self.attachments.iter().filter(|a| !a.card.face_down && seats.contains(&a.card.controller)
+                && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::HostCombatWin).is_some()
+                && self.board(&a.host_id).is_some_and(|(r, host)| r == region && self.icons(host, r).combat > 0))
+                .map(|a| self.source_snapshot(&a.card, Some(region))).collect::<Vec<_>>();
             let path_triggers = self.jc034_combat_observers(team, region);
             let eye_triggers = self.import20_eye_battle_observers(team, region);
             let kills = self.region_characters(region)
@@ -2079,12 +2088,14 @@ impl Game {
             // Keep damage ahead of the win triggers. Only their simultaneous
             // declaration tail participates in the existing controller order.
             let trigger_start = self.effects.len();
+            let order_event = eye_event.or_else(|| host_wins.first().map(|s| s.card.id.clone()));
+            for source in host_wins { self.emit_event(source.card.controller, source, Event::HostCombatWin); }
             self.effects.extend(path_triggers.into_iter().map(|declaration| Effect::Declare { declaration }));
             self.effects.extend(eye_triggers.into_iter().map(|declaration| Effect::Declare { declaration }));
             if let Some(declaration) = glory {
                 self.effects.push_back(Effect::Declare { declaration });
             }
-            if let Some(event) = eye_event {
+            if let Some(event) = order_event {
                 self.batch3_register_entry_order(&event, trigger_start);
             }
         } else if contest == 0 {
@@ -2814,6 +2825,7 @@ impl Game {
                     if !c.face_down
                         && !self.wm026_waiting(&c.id)
                         && c.damage >= self.defense(c, r)
+                        && !self.prevents_destruction(&c.id)
                     {
                         // Capture the entire lethal set before any departure can
                         // restore another member's controller or end its modifiers.

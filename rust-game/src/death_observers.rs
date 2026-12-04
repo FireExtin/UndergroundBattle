@@ -18,12 +18,24 @@ pub struct CharacterDeathReceipt {
 }
 
 impl Game {
+    fn granted_death_benefits(&self, host: &Card) -> Vec<crate::effect_plan::DeathBenefit> {
+        if host.face_down || self.host_abilities_suppressed(&host.id) { return vec![]; }
+        self.turn_attribute_modifiers.iter().filter(|m| m.target_instance == host.id && m.expires_turn == self.turn)
+            .filter_map(|m| m.death_benefit)
+            .chain(self.attachments.iter().filter(|a| a.host_id == host.id && !a.card.face_down)
+                .flat_map(|a| crate::plan_continuous::grants(&a.card).iter().filter_map(move |g| match g {
+                    crate::effect_plan::Grant::HostDeath { benefit } if !self.text_blanked(&a.card) && self.attachment_host_valid(a) => Some(*benefit),
+                    _ => None,
+                }))).collect()
+    }
+
     pub(crate) fn remove_death_batch(&mut self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>) {
         self.remove_death_batch_with_receipts(deaths);
     }
     pub(crate) fn remove_death_batch_with_receipts(&mut self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>) -> Vec<CharacterDeathReceipt> {
         let before_deaths = self.death_instances();
-        let deaths = deaths.into_iter().filter(|(_, _, s)| !self.text_rules(&s.card).traits.eternal).collect();
+        let deaths = deaths.into_iter().filter(|(id, cause, s)| !self.text_rules(&s.card).traits.eternal
+            && !(matches!(cause, RemovalCause::Destroy | RemovalCause::EnemyDestroy) && self.prevents_destruction(id))).collect();
         let deaths = self.dual_character_death_wave(deaths);
         let previous_effects = self.effects.len();
         let red_observers = self.jz34_observers();
@@ -72,10 +84,11 @@ impl Game {
             let hosts = self.attachments.iter().filter(|a| character && a.host_id == id && !a.card.face_down
                 && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::HostDeath).is_some())
                 .map(|a| self.source_snapshot(&a.card, source.region)).collect::<Vec<_>>();
-            (id, cause, source, vampire, renown, black_death, statue_deaths, cq18, replacements, hosts)
+            let benefits = self.granted_death_benefits(&source.card);
+            (id, cause, source, vampire, renown, black_death, statue_deaths, cq18, replacements, hosts, benefits)
         }).collect::<Vec<_>>();
         let group_instance = deaths.first().map(|(id,..)|id.clone());
-        for (id, cause, source, vampire, renown, black_death, statue_deaths, cq18, replacements, hosts) in deaths {
+        for (id, cause, source, vampire, renown, black_death, statue_deaths, cq18, replacements, hosts, benefits) in deaths {
             let dead = ObservedCharacterDeath { card: source.card.clone(), vampire };
             let mut tiger_death = source.clone();
             // The general source snapshot omits region UIDs for many victims;
@@ -89,8 +102,9 @@ impl Game {
                         if effects.iter().any(|e| matches!(e, crate::effect_plan::Effect::SealDying { .. }))))));
             let (crosses, hosts): (Vec<_>, Vec<_>) = hosts.into_iter().partition(|host|
                 crate::plan_exec::event_plan(&host.card.definition, crate::effect_plan::Activation::HostDeath).unwrap().ops.iter()
-                    .any(|op| matches!(op, crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost, .. })));
-            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), holds_grave, crosses) {
+                    .any(|op| matches!(op, crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost, .. })
+                        || !host.card.exhausted && matches!(op, crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::FirstDeckCharacter, .. })));
+            if let Some(mut receipt) = self.remove_dead_with_snapshot(&id, cause, Some(source), Some(&ghoul_sources), Some(cq18), holds_grave, crosses, benefits) {
                 self.effects.extend(replacements.into_iter().map(|declaration| Effect::Declare { declaration }));
                 for host in hosts { self.emit_event(host.card.controller, host, Event::HostDeath); }
                 // Freeze dynamic renown before simultaneous departures remove

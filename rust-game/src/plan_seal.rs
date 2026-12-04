@@ -230,6 +230,29 @@ impl Game {
                     return Ok(());
                 }
             }
+            PlaceFrom::FirstDeckCharacter => {
+                let hit = self.players[actor].deck.iter().position(|c| crate::catalog::card(&c.definition).kind == "character");
+                let shown = hit.map_or(self.players[actor].deck.len(), |i| i + 1);
+                if shown > 0 {
+                    let names = self.players[actor].deck[..shown].iter().map(|c| c.name().as_str()).collect::<Vec<_>>().join("、");
+                    self.note(format!("{} 从库顶依次展示 {}", self.players[actor].name, names));
+                }
+                let id = &frame.source.card.id;
+                let placed = if let (Some(index), Some(r)) = (hit, self.original_region(&frame.source)) {
+                    let card = self.players[actor].deck.remove(index);
+                    let card = self.reset_zone_card(card);
+                    let host = card.id.clone();
+                    self.enter_placed_character(card, actor, r, false, false);
+                    Some(host)
+                } else { None };
+                self.awaiting_collection.remove(id);
+                if let Some(host) = placed.as_ref().filter(|host| self.attachment_fits(&frame.source.card, host)) {
+                    self.set_exhausted(id, true);
+                    self.reattach_source(id, host);
+                }
+                if shown > usize::from(placed.is_some()) { self.shuffle_player(actor); }
+                self.settle_attachments();
+            }
             PlaceFrom::DeadHost => {
                 if self.attachments.iter().any(|a| a.card.id == frame.source.card.id && a.card.controller == actor) {
                     self.choice(actor, "sacrifice", "可以牺牲此附属，将死去的宿主横置移回原地区".into(),
