@@ -38,8 +38,11 @@ pub enum Event {
     ShownAfter,
     FirstMysticEnd,
     HostSealed,
+    HostLeave,
     HostDeath,
+    CombatWin,
     HostCombatWin,
+    PlayerMysticWin,
     HostBlink,
     BQ044Sacrifice,
     MarkerPlaced,
@@ -181,6 +184,7 @@ pub enum Relation {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Range {
+    OtherThanTargets,
     Anywhere,
     SourceRegion,
     Mobility,
@@ -192,6 +196,8 @@ pub enum AttachmentHostCondition {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetPredicate {
+    PrintedCost(u32),
+    OutsideRegionsOf(Vec<String>),
     BQ088Industry,
     BQ045Locked,
     BQ050EnemySocietyAttachment,

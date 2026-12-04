@@ -90,10 +90,10 @@ impl Game{
             .map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()
     }
     fn wm057_repress_regions(&self,seat:usize)->Vec<(usize,String)>{
-        self.regions.iter().enumerate().filter(|(_,r)|!r.vacant&&r.influence[self.team(seat)]>0).map(|(r,v)|(r,v.card.id.clone())).collect()
+        self.regions.iter().enumerate().filter(|(_,r)|!r.vacant&&self.region_influence(r)[self.team(seat)]>0).map(|(r,v)|(r,v.card.id.clone())).collect()
     }
     fn wm057_repress_options(&self,seat:usize,regions:&[(usize,String)])->Vec<ChoiceOption>{
-        regions.iter().map(|(r,_)|ChoiceOption{id:format!("region:{r}"),label:format!("地区{}：{}（本方势力{}）",r+1,catalog::card(&self.regions[*r].card.definition).name,self.regions[*r].influence[self.team(seat)]),card:None}).collect()
+        regions.iter().map(|(r,_)|ChoiceOption{id:format!("region:{r}"),label:format!("地区{}：{}（本方势力{}）",r+1,catalog::card(&self.regions[*r].card.definition).name,self.region_influence(&self.regions[*r])[self.team(seat)]),card:None}).collect()
     }
     pub(crate) fn wm057_repress_start(&mut self,f:ResolutionFrame) {
 let options=self.wm057_opponents(f.actor);if options.is_empty(){return;}

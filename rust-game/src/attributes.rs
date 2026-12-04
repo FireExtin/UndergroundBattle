@@ -246,7 +246,7 @@ impl Game {
             }
             IconCondition::RegionInfluence { friendly, minimum } => {
                 let team = self.team(c.controller);
-                self.regions[region].influence[if *friendly { team } else { 1 - team }] >= *minimum
+                self.region_influence(&self.regions[region])[if *friendly { team } else { 1 - team }] >= *minimum
             }
         }
     }

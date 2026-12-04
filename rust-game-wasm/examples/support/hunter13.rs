@@ -195,6 +195,10 @@ fn lobby(mode: &str, seed: u64) -> Tape {
         .unwrap()
         .count -= 3;
     assert!(deck::validate(illegal).is_err());
+    start_lobby(mode, seed, draft)
+}
+
+pub(super) fn start_lobby(mode: &str, seed: u64, draft: deck::DeckDraft) -> Tape {
     let mut g = Game::new_with_deck(
         "102938475610293847561046".into(),
         "HUNTER".into(),

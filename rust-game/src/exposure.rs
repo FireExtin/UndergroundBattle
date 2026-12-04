@@ -235,10 +235,10 @@ impl Game {
                 .count() as u32;
             let _reg = self
                 .regions
-                .get_mut(*r)
-                .filter(|r| !r.vacant && r.card.id == *uid && r.influence[team] >= n)
+                .get(*r)
+                .filter(|r| !r.vacant && r.card.id == *uid && self.region_influence(r)[team] >= n)
                 .ok_or("遏制原地区已失效")?;
-            self.remove_influence_recorded(*r,team,n);
+            self.remove_influence_recorded(*r,team,n,Some(seat));
         }
         Ok(())
     }

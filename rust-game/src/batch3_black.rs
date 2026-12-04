@@ -27,7 +27,7 @@ impl Game {
             && self.regions.get(region).is_some_and(|r| {
                 !r.vacant
                     && r.cards.iter().any(|live| live == c)
-                    && r.influence[self.team(c.controller)] > 0
+                    && self.region_influence(r)[self.team(c.controller)] > 0
             })
     }
     pub(crate) fn xg26_grant_barrier(&mut self, f: &ResolutionFrame) -> RuleResult<()> {

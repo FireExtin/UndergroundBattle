@@ -82,6 +82,8 @@ pub struct LegalAction {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CardView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub team_influence: Option<[u32; 2]>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub spell_copy: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -407,6 +409,8 @@ pub struct Card {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub return_exhausted_turn: Option<u32>,
     #[serde(default, skip_serializing_if = "is_false")]
+    pub reveal_at_prepare: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub spell_copy: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_domain: Option<String>,
@@ -420,6 +424,8 @@ pub struct Card {
     pub generated: Option<crate::generated::GeneratedOrigin>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_number: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_influence: Option<[u32; 2]>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub charge_markers: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -586,6 +592,9 @@ pub enum Effect {
     FinishDraw { attempt: String, seat: usize, count: usize, bottom: bool },
     FinishReady { attempt: String, actor: usize, target: String, allowed: bool },
     BeginPreparation,
+    RevealAtPrepare { instance: String },
+    NextPlayerStep { frame: Box<ResolutionFrame>, lower_stack: Vec<String> },
+    RemoveTeamInfluence { region: usize, seat: usize, count: u32 },
     Reincarnate { owner: usize, instance: String, sealed: bool },
     ReleaseHostSeals { host: String },
     FinishRumor { instance: String, card: Option<Card>, transfer: Option<Box<crate::rumor::GraveyardTransfer>> },
@@ -767,6 +776,7 @@ pub struct BoundTarget {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaidCost {
+    SacrificedAsset { instance: String, printed_cost: u32 },
     RevealedSource,
     RemovedRevival,
     ScoredSource { instance: String, removed: u32 },
@@ -885,6 +895,8 @@ pub enum FrameChoice {
     CopyTarget { slot: usize, changed: bool },
     AddRevival,
     SearchPlacement { card: String, host: Option<String> },
+    HandPermanent,
+    HandDestination { card: String },
     SeatModes { choices: Vec<crate::effect_plan::SeatAction> },
     SeatGraveTarget { modes: Vec<crate::effect_plan::SeatAction> },
     SeatSelection { action: crate::effect_plan::SeatAction, grave_target: Option<String> },
@@ -1175,6 +1187,7 @@ pub enum RemovalCause {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum ChoiceResolution {
+    InfluenceCarriers { region: usize },
     RedirectDamage { batch: crate::combat_wounds::DamageBatch, original: String },
     DeathGraveSeal { dead: String },
     GraveSeal { card: Card },

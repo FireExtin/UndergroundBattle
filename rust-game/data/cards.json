@@ -22313,6 +22313,657 @@
         "imageSha256": "5813848b42f56cae7a831e631612efbc6350490df340426911daa5bcc556f705"
       },
       "defense": 1
+    },
+    {
+      "id": "DQBQ10",
+      "name": "华盛顿D.C.",
+      "kind": "region",
+      "subtypes": [
+        "城市"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "赢取触发 由赢取华盛顿D.C.的玩家开始，每位玩家可以各将一个角色或附属牌从其手中放置进场，并置于目标地区或结附于合法目标。（不需要支付费用或满足忠诚需求。）",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQBQ10",
+        "image": "docs/factions/recovered-originals/DQBQ10 华盛顿 D．C．.png",
+        "imageSha256": "8abe4adbdf7e11ad53c1e80ff2c17136521fcb6dfef195ac63b4393d1e1a2bba"
+      },
+      "subtitle": "政治角逐",
+      "costAppearance": "absent",
+      "threshold": 4,
+      "points": 4
+    },
+    {
+      "id": "JC022",
+      "name": "引路仙子",
+      "kind": "character",
+      "subtypes": [
+        "仙灵"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体\n【触发】当你赢得引路仙子所参与的战斗对抗时，抓一张牌。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC022",
+        "image": "resource/ymsj-fun.github.io/cards/JC022 引路仙子.jpg",
+        "imageSha256": "30a8163c0b0692d6c954e36b21298df41a3805d12458133c7caf2b2f578dc3c0"
+      },
+      "defense": 1
+    },
+    {
+      "id": "WM096",
+      "name": "琥珀囚笼",
+      "kind": "attachment",
+      "subtypes": [
+        "法器",
+        "空间"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "星辰"
+      ],
+      "loyaltyText": "星辰",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标角色\n持续 受此结附的角色不能移动，不能参与调查、战斗和势力对抗，其行动能力也不能发动。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM096",
+        "image": "resource/ymsj-fun.github.io/cards/WM096 琥珀囚笼.jpg",
+        "imageSha256": "bcd2a6273cb7cb15d432ed7ff39dd7d5dcd1e7c298804dccf945d6f4380c2b72"
+      }
+    },
+    {
+      "id": "XG48",
+      "name": "铁笼拳击赛场",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "罪犯",
+        "演出"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑色",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘〔月形〕传闻；公开〔日形〕非资产\n结附于本方秘社\n进场触发 进行一次隐秘对抗。\n持续 在进行隐秘对抗时，你所展示的罪犯角色牌获得隐秘+X。X为该牌能力栏内印刷的永久战斗和临时战斗能力图标数量之和。",
+      "keywords": [
+        "隐秘〔月形〕传闻",
+        "公开〔日形〕非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG48",
+        "image": "resource/ymsj-fun.github.io/cards/XG48 铁笼拳击赛场.jpg",
+        "imageSha256": "e0c82328c5d2163c66b305335fd8816f84a40cea97198785a08b43116bb670bc"
+      }
+    },
+    {
+      "id": "JC135",
+      "name": "余震",
+      "kind": "spell",
+      "subtypes": [
+        "灾难"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【额外费用】支付X。\n【快速行动】消灭目标印刷费用为X的附属。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC135",
+        "image": "resource/ymsj-fun.github.io/cards/JC135 余震.jpg",
+        "imageSha256": "dc4db06294dcd424602843801800cb12d1ca2678479ec12981003bccb81d6c2e"
+      }
+    },
+    {
+      "id": "JC017",
+      "name": "除咒师",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【进场触发】消灭目标角色上所有敌方附属。该角色获得屏障直到回合结束。（屏障：该牌不能被对手控制的卡牌和能力目标。）",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC017",
+        "image": "resource/ymsj-fun.github.io/cards/JC017 除咒师.jpg",
+        "imageSha256": "8500c9d1bf1fd134d74ec000ec287c0a7f49ee7d6ae45b836001bc777771967d"
+      },
+      "defense": 1
+    },
+    {
+      "id": "TK006",
+      "name": "仙灵斗士",
+      "kind": "character",
+      "subtypes": [
+        "仙灵"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "护卫1",
+      "keywords": [
+        "护卫1"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TK006",
+        "image": "resource/ymsj-fun.github.io/cards/TK006 仙灵斗士.jpg",
+        "imageSha256": "a3dcbb29525f0c0c4259e10e126ea190323a525178d54b98640f69455afde711"
+      },
+      "defense": 1,
+      "costAppearance": "absent"
+    },
+    {
+      "id": "CQ06",
+      "name": "麦布女王",
+      "kind": "character",
+      "subtypes": [
+        "仙灵",
+        "法师",
+        "异界"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "非资产；领袖\n持续 所有其他本方仙灵角色获得永久调查1。\n触发 当你打出一张法术牌时，或赢得一次隐秘对抗后，在目标地区上生成一个仙灵斗士角色指示物。",
+      "keywords": [
+        "非资产",
+        "领袖"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ06",
+        "image": "resource/ymsj-fun.github.io/cards/CQ06 麦布女王.jpg",
+        "imageSha256": "8aacab9cee2f0db0a8032f66f6aa8897f3b7f1b6e9768449fd148955d60a33e3"
+      },
+      "defense": 2,
+      "subtitle": "促成者"
+    },
+    {
+      "id": "XG47",
+      "name": "嗜睡症候群",
+      "kind": "attachment",
+      "subtypes": [
+        "疾病",
+        "灾难"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+3\n撤回\n结附于目标地区\n持续 该地区上的所有角色和暗藏者略过重置步骤。",
+      "keywords": [
+        "撤回"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG47",
+        "image": "resource/ymsj-fun.github.io/cards/XG47 嗜睡症候群.jpg",
+        "imageSha256": "f75ec5208dc02c6db5036f8866c4423aeb4817dc79a803468c7af0be0a0929d3"
+      }
+    },
+    {
+      "id": "JC021",
+      "name": "狭路相逢",
+      "kind": "spell",
+      "subtypes": [
+        "策略"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "只能在行动阶段打出。\n【快速行动】选择目标本方角色和/或目标敌方角色，将这些角色移到目标地区。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC021",
+        "image": "resource/ymsj-fun.github.io/cards/JC021 狭路相逢.jpg",
+        "imageSha256": "9803e01d37b0bd4737a245e1e5af01e16604b4d00a0c8808b33663bea432e43d"
+      }
+    },
+    {
+      "id": "JC019",
+      "name": "弥尔顿的镇魔枪",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "武器"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿色",
+      "color": "绿",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标角色\n【持续】受此结附角色获得永久战斗1和“【快速行动】【横置】对目标本地区的非人类角色造成1点不能被防止的伤害”的能力。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC019",
+        "image": "resource/ymsj-fun.github.io/cards/JC019 弥尔顿的镇魔枪.jpg",
+        "imageSha256": "fff009e7f220745f38887fd867ae540d4cc523c3c698f8c4c085e3323ec028f3"
+      }
+    },
+    {
+      "id": "CQ38",
+      "name": "天之丛云",
+      "kind": "attachment",
+      "subtypes": [
+        "武器",
+        "装备",
+        "圣物"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "神圣"
+      ],
+      "loyaltyText": "神圣",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "非资产\n结附于目标人类角色\n持续 受此结附的角色获得永久战斗1、永久势力1，并获得声望。\n触发 当受此结附的角色离场时，将天之丛云移回其拥有者手上，然后若本方秘社上有隐秘〔月形〕标志，抓一张牌。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ38",
+        "image": "resource/ymsj-fun.github.io/cards/CQ38 天之丛云.jpg",
+        "imageSha256": "2792574c1be863f784faf27f271eb8423f74b1f60bf8096976cfe2a1e07ebae5"
+      },
+      "subtitle": "三神器"
+    },
+    {
+      "id": "XQ50",
+      "name": "电磁风暴",
+      "kind": "spell",
+      "subtypes": [
+        "策略",
+        "灾难"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "额外费用 牺牲一个资产。\n行动 消灭所有印刷费用小于或等于X的附属。X为你所牺牲的资产的印刷费用。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ50",
+        "image": "resource/ymsj-fun.github.io/cards/XQ50 电磁风暴.jpg",
+        "imageSha256": "65fe7225e2556d149d1c31cba8b0815319d20242ea44511cde7361e33affa74b"
+      }
+    },
+    {
+      "id": "JC024",
+      "name": "S.P.T.董事局",
+      "kind": "character",
+      "subtypes": [
+        "人类"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "绿色",
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "领袖\n【进场触发】所有其它本方角色获得机动直到回合结束。\n【快速行动】2：S.P.T.董事局潜伏，并在下一个准备步骤开始时免费翻面现身。",
+      "keywords": [
+        "领袖"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC024",
+        "image": "resource/ymsj-fun.github.io/cards/JC024 S．P．T董事局.jpg",
+        "imageSha256": "af54277a77781ccc0d89fcda083439dcfc6a2239ecb534a372efcd30d6531635"
+      },
+      "defense": 3,
+      "subtitle": "幕后掌权者"
+    },
+    {
+      "id": "JC023",
+      "name": "范·弥尔顿",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "绿色",
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        }
+      },
+      "text": "领袖　威名　机动　袭击2\n【持续】所有本地区的敌方暗藏者不能参与势力对抗。",
+      "keywords": [
+        "领袖",
+        "威名",
+        "机动",
+        "袭击2"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC023",
+        "image": "resource/ymsj-fun.github.io/cards/JC023 范·弥尔顿.jpg",
+        "imageSha256": "c30cab46962424b56fbcb84e9295e1a43fd71986e2a5445ef5c8553f23d86a58"
+      },
+      "defense": 2,
+      "subtitle": "顶尖猎人"
+    },
+    {
+      "id": "XG46",
+      "name": "星光俱乐部",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "秘所"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n行动 弃一张演出或艺术家牌：在星光俱乐部上放置一个本方势力标志。双方玩家都能发动该能力，且每回合各只能发动一次。\n强制触发 每当有玩家赢得隐秘对抗时，在星光俱乐部上放置一个该玩家的势力标志。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG46",
+        "image": "resource/ymsj-fun.github.io/cards/XG46 星光俱乐部.jpg",
+        "imageSha256": "108422054bef338ad986a9470e29646294582ce527f3429d599c9c704359bd25"
+      },
+      "subtitle": "神奇演出开场"
     }
   ],
   "decks": [

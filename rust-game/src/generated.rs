@@ -5,6 +5,8 @@ use serde::{Deserialize,Serialize};
 pub enum GeneratedKind {
     #[serde(rename = "TK004")]
     Golem,
+    #[serde(rename = "TK006")]
+    FairyFighter,
     Tentacle, Police, Cultist, Walker, PendulumPriest,
     #[serde(rename = "TK005")]
     Nightmare,
@@ -14,6 +16,7 @@ pub enum GeneratedKind {
 impl GeneratedKind {
     pub(crate) fn definition(self) -> &'static str {
         match self {
+            Self::FairyFighter => "TK006",
             Self::Golem => "TK004",
             Self::Tentacle => "TK010",
             Self::Police => "TK003",

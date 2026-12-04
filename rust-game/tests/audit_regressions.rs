@@ -536,7 +536,7 @@ mod glory {
                             }
                         }
                         break;
-                    } else if p.choice.kind == "recipient" {
+                    } else if matches!(p.choice.kind.as_str(), "recipient" | "batch3-entry-order") {
                         let a = Action {
                             choice_id: Some(p.choice.id),
                             selected: Some(vec![p.choice.options[0].id.clone()]),

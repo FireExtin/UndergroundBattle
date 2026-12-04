@@ -48,7 +48,7 @@ impl Game {
                 .enumerate()
                 .filter(|(_, r)| !r.vacant)
                 .flat_map(|(i, r)| {
-                    (0..r.influence[team].min(2)).map(move |n| ChoiceOption {
+                    (0..self.region_influence(r)[team].min(2)).map(move |n| ChoiceOption {
                         id: format!("{i}:{n}"),
                         label: format!("地区{}的第{}个势力", i + 1, n + 1),
                         card: None,
@@ -263,7 +263,7 @@ impl Game {
             SeatAction::InfluenceRecover => {
                 for payment in selected {
                     let (region, _) = payment.split_once(':').unwrap();
-                    self.remove_influence_recorded(region.parse().unwrap(), self.team(seat), 1);
+                    self.remove_influence_recorded(region.parse().unwrap(), self.team(seat), 1, Some(seat));
                 }
                 let target = grave_target.unwrap();
                 let i = self.players[seat]

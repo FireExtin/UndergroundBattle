@@ -119,7 +119,7 @@ impl Game {
         // BQ PDF10: every in-play character, hidden card and attachment in
         // this region has a destination before any host is removed.
         for (r, c) in self.in_play_cards() {
-            if r != Some(region) {
+            if r != Some(region) || (!c.face_down && self.text_rules(c).abilities.iter().any(|a| a.event == Some(rules::Event::HostLeave))) {
                 continue;
             }
             if self.has_retreat(c) {
@@ -156,6 +156,7 @@ impl Game {
             while seen.insert(next) { if let Some(a)=self.attachments.iter().find(|a|a.card.id==next) {depth+=1;next=&a.host_id;} else {break;} }
             std::cmp::Reverse(depth)
         });
+        self.retain_host_leave_triggers(&ids.iter().map(String::as_str).collect::<Vec<_>>());
         let observations=ids.iter().flat_map(|id|self.capture_cq18_departure(id)).collect::<Vec<_>>();
         let mut cards = std::collections::BTreeMap::new();
         for id in removing {
@@ -242,7 +243,18 @@ impl Game {
                     .iter()
                     .any(|s| self.target_subtypes(host, &spec.host).contains(s)))
     }
+    fn retain_host_leave_triggers(&mut self, hosts: &[&str]) {
+        let sources: Vec<_> = self.attachments.iter().filter(|a| !a.card.face_down && hosts.contains(&a.host_id.as_str())
+            && self.text_rules(&a.card).abilities.iter().any(|ability| ability.event == Some(rules::Event::HostLeave)))
+            .map(|a| self.source_snapshot(&a.card, self.attachment_region(a))).collect();
+        for source in sources {
+            self.awaiting_collection.insert(source.card.id.clone());
+            self.emit_event(source.card.controller, source, rules::Event::HostLeave);
+        }
+    }
+
     pub(crate) fn host_leaves(&mut self, host_id: &str) {
+        self.retain_host_leave_triggers(&[host_id]);
         let blood_departure=self.capture_msbq01_host(host_id);
         if let Some((_, c)) = self.in_play(host_id) { let c = c.clone(); self.release_departing_seals(&c); }
         else { self.return_sealed_cards(host_id); }

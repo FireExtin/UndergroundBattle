@@ -120,7 +120,7 @@ impl Game {
     pub(crate) fn xg14_influence(&mut self, f: &ResolutionFrame) {
         if let Some(t) = f.targets.first().filter(|t| self.valid_bound_target(f.actor, &f.source, t)) {
             let r = t.id.strip_prefix("region:").unwrap().parse::<usize>().unwrap();
-            let team = self.team(f.actor); self.regions[r].influence[team] = self.regions[r].influence[team].saturating_add(1);
+            self.add_district_influence(f.actor, r, 1);
         }
     }
     pub(crate) fn xg15_destroy_region(&mut self, f: &ResolutionFrame) {

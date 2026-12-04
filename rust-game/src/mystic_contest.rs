@@ -115,6 +115,7 @@ impl Game {
         let barrier = self.effects.iter().find_map(|e| match e {
             Effect::MysticContinue { contest_id } | Effect::MysticFinish { contest_id }
                 if self.mystic_states().any(|s| s.contest_id == *contest_id) => Some((contest_id.clone(),if matches!(e,Effect::MysticFinish { .. }) {1} else {0})),
+            Effect::NextPlayerStep { frame, .. } => Some((frame.frame_id.clone(), 3)),
             Effect::DeathFinish { death_instance }
                 if self.death_replacements.iter().any(|d| d.source.card.id == *death_instance) => Some((death_instance.clone(),2)),
             _ => None,
@@ -131,6 +132,7 @@ impl Game {
                 Effect::MysticContinue { contest_id } => barrier.1 == 0 && *contest_id == barrier.0,
                 Effect::MysticFinish { contest_id } => barrier.1 == 1 && *contest_id == barrier.0,
                 Effect::DeathFinish { death_instance } => barrier.1 == 2 && *death_instance == barrier.0,
+                Effect::NextPlayerStep { frame, .. } => barrier.1 == 3 && frame.frame_id == barrier.0,
                 _ => false,
             }));
             let index=if new_blood&&barrier.is_none(){Some(0)}else{index};
@@ -285,6 +287,8 @@ impl Game {
                     .chain(self.players[shown.seat].society_zone.card.iter())
                     .filter(|c| c.controller == shown.seat && !c.face_down && !self.text_blanked(c))
                     .flat_map(|c| crate::plan_continuous::grants(c).iter().map(move |g| (c, g))).filter_map(|(c, g)| match g {
+                        crate::effect_plan::Grant::ShownPrintedCombat { filter } if filter.matches(self, c, &shown.card, false) =>
+                            Some(i64::from(printed.permanent_icons.combat + printed.temporary_icons.combat)),
                         crate::effect_plan::Grant::DefenseAndShownPerOther { .. } => Some(i64::from(self.defense_and_shown_bonus(c))),
                         crate::effect_plan::Grant::ShownModifier { amount, initiative_only, society, color, on_society, self_when: None } if
                             (!on_society || self.attachments.iter().any(|a| a.card.id == c.id && self.society_host_seat(&a.host_id) == Some(c.controller)))

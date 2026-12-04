@@ -100,6 +100,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
     {archive ? <ArchiveArtwork key={`${card.instanceId}:${card.cardId}:${card.faceDown}`} card={card} actionHint={actionHint} /> : !compact && <span className="hg-card-art" aria-hidden="true"><span>{hidden ? '？' : card.kind === 'event' ? '✧' : card.kind === 'region' ? '⌖' : '◈'}</span><i /></span>}
     {!card.faceDown && !asset && card.chosenNumber !== undefined && <span className="hg-charge-marker" aria-label={`禁令费用 ${card.chosenNumber}`}>禁令 {card.chosenNumber}</span>}
     {!society && !asset && !!card.meditationMarkers && <span className="hg-charge-marker" aria-label={`冥想标志 ${card.meditationMarkers}`}>冥想 {card.meditationMarkers}</span>}
+    {card.teamInfluence?.map((n, team) => n > 0 && <span key={team} className="hg-charge-marker">队伍 {team + 1} 势力 {n}</span>)}
     {!society && !asset && !!card.chargeMarkers && <span className="hg-charge-marker" aria-label={`充能标志 ${card.chargeMarkers}`}>充能 {card.chargeMarkers}</span>}
     {card.region !== undefined && !!card.lockMarkers && <span className="hg-lock-marker" aria-label={`锁定标志 ${card.lockMarkers}`}>锁定 {card.lockMarkers}</span>}
     {hidden ? <><IconStrip icons={hiddenIcons} /><span className="hg-card-text">{hiddenRule}。{card.exhausted ? '已横置，不参与对抗。' : '在地区内且未横置时参与势力对抗。'}</span></> : <>

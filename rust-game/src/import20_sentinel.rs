@@ -116,6 +116,19 @@ impl Game {
             || self.wm044_has_sentinel(d.actor)
     }
     pub(crate) fn activation_amount_range(&self, a: &Action) -> Option<AmountRange> {
+        if a.kind == "play" {
+            let target_id = a.target_id.as_deref()?;
+            let id = a.card_id.as_deref()?;
+            let c = self.players.iter().flat_map(|p| p.hand.iter().chain(&p.assets))
+                .chain(self.sealed_cards.iter().map(|s| &s.card)).find(|c| c.id == id)?;
+            let plan = crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::Play)?;
+            if plan.targets.first().is_some_and(|t| t.cost_equals_x) {
+                let (_, target) = self.in_play(target_id)?;
+                let cost = catalog::card(&target.definition).cost;
+                return Some(AmountRange { min: cost, max: cost });
+            }
+            return None;
+        }
         if a.kind != "activate" { return None; }
         let (_, c) = self.in_play(a.card_id.as_deref()?)?;
         let key = a.ability_id.as_deref()?;

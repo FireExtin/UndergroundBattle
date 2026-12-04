@@ -98,8 +98,8 @@ impl Game {
         }
     }
     pub(crate) fn batch20_repress_regions(&self, seat: usize) -> Vec<(usize, String, u32)> {
-        self.regions.iter().enumerate().filter(|(_,r)| !r.vacant && r.influence[self.team(seat)] > 0)
-            .map(|(r,reg)| (r, reg.card.id.clone(), reg.influence[self.team(seat)])).collect()
+        self.regions.iter().enumerate().filter(|(_,r)| !r.vacant && self.region_influence(r)[self.team(seat)] > 0)
+            .map(|(r,reg)| (r, reg.card.id.clone(), self.region_influence(reg)[self.team(seat)])).collect()
     }
     pub(crate) fn batch20_repress_options(&self, regions: &[(usize,String,u32)], amount: usize) -> Vec<ChoiceOption> {
         regions.iter().flat_map(|(r,_,count)| (0..(*count as usize).min(amount)).map(move |marker| ChoiceOption {
@@ -126,8 +126,8 @@ impl Game {
         let team = self.team(seat);
         for (r, uid, _) in regions {
             let count = selected.iter().filter(|id| id.starts_with(&format!("region:{r}:marker:"))).count() as u32;
-            let _reg = self.regions.get_mut(*r).filter(|r| !r.vacant && r.card.id == *uid && r.influence[team] >= count).ok_or("遏制原地区已失效")?;
-            self.remove_influence_recorded(*r,team,count);
+            let _reg = self.regions.get(*r).filter(|r| !r.vacant && r.card.id == *uid && self.region_influence(r)[team] >= count).ok_or("遏制原地区已失效")?;
+            self.remove_influence_recorded(*r,team,count,Some(seat));
         }
         Ok(())
     }

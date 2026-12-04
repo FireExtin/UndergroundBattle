@@ -54,16 +54,42 @@ impl Game {
                 .map_or_else(|| self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Renown) || self.wm064_status_grant(c) || self.wm029_renown(c) || self.wm041_renown_granted(c) || self.jz32_destroyed(c) || self.xg17_conditional_renown(c) || self.text_rules(c).traits.renown, |m| m.grants_renown)
     }
 
+    pub(crate) fn region_influence(&self, region: &crate::model::Region) -> [u32; 2] {
+        let mut total = region.influence;
+        for marks in self.attachments.iter().filter(|a| a.host_id == region.card.id).filter_map(|a| a.card.team_influence) {
+            total[0] += marks[0];
+            total[1] += marks[1];
+        }
+        total
+    }
+
+    pub(crate) fn add_district_influence(&mut self, seat: usize, region: usize, amount: u32) {
+        if self.attachments.iter().any(|a| a.host_id == self.regions[region].card.id && a.card.team_influence.is_some()) {
+            self.place_influence(seat, region, amount);
+        } else {
+            let team = self.team(seat);
+            let marks = &mut self.regions[region].influence[team];
+            *marks = marks.saturating_add(amount);
+        }
+    }
+
     pub(crate) fn place_influence(&mut self, seat: usize, region: usize, amount: u32) {
+        self.put_influence(seat, region, amount, None);
+    }
+
+    pub(crate) fn put_influence(&mut self, seat: usize, region: usize, amount: u32, attachment: Option<usize>) {
         if !self.region_live(region) { return; }
         let team = self.team(seat);
         let enemy = 1 - team;
-        let removed = amount.min(self.regions[region].influence[enemy]);
-        self.remove_influence_recorded(region,enemy,removed);
+        let removed = amount.min(self.region_influence(&self.regions[region])[enemy]);
+        self.remove_influence_recorded(region,enemy,removed,None);
         // The incoming markers are also removed by simultaneous cancellation.
         self.record_influence_removal(region,team,removed);
-        self.regions[region].influence[team] += amount - removed;
-        if self.regions[region].influence[team]
+        if amount > removed {
+            if let Some(i) = attachment { self.attachments[i].card.team_influence.get_or_insert([0; 2])[team] += amount - removed; }
+            else { self.regions[region].influence[team] += amount - removed; }
+        }
+        if self.region_influence(&self.regions[region])[team]
             >= card(&self.regions[region].card.definition)
                 .threshold
                 .unwrap_or(3)

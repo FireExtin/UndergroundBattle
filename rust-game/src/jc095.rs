@@ -55,11 +55,11 @@ impl Game {
         let enemy = 1 - self.team(f.actor);
         // Read after all responses. Removing first is essential: merely placing
         // N friendly markers would cancel the enemy N and produce zero.
-        let amount = self.regions[region].influence[enemy];
+        let amount = self.region_influence(&self.regions[region])[enemy];
         if amount == 0 {
             return;
         }
-        self.remove_influence_recorded(region,enemy,amount);
+        self.remove_influence_recorded(region,enemy,amount,None);
         self.place_influence(f.actor, region, amount);
         // Existing WinContext owns any already-decided victory. The ordinary
         // Award guard prevents a second award for that region incarnation.

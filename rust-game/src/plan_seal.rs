@@ -1,7 +1,7 @@
 use crate::{
     effect_plan::{PlanRef, SealFrom, SealHost, PlaceFrom},
     engine::RuleResult,
-    model::{ChoiceOption, ChoiceResolution, FrameChoice, Game, ResolutionFrame},
+    model::{Card, ChoiceOption, ChoiceResolution, FrameChoice, Game, ResolutionFrame},
 };
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -188,9 +188,36 @@ impl Game {
         self.resolve_frame(frame)
     }
 
+    pub(crate) fn hand_destinations(&self, seat: usize, c: &Card) -> Vec<ChoiceOption> {
+        use crate::rules::{self, EntityKind, Range, Relation, Zone};
+        let source = self.source_snapshot(c, None);
+        let target = |zone| rules::target(zone, EntityKind::Any, Relation::Any, Range::Anywhere);
+        if crate::catalog::card(&c.definition).kind == "character" {
+            return self.binding_options(seat, &source, &target(Zone::Region));
+        }
+        let Some(spec) = rules::definition(&c.definition).attachment.as_ref() else { return vec![]; };
+        let mut options = self.binding_options(seat, &source, &spec.host);
+        if crate::effect_plan::plans().get(&c.definition).is_some_and(|p| matches!(p.attach_to,
+            Some(crate::effect_plan::AttachmentHost::CharacterOrOwnSociety | crate::effect_plan::AttachmentHost::OwnCharacterOrOwnSociety))) {
+            options.extend(self.binding_options(seat, &source, &rules::target(Zone::Society, EntityKind::Any, Relation::ControlledByActor, Range::Anywhere)));
+        }
+        options
+    }
+
     pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>, subtype: Option<&str>, optional: bool) -> RuleResult<()> {
         let actor = frame.actor;
         match from {
+            PlaceFrom::EachHand => {
+                let seat = frame.steps[frame.cursor - 1].context;
+                let options: Vec<_> = self.players[seat].hand.iter()
+                    .filter(|c| !self.hand_destinations(seat, c).is_empty())
+                    .map(|c| self.option(c, seat, None, None)).collect();
+                if !self.players[seat].eliminated && !options.is_empty() {
+                    self.choice(seat, "handPermanent", "可从手中放置一个角色或附属".into(), options, 0, 1, None,
+                        ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::HandPermanent });
+                    return Ok(());
+                }
+            }
             PlaceFrom::HandHidden => {
                 let options: Vec<_> = self.players[actor].hand.iter()
                     .filter(|c| crate::catalog::card(&c.definition).kind == "character")

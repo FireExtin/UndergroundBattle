@@ -40,7 +40,7 @@ impl Game {
     }
     pub(crate) fn wm060_reveal_influence(&mut self,f:&ResolutionFrame) {
         if let Some(r)=self.original_region(&f.source){let n=self.region_characters(r).filter(|c|!c.face_down&&c.id!=f.source.card.id&&c.controller==f.actor&&catalog::card(&c.definition).kind=="character"&&self.current_subtypes(c).iter().any(|t|t=="罪犯")).count() as u32;
-            let team=self.team(f.actor);self.regions[r].influence[team]=self.regions[r].influence[team].saturating_add(n);
+            self.add_district_influence(f.actor, r, n);
         }
     }
     pub(crate) fn wm060_repress_start(&mut self,f:ResolutionFrame) {

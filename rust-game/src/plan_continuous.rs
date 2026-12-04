@@ -69,7 +69,7 @@ impl Game {
         self.attachments.iter().filter(|a| a.host_id == self.regions[region].card.id && !a.card.face_down && !self.text_blanked(&a.card))
             .flat_map(|a| grants(&a.card).iter().filter_map(move |grant| match grant {
                 Grant::LocalDefense { filter, amount } if filter.matches(self, &a.card, c, false) => Some(*amount),
-                Grant::DefenseFromInfluence {} if a.card.id == c.id => Some(self.regions[region].influence[self.team(c.controller)]),
+                Grant::DefenseFromInfluence {} if a.card.id == c.id => Some(self.region_influence(&self.regions[region])[self.team(c.controller)]),
                 _ => None,
             })).sum()
     }
@@ -132,9 +132,13 @@ impl Game {
     }
 
     pub(crate) fn host_abilities_suppressed(&self, id: &str) -> bool {
+        self.host_prohibited(id, |p| matches!(p, Prohibition::HostAbilities {}))
+    }
+
+    pub(crate) fn host_prohibited(&self, id: &str, rule: impl Fn(&Prohibition) -> bool) -> bool {
         self.attachments.iter().any(|a| a.host_id == id && !a.card.face_down
             && rules::definition(&a.card.definition).modifiers.iter().any(|m|
-                matches!(m, StaticModifier::Prohibit(Prohibition::HostAbilities {})))
+                matches!(m, StaticModifier::Prohibit(p) if rule(p)))
             && !self.text_blanked(&a.card))
     }
 
@@ -381,5 +385,8 @@ impl Game {
 
     pub(crate) fn step_ready_prohibited(&self, c: &Card) -> bool {
         self.sealed_enemy_prohibited(c, |p, _| matches!(p, Prohibition::SealedEnemyStepReady {}))
+            || self.board(&c.id).is_some_and(|(r, _)| (c.face_down || card(&c.definition).kind == "character")
+                && self.attachments.iter().any(|a| a.host_id == self.regions[r].card.id && !a.card.face_down
+                    && self.text_rules(&a.card).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::LocalStepReady {})))))
     }
 }

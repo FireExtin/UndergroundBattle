@@ -2983,5 +2983,85 @@
     "url": "/cards/JC113.jpg",
     "source": "resource/ymsj-fun.github.io/cards/JC113 无形捣蛋精.jpg",
     "sha256": "74cfbd8500c7add264ebfd5ea9c11d0752d48b8908426f3f16ad7c01bfed3ab2"
+  },
+  "DQBQ10": {
+    "url": "/cards/DQBQ10.png",
+    "source": "docs/factions/recovered-originals/DQBQ10 华盛顿 D．C．.png",
+    "sha256": "8abe4adbdf7e11ad53c1e80ff2c17136521fcb6dfef195ac63b4393d1e1a2bba"
+  },
+  "JC022": {
+    "url": "/cards/JC022.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC022 引路仙子.jpg",
+    "sha256": "992e3eacab15e419b715d88d60f3486fe1e1f0efbfad96b1666af674f9a42c8a"
+  },
+  "WM096": {
+    "url": "/cards/WM096.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM096 琥珀囚笼.jpg",
+    "sha256": "74d86fc4ddc85663ddd71c34fc15a37fce3996961fd8953760ac58a440b60fc9"
+  },
+  "XG48": {
+    "url": "/cards/XG48.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG48 铁笼拳击赛场.jpg",
+    "sha256": "30fe62985583eb8599d0be6db50b8ef027c8bc1ddeead05a17437efc782b6612"
+  },
+  "JC135": {
+    "url": "/cards/JC135.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC135 余震.jpg",
+    "sha256": "6a1fb891d29d4815c349eab70afd6c8af99128bf1429842763cabcf9650be449"
+  },
+  "JC017": {
+    "url": "/cards/JC017.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC017 除咒师.jpg",
+    "sha256": "5cd18a0b8f31e69834d62ff3d2a5cbe9585272330ef91df36d658295ef3a8a2e"
+  },
+  "TK006": {
+    "url": "/cards/TK006.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TK006 仙灵斗士.jpg",
+    "sha256": "6f1894082b16de0c5569b81c324a14439d2adef3fb2a135c11c6059ebd96d318"
+  },
+  "CQ06": {
+    "url": "/cards/CQ06.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ06 麦布女王.jpg",
+    "sha256": "07d40fa2e2448b35ad7c4b6cef3b18a2d09604d9edf22e2b07f3b064ef32156c"
+  },
+  "XG47": {
+    "url": "/cards/XG47.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG47 嗜睡症候群.jpg",
+    "sha256": "739229238879dc3e79c61179ae75d96f9c26b975eb92671c763574091bfa1b91"
+  },
+  "JC021": {
+    "url": "/cards/JC021.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC021 狭路相逢.jpg",
+    "sha256": "504c2ec334b39aceb27f3edc203b74e1a49d930fb314218fc3c077f5b16df85a"
+  },
+  "JC019": {
+    "url": "/cards/JC019.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC019 弥尔顿的镇魔枪.jpg",
+    "sha256": "4bd3f0e20cb864e8043a939fa3c2f151c1cbd7021e16fce8db42e227235190b1"
+  },
+  "CQ38": {
+    "url": "/cards/CQ38.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/CQ38 天之丛云.jpg",
+    "sha256": "86ca3934cc55155360c6a20fcc04623b871b21863f4cd3553c66d1b32f7da87b"
+  },
+  "XQ50": {
+    "url": "/cards/XQ50.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ50 电磁风暴.jpg",
+    "sha256": "1dfa2ca9b3c5522213e90d2e2f85ff17f28850497ca6db4dddcc67ef298a10fa"
+  },
+  "JC024": {
+    "url": "/cards/JC024.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC024 S．P．T董事局.jpg",
+    "sha256": "ffb128f8d8ea6669a245da713eecba2c32dfa0acb881b97ec7acfd0c23682b5a"
+  },
+  "JC023": {
+    "url": "/cards/JC023.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC023 范·弥尔顿.jpg",
+    "sha256": "f417b8d26976663be54d14ab85f43fe756cf1736141b2ba424b640dfd1e2893e"
+  },
+  "XG46": {
+    "url": "/cards/XG46.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG46 星光俱乐部.jpg",
+    "sha256": "b949950f370ccf369cce5a02c3763fc8af47d98363d05326dcac5e856ba59c77"
   }
 }

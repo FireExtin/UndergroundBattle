@@ -177,11 +177,13 @@ impl Game {
         c.chosen_domain = None;
         c.added_subtype = None;
         c.return_exhausted_turn = None;
+        c.reveal_at_prepare = false;
         c.chosen_number = None;
         c.chosen_subtype = None;
         c.form = None;
         c.time_markers = 0;
         c.charge_markers = 0;
+        c.team_influence = None;
         c.meditation_markers = 0;
         c.permanent_combat_markers = 0; c.permanent_investigation_markers = 0;
         c.permanent_defense_markers = 0;
@@ -224,6 +226,7 @@ impl Game {
             generated: None,
             blood_origin: None,
             charge_markers: 0,
+            team_influence: None,
             meditation_markers: 0,
             advancement_markers: 0,
             named_character: None,
@@ -231,6 +234,7 @@ impl Game {
             chosen_domain: None,
             added_subtype: None,
             return_exhausted_turn: None,
+            reveal_at_prepare: false,
             chosen_number: None,
             chosen_subtype: None,
             copy_original: None,
@@ -454,10 +458,15 @@ impl Game {
         false
     }
     pub fn icons(&self, c: &Card, region: usize) -> Icons {
-        if c.exhausted {
+        if c.exhausted || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {})) {
             return Icons::default();
         }
-        self.current_icons(c, region)
+        let mut icons = self.current_icons(c, region);
+        if c.face_down && self.region_characters(region).any(|source| !source.face_down && self.is_enemy(c.controller, source)
+            && self.text_rules(source).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::LocalEnemyHiddenInfluence {})))) {
+            icons.influence = 0;
+        }
+        icons
     }
     /// Current attributes before exhaustion suppresses confrontation participation.
     /// Catalog fields remain the immutable printed values.
@@ -771,7 +780,11 @@ impl Game {
         self.window = Some(window);
         self.prune_step_resources();
         if end_step { self.jc054_begin_end_step(); }
-        if prepare { self.jc035_begin_preparation(); }
+        if prepare {
+            self.jc035_begin_preparation();
+            self.effects.extend(self.regions.iter().flat_map(|r| &r.cards).filter(|c| c.reveal_at_prepare)
+                .map(|c| Effect::RevealAtPrepare { instance: c.id.clone() }));
+        }
         self.priority_team = self.priority_default();
         self.reset_passes();
     }
@@ -1191,6 +1204,7 @@ impl Game {
                 self.plan_play_spec(seat, &mut c, &a, &mut spec)?;
                 let source = self.source_snapshot(&c, None);
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
+                if free_cost && a.amount.is_some_and(|n| n > 0) { return Err("免费打出时X为0".into()); }
                 if !free_cost && c.definition==crate::jz42::ID&&a.cost_selected.is_none(){return self.jz42_begin(seat,&c,&a);}
                 if !free_cost && c.definition == "JZ36" && a.cost_selected.is_none() { return self.jz36_begin_cost(seat,&c,&a,targets); }
                 if spec.ops.iter().any(|op| {
@@ -1203,6 +1217,17 @@ impl Game {
                     return Err("请选择合法地区".into());
                 }
                 if a.option.as_deref()!=Some("secret-plan") { self.xg20_check_play(seat,&c)?; }
+                if !free_cost && a.cost_selected.is_none() {
+                    if let Some(cost) = spec.costs.iter().find_map(|c| match c {
+                        rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::SacrificeAsset {}) => Some(r.cost()), _ => None,
+                    }) {
+                        let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, Some("asset"))).collect();
+                        if options.is_empty() || self.resources(seat) < self.effective_cost(seat, &c) { return Err("支付需要足够的资源和一个本方资产".into()); }
+                        self.choice(seat, "sacrificeAsset", "选择要牺牲的资产".into(), options, 1, 1, None,
+                            ChoiceResolution::PlanCostSelection { action: a });
+                        return Ok(());
+                    }
+                }
                 let discount_cost = spec.costs.iter().find_map(|c| match c {
                     rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. }) => Some(r.cost()),
                     _ => None,
@@ -1262,7 +1287,7 @@ impl Game {
                 self.dispatch_played_card(frame, label, c, spec.response_policy, from_hand);
             }
             "activate" => {
-                if a.card_id.as_deref().is_some_and(|id| self.local_abilities_silenced(id)) {
+                if a.card_id.as_deref().is_some_and(|id| self.local_abilities_silenced(id) || self.host_prohibited(id, |p| matches!(p, crate::effect_plan::Prohibition::HostActions {}))) {
                     return Err("该地区的角色不能发动行动能力".into());
                 }
                 if a.ability_id.as_deref()==Some(crate::cq27::GRAVE){return self.cq27_begin(seat,&a);}
@@ -1288,16 +1313,19 @@ impl Game {
                         (Some(r), &district.card)
                     }
                     else { self.ability_source(id).ok_or("实体引用已失效")? };
-                if let Some(grant) = region.and_then(|r| self.region_granted_action(c, r))
-                    .filter(|p| a.ability_id.as_ref() == Some(&p.key)) {
+                let granted = region.and_then(|r| self.granted_actions(c, r).find(|(_, p)| a.ability_id.as_ref() == Some(&p.key)));
+                if let Some((provider, grant)) = granted {
                     if c.controller != seat { return Err("只能发动本方角色获得的行动".into()); }
-                    let district = &self.regions[region.unwrap()].card;
-                    crate::plan_exec::ability_input(district, &a)?;
-                    let spec = rules::definition(&district.definition).abilities.iter().find(|s| s.key == grant.key).unwrap();
+                    crate::plan_exec::ability_input(provider, &a)?;
+                    let spec = rules::definition(&provider.definition).abilities.iter().find(|s| s.key == grant.key).unwrap();
                     self.check_timing(seat, spec)?;
-                    let source = self.source_snapshot(c, region);
+                    let mut source = self.source_snapshot(c, region);
+                    if grant.activation == Activation::HostAction {
+                        source.source_region_instance = region.map(|r| self.regions[r].card.id.clone());
+                    }
+                    let targets = self.bind_action(seat, &source, spec, &a)?;
                     let paid = self.pay_ability_costs(seat, &source, spec, &a)?;
-                    let frame = self.make_frame(seat, source, spec, vec![], paid, None);
+                    let frame = self.make_frame(seat, source, spec, targets, paid, None);
                     self.dispatch_frame(frame, spec.label.clone(), None, spec.response_policy);
                     return Ok(());
                 }
@@ -1331,8 +1359,10 @@ impl Game {
                 crate::plan_exec::ability_input(c, &a)?;
                 let mut spec = self.ability_for_action(&c.definition, &a)?;
                 spec.targets.truncate(crate::plan_exec::active_targets(c, &spec.key, &spec.targets).len());
-                if crate::plan_exec::ability_plan(&c.definition, &spec.key).is_some_and(|p| p.activation == Activation::RegionCharacterAction) {
-                    return Err("该行动由地区内角色发动".into());
+                match crate::plan_exec::ability_plan(&c.definition, &spec.key).map(|p| &p.activation) {
+                    Some(Activation::RegionCharacterAction) => return Err("该行动由地区内角色发动".into()),
+                    Some(Activation::HostAction) => return Err("该行动由受结附角色发动".into()),
+                    _ => {}
                 }
                 if crate::plan_exec::ability_plan(&c.definition, &spec.key).is_some_and(|p|
                     p.activation == Activation::Activate && matches!(p.condition, Some(crate::effect_plan::PlanCondition::OwnSocietyHost {}))
@@ -2050,6 +2080,9 @@ impl Game {
                 && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::HostCombatWin).is_some()
                 && self.board(&a.host_id).is_some_and(|(r, host)| r == region && self.icons(host, r).combat > 0))
                 .map(|a| self.source_snapshot(&a.card, Some(region))).collect::<Vec<_>>();
+            let combat_wins = self.region_characters(region).filter(|c| !c.face_down && seats.contains(&c.controller)
+                && self.text_rules(c).abilities.iter().any(|a| a.event == Some(Event::CombatWin))
+                && self.icons(c, region).combat > 0).map(|c| self.source_snapshot(c, Some(region))).collect::<Vec<_>>();
             let path_triggers = self.jc034_combat_observers(team, region);
             let eye_triggers = self.import20_eye_battle_observers(team, region);
             let kills = self.region_characters(region)
@@ -2088,7 +2121,8 @@ impl Game {
             // Keep damage ahead of the win triggers. Only their simultaneous
             // declaration tail participates in the existing controller order.
             let trigger_start = self.effects.len();
-            let order_event = eye_event.or_else(|| host_wins.first().map(|s| s.card.id.clone()));
+            let order_event = eye_event.or_else(|| host_wins.first().or(combat_wins.first()).map(|s| s.card.id.clone()));
+            for source in combat_wins { self.emit_event(source.card.controller, source, Event::CombatWin); }
             for source in host_wins { self.emit_event(source.card.controller, source, Event::HostCombatWin); }
             self.effects.extend(path_triggers.into_iter().map(|declaration| Effect::Declare { declaration }));
             self.effects.extend(eye_triggers.into_iter().map(|declaration| Effect::Declare { declaration }));
@@ -2225,6 +2259,7 @@ impl Game {
             if matches!(self.effects.front(), Some(Effect::DeathFinish { death_instance }) if self.death_boundary_waits(death_instance)) { break; }
             if matches!(self.effects.front(), Some(Effect::MysticContinue { .. } | Effect::MysticFinish { .. })) && self.mystic_responses_pending() { break; }
             if self.effects.front().is_some_and(|e| match e {
+                Effect::NextPlayerStep { lower_stack, .. } => self.stack.iter().any(|s| !lower_stack.contains(&s.id)),
                 Effect::ReleaseHostSeals { host } => self.stack.iter().filter_map(|i| i.frame.as_ref()).any(|f|
                     f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
                 Effect::FinishDraw { attempt, .. } | Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
@@ -2277,7 +2312,10 @@ impl Game {
                 region_instance,
             } => self.declare_region_renown(region, &region_instance),
             Effect::Declare { declaration } => self.declare_trigger(declaration)?,
-            Effect::Frame { frame } => self.resolve_frame(*frame)?,
+            Effect::RemoveTeamInfluence { region, seat, count } => {
+                self.remove_region_influence(region, self.team(seat), count, Some(seat));
+            }
+            Effect::NextPlayerStep { frame, .. } | Effect::Frame { frame } => self.resolve_frame(*frame)?,
             Effect::Draw { seat, count } => self.draw(seat, count)?,
             Effect::MSWM03Opening{seat}=>self.mswm03_open(seat)?,
             Effect::MSBQ01Opening{seat}=>self.msbq01_open(seat)?,
@@ -2501,7 +2539,7 @@ impl Game {
             }
             Effect::Score { seat, region } => {
                 if !self.region_live(region) { return Ok(()); }
-                for team in 0..2 { self.remove_influence_recorded(region,team,u32::MAX); }
+                for team in 0..2 { self.remove_influence_recorded(region,team,u32::MAX,None); }
                 let definition = self.regions[region].card.definition.clone();
                 let mut scored = self.regions[region].card.clone();
                 let seal_host = crate::plan_exec::event_plan(&definition, crate::effect_plan::Activation::RegionWon)
@@ -2713,6 +2751,13 @@ impl Game {
             }
             Effect::FinishReady { target, allowed, .. } => { if allowed { self.set_exhausted(&target, false); } }
             Effect::ReturnCharacter { dead, exhausted } => self.return_dead_character(&dead, exhausted),
+            Effect::RevealAtPrepare { instance } => {
+                if let Some(c) = self.board_mut(&instance) {
+                    c.reveal_at_prepare = false;
+                    let seat = c.controller;
+                    self.world_reveal(seat, &instance, false)?;
+                }
+            }
             Effect::BeginPreparation => {
                 self.begin_window(Window::Prepare);
                 self.note(format!(
@@ -2760,14 +2805,14 @@ impl Game {
         }
     }
     pub(crate) fn damage(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<()> {
-        self.start_damage(allocations, false, None)
+        self.start_damage(allocations, false, false, None)
     }
-    pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
+    pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool, unpreventable: bool) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
         let mut battle_hits = BTreeSet::new();
         for (target, amount) in allocations {
-            if !combat && self.board(&target).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter().any(|m|
+            if !unpreventable && !combat && self.board(&target).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter().any(|m|
                 matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::NonCombatDamage {})))) { continue; }
-            if amount > 0
+            if !unpreventable && amount > 0
                 && self
                     .board(&target)
                     .is_some_and(|(_, c)| self.spirit_protected(c))
@@ -2778,7 +2823,7 @@ impl Game {
                 ));
                 continue;
             }
-            if amount > 0
+            if !unpreventable && amount > 0
                 && self
                     .board(&target)
                     .is_some_and(|(_, c)| self.damage_prevented(c))
@@ -2865,9 +2910,10 @@ impl Game {
         enum Fields { Selected, Number, Decimal, Order }
         use Fields::*;
         let (fields, error) = match resolution {
+            ChoiceResolution::InfluenceCarriers { .. } => (Selected, "请选择要移除的势力标志"),
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
-            ChoiceResolution::Frame { choice: FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -3023,6 +3069,12 @@ impl Game {
             ChoiceResolution::JC055TimePayment { source } => self.jc055_finish_payment(source, &a, &selected)?,
             ChoiceResolution::MSJC16Payment{draft}=>self.msjc16_finish_payment(*draft,&a,&selected)?,
             ChoiceResolution::JC055PreparationTarget { declaration, remaining } => self.jc055_preparation_target(declaration, remaining, &a, &selected)?,
+            ChoiceResolution::InfluenceCarriers { region } => {
+                for id in selected {
+                    let (carrier, _) = id.rsplit_once('#').unwrap();
+                    self.take_influence_from(region, self.team(seat), carrier, 1);
+                }
+            }
             ChoiceResolution::RedirectDamage { mut batch, original } => {
                 if let Some(id) = selected.first() { batch.redirects.insert(original, id.clone()); }
                 self.continue_damage(batch)?;
@@ -3150,7 +3202,7 @@ impl Game {
                 {
                     return Err("必须先向护卫分配护卫值".into());
                 }
-                if wound_sources.is_empty() { self.start_damage(allocations, true, None)?; }
+                if wound_sources.is_empty() { self.start_damage(allocations, true, false, None)?; }
                 else { self.place_wounds(allocations)?; self.settle_deaths(); }
             }
             ChoiceResolution::Recipient {
@@ -3218,6 +3270,7 @@ impl Game {
         let hidden = c.face_down && c.controller != viewer;
         let asset = kind == Some("asset");
         CardView {
+            team_influence: c.team_influence,
             spell_copy: !hidden && !asset && c.spell_copy,
             meditation_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.meditation_markers > 0).then_some(c.meditation_markers),
             charge_markers: (!asset && (region.is_some() || kind == Some("attachment")) && c.charge_markers > 0).then_some(c.charge_markers),
@@ -3446,7 +3499,7 @@ impl Game {
                     threshold: d.threshold.unwrap_or(0),
                     points: d.points.unwrap_or(0).saturating_sub(u32::from(r.destroyed)),
                     destroyed: r.destroyed,
-                    influence: r.influence,
+                    influence: self.region_influence(r),
                     skip_confrontation: r.skip,
                     icons_by_team: {
                         let investigation = self.contest_counts(index, 0);
@@ -3848,8 +3901,16 @@ impl Game {
                 if c.controller != seat && !(c.definition == "XQ22" && !c.face_down) && !self.wm057_borrow_available(seat,c) {
                     continue;
                 }
-                if let Some(grant) = self.region_granted_action(c, *r) {
-                    candidates.push((Action { card_id: Some(c.id.clone()), ability_id: Some(grant.key.clone()), ..Action::new("activate") }, grant.label.clone()));
+                for (provider, grant) in self.granted_actions(c, *r) {
+                    let action = Action { card_id: Some(c.id.clone()), ability_id: Some(grant.key.clone()), ..Action::new("activate") };
+                    if grant.targets.is_empty() {
+                        candidates.push((action, grant.label.clone()));
+                    } else {
+                        let spec = rules::definition(&provider.definition).abilities.iter().find(|a| a.key == grant.key).unwrap();
+                        for target in self.binding_options(seat, &self.source_snapshot(c, Some(*r)), &spec.targets[0]) {
+                            candidates.push((Action { target_id: Some(target.id), ..action.clone() }, format!("{} → {}", grant.label, target.label)));
+                        }
+                    }
                 }
                 if c.face_down {
                     if crate::tentacle::generated(c) { continue; }

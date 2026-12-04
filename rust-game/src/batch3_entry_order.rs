@@ -49,7 +49,7 @@ impl Game{
     pub(crate) fn batch3_register_entry_order(&mut self,entry:&str,previous:usize){
         let mut tail=self.effects.split_off(previous).into_iter().collect::<Vec<_>>();
         let all_decl=tail.iter().all(|e|matches!(e,Effect::Declare{..}));
-        let introduced=tail.iter().any(|e|matches!(e,Effect::Declare{declaration:d} if d.ability.observed_subject.is_some() || d.ability.event == Some(crate::rules::Event::HostCombatWin) || matches!(d.source.card.definition.as_str(),"JZ60"|"WM044"|"WM057"|"WM025"|"BQ039"|"WM022"|"WM032"|"BQ031"|"BQ032"|"BQ036"|"BQ038"|"XG18"|"WM058"|"XG17"|"BQ029"|"BQ037"|"XQ26"|"WM060"|"BQ041"|"JZ38"|"XG13"|"CQ24"|"BQ093"|"CQ18"|"CQ19")));
+        let introduced=tail.iter().any(|e|matches!(e,Effect::Declare{declaration:d} if d.ability.observed_subject.is_some() || matches!(d.ability.event, Some(crate::rules::Event::HostCombatWin | crate::rules::Event::CombatWin)) || matches!(d.source.card.definition.as_str(),"JZ60"|"WM044"|"WM057"|"WM025"|"BQ039"|"WM022"|"WM032"|"BQ031"|"BQ032"|"BQ036"|"BQ038"|"XG18"|"WM058"|"XG17"|"BQ029"|"BQ037"|"XQ26"|"WM060"|"BQ041"|"JZ38"|"XG13"|"CQ24"|"BQ093"|"CQ18"|"CQ19")));
         if all_decl && introduced && tail.len()>1{
             tail.sort_by_key(|e|if let Effect::Declare{declaration:d}=e{Some((self.team(d.actor)!=self.first_team,d.actor))}else{None});
             for actor in 0..self.players.len(){let remaining=tail.iter().filter_map(|e|if let Effect::Declare{declaration:d}=e{(d.actor==actor).then(||key(d))}else{None}).collect::<Vec<_>>();

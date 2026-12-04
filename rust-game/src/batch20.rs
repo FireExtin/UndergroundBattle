@@ -284,7 +284,7 @@ impl Game {
                     let hits = self.region_characters(r).filter(|c| !c.face_down && catalog::card(&c.definition).kind == "character")
                         .map(|c| (c.id.clone(), n)).collect();
                     let after = crate::combat_wounds::AfterDamage::Hourglass { region: r, source: f.source.card.id.clone() };
-                    self.start_damage(hits, false, Some(after))?;
+                    self.start_damage(hits, false, false, Some(after))?;
                 }
             }
             "WM034" => {

@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 impl Game {
     pub(crate) fn immobile(&self, c: &Card) -> bool {
-        !c.face_down && self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::CannotMove))
+        !c.face_down && (self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::CannotMove))
+            || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostMovement {})))
     }
     // The operation beneath authenticated movement programs. It preserves the
     // existing entity and attachments, and emits EnterRegion only. Primitive
@@ -165,7 +166,7 @@ impl Game {
         for ability in rules::definition(&c.definition)
             .abilities
             .iter().chain(retained)
-            .filter(|a| a.event.is_none())
+            .filter(|a| a.event.is_none() && !crate::plan_exec::ability_plan(&c.definition, &a.key).is_some_and(|p| p.activation == crate::effect_plan::Activation::HostAction))
             .filter(|a| {
                 !(kind == "play" && a.activation_only) && !(kind == "activate" && a.play_only)
             })
@@ -278,7 +279,6 @@ impl Game {
                                 cost_selected: cost.clone(),
                                 ..Action::new(kind)
                             };
-                            a.amount = self.activation_amount_range(&a).map(|r| r.max);
                             if let Some(t) = target {
                                 if slots[0].zone == Zone::Region {
                                     a.region =
@@ -287,6 +287,7 @@ impl Game {
                                     a.target_id = Some(t.id.clone());
                                 }
                             }
+                            a.amount = self.activation_amount_range(&a).map(|r| r.max);
                             let label = format!(
                                 "{}：{}{}{}",
                                 card(&c.definition).name,
@@ -353,14 +354,20 @@ impl Game {
                                         )))))
                                     .unwrap_or_default() }
                             );
-                            if slots.len() == 2 && (slots[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&c.definition, &ability.key).is_some()) {
-                                for host in self.binding_options(actor, &source, &slots[1]) {
-                                    let mut pair = a.clone();
-                                    pair.selected = Some(vec![target.as_ref().unwrap().id.clone(), host.id]);
-                                    pair.region = None;
-                                    pair.target_id = None;
-                                    result.push((pair, format!("{label} → {}", host.label)));
+                            if slots.len() > 1 && (slots[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&c.definition, &ability.key).is_some()) {
+                                a.selected = Some(vec![target.as_ref().unwrap().id.clone()]);
+                                a.region = None;
+                                a.target_id = None;
+                                let mut choices = vec![(a, label)];
+                                for slot in &slots[1..] {
+                                    let options = self.binding_options(actor, &source, slot);
+                                    choices = choices.into_iter().flat_map(|(action, label)| options.iter().map(move |o| {
+                                        let mut next = action.clone();
+                                        next.selected.as_mut().unwrap().push(o.id.clone());
+                                        (next, format!("{label} → {}", o.label))
+                                    })).collect();
                                 }
+                                result.extend(choices);
                             } else {
                                 result.push((a, label));
                             }
@@ -824,6 +831,7 @@ impl Game {
                         && (spec.predicate != Some(TargetPredicate::CQ13DestroyedRegion) || (source.card.definition == "CQ13" && self.regions[r].destroyed))
                         && (spec.predicate != Some(TargetPredicate::Batch4DestroyedRegion) || (source.card.definition == "XG14" && self.regions[r].destroyed))
                         && (spec.predicate != Some(TargetPredicate::JZ34DestroyedRegion) || (source.card.definition == "JZ34" && self.regions[r].destroyed))
+                        && !matches!(&spec.predicate, Some(TargetPredicate::OutsideRegionsOf(ids)) if ids.iter().any(|id| self.board(id).is_some_and(|(from, _)| from == r)))
                         && (spec.range != Range::Mobility
                             || source.region.is_some_and(|from| {
                                 self.regions_adjacent(r, from) && !self.immobile(&source.card) && !self.jc064_blocks_character(&source.card, r)
@@ -882,6 +890,8 @@ impl Game {
                             .predicate
                             .as_ref()
                             .is_none_or(|predicate| match predicate {
+                                TargetPredicate::OutsideRegionsOf(_) => false,
+                                TargetPredicate::PrintedCost(cost) => d.cost == *cost,
                                 TargetPredicate::BQ050EnemySocietyAttachment => self.bq050_attachment(actor,source,&c.id),
                                 TargetPredicate::BQ048CoreOrTentacleRegion => self.bq048_region_target(actor,source,&c.id),
                                 TargetPredicate::Next20XG25AdjacentEnemy => self.xg25_adjacent_target(actor,source,&c.id),
@@ -1083,22 +1093,29 @@ impl Game {
         if source.card.definition == "JC065" { return self.jc065_bind_action(actor, source, spec, a); }
         if source.card.definition == "JC062" { return self.jc062_bind(actor, source, spec, a); }
         if source.card.definition == "XQ20" { return self.xq20_bind(actor, source, spec, a); }
-        let pair = spec.targets.len() == 2 && (spec.targets[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&source.card.definition, &spec.key).is_some());
-        if pair && a.selected.as_ref().map(Vec::len) != Some(spec.targets.len()) {
+        let multiple = spec.targets.len() > 1 && (spec.targets[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&source.card.definition, &spec.key).is_some());
+        if multiple && a.selected.as_ref().map(Vec::len) != Some(spec.targets.len()) {
             return Err(if spec.targets[0].zone == Zone::SourceSeals {"请选择封印牌和新宿主"} else {"请选择角色和附属"}.into());
         }
         spec.targets
             .iter().enumerate()
             .map(|(i, slot)| {
-                let id = if pair { a.selected.as_ref().unwrap()[i].clone() } else if slot.zone == Zone::Region {
+                let id = if multiple { a.selected.as_ref().unwrap()[i].clone() } else if slot.zone == Zone::Region {
                     format!("region:{}", a.region.ok_or("请选择地区")?)
                 } else {
                     a.target_id.clone().ok_or("请选择目标")?
                 };
                 let mut slot = slot.clone();
+                if crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
+                    .and_then(|p| p.targets.get(i)).is_some_and(|t| t.cost_equals_x) {
+                    slot.predicate = Some(TargetPredicate::PrintedCost(a.amount.unwrap_or(0)));
+                }
                 if let Some(from) = crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
                     .and_then(|p| p.targets.get(i)).and_then(|t| t.host_of) {
                     slot.predicate = Some(TargetPredicate::HostsGraveAttachment(a.selected.as_ref().unwrap()[from].clone()));
+                }
+                if slot.range == Range::OtherThanTargets {
+                    slot.predicate = Some(TargetPredicate::OutsideRegionsOf(a.selected.as_ref().unwrap()[..i].to_vec()));
                 }
                 if !self.valid_binding(actor, source, &slot, &id) {
                     return Err("目标不存在或不满足目标条件".into());
@@ -1113,7 +1130,7 @@ impl Game {
                     return Err("不能原地移动".into());
                 }
                 let public = self.public_target(actor, source, &slot, &id);
-                if pair && slot.zone == Zone::Region && self.board(&a.selected.as_ref().unwrap()[0]).map(|(r, _)| r) == public.region {
+                if multiple && slot.range != Range::OtherThanTargets && slot.zone == Zone::Region && self.board(&a.selected.as_ref().unwrap()[0]).map(|(r, _)| r) == public.region {
                     return Err("不能原地移动".into());
                 }
                 Ok(BoundTarget {
@@ -1966,7 +1983,7 @@ impl Game {
             .regions
             .iter()
             .enumerate()
-            .filter(|(_, r)| !r.vacant && r.influence[team] > 0)
+            .filter(|(_, r)| !r.vacant && self.region_influence(r)[team] > 0)
             .map(|(r, region)| (r, region.card.id.clone()))
             .collect();
         if !regions.is_empty() {
@@ -1978,7 +1995,7 @@ impl Game {
                         "地区{}：{}（本方势力{}）",
                         r + 1,
                         card(&self.regions[*r].card.definition).name,
-                        self.regions[*r].influence[team]
+                        self.region_influence(&self.regions[*r])[team]
                     ),
                     card: None,
                 })
@@ -3240,6 +3257,9 @@ impl Game {
         self.wm060_choice_payload(&frame, chooser, &a)?;
         self.bq041_choice_payload(&frame, chooser, &a)?;
         self.statue_choice_payload(&frame, &choice, chooser, &a)?;
+        let after_seat = (frame.cursor < frame.steps.len() && matches!(choice,
+            FrameChoice::HandDestination { .. } | FrameChoice::SeatSelection { action: crate::effect_plan::SeatAction::SacrificeAttachment, .. }))
+            .then(|| std::mem::take(&mut self.effects));
         match choice {
             FrameChoice::WM031Victims(v)=>return self.wm031_choose(*frame,v,chooser,&a,&selected),
             FrameChoice::BQ045Core(c)=>return self.bq045_core_choose(*frame,c,chooser,&a,&selected),
@@ -3353,6 +3373,26 @@ impl Game {
             FrameChoice::SealFaceDown { host } => {
                 let c = self.remove_hand(frame.actor, &selected[0])?;
                 self.seal_private(c, frame.actor, &host);
+            }
+            FrameChoice::HandPermanent => if let Some(id) = selected.first() {
+                let c = self.players[chooser].hand.iter().find(|c| c.id == *id).unwrap();
+                let options = self.hand_destinations(chooser, c);
+                self.choice(chooser, "handDestination", "选择进场地区或结附目标".into(), options, 1, 1, None,
+                    ChoiceResolution::Frame { frame, choice: FrameChoice::HandDestination { card: id.clone() } });
+                return Ok(());
+            },
+            FrameChoice::HandDestination { card: id } => {
+                let c = self.remove_hand(chooser, &id)?;
+                let dest = &selected[0];
+                let region = dest.strip_prefix("region:").map(|r| r.parse::<usize>().unwrap());
+                if card(&c.definition).kind == "character" {
+                    self.place_character(c, chooser, region.unwrap(), false, false);
+                } else {
+                    let mut c = self.reset_zone_card(c);
+                    c.controller = chooser;
+                    let host = region.map_or_else(|| dest.clone(), |r| self.regions[r].card.id.clone());
+                    self.attach_card(c, &host);
+                }
             }
             FrameChoice::SeatModes { choices } => {
                 let modes = choices.into_iter().enumerate().filter(|(i, _)| selected.contains(&i.to_string())).map(|(_, m)| m).collect::<Vec<_>>();
@@ -3530,7 +3570,7 @@ impl Game {
                 let id = &selected[0];
                 let r = self.board(id).unwrap().0;
                 self.set_exhausted(id, true);
-                if self.regions[r].influence == [0, 0] { self.place_influence(frame.actor, r, 1); }
+                if self.region_influence(&self.regions[r]) == [0, 0] { self.place_influence(frame.actor, r, 1); }
             }
             FrameChoice::PlaceHidden => {
                 if let Some(id) = selected.first() {
@@ -3706,10 +3746,10 @@ impl Game {
                 let team = self.team(seat);
                 let _r = self
                     .regions
-                    .get_mut(region)
-                    .filter(|r| !r.vacant && r.card.id == original.1 && r.influence[team] > 0)
+                    .get(region)
+                    .filter(|r| !r.vacant && r.card.id == original.1 && self.region_influence(r)[team] > 0)
                     .ok_or("遏制地区或势力已失效")?;
-                self.remove_influence_recorded(region,team,1);
+                self.remove_influence_recorded(region,team,1,Some(seat));
                 self.note(format!(
                     "{} 从地区{}移除1个本方势力标志",
                     self.players[seat].name,
@@ -3753,6 +3793,12 @@ impl Game {
                 self.world_search_next(*frame, filter, participants, committed)?;
                 return Ok(());
             }
+        }
+        if let Some(mut later) = after_seat {
+            let lower_stack = self.stack.iter().map(|s| s.id.clone()).collect();
+            self.effects.push_back(Effect::NextPlayerStep { frame, lower_stack });
+            self.effects.append(&mut later);
+            return Ok(());
         }
         if frame.cursor < frame.steps.len() && self.defer_death_caller((*frame).clone(), crate::death_continuation::DeathCallerKind::Frame, &before_deaths) { return Ok(()); }
         self.effects.push_front(Effect::Frame { frame });

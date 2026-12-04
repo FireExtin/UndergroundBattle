@@ -112,7 +112,7 @@ impl Game {
         d.declaration_choice = Some(choice);
     }
     pub(crate) fn decline_pregrave_declaration(&mut self, d: &Declaration) {
-        if matches!(d.ability.event, Some(crate::rules::Event::HostBlink | crate::rules::Event::HostDeath))
+        if matches!(d.ability.event, Some(crate::rules::Event::HostBlink | crate::rules::Event::HostLeave | crate::rules::Event::HostDeath))
             && self.awaiting_collection.remove(&d.source.card.id) {
             self.settle_attachments();
         }
@@ -125,8 +125,9 @@ impl Game {
         }
     }
     pub(crate) fn cancel_pregrave_frame(&mut self, f: &ResolutionFrame) {
-        if f.steps.iter().any(|s| matches!(&s.op, crate::rules::Op::Plan(r) if matches!(r.op(),
-            crate::effect_plan::PlanOp::CollectOnSociety {} | crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost | crate::effect_plan::PlaceFrom::FirstDeckCharacter, .. })))
+        if (crate::plan_exec::ability_plan(&f.source.card.definition, &f.ability_key).is_some_and(|a| a.activation == crate::effect_plan::Activation::HostLeave)
+            || f.steps.iter().any(|s| matches!(&s.op, crate::rules::Op::Plan(r) if matches!(r.op(),
+            crate::effect_plan::PlanOp::CollectOnSociety {} | crate::effect_plan::PlanOp::PlaceCharacter { from: crate::effect_plan::PlaceFrom::DeadHost | crate::effect_plan::PlaceFrom::FirstDeckCharacter, .. }))))
             && self.awaiting_collection.remove(&f.source.card.id) {
             self.settle_attachments();
         }

@@ -110,6 +110,9 @@ pub enum Prohibition {
     TerminatePlay {},
     Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
     HostAbilities {},
+    HostMovement {},
+    HostContests {},
+    HostActions {},
     HostPrintedText {},
     SpellTarget {},
     Combat { subtype: String, condition: PlanCondition },
@@ -118,6 +121,8 @@ pub enum Prohibition {
     MysticBoxes {},
     SealedInvestigation {},
     SealedEnemyStepReady {},
+    LocalStepReady {},
+    LocalEnemyHiddenInfluence {},
     PaidReveal { affected: Affected, unless: Exception },
 }
 
@@ -156,6 +161,7 @@ pub enum Grant {
     SealShownWin {},
     SealShownOnSociety { condition: PlanCondition },
     ShownPerSeal { name: String },
+    ShownPrintedCombat { filter: PlanFilter },
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
     DefensePerSeal {},
@@ -273,8 +279,11 @@ pub enum Activation {
     Activate,
     PublicAction,
     RegionCharacterAction,
+    HostAction,
     GraveAction,
+    HostLeave,
     HostDeath,
+    CombatWin,
     HostCombatWin,
     HostBlink,
     PlanReached(u32),
@@ -286,6 +295,7 @@ pub enum Activation {
     OwnInvestigationWin,
     RegionWon,
     MysticWin,
+    AnyMysticWin,
     Sealed,
     HostSealed(usize),
     Prepare,
@@ -360,6 +370,7 @@ pub enum PlanCost {
     ExhaustAttachment { name: String },
     ExhaustCharacter { seats: CostSeats, count: Option<usize>, #[serde(default)] renown: bool, #[serde(default)] local: bool, name: Option<String>, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
     SacrificeSource {},
+    SacrificeAsset {},
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -373,6 +384,8 @@ pub enum CostSeats { Actor }
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PlanTarget {
     pub host_of: Option<usize>,
+    #[serde(default, rename = "costEqualsX")]
+    pub cost_equals_x: bool,
     pub minimum_advancement: Option<u32>,
     pub range: Option<crate::rules::Range>,
     pub zone: Zone,
@@ -616,10 +629,11 @@ pub enum Effect {
     ClearRegionMarkers {},
     Terminate { slot: usize, #[serde(default, rename="targetsControlledCharacter")] targets_controlled_character: bool },
     Blink { entity: Entity },
+    HideUntilPrepare { entity: Entity },
     Destroy { entity: Entity },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
     RegionCharacters { region: Option<usize>, #[serde(rename="minimumTime")] minimum_time: Option<u32>, #[serde(default, rename = "currentSource")] current_source: bool, exhausted: Option<bool>, filter: Option<PlanFilter>, effect: RegionCharacterEffect },
-    Damage { entity: Entity, amount: u32 },
+    Damage { entity: Entity, amount: u32, #[serde(default)] unpreventable: bool },
     SealDying { host: Entity },
     HostDefenseUntilTurnEnd { amount: i32 },
     Generate {
@@ -639,6 +653,7 @@ pub enum Effect {
         region: Option<Region>,
     },
     PlaceInfluence {
+        #[serde(default, rename = "onSource")] on_source: bool,
         region: Region,
         amount: PlanQuantity,
     },
@@ -678,7 +693,7 @@ pub enum TurnRecipients { One(Entity), Controlled { controlled: PlanFilter } }
 pub enum MoveEntities { One(Entity), Group(MoveGroup) }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum AttachmentGroup { All, Societies, DestroyedRegions }
+pub enum AttachmentGroup { All, Societies, DestroyedRegions, EnemyOnTarget(usize), WithinPaidCost }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -698,7 +713,7 @@ pub enum SealHost { TargetOwnerSociety { slot: usize }, Source {}, Target { slot
 pub enum SealFrom { MatchingCharacters, Resolving, PlayedSpell, Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum PlaceFrom { HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
+pub enum PlaceFrom { EachHand, HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -848,9 +863,10 @@ impl Effect {
     fn fits(&self, slots: usize) -> bool {
         match self {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
-            Self::DestroyMatching { attachments, filter, .. } => attachments.is_some() != filter.is_some(),
+            Self::DestroyMatching { attachments, filter, .. } => attachments.is_some() != filter.is_some()
+                && !matches!(attachments, Some(AttachmentGroup::EnemyOnTarget(i)) if *i >= slots),
             Self::GiveControl { player } | Self::ClearInfluence { target: player } => *player < slots,
-            Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
             Self::UntilTurnEnd { entity, .. } => match entity {
                 TurnRecipients::One(e) => e.fits(slots),
                 TurnRecipients::Controlled { .. } => true,

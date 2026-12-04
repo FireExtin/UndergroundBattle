@@ -33,7 +33,7 @@ impl Game {
         self.regions
             .iter()
             .enumerate()
-            .filter(|(r, v)| !v.vacant && self.regions_adjacent(*r, dest) && v.influence[team] > 0)
+            .filter(|(r, v)| !v.vacant && self.regions_adjacent(*r, dest) && self.region_influence(v)[team] > 0)
             .map(|(r, v)| (r, v.card.id.clone()))
             .collect()
     }
@@ -92,7 +92,7 @@ impl Game {
         let origin = origin.unwrap();
         let dest = f.source.region.unwrap();
         let team = self.team(f.actor);
-        self.regions[origin].influence[team] -= 1;
+        self.remove_region_influence(origin, team, 1, Some(f.actor));
         self.place_influence(f.actor, dest, 1);
         self.note(format!(
             "{} 将地区{}的一个本方势力标志移至地区{}",
