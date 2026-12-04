@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, primaryKey, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, primaryKey, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 
 export const rooms = sqliteTable('rooms', {
   id: text('id').primaryKey(),
@@ -34,3 +34,15 @@ export const entryReceipts = sqliteTable('entry_receipts', {
   response: text('response').notNull(),
   roomId: text('room_id').notNull().references(() => rooms.id),
 });
+
+export const matchTickets = sqliteTable('match_tickets', {
+  ticketHash: text('ticket_hash').primaryKey(),
+  tokenHash: text('token_hash').notNull(),
+  mode: text('mode').notNull(),
+  entrant: text('entrant').notNull(),
+  allowBots: integer('allow_bots').notNull(),
+  botAfterSeconds: integer('bot_after_seconds').notNull(),
+  createdMs: integer('created_ms').notNull(),
+  roomId: text('room_id').references(() => rooms.id),
+  seat: integer('seat'),
+}, table => [index('match_queue').on(table.mode, table.roomId)]);

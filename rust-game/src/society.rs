@@ -275,6 +275,7 @@ impl Game {
     pub(crate) fn society_views(&self, viewer: usize) -> Vec<SocietyZoneView> {
         self.players
             .iter()
+            .filter(|p| p.seat_kind != crate::matchmaking::SeatKind::Vacant)
             .map(|p| SocietyZoneView {
                 exposure: p.society_zone.exposure,
                 secrecy: p.society_zone.secrecy,

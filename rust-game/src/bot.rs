@@ -1,8 +1,9 @@
 //! Deterministic seat policy shared by both room hosts and native selfplay.
+use crate::rules::{self, Op};
 use crate::{
     catalog::{self, card, DeckEntry},
     deck::{self, DeckDraft},
-    model::{Action, Card, Choice, ChoiceOption, Game, Icons},
+    model::{Action, Card, Choice, ChoiceOption, Game, Icons, Window},
     room::{Decision, RoomCommand, RoomEnvelope, SessionAction},
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -115,20 +116,28 @@ fn deploy_score(g: &Game, seat: usize, a: &Action) -> i64 {
     let combat = strength(1) + i64::from(icons.combat);
     let d = card(&region.card.definition);
     let flips = before <= 0 && after > 0;
-    let scores = after > 0
-        && i64::from(region.influence[team]) + after >= i64::from(d.threshold.unwrap_or(0));
+    let markers = i64::from(region.influence[team]) - i64::from(region.influence[1 - team]);
+    let threshold = i64::from(d.threshold.unwrap_or(3));
+    let points = i64::from(
+        d.points
+            .unwrap_or(0)
+            .saturating_sub(u32::from(region.destroyed)),
+    );
+    let progress = |net: i64| (markers + net).clamp(-threshold, threshold);
+    let gain = progress(after) - progress(before);
+    let scores = markers + after >= threshold && markers + before < threshold;
     let contested = region.cards.iter().any(|c| g.team(c.controller) != team);
     let danger = a.kind != "conceal" && combat < 0;
-    54 + 26 * i64::from(flips && contested)
-        + 18 * i64::from(region.cards.is_empty())
-        + 25 * i64::from(scores && icons.influence > 0)
-        + 4 * i64::from(d.points.unwrap_or(0))
-        + 5 * i64::from(icons.influence)
-        + 3 * i64::from(icons.combat)
-        + i64::from(icons.investigation)
-        + 6 * after.clamp(-3, 2)
-        - 33 * i64::from(danger)
-        - 12 * i64::from(region.skip)
+    55 + 22 * i64::from(flips && contested)
+        + 14 * i64::from(region.cards.is_empty())
+        + (20 * points * gain / threshold)
+        + 25 * i64::from(scores)
+        + 6 * i64::from(icons.investigation > 0 && strength(0) <= 0)
+        + 12 * i64::from(combat > 0 && strength(1) <= 0 && contested)
+        + 4 * i64::from(icons.influence)
+        + 2 * i64::from(icons.combat)
+        - 40 * i64::from(danger)
+        - 20 * i64::from(region.skip)
 }
 
 fn priority(g: &Game, seat: usize, a: &Action) -> Option<i64> {
@@ -146,29 +155,116 @@ fn priority(g: &Game, seat: usize, a: &Action) -> Option<i64> {
                 .assets
                 .iter()
                 .any(|c| card(&c.definition).color == d.color);
-            150 + i64::from(d.cost.min(8)) + 5 * i64::from(new_color)
-                - 5 * i64::from(d.kind == "character")
+            let economy = match player.assets.len() {
+                0..=2 => 130,
+                3..=5 if player.hand.len() > 2 => 85,
+                _ => 16,
+            };
+            if player.hand.len() == 1 && d.kind == "character" && !player.assets.is_empty() {
+                return None;
+            }
+            economy + i64::from(d.cost.min(8)) + 10 * i64::from(new_color)
+                - 65 * i64::from(d.kind == "character" && !player.assets.is_empty())
         }
         "reveal" => {
             let (r, c) = g.board(a.card_id.as_deref().unwrap()).unwrap();
-            let d = card(&c.definition);
-            let icons = d.permanent_icons.add(d.temporary_icons);
+            let mut shown = c.clone();
+            shown.face_down = false;
+            let icons = g.current_icons(&shown, r);
             let combat = g.contest_counts(r, 1);
-            if icons.influence == 0
-                && icons.combat + combat[g.team(seat)] < combat[1 - g.team(seat)]
+            let investigator = g.contest_counts(r, 0);
+            let team = g.team(seat);
+            let kills = icons.combat + combat[team] > combat[1 - team]
+                && g.regions[r]
+                    .cards
+                    .iter()
+                    .any(|c| !c.face_down && g.is_enemy(seat, c));
+            if icons.influence < 2
+                && !g.has_renown(&shown)
+                && !kills
+                && !(icons.influence > 0
+                    && icons.investigation + investigator[team] > investigator[1 - team]
+                    && investigator[team] <= investigator[1 - team])
             {
                 return None;
             }
             45 + i64::from(icons.influence * 6 + icons.combat * 3 + icons.investigation)
         }
-        "play" => 56,
-        "activate" => 34,
-        "privilege" => 28,
+        "play" | "activate" => {
+            // Keep money and ready characters for the team's deployment and contests.
+            let early = matches!(g.window, Some(Window::Prepare | Window::Draw))
+                || matches!(g.window,Some(Window::Action(t)) if t == g.first_team && t != g.team(seat));
+            if early && a.target_id.is_none() && g.stack.is_empty() {
+                return None;
+            }
+            if a.kind == "activate" && a.target_id.is_none() {
+                let source = a
+                    .card_id
+                    .as_deref()
+                    .and_then(|id| g.in_play(id))
+                    .map(|(_, c)| c);
+                if source.is_none_or(|c| {
+                    !crate::rules::definition(&c.definition)
+                        .abilities
+                        .iter()
+                        .any(|ability| {
+                            Some(&ability.key) == a.ability_id.as_ref() && !ability.costs.is_empty()
+                        })
+                }) {
+                    return None;
+                }
+            }
+            if a.kind == "play" {
+                40
+            } else {
+                12
+            }
+        }
+        "privilege" => match g.window {
+            Some(Window::Before(_, 2)) => 100,
+            Some(Window::Before(r, 1))
+                if g.regions[r]
+                    .cards
+                    .iter()
+                    .any(|c| !c.face_down && g.is_enemy(seat, c)) =>
+            {
+                48
+            }
+            _ => return None,
+        },
         "pass" => 0,
         _ => return None,
     };
-    // Unclassified targeted abilities are spent only on opposing public objects.
     if let Some(id) = &a.target_id {
+        let source = a.card_id.as_ref().and_then(|id| {
+            player
+                .hand
+                .iter()
+                .find(|c| c.id == *id)
+                .or_else(|| g.in_play(id).map(|(_, c)| c))
+        });
+        let helps_target = source.is_some_and(|c| {
+            let rules = rules::definition(&c.definition);
+            (a.kind == "play"
+                && rules.attachment.as_ref().is_some_and(|host| {
+                    host.host.equipment_host
+                        || host.host_icons != Icons::default()
+                        || host.host_barrier
+                        || host.host_defense_bonus > 0
+                }))
+                || rules.abilities.iter().any(|ability| {
+                    Some(&ability.key) == a.ability_id.as_ref()
+                        && ability.ops.iter().any(|op| {
+                            matches!(
+                                op,
+                                Op::HealWounds(_)
+                                    | Op::WM040Heal
+                                    | Op::BQ045Shield
+                                    | Op::BQ059EntryShield
+                            )
+                        })
+                })
+        });
         let controller = if let Some((r, c)) = g.board(id) {
             score += target_value(g, c, r);
             Some(c.controller)
@@ -187,7 +283,7 @@ fn priority(g: &Game, seat: usize, a: &Action) -> Option<i64> {
                         .map(|p| p.seat)
                 })
         };
-        if controller.is_some_and(|s| g.team(s) == g.team(seat)) {
+        if controller.is_some_and(|s| (g.team(s) == g.team(seat)) != helps_target) {
             return None;
         }
     }
@@ -224,8 +320,12 @@ fn choice(g: &Game, seat: usize, ch: &Choice) -> Action {
         "import20-xg20-number" => a.amount = Some(1),
         "order" | "investigation" => {
             options.sort_by_key(|o| cost(o));
-            a.top = Some(options.iter().map(|o| o.id.clone()).collect());
-            a.bottom = Some(vec![]);
+            let (top, bottom): (Vec<_>, Vec<_>) = options.into_iter().partition(|o| {
+                o.card.as_ref().is_some_and(|c| c.kind == "character")
+                    || cost(o) <= g.resources(seat)
+            });
+            a.top = Some(top.iter().map(|o| o.id.clone()).collect());
+            a.bottom = Some(bottom.iter().map(|o| o.id.clone()).collect());
         }
         "damage" => {
             options.sort_by_key(|o| {
@@ -241,6 +341,20 @@ fn choice(g: &Game, seat: usize, ch: &Choice) -> Action {
                     left -= guard;
                 }
             }
+            for o in &options {
+                if left == 0 {
+                    break;
+                }
+                let (r, c) = g.board(&o.id).unwrap();
+                let lethal = g
+                    .defense(c, r)
+                    .saturating_sub(c.damage + allocations.get(&o.id).copied().unwrap_or(0));
+                let used = left.min(lethal);
+                if used > 0 {
+                    *allocations.entry(o.id.clone()).or_default() += used;
+                    left -= used;
+                }
+            }
             if left > 0 {
                 *allocations.entry(options[0].id.clone()).or_default() += left;
             }
@@ -251,7 +365,14 @@ fn choice(g: &Game, seat: usize, ch: &Choice) -> Action {
                 "mulligan" | "discard" => {
                     options.sort_by_key(|o| std::cmp::Reverse(cost(o)));
                     if ch.kind == "mulligan" {
-                        count = options.iter().take_while(|o| cost(o) > 2).count();
+                        count = {
+                            options.retain(|o| {
+                                !o.card
+                                    .as_ref()
+                                    .is_some_and(|c| c.kind == "character" && cost(o) <= 3)
+                            });
+                            options.len()
+                        };
                     }
                 }
                 "showHand" => count = options.len(),
@@ -266,11 +387,20 @@ fn choice(g: &Game, seat: usize, ch: &Choice) -> Action {
                         })
                     };
                     options.sort_by_key(|o| std::cmp::Reverse(rank(o)));
-                    if options.first().is_some_and(|o| rank(o) > 0) {
+                    if options
+                        .first()
+                        .is_some_and(|o| rank(o) > 0 || o.id == "accept")
+                    {
                         count = count.max(1);
                     }
                 }
-                _ => options.sort_by_key(|o| cost(o)),
+                _ => options.sort_by_key(|o| {
+                    let enemy = g.board(&o.id).filter(|(_, c)| g.is_enemy(seat, c));
+                    (
+                        std::cmp::Reverse(enemy.map(|(r, c)| target_value(g, c, r))),
+                        cost(o),
+                    )
+                }),
             }
             a.selected = Some(options.iter().take(count).map(|o| o.id.clone()).collect());
         }
@@ -327,7 +457,7 @@ pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
         selected.into()
     };
     Some(RoomCommand {
-        command_id: format!("bot-{seat}-{}", room.revision),
+        command_id: format!("bot:{seat}:{}", room.revision),
         expected_version: room.revision,
         action,
     })

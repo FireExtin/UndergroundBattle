@@ -1,4 +1,5 @@
 //! Authoritative persisted-before-ACK room service. Tokens never occur in game state or SSE.
+mod matches;
 use crate::{
     catalog,
     model::Game,
@@ -216,6 +217,8 @@ impl Store {
           CREATE TABLE IF NOT EXISTS seats(room_id TEXT NOT NULL REFERENCES rooms(id),seat INTEGER NOT NULL,token_hash TEXT UNIQUE NOT NULL,PRIMARY KEY(room_id,seat));
           CREATE TABLE IF NOT EXISTS commands(room_id TEXT NOT NULL REFERENCES rooms(id),command_id TEXT NOT NULL,seat INTEGER NOT NULL,expected_version INTEGER NOT NULL,action TEXT NOT NULL,response TEXT NOT NULL,PRIMARY KEY(room_id,command_id));
           CREATE TABLE IF NOT EXISTS journal(room_id TEXT NOT NULL REFERENCES rooms(id),version INTEGER NOT NULL,entry TEXT NOT NULL,PRIMARY KEY(room_id,version));")?;
+        connection.execute_batch("CREATE TABLE IF NOT EXISTS match_tickets(ticket_hash TEXT PRIMARY KEY,token_hash TEXT NOT NULL,mode TEXT NOT NULL,entrant TEXT NOT NULL,allow_bots INTEGER NOT NULL,bot_after_seconds INTEGER NOT NULL,created_ms INTEGER NOT NULL,room_id TEXT REFERENCES rooms(id),seat INTEGER);
+            CREATE INDEX IF NOT EXISTS match_queue ON match_tickets(mode,room_id);")?;
         let mut rooms = HashMap::new();
         {
             let mut statement = connection.prepare("SELECT id,state FROM rooms")?;
@@ -243,13 +246,11 @@ impl Store {
         })
     }
     fn lookup(&self, id: &str) -> Result<Arc<Room>, ApiError> {
-        self.inner
-            .rooms
-            .lock()
-            .unwrap()
-            .get(id)
-            .cloned()
-            .ok_or_else(ApiError::missing)
+        if let Some(found) = self.inner.rooms.lock().unwrap().get(id).cloned() { return Ok(found); }
+        let state: String = self.inner.db.lock().unwrap().query_row("SELECT state FROM rooms WHERE id=?",[id],|r|r.get(0))
+            .optional()?.ok_or_else(ApiError::missing)?;
+        let game = RoomEnvelope::from_persisted(&state).map_err(ApiError::internal)?;
+        Ok(self.inner.rooms.lock().unwrap().entry(id.into()).or_insert_with(|| room(game)).clone())
     }
     pub fn authenticate(&self, id: &str, token: &str) -> Result<usize, ApiError> {
         let db = self.inner.db.lock().unwrap();
@@ -465,6 +466,19 @@ impl Store {
         tx.commit()?;
         Ok(true)
     }
+    fn run_bots(&self, id: &str, current: &mut RoomEnvelope, target: &Room, now: u64) -> Result<(),ApiError> {
+        for _ in 0..8 {
+            let Some((seat,command)) = crate::matchmaking::next_bot(current) else { break };
+            let next = current.transition(seat,Some(command.clone()),now).map_err(ApiError::bad)?;
+            if self.persist(id,current.revision,&next,Some(&command))? {
+                *current = serde_json::from_str(&next.state)?;
+                target.sender.send_replace(Arc::new(current.clone()));
+            } else {
+                *current = self.stored_room(id)?;
+            }
+        }
+        Ok(())
+    }
     pub async fn state(&self, id: &str, token: &str) -> Result<RoomView, ApiError> {
         self.state_at_now(id, token, trusted_now_ms()?).await
     }
@@ -477,18 +491,20 @@ impl Store {
         let seat = self.authenticate(id, token)?;
         let target = self.lookup(id)?;
         let mut current = target.game.lock().await;
+        self.poll_seat(id,seat,now,&target,&mut current)
+    }
+    fn poll_seat(&self,id:&str,seat:usize,now:u64,target:&Room,current:&mut RoomEnvelope) -> Result<RoomView,ApiError> {
         for _ in 0..3 {
             *current = self.stored_room(id)?;
             let transition = current.transition(seat, None, now).map_err(ApiError::bad)?;
-            if !transition.changed {
-                return Ok(transition.view);
-            }
-            if self.persist(id, current.revision, &transition, None)? {
+            if transition.changed {
+                if !self.persist(id, current.revision, &transition, None)? { continue; }
                 *current =
                     RoomEnvelope::from_persisted(&transition.state).map_err(ApiError::internal)?;
                 target.sender.send_replace(Arc::new(current.clone()));
-                return Ok(transition.view);
             }
+            self.run_bots(id,current,target,now)?;
+            return Ok(if current.revision == transition.version { transition.view } else { current.view(seat,now) });
         }
         Err(ApiError::internal("到期推进CAS持续冲突，请重试轮询"))
     }
@@ -508,6 +524,7 @@ impl Store {
         command: Command,
         now: u64,
     ) -> Result<RoomView, ApiError> {
+        if command.command_id.starts_with("bot:") { return Err(ApiError::bad("此命令标识由人机席位使用")); }
         if command.command_id.is_empty() || command.command_id.len() > 128 {
             return Err(ApiError::bad("commandId长度须为1至128字节"));
         }
@@ -516,6 +533,9 @@ impl Store {
         let mut current = target.game.lock().await;
         // Original receipt always precedes trusted-time expiry, including after restart.
         if let Some(receipt) = self.receipt(id, seat, &command)? {
+            if receipt.status == "playing" && receipt.players.iter().any(|p| p.is_bot) {
+                self.poll_seat(id,seat,now,&target,&mut current)?;
+            }
             return Ok(receipt);
         }
         let narrow = matches!(
@@ -567,6 +587,7 @@ impl Store {
                     view: Some(Box::new(transition.view)),
                 });
             }
+            self.run_bots(id,&mut current,&target,now)?;
             return Ok(transition.view);
         }
         *current = self.stored_room(id)?;
@@ -742,6 +763,7 @@ async fn events(
 pub fn router(store: Store) -> Router {
     let directory = std::env::var("WEB_DIST").unwrap_or_else(|_| "web/dist".into());
     Router::new()
+        .merge(matches::routes())
         .route("/api/health", get(health))
         .route("/api/catalog", get(get_catalog))
         .route("/api/rooms", post(create_room))

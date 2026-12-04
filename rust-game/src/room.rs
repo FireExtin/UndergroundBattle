@@ -16,6 +16,7 @@ pub struct RoomCommand {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SessionAction {
+    SetBot { seat: usize, occupied: bool },
     PauseRoom,
     ResumeRoom,
     Game {
@@ -437,6 +438,7 @@ impl RoomEnvelope {
         let strict = matches!(
             command.action,
             SessionAction::Game { .. }
+                | SessionAction::SetBot { .. }
                 | SessionAction::SubmitResponse { .. }
                 | SessionAction::PauseRoom
                 | SessionAction::ResumeRoom
@@ -453,6 +455,10 @@ impl RoomEnvelope {
             return Err(failure("room_paused", "此桌已暂停，请先恢复对局"));
         }
         match &command.action {
+            SessionAction::SetBot { seat: target, occupied } => {
+                self.game.version = revision;
+                self.game.set_bot(seat, *target, *occupied).map_err(|m| failure("invalid_action", m))?;
+            }
             SessionAction::PauseRoom => {
                 if self.game.status != "playing" {
                     return Err(failure("invalid_action", "只有进行中的对局可以暂停"));

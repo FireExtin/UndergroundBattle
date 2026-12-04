@@ -239,6 +239,8 @@ pub struct Choice {
 #[serde(rename_all = "camelCase")]
 pub struct PlayerView {
     #[serde(default, skip_serializing_if = "is_false")]
+    pub is_bot: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub grave_barrier: bool,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub honor: u32,
@@ -485,6 +487,8 @@ pub struct Attachment {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Player {
+    #[serde(default, skip_serializing_if = "crate::matchmaking::SeatKind::human")]
+    pub seat_kind: crate::matchmaking::SeatKind,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub investigation_rewards: Vec<Declaration>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -518,6 +522,7 @@ pub struct Player {
 impl Player {
     pub fn new(seat: usize, name: String, deck_id: String) -> Self {
         Self {
+            seat_kind: Default::default(),
             investigation_rewards: vec![],
             next_shown_bonus: 0,
             grave_barrier: false,

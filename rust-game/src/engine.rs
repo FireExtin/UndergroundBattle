@@ -41,7 +41,7 @@ impl Game {
         player.deck_snapshot = Some(snapshot);
         Self::new_lobby(room_id, invite_code, mode, player, seed)
     }
-    fn new_lobby(
+    pub(crate) fn new_lobby(
         room_id: String,
         invite_code: String,
         mode: String,
@@ -267,14 +267,11 @@ impl Game {
         }
     }
     pub fn join(&mut self, name: String, deck_id: String) -> RuleResult<usize> {
-        if self.status != "lobby" || self.players.len() >= self.capacity() {
-            return Err("房间已开始或座位已满".into());
-        }
+        let seat = self.next_lobby_seat()?;
         if catalog::deck(&deck_id).is_none() {
             return Err("未知牌组".into());
         }
-        let seat = self.players.len();
-        self.players.push(Player::new(seat, name.clone(), deck_id));
+        self.seat_player(Player::new(seat, name.clone(), deck_id));
         self.version += 1;
         self.note(format!("{name} 加入座位 {}", seat + 1));
         Ok(seat)
@@ -284,14 +281,11 @@ impl Game {
         name: String,
         draft: crate::deck::DeckDraft,
     ) -> RuleResult<usize> {
-        if self.status != "lobby" || self.players.len() >= self.capacity() {
-            return Err("房间已开始或座位已满".into());
-        }
+        let seat = self.next_lobby_seat()?;
         let snapshot = crate::deck::validate(draft)?;
-        let seat = self.players.len();
         let mut player = Player::new(seat, name.clone(), "custom".into());
         player.deck_snapshot = Some(snapshot);
-        self.players.push(player);
+        self.seat_player(player);
         self.version += 1;
         self.note(format!("{name} 加入座位 {}", seat + 1));
         Ok(seat)
@@ -3531,7 +3525,9 @@ impl Game {
             players: self
                 .players
                 .iter()
+                .filter(|p| p.seat_kind != crate::matchmaking::SeatKind::Vacant)
                 .map(|p| PlayerView {
+                    is_bot: p.seat_kind == crate::matchmaking::SeatKind::Bot,
                     grave_barrier: p.grave_barrier,
                 honor: p.honor,
                     step_resources: self.step_resource_count(p.seat),

@@ -1,4 +1,5 @@
 import { HttpError, RoomService } from './service.mjs';
+import { enqueue, matchStatus, cancelMatch } from './match.mjs';
 import { storageFailure } from './storage-errors.mjs';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -24,16 +25,29 @@ export function createWorker(kernel, now = Date.now) { return {
       if (request.method === 'GET' && url.pathname === '/api/catalog') return json({ ...JSON.parse(kernel.catalog()), transport: 'polling', entryIdempotency: true });
       // Ordinary DB binding queries go to the primary; no read-replica Sessions are used.
       service = new RoomService(env.DB, kernel, now);
+      if (request.method === 'POST' && url.pathname === '/api/match') return json(await enqueue(service, await body(request)));
+      const ticketPath = url.pathname.match(/^\/api\/match\/([^/]+)(\/fill)?$/);
+      if (ticketPath) {
+        const [, ticket, fill] = ticketPath;
+        if (request.method === (fill ? 'POST' : 'GET')) return json(await matchStatus(service, ticket, Boolean(fill)));
+        if (!fill && request.method === 'DELETE') return json(await cancelMatch(service, ticket));
+        throw new HttpError(405, '请求方法不支持');
+      }
       const entry = async result => ({ ...result, view: await service.publicView(result.view) });
       if (request.method === 'POST' && url.pathname === '/api/rooms') return json(await entry(await service.create(await body(request))));
       if (request.method === 'POST' && url.pathname === '/api/rooms/join') return json(await entry(await service.join(await body(request))));
-      const match = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{24})\/(state|commands|events|catalog|quote)$/);
+      const match = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{24})\/(state|commands|events|catalog|quote|bots)$/);
       if (!match) throw new HttpError(404, '接口不存在');
       const [, id, operation] = match;
       if (operation === 'catalog' && request.method === 'GET') return json({ ...await service.catalog(id, request.headers.get('authorization')), transport: 'polling', entryIdempotency: true });
       if (operation === 'state' && request.method === 'GET') {
         const view = await service.state(id, request.headers.get('authorization'), url.searchParams.get('afterVersion'));
         return view ? json(await service.publicView(view)) : new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+      }
+      if (operation === 'bots' && request.method === 'POST') {
+        const { commandId, expectedVersion, ...seat } = await body(request);
+        return json(await service.publicView(await service.command(id, request.headers.get('authorization'),
+          { commandId, expectedVersion, action: { ...seat, kind: 'setBot' } })));
       }
       if (operation === 'commands' && request.method === 'POST') return json(await service.publicView(await service.command(id, request.headers.get('authorization'), await body(request))));
       if (operation === 'quote' && request.method === 'POST') return json(await service.quote(id, request.headers.get('authorization'), await body(request)));

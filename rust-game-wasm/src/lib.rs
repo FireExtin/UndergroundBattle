@@ -194,5 +194,41 @@ pub fn view(state: &str, seat: usize) -> Result<String, JsValue> {
 pub fn bot_command(state: &str, seat: usize) -> Result<String, JsValue> {
     let room = decode(state)?;
     valid_seat(&room, seat)?;
-    serde_json::to_string(&hegemony_server::bot::command(&room, seat)).map_err(|e| error(e.to_string()))
+    serde_json::to_string(&hegemony_server::bot::command(&room, seat))
+        .map_err(|e| error(e.to_string()))
+}
+
+#[wasm_bindgen(js_name = matchEntrant)]
+pub fn match_entrant(request: &str, seed: &str) -> Result<String, JsValue> {
+    let request: hegemony_server::matchmaking::MatchRequest =
+        serde_json::from_str(request).map_err(|_| error("排队参数无效"))?;
+    let entrant = request
+        .entrant(seed.parse().map_err(|_| error("种子格式无效"))?)
+        .map_err(error)?;
+    serde_json::to_string(&entrant).map_err(|e| error(e.to_string()))
+}
+
+#[wasm_bindgen(js_name = matchedRoom)]
+pub fn matched_room(
+    id: &str,
+    invite: &str,
+    mode: &str,
+    entrants: &str,
+    seed: &str,
+) -> Result<String, JsValue> {
+    let room = hegemony_server::matchmaking::open(
+        id.into(),
+        invite.into(),
+        mode.into(),
+        serde_json::from_str(entrants).map_err(|e| error(e.to_string()))?,
+        seed.parse().map_err(|_| error("种子格式无效"))?,
+    )
+    .map_err(error)?;
+    encode(room, 0)
+}
+
+#[wasm_bindgen(js_name = nextBot)]
+pub fn next_bot(state: &str) -> Result<String, JsValue> {
+    serde_json::to_string(&hegemony_server::matchmaking::next_bot(&decode(state)?))
+        .map_err(|e| error(e.to_string()))
 }

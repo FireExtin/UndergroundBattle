@@ -27,7 +27,7 @@ const name = value => {
 };
 const commandFields = new Set(['kind','amount','cardId','targetId','region','option','choiceId','selected','top','bottom','allocations','abilityId','costSelected','deckDraft']);
 const sessionFields = {
-  pauseRoom: ['kind'], resumeRoom: ['kind'],
+  setBot: ['kind', 'seat', 'occupied'], pauseRoom: ['kind'], resumeRoom: ['kind'],
   game: ['kind', 'action'], beginResponse: ['kind', 'windowId', 'intentId'],
   passResponse: ['kind', 'windowId'], cancelAndPass: ['kind', 'windowId', 'intentId'],
   submitResponse: ['kind', 'windowId', 'intentId', 'action'],
@@ -171,8 +171,9 @@ export class RoomService {
     const seat = await this.authenticated(id, authorization);
     // A version poll must evaluate the persisted deadline even at an unchanged revision.
     const { room, view } = await this.refreshedRoom(id, seat);
-    if (afterVersion !== null && afterVersion === String(room.version)) return null;
-    return view;
+    const latest = await this.runBots(room, view);
+    if (afterVersion !== null && afterVersion === String(latest.version)) return null;
+    return latest;
   }
   async catalog(id, authorization) {
     await this.authenticated(id, authorization);
@@ -183,10 +184,35 @@ export class RoomService {
   async command(id, authorization, body) {
     // The whole operation repeats its original actor, ID, version and intent.
     // Receipt lookup precedes CAS, so even an unknown commit outcome is safe.
-    return retryOriginalCommand(() => this.commandAttempt(id, authorization, body));
+    const view = await retryOriginalCommand(() => this.commandAttempt(id, authorization, body));
+    if (view.status === 'playing' && view.players.some(p => p.isBot)) {
+      const seat = view.players.find(p => p.id === view.you).seat;
+      const latest = await this.refreshedRoom(id, seat);
+      await this.runBots(latest.room, latest.view);
+    }
+    return view;
+  }
+  async runBots(room, view) {
+    if (view.status !== 'playing' || !view.players.some(p => p.isBot)) return view;
+    const viewer = view.players.find(p => p.id === view.you).seat;
+    for (let step = 0; step < 8; step++) {
+      const move = JSON.parse(this.kernel.nextBot(room.state));
+      if (!move) break;
+      const [seat, command] = move, { commandId, expectedVersion, action } = command;
+      const next = JSON.parse(this.kernel.applyRoom(room.state, seat, JSON.stringify(command), String(view.serverNowMs)));
+      const values = { id: room.id, expectedVersion: room.version, state: next.state, version: next.version,
+        nonce: secure(16), entry: this.sessionEntry(room.state, next) };
+      // A deadline may expire between choosing and committing the move.
+      const committed = next.outcome === 'accepted'
+        ? await this.store.command({ ...values, seat, commandId, intentHash: await intent({ seat, expectedVersion, action }), response: JSON.stringify(next.view) })
+        : await this.store.system(values);
+      room = committed ? { ...room, state: next.state, version: next.version } : await this.store.room(room.id);
+    }
+    return room.version === view.version ? view : this.view(room.state, viewer);
   }
   async commandAttempt(id, authorization, body) {
     const seat = await this.authenticated(id, authorization);
+    if (typeof body.commandId === 'string' && body.commandId.startsWith('bot:')) bad('此命令标识由人机席位使用');
     if (typeof body.commandId !== 'string' || !body.commandId || body.commandId.length > 128) bad('命令标识格式不正确');
     if (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) bad('版本格式不正确');
     const action = normalizedAction(body.action);

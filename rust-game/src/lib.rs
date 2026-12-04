@@ -1,4 +1,5 @@
 pub mod bot;
+pub mod matchmaking;
 mod wm026;
 #[cfg(test)] mod wm026_tests;
 mod bq044_core;
