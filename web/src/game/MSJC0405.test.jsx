@@ -78,10 +78,10 @@ describe('complete real red and gray society entry',()=>{
   }
   it('converts a preset to a session snapshot without silently saving and reports the real color deficit',()=>{
     const create=vi.fn();mount({onCreateDraft:create});
-    fireEvent.change(screen.getByRole('combobox',{name:'入席秘社（可选）'}),{target:{value:'MSJC04'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'入席秘社（可选）'}),{target:{value:'MSJC05'}});
     expect(screen.getByRole('alert')).toHaveTextContent('当前 0 张');
     expect(readDeckLibrary().drafts).toHaveLength(0);
-    expect(readLobbySelection().draft.societyId).toBe('MSJC04');
+    expect(readLobbySelection().draft.societyId).toBe('MSJC05');
     fireEvent.change(screen.getByRole('combobox',{name:'入席秘社（可选）'}),{target:{value:''}});
     fireEvent.click(screen.getByRole('button',{name:'创建牌桌 →'}));
     expect(create).toHaveBeenCalledWith(expect.any(String),'duel',expect.objectContaining({societyId:null,cards:catalog.decks[0].cards}));
