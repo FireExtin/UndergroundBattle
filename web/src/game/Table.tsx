@@ -463,6 +463,24 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
   const [waitSince, setWaitSince] = useState(() => Date.now());
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => { setWaitSince(Date.now()); }, [waitKey]);
+  // Cards that changed zone since the last version glide from where they were and flash where they land.
+  const cardSpots = useRef(new Map<string, { zone: string; rect: DOMRect }>());
+  useLayoutEffect(() => {
+    const zones = new Map<string, string>();
+    for (const region of view.regions) for (const item of region.characters) zones.set(item.instanceId, `region-${region.index}-${item.faceDown}-${item.exhausted}`);
+    for (const [zone, list] of [['hand', view.hand], ['asset', view.assets], ['grave', view.graveyard], ['score', view.scoreCards], ['hq', headquartersCards]] as const) for (const item of list) zones.set(item.instanceId, `${zone}-${item.exhausted}`);
+    const previous = cardSpots.current, next = new Map<string, { zone: string; rect: DOMRect }>();
+    for (const element of tableRoot.current!.querySelectorAll<HTMLElement>('[data-card-instance]')) {
+      const id = element.dataset.cardInstance!, zone = zones.get(id);
+      if (!zone || next.has(id)) continue;
+      const rect = element.getBoundingClientRect(), before = previous.get(id);
+      next.set(id, { zone, rect });
+      if (!previous.size || before?.zone === zone) continue;
+      element.classList.remove('hg-fresh'); void element.offsetWidth; element.classList.add('hg-fresh');
+      if (before) element.animate?.([{ transform: `translate(${before.rect.left - rect.left}px, ${before.rect.top - rect.top}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+    cardSpots.current = next;
+  }, [view.version]);
   const [idleHints, setIdleHints] = useState(() => localStorage.getItem('hegemony.idleHints') !== 'off');
   const saveIdleHints = (on: boolean) => { localStorage.setItem('hegemony.idleHints', on ? 'on' : 'off'); setIdleHints(on); };
   // Idle on your own turn with nothing selected: after 15 s glow the playable cards, after 30 s spell out the steps.
