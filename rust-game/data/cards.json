@@ -25099,19 +25099,44 @@
         "群体",
         "仙灵"
       ],
-      "subtitle": "仙灵秘境",
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
       "color": "绿",
-      "unique": true,
-      "supported": false,
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
       "text": "【持续】构筑时你的牌组中只能包含【绿】派系的牌，以及仙灵牌。\n【行动】3，【横置】：若你具有【先手标志】，则在目标地区上生成一个仙灵斗士角色指示物。\n【强制触发】当你操控四个或更多仙灵角色时，转变。",
-      "startingHand": 6,
-      "deckConstraints": [],
+      "keywords": [],
+      "unique": true,
+      "society": "仙灵",
+      "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "MSJZ02",
         "image": "resource/ymsj-fun.github.io/cards/MSJZ02 盛夏王廷.jpg",
         "imageSha256": "fdc2adeec1fc22e5d9916380f7e671c0a23c2c535287519adf87ab58e09b8293"
-      }
+      },
+      "subtitle": "仙灵秘境",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "colorOrSubtype",
+          "color": "绿",
+          "subtype": "仙灵"
+        }
+      ]
     },
     {
       "id": "ZHMSJZ02",
@@ -25135,6 +25160,99 @@
         "image": "resource/ymsj-fun.github.io/cards/ZHMSJZ02 凛冬王廷.jpg",
         "imageSha256": "7e8c5b56dc0a7fe358f6c8e2e13d3338b6fc6438e0873a00ead4ae8fb722a0d9"
       }
+    },
+    {
+      "id": "MSJZ01",
+      "name": "猛禽战术小组",
+      "kind": "society",
+      "type": "秘社/团体",
+      "subtypes": [
+        "团体"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中需要至少包含15张副名为“猛禽”战术小组的牌。\n【行动】2，【横置】，牺牲一个资产：从你的牌库中寻找一张副名为“猛禽”战术小组的牌，展示该牌后置于你的手中，然后洗牌。\n【行动】【横置】：本回合中你所打出的下一张装备附属牌，若其所结附的目标是副名为“猛禽”战术小组的角色，则所需费用减少1。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSJZ01",
+        "image": "resource/ymsj-fun.github.io/cards/MSJZ01 猛禽战术小组.jpg",
+        "imageSha256": "7442b931ee71ebdf5dac58371565981ab323b4451991c1c856f1e080c81fc3ed"
+      },
+      "subtitle": "精英猎团",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "minimumSubtitle",
+          "subtitle": "“猛禽”战术小组",
+          "count": 15
+        }
+      ]
+    },
+    {
+      "id": "MSLC02",
+      "name": "加利福尼亚猎团",
+      "kind": "society",
+      "type": "秘社/团体",
+      "subtypes": [
+        "团体"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【持续】构筑时你的牌组中只能包含【绿】和【中立】派系的牌。\n【持续】你可以额外进行一个支线剧情。（将该支线剧情放置于你的秘社区。）\n【触发】当你完成一个支线剧情或赢取一个地区时，你可以支付1，若你如此做，抓一张牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSLC02",
+        "image": "resource/ymsj-fun.github.io/cards/MSLC02 加利福尼亚猎团.jpg",
+        "imageSha256": "b648bb4a92bdf4300c1b23e68e7df1e64df0da8bdf4c066444cf5e654d4a8500"
+      },
+      "subtitle": "“公路骑士们”",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "colorNeutral",
+          "color": "绿"
+        }
+      ]
     }
   ]
 }

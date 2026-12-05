@@ -10,7 +10,7 @@ import { defaultCollectionFilters, readDeckWorkspace, saveDeckWorkspace } from '
 import { UwDeckImportPanel } from './UwDeckImportPanel';
 import './deck-library.css';
 
-const kinds: Record<string, string> = { character: '角色', spell: '事务', task: '任务', attachment: '附属', region: '地区', society: '秘社' };
+const kinds: Record<string, string> = { character: '角色', spell: '事务', task: '任务', encounter: '遭遇角色', attachment: '附属', region: '地区', society: '秘社' };
 function factionId(card: DeckCardDefinition) {
   const color = card.color?.trim().replace(/色$/, '');
   if (color === '中立' || color === '褐') return 'neutral';

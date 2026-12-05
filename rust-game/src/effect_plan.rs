@@ -175,8 +175,8 @@ pub enum Grant {
     DefensePerSeal {},
     PerControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     PerExposure { combat: u32, defense: u32 },
-    PerAttachment { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
-    PerCharacterAttachment { permanent: PlanIcons, defense: u32 },
+    ExtraSideStory {},
+    PerCharacterAttachment { #[serde(rename = "onSelf")] on_self: Option<PlanFilter>, permanent: PlanIcons, defense: u32 },
     HostDeath { benefit: DeathBenefit },
     Domain { value: String, condition: PlanCondition },
     LocalDefense { filter: PlanFilter, amount: u32 },
@@ -358,6 +358,8 @@ pub enum ObservedEvent {
     Exhaust,
     WouldReveal,
     EnterRegion,
+    RegionWon,
+    SideStoryCompleted,
     Play,
     PlayFromHand,
     Death,
@@ -583,7 +585,7 @@ pub enum PlanOp {
     Draw { condition: Option<PlanCondition>, until_hand: Option<usize>, #[serde(default, rename = "sourceBlades")] source_blades: bool, #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
     Discard { player: Option<usize>, count: usize },
     Repress { player: Option<usize>, count: Option<usize>, local_characters: Option<PlanFilter> },
-    DiscountNext { society: String, amount: u32 },
+    DiscountNext { society: Option<String>, equipment_host_subtitle: Option<String>, amount: u32 },
     ProhibitDraw {},
     EachPlayer { choices: Vec<SeatAction>, player: Option<usize>, #[serde(default)] choose_one: bool },
     DiscardRedraw {},
@@ -646,6 +648,7 @@ pub enum Effect {
     AddDivination {},
     AddRevival {},
     GiveControl { player: Option<usize> },
+    Draw { count: usize },
     ClearSocietyMarks {},
     ClearInfluence { target: usize },
     RemoveWound { entity: Entity },
@@ -846,6 +849,7 @@ impl PlanOp {
     fn fits(&self, slots: usize) -> bool {
         match self {
             PlanOp::KeywordUntilEnd { slot, .. } => *slot < slots,
+            PlanOp::DiscountNext { society, equipment_host_subtitle, .. } => society.is_some() != equipment_host_subtitle.is_some(),
             PlanOp::ChooseRegion { move_target, .. } => move_target.is_none_or(|i| i < slots),
             PlanOp::Apply { effects, revival_if_exhausted, .. } => {
                 (revival_if_exhausted.is_none() || slots > 0) && !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
@@ -866,7 +870,7 @@ impl PlanOp {
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
-            PlanOp::Repress { player, .. } => player.is_none_or(|i| i < slots),
+            PlanOp::Repress { player, count, local_characters } => player.is_none_or(|i| i < slots) && [player.is_some(), count.is_some(), local_characters.is_some()].into_iter().filter(|used| *used).count() <= 1,
             PlanOp::Inspect { from: InspectZone::CrisisHandTop } => true,
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player, .. } => !choices.is_empty() && player.is_none_or(|i| i < slots),
@@ -875,7 +879,7 @@ impl PlanOp {
             PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
-            PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::DiscountNext { .. } | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
         }
     }
 
@@ -921,7 +925,7 @@ impl Effect {
                 },
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

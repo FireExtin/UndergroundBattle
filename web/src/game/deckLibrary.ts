@@ -51,6 +51,7 @@ export function deckCardAdmission(card: DeckCardDefinition): { status: 'buildabl
   if (card.supported !== true) return { status: 'unavailable', label: '暂不可用', reason: '此卡尚未确认完整实现，暂不能加入牌组。' };
   if (card.id.startsWith('TK')) return { status: 'view-only', label: '仅查看', reason: '指示物由效果生成。' };
   if (card.id.startsWith('ZH')) return { status: 'view-only', label: '仅查看', reason: '背面由正面转变入场。' };
+  if (card.kind === 'encounter') return { status: 'view-only', label: '仅查看', reason: '开局启用遭遇时洗入世界牌库。' };
   if (card.kind === 'region' && !playerKind(card)) return { status: 'view-only', label: '仅查看', reason: '地区由世界牌库提供，不加入玩家牌组。' };
   if (card.kind === 'society') return { status: 'view-only', label: '仅查看', reason: '秘社在牌组设置中选择，不加入玩家卡张数。' };
   if (!playerKind(card)) return { status: 'view-only', label: '仅查看', reason: '此卡类型不在玩家牌组准入范围内。' };
@@ -130,6 +131,19 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
         issue('society-metadata', `「${society.name}」的起手或构筑要求尚未确认，暂不能用于开局。`);
       } else for (const constraint of society.deckConstraints) {
         if(constraint.kind==='notStartingSociety'){issue('society-not-starting','末日钟不能作为初始秘社。');continue;}
+        if (constraint.kind === 'minimumSubtitle') {
+          const count = draft.cards.reduce((n, e) => n + (definitions.get(e.cardId)?.subtitle === constraint.subtitle ? e.count : 0), 0);
+          if (count < constraint.count) issue('society-subtitle', `「${society.name}」要求至少 ${constraint.count} 张副名为${constraint.subtitle}的牌，当前 ${count} 张。`);
+          continue;
+        }
+        if (constraint.kind === 'colorOrSubtype') {
+          for (const entry of draft.cards) {
+            const card = definitions.get(entry.cardId);
+            if (card && card.color !== constraint.color && !card.subtypes?.includes(constraint.subtype))
+              issue('society-color', `「${society.name}」只允许${constraint.color}色牌或${constraint.subtype}牌。`, card.id);
+          }
+          continue;
+        }
         if (constraint.kind === 'oneColorNeutral' || constraint.kind === 'offColorMaximum') {
           const colors = new Set<string>();
           let offColor = 0;

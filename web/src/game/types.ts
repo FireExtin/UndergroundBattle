@@ -19,6 +19,7 @@ export type SocietyDefinition = CardDefinition & {
     | { kind: 'yellowNeutral'; domain?: string; exceptions?: string[] }
     | { kind: 'colorNeutral'; color: string; domain?: string | null }
     | { kind: 'offColorMaximum'; color: string; count: number }
+    | { kind: 'minimumSubtitle'; subtitle: string; count: number } | { kind: 'colorOrSubtype'; color: string; subtype: string }
     | { kind: 'minimumColor'; color: string; count: number } | { kind: 'greenNeutralOrPrintedHumanCombat' } | {kind:'shoggoth'} | {kind:'blueNeutralOrPrintedVampireSlave'|'blueYellowNeutralOrPrintedVampireSpecter'} | {kind:'notStartingSociety' | 'coldMountainOffColorMaximum' | 'clockmakersOffColorMaximum' | 'redNeutralOrPrintedDisasterTimeFate' | 'grayYellowNeutralOrPrintedAgentMediaInternet' | 'blackWhiteNeutralCorpse' | 'blackNeutralOrDeath' | 'redPurpleNeutral' | 'blueGreenNeutral'})[];
   unresolvedAbilities: Record<string, string>;
 };
@@ -125,7 +126,7 @@ export type View = {
   privateInspections?: { sourceInstanceId: string; region: number; cards: Card[] }[];
   attachments?: Attachment[];
   sealedCards?: SealedCard[];
-  societyZones?: { id: string; playerId: string; card: Card | null; exposure?: number; secrecy?: number; handLimit?: number }[];
+  societyZones?: { sideStory?: string; extraSideStory?: string; id: string; playerId: string; card: Card | null; exposure?: number; secrecy?: number; handLimit?: number }[];
   stack: StackEffect[];
   pendingChoice: Choice | null;
   waitingChoice?: { playerId: string; title: string; kind: string } | null;

@@ -3208,5 +3208,20 @@
     "url": "/cards/JZ21.jpg",
     "source": "resource/ymsj-fun.github.io/cards/JZ21 仙子之翼刺青.jpg",
     "sha256": "fa695d8480bf9f0cbe8f53c77d8db85971842664b16e899d2045b379d42fe9dc"
+  },
+  "MSJZ01": {
+    "url": "/cards/MSJZ01.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJZ01 猛禽战术小组.jpg",
+    "sha256": "8335afc39b515b16fcc3b946b63f8617d1970f427747161d4410d4a0ff9d7530"
+  },
+  "MSJZ02": {
+    "url": "/cards/MSJZ02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSJZ02 盛夏王廷.jpg",
+    "sha256": "445b740bd8b45e609c44e8e6099bdfc3d2d24bfb141f3c18bd412d939dfe98b2"
+  },
+  "MSLC02": {
+    "url": "/cards/MSLC02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSLC02 加利福尼亚猎团.jpg",
+    "sha256": "d1a657976b90fca217d51f1030aa104dd169046619c04dca278c9d10983f9e0e"
   }
 }

@@ -5,6 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct SocietyZone {
+    #[serde(default, skip_serializing_if = "crate::model::is_false")]
+    pub(crate) condition_met: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_side_story: Option<String>,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
     pub exposure: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
@@ -29,6 +33,10 @@ pub struct SocietyZone {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SocietyZoneView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extra_side_story: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub side_story: Option<String>,
     pub exposure: u32,
     pub secrecy: u32,
     #[serde(default, skip_serializing_if = "crate::model::is_zero")]
@@ -63,6 +71,8 @@ pub enum SocietyDeckConstraint {
     GrayYellowNeutralOrPrintedAgentMediaInternet,
     RedNeutralOrPrintedDisasterTimeFate,
     MinimumColor { color: String, count: usize },
+    MinimumSubtitle { subtitle: String, count: usize },
+    ColorOrSubtype { color: String, subtype: String },
     GreenNeutralOrPrintedHumanCombat,
     ColdMountainOffColorMaximum,
     ClockmakersOffColorMaximum,
@@ -128,6 +138,15 @@ pub(crate) fn validate_construction(
             SocietyDeckConstraint::OffColorMaximum { color, count } => {
                 let off: usize = entries.iter().filter(|e| cards.iter().any(|c| c.id == e.card_id && c.color != *color && c.color != "中立")).map(|e| e.count).sum();
                 if off > *count { return Err(format!("异色牌超过 {count} 张")); }
+            }
+            SocietyDeckConstraint::MinimumSubtitle { subtitle, count } => {
+                let n: usize = entries.iter().filter(|e| cards.iter().any(|c| c.id == e.card_id && c.subtitle.as_ref() == Some(subtitle))).map(|e| e.count).sum();
+                if n < *count { return Err(format!("需要至少{count}张副名为{subtitle}的牌，当前{n}张")); }
+            }
+            SocietyDeckConstraint::ColorOrSubtype { color, subtype } => {
+                if entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id)).any(|c| c.color != *color && !c.subtypes.contains(subtype)) {
+                    return Err(format!("牌组只限{color}色牌或{subtype}牌"));
+                }
             }
             SocietyDeckConstraint::ColorNeutral { color, domain } => {
                 if entries.iter().filter_map(|e| cards.iter().find(|c| c.id == e.card_id))
@@ -272,11 +291,59 @@ impl Game {
             .and_then(|a| self.society_host_seat(&a.host_id).map(|_| a.host_id.clone()))
     }
 
+    pub(crate) fn observe_society_conditions(&mut self) {
+        use crate::{effect_plan::Activation, plan_exec::event_plan, rules::Event};
+        for seat in 0..self.players.len() {
+            let p = &self.players[seat];
+            let active = p.society_zone.card.as_ref().filter(|c| !p.eliminated && !c.face_down).and_then(|c| {
+                let plan = event_plan(&c.definition, Activation::ConditionMet)?;
+                let source = self.source_snapshot(c, None);
+                self.plan_condition(plan.condition.as_ref().unwrap(), seat, &source, None).then_some(source)
+            });
+            let newly_met = active.is_some() && !p.society_zone.condition_met;
+            self.players[seat].society_zone.condition_met = active.is_some();
+            if newly_met {
+                let source = active.unwrap();
+                let id = source.card.id.clone();
+                self.queue_observed_plan(source, Event::ConditionMet, &id);
+            }
+        }
+    }
+
+    pub(crate) fn society_observes_progress(&mut self, seat: usize, event: crate::effect_plan::ObservedEvent) {
+        if let Some(c) = self.players[seat].society_zone.card.clone() {
+            self.observe_plan_event(event, &c);
+        }
+    }
+
+    /// The campaign supplies the identity of the scenario's side story and its actual participant.
+    pub fn take_side_story(&mut self, seat: usize, story: String) -> RuleResult<()> {
+        let p = &mut self.players[seat];
+        if p.side_story.is_none() { p.side_story = Some(story); return Ok(()); }
+        if p.society_zone.extra_side_story.is_some() || !p.society_zone.card.as_ref().is_some_and(|c|
+            crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::ExtraSideStory {}))) {
+            return Err("本席没有空闲支线位置".into());
+        }
+        p.society_zone.extra_side_story = Some(story);
+        Ok(())
+    }
+
+    pub fn complete_side_story(&mut self, seat: usize, story: &str) -> RuleResult<()> {
+        let p = &mut self.players[seat];
+        let slot = [&mut p.side_story, &mut p.society_zone.extra_side_story].into_iter()
+            .find(|slot| slot.as_deref() == Some(story)).ok_or("本席未进行该支线")?;
+        *slot = None;
+        self.society_observes_progress(seat, crate::effect_plan::ObservedEvent::SideStoryCompleted);
+        self.drive()
+    }
+
     pub(crate) fn society_views(&self, viewer: usize) -> Vec<SocietyZoneView> {
         self.players
             .iter()
             .filter(|p| p.seat_kind != crate::matchmaking::SeatKind::Vacant)
             .map(|p| SocietyZoneView {
+                side_story: p.side_story.clone(),
+                extra_side_story: p.society_zone.extra_side_story.clone(),
                 exposure: p.society_zone.exposure,
                 secrecy: p.society_zone.secrecy,
                 revival: p.society_zone.revival,
@@ -590,7 +657,7 @@ mod tests {
                     .iter()
                     .map(|s| s.card.id.as_str())
                     .collect::<Vec<_>>(),
-                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01", "MSJC15", "MSLC04", "MSLC05", "MSJZ02", "ZHMSJZ02"]
+                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01", "MSJC15", "MSLC04", "MSLC05", "MSJZ02", "ZHMSJZ02", "MSJZ01", "MSLC02"]
             );
         }
         assert_eq!(

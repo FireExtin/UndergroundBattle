@@ -97,7 +97,7 @@ impl Game {
         if spec.or_graveyard {
             let mut options = vec![ChoiceOption { id: "graveyard".into(), label: "墓地".into(), card: None }];
             if !self.own_search_forbidden() { options.push(ChoiceOption { id: "deck".into(), label: "牌库".into(), card: None }); }
-            self.choice(actor, "searchZone", "选择寻找纹身的区域".into(), options, 1, 1, None,
+            self.choice(actor, "searchZone", "选择检索的区域".into(), options, 1, 1, None,
                 ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SearchZone { reference } });
             return Ok(());
         }
@@ -263,7 +263,7 @@ impl Game {
             match &spec.destination {
                 SearchDestination::MostEnemies {} => {
                     let counts: Vec<_> = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).map(|(r, _)|
-                        (r, self.region_characters(r).filter(|c| !c.face_down && self.team(c.controller) != self.team(actor)).count())).collect();
+                        (r, self.region_characters(r).filter(|c| !c.face_down && self.is_enemy(actor, c)).count())).collect();
                     let maximum = counts.iter().map(|(_, n)| *n).max().unwrap();
                     let leaders: Vec<_> = counts.into_iter().filter(|(_, n)| *n == maximum).map(|(r, _)| r).collect();
                     if leaders.len() > 1 {

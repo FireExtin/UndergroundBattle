@@ -115,7 +115,7 @@ impl Game {
         let mut counts = [0u32; 2];
         let eligible = self.region_characters(region)
             .filter(|c| {
-                !c.exhausted && !self.players[c.controller].eliminated && self.has_renown(c)
+                !c.exhausted && self.players.get(c.controller).is_some_and(|p| !p.eliminated) && self.has_renown(c)
             })
             .collect::<Vec<_>>();
         for c in &eligible {

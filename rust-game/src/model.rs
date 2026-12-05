@@ -509,6 +509,8 @@ pub struct Player {
     pub deck_id: String,
     #[serde(default)]
     pub deck_snapshot: Option<crate::deck::DeckDraft>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side_story: Option<String>,
     #[serde(default)]
     pub society_zone: SocietyZone,
     pub ready: bool,
@@ -535,6 +537,7 @@ impl Player {
             name,
             deck_id,
             deck_snapshot: None,
+            side_story: None,
             society_zone: SocietyZone::default(),
             ready: false,
             eliminated: false,

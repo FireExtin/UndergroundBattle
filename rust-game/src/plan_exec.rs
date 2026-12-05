@@ -829,7 +829,7 @@ impl Game {
             PlanCondition::EnemiesOutnumberActor {} => {
                 let (own, enemy) = (0..self.regions.len()).flat_map(|r| self.region_characters(r)).filter(|c| !c.face_down)
                     .fold((0, 0), |(own, enemy), c| (own + usize::from(c.controller == actor),
-                        enemy + usize::from(self.team(c.controller) != self.team(actor))));
+                        enemy + usize::from(self.is_enemy(actor, c))));
                 enemy > own
             }
             PlanCondition::EnemyHandAtMost { count } => self.players.iter().any(|p| {
@@ -864,7 +864,7 @@ impl Game {
 
     pub(crate) fn observe_draw(&mut self, seat: usize, count: usize) {
         let mut observers = Vec::new();
-        for (region, c) in self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down && self.team(c.controller) != self.team(seat)) {
+        for (region, c) in self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down && self.is_enemy(seat, c)) {
             for a in self.text_rules(c).abilities.iter().filter(|a| a.event == Some(Event::EnemyDraw)) {
                 let source = self.source_snapshot(c, region);
                 if ability_plan(&c.definition, &a.key).unwrap().condition.as_ref().is_some_and(|cond|
@@ -1035,6 +1035,7 @@ impl Game {
                         })).collect();
                     self.place_wounds(allocations)?;
                 }
+                Effect::Draw { count } => self.draw(f.actor, *count)?,
                 Effect::GiveControl { player } => {
                     let id = &f.source.card.id;
                     if self.board(id).is_some() {

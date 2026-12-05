@@ -91,14 +91,15 @@ it('selects and clears the independent core at the lobby before creating a real 
 
 it.each([
   [14, 'CQ06 BQ108 JC113 JC135 XQ50 JC017 CQ38 WM096 XG47 JC019 JC021 XG46 XG48 JC022 JC023 JC024'],
+  [16, 'JZ70 JZ76 JZ21 LC03 WM011 WM012 JC128 JC134 JZ69 WM013'],
   [15, 'JC025 JC026 JC027 JZ09 JZ10 JZ11 JZ12 JZ13 JZ14 JZ15 JZ16 JZ17 JZ18 WM082 JZ19 JZ20 LC02'],
 ])('admits the batch %i player prints and starts the selected lobby deck', (batch, prints) => {
   history.replaceState({}, '', '/#play');
   const ids = prints.split(' ');
   const draft = deck(null, ids.map(id => [id, 1]));
   check(draft, true);
-  check(deck(null, [[batch === 15 ? 'JC025' : 'CQ06', 4]]), false);
-  for (const id of ['DQBQ10', 'TK006']) {
+  check(deck(null, [[ids[0], 4]]), false);
+  for (const id of batch === 16 ? ['DQXQZY02', 'DQXQZY03', 'TK006'] : ['DQBQ10', 'TK006']) {
     expect(deckCardAdmission(catalog.cards.find(c => c.id === id)).status).toBe('view-only');
     check(deck(null, [[id, 1]]), false);
   }
@@ -198,4 +199,16 @@ it('admits the printed command cards with their selected core and enforces socie
   expect(catalog.cards.find(card => card.id === 'CQ13').loyalty).toHaveLength(4);
   expect(catalog.cards.find(card => card.id === 'JZ42').loyalty).toHaveLength(5);
   expect(catalog.cards.some(card => card.id === 'JC028:blood-form')).toBe(false);
+it('applies the three hunter society constraints to public decks', () => {
+  const raptors = ['LC30', 'JZ09', 'JZ10', 'LC02', 'LC03'].map(id => [id, 3]);
+  check(deck('MSJZ01', raptors), true);
+  check(deck('MSJZ01', [...raptors.slice(1), ['LC30', 2]]), false);
+  check(deck('MSLC02', [['LC03', 1]]), true);
+  check(deck('MSLC02', [['CQ27', 1]]), false);
+  const green = catalog.cards.filter(c => c.color === '绿' && deckCardAdmission(c).status === 'buildable' && !c.requiredSociety && c.deckCopyLimit === 3);
+  const names = new Set();
+  const entries = green.filter(c => !names.has(c.name) && names.add(c.name)).slice(0, 17).map(c => [c.id, 3]);
+  entries[16][1] = 1;
+  check(deck('MSJZ02', [...entries, ['CQ27', 1]]), true);
+  check(deck('MSJZ02', entries), false);
 });

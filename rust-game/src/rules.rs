@@ -320,6 +320,7 @@ pub enum CardFilter {
     WM038BloodCard,
     PrintedColor(String),
     PrintedSociety(String),
+    EquipmentForHostSubtitle(String),
     Any,
     HasPrintedMagic,
     Kind(String),
@@ -339,6 +340,7 @@ impl CardFilter {
             Self::WM038BloodCard => definition.magic_icon == MagicIcon::Blood,
             Self::PrintedColor(color) => definition.color == *color,
             Self::PrintedSociety(s) => definition.society == *s,
+            Self::EquipmentForHostSubtitle(_) => crate::catalog::has_kind(definition, "attachment") && definition.subtypes.iter().any(|s| s == "装备"),
             Self::Any => true,
             Self::HasPrintedMagic => definition.magic_icon != MagicIcon::None,
             Self::Kind(kind) => crate::catalog::has_kind(definition, kind),
@@ -3225,9 +3227,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         for id in crate::black_next20::CARDS {
             register((*id).into(), crate::black_next20::definition(id).unwrap());
         }
-        for court in ["MSJZ02", "ZHMSJZ02"] {
-            register(court.into(), Definition::default());
-        }
+        register("ZHMSJZ02".into(), Definition::default());
         for (id, plan) in crate::effect_plan::register_plans(&m) {
             plan.add_to(m.entry(id.clone()).or_default());
         }

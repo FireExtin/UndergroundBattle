@@ -75,7 +75,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
   const society = card.kind === 'society';
   const dualCharacter = !asset && definition?.kind === 'character' && !!definition.additionalKinds?.includes('attachment');
   const transformedAttachment = attachment && definition?.kind === 'character' && !dualCharacter;
-  const character = card.kind === 'character' || (attachment && dualCharacter);
+  const character = card.kind === 'character' || card.kind === 'encounter' || (attachment && dualCharacter);
   const subtitle = definition && typeof definition.subtitle === 'string' ? definition.subtitle : undefined;
   const startingHand = society && definition && 'startingHand' in definition && typeof definition.startingHand === 'number' && Number.isSafeInteger(definition.startingHand) && definition.startingHand >= 0 ? definition.startingHand : undefined;
   const concealedCompact = compact && card.kind === 'hidden';
@@ -90,7 +90,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
   const hasTemporary = temporary && Object.values(temporary).some(n => n > 0);
   const effectiveStats = !compact && !card.faceDown && character && card.region !== undefined;
   const defense = transformedAttachment ? card.defense : card.defense ?? definition?.defense;
-  const type = hidden ? '身份未公开' : archive && asset ? '资产' : dualCharacter ? `角色／附属 · ${definition?.subtypes?.join(' · ') || ''}` : card.currentSubtypes ? `角色 · ${card.currentSubtypes.join(' · ')}` : attachment ? `附属${definition?.subtypes?.length ? ` · ${definition.subtypes.join(' · ')}` : ''}` : definition?.type || definition?.subtypes?.join(' · ') || ({ character: '角色', event: '事件', spell: '咒术', region: '地区', asset: '资产', society: '秘社', hidden: '暗藏角色' }[card.kind] || '卡牌');
+  const type = hidden ? '身份未公开' : card.kind === 'encounter' ? '遭遇角色' : archive && asset ? '资产' : dualCharacter ? `角色／附属 · ${definition?.subtypes?.join(' · ') || ''}` : card.currentSubtypes ? `角色 · ${card.currentSubtypes.join(' · ')}` : attachment ? `附属${definition?.subtypes?.length ? ` · ${definition.subtypes.join(' · ')}` : ''}` : definition?.type || definition?.subtypes?.join(' · ') || ({ character: '角色', event: '事件', spell: '咒术', region: '地区', asset: '资产', society: '秘社', hidden: '暗藏角色' }[card.kind] || '卡牌');
   return <>
     <span className="hg-card-top"><span className="hg-card-kind">{type}</span>{!hidden && !asset && !region && !society && <span className={`hg-cost${adjustedCost ? ' hg-cost-adjusted' : ''}`} title={absentCost ? '无印刷费用；触手仅在数值比较时按0计算，不能普通付费现身' : dashCost ? '印刷费用为横杠；比较费用时按0计算' : adjustedCost ? `当前费用 ${actualCost} · 印刷费用 ${printedCost}` : '费用'} aria-label={absentCost ? '无印刷费用' : dashCost ? '印刷费用 —' : adjustedCost ? `当前费用 ${actualCost}，印刷费用 ${printedCost}` : `费用 ${actualCost}`}>{absentCost ? '无' : dashCost ? '—' : actualCost}</span>}</span>
     <strong className={`hg-card-name${!hidden && card.name.length > 6 ? ' hg-card-name-long' : ''}`}>{hidden ? '暗藏者' : card.name}</strong>

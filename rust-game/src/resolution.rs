@@ -609,6 +609,9 @@ impl Game {
     }
     pub(crate) fn record_play_cost(&mut self, actor: usize, c: &Card, reveal: bool) {
         if !reveal {
+            for m in &mut self.modifiers {
+                if m.actor == actor && matches!(m.filter, CardFilter::EquipmentForHostSubtitle(_)) && m.filter.matches(card(&c.definition)) { m.uses = 0; }
+            }
             for subtype in &card(&c.definition).subtypes {
                 if let Some(seats) = self.played_subtypes.get_mut(subtype) { seats[actor] = true; }
             }
@@ -648,7 +651,7 @@ impl Game {
                     m.actor == actor
                         && m.uses > 0
                         && m.expires_turn == self.turn
-                        && self.filter_card(&m.filter, c)
+                        && !matches!(m.filter, CardFilter::EquipmentForHostSubtitle(_)) && self.filter_card(&m.filter, c)
                 })
                 .map(|m| m.amount)
                 .sum(),
@@ -663,7 +666,7 @@ impl Game {
                         && m.actor == actor
                         && m.uses > 0
                         && m.expires_turn == self.turn
-                        && self.filter_card(&m.filter, c)
+                        && !matches!(m.filter, CardFilter::EquipmentForHostSubtitle(_)) && self.filter_card(&m.filter, c)
                 })
                 .map(|m| m.amount)
                 .sum(),
@@ -694,7 +697,7 @@ impl Game {
                     && m.uses > 0
                     && m.expires_turn == self.turn
                     && self.filter_card(&m.filter, c)
-                    && (face_up_play || m.paid_reveal)
+                    && !matches!(m.filter, CardFilter::EquipmentForHostSubtitle(_)) && (face_up_play || m.paid_reveal)
             })
             .map(|(i, _)| i)
             .collect::<Vec<_>>();
@@ -2263,11 +2266,13 @@ impl Game {
                         frame.steps.insert(frame.cursor, Step { context: step.context, op: Op::Discard {
                             player: PlayerRef::Context, count: None, optional: true, redraw: true } });
                     }
-                    crate::effect_plan::PlanOp::DiscountNext { society, amount } => frame.steps.insert(frame.cursor, Step {
-                        context: step.context, op: Op::CostReductionOnFaceUpOrPaidReveal {
-                            filter: CardFilter::PrintedSociety(society.clone()), amount: *amount
-                        }
-                    }),
+                    crate::effect_plan::PlanOp::DiscountNext { society, equipment_host_subtitle, amount } => {
+                        let filter = match society {
+                            Some(s) => CardFilter::PrintedSociety(s.clone()),
+                            None => CardFilter::EquipmentForHostSubtitle(equipment_host_subtitle.clone().unwrap()),
+                        };
+                        self.modifiers.push(CostModifier { actor: frame.actor, filter, amount: *amount, expires_turn: self.turn, uses: 1, paid_reveal: society.is_some() });
+                    }
                     crate::effect_plan::PlanOp::Draw { condition: Some(condition), .. }
                         if !self.plan_condition(condition, frame.actor, &frame.source, frame.chosen_region) => {}
                     crate::effect_plan::PlanOp::Draw { count, until_hand, source_blades, .. } => {

@@ -43,23 +43,22 @@ impl Game {
     pub(crate) fn per_controlled_bonus(&self, c: &Card) -> (crate::model::Icons, u32) {
         let mut icons = crate::model::Icons::default();
         let mut defense = 0;
+        if c.face_down || grants(c).is_empty() || self.text_blanked(c) { return (icons, defense); }
         for grant in grants(c) {
             let (n, permanent, per) = match grant {
                 Grant::PerControlled { filter, permanent, defense } =>
                     (self.controlled_count(c, c.controller, filter, false), permanent, defense),
-                Grant::PerAttachment { filter, permanent, defense } =>
+                Grant::PerCharacterAttachment { on_self: Some(filter), permanent, defense } =>
                     (self.attachments.iter().filter(|a| a.host_id == c.id && !a.card.face_down
                         && filter.matches(self, c, &a.card, false)).count(), permanent, defense),
                 _ => continue,
             };
-            if !c.face_down && !self.text_blanked(c) {
-                let n = n as u32;
-                let permanent: crate::model::Icons = (*permanent).into();
-                icons.combat += n * permanent.combat;
-                icons.influence += n * permanent.influence;
-                icons.investigation += n * permanent.investigation;
-                defense += n * per;
-            }
+            let n = n as u32;
+            let permanent: crate::model::Icons = (*permanent).into();
+            icons.combat += n * permanent.combat;
+            icons.influence += n * permanent.influence;
+            icons.investigation += n * permanent.investigation;
+            defense += n * per;
         }
         (icons, defense)
     }
@@ -69,7 +68,7 @@ impl Game {
         let mut defense = 0;
         for a in self.attachments.iter().filter(|a| a.host_id == host.id && !a.card.face_down) {
             for grant in grants(&a.card) {
-                if let Grant::PerCharacterAttachment { permanent, defense: per } = grant {
+                if let Grant::PerCharacterAttachment { on_self: None, permanent, defense: per } = grant {
                     if self.text_blanked(&a.card) || !self.attachment_host_valid(a) { continue; }
                     let count = self.attachments.iter().filter(|other| other.card.controller == a.card.controller
                         && self.board(&other.host_id).is_some_and(|(_, c)| !c.face_down && c.is_character())).count() as u32;

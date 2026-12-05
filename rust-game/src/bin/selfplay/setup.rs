@@ -23,9 +23,13 @@ pub fn draft(seed: u64, seat: usize) -> deck::DeckDraft {
     let mut pool: Vec<_> = catalog.cards.iter().filter(|c| {
         deck::is_player_card(c) && !core.is_some_and(|core| core.name == c.name)
             && c.required_society.as_ref().is_none_or(|faction| society.is_some_and(|s| s.card.society == *faction))
-            && (constraint.is_none() || society.is_some_and(|s| c.color == s.card.color)
+            && match constraint {
+                Some(SocietyDeckConstraint::ColorOrSubtype { color, subtype }) => c.color == *color || c.subtypes.contains(subtype),
+                Some(SocietyDeckConstraint::MinimumSubtitle { .. }) => true,
+                _ => constraint.is_none() || society.is_some_and(|s| c.color == s.card.color)
                 || (c.color == "中立" && !matches!(constraint, Some(SocietyDeckConstraint::PurpleOnly)))
-                || (shoggoth && c.color == "红"))
+                || (shoggoth && c.color == "红"),
+            }
     }).collect();
     rng.shuffle(&mut pool);
     let mut names = BTreeSet::new();
@@ -34,6 +38,10 @@ pub fn draft(seed: u64, seat: usize) -> deck::DeckDraft {
         std::iter::repeat_n(c, c.deck_copy_limit.unwrap_or(3).min(3))).collect();
     rng.shuffle(&mut copies);
     let quota = match constraint {
+        Some(SocietyDeckConstraint::MinimumSubtitle { subtitle, count }) => {
+            copies.sort_by_key(|c| c.subtitle.as_ref() != Some(subtitle));
+            *count
+        }
         Some(SocietyDeckConstraint::MinimumColor { color, count }) => {
             copies.sort_by_key(|c| c.color != *color);
             *count

@@ -33,7 +33,7 @@ impl Game {
     }
 
     pub(crate) fn recycle_encounter(&mut self, c: &Card) {
-        let card = self.make_card(&c.definition, INDEPENDENT);
+        let card = self.make_card(c.copy_original.as_deref().unwrap_or(&c.definition), INDEPENDENT);
         let mut world = std::mem::take(&mut self.world);
         world.push(card);
         self.shuffle(&mut world);

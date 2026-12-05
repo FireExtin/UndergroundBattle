@@ -466,7 +466,7 @@ impl Game {
         false
     }
     pub fn icons(&self, c: &Card, region: usize) -> Icons {
-        if c.exhausted || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {})) {
+        if c.controller == crate::encounter::INDEPENDENT || c.exhausted || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {})) {
             return Icons::default();
         }
         let mut icons = self.current_icons(c, region);
@@ -1292,7 +1292,10 @@ impl Game {
                                 if self.in_play(&targets[0].id).is_some_and(|(_, host)| self.current_subtypes(host).contains(subtype)) => Some(*amount),
                             _ => None,
                         }).unwrap_or(0);
-                        self.pay_printed_reduced(seat, &c, true, false, discount)?
+                        let host = targets.first().and_then(|t| self.board(&t.id)).filter(|(_, h)| !h.face_down && h.is_character()).and_then(|(_, h)| card(&h.definition).subtitle.as_ref());
+                        let next: u32 = self.modifiers.iter().filter(|m| m.actor == seat && m.uses > 0 && m.expires_turn == self.turn
+                            && matches!(&m.filter, rules::CardFilter::EquipmentForHostSubtitle(s) if Some(s) == host) && m.filter.matches(card(&c.definition))).map(|m| m.amount).sum();
+                        self.pay_printed_reduced(seat, &c, true, false, discount + next)?
                     };
                     paid.extend(self.pay_ability_costs(seat, &source, &spec, &a)?);
                     paid
@@ -1536,6 +1539,7 @@ impl Game {
             self.players[seat].score_cards.clear();
             self.players[seat].honor = 0;
             self.players[seat].destruction_markers = 0;
+            self.players[seat].side_story = None;
             self.players[seat].society_zone = Default::default();
             self.players[seat].eliminated = false;
             self.players[seat].cannot_draw = false;
@@ -1989,7 +1993,7 @@ impl Game {
                 let mut sources = Vec::new();
                 for (r, region) in self.regions.iter().enumerate() {
                     for c in &region.cards {
-                        if !region.vacant && !c.face_down {
+                        if !region.vacant && !c.face_down && c.controller != crate::encounter::INDEPENDENT {
                             sources.push((c.controller, self.mobility_source(c, r)));
                         }
                     }
@@ -2294,6 +2298,7 @@ impl Game {
     }
     pub(crate) fn drive(&mut self) -> RuleResult<()> {
         let mut processed = 0;
+        self.observe_society_conditions();
         self.mscq02_continuous();
         while self.pending.is_none() && self.status == "playing" {
             // Mobility has a specific first-team-before-rear-team order. Do not
@@ -2330,6 +2335,7 @@ impl Game {
                 return Err("效果步骤超过有界上限".into());
             }
             self.mystic_effect_scope(|g| g.effect(effect))?;
+            self.observe_society_conditions();
             self.mscq02_continuous();
         }
         Ok(())
@@ -2610,6 +2616,7 @@ impl Game {
                 self.players[seat].score_cards.push(scored);
                 self.msjz03_score(seat,score_id,self.regions[region].destroyed);
                 self.msbq02_observe_score(seat);
+                self.society_observes_progress(seat, crate::effect_plan::ObservedEvent::RegionWon);
                 let destroyed = self.regions[region].destroyed;
                 if destroyed { self.players[seat].destruction_markers += 1; }
                 self.note(format!(

@@ -254,6 +254,7 @@ fn jz70_searches_one_zone_and_counts_only_tattoos_on_francisco() {
             finish(&mut g);
             let random = g.random;
             choose(&mut g, &[zone]);
+            assert_eq!(g.pending.as_ref().unwrap().choice.min, Some(usize::from(hit)));
             choose(&mut g, &if hit { vec![tattoo_id.as_str()] } else { vec![] });
             assert_eq!(g.random == random, zone == "graveyard");
             assert_eq!(g.attachments.iter().any(|a| a.host_id == host && a.card.controller == 0), hit);
@@ -347,5 +348,179 @@ fn encounter_world_fills_district_slots_and_recycles_public_departures() {
                 assert!(g.world.iter().any(|c| c.definition == definition));
             }
         }
+    }
+}
+
+fn society_game(mode: &str, society: &str) -> Game {
+    use crate::{catalog::{catalog, DeckEntry}, deck};
+    let mut draft = deck::preset("hunters").unwrap();
+    draft.society_id = Some(society.into());
+    draft.cards = match society {
+        "MSJZ01" => ["LC30","JZ09","JZ10","LC02","LC03"].into_iter().map(|id| DeckEntry { card_id:id.into(), count:3 })
+            .chain([DeckEntry { card_id:"JC125".into(), count:35 }]).collect(),
+        "MSLC02" => vec![DeckEntry { card_id:"JC125".into(), count:50 }],
+        _ => {
+            let mut pool = vec![DeckEntry { card_id: "CQ27".into(), count: 1 }];
+            let mut seen = std::collections::BTreeSet::new();
+            for c in catalog().cards.iter().filter(|c| c.color == "绿" && deck::is_player_card(c) && c.required_society.is_none()) {
+                if seen.insert(&c.name) {
+                    pool.push(DeckEntry { card_id: c.id.clone(), count: c.deck_copy_limit.unwrap_or(3).min(3) });
+                }
+                if pool.iter().map(|e|e.count).sum::<usize>() >= 50 { break; }
+            }
+            pool
+        }
+    };
+    let mut bad = draft.clone();
+    match society {
+        "MSJZ01" => { bad.cards[0].count -= 1; bad.cards.last_mut().unwrap().count += 1; }
+        "MSLC02" => bad.cards.push(DeckEntry { card_id: "CQ27".into(), count: 1 }),
+        _ => bad.cards.push(DeckEntry { card_id: "JC125".into(), count: 1 }),
+    }
+    assert!(deck::validate(bad).is_err());
+    let mut g = Game::new_with_deck("hunter".into(), "LOCAL".into(), mode.into(), "P0".into(), draft, 8).unwrap();
+    for s in 1..g.capacity() { g.join(format!("P{s}"), "hunters".into()).unwrap(); }
+    for s in 0..g.capacity() { g.apply(s, Action::new("ready")).unwrap(); }
+    g.apply(0, Action::new("start")).unwrap();
+    assert_eq!(g.players[0].hand.len(), 6);
+    while g.pending.is_some() { choose(&mut g, &[]); }
+    g.first_team = 0;
+    g.begin_window(Window::Action(0));
+    g
+}
+
+#[test]
+fn msjz01_personal_asset_search_and_next_faceup_equipment_host() {
+    for mode in ["duel", "teams"] {
+        for raptor in [true, false] {
+            let mut g = society_game(mode, "MSJZ01");
+            let id = g.players[0].society_zone.card.as_ref().unwrap().id.clone();
+            fund(&mut g, 0, "JC125", 3);
+            let asset = g.players[0].assets.last().unwrap().id.clone();
+            g.apply(0, Action { cost_selected: Some(vec![asset]), ..activate(&id, "supply", None) }).unwrap();
+            finish(&mut g);
+            let hit = g.pending.as_ref().unwrap().choice.options[0].id.clone();
+            let n = g.players[0].hand.len();
+            choose(&mut g, &[&hit]);
+            assert_eq!(g.players[0].hand.len(), n+1);
+            assert_eq!(g.players[0].assets.len(), 2);
+            g.players[0].society_zone.card.as_mut().unwrap().exhausted = false;
+            g.begin_window(Window::Action(0));
+            g.apply(0, activate(&id, "equip", None)).unwrap();
+            finish(&mut g);
+            let host = field(&mut g, if raptor { "LC03" } else { "JC125" }, 0);
+            let reveal = field(&mut g, "JC125", 0);
+            g.board_mut(&reveal).unwrap().face_down = true;
+            fund(&mut g, 0, "JC125", 3);
+            g.begin_window(Window::Action(0));
+            g.apply(0, Action { card_id:Some(reveal), ..Action::new("reveal") }).unwrap();
+            finish(&mut g);
+            assert_eq!(g.modifiers.last().unwrap().uses, 1);
+            g.begin_window(Window::Action(0));
+            let equipment = held(&mut g, "XQ47", 0);
+            let before = g.resources(0);
+            g.apply(0, Action { card_id:Some(equipment), target_id:Some(host), ..Action::new("play") }).unwrap();
+            assert_eq!(before-g.resources(0), u32::from(!raptor));
+            assert_eq!(g.modifiers.last().unwrap().uses, 0);
+        }
+    }
+}
+
+#[test]
+fn msjz02_team_initiative_personal_fairies_and_transform_keeps_entity() {
+    for mode in ["duel", "teams"] {
+        for initiative in [false, true] {
+            let mut g = society_game(mode, "MSJZ02");
+            let id = g.players[0].society_zone.card.as_ref().unwrap().id.clone();
+            for _ in 0..3 { field(&mut g, "TK006", 0); }
+            if mode == "teams" { field(&mut g, "TK006", 1); }
+            g.first_team = usize::from(!initiative);
+            fund(&mut g, 0, "JC125", 3);
+            g.apply(0, Action { region: Some(1), ..activate(&id, "fighter", None) }).unwrap();
+            finish(&mut g);
+            let fighters = g.regions[1].cards.iter().filter(|c| c.definition == "TK006" && c.controller == 0 && c.is_generated()).count();
+            assert_eq!(fighters, usize::from(initiative));
+            let society = g.players[0].society_zone.card.as_ref().unwrap();
+            assert_eq!(society.id, id);
+            assert_eq!(society.definition, if initiative { "ZHMSJZ02" } else { "MSJZ02" });
+            assert!(society.exhausted);
+        }
+    }
+}
+
+#[test]
+fn mslc02_extra_personal_side_story_and_region_win_offer_payment_at_resolution() {
+    for mode in ["duel", "teams"] {
+        let mut g = society_game(mode, "MSLC02");
+        let other = if mode == "teams" { 1 } else { g.capacity()-1 };
+        g.take_side_story(0, "A".into()).unwrap();
+        g.take_side_story(0, "B".into()).unwrap();
+        assert!(g.take_side_story(0, "C".into()).is_err());
+        assert_eq!(g.society_views(other)[0].extra_side_story.as_deref(), Some("B"));
+        g.take_side_story(other, "C".into()).unwrap();
+        assert!(g.take_side_story(other, "D".into()).is_err());
+        g.complete_side_story(other, "C").unwrap();
+        assert!(g.pending.is_none());
+        fund(&mut g, 0, "JC125", 2);
+        for (story, pay) in [(Some("A"),false),(Some("B"),true),(None,true)] {
+            if let Some(story) = story { g.complete_side_story(0, story).unwrap(); }
+            else { g.effect(Effect::Score { seat: 0, region: 0 }).unwrap(); g.drive().unwrap(); }
+            let n = g.players[0].hand.len();
+            while let Some(ChoiceResolution::Declare { declaration, .. }) = g.pending.as_ref().map(|p| &p.resolution) {
+                let reward = declaration.source.card.definition == "MSLC02";
+                choose(&mut g, if reward { &["accept"] } else { &[] });
+                finish(&mut g);
+            }
+            assert_eq!(g.pending.as_ref().unwrap().choice.kind, "payAssets");
+            choose(&mut g, &if pay { vec!["pay"] } else { vec![] });
+            assert_eq!(g.players[0].hand.len(), n + usize::from(pay));
+        }
+    }
+}
+
+#[test]
+fn terror_uses_live_icons_and_the_ghost_observes_another_terror() {
+    for mode in ["duel", "teams"] {
+        let mut g = game(mode);
+        let last = g.capacity()-1;
+        let mut sources = Vec::new();
+        for def in ["DQXQZY02", "DQXQZY03"] {
+            let c = g.make_card(def, crate::encounter::INDEPENDENT);
+            let id = c.id.clone();
+            g.regions[0].cards.push(c);
+            g.add_control(&id, 0, ControlLifetime::SourceLeaves { source_instance: id.clone() }, SubtypeChange::None);
+            sources.push(id);
+        }
+        let mut target = g.make_card("LC01", last);
+        target.exhausted = true;
+        let id = target.id.clone();
+        g.regions[0].cards.push(target);
+        let filter = crate::effect_plan::PlanFilter::IconsAtMost { value: 2 };
+        let matches = |g: &Game| filter.matches(g, g.board(&sources[0]).unwrap().1, g.board(&id).unwrap().1, false);
+        assert!(matches(&g));
+        g.first_team = 1;
+        assert!(!matches(&g));
+        g.first_team = 0;
+        g.regions[1].influence[1] = 2;
+        g.before_combat_terror(0);
+        g.drive().unwrap();
+        choose(&mut g, &[&id]);
+        choose(&mut g, &[]);
+        finish(&mut g);
+        choose(&mut g, &["region:1"]);
+        choose(&mut g, &["accept"]);
+        finish(&mut g);
+        choose(&mut g, &[&player_id(last)]);
+        let marks: Vec<_> = g.pending.as_ref().unwrap().choice.options.iter().map(|o| o.id.clone()).collect();
+        choose(&mut g, &marks.iter().map(String::as_str).collect::<Vec<_>>());
+        assert_eq!(g.regions[1].influence[1], 0);
+        g.add_control(&sources[1], last, ControlLifetime::SourceLeaves { source_instance: sources[1].clone() }, SubtypeChange::None);
+        g.before_combat_terror(0);
+        g.drive().unwrap();
+        assert_eq!(g.pending.as_ref().unwrap().seat, 0);
+        choose(&mut g, &[&sources[1]]);
+        assert_eq!(g.pending.as_ref().unwrap().seat, last);
+        choose(&mut g, &[&sources[0]]);
+        assert_eq!(g.stack.last().unwrap().controller, last);
     }
 }
