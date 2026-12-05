@@ -1,7 +1,9 @@
 use hegemony_server::{
     model::{Action, Game, Window},
-    room::{Decision, QuoteRequest, RoomCommand, RoomEnvelope, RoomTransition, SessionAction},
+    room::{Decision, QuoteRequest, RoomCommand, RoomEnvelope, RoomTransition, SessionAction, INTENT_DURATION_MS},
 };
+
+const FIRST_DEADLINE: u64 = 1_000 + INTENT_DURATION_MS;
 
 fn fixture(mode: &str) -> RoomEnvelope {
     let mut game = Game::new(
@@ -111,7 +113,7 @@ fn paused_room_freezes_paid_stack_and_remaining_clock_across_days_then_resumes()
         apply(&mut room, 1, SessionAction::PauseRoom, 2_250);
         let paused = serde_json::to_string(&room).unwrap();
         assert_eq!(room.pacing.pause.as_ref().unwrap().paused_by, 1);
-        for now in [2_250, 6_000, 86_402_250, 172_802_250] {
+        for now in [2_250, FIRST_DEADLINE, 86_402_250, 172_802_250] {
             let tick = room.transition(0, None, now).unwrap();
             assert!(!tick.changed && tick.journal.is_empty());
             assert_eq!(tick.state, paused);
@@ -128,13 +130,14 @@ fn paused_room_freezes_paid_stack_and_remaining_clock_across_days_then_resumes()
             after, paid,
             "Pause/resume cannot re-pay or advance game rules"
         );
+        let resumed_deadline = 86_402_250 + INTENT_DURATION_MS - (2_250 - 1_000);
         for d in room.pacing.window.as_ref().unwrap().members.values() {
             if let Decision::Undecided { deadline_ms } = d {
-                assert_eq!(*deadline_ms, 86_406_000);
+                assert_eq!(*deadline_ms, resumed_deadline);
             }
         }
-        assert!(!room.transition(0, None, 86_405_999).unwrap().changed);
-        assert!(room.transition(0, None, 86_406_000).unwrap().changed);
+        assert!(!room.transition(0, None, resumed_deadline - 1).unwrap().changed);
+        assert!(room.transition(0, None, resumed_deadline).unwrap().changed);
         let late = room
             .transition(
                 0,
@@ -232,7 +235,7 @@ fn pause_blocks_every_ordinary_protocol_command_and_quote_atomically() {
     let w = room.pacing.window.as_ref().unwrap();
     assert!(matches!(&w.members[&0], Decision::Composing { intent_id } if intent_id == "draft"));
     assert!(
-        matches!(&w.members[&1], Decision::Undecided { deadline_ms } if *deadline_ms == 86_404_000)
+        matches!(&w.members[&1], Decision::Undecided { deadline_ms } if *deadline_ms == 86_400_000 + INTENT_DURATION_MS - (2_000 - 1_000))
     );
 }
 
@@ -278,7 +281,7 @@ fn pause_after_deadline_commits_due_tick_before_rejecting_stale_pause() {
                 expected_version: room.revision,
                 action: SessionAction::PauseRoom,
             }),
-            6_000,
+            FIRST_DEADLINE,
         )
         .unwrap();
     assert!(t.changed);
@@ -290,7 +293,7 @@ fn pause_after_deadline_commits_due_tick_before_rejecting_stale_pause() {
     room = RoomEnvelope::from_persisted(&t.state).unwrap();
     assert!(room.pacing.pause.is_none());
     assert_eq!(room.game.priority_team, 1);
-    apply(&mut room, 1, SessionAction::PauseRoom, 6_000);
+    apply(&mut room, 1, SessionAction::PauseRoom, FIRST_DEADLINE);
 }
 
 #[test]
@@ -347,7 +350,7 @@ fn invalid_pause_records_resume_overflow_and_stale_management_reject_without_mut
 
 
 #[test]
-fn deadline_4999_accepts_begin_5000_expires_and_new_window_gets_fresh_time() {
+fn deadline_accepts_begin_until_expiry_and_new_window_gets_fresh_time() {
     let mut room = fixture("duel");
     play_murder(&mut room);
     let original = room.clone();
@@ -360,7 +363,7 @@ fn deadline_4999_accepts_begin_5000_expires_and_new_window_gets_fresh_time() {
             window_id: id.clone(),
             intent_id: "intent".into(),
         },
-        5_999,
+        FIRST_DEADLINE - 1,
     );
     let mut comparable = room.game.clone();
     comparable.version = before.version;
@@ -382,7 +385,7 @@ fn deadline_4999_accepts_begin_5000_expires_and_new_window_gets_fresh_time() {
                     intent_id: "late".into(),
                 },
             }),
-            6_000,
+            FIRST_DEADLINE,
         )
         .unwrap();
     assert_eq!(expired.outcome, "rejected");
@@ -393,11 +396,9 @@ fn deadline_4999_accepts_begin_5000_expires_and_new_window_gets_fresh_time() {
     assert_eq!(next.game.stack.len(), 1);
     assert!(matches!(
         next.pacing.window.as_ref().unwrap().members[&1],
-        Decision::Undecided {
-            deadline_ms: 11_000
-        }
+        Decision::Undecided { deadline_ms } if deadline_ms == FIRST_DEADLINE + INTENT_DURATION_MS
     ));
-    let no_cascade = next.transition(1, None, 6_000).unwrap();
+    let no_cascade = next.transition(1, None, FIRST_DEADLINE).unwrap();
     assert!(!no_cascade.changed);
     assert_eq!(
         serde_json::to_string(&original.replay_events(&expired.journal).unwrap()).unwrap(),
@@ -586,7 +587,7 @@ fn one_teammate_times_out_while_the_other_composes_without_global_pass_or_privat
         },
         2_000,
     );
-    let tick = room.transition(0, None, 6_000).unwrap();
+    let tick = room.transition(0, None, FIRST_DEADLINE).unwrap();
     room = RoomEnvelope::from_persisted(&tick.state).unwrap();
     assert_eq!(room.game.priority_team, 0);
     assert!(room.game.passed.contains(&0));
@@ -597,7 +598,7 @@ fn one_teammate_times_out_while_the_other_composes_without_global_pass_or_privat
         Decision::Composing { .. }
     ));
     for seat in [0, 2, 3] {
-        let v = room.view(seat, 6_000);
+        let v = room.view(seat, FIRST_DEADLINE);
         assert!(v.response_window.as_ref().unwrap().my_intent_id.is_none());
         assert!(v.game.legal_actions.is_empty());
         assert!(!serde_json::to_string(&v).unwrap().contains("private-draft"));
@@ -613,7 +614,7 @@ fn one_teammate_times_out_while_the_other_composes_without_global_pass_or_privat
                     intent_id: "again".into(),
                 },
             }),
-            6_001,
+            FIRST_DEADLINE + 1,
         )
         .unwrap();
     assert_eq!(passed.error_code.as_deref(), Some("window_expired"));
@@ -732,9 +733,7 @@ fn direct_paid_response_is_blocked_invalid_submit_does_not_pay_or_reset_and_pend
     assert!(room.pacing.window.is_some());
     assert!(matches!(
         room.pacing.window.as_ref().unwrap().members[&0],
-        Decision::Undecided {
-            deadline_ms: 10_004_999
-        }
+        Decision::Undecided { deadline_ms } if deadline_ms == 9_999_999 + INTENT_DURATION_MS
     ));
 }
 

@@ -103,7 +103,7 @@ test('current real MSJC09 permits first/rear paid activation and restores four-s
         const deadline=Math.min(...originalWindow.members.filter(m=>m.status==='undecided').map(m=>m.deadlineMs));
         // Reproduce response:1 -> response:2 with exact clocks in this normally
         // created paid room after actual workerd/D1 reopen. The first team's
-        // 5000ms expiry opens the other team's window without resolving the frame.
+        // expiry opens the other team's window without resolving the frame.
         const beforeExpiry=JSON.parse(abi.pollRoom(opaque,seat,String(deadline-1)));
         assert.equal(beforeExpiry.changed,false);assert.equal(beforeExpiry.state,opaque);
         assert.deepEqual(await new RoomService(db,abi,()=>deadline-1).state(sessions[0].roomId,'Bearer '+sessions[seat].token,null),beforeExpiry.view);
@@ -113,7 +113,7 @@ test('current real MSJC09 permits first/rear paid activation and restores four-s
         assert.notEqual(atExpiry.view.responseWindow.holderTeam,originalWindow.holderTeam);
         assert.equal(atExpiry.view.responseWindow.id,'response:'+(Number(originalWindow.id.split(':')[1])+1));
         assert.equal(atExpiry.view.hand.length,before);
-        assert(atExpiry.view.responseWindow.members.every(m=>m.status==='undecided' && m.deadlineMs===deadline+5000));
+        assert(atExpiry.view.responseWindow.members.every(m=>m.status==='undecided' && m.deadlineMs===deadline+(deadline-sent.result.body.serverNowMs)));
         assert.deepEqual(await new RoomService(db,abi,()=>deadline).state(sessions[0].roomId,'Bearer '+sessions[seat].token,null),atExpiry.view);
         assert.equal((await new RoomStore(db).room(sessions[0].roomId)).state,atExpiry.state);
         const journal=await db.prepare('SELECT entry FROM journal WHERE room_id=? AND version=?').bind(sessions[0].roomId,atExpiry.version).first();

@@ -1,7 +1,7 @@
 #![cfg(feature = "native")]
 use hegemony_server::{
     model::{Action, Window},
-    room::{QuoteRequest, RoomCommand, RoomEnvelope, SessionAction},
+    room::{QuoteRequest, RoomCommand, RoomEnvelope, SessionAction, INTENT_DURATION_MS},
     service::{CreateRoom, JoinRoom, Session, Store},
 };
 use rusqlite::params;
@@ -210,7 +210,7 @@ async fn paused_table_survives_store_restart_receipt_retries_and_other_table_pro
     assert_eq!(resumed.version, saved.version + 1);
     assert_eq!(
         resumed.response_window.as_ref().unwrap().members[0].deadline_ms,
-        Some(86_404_000)
+        Some(86_400_000 + INTENT_DURATION_MS - (2_000 - 1_000))
     );
     drop(store);
     let store = Store::open(&path).unwrap();
@@ -505,7 +505,7 @@ async fn expired_rejected_begin_commits_only_system_journal_and_poll_stops_at_em
         },
     );
     let error = store
-        .command_at_now(&seats[0].room_id, &seats[0].token, late, 6_000)
+        .command_at_now(&seats[0].room_id, &seats[0].token, late, 1_000 + INTENT_DURATION_MS)
         .await
         .unwrap_err();
     assert_eq!(error.error, "window_expired");
@@ -523,7 +523,7 @@ async fn expired_rejected_begin_commits_only_system_journal_and_poll_stops_at_em
     drop(store);
     let store = Store::open(&path).unwrap();
     let completed = store
-        .state_at_now(&seats[0].room_id, &seats[0].token, 30_000)
+        .state_at_now(&seats[0].room_id, &seats[0].token, 1_000 + 2 * INTENT_DURATION_MS)
         .await
         .unwrap();
     assert!(completed.stack.is_empty());
@@ -561,14 +561,14 @@ async fn begin_and_timeout_race_has_one_committed_order_and_replays() {
     let s = store.clone();
     let begin = tokio::spawn(async move {
         b.wait().await;
-        s.command_at_now(&room, &token, cmd, 5_999).await
+        s.command_at_now(&room, &token, cmd, 1_000 + INTENT_DURATION_MS - 1).await
     });
     let b = barrier;
     let room = seats[0].room_id.clone();
     let token = seats[0].token.clone();
     let tick = tokio::spawn(async move {
         b.wait().await;
-        second.state_at_now(&room, &token, 6_000).await
+        second.state_at_now(&room, &token, 1_000 + INTENT_DURATION_MS).await
     });
     let result = begin.await.unwrap();
     tick.await.unwrap().unwrap();
