@@ -44,7 +44,7 @@ it('rejects closed unavailable faces through client validation and actual WASM c
   }
 });
 
-it('shows no gap in the default buildable directory and explicit unavailable placeholders under all',()=>{
+it('lists every buildable print and previews the newly opened Control Group',()=>{
   const ui=render(<DeckLibrary catalog={catalog} storage={null} pageMode/>);
   const catalogRows = () => [...ui.container.querySelectorAll('[data-catalog-card]')];
   const buildable = catalogRows().map(row => row.dataset.catalogCard);
@@ -53,17 +53,11 @@ it('shows no gap in the default buildable directory and explicit unavailable pla
   fireEvent.change(screen.getByLabelText('组牌准入'), {target: {value: 'all'}});
   const all = catalogRows();
   expect(all).toHaveLength(catalog.cards.length);
-  const rows = new Map(all.map(row => [row.dataset.catalogCard, row]));
-  for (const id of unavailableFaces) {
-    const card = definition(id), row = rows.get(id);
-    expect(row).toHaveAttribute('data-card-admission', 'unavailable');
-    expect(row.querySelector('[data-deck-face]')).toHaveAttribute('data-face-state', 'missing');
-    expect(within(row).getByRole('button', {name: `添加 ${card.name}（${id}）`})).toBeDisabled();
-  }
-  const card = definition(unavailableFaces[0]);
-  const row = rows.get(card.id);
+  const card = definition('BQ058');
+  const row = all.find(item => item.dataset.catalogCard === card.id);
+  expect(row).toHaveAttribute('data-card-admission', 'buildable');
   fireEvent.click(within(row).getByRole('button', {name: `预览 ${card.name}（${card.id}）`}));
   const dialog=screen.getByRole('dialog',{name:`卡面预览 ${card.name}（${card.id}）`});
-  expect(within(dialog).getByText('暂无原始牌面')).toBeInTheDocument();
-  expect(within(dialog).getByText(/卡牌准入：暂不可用/)).toBeInTheDocument();
+  expect(within(dialog).getByAltText(card.name + '原始牌面')).toHaveAttribute('src', scans[card.id].url);
+  expect(within(dialog).getByText(/卡牌准入：可组牌/)).toBeInTheDocument();
 }, 30_000);
