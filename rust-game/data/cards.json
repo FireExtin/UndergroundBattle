@@ -2003,9 +2003,9 @@
         }
       },
       "defense": 1,
-      "text": "公开\n快速行动5，横置：从你的牌库中寻找一张牌，将该牌置于你的手中，然后洗牌。",
+      "text": "【暴露】公开\n快速行动5，横置：从你的牌库中寻找一张牌，将该牌置于你的手中，然后洗牌。",
       "keywords": [
-        "公开"
+        "【暴露】公开"
       ],
       "source": {
         "file": "resource/ymsj-fun.github.io/cards/WM003 千机庙离.jpg",
@@ -2917,7 +2917,7 @@
         "sha256": "e5ad8fe27074632eab8d6207eb2e6f08efb69d20f343f2d50701d30f5a5bb5eb"
       },
       "unique": false,
-      "society": ""
+      "society": "鸣钟教派"
     },
     {
       "id": "JC114",
@@ -3066,7 +3066,7 @@
       "text": "行动 目标玩家随机选择一张手牌，展示该牌并将其置于其拥有者的牌库顶。预测2。若你操控梦魔角色，你可以令该玩家洗牌。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "梦境行者",
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JZ67",
@@ -3101,10 +3101,10 @@
           "influence": 0
         }
       },
-      "text": "【快速】行动【横置】：本回合中你下一张正面打出或付费翻面的【紫】牌，所需费用减少1。",
+      "text": "【快速】行动【横置】：本回合中你下一张正面打出或付费翻面的【梦境行者】牌，所需费用减少1。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "梦境行者",
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC103",
@@ -3144,7 +3144,7 @@
       "text": "【标准行动】消灭目标附属或资产。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "梦境行者",
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "JC107",
@@ -3165,6 +3165,7 @@
         "紫色"
       ],
       "loyaltyText": "紫色",
+      "society": "梦境行者",
       "color": "紫",
       "magic": "",
       "icons": {
@@ -3239,6 +3240,7 @@
         "紫色"
       ],
       "loyaltyText": "紫色",
+      "society": "梦境行者",
       "color": "紫",
       "magic": "星辰",
       "icons": {
@@ -3279,6 +3281,7 @@
         "紫色"
       ],
       "loyaltyText": "紫色",
+      "society": "梦境行者",
       "color": "紫",
       "magic": "",
       "icons": {
@@ -3431,7 +3434,7 @@
       "loyaltyText": "紫色",
       "color": "紫",
       "magic": "星辰",
-      "society": "",
+      "society": "梦境行者",
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -3470,7 +3473,7 @@
       "loyaltyText": "蓝色蓝色",
       "color": "蓝",
       "magic": "鲜血",
-      "society": "",
+      "society": "王座会",
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -3635,7 +3638,7 @@
       "loyaltyText": "蓝色蓝色",
       "color": "蓝",
       "magic": "",
-      "society": "",
+      "society": "王座会",
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -3699,7 +3702,7 @@
         "imageSha256": "ebeb0a13c62cdf10569f4aa9f300998aff53a65788d756f055e9696f35489b4b"
       },
       "unique": false,
-      "society": ""
+      "society": "王座会"
     },
     {
       "id": "JZ24",
@@ -3738,7 +3741,7 @@
         "imageSha256": "e01995d70e06a6b179dcbbf81c3df73ab548269fc0efe9fafc33e2e2f3c8722d"
       },
       "unique": false,
-      "society": ""
+      "society": "王座会"
     },
     {
       "id": "XQ36",
@@ -4343,7 +4346,7 @@
       "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "source": {
         "file": "resource/ymsj-fun.github.io/cards/JC045 钟摆祭司.jpg",
         "image": "resource/ymsj-fun.github.io/cards/JC045 钟摆祭司.jpg",
@@ -4381,7 +4384,7 @@
       "text": "【触发】每当另一个本方角色死亡时，你可以令目标玩家弃一张手牌。若死去的是吸血鬼角色，则改为可以令目标玩家随机弃一张手牌。该能力每回合只能发动一次。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "source": {
         "file": "resource/ymsj-fun.github.io/cards/JC031 唤灵师.jpg",
         "image": "resource/ymsj-fun.github.io/cards/JC031 唤灵师.jpg",
@@ -4506,7 +4509,7 @@
       "loyaltyText": "蓝色",
       "color": "蓝",
       "magic": "鲜血",
-      "society": "",
+      "society": "王座会",
       "defense": 1,
       "text": "进场触发 若有敌方玩家的手牌数量少于或等于三张，则在本地区上放置一个本方势力标志。",
       "keywords": [],
@@ -4545,7 +4548,7 @@
       "loyaltyText": "红色 / 红色",
       "color": "红",
       "magic": "鲜血",
-      "society": "",
+      "society": "鸣钟教派",
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -4877,9 +4880,9 @@
         }
       },
       "defense": 1,
-      "text": "公开\n进场触发 将目标玩家牌库顶的四张牌置于该玩家的墓地。\n死亡触发 将你墓地中的一张名为无名尸体的牌置于你的手中。",
+      "text": "【暴露】公开\n进场触发 将目标玩家牌库顶的四张牌置于该玩家的墓地。\n死亡触发 将你墓地中的一张名为无名尸体的牌置于你的手中。",
       "keywords": [
-        "公开"
+        "【暴露】公开"
       ],
       "unique": false,
       "source": {
@@ -4990,6 +4993,7 @@
         "蓝色"
       ],
       "loyaltyText": "蓝色",
+      "society": "王座会",
       "color": "蓝",
       "magic": "鲜血",
       "icons": {
@@ -5233,6 +5237,7 @@
         "蓝色"
       ],
       "loyaltyText": "蓝色",
+      "society": "王座会",
       "color": "蓝",
       "magic": "",
       "icons": {
@@ -5248,9 +5253,9 @@
         }
       },
       "defense": 1,
-      "text": "公开；迟缓\n行动①，横置：选择目标地区，将一张法师或吸血鬼独有角色牌从你手中放置进场并位于该地区。",
+      "text": "【暴露】公开；迟缓\n行动①，横置：选择目标地区，将一张法师或吸血鬼独有角色牌从你手中放置进场并位于该地区。",
       "keywords": [
-        "公开",
+        "【暴露】公开",
         "迟缓"
       ],
       "unique": true,
@@ -5310,6 +5315,7 @@
         "红色"
       ],
       "loyaltyText": "红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "鲜血",
       "icons": {
@@ -5324,7 +5330,7 @@
           "influence": 0
         }
       },
-      "text": "结附于目标人类角色\n持续 受此结附的角色额外具有邪教徒类别。\n进场触发 在受此结附的角色上放置一个时间标志。\n快速行动 横置，牺牲一个邪教徒：本回合中，你所打出的下一张血脉领域牌，其所需费用减少②。",
+      "text": "结附于目标人类角色\n持续 受此结附的角色额外具有邪教徒类别。\n进场触发 在受此结附的角色上放置一个时间标志。\n快速行动 横置，牺牲一个邪教徒：本回合中，你所打出的下一张鸣钟教派牌，其所需费用减少②。",
       "keywords": [],
       "unique": false,
       "source": {
@@ -5388,6 +5394,7 @@
         "红色"
       ],
       "loyaltyText": "红色 红色 红色 红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "星辰",
       "icons": {
@@ -5430,6 +5437,7 @@
         "蓝色"
       ],
       "loyaltyText": "蓝色 蓝色 蓝色",
+      "society": "王座会",
       "color": "蓝",
       "magic": "鲜血",
       "icons": {
@@ -5551,6 +5559,7 @@
         "红色"
       ],
       "loyaltyText": "红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "鲜血",
       "icons": {
@@ -5590,6 +5599,7 @@
         "蓝色"
       ],
       "loyaltyText": "蓝色",
+      "society": "王座会",
       "color": "蓝",
       "magic": "鲜血",
       "icons": {
@@ -5699,6 +5709,7 @@
       "cost": 4,
       "loyalty": [],
       "loyaltyText": "无",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "",
       "icons": {
@@ -5802,7 +5813,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC044 灾难使者.jpg"
       },
       "unique": false,
-      "society": ""
+      "society": "鸣钟教派"
     },
     {
       "id": "JC066",
@@ -5953,7 +5964,7 @@
       "text": "结附于目标地区\n【准备步骤触发】若有对手的手牌数量少于或等于三张，你可以在本地区放置一个本方势力标志。",
       "keywords": [],
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "source": {
         "file": "resource/ymsj-fun.github.io/cards/JC035 传媒魔咒.jpg",
         "sha256": "e7f2cff71f3a511d5065ece513db9013d02e5685a7d7ee899de4afbc109fe319",
@@ -5997,7 +6008,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JZ33 蚀日星魔.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -6037,7 +6048,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JZ37 终焉.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -6077,7 +6088,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC043 纵火狂.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -6155,7 +6166,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC048 诅咒沙漏.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -6201,7 +6212,7 @@
         "image": "resource/ymsj-fun.github.io/cards/WM034 消逝的乌尔德.jpg"
       },
       "unique": true,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -6492,7 +6503,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC033 家族传承.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6535,7 +6546,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC038 列恩·爱弗罗德.jpg"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6619,7 +6630,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC034 心兽之道.jpg"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6660,7 +6671,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JC040 安普莎，冥府的侍女.jpg"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6785,7 +6796,7 @@
         "image": "resource/ymsj-fun.github.io/cards/JZ29 锐齿颈环.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6825,7 +6836,7 @@
         "imageSha256": "b18bc6ab425afd9f898841d69b106ed264ebf7391980f0e062c57a6426720146"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6865,7 +6876,7 @@
         "imageSha256": "df616c0913042a63979a64d57ea795f1157cd9b95a9f405912b872dd5e0854bd"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6911,7 +6922,7 @@
         "imageSha256": "6ae88f3389f433bec0fce8e2d756d3f57728564b2eb2d91a8f72f3ed7a57ec02"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6953,7 +6964,7 @@
         "imageSha256": "d5703bcd3a508ecf8266326b29b2bd4320f49557e9007c3b7302b537e5e337b9"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -6984,7 +6995,7 @@
         }
       },
       "defense": 1,
-      "text": "现身触发 从你的牌库中寻找一张名为诡异三姐妹的牌，展示后将该牌以暗藏者状态置于本地区，然后洗牌。\n准备步骤触发 若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并置于本地区，然后洗牌。同名角色能力每回合只能触发一次。",
+      "text": "现身触发 从你的牌库中寻找一张名为诡异三姐妹的牌，展示后将该牌以暗藏者状态置于本地区，然后洗牌。\n准备步骤触发 若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并置于目标地区，然后洗牌。同名角色能力每回合只能触发一次。",
       "keywords": [],
       "source": {
         "file": "docs/factions/card-specifications.json",
@@ -6993,7 +7004,7 @@
         "imageSha256": "5bca98e9ff8590ee41e92290a136ed41d38d0d25840239e565851ed34094e75d"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -7201,7 +7212,7 @@
         }
       },
       "defense": 2,
-      "text": "非资产\n持续 若你的墓地中有七张或更多牌，暮天使莉芮尔获得临时调查1和永久战斗1。\n触发 每当有一张或更多角色牌从本方牌库进入墓地时，你可以弃一张牌，若你如此做，抓一张牌。",
+      "text": "非资产\n持续 若你的墓地中有七张或更多牌，暮天使莉芮尔获得永久调查1和永久战斗1。\n触发 每当有一张或更多角色牌从本方牌库进入墓地时，你可以弃一张牌，若你如此做，抓一张牌。",
       "keywords": [
         "非资产"
       ],
@@ -7310,6 +7321,7 @@
         "红色"
       ],
       "loyaltyText": "红色 红色 红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "死亡",
       "icons": {
@@ -7353,6 +7365,7 @@
         "红色"
       ],
       "loyaltyText": "红色 红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "鲜血",
       "icons": {
@@ -7393,6 +7406,7 @@
         "红色"
       ],
       "loyaltyText": "红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "",
       "icons": {
@@ -7436,6 +7450,7 @@
         "红色"
       ],
       "loyaltyText": "红色 红色 红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "鲜血",
       "icons": {
@@ -7477,6 +7492,7 @@
         "红色"
       ],
       "loyaltyText": "红色",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "死亡",
       "icons": {
@@ -7659,7 +7675,7 @@
         }
       },
       "defense": 1,
-      "text": "持续 所有位于已毁灭的地区的本方邪教徒角色获得永久势力1。；持续 若本方秘社上有三个隐秘标志，则所有本方邪教徒角色获得永久调查1。",
+      "text": "持续 所有位于已毁灭的地区的本方邪教徒角色获得永久势力1。；持续 若本方秘社上有两个隐秘标志，则所有本方邪教徒角色获得永久调查1。",
       "keywords": [],
       "source": {
         "file": "docs/factions/card-specifications.json",
@@ -7668,7 +7684,7 @@
         "imageSha256": "f9280a0ed2be33c2af400aadc9a7200da10ed080cf5efff91913a970cc6db2c4"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -7712,7 +7728,7 @@
         "imageSha256": "001730fa1a7a31e37a46199eafddf1552301e963ba6f71cb643bbd3b9524b77b"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -7755,7 +7771,7 @@
         "imageSha256": "0c0162afcfb414e9cd339b6daf84d1649a28da7e1621fbd41bb8d742edc21b5f"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -7786,7 +7802,7 @@
         }
       },
       "defense": 1,
-      "text": "隐秘〔月形〕护卫1；持续 若位于有本方势力标志的地区，看场打手获得临时势力1。；快速行动①，横置看场打手：目标本方附属获得屏障直到回合结束。",
+      "text": "隐秘〔月形〕护卫1；持续 若位于有本方势力标志的地区，看场打手获得临时势力1。；快速行动①，牺牲看场打手：目标本方附属获得屏障直到回合结束。",
       "keywords": [
         "隐秘〔月形〕护卫1"
       ],
@@ -7880,7 +7896,7 @@
         "imageSha256": "c2167c5a7c43e9e703d1cc38f59b722e7f96890cfd02d507819a0e9d3acfa8a9"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8117,7 +8133,7 @@
         }
       },
       "defense": 5,
-      "text": "【暴露】领袖；【隐秘】传闻；准备步骤强制触发 将你墓地中的目标角色牌放置进场并置于随机地区。",
+      "text": "【暴露】领袖；【隐秘】传闻；准备步骤触发 将你墓地中的目标角色牌放置进场并置于随机地区。",
       "keywords": [
         "暴露条件：领袖",
         "隐秘条件：传闻"
@@ -8297,7 +8313,7 @@
         "imageSha256": "c01ec903a562e241d0300be9c12e875aa8d2fac473654703aaaa694979554101"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true,
       "subtitle": "“龙之子”"
     },
@@ -8342,7 +8358,7 @@
         "imageSha256": "849e95431dec1efb484059dd0f4b7074d91081b5d49179fd7ec1495aadd94a6e"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8388,7 +8404,7 @@
         "imageSha256": "4c5760661d57f4e4038f2f73f71aeaa8155dcf7430bfe06141315b66e18e7d59"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8431,7 +8447,7 @@
         "imageSha256": "915b3adfa1aea56b6f5807ec89fb0412c16bd7bb225357621ae84a730a0751c9"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8471,7 +8487,7 @@
         "imageSha256": "984f31d092e4af4c4b7c5379fdbbf8d8da2899b36d34df7d18f2d660696551db"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true,
       "subtitle": "巡查使"
     },
@@ -8519,7 +8535,7 @@
         "imageSha256": "91f54781af21e43350d32292fb6ca1801bf317c69009ae3cf099a79ee71dbd25"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -8532,7 +8548,7 @@
       ],
       "color": "红",
       "magic": "",
-      "society": "",
+      "society": "鸣钟教派",
       "subtypes": [
         "海怪",
         "灾难"
@@ -8601,7 +8617,7 @@
         "imageSha256": "4bfac05a9d9f65d6d5c11fd69eded848bda7472c6b7940c735d6722ae3fb5a75"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -8642,7 +8658,7 @@
         "imageSha256": "0a5ff08cbd1bb2c181fe8c729bec1e7a2646019e744317b17dc83498700fe2fd"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8726,7 +8742,7 @@
         "imageSha256": "46985b4fc6b661efe337f77a01a4530816c74227fa74b078f2fc508e1fcc1270"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8938,7 +8954,7 @@
         "imageSha256": "dd607b6945fbbe45cf3627832d08b9bea1e138a9c75a1eaabf2b0b5cff610ab1"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -8982,7 +8998,7 @@
         "imageSha256": "576d904670d85d64c33d92d5dda21142ca7faa6a079816ecd26b13480a2e8987"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -9150,7 +9166,7 @@
         "imageSha256": "8d0767d3561ce8c09c03b9abb67cb150b26e2e3d2a213cfd95c9a4865dbec78c"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true,
       "subtitle": "阴谋会聚之所"
     },
@@ -9190,7 +9206,7 @@
         "imageSha256": "2d05f56e191a2a55e5636959f3db63d9693292f39042559934cb3231c987e354"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -9229,7 +9245,7 @@
         "imageSha256": "2eb242e21bbcd4e0a45037cfd5c85fed6e0fd0b59dcd67ca30d836a79896f054"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -9264,9 +9280,9 @@
         }
       },
       "defense": 2,
-      "text": "公开〔日形〕领袖；时间标志1\n准备步骤触发 在目标角色或附属上放置X个时间标志，X为已毁灭的地区数量。\n持续 在本方角色上每有一个时间标志，该本方角色就获得防御力+1。在敌方角色上每有一个时间标志，该敌方角色就获得防御力-1。",
+      "text": "暴露〔日形〕领袖；时间标志1\n准备步骤触发 在目标角色或附属上放置X个时间标志，X为已毁灭的地区数量。\n持续 在本方角色上每有一个时间标志，该本方角色就获得防御力+1。在敌方角色上每有一个时间标志，该敌方角色就获得防御力-1。",
       "keywords": [
-        "公开〔日形〕领袖",
+        "暴露〔日形〕领袖",
         "时间标志1"
       ],
       "source": {
@@ -9276,7 +9292,7 @@
         "imageSha256": "2117d9da3f7f5c00a0f283cc2b62d3b510c21d28127e35f22848dc1853fd8e27"
       },
       "unique": true,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -9311,9 +9327,9 @@
         }
       },
       "defense": 2,
-      "text": "公开〔日形〕机动\n持续 你可以从本方资产区中打出声望角色牌，就如同其在你手中一样。\n强制触发 当你打出一张声望角色牌时，在双方秘社上各放置一个公开〔日形〕标志。",
+      "text": "暴露〔日形〕机动\n持续 你可以从本方资产区中打出声望角色牌，就如同其在你手中一样。\n强制触发 当你打出一张声望角色牌时，在双方秘社上各放置一个暴露〔日形〕标志。",
       "keywords": [
-        "公开〔日形〕机动"
+        "暴露〔日形〕机动"
       ],
       "source": {
         "file": "docs/factions/card-specifications.json",
@@ -9402,7 +9418,7 @@
         "imageSha256": "affd8758c81f1695ec9a80a8f3e7c2a75a910b465b65b97f9da01a2f05aa252d"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -9443,7 +9459,7 @@
         "imageSha256": "dd967ae165a1137d27f7259011277b2ef88872f86d6de2fbd6e05bbeda944567"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9487,7 +9503,7 @@
         "imageSha256": "dd88435ca5a6b01796701cf33fca64f334cd34456f48bda669c562d0599a84d1"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9530,7 +9546,7 @@
         "imageSha256": "ca020f841642add8e436480bfd5e5a61b301213323e8893db18bd9e253f50fd4"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9571,7 +9587,7 @@
         "imageSha256": "832c1951bd6444a951a407a60a5a37f1132cb7bcb2d2c317bdac3ea702483555"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9611,7 +9627,7 @@
         "imageSha256": "c7354353a2a33c7be7e5878ba489f88f6179d73df7f3b171eb8112fc121d32d9"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9651,7 +9667,7 @@
         "imageSha256": "22d864303eab37f544bfac26ba4919b0891d7f0b94f5333170261ea8dac9b615"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9690,7 +9706,7 @@
         "imageSha256": "3697718819e5ca9bbc3af27390837ecbbd5cdc0bf2fa86b934669b34e49107ff"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -9730,7 +9746,7 @@
         "imageSha256": "2b450a098a54fef26aa65a186ee4cceeec4badf27389b39602a5fce27002b519"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -9940,7 +9956,7 @@
         "imageSha256": "5d1d90b2e4845992f82bb7bbd0ffd7db723b040a77988708919e9ac6c4464204"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -10024,7 +10040,7 @@
         "imageSha256": "e5af8b1e0846a91fa44550cd76407cf6579c07d5acc5d24a1bbb2410a8bebf1b"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -10228,7 +10244,7 @@
         "imageSha256": "db30bdf64444534316d80a9d7665f9ae3df42a9ee886b38b7aed6f1cd25fe2de"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -10268,7 +10284,7 @@
         "imageSha256": "f0d66f992939844fcdcc1844de1855e3def4a73c0e8af578fbcb595ce98a7aee"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true,
       "subtitle": "阴谋勾画之所"
     },
@@ -10313,7 +10329,7 @@
         "imageSha256": "419c1c6188dbd2d793a527da238757fbe61de3f1992fcc902e124103e1651622"
       },
       "unique": true,
-      "society": "",
+      "society": "王座会",
       "supported": true,
       "subtitle": "阴影之君"
     },
@@ -10354,7 +10370,7 @@
         "imageSha256": "78c85bc44106d49f054e1dc090d8161bebfcfb605942d04f2611323d87822120"
       },
       "unique": false,
-      "society": "",
+      "society": "王座会",
       "supported": true
     },
     {
@@ -10952,7 +10968,7 @@
         "imageSha256": "6c70ae44fd73ee1f1e7821654c876baa8525d65bbf6b4cfa13ffe7d4adf3a1eb"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
     {
@@ -10962,6 +10978,7 @@
       "kind": "character",
       "cost": 3,
       "loyalty": [],
+      "society": "王座会",
       "color": "蓝",
       "magic": "星辰",
       "subtypes": [
@@ -10998,6 +11015,7 @@
         "蓝色",
         "蓝色"
       ],
+      "society": "王座会",
       "color": "蓝",
       "magic": "血",
       "subtypes": [
@@ -11165,8 +11183,8 @@
     },
     {"id": "XQ35", "name": "白骨仆人", "kind": "character", "type": "不死生物/骨骼/奴仆", "cost": 0, "costAppearance": "dash", "loyalty": [], "color": "黑", "magic": "死亡", "subtypes": ["不死生物", "骨骼", "奴仆"], "text": "白骨仆人不能正面打出或付费现身。墓地行动1，将你墓地中的另一张角色牌封印在本方秘社上：将白骨仆人从你的墓地移回场上并横置，且置于地区一。该能力每回合只能发动一次。", "defense": 1, "keywords": [], "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ35", "image": "resource/ymsj-fun.github.io/cards/XQ35 白骨仆人.jpg", "imageSha256": "16848181852ab99f7caa29cf84b65a1a018c644da3ad6b4e1aa0bb635c7920b3"}},
     {"id": "BQ084", "name": "战栗凶灵", "kind": "character", "subtypes": ["梦境", "幽灵"], "cost": 5, "loyalty": ["黑色"], "color": "黑", "magic": "星辰", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 1, "influence": 0}}, "defense": 1, "text": "非资产；灵体\n进场触发 你可以将一张封印在本方秘社上且名为精神锚点的牌洗入其拥有者的牌库，若你如此做，将你墓地中的目标角色牌放置进场并置于本地区。", "keywords": ["非资产", "灵体"], "unique": false, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ084", "image": "resource/ymsj-fun.github.io/cards/BQ084 战栗凶灵.jpg", "imageSha256": "c6e661db496bbde8718a5af312ec64704f597d41bce424f9a0034132a16080af"}},
-    {"id": "CQ10", "name": "朱苏德拉·纳匹什提姆", "subtitle": "永劫的智者", "kind": "character", "subtypes": ["吸血鬼", "学者"], "cost": 8, "loyalty": ["蓝色", "蓝色", "蓝色", "蓝色"], "color": "蓝", "magic": "鲜血", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 2}, "temporary": {"investigation": 1, "combat": 0, "influence": 1}}, "defense": 4, "text": "公开〔日形〕领袖\n进场触发 你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个隐秘〔月形〕标志，就重复一次该过程。\n准备步骤触发 若你的手牌数量比所有其他玩家都多，在目标地区上放置一个本方势力标志。", "keywords": ["公开〔日形〕领袖"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ10", "image": "resource/ymsj-fun.github.io/cards/CQ10 朱苏德拉·纳匹什提姆.jpg", "imageSha256": "034b75bf01c010c74474f8357d089862603cfe27fc537b0dd2f537e541e7e2bb"}},
-    {"id": "CQ09", "name": "依莲娜·弗朗索瓦", "subtitle": "午夜魅影", "kind": "character", "subtypes": ["吸血鬼", "法师"], "cost": 6, "loyalty": ["蓝色"], "color": "蓝", "magic": "死亡", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 1}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 3, "text": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的吸血鬼、法师或魔宠牌获得隐秘+3。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，将你墓地中印刷费用小于或等于③的目标吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。", "keywords": [], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ09", "image": "resource/ymsj-fun.github.io/cards/CQ09 依莲娜·弗朗索瓦.jpg", "imageSha256": "2822860ecfd29ee98df34cb8f6a1ede534faae6b6b1d9ebc7fc5eec712984143"}},
+    {"id": "CQ10", "name": "朱苏德拉·纳匹什提姆", "subtitle": "永劫的智者", "kind": "character", "subtypes": ["吸血鬼", "学者"], "cost": 8, "loyalty": ["蓝色", "蓝色", "蓝色", "蓝色"], "color": "蓝", "society": "王座会", "magic": "鲜血", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 2}, "temporary": {"investigation": 1, "combat": 0, "influence": 1}}, "defense": 4, "text": "公开〔日形〕领袖\n进场触发 你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个隐秘〔月形〕标志，就重复一次该过程。\n准备步骤触发 若你的手牌数量比所有其他玩家都多，在目标地区上放置一个本方势力标志。", "keywords": ["公开〔日形〕领袖"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ10", "image": "resource/ymsj-fun.github.io/cards/CQ10 朱苏德拉·纳匹什提姆.jpg", "imageSha256": "034b75bf01c010c74474f8357d089862603cfe27fc537b0dd2f537e541e7e2bb"}},
+    {"id": "CQ09", "name": "依莲娜·弗朗索瓦", "subtitle": "午夜魅影", "kind": "character", "subtypes": ["吸血鬼", "法师"], "cost": 6, "loyalty": ["蓝色"], "color": "蓝", "society": "王座会", "magic": "死亡", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 1}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 3, "text": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的吸血鬼、法师或魔宠牌获得隐秘+3。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，将你墓地中印刷费用小于或等于③的目标吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。", "keywords": [], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ09", "image": "resource/ymsj-fun.github.io/cards/CQ09 依莲娜·弗朗索瓦.jpg", "imageSha256": "2822860ecfd29ee98df34cb8f6a1ede534faae6b6b1d9ebc7fc5eec712984143"}},
     {"id": "BQ086", "name": "雅加达的萨迪金", "subtitle": "黄衣死神", "kind": "character", "subtypes": ["人类", "法师", "罪犯"], "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "死亡", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 1}, "temporary": {"investigation": 2, "combat": 0, "influence": 0}}, "defense": 3, "text": "创伤1\n触发 当一个本方角色死亡时，目标敌方玩家牺牲一个角色或暗藏者。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标本方研究附属上。", "keywords": ["创伤1"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ086", "image": "resource/ymsj-fun.github.io/cards/BQ086 雅加达的萨迪金.jpg", "imageSha256": "0a1ba46138c000ee4025aadf1b365048d1536fbb7f3feb0a7c536c9a3d100407"}},
     {
       "id": "BQ046",
@@ -11237,7 +11255,7 @@
         }
       },
       "defense": 1,
-      "text": "公开\n持续 打出或付费现身本方核心角色的费用减少①。\n持续 在进行隐秘对抗时，若本方核心角色在场，你所展示的牌获得地区势力+3。",
+      "text": "公开\n持续 打出或付费现身本方核心角色的费用减少①。\n持续 在进行隐秘对抗时，若本方核心角色在场，你所展示的牌获得隐秘对抗加值+3。",
       "keywords": [
         "公开"
       ],
@@ -11383,6 +11401,7 @@
       "loyalty": [
         "红色"
       ],
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "",
       "icons": {
@@ -11422,6 +11441,7 @@
       "loyalty": [
         "蓝色"
       ],
+      "society": "王座会",
       "color": "蓝",
       "magic": "心灵",
       "icons": {
@@ -11497,6 +11517,7 @@
       "kind": "character",
       "cost": 0,
       "costAppearance": "absent",
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "鲜血",
       "icons": {
@@ -11528,6 +11549,7 @@
       "loyalty": [
         "红色"
       ],
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "心灵",
       "icons": {
@@ -11577,7 +11599,7 @@
         "突变体"
       ],
       "unique": true,
-      "text": "护盾1。行动2，横置一个本方触手角色：消灭其上有锁定标志的目标角色或暗藏者，你获得1名誉点。核心：在目标角色或暗藏者上放置一个锁定标志。遏制1。",
+      "text": "【隐秘】护盾1。行动2，横置一个本方触手角色：消灭其上有锁定标志的目标角色或暗藏者，你获得1名誉点。核心：在目标角色或暗藏者上放置一个锁定标志。遏制1。",
       "supported": true
     },
 {
@@ -11682,7 +11704,7 @@
     }
   },
   "defense": null,
-  "text": "结附于本方秘社；秘密计划；可推进\n强制触发 达成推进X时，牺牲计划：修格斯，将你的副名为修格斯的核心角色从本方核心区放置进场并置于目标地区，你可以在该角色上额外放置一个护盾标志。X等于该角色牌的印刷费用。",
+  "text": "结附于本方秘社；【隐秘】秘密计划；可推进\n强制触发 达成推进X时，牺牲计划：修格斯，将你的副名为修格斯的核心角色从本方核心区放置进场并置于目标地区，你可以在该角色上额外放置一个护盾标志。X等于该角色牌的印刷费用。",
   "keywords": [
     "隐秘条件：秘密计划",
     "可推进"
@@ -11818,6 +11840,7 @@
       "name": "暴乱煽动者",
       "kind": "character",
       "cost": 2,
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "",
       "icons": {
@@ -11849,6 +11872,7 @@
       "name": "邪教徒",
       "kind": "character",
       "cost": 0,
+      "society": "鸣钟教派",
       "color": "红",
       "magic": "",
       "icons": {
@@ -12119,6 +12143,7 @@
     "kind": "character",
     "cost": 1,
     "color": "蓝",
+    "society": "王座会",
     "magic": "鲜血",
     "icons": {
         "permanent": {
@@ -12201,7 +12226,7 @@
       "loyaltyText": "蓝色蓝色蓝色",
       "color": "蓝",
       "magic": "鲜血",
-      "society": "",
+      "society": "王座会",
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -12215,7 +12240,7 @@
         }
       },
       "defense": null,
-      "text": "结附于本方秘社。你只能操控至多一个道途。持续：所有本方吸血鬼角色，其上的所有永久及临时调查、影响能力图标都替换为永久战斗。",
+      "text": "结附于本方秘社。你只能操控至多一个道途。持续：所有本方吸血鬼角色，其上的所有永久及临时调查、势力能力图标都替换为永久战斗。",
       "keywords": [],
       "unique": false,
       "supported": true,
@@ -12242,7 +12267,7 @@
       "loyaltyText": "蓝色蓝色蓝色",
       "color": "蓝",
       "magic": "死亡",
-      "society": "",
+      "society": "王座会",
       "icons": {
         "permanent": {
           "investigation": 0,
@@ -12305,10 +12330,10 @@
         "image": "resource/ymsj-fun.github.io/cards/WM036 烬归烬.jpg"
       },
       "unique": false,
-      "society": "",
+      "society": "鸣钟教派",
       "supported": true
     },
-    {"id": "WM031", "name": "凌虐恶魔", "kind": "character", "subtypes": ["恶魔", "异界"], "cost": 2, "loyalty": ["红色"], "loyaltyText": "红", "color": "红", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 1}}, "defense": 1, "text": "创伤1；暴露：混乱。\n强制触发：本回合中当首次有指示物标志置于凌虐恶魔上时，每位玩家各选择一个其所操控的角色，凌虐恶魔对这些角色各造成1点创伤。", "keywords": ["创伤1"], "source": {"file": "docs/factions/card-specifications.json", "record": "WM031", "image": "resource/ymsj-fun.github.io/cards/WM031 凌虐恶魔.jpg"}, "unique": false, "society": "", "supported": true},
+    {"id": "WM031", "name": "凌虐恶魔", "kind": "character", "subtypes": ["恶魔", "异界"], "cost": 2, "loyalty": ["红色"], "loyaltyText": "红", "color": "红", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 1}}, "defense": 1, "text": "创伤1；暴露：混乱。\n强制触发：本回合中当首次有指示物标志置于凌虐恶魔上时，每位玩家各选择一个其所操控的角色，凌虐恶魔对这些角色各造成1点创伤。", "keywords": ["创伤1"], "source": {"file": "docs/factions/card-specifications.json", "record": "WM031", "image": "resource/ymsj-fun.github.io/cards/WM031 凌虐恶魔.jpg"}, "unique": false, "society": "鸣钟教派", "supported": true},
 {
   "id": "BQ044",
   "name": "夷灭者厄贝尼亚",
@@ -12350,6 +12375,7 @@
         "蓝色",
         "蓝色"
       ],
+      "society": "王座会",
       "color": "蓝",
       "magic": "死亡",
       "icons": {
@@ -12382,6 +12408,7 @@
       "kind": "character",
       "cost": 0,
       "loyalty": [],
+      "society": "王座会",
       "color": "蓝",
       "magic": "",
       "icons": {
@@ -12408,7 +12435,7 @@
       "costAppearance": "absent"
     },
     {"id": "BQ095", "name": "圣甲虫药业集团总部", "subtitle": "圣甲虫产业", "kind": "attachment", "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "subtypes": ["设施", "研究"], "unique": true, "text": "结附于本方秘社。进场触发 为本方秘社创建一个名为集团总部的区域。将本方墓地中的所有牌置于集团总部区。本局游戏中，你所拥有的卡牌上注明本方墓地的，改为集团总部区，将被置入本方墓地的，改为置入集团总部区。准备步骤触发 抓两张牌，然后弃一张牌。", "supported": true},
-    {"id":"WM063","name":"黑市","kind":"attachment","cost":2,"loyalty":["黑色"],"color":"黑","magic":"","icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"subtypes":["设施","罪犯"],"unique":false,"supported":true,"text":"持续 若敌方秘社上有隐秘，则敌方玩家也可以发动黑市的能力。行动2，弃一张事务牌：抓一张牌。行动1，弃一张角色牌：遏制2。行动1，弃一张附属牌：在目标角色上放置一个战斗能力图标标志。"},
+    {"id":"WM063","name":"黑市","kind":"attachment","cost":2,"loyalty":["黑色"],"color":"黑","magic":"","icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"subtypes":["设施","罪犯"],"unique":false,"supported":true,"text":"结附于本方秘社（项目裁定）。持续 若敌方秘社上有隐秘，则敌方玩家也可以发动黑市的能力。行动2，弃一张事务牌：抓一张牌。行动1，弃一张角色牌：遏制2。行动1，弃一张附属牌：在目标角色上放置一个永久战斗能力图标标志。"},
     {
       "id": "BQ047",
       "name": "灭世魔",
@@ -12418,14 +12445,14 @@
         "红色"
       ],
       "color": "红",
-      "magic": "",
-      "society": "",
+      "magic": "鲜血",
+      "society": "鸣钟教派",
       "subtypes": [
         "恶魔",
         "异界",
         "灾难"
       ],
-      "text": "隐秘地区势力+3；传闻；杀伤1；进场强制触发 毁灭本地区。若本方秘社为末日钟，则每位玩家各牺牲四个资产。",
+      "text": "隐秘对抗展示加值+3；传闻；杀伤1；进场强制触发 毁灭本地区。若本方秘社为末日钟，则每位玩家各牺牲四个资产。",
       "defense": 2,
       "keywords": [
         "传闻",
@@ -12452,11 +12479,11 @@
         "imageSha256": "14880ec17c29501d6b10eca7edded6b3c287ca1713acc5eda5482472aff65a29"
       }
     },
-    {"id": "JZ42", "name": "末日钟降临", "kind": "spell", "cost": 19, "loyalty": ["红色", "红色", "红色", "红色", "红色"], "color": "红", "magic": "", "society": "", "subtypes": ["灾难", "永恒意志"], "text": "唯一；末日钟降临不能被响应；额外费用 每有一个已毁灭的地区，打出末日钟降临的所需费用减少④。；额外费用 自本方卡牌上移除X个时间标志，使打出末日钟降临的所需费用减少X。；行动 将你的秘社牌替换为末日钟。", "defense": null, "keywords": ["唯一", "不能被响应", "非资产"], "unique": true, "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "JZ42", "image": "resource/ymsj-fun.github.io/cards/JZ42 末日钟降临.jpg", "imageSha256": "a1e754694aa8b45153a678f49fbfa7139d3bdaa0be55d88da7216ca88efb90f2"}},
-    {"id": "TK009", "name": "钟摆祭司", "kind": "character", "subtypes": ["人类", "法师", "邪教徒"], "cost": 0, "loyalty": [], "color": "红", "magic": "", "icons": {"permanent": {"investigation": 1, "combat": 2, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。", "keywords": ["非资产"], "unique": false, "society": "", "defense": 2, "supported": true, "costAppearance": "absent"},
-    {"id":"CQ13","name":"命定的薇儿丹迪","subtitle":"裁断众生者","kind":"character","type":"角色","cost":7,"loyalty":["红色","红色","红色","红色"],"color":"红","magic":"鲜血","subtypes":["人类","圣者","灾难"],"text":"进场触发 若本方秘社为末日钟，毁灭目标地区，或在目标已毁灭的地区上放置一个本方势力标志。快速行动③：进行一次隐秘对抗。若你赢得本次隐秘对抗，令命定的薇儿丹迪闪烁。离场强制触发 消灭本地区上的所有其他角色。","defense":1,"unique":true,"supported":true,"icons":{"permanent":{"investigation":2,"combat":0,"influence":2},"temporary":{"investigation":1,"combat":0,"influence":1}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ13","image":"resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg","imageSha256":"393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"}},
-    {"id":"CQ12","name":"深渊惧影盖罗涅","subtitle":"心之魔音","kind":"character","type":"角色","cost":5,"loyalty":["红色","红色"],"color":"红","magic":"心灵","subtypes":["梦魇","灾难"],"text":"手牌行动 先兆（从手中展示此牌），②：若你的资产区具有红红，在本地区生成一个邪教徒角色指示物。该能力只能在准备步骤发动且每回合只能发动一次。额外费用 牺牲X个角色。打出或付费现身深渊惧影盖罗涅的所需费用减少X。","defense":3,"unique":true,"supported":true,"icons":{"permanent":{"investigation":2,"combat":1,"influence":1},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ12","image":"resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg","imageSha256":"a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"}},
-    {"id":"CQ14","name":"盖罗涅的召令","kind":"spell","type":"事务","cost":3,"loyalty":["红色","红色"],"color":"红","magic":"","subtypes":["法术","异界"],"text":"持续 若你操控名为盖罗涅的角色，你可以从墓地中打出盖罗涅的召令，如同其在你手中一样，但需要弃一张红色牌作为额外费用。 行动 在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。","unique":false,"supported":true,"icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"status":"completeGameplayFieldsForPinnedImage","basis":"directOriginalImageReview","imagePath":"resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg","imageSha256":"61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422","evidenceId":"card-CQ14","scope":"完整原图人工核对游戏字段；单独登记版次、模式、规则时序疑点。不从定位JSON转写规则。","blockingFields":[]}},
+    {"id": "JZ42", "name": "末日钟降临", "kind": "spell", "cost": 19, "loyalty": ["红色", "红色", "红色", "红色", "红色"], "color": "红", "magic": "", "society": "鸣钟教派", "subtypes": ["灾难", "永恒意志"], "text": "唯一；末日钟降临不能被响应；额外费用 每有一个已毁灭的地区，打出末日钟降临的所需费用减少④。；额外费用 自本方卡牌上移除X个时间标志，使打出末日钟降临的所需费用减少X。；行动 将你的秘社牌替换为末日钟。", "defense": null, "keywords": ["唯一", "不能被响应", "非资产"], "unique": true, "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "JZ42", "image": "resource/ymsj-fun.github.io/cards/JZ42 末日钟降临.jpg", "imageSha256": "a1e754694aa8b45153a678f49fbfa7139d3bdaa0be55d88da7216ca88efb90f2"}},
+    {"id": "TK009", "name": "钟摆祭司", "kind": "character", "subtypes": ["人类", "法师", "邪教徒"], "cost": 0, "loyalty": [], "color": "红", "magic": "", "icons": {"permanent": {"investigation": 1, "combat": 2, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。", "keywords": ["非资产"], "unique": false, "society": "鸣钟教派", "defense": 2, "supported": true, "costAppearance": "absent"},
+    {"id":"CQ13","name":"命定的薇儿丹迪","subtitle":"裁断众生者","kind":"character","type":"角色","cost":7,"loyalty":["红色","红色","红色","红色"],"color":"红","society":"鸣钟教派","magic":"鲜血","subtypes":["人类","圣者","灾难"],"text":"进场触发 若本方秘社为末日钟，毁灭目标地区，或在目标已毁灭的地区上放置一个本方势力标志。快速行动③：进行一次隐秘对抗。若你赢得本次隐秘对抗，令命定的薇儿丹迪闪烁。离场强制触发 消灭本地区上的所有其他角色。","defense":1,"unique":true,"supported":true,"icons":{"permanent":{"investigation":2,"combat":0,"influence":2},"temporary":{"investigation":1,"combat":0,"influence":1}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ13","image":"resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg","imageSha256":"393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"}},
+    {"id":"CQ12","name":"深渊惧影盖罗涅","subtitle":"心之魔音","kind":"character","type":"角色","cost":5,"loyalty":["红色","红色"],"color":"红","society":"鸣钟教派","magic":"心灵","subtypes":["梦魇","灾难"],"text":"手牌行动 先兆（从手中展示此牌），②：若你的资产区具有红红，在本地区生成一个邪教徒角色指示物。该能力只能在准备步骤发动且每回合只能发动一次。额外费用 牺牲X个角色。打出或付费现身深渊惧影盖罗涅的所需费用减少X。","defense":3,"unique":true,"supported":true,"icons":{"permanent":{"investigation":1,"combat":1,"influence":1},"temporary":{"investigation":1,"combat":0,"influence":0}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ12","image":"resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg","imageSha256":"a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"}},
+    {"id":"CQ14","name":"盖罗涅的召令","kind":"spell","type":"事务","cost":3,"loyalty":["红色","红色"],"color":"红","society":"鸣钟教派","magic":"","subtypes":["法术","异界"],"text":"持续 若你操控名为盖罗涅的角色，你可以从墓地中打出盖罗涅的召令，如同其在你手中一样，但需要弃一张红色牌作为额外费用。 行动 在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。","unique":false,"supported":true,"icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"status":"completeGameplayFieldsForPinnedImage","basis":"directOriginalImageReview","imagePath":"resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg","imageSha256":"61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422","evidenceId":"card-CQ14","scope":"完整原图人工核对游戏字段；单独登记版次、模式、规则时序疑点。不从定位JSON转写规则。","blockingFields":[]}},
     {"id":"LC04","name":"卡德兰大王","subtitle":"残戮沙阿","kind":"character","type":"角色","cost":7,"loyalty":["鲜血","鲜血","鲜血"],"color":"红","society":"王座会","magic":"鲜血","subtypes":["吸血鬼"],"text":"领袖；混乱。进场强制触发 每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。","defense":3,"unique":true,"keywords":["领袖","混乱"],"supported":true,"icons":{"permanent":{"investigation":1,"combat":3,"influence":0},"temporary":{"investigation":0,"combat":1,"influence":2}},"source":{"file":"docs/factions/card-specifications.json","record":"LC04","image":"resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg","imageSha256":"482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"}},
     {
       "id": "BQ058",
@@ -12528,7 +12555,7 @@
         "不能移动"
       ],
       "unique": false,
-      "society": "",
+      "society": "梦境行者",
       "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
@@ -14932,9 +14959,9 @@
         }
       },
       "defense": null,
-      "text": "公开〔日形〕非资产\n行动 自你牌库顶的十张牌中寻找任意数量的梦魔牌，将这些牌展示后置于你的手中，然后将其余的牌洗回牌库。",
+      "text": "暴露〔日形〕非资产\n行动 自你牌库顶的十张牌中寻找任意数量的梦魔牌，将这些牌展示后置于你的手中，然后将其余的牌洗回牌库。",
       "keywords": [
-        "公开〔日形〕非资产"
+        "暴露〔日形〕非资产"
       ],
       "unique": false,
       "society": "梦境行者",

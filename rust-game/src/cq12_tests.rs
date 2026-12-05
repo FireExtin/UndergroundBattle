@@ -1,5 +1,5 @@
 use crate::{catalog,model::*,unit_support::*};
-#[test]fn cq12_original_identity(){let c=catalog::catalog().cards.iter().find(|c|c.id=="CQ12").unwrap();assert!(c.supported);assert_eq!((c.cost,c.color.as_str(),c.defense),(5,"红",Some(3)));assert_eq!(c.loyalty,vec!["红色","红色"]);}
+#[test]fn cq12_original_identity(){let c=catalog::catalog().cards.iter().find(|c|c.id=="CQ12").unwrap();assert!(c.supported);assert_eq!((c.cost,c.color.as_str(),c.defense),(5,"红",Some(3)));assert_eq!(c.loyalty,vec!["红色","红色"]);assert_eq!((c.permanent_icons.investigation,c.temporary_icons.investigation),(1,1));}
 fn setup()->(Game,String){let mut g=game();fund(&mut g,0,"JC042",2);field(&mut g,"JC125",0);let c=g.make_card("CQ12",0);let id=c.id.clone();g.players[0].hand.push(c);g.begin_window(Window::Prepare);(g,id)}
 fn omen(id:&str,r:usize)->Action{Action{card_id:Some(id.into()),ability_id:Some(crate::cq12::OMEN.into()),region:Some(r),..Action::new("activate")}}
 fn top(g:&mut Game){for _ in 0..20{if g.stack.is_empty(){return;}crate::jc029_tests::pass_top(g);}panic!("omen did not resolve")}

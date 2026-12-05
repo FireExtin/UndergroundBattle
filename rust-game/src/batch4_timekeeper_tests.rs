@@ -46,7 +46,7 @@ fn batch4_timekeeper_exact_source_and_definition() {
     assert_eq!(c.subtitle.as_deref(),Some("策划阴谋")); assert_eq!(c.loyalty,["红色","红色","红色"]);
     assert_eq!(c.subtypes,["人类","超能力者","邪教徒"]); assert_eq!(c.magic,"心灵");
     assert_eq!(c.permanent_icons,Icons { investigation:2,combat:1,influence:1 });
-    let d = definition("XG16"); assert!(d.traits.public); assert_eq!(d.abilities.len(),2);
+    let d = definition("XG16"); assert!(!d.traits.public); assert_eq!(d.abilities.len(),2);
     assert_eq!(d.abilities[0].event,Some(Event::Enter)); assert_eq!(d.abilities[1].event,Some(Event::Prepare));
     assert!(!crate::jc035::preparation_forced("XG16"));
     assert!(matches!(d.modifiers.as_slice(),[StaticModifier::XG16TimeDefense]));
@@ -62,7 +62,7 @@ fn batch4_timekeeper_real_paid_entry_optional_time_and_four_seat_projection() {
 fn batch4_timekeeper_entry_decline_and_public_conceal_and_payload_rejection() {
     let mut g=game(); let id=enter(&mut g,false); assert_eq!(markers(&g,&id),0);
     g.begin_window(Window::Action(0));let h=held(&mut g,"XG16",0);fund(&mut g,0,"XG16",6);
-    reject(&mut g,0,Action{card_id:Some(h.clone()),region:Some(1),..Action::new("conceal")});
+    assert!(g.legal_actions(0).iter().any(|l| l.action.kind=="conceal" && l.action.card_id.as_ref()==Some(&h)));
     reject(&mut g,0,Action{card_id:Some(h),region:Some(1),selected:Some(vec!["forged".into()]),..Action::new("deploy")});
     assert_eq!(g.resources(0),6);
 }

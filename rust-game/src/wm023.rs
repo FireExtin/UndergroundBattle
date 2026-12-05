@@ -27,7 +27,6 @@ pub(crate) fn definition() -> Definition {
     );
     a.activation_only = true;
     let mut d = rules::with_abilities(vec![a]);
-    d.traits.public = true;
     d.traits.slow = true;
     d
 }

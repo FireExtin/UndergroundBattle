@@ -154,13 +154,13 @@ mod tests {
     }
 
     #[test]
-    fn batch3_xg26_real_paid_tap_grants_attachment_barrier_until_turn_end() {
+    fn batch3_xg26_real_paid_sacrifice_grants_attachment_barrier_until_turn_end() {
         let mut g = game();
         let source = field(&mut g, "XG26", 0);
         let target = attachment(&mut g, 0);
         fund(&mut g, 0, "JC047", 1);
         act(&mut g, 0, activate(&source, &target));
-        assert!(g.board(&source).unwrap().1.exhausted);
+        assert!(g.board(&source).is_none());
         assert!(g.players[0].assets[0].exhausted);
         top(&mut g);
         let card = g.in_play(&target).unwrap().1;
@@ -201,15 +201,13 @@ mod tests {
         top(&mut g);
         assert!(g.targetable(2, g.in_play(&own).unwrap().1));
         assert!(g.turn_attribute_modifiers.is_empty());
-        assert!(g.board(&source).unwrap().1.exhausted); // tap, not sacrifice
+        assert!(g.board(&source).is_none());
 
         let mut g = game();
         let source = field(&mut g, "XG26", 0);
         let own = attachment(&mut g, 0);
         fund(&mut g, 0, "JC047", 1);
         act(&mut g, 0, activate(&source, &own));
-        g.remove_dead(&source, RemovalCause::Destroy);
-        g.drive().unwrap();
         top(&mut g);
         assert!(g.board(&source).is_none());
         assert!(!g.targetable(2, g.in_play(&own).unwrap().1));
@@ -268,7 +266,7 @@ mod tests {
     }
 
     #[test]
-    fn batch3_xg26_local_influence_is_temporary_and_tap_does_not_sacrifice() {
+    fn batch3_xg26_local_influence_is_temporary_and_cost_sacrifices_source() {
         let mut g = game();
         let source = field(&mut g, "XG26", 0);
         g.regions[0].influence = [1, 0];
@@ -281,7 +279,7 @@ mod tests {
         let a = crate::batch3::definition("XG26").unwrap().abilities[0].clone();
         assert!(matches!(
             a.costs.as_slice(),
-            [rules::Cost::Assets(1), rules::Cost::ExhaustSource]
+            [rules::Cost::Assets(1), rules::Cost::SacrificeSource]
         ));
     }
 }

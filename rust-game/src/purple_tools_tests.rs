@@ -155,6 +155,7 @@ fn purple_tools_painter_exhaust_only_then_discount_collapse_asset_without_charac
     assert_eq!(resources(&g, 0), 4);
     assert!(g.board(&p).unwrap().1.exhausted);
     assert_eq!(g.modifiers.len(), 1);
+    assert!(!g.modifiers[0].filter.matches(catalog::card("BQ096")));
     assert!(g.stack.is_empty());
     reject(
         &mut g,

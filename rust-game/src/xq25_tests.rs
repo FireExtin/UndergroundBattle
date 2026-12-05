@@ -283,6 +283,7 @@ fn xq25_legal_labels_prices_do_not_bypass_distance_public_or_turn_quota() {
         .iter()
         .any(|a| a.action.kind == "deploy" && a.label.contains("费用")));
     reject(&mut g, 0, action("conceal", &id, 4));
+    g.add_society_markers(0, 1, 0);
     let public = held(&mut g, 0, "WM023");
     reject(&mut g, 0, action("conceal", &public, 2));
     apply(&mut g, 0, action("conceal", &id, 2));

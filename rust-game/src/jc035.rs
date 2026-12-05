@@ -69,7 +69,7 @@ pub(crate) fn definition() -> Definition {
     }
 }
 fn native_preparation(id: &str) -> bool { matches!(id, "BQ095" | "ZHWM026" | "CQ27" | "MSJC16" | "BQ052" | "WM028" | "LC16" | "XG16" | "BQ079" | "BQ087" | "JC064" | "XG28" | "JC035" | "JC048" | "WM034" | "BQ091" | "JC068" | "BQ085" | "JC055" | "CQ10") }
-pub(crate) fn preparation_forced(id: &str) -> bool { crate::plan_exec::event_plan(id, crate::effect_plan::Activation::Prepare).is_some_and(|a| a.mandatory) || matches!(id, "WM028" | "BQ079" | "BQ087" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
+pub(crate) fn preparation_forced(id: &str) -> bool { crate::plan_exec::event_plan(id, crate::effect_plan::Activation::Prepare).is_some_and(|a| a.mandatory) || matches!(id, "WM028" | "BQ079" | "JC064" | "JC048" | "WM034" | "JC068" | "BQ085") }
 pub(crate) fn preparation_frame(f: &ResolutionFrame) -> bool { f.ability_key == KEY || f.ability_key.starts_with("batch20-prepare-") || f.steps.iter().any(|s| uses(std::slice::from_ref(&s.op))) }
 fn program(source: &mut SourceSnapshot, event_id: Option<String>) -> AbilitySpec {
     let id = source.card.definition.as_str();
@@ -192,7 +192,7 @@ impl Game {
                 self.jc035_decline(&[d]); if !ds.is_empty() { self.jc035_offer_order(ds); }
                 return Ok(());
             } else if !options.is_empty() {
-                let (kind,title)=if optional.is_some() { ("prepare-target","可指定一个本方角色") } else if d.ability.targets[0].zone == Zone::Player {("prepare-target","选择准备触发的目标玩家")} else if d.source.card.definition=="CQ10" {("cq10-preparation-target","选择朱苏德拉准备效果的目标地区")} else if d.source.card.definition=="BQ087" {("batch3-bq087-target","选择本方墓地角色，结算时进入随机地区")} else if d.source.card.definition=="LC16" {("lc16-preparation-target","选择江月准备效果的目标地区")} else {("jc055-preparation-target","选择放置时间标志的角色或附属")};
+                let (kind,title)=if optional.is_some() { ("prepare-target","可指定一个本方角色") } else if d.ability.targets[0].zone == Zone::Player {("prepare-target","选择准备触发的目标玩家")} else if d.source.card.definition=="CQ08" {("prepare-target","选择独有吸血鬼进场的目标地区")} else if d.source.card.definition=="CQ10" {("cq10-preparation-target","选择朱苏德拉准备效果的目标地区")} else if d.source.card.definition=="BQ087" {("batch3-bq087-target","选择本方墓地角色，结算时进入随机地区")} else if d.source.card.definition=="LC16" {("lc16-preparation-target","选择江月准备效果的目标地区")} else {("jc055-preparation-target","选择放置时间标志的角色或附属")};
                 self.choice(d.actor, kind, title.into(), options, usize::from(optional.is_none()), 1, None,
                     ChoiceResolution::JC055PreparationTarget { declaration: d, remaining: ds });
                 return Ok(());

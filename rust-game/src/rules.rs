@@ -323,7 +323,6 @@ pub enum MagicIcon {
 pub enum CardFilter {
     MSBQ02Command,
     JC055Disaster,
-    WM038BloodCard,
     PrintedColor(String),
     PrintedSociety(String),
     EquipmentForHostSubtitle(String),
@@ -343,7 +342,6 @@ impl CardFilter {
         match self {
             Self::MSBQ02Command => definition.subtypes.iter().any(|s|s=="命令"),
             Self::JC055Disaster => definition.subtypes.iter().any(|s| s == "灾难"),
-            Self::WM038BloodCard => definition.magic_icon == MagicIcon::Blood,
             Self::PrintedColor(color) => definition.color == *color,
             Self::PrintedSociety(s) => definition.society == *s,
             Self::EquipmentForHostSubtitle(_) => crate::catalog::has_kind(definition, "attachment") && definition.subtypes.iter().any(|s| s == "装备"),
@@ -1573,7 +1571,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
             vec![Cost::ExhaustSource],
             vec![],
             vec![Op::CostReductionOnFaceUpOrPaidReveal {
-                filter: CardFilter::PrintedColor("紫".into()),
+                filter: CardFilter::PrintedSociety("梦境行者".into()),
                 amount: 1,
             }],
             None,
@@ -3034,7 +3032,7 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                     host_temporary_icons: None,
                     host_barrier: false,
                     host_defense_bonus: 0,
-                    host_leaves: HostLeaveDestination::OwnerHand,
+                    host_leaves: HostLeaveDestination::ControllerHand,
                 }),
                 ..Default::default()
             },

@@ -6,7 +6,7 @@ pub(crate) const HUNT:&str="bq045-locked-hunt";
 pub(crate) const SHIELD:&str="bq045-entry-shield";
 fn target_slot(locked:bool)->TargetSlotSpec{let mut t=target(Zone::Board,EntityKind::CharacterOrHidden,Relation::Any,Range::Anywhere);if locked{t.predicate=Some(TargetPredicate::BQ045Locked);}t}
 pub(crate) fn definition()->Definition{
- let shield=ability(SHIELD,"护盾1：进场强制触发放置一个护盾",Timing::Fast,vec![],vec![],vec![Op::BQ045Shield],Some(Event::Enter));
+ let shield=ability(SHIELD,"隐秘护盾1：进场强制触发放置一个护盾",Timing::Fast,vec![],vec![],vec![Op::BQ045Shield],Some(Event::Enter));
  let mut hunt=ability(HUNT,"支付2并横置一个本方触手：消灭锁定角色，获得1名誉",Timing::Standard,vec![Cost::Assets(2),Cost::BQ045ExhaustTentacle],vec![target_slot(true)],vec![Op::Destroy(EntityRef::Target(0)),Op::BQ045Honor],None);hunt.activation_only=true;
  with_abilities(vec![shield,hunt])
 }
@@ -24,7 +24,7 @@ impl Game{
   self.set_exhausted(&ids[0],true);Ok(PaidCost::BQ045Exhausted(Box::new(paid)))
  }
  pub(crate) fn bq045_forced(&mut self,d:&Declaration) -> bool {if d.ability.key!=SHIELD{return false;}
-  if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true
+  if self.players[d.actor].society_zone.secrecy > 0 && !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true
  }
  pub(crate) fn bq045_step(&mut self,f:&ResolutionFrame)->RuleResult<()>{if f.ability_key==SHIELD{if let Some(c)=self.board_mut(&f.source.card.id).filter(|c|!c.face_down){let placement_before = c.shield; let placement_id = c.id.clone(); c.shield=c.shield.checked_add(1).ok_or("护盾溢出")?; self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Shield, placement_before);}}else{self.players[f.actor].honor=self.players[f.actor].honor.checked_add(1).ok_or("名誉溢出")?;}Ok(())}
 }

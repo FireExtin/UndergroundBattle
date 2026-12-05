@@ -18,7 +18,7 @@ fn finish(g:&mut Game){for _ in 0..64{if g.pending.is_some(){crate::unit_support
 fn batch4_omega_exact_source_and_fixed_full_definition(){
     let c=catalog::card("XG18");assert_eq!((c.name.as_str(),c.cost,c.defense,c.unique,c.supported),("欧米伽小姐",6,Some(2),true,true));
     assert_eq!(c.subtitle.as_deref(),Some("P.S.C.管理员"));assert_eq!(c.loyalty,["灰色","灰色","灰色"]);assert_eq!(c.subtypes,["人类","工程师","互联网"]);
-    assert_eq!(c.permanent_icons,Icons{investigation:2,combat:0,influence:2});let d=definition("XG18");assert!(d.traits.public);assert_eq!(d.abilities.len(),2);
+    assert_eq!(c.permanent_icons,Icons{investigation:2,combat:0,influence:2});let d=definition("XG18");assert!(!d.traits.public);assert_eq!(d.abilities.len(),2);
 }
 #[test]
 fn batch4_omega_asset_can_pay_for_its_own_normal_play_then_reward_is_forced(){

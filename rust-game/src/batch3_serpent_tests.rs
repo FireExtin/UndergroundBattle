@@ -2,9 +2,9 @@ use crate::{model::*,unit_support::*};
 use crate::unit_support::grave;
 fn begin(g:&mut Game){g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();}
 fn pending(g:&mut Game){for _ in 0..32{if g.pending.is_some(){restore(g);return;}pass(g);}panic!("pending missing");}
-#[test]fn batch3_bq087_forced_prepare_binds_own_target_before_stack_and_resolves_rng_once_after_source_departure(){
+#[test]fn batch3_bq087_optional_prepare_binds_own_target_before_stack_and_resolves_rng_once_after_source_departure(){
     let mut g=game();g.seed=u64::MAX-17;g.random=g.seed;let source=field(&mut g,"BQ087",0);let id=grave(&mut g,"WM035",0);let enemy=grave(&mut g,"JC125",2);begin(&mut g);
-    assert_eq!(g.pending.as_ref().unwrap().choice.min,Some(1));let p=g.pending.clone().unwrap();reject(&mut g,0,Action{choice_id:Some(p.choice.id),selected:Some(vec![]),..Action::new("choose")});
+    let mut declined=g.clone();choose(&mut declined,vec![]);assert!(declined.stack.is_empty());
     choose(&mut g,vec![source.clone()]);assert_eq!(g.pending.as_ref().unwrap().choice.kind,"batch3-bq087-target");
     assert!(g.pending.as_ref().unwrap().choice.options.iter().all(|o|o.id!=enemy));let p=g.pending.clone().unwrap();reject(&mut g,2,Action{choice_id:Some(p.choice.id),selected:Some(vec![id.clone()]),..Action::new("choose")});
     choose(&mut g,vec![id.clone()]);let mut expected=g.clone();let region=expected.random_below(g.regions.len());

@@ -2,7 +2,7 @@
   {"id":"WM075","attachTo":"character","traits":["nonAsset","rumor",{"mysticBonus":4}],"grants":[
     {"op":"icons","to":{"host":{"op":"subtype","value":"宿主","current":true}},"permanent":{"investigation":1}},
     {"op":"icons","to":{"host":{"op":"not","item":{"op":"subtype","value":"宿主","current":true}}},"temporary":{"investigation":1}}]},
-  {"id":"XG34","traits":["public"],"grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
+  {"id":"XG34","grants":[{"op":"keyword","keyword":"nonAsset","to":"selfWithExposure"}],"abilities":[
     {"key":"search","label":"从牌库顶十张中展示任意张梦魔牌入手，然后洗牌","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[
       {"op":"search","spec":{"filter":{"op":"subtype","value":"梦魔"},"top":10,"min":0,"max":10,"destination":{"op":"actorHand","reveal":"{actor} 展示检索的 {card}"},"choiceMeta":{"kind":"search","title":"从牌库顶十张中选择梦魔牌"}}}]}]},
   {"id":"WM089","traits":["nonAsset","rumor",{"mysticBonus":12}]},

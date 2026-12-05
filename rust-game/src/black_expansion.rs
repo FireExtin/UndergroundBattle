@@ -52,7 +52,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
             Some(d)
         }
         "BQ078" => {
-            let mut d = rules::with_abilities(vec![
+            let d = rules::with_abilities(vec![
                 rules::ability(
                     "bq078-entry-mill-four",
                     "进场触发：目标玩家牌库顶四张置墓",
@@ -80,7 +80,6 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
                     Some(Event::Death),
                 ),
             ]);
-            d.traits.public = true;
             Some(d)
         }
         _ => None,

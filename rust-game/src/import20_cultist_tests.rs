@@ -262,9 +262,9 @@ fn import20_xg13_discount_red_faction_or_blood_including_nonred_but_not_all_red(
         assert_eq!(g.resources(0), 2); assert_eq!(g.modifiers[0].uses, 0); finish(&mut g);
     }
     let mut g = game(); let source = field(&mut g, c::ID, 0); let cost = field(&mut g, "JC042", 0);
-    discount(&mut g, &source, &cost); let hand = held(&mut g, "JC051", 0);
+    discount(&mut g, &source, &cost); let hand = held(&mut g, "JZ31", 0);
     let c = g.players[0].hand.iter().find(|c| c.id == hand).unwrap();
-    assert_eq!(catalog::card("JC051").color, "红"); assert_eq!(g.effective_cost(0, c), 6);
+    assert_eq!(catalog::card("JZ31").color, "红"); assert_eq!(g.effective_cost(0, c), 3);
 }
 
 #[test]

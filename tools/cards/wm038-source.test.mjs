@@ -13,7 +13,7 @@ test('WM038 complete fields match the pinned original and have no unresolved sou
   assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);assert.equal(spec.sourceVerification.status,'completeGameplayFieldsForPinnedImage');
   const f=spec.fields,s=spec.sourceVerification;
   assert.deepEqual(pool.cards.find(c=>c.id==='WM038'),{id:'WM038',name:f.name,kind:'attachment',subtypes:f.subtypes,cost:f.printedCost,
-    loyalty:['红色'],loyaltyText:'红色',color:f.colorKey,magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},
+    loyalty:['红色'],loyaltyText:'红色',color:f.colorKey,society:'鸣钟教派',magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},
     text:f.printedRuleTextLines.join('\n'),keywords:f.printedKeywords,unique:false,
     source:{file:'docs/factions/card-specifications.json',record:'WM038',image:s.imagePath,sha256:s.imageSha256}});
 });

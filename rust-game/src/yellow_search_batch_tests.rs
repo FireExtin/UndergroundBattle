@@ -86,7 +86,7 @@ fn lc01_original_black_two_white_one_rear_two_first_three_exhaust_zero() {
 fn yellow_batch_printed_fields_loyalty_ordinary_and_initiative_icons() {
     let w = catalog::card("WM003");
     assert_eq!(w.name, "千机庙离");
-    assert!(w.unique && w.rule_traits.public);
+    assert!(w.unique && !w.rule_traits.public);
     assert_eq!((w.cost, w.defense), (1, Some(1)));
     assert_eq!(w.loyalty, ["黄色", "星辰", "星辰"]);
     assert_eq!(w.magic, "心灵");
@@ -143,6 +143,7 @@ fn yellow_batch_wm003_public_play_private_choice_and_no_other_seat_leak() {
     let mut g = game();
     fund(&mut g, 0, "JC002", 1);
     fund(&mut g, 0, "JC104", 2);
+    g.add_society_markers(0, 1, 0);
     let c = g.make_card("WM003", 0);
     let hand = c.id.clone();
     g.players[0].hand.push(c);

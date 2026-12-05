@@ -61,7 +61,7 @@ fn wm023_whole_original_public_slow_unique_and_closed_hand_entry_program() {
     assert_eq!(c.loyalty, vec!["蓝色"]);
     assert_eq!(c.subtypes, vec!["人类", "奴仆"]);
     assert!(c.unique && c.magic.is_empty());
-    assert_eq!(c.keywords, vec!["公开", "迟缓"]);
+    assert_eq!(c.keywords, vec!["【暴露】公开", "迟缓"]);
     assert_eq!(
         c.permanent_icons,
         Icons {
@@ -72,7 +72,7 @@ fn wm023_whole_original_public_slow_unique_and_closed_hand_entry_program() {
     );
     assert_eq!(c.temporary_icons, Icons::default());
     let d = definition("WM023");
-    assert!(d.traits.public && d.traits.slow);
+    assert!(!d.traits.public && d.traits.slow);
     assert_eq!(d.abilities[0].timing, Timing::Standard);
 }
 #[test]
@@ -94,6 +94,7 @@ fn wm023_union_is_unique_character_and_mage_or_vampire_not_domain_or_attachment(
 #[test]
 fn wm023_actual_public_slow_deploy_cost_loyalty_no_secret_and_next_turn_ready() {
     let mut g = game(0);
+    g.add_society_markers(0, 1, 0);
     fund(&mut g, 0, "JC093", 4);
     let id = held(&mut g, 0, 0, "WM023");
     reject(

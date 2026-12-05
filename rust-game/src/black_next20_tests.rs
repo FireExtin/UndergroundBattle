@@ -315,7 +315,7 @@ fn black_next20_cq26_once_per_multi_character_batch_private_optional_discard_and
         Icons {
             combat: 1,
             influence: 1,
-            ..Default::default()
+            investigation: 1
         }
     );
     g.players[0].graveyard.truncate(6);

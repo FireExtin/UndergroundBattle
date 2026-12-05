@@ -178,12 +178,10 @@ impl Game {
         (
             Icons {
                 combat: u32::from(water || grave),
-                ..Default::default()
-            },
-            Icons {
                 investigation: u32::from(grave),
                 ..Default::default()
             },
+            Icons::default(),
         )
     }
     pub(crate) fn xg27_curse_reduction(&self, actor: usize, c: &Card) -> u32 {

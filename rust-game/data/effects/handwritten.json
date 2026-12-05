@@ -48,7 +48,7 @@
     }]
   },
   {
-    "id": "WM003", "traits": ["public"],
+    "id": "WM003", "grants": [{"op":"keyword","keyword":"public","to":"selfWithExposure"}],
     "abilities": [{
       "key": "search-any-private", "label": "私密检索", "activation": "action", "timing": "Fast",
       "costs": [{"op": "assets", "count": 5}, {"op": "exhaustSource"}],
@@ -117,7 +117,7 @@
   },
   {
     "id": "CQ13", "fragment": {"key": "cq13-leave-destroy",
-      "op": {"op": "apply", "effects": [{"op": "destroyMatching", "region": "original", "regionCharacters": true, "filter": {"op": "other"}}]}}
+      "op": {"op": "apply", "effects": [{"op": "destroyMatching", "region": "original", "regionCharacters": true, "filter": {"op":"all","items":[{"op":"other"},{"op":"kind","value":"character"}]}}]}}
   },
   {
     "id": "JC086",

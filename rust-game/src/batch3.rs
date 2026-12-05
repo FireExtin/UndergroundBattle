@@ -25,7 +25,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         "BQ087" => {
             let mut t=rules::target(Zone::Graveyard,EntityKind::Character,Relation::OwnedByActor,Range::Anywhere);
             t.predicate=Some(TargetPredicate::Batch3OwnGraveCharacter);
-            Some(rules::with_abilities(vec![rules::ability("batch3-bq087-prepare", "准备强制触发：本方墓地目标角色进入随机地区", Timing::Fast,vec![],vec![t],vec![Op::Batch3Prepare{event_id:None}],Some(Event::Prepare))]))
+            Some(rules::with_abilities(vec![rules::ability("batch3-bq087-prepare", "准备触发：本方墓地目标角色进入随机地区", Timing::Fast,vec![],vec![t],vec![Op::Batch3Prepare{event_id:None}],Some(Event::Prepare))]))
         },
         "JZ25" => Some(rules::with_abilities(vec![rules::ability(
             "batch3-jz25-seal", "进场：目标玩家随机封印一张手牌在本牌上", Timing::Fast,
@@ -70,9 +70,9 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         "XG26" => {
             let mut a = rules::ability(
                 "batch3-xg26-barrier",
-                "快速行动1、横置：目标本方附属获得屏障直到回合结束",
+                "快速行动1、牺牲本卡：目标本方附属获得屏障直到回合结束",
                 Timing::Fast,
-                vec![Cost::Assets(1), Cost::ExhaustSource],
+                vec![Cost::Assets(1), Cost::SacrificeSource],
                 vec![rules::target(
                     Zone::Board,
                     EntityKind::Attachment,
@@ -230,7 +230,7 @@ impl Game {
             investigation: if self
                 .players
                 .get(c.controller)
-                .is_some_and(|p| p.society_zone.secrecy >= 3)
+                .is_some_and(|p| p.society_zone.secrecy >= 2)
             {
                 sources
             } else {
@@ -261,7 +261,7 @@ mod tests {
         g.first_team = 1; // Temporary icons are off for seat zero.
         let before = g.current_icons(g.board(&own).unwrap().1, 0);
         g.regions[0].destroyed = true;
-        g.add_society_markers(0, 0, 2);
+        g.add_society_markers(0, 0, 1);
         assert_eq!(
             g.wm030_cultist_icons(g.board(&own).unwrap().1, 0),
             Icons {

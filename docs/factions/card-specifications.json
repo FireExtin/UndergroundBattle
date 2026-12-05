@@ -7672,10 +7672,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "护盾1"
+          "【隐秘】护盾1"
         ],
         "printedRuleTextLines": [
-          "护盾1",
+          "【隐秘】护盾1",
           "行动②，横置一个本方触手角色：消灭其上有锁定标志的目标角色或暗藏者，你获得1名誉点。",
           "核心能力图标：在目标角色或暗藏者上放置一个锁定标志。遏制1。"
         ],
@@ -7692,7 +7692,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "护盾1",
+          "printedText": "【隐秘】护盾1",
           "notExecutable": true
         },
         {
@@ -7904,7 +7904,12 @@
             "count": 1
           }
         ],
-        "domains": [],
+        "domains": [
+          {
+            "id": "blood",
+            "count": 1
+          }
+        ],
         "permanentIcons": {
           "investigation": 0,
           "combat": 2,
@@ -7924,7 +7929,7 @@
           "杀伤1"
         ],
         "printedRuleTextLines": [
-          "隐秘地区势力+3",
+          "隐秘对抗展示加值+3",
           "传闻；杀伤1",
           "进场强制触发 毁灭本地区。若本方秘社为末日钟，则每位玩家各牺牲四个资产。"
         ],
@@ -7933,7 +7938,7 @@
             "id": "hidden-contest-bonus",
             "status": "confirmed",
             "printedText": "隐秘 +3",
-            "interpretation": "隐秘地区势力栏，独立于普通能力图标。"
+            "interpretation": "隐秘对抗展示加值栏，独立于普通能力图标。"
           }
         ]
       },
@@ -7941,7 +7946,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "隐秘地区势力+3",
+          "printedText": "隐秘对抗展示加值+3",
           "notExecutable": true
         },
         {
@@ -8851,7 +8856,7 @@
         "printedRuleTextLines": [
           "公开",
           "持续 打出或付费现身本方核心角色的费用减少①。",
-          "持续 在进行隐秘对抗时，若本方核心角色在场，你所展示的牌获得地区势力+3。"
+          "持续 在进行隐秘对抗时，若本方核心角色在场，你所展示的牌获得隐秘对抗加值+3。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -8871,7 +8876,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "持续 在进行隐秘对抗时，若本方核心角色在场，你所展示的牌获得地区势力+3。",
+          "printedText": "持续 在进行隐秘对抗时，若本方核心角色在场，你所展示的牌获得隐秘对抗加值+3。",
           "notExecutable": true
         }
       ],
@@ -10054,11 +10059,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "秘密计划",
+          "【隐秘】秘密计划",
           "可推进"
         ],
         "printedRuleTextLines": [
-          "结附于本方秘社；秘密计划；可推进",
+          "结附于本方秘社；【隐秘】秘密计划；可推进",
           "强制触发 达成推进X时，牺牲计划：修格斯，将你的副名为修格斯的核心角色从本方核心区放置进场并置于目标地区，你可以在该角色上额外放置一个护盾标志。X等于该角色牌的印刷费用。"
         ],
         "additionalPrintedSymbols": []
@@ -10067,7 +10072,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "结附于本方秘社；秘密计划；可推进",
+          "printedText": "结附于本方秘社；【隐秘】秘密计划；可推进",
           "notExecutable": true
         },
         {
@@ -11600,10 +11605,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开"
+          "【暴露】公开"
         ],
         "printedRuleTextLines": [
-          "公开",
+          "【暴露】公开",
           "进场触发 将目标玩家牌库顶的四张牌置于该玩家的墓地。",
           "死亡触发 将你墓地中的一张名为无名尸体的牌置于你的手中。"
         ],
@@ -11613,7 +11618,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开",
+          "printedText": "【暴露】公开",
           "notExecutable": true
         },
         {
@@ -12660,7 +12665,7 @@
         ],
         "printedRuleTextLines": [
           "【暴露】领袖；【隐秘】传闻",
-          "准备步骤强制触发 将你墓地中的目标角色牌放置进场并置于随机地区。"
+          "准备步骤触发 将你墓地中的目标角色牌放置进场并置于随机地区。"
         ],
         "additionalPrintedSymbols": [
           {
@@ -12687,7 +12692,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "准备步骤强制触发 将你墓地中的目标角色牌放置进场并置于随机地区。",
+          "printedText": "准备步骤触发 将你墓地中的目标角色牌放置进场并置于随机地区。",
           "notExecutable": true
         }
       ],
@@ -17159,7 +17164,7 @@
         "printedKeywords": [],
         "printedRuleTextLines": [
           "现身触发 从你的牌库中寻找一张名为诡异三姐妹的牌，展示后将该牌以暗藏者状态置于本地区，然后洗牌。",
-          "准备步骤触发 若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并置于本地区，然后洗牌。同名角色能力每回合只能触发一次。"
+          "准备步骤触发 若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并置于目标地区，然后洗牌。同名角色能力每回合只能触发一次。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -17173,7 +17178,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "准备步骤触发 若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并置于本地区，然后洗牌。同名角色能力每回合只能触发一次。",
+          "printedText": "准备步骤触发 若你操控三个名为诡异三姐妹的角色，你可以从你的牌库中寻找一张独有吸血鬼角色牌，将该牌放置进场并置于目标地区，然后洗牌。同名角色能力每回合只能触发一次。",
           "notExecutable": true
         }
       ],
@@ -17606,12 +17611,12 @@
           }
         ],
         "permanentIcons": {
-          "investigation": 2,
+          "investigation": 1,
           "combat": 1,
           "influence": 1
         },
         "temporaryIcons": {
-          "investigation": 0,
+          "investigation": 1,
           "combat": 0,
           "influence": 0
         },
@@ -19436,7 +19441,7 @@
         ],
         "printedRuleTextLines": [
           "非资产",
-          "持续 若你的墓地中有七张或更多牌，暮天使莉芮尔获得临时调查1和永久战斗1。",
+          "持续 若你的墓地中有七张或更多牌，暮天使莉芮尔获得永久调查1和永久战斗1。",
           "触发 每当有一张或更多角色牌从本方牌库进入墓地时，你可以弃一张牌，若你如此做，抓一张牌。"
         ],
         "additionalPrintedSymbols": []
@@ -19451,7 +19456,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "持续 若你的墓地中有七张或更多牌，暮天使莉芮尔获得临时调查1和永久战斗1。",
+          "printedText": "持续 若你的墓地中有七张或更多牌，暮天使莉芮尔获得永久调查1和永久战斗1。",
           "notExecutable": true
         },
         {
@@ -36886,19 +36891,19 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "【快速】行动【横置】：本回合中你下一张正面打出或付费翻面的【紫】牌，所需费用减少1。"
+          "【快速】行动【横置】：本回合中你下一张正面打出或付费翻面的【梦境行者】牌，所需费用减少1。"
         ],
         "additionalPrintedSymbols": []
       },
       "abilities": [
         {
-          "id": "nextPurpleReduction",
+          "id": "nextDreamwalkerReduction",
           "kind": "fastAction",
-          "printedText": "本回合中你下一张正面打出或付费翻面的紫牌，所需费用减少1。",
+          "printedText": "本回合中你下一张正面打出或付费翻面的梦境行者牌，所需费用减少1。",
           "costs": {
             "exhaustSource": true
           },
-          "matchingColor": "紫",
+          "matchingSociety": "梦境行者",
           "appliesToBothNormalPlayAndPaidReveal": true,
           "reduction": 1,
           "duration": "thisTurn",
@@ -60882,10 +60887,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开"
+          "【暴露】公开"
         ],
         "printedRuleTextLines": [
-          "公开",
+          "【暴露】公开",
           "快速行动⑤，横置：从你的牌库中寻找一张牌，将该牌置于你的手中，然后洗牌。"
         ],
         "additionalPrintedSymbols": []
@@ -60894,7 +60899,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开",
+          "printedText": "【暴露】公开",
           "notExecutable": true
         },
         {
@@ -63256,11 +63261,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开",
+          "【暴露】公开",
           "迟缓"
         ],
         "printedRuleTextLines": [
-          "公开；迟缓",
+          "【暴露】公开；迟缓",
           "行动①，横置：选择目标地区，将一张法师或吸血鬼独有角色牌从你手中放置进场并位于该地区。"
         ],
         "additionalPrintedSymbols": []
@@ -63269,7 +63274,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开；迟缓",
+          "printedText": "【暴露】公开；迟缓",
           "notExecutable": true
         },
         {
@@ -64097,7 +64102,7 @@
         "printedKeywords": [],
         "printedRuleTextLines": [
           "持续 所有位于已毁灭的地区的本方邪教徒角色获得永久势力1。",
-          "持续 若本方秘社上有三个隐秘标志，则所有本方邪教徒角色获得永久调查1。"
+          "持续 若本方秘社上有两个隐秘标志，则所有本方邪教徒角色获得永久调查1。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -64111,7 +64116,7 @@
         {
           "id": "printed-2",
           "kind": "sourceTextOnly",
-          "printedText": "持续 若本方秘社上有三个隐秘标志，则所有本方邪教徒角色获得永久调查1。",
+          "printedText": "持续 若本方秘社上有两个隐秘标志，则所有本方邪教徒角色获得永久调查1。",
           "notExecutable": true
         }
       ],
@@ -65106,7 +65111,7 @@
           "结附于目标人类角色",
           "持续 受此结附的角色额外具有邪教徒类别。",
           "进场触发 在受此结附的角色上放置一个时间标志。",
-          "快速行动 横置，牺牲一个邪教徒：本回合中，你所打出的下一张血脉领域牌，其所需费用减少②。"
+          "快速行动 横置，牺牲一个邪教徒：本回合中，你所打出的下一张鸣钟教派牌，其所需费用减少②。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -65132,7 +65137,7 @@
         {
           "id": "printed-4",
           "kind": "sourceTextOnly",
-          "printedText": "快速行动 横置，牺牲一个邪教徒：本回合中，你所打出的下一张血脉领域牌，其所需费用减少②。",
+          "printedText": "快速行动 横置，牺牲一个邪教徒：本回合中，你所打出的下一张鸣钟教派牌，其所需费用减少②。",
           "notExecutable": true
         }
       ],
@@ -74394,11 +74399,11 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开〔日形〕领袖",
+          "暴露〔日形〕领袖",
           "时间标志1"
         ],
         "printedRuleTextLines": [
-          "公开〔日形〕领袖；时间标志1",
+          "暴露〔日形〕领袖；时间标志1",
           "准备步骤触发 在目标角色或附属上放置X个时间标志，X为已毁灭的地区数量。",
           "持续 在本方角色上每有一个时间标志，该本方角色就获得防御力+1。在敌方角色上每有一个时间标志，该敌方角色就获得防御力-1。"
         ],
@@ -74415,7 +74420,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开〔日形〕领袖；时间标志1",
+          "printedText": "暴露〔日形〕领袖；时间标志1",
           "notExecutable": true
         },
         {
@@ -74651,12 +74656,12 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开〔日形〕机动"
+          "暴露〔日形〕机动"
         ],
         "printedRuleTextLines": [
-          "公开〔日形〕机动",
+          "暴露〔日形〕机动",
           "持续 你可以从本方资产区中打出声望角色牌，就如同其在你手中一样。",
-          "强制触发 当你打出一张声望角色牌时，在双方秘社上各放置一个公开〔日形〕标志。"
+          "强制触发 当你打出一张声望角色牌时，在双方秘社上各放置一个暴露〔日形〕标志。"
         ],
         "additionalPrintedSymbols": [
           {
@@ -74671,7 +74676,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开〔日形〕机动",
+          "printedText": "暴露〔日形〕机动",
           "notExecutable": true
         },
         {
@@ -74683,7 +74688,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "强制触发 当你打出一张声望角色牌时，在双方秘社上各放置一个公开〔日形〕标志。",
+          "printedText": "强制触发 当你打出一张声望角色牌时，在双方秘社上各放置一个暴露〔日形〕标志。",
           "notExecutable": true
         }
       ],
@@ -75670,7 +75675,7 @@
         "printedRuleTextLines": [
           "隐秘〔月形〕护卫1",
           "持续 若位于有本方势力标志的地区，看场打手获得临时势力1。",
-          "快速行动①，横置看场打手：目标本方附属获得屏障直到回合结束。"
+          "快速行动①，牺牲看场打手：目标本方附属获得屏障直到回合结束。"
         ],
         "additionalPrintedSymbols": [
           {
@@ -75697,7 +75702,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "快速行动①，横置看场打手：目标本方附属获得屏障直到回合结束。",
+          "printedText": "快速行动①，牺牲看场打手：目标本方附属获得屏障直到回合结束。",
           "notExecutable": true
         }
       ],
@@ -76662,10 +76667,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "公开〔日形〕非资产"
+          "暴露〔日形〕非资产"
         ],
         "printedRuleTextLines": [
-          "公开〔日形〕非资产",
+          "暴露〔日形〕非资产",
           "行动 自你牌库顶的十张牌中寻找任意数量的梦魔牌，将这些牌展示后置于你的手中，然后将其余的牌洗回牌库。"
         ],
         "additionalPrintedSymbols": [
@@ -76681,7 +76686,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "公开〔日形〕非资产",
+          "printedText": "暴露〔日形〕非资产",
           "notExecutable": true
         },
         {
@@ -84379,9 +84384,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "【持续】你牌组中的仙灵牌全部包含【绿】派系。",
-          "【行动】3，【横置】：若你具有【先手标志】，则在目标地区上每位玩家将一个仙灵角色置于其拥有者手中。",
-          "【准备步骤强制触发】每位玩家横置一个角色，然后若场上没有角色，转变。"
+          "【准备步骤强制触发】每位玩家牺牲一个角色，然后若场上没有角色，转变。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -84389,19 +84392,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "【持续】你牌组中的仙灵牌全部包含【绿】派系。",
-          "notExecutable": true
-        },
-        {
-          "id": "printed-2",
-          "kind": "sourceTextOnly",
-          "printedText": "【行动】3，【横置】：若你具有【先手标志】，则在目标地区上每位玩家将一个仙灵角色置于其拥有者手中。",
-          "notExecutable": true
-        },
-        {
-          "id": "printed-3",
-          "kind": "sourceTextOnly",
-          "printedText": "【准备步骤强制触发】每位玩家横置一个角色，然后若场上没有角色，转变。",
+          "printedText": "【准备步骤强制触发】每位玩家牺牲一个角色，然后若场上没有角色，转变。",
           "notExecutable": true
         }
       ],

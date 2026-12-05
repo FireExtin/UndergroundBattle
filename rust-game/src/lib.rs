@@ -618,3 +618,6 @@ mod lc04;
 
 #[cfg(test)]
 mod bq058_tests;
+
+#[cfg(test)]
+mod uw_fixes_tests;

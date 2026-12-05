@@ -14,7 +14,7 @@ impl Game {
     pub(crate) fn emit_jc038_raid(&mut self, source: &SourceSnapshot) -> bool {
         let c = &source.card;
         if !c.text_was_blank && matches!(c.definition.as_str(), "XG11" | "WM024") { return false; }
-        if c.face_down || catalog::card(&c.definition).kind != "character" || catalog::card(&c.definition).color != "蓝" { return false; }
+        if c.face_down || catalog::card(&c.definition).kind != "character" || catalog::card(&c.definition).society != "王座会" { return false; }
         let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|g| self.printed_as(g, "JC038")
             && !g.face_down && g.id != c.id && self.team(g.controller) == self.team(c.controller)).cloned().collect::<Vec<_>>();
         if grants.is_empty() { return false; }

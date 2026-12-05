@@ -128,8 +128,8 @@ fn black_expansion_original_fields_traits_and_exact_programs() {
             ..Default::default()
         }
     );
-    assert_eq!(c.keywords, ["公开"]);
-    assert!(c.rule_traits.public && !c.rule_traits.spirit);
+    assert_eq!(c.keywords, ["【暴露】公开"]);
+    assert!(!c.rule_traits.public && !c.rule_traits.spirit);
     assert_eq!(deck::copy_limit(c), Some(3));
     let d = definition("BQ078");
     assert_eq!(d.abilities[0].event, Some(Event::Enter));
@@ -181,6 +181,7 @@ fn black_expansion_payment_loyalty_and_public_conceal_are_atomic() {
         }
     }
     let mut g = initial(0);
+    g.add_society_markers(0, 1, 0);
     fund(&mut g, 0, "BQ078", 4);
     let id = held(&mut g, "BQ078", 0);
     reject(

@@ -13,7 +13,7 @@ test('WM023 fields match its complete pinned original with no unresolved source 
   assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);assert.equal(spec.sourceVerification.status,'completeGameplayFieldsForPinnedImage');
   const f=spec.fields,s=spec.sourceVerification;
   assert.deepEqual(pool.cards.find(c=>c.id==='WM023'),{id:'WM023',name:f.name,subtitle:f.subtitle,kind:'character',subtypes:f.subtypes,cost:f.printedCost,
-    loyalty:['蓝色'],loyaltyText:'蓝色',color:f.colorKey,magic:'',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:f.defense,
+    loyalty:['蓝色'],loyaltyText:'蓝色',color:f.colorKey,society:'王座会',magic:'',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:f.defense,
     text:f.printedRuleTextLines.join('\n'),keywords:f.printedKeywords,unique:true,
     source:{file:'docs/factions/card-specifications.json',record:'WM023',image:s.imagePath,sha256:s.imageSha256}});
 });

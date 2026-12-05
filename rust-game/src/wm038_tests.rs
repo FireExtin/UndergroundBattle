@@ -64,7 +64,7 @@ fn discount(g: &mut Game, actor: usize, source: &str, cost: &str) {
     assert!(g
         .modifiers
         .iter()
-        .any(|m| matches!(m.filter, CardFilter::WM038BloodCard)
+        .any(|m| matches!(&m.filter, CardFilter::PrintedSociety(s) if s == "鸣钟教派")
             && m.actor == actor
             && m.uses == 1));
 }
@@ -141,8 +141,8 @@ fn wm038_frontend_four_snapshots_are_actual_play_accept_fast_and_discounted_bloo
     let source = g.attachments[0].card.id.clone();
     let cost = board(&mut g, "JC042", 0, 1);
     discount(&mut g, 0, &source, &cost);
-    fund(&mut g, 0, "JC029", 2);
-    let blood = held(&mut g, 0, "JC029");
+    fund(&mut g, 0, "WM030", 2);
+    let blood = held(&mut g, 0, "WM030");
     let a = Action {
         card_id: Some(blood),
         region: Some(2),
@@ -177,8 +177,8 @@ fn wm038_granted_cultist_host_is_valid_sacrifice_source_leaves_and_paid_frame_su
         .graveyard
         .iter()
         .any(|c| c.definition == "WM038"));
-    let blood = held(&mut g, 0, "JC029");
-    fund(&mut g, 0, "JC029", 2);
+    let blood = held(&mut g, 0, "WM030");
+    fund(&mut g, 0, "WM030", 2);
     assert_eq!(
         g.effective_cost(
             0,
@@ -244,18 +244,18 @@ fn wm038_legal_actions_offer_only_current_controlled_cultists_and_no_unprinted_t
     discount(&mut g, 0, &source, &another);
 }
 #[test]
-fn wm038_discount_matches_printed_blood_only_and_not_death_mind_or_color() {
+fn wm038_discount_matches_the_printed_cult_even_without_blood() {
     let (mut g, source, _) = setup(0, 0, false);
     let cost = board(&mut g, "JC042", 0, 2);
     discount(&mut g, 0, &source, &cost);
-    for id in ["JC125", "WM023", "XQ18", "JC001"] {
+    for id in ["JC125", "WM023", "JC029", "BQ040"] {
         let c = g.make_card(id, 0);
-        assert!(!CardFilter::WM038BloodCard.matches(catalog::card(id)));
+        assert!(!g.modifiers[0].filter.matches(catalog::card(id)));
         assert_eq!(g.effective_cost(0, &c), catalog::card(id).cost);
     }
-    for id in ["JC029", "BQ040", "WM038", "JC045"] {
+    for id in ["XQ18", "WM038", "JC045"] {
         let c = g.make_card(id, 0);
-        assert!(CardFilter::WM038BloodCard.matches(catalog::card(id)));
+        assert!(g.modifiers[0].filter.matches(catalog::card(id)));
         assert_eq!(
             g.effective_cost(0, &c),
             catalog::card(id).cost.saturating_sub(2)
@@ -279,10 +279,10 @@ fn wm038_nonblood_play_does_not_consume_discount_next_blood_play_does_not_cross_
     );
     pass_top(&mut g);
     assert_eq!(g.modifiers[0].uses, 1);
-    let other = g.make_card("JC029", 1);
+    let other = g.make_card("WM030", 1);
     assert_eq!(g.effective_cost(1, &other), 2);
-    let blood = held(&mut g, 0, "JC029");
-    fund(&mut g, 0, "JC029", 2);
+    let blood = held(&mut g, 0, "WM030");
+    fund(&mut g, 0, "WM030", 2);
     apply(
         &mut g,
         0,
@@ -294,7 +294,7 @@ fn wm038_nonblood_play_does_not_consume_discount_next_blood_play_does_not_cross_
     );
     pass_top(&mut g);
     assert!(g.modifiers.iter().all(|m| m.uses == 0));
-    let next = g.make_card("JC029", 0);
+    let next = g.make_card("WM030", 0);
     assert_eq!(g.effective_cost(0, &next), 2);
 }
 #[test]
@@ -302,8 +302,8 @@ fn wm038_secret_deploy_and_paid_reveal_do_not_consume_play_only_discount() {
     let (mut g, source, _) = setup(0, 0, false);
     let cost = board(&mut g, "JC042", 0, 2);
     discount(&mut g, 0, &source, &cost);
-    fund(&mut g, 0, "JC029", 3);
-    let id = held(&mut g, 0, "JC029");
+    fund(&mut g, 0, "WM030", 3);
+    let id = held(&mut g, 0, "WM030");
     apply(
         &mut g,
         0,
@@ -318,7 +318,7 @@ fn wm038_secret_deploy_and_paid_reveal_do_not_consume_play_only_discount() {
     let id = g.regions[2]
         .cards
         .iter()
-        .find(|c| c.definition == "JC029")
+        .find(|c| c.definition == "WM030")
         .unwrap()
         .id
         .clone();
@@ -347,8 +347,8 @@ fn wm038_multiple_discount_instances_stack_clamp_to_zero_and_all_consume_on_one_
     let two = board(&mut g, "JC042", 0, 4);
     discount(&mut g, 0, &first, &one);
     discount(&mut g, 0, &second, &two);
-    let id = held(&mut g, 0, "JC029");
-    fund(&mut g, 0, "JC029", 2);
+    let id = held(&mut g, 0, "WM030");
+    fund(&mut g, 0, "WM030", 2);
     apply(
         &mut g,
         0,

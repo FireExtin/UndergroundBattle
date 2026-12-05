@@ -1,4 +1,4 @@
-//! Complete fixed WM038: human attachment, cultist grant, original-host time and blood-play discount.
+//! Complete fixed WM038: human attachment, cultist grant, original-host time and Cult of the Bell discount.
 use crate::{
     catalog,
     engine::RuleResult,
@@ -37,7 +37,7 @@ pub(crate) fn definition() -> Definition {
     );
     let mut fast = rules::ability(
         FAST,
-        "快速行动：牺牲邪教徒，下一张血脉领域牌减费2",
+        "快速行动：牺牲邪教徒，下一张鸣钟教派牌减费2",
         Timing::Fast,
         vec![
             Cost::ExhaustSource,
@@ -45,7 +45,7 @@ pub(crate) fn definition() -> Definition {
         ],
         vec![],
         vec![Op::CostReduction {
-            filter: CardFilter::WM038BloodCard,
+            filter: CardFilter::PrintedSociety("鸣钟教派".into()),
             amount: 2,
         }],
         None,

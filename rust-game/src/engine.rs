@@ -4719,8 +4719,7 @@ mod tests {
     }
 
     #[test]
-    fn semantic_scope_recycling_keyword_uses_equipment_owner_despite_another_controller() {
-        // P17's explicit Recycling definition returns to the owner, unlike a generic "you".
+    fn semantic_scope_knuckles_return_to_equipment_controller() {
         let mut g = game("teams");
         let host = board(&mut g, "LC22", 2, 4);
         g.board_mut(&host).unwrap().controller = 0;
@@ -4746,14 +4745,14 @@ mod tests {
         let mut g: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
         pass_stack(&mut g);
         assert!(g.attachments.is_empty());
-        let returned = g.players[3]
+        let returned = g.players[1]
             .hand
             .iter()
             .find(|c| c.definition == "BQ022")
             .unwrap();
         assert_ne!(returned.id, old);
-        assert_eq!((returned.owner, returned.controller), (3, 3));
-        for seat in 0..3 {
+        assert_eq!((returned.owner, returned.controller), (3, 1));
+        for seat in [0, 2, 3] {
             assert!(!g
                 .view(seat)
                 .hand

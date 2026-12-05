@@ -30,7 +30,7 @@ pub(crate) fn definition() -> Definition {
     let mut d = with_abilities(vec![ability(KEY, "强制：打出声望角色，双方秘社各放置暴露1", Timing::Fast,
         vec![], vec![], vec![Op::XG18RenownPlay { observation: None }], Some(Event::XG18RenownPlayed)),
         crate::mobility::ability()]);
-    d.traits.public = true; d.modifiers.push(StaticModifier::XG18RenownAssetPlay); d
+    d.modifiers.push(StaticModifier::XG18RenownAssetPlay); d
 }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {

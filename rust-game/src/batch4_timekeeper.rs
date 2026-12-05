@@ -13,7 +13,6 @@ pub(crate) fn definition() -> Definition {
         ability(PREPARE, "准备：目标角色或附属放置已毁灭地区数量的时间", Timing::Fast,
             vec![], vec![t], vec![Op::XG16PrepareTime { event_id: None }], Some(Event::Prepare)),
     ]);
-    d.traits.public = true;
     d.modifiers.push(StaticModifier::XG16TimeDefense);
     d
 }

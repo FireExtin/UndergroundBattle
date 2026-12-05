@@ -309,7 +309,7 @@ fn next20_blue_gray_cq08_reveal_search_and_shared_preparation_original_region() 
         .any(|c| c.definition == "CQ08" && c.face_down));
     drain(&mut g);
     // Three public sources, spread across regions, create one shared choice of
-    // source. The chosen source fixes the destination for its entire frame.
+    // source and a separately declared destination.
     g.regions.iter_mut().for_each(|r| r.cards.clear());
     let chosen = field(&mut g, "CQ08", 0);
     let second = field(&mut g, "CQ08", 0);
@@ -323,6 +323,7 @@ fn next20_blue_gray_cq08_reveal_search_and_shared_preparation_original_region() 
     restore(&mut g);
     assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), 3);
     choose(&mut g, vec![chosen]);
+    choose(&mut g, vec!["region:2".into()]);
     assert!(g.pending.is_none());
     assert_eq!(
         g.stack
@@ -343,7 +344,7 @@ fn next20_blue_gray_cq08_reveal_search_and_shared_preparation_original_region() 
     assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), 1);
     choose(&mut g, vec![ids[0].clone()]);
     drain(&mut g);
-    assert!(g.regions[0]
+    assert!(g.regions[2]
         .cards
         .iter()
         .any(|c| c.definition == "JZ28" && !c.face_down));

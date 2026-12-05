@@ -51,6 +51,7 @@ fn next20_cross_mixed_preparation_preserves_forced_order_target_and_same_name_li
     reject(&mut g, 0, decline);
     choose(&mut g, vec![red.clone()]);
     choose(&mut g, vec![blue]);
+    choose(&mut g, vec!["region:0".into()]);
     assert_eq!(
         g.pending
             .as_ref()

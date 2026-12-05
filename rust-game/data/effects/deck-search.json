@@ -40,16 +40,17 @@
         "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。"
       }}]
     }, {
-      "key": "next-bg-cq08-prepare", "label": "准备触发：操控三个三姐妹时检索独有吸血鬼，置入原地区；同名共享每回合一次",
+      "key": "next-bg-cq08-prepare", "label": "准备触发：操控三个三姐妹时检索独有吸血鬼，置入目标地区；同名共享每回合一次",
       "activation": "prepare", "timing": "Fast", "sharedByName": true,
+      "targets": [{"zone":"Region","kind":"Any","relation":"Any"}],
       "condition": {"op": "controlAtLeast", "count": 3, "filter": {"op": "all", "items": [
         {"op": "kind", "value": "character"}, {"op": "name", "value": "诡异三姐妹"}
       ]}},
       "ops": [{"op": "search", "spec": {
         "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "unique"}, {"op": "subtype", "value": "吸血鬼"}]},
         "min": 1, "max": 1,
-        "destination": {"op": "originalRegion", "hidden": false, "reveal": true, "missing": {"op": "keepUnrevealed"}},
-        "choiceMeta": {"kind": "next-blue-gray-search", "title": "诡异三姐妹：检索并置入原地区或结附原目标，然后洗牌"},
+        "destination": {"op": "originalRegion", "target": 0, "hidden": false, "reveal": true, "missing": {"op": "keepUnrevealed"}},
+        "choiceMeta": {"kind": "next-blue-gray-search", "title": "诡异三姐妹：检索独有吸血鬼置入目标地区，然后洗牌"},
         "description": "选择一张符合条件的牌；没有符合牌时确认空选，然后洗牌。"
       }}]
     }]
