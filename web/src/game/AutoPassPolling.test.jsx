@@ -304,7 +304,7 @@ describe('fast polling identity, commands and chooser boundaries', () => {
   it.each([
     ['private choice', { pendingChoice: testChoice }],
     ['public choice', { waitingChoice: { playerId: 'p1', kind: 'target', title: '选择目标' } }],
-    ...['undecided', 'composing', 'passed'].map(status => [`response ${status}`, { responseWindow: { id: 'synthetic-window', stackTopId: 'effect', holderTeam: 0, canBegin: false, members: [{ playerId: 'p0', status }] } }]),
+    ...['composing', 'passed'].map(status => [`response ${status}`, { responseWindow: { id: 'synthetic-window', stackTopId: 'effect', holderTeam: 0, canBegin: false, members: [{ playerId: 'p0', status }] } }]),
   ])('a natural fast poll cancels the 550ms timer when %s arrives', async (scenario, blocker) => {
     const h = await mountSynthetic({ enabled: true,
       view: { ...playing, legalActions: [pass, { id: 'synthetic-asset', kind: 'asset', label: '手动建立资产' }] },

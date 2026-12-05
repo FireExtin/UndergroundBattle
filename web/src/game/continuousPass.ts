@@ -22,6 +22,9 @@ export function passRunStop(view: View, run: PassRun, context: Context): string 
   if (context.connection !== 'online') return '连接中断，连续让过已停止';
   if (context.uncertain) return '上一行动尚未确认，连续让过已停止';
   if (view.players.find(player => player.id === view.you)?.eliminated) return '你已出局，连续让过已停止';
+  const me = view.players.find(player => player.id === view.you);
+  if (!view.responseWindow && view.phase === 'action' && me && view.activeTeam === me.team
+    && view.legalActions.some(action => action.kind !== 'pass' && action.kind !== 'inspect-hidden')) return '轮到你的行动步骤，连续让过已停止';
   const phase = phaseOrder[view.phase];
   if (phase === undefined) return '当前阶段尚未确定，连续让过已停止';
   if (run.target !== 'end' && phase >= phaseOrder[run.target]) return `已到达${passTargets.find(target => target.value === run.target)?.label}，连续让过已停止`;

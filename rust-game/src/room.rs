@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const UNSUPPORTED_ROOM_VERSION: &str = "unsupported_room_version";
-pub const INTENT_DURATION_MS: u64 = 5_000;
+pub const INTENT_DURATION_MS: u64 = 15_000;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

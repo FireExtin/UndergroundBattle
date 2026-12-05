@@ -28,7 +28,11 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
     ? { remaining: member.deadlineMs - view.serverNowMs, at: performance.now() } : null,
   [view.responseWindow?.id, member?.deadlineMs, view.serverNowMs]);
   const remaining = () => clock ? Math.max(0, clock.remaining - (performance.now() - clock.at)) : null;
-  const legacyPass = enabled && !run && !view.responseWindow && view.legalActions.length === 1 && view.legalActions[0].kind === 'pass' ? view.legalActions[0] : null;
+  const idleResponse = view.responseWindow && member?.status === 'undecided' && !view.responseWindow.canBegin
+    ? { kind: 'passResponse', windowId: view.responseWindow.id } as Action : null;
+  const legacyPass = !enabled || run ? null
+    : view.responseWindow ? idleResponse
+    : view.legalActions.length === 1 && view.legalActions[0].kind === 'pass' ? view.legalActions[0] : null;
   const pass = active ? continuousPassAction(view, remaining()) : legacyPass;
   const key = pass ? JSON.stringify([view.roomId, view.you, view.version, pass.kind, pass.windowId]) : '';
   const canPass = (active || enabled && !run) && !view.pause && view.status === 'playing' && !view.pendingChoice && !view.waitingChoice
@@ -59,7 +63,7 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
     : view.pause ? '牌桌已暂停，自动让过已暂停'
     : view.status !== 'playing' ? '对局已结束，自动让过已暂停'
     : view.pendingChoice || view.waitingChoice ? '正在等待选择，自动让过已暂停'
-    : view.responseWindow ? '连锁决定期间，自动让过已暂停'
+    : view.responseWindow && !idleResponse ? '连锁决定期间，自动让过已暂停'
     : uncertain || busy ? '等待上一行动确认'
     : connection !== 'online' ? '连接恢复后继续'
     : !pass ? '有可用行动或等待他人，自动让过已暂停'

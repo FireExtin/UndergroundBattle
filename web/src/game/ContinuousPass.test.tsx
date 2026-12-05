@@ -7,7 +7,8 @@ import type { View } from './types';
 
 const pass = { id: 'pass', kind: 'pass', label: '让过' };
 const optional = { id: 'asset', kind: 'asset', cardId: 'instance-a', label: '建立资产' };
-const base: View = { ...testView, status: 'playing', legalActions: [pass, optional] };
+// Opponent's action step: optional fast opportunities are skippable; your own action step is not.
+const base: View = { ...testView, status: 'playing', activeTeam: 1, legalActions: [pass, optional] };
 const start = () => fireEvent.click(screen.getByRole('button', { name: '一键连续让过' }));
 const cancel = () => fireEvent.click(screen.getByRole('button', { name: '取消连续让过' }));
 const advance = (ms = 550) => act(() => vi.advanceTimersByTime(ms));
@@ -17,6 +18,24 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('pass until the selected phase, only in this turn', () => {
+  it('stops at your own action step when you still have something to play', () => {
+    const p = props(); const app = render(<AutoPass {...p} view={base} />);
+    start(); advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
+    app.rerender(<AutoPass {...p} view={{ ...base, version: 2, activeTeam: 0 }} />);
+    advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(1);
+    expect(status()).toHaveTextContent('轮到你的行动步骤');
+  });
+
+  it('auto-pass skips a response window only when you cannot chain', () => {
+    const p = { ...props(), enabled: true };
+    const window = { id: 'w1', stackTopId: 'e1', holderTeam: 0, canBegin: false, members: [{ playerId: 'p0', status: 'undecided', deadlineMs: 15_000 }] };
+    const view = { ...base, legalActions: [pass], responseWindow: window } as View;
+    const app = render(<AutoPass {...p} view={view} />);
+    advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith({ kind: 'passResponse', windowId: 'w1' });
+    app.rerender(<AutoPass {...p} view={{ ...view, version: 2, responseWindow: { ...window, id: 'w2', canBegin: true } } as View} />);
+    advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
+  });
+
   it('passes optional opportunities but stops before the selected action phase', () => {
     const p = props(); const view = { ...base, phase: 'start', step: 'prepare' };
     const app = render(<AutoPass {...p} view={view} />);

@@ -26,7 +26,7 @@ describe('opt-in automatic pass', () => {
   it('cancels the product timer for every projected intent status and resumes only after the server removes the window', () => {
     const submit = vi.fn();
     const { rerender } = render(<AutoPass enabled={true} onEnabledChange={vi.fn()} view={emptyWindow} busy={false} uncertain={false} connection="online" onAction={submit} />);
-    for (const status of ['undecided', 'composing', 'passed'] as const) {
+    for (const status of ['composing', 'passed'] as const) {
       advance(300);
       rerender(<AutoPass enabled={true} onEnabledChange={vi.fn()} view={{ ...emptyWindow, responseWindow: { id: 'intent-window', stackTopId: 'effect', holderTeam: 0, canBegin: false, members: [{ playerId: 'p0', status }] } }} busy={false} uncertain={false} connection="online" onAction={submit} />);
       expect(screen.getByText('连锁决定期间，自动让过已暂停')).toBeInTheDocument();
