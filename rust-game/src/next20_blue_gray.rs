@@ -185,7 +185,7 @@ impl Game {
             .count() as u32
     }
     pub(crate) fn next_blue_gray_retreat(&self, c: &Card) -> bool {
-        if c.face_down || catalog::card(&c.definition).kind != "character" {
+        if c.face_down || !c.is_character() {
             return false;
         }
         self.board(&c.id).is_some_and(|(r, _)| {

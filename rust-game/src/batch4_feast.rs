@@ -28,7 +28,7 @@ impl Game {
     pub(crate) fn bq041_observe_attachment(&mut self, id: &str) -> usize {
         let Some(blood) = self.attachments.iter().find(|a| a.card.id == id && !a.card.face_down
             && catalog::card(&a.card.definition).name == "鲜血" && self.attachment_host_valid(a)).cloned() else { return 0; };
-        let Some((Some(r), host)) = self.in_play(&blood.host_id).filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character") else { return 0; };
+        let Some((Some(r), host)) = self.in_play(&blood.host_id).filter(|(_, c)| !c.face_down && c.is_character()) else { return 0; };
         let actor = host.controller;
         if self.players[actor].eliminated { return 0; }
         let mut host = self.source_snapshot(host, Some(r));

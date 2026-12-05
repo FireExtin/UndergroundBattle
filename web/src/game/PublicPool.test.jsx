@@ -89,11 +89,15 @@ it('selects and clears the independent core at the lobby before creating a real 
   expect(screen.getByRole('combobox', { name: '独立核心（50+1）' })).toHaveValue('');
 });
 
-it('admits the batch 14 player prints and starts the selected lobby deck', () => {
+it.each([
+  [14, 'CQ06 BQ108 JC113 JC135 XQ50 JC017 CQ38 WM096 XG47 JC019 JC021 XG46 XG48 JC022 JC023 JC024'],
+  [15, 'JC025 JC026 JC027 JZ09 JZ10 JZ11 JZ12 JZ13 JZ14 JZ15 JZ16 JZ17 JZ18 WM082 JZ19 JZ20 LC02'],
+])('admits the batch %i player prints and starts the selected lobby deck', (batch, prints) => {
   history.replaceState({}, '', '/#play');
-  const ids = 'CQ06 BQ108 JC113 JC135 XQ50 JC017 CQ38 WM096 XG47 JC019 JC021 XG46 XG48 JC022 JC023 JC024'.split(' ');
+  const ids = prints.split(' ');
   const draft = deck(null, ids.map(id => [id, 1]));
   check(draft, true);
+  check(deck(null, [[batch === 15 ? 'JC025' : 'CQ06', 4]]), false);
   for (const id of ['DQBQ10', 'TK006']) {
     expect(deckCardAdmission(catalog.cards.find(c => c.id === id)).status).toBe('view-only');
     check(deck(null, [[id, 1]]), false);
@@ -104,7 +108,7 @@ it('admits the batch 14 player prints and starts the selected lobby deck', () =>
   fireEvent.change(screen.getByRole('combobox', { name: '已保存牌组' }), { target: { value: 'saved:' + draft.id } });
   fireEvent.click(screen.getByRole('button', { name: '创建牌桌 →' }));
   const encoded = JSON.stringify(create.mock.calls[0][2]);
-  let room = JSON.parse(kernel.newGameWithDeck('hunter-14', 'PUBLIC', 'duel', 'P0', encoded, '18446744073709551615'));
+  let room = JSON.parse(kernel.newGameWithDeck('hunter-' + batch, 'PUBLIC', 'duel', 'P0', encoded, '18446744073709551615'));
   room = JSON.parse(kernel.joinGameWithDeck(room.state, 'P1', encoded));
   for (const [seat, kind] of [[0, 'ready'], [1, 'ready'], [0, 'start']]) {
     room = JSON.parse(kernel.applyRoom(room.state, seat, JSON.stringify({

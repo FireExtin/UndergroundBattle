@@ -29,13 +29,13 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
 impl Game {
     pub(crate) fn xg16_time_target(&self, source: &SourceSnapshot, c: &Card) -> bool {
         source.card.definition == "XG16"
-            && ((!c.face_down && catalog::card(&c.definition).kind == "character")
+            && ((!c.face_down && c.is_character())
                 || self.attachments.iter().any(|a| a.card.id == c.id
                     && (!c.face_down || crate::batch4_plans::secret(c))
                     && catalog::card(&c.definition).kind == "attachment" && self.attachment_host_valid(a)))
     }
     pub(crate) fn xg16_time_defense(&self, c: &Card) -> (u32, u32) {
-        if c.face_down || catalog::card(&c.definition).kind != "character" { return (0, 0); }
+        if c.face_down || !c.is_character() { return (0, 0); }
         let n = self.effective_time_markers(c);
         // The normal no-time path does not scan the board for aura sources.
         if n == 0 || !self.in_play(&c.id).is_some_and(|(_, live)| live == c) { return (0, 0); }

@@ -602,6 +602,7 @@ pub enum Effect {
     FinishReady { attempt: String, actor: usize, target: String, allowed: bool },
     BeginPreparation,
     RevealAtPrepare { instance: String },
+    ResumeHidden { id: String, lower_stack: Vec<String>, action: Box<crate::batch3_trap::HiddenResume>, pending: Option<Box<Pending>> },
     NextPlayerStep { frame: Box<ResolutionFrame>, lower_stack: Vec<String> },
     RemoveTeamInfluence { region: usize, seat: usize, count: u32 },
     Reincarnate { owner: usize, instance: String, sealed: bool },
@@ -785,6 +786,7 @@ pub struct BoundTarget {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaidCost {
+    SacrificedCharacters(Vec<String>),
     SacrificedAsset { instance: String, printed_cost: u32 },
     RevealedSource,
     RemovedRevival,
@@ -1062,6 +1064,7 @@ pub enum FrameChoice {
     },
     Region,
     MoveSource,
+    MoveAndHide,
     MoveTarget { slot: usize },
     GraveyardEntry {
         seat: usize,

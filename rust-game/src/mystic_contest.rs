@@ -115,6 +115,7 @@ impl Game {
         let barrier = self.effects.iter().find_map(|e| match e {
             Effect::MysticContinue { contest_id } | Effect::MysticFinish { contest_id }
                 if self.mystic_states().any(|s| s.contest_id == *contest_id) => Some((contest_id.clone(),if matches!(e,Effect::MysticFinish { .. }) {1} else {0})),
+            Effect::ResumeHidden { id, .. } => Some((id.clone(), 4)),
             Effect::NextPlayerStep { frame, .. } => Some((frame.frame_id.clone(), 3)),
             Effect::DeathFinish { death_instance }
                 if self.death_replacements.iter().any(|d| d.source.card.id == *death_instance) => Some((death_instance.clone(),2)),
@@ -132,6 +133,7 @@ impl Game {
                 Effect::MysticContinue { contest_id } => barrier.1 == 0 && *contest_id == barrier.0,
                 Effect::MysticFinish { contest_id } => barrier.1 == 1 && *contest_id == barrier.0,
                 Effect::DeathFinish { death_instance } => barrier.1 == 2 && *death_instance == barrier.0,
+                Effect::ResumeHidden { id, .. } => barrier.1 == 4 && *id == barrier.0,
                 Effect::NextPlayerStep { frame, .. } => barrier.1 == 3 && frame.frame_id == barrier.0,
                 _ => false,
             }));

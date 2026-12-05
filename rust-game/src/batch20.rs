@@ -239,7 +239,7 @@ impl Game {
     pub(crate) fn pay_subtype_sacrifice(&mut self, actor: usize, subtypes: &[String], a: &Action) -> RuleResult<PaidCost> {
         let ids = a.cost_selected.as_ref().filter(|ids| ids.len() == 1).ok_or("请选择一名符合类别的本方角色牺牲")?;
         let (_,c) = self.board(&ids[0]).filter(|(_,c)| !c.face_down && c.controller == actor
-            && catalog::card(&c.definition).kind == "character").ok_or("牺牲费用须为本方明置角色")?;
+            && c.is_character()).ok_or("牺牲费用须为本方明置角色")?;
         let actual = self.current_subtypes(c);
         if !subtypes.iter().any(|s| actual.contains(s)) { return Err("牺牲角色不符合费用类别".into()); }
         let receipt = PaidCost::SacrificedSubtype { card: c.clone(), subtypes: actual };
@@ -281,7 +281,7 @@ impl Game {
                 }
                 if let Some(r) = self.original_region(&f.source) {
                     let n = self.region_time(r);
-                    let hits = self.region_characters(r).filter(|c| !c.face_down && catalog::card(&c.definition).kind == "character")
+                    let hits = self.region_characters(r).filter(|c| !c.face_down)
                         .map(|c| (c.id.clone(), n)).collect();
                     let after = crate::combat_wounds::AfterDamage::Hourglass { region: r, source: f.source.card.id.clone() };
                     self.start_damage(hits, false, false, Some(after))?;
@@ -343,15 +343,15 @@ impl Game {
         Ok(p)
     }
     pub(crate) fn wm034_destroy_others(&mut self, f: &ResolutionFrame) {
-        let deaths = self.regions.iter().enumerate().flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r,c)))
-            .filter(|(_,c)| !c.face_down && c.id != f.source.card.id && catalog::card(&c.definition).kind == "character")
+        let deaths = self.regions.iter().enumerate().flat_map(|(r, _)| self.region_characters(r).map(move |c| (r,c)))
+            .filter(|(_,c)| !c.face_down && c.id != f.source.card.id)
             .map(|(r,c)| (c.id.clone(), RemovalCause::Destroy, self.source_snapshot(c, Some(r)))).collect();
         self.destroy_wave_as(f.actor,deaths);
     }
     pub(crate) fn jz33_scorch(&mut self) -> RuleResult<()> {
         let allocations = self.regions.iter().enumerate().filter(|(_,r)| !r.vacant && r.destroyed)
             .flat_map(|(r,_)| self.region_characters(r))
-            .filter(|c| !c.face_down && catalog::card(&c.definition).kind == "character")
+            .filter(|c| !c.face_down)
             .map(|c| (c.id.clone(), 1)).collect::<BTreeMap<_, _>>();
         self.damage(allocations)
     }

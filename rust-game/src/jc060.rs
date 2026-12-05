@@ -21,7 +21,7 @@ impl Game {
     /// character. Exhaustion does not switch off a continuous ability.
     pub(crate) fn jc060_friendly_sources(&self, c: &Card) -> u32 {
         let printed = card(&c.definition);
-        if c.face_down || printed.kind != "character" || printed.magic_icon != MagicIcon::None {
+        if c.face_down || !c.is_character() || printed.magic_icon != MagicIcon::None {
             return 0;
         }
         let Some((_, live)) = self.board(&c.id)

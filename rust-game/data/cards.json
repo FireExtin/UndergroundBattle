@@ -23494,6 +23494,176 @@
       },
       "defense": 4,
       "subtitle": "仙灵之主"
+    },
+    {
+      "id": "JZ10",
+      "name": "“伯劳”",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "创伤袭击1\n触发：若有角色因“伯劳”的袭击能力而死亡，你可以将“伯劳”移动到另一个地区并潜伏。",
+      "keywords": [
+        "创伤袭击1"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ10",
+        "image": "resource/ymsj-fun.github.io/cards/JZ10 “伯劳”.jpg",
+        "imageSha256": "8f81bf3bcfe56c8d6d09fc201e1c96e0d087bbf2052ee76a83ff07aaf6b8e26d"
+      },
+      "defense": 2,
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "LC02",
+      "name": "程安国，“黄雀”",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "猎手"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "威名　隐匿　创伤袭击1\n触发：当程安国，“黄雀”在暗藏者状态下将被敌方玩家检视或消灭时，或当一个印刷费用大于或等于5的敌方角色进入本地区时，你可以令其翻面现身而不需支付其费用。",
+      "keywords": [
+        "威名",
+        "隐匿",
+        "创伤袭击1"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC02",
+        "image": "resource/ymsj-fun.github.io/cards/LC02 程安国，“黄雀”.jpg",
+        "imageSha256": "338ceca8f7655b18181dd7f3a7be1e3b78e1636c32fcd22e53116c76062104d9"
+      },
+      "defense": 1,
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "JZ20",
+      "name": "秋日之歌",
+      "kind": "spell",
+      "subtypes": [
+        "仙灵",
+        "仪式"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "额外费用：你可以牺牲X个仙灵角色。\n行动：从你的牌库中寻找一张印刷费用小于或等于X的仙灵角色牌，将其置于目标地区，然后将你的牌组洗牌。若你的秘社为盛夏王廷，则将其转变为凛冬王廷。",
+      "keywords": [],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ20",
+        "image": "resource/ymsj-fun.github.io/cards/JZ20 秋日之歌.jpg",
+        "imageSha256": "4fe003a252f6a19a6b4bfc4ce5f31147f7e4e0df0fd88063bbe212cc13c38609"
+      }
+    },
+    {
+      "id": "WM082",
+      "name": "落单的麋鹿",
+      "kind": "character",
+      "subtypes": [
+        "鹿"
+      ],
+      "cost": 5,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        }
+      },
+      "text": "机动 传闻 不能被装备结附\n触发：当落单的麋鹿进入荒野、山脉或已毁灭的地区时，抓一张牌。\n持续：所有角色失去屏障，且不能获得屏障。",
+      "keywords": [
+        "机动",
+        "传闻",
+        "不能被装备结附"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM082",
+        "image": "resource/ymsj-fun.github.io/cards/WM082 落单的麋鹿.jpg",
+        "imageSha256": "71bbcf9aee65a73ce071851e4a6671140962069b1dd6021838b9a67677d9d758"
+      },
+      "defense": 2
     }
   ],
   "decks": [

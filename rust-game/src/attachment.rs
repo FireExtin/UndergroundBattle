@@ -8,7 +8,7 @@ use crate::{
 
 impl Game {
     pub(crate) fn attach_card(&mut self, c: Card, host_id: &str) {
-        if self.forbids_attachments(host_id, &c.definition) {
+        if self.attachment_restriction(host_id, &c.definition).is_some() {
             if !self.generated_disappears(&c) {
                 let c = self.reset_zone_card(c);
                 self.commit_owner_grave(c, None);
@@ -78,7 +78,7 @@ impl Game {
     }
 
     pub(crate) fn reattach_source(&mut self, source_id: &str, target_id: &str) {
-        if self.in_play(source_id).is_some_and(|(_, c)| self.forbids_attachments(target_id, &c.definition)) { return; }
+        if self.in_play(source_id).is_some_and(|(_, c)| self.attachment_restriction(target_id, &c.definition).is_some()) { return; }
         if !self.attachments.iter().any(|a| a.card.id == source_id) {
             if self.board(source_id).is_some_and(|(_,c)| c.is_character() && crate::catalog::has_kind(card(&c.definition), "attachment") && !c.face_down) {
                 if let Some((_,card)) = self.remove_board(source_id) {
@@ -204,12 +204,12 @@ impl Game {
         if spec.host.kind == EntityKind::Attachment {
             return self.in_play(&attachment.host_id).is_some_and(|(_, c)|
                 (!c.face_down || crate::batch4_plans::secret(c)) && crate::catalog::has_kind(card(&c.definition), "attachment")
-                    && !self.forbids_attachments(&c.id, &attachment.card.definition));
+                    && self.attachment_restriction(&c.id, &attachment.card.definition).is_none());
         }
         let Some((_, host)) = self.board(&attachment.host_id) else {
             return false;
         };
-                // Remaining attached is a continuous condition, not a new targeting event:
+        // Remaining attached is a continuous condition, not a new targeting event:
         // barriers and shields never remove an already attached card.
         let kind = match spec.host.kind {
             EntityKind::Character => !host.face_down && host.is_character(),
@@ -222,14 +222,7 @@ impl Game {
             Relation::FriendlyTeam => !self.is_enemy(attachment.card.controller, host),
             Relation::EnemyTeam => self.is_enemy(attachment.card.controller, host),
         };
-        kind && relation && !self.forbids_attachments(&host.id, &attachment.card.definition)
-            && (!card(&attachment.card.definition)
-                .subtypes
-                .iter()
-                .any(|s| s == "装备")
-                || !rules::definition(&host.definition)
-                    .traits
-                    .cannot_be_equipped)
+        kind && relation && self.attachment_restriction(&host.id, &attachment.card.definition).is_none()
             && spec
                 .host
                 .subtype

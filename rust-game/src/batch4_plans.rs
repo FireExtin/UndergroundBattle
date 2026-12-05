@@ -1,6 +1,6 @@
 //! Printed Plan rules: personal Society host, conditional secret play, standard
 //! unlimited paid advancement, and forced threshold reveal/sacrifice/effect.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const CARDS: &[&str] = &["WM045", "WM046", "WM047", "XG21", "BQ065"];
@@ -99,11 +99,11 @@ impl Game {
         match f.source.card.definition.as_str() {
             "WM045" => self.world_hide(None, true),
             "WM046" => {
-                let n = self.in_play_cards().into_iter().filter(|(_, c)| !is_plan(c) && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0 && (c.face_down || catalog::card(&c.definition).kind == "character")).count();
+                let n = self.in_play_cards().into_iter().filter(|(_, c)| !is_plan(c) && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0 && (c.face_down || c.is_character())).count();
                 self.draw(f.actor, n)?;
             },
             _ => {
-                let deaths = self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character" && self.current_magic_count(c) > 0)
+                let deaths = self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down && c.is_character() && self.current_magic_count(c) > 0)
                     .map(|(r, c)| (c.id.clone(), RemovalCause::Destroy, self.source_snapshot(c, r))).collect();
                 self.destroy_wave_as(f.actor, deaths);
             },

@@ -1222,6 +1222,16 @@ impl Game {
                 if a.option.as_deref()!=Some("secret-plan") { self.xg20_check_play(seat,&c)?; }
                 if !free_cost && a.cost_selected.is_none() {
                     if let Some(cost) = spec.costs.iter().find_map(|c| match c {
+                        rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::SacrificeCharacters { .. }) => Some(r.cost()), _ => None,
+                    }) {
+                        if self.resources(seat) < self.effective_cost(seat, &c) { return Err("可用费用不足".into()); }
+                        let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, None)).collect();
+                        let max = options.len();
+                        self.choice(seat, "sacrificeCharacters", "可选择要牺牲的本方角色".into(), options, 0, max, None,
+                            ChoiceResolution::PlanCostSelection { action: a });
+                        return Ok(());
+                    }
+                    if let Some(cost) = spec.costs.iter().find_map(|c| match c {
                         rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::SacrificeAsset {}) => Some(r.cost()), _ => None,
                     }) {
                         let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, Some("asset"))).collect();
@@ -2266,7 +2276,7 @@ impl Game {
             if matches!(self.effects.front(), Some(Effect::DeathFinish { death_instance }) if self.death_boundary_waits(death_instance)) { break; }
             if matches!(self.effects.front(), Some(Effect::MysticContinue { .. } | Effect::MysticFinish { .. })) && self.mystic_responses_pending() { break; }
             if self.effects.front().is_some_and(|e| match e {
-                Effect::NextPlayerStep { lower_stack, .. } => self.stack.iter().any(|s| !lower_stack.contains(&s.id)),
+                Effect::ResumeHidden { lower_stack, .. } | Effect::NextPlayerStep { lower_stack, .. } => self.stack.iter().any(|s| !lower_stack.contains(&s.id)),
                 Effect::ReleaseHostSeals { host } => self.stack.iter().filter_map(|i| i.frame.as_ref()).any(|f|
                     f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
                 Effect::FinishDraw { attempt, .. } | Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
@@ -2291,6 +2301,10 @@ impl Game {
     }
     pub(crate) fn effect(&mut self, e: Effect) -> RuleResult<()> {
         match e {
+            Effect::ResumeHidden { action, pending, .. } => {
+                self.resume_hidden(*action)?;
+                if let Some(pending) = pending { self.pending = Some(*pending); }
+            }
             Effect::BQ044CoreResume{frame,state}=>self.bq044_core_after(*frame,state)?,
             Effect::Reincarnate { owner, instance, sealed } => {
                 let c = if sealed {
@@ -2865,7 +2879,7 @@ impl Game {
     pub(crate) fn settle_deaths(&mut self) {
         self.settle_deaths_with_receipts(&BTreeSet::new());
     }
-    fn settle_deaths_with_receipts(&mut self, battle_hits: &BTreeSet<String>) -> Vec<crate::death_observers::CharacterDeathReceipt> {
+    pub(crate) fn settle_deaths_with_receipts(&mut self, battle_hits: &BTreeSet<String>) -> Vec<crate::death_observers::CharacterDeathReceipt> {
         let mut receipts = Vec::new();
         self.settle_controls();
         self.prune_turn_attribute_modifiers();

@@ -92,9 +92,9 @@ impl Game {
             .regions
             .iter()
             .enumerate()
-            .flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r, c)))
+            .flat_map(|(r, _)| self.region_characters(r).map(move |c| (r, c)))
             .filter(|(_, c)| {
-                c.controller == seat && !c.face_down && c.is_character()
+                c.controller == seat && !c.face_down
             })
             .map(|(r, c)| self.option(c, seat, Some(r), None))
             .collect::<Vec<_>>();
@@ -116,8 +116,8 @@ impl Game {
         );
         true
     }
-    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, adjacent: bool, move_target: Option<usize>) -> RuleResult<()> {
-        let mover = move_target.map(|i| &frame.targets[i].id).or(adjacent.then_some(&frame.source.card.id));
+    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, adjacent: bool, move_target: Option<usize>, move_and_hide: bool) -> RuleResult<()> {
+        let mover = move_target.map(|i| &frame.targets[i].id).or((adjacent || move_and_hide).then_some(&frame.source.card.id));
         let options = self
             .regions
             .iter()
@@ -142,7 +142,7 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice: move_target.map_or(if adjacent { FrameChoice::MoveSource } else { FrameChoice::Region }, |slot| FrameChoice::MoveTarget { slot }),
+                choice: move_target.map_or(if move_and_hide { FrameChoice::MoveAndHide } else if adjacent { FrameChoice::MoveSource } else { FrameChoice::Region }, |slot| FrameChoice::MoveTarget { slot }),
             },
         );
         Ok(())
@@ -214,7 +214,6 @@ impl Game {
             .enumerate().flat_map(|(r,_)| self.region_characters(r))
             .filter(|c| {
                 !c.face_down
-                    && c.is_character()
                     && except_subtype.is_none_or(|subtype| {
                         !self.current_subtypes(c).iter().any(|s| s == subtype)
                     })

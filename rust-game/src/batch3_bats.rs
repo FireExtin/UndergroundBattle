@@ -25,6 +25,9 @@ impl Game {
         self.regions[r].cards.iter().chain(self.region_attachment_cards(r))
             .filter(|c| c.is_character())
     }
+    pub(crate) fn region_occupants(&self, r: usize) -> impl Iterator<Item = &Card> {
+        self.regions[r].cards.iter().chain(self.region_attachment_cards(r).filter(|c| c.is_character()))
+    }
     pub(crate) fn live_attachment_role(&self, c: &Card) -> bool {
         !c.face_down && catalog::catalog().cards.iter().find(|d|d.id==c.definition).is_some_and(|d|catalog::has_kind(d, "attachment"))
             && self.in_play(&c.id).is_some_and(|(_,live)|live==c)
@@ -43,7 +46,7 @@ impl Game {
                 && a.host_id == target.id && self.attachment_host_valid(a))
     }
     pub(crate) fn attach_character(&mut self, f: &ResolutionFrame, target: &str) {
-        if self.forbids_attachments(target, &f.source.card.definition) { return; }
+        if self.attachment_restriction(target, &f.source.card.definition).is_some() { return; }
         let Some((r, c)) = self.board(&f.source.card.id) else { return; };
         // The bound target uses the original region and current target guards.
         // A source which has since moved cannot jump back to that old region.

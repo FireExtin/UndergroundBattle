@@ -94,6 +94,7 @@ pub enum Keyword {
     CannotBeEquipped,
     MysticBonus(u32),
     SecretPlan,
+    Stealth,
 }
 
 #[derive(Clone, Debug, serde::Serialize, Deserialize)]
@@ -298,6 +299,8 @@ pub enum Activation {
     EndStep,
     InvestigationWin,
     ConditionMet,
+    RaidKill,
+    HiddenThreat,
     OwnInvestigationWin,
     EnemyInvestigationWin,
     RegionWon,
@@ -334,6 +337,8 @@ pub enum Activation {
 pub struct Observation {
     pub event: ObservedEvent,
     pub subject: PlanFilter,
+    #[serde(default, rename = "whileHidden")]
+    pub while_hidden: bool,
     #[serde(default)]
     pub local: bool,
     pub host: Option<PlanFilter>,
@@ -378,6 +383,7 @@ pub enum PlanCost {
     ExhaustCharacter { seats: CostSeats, count: Option<usize>, #[serde(default)] renown: bool, #[serde(default)] local: bool, name: Option<String>, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
     SacrificeSource {},
     SacrificeAsset {},
+    SacrificeCharacters { filter: PlanFilter },
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -585,7 +591,7 @@ pub enum PlanOp {
     ChooseHostReadiness { #[serde(default)] draw_on_exhaust: bool, condition: Option<PlanCondition> },
     FreePlayByRevival {},
     ExchangeDyingSeal { assets: u32 },
-    ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize> },
+    ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize>, #[serde(default)] move_and_hide: bool },
     Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, revival_if_exhausted: Option<PlanFilter> },
     Search { spec: SearchSpec },
 }
@@ -621,9 +627,9 @@ pub enum Effect {
         icons: Option<PlanIcons>,
     },
     CopyCharacter { target: usize },
-    Transform { face: String },
+    Transform { face: String, #[serde(default)] society: bool },
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
-    Wound { entity: Entity, #[serde(default, rename = "eventAmount")] event_amount: bool, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
+    Wound { entity: Entity, #[serde(default, rename = "onKill")] on_kill: bool, #[serde(default, rename = "eventAmount")] event_amount: bool, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
     Sacrifice { entity: Entity },
     AddMarker { entity: Entity, count: Option<u32>, marker: crate::batch4_markers::MarkerKind, #[serde(default, rename = "paidX")] paid_x: bool },
     TransferInfluenceIcons { entity: Entity },
@@ -637,6 +643,7 @@ pub enum Effect {
     ClearRegionMarkers {},
     Terminate { slot: usize, #[serde(default, rename="targetsControlledCharacter")] targets_controlled_character: bool },
     Blink { entity: Entity },
+    RevealSelf {},
     HideUntilPrepare { entity: Entity },
     Destroy { entity: Entity },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
@@ -756,6 +763,8 @@ pub struct SearchSpec {
     pub count_with_secrecy: Option<usize>,
     #[serde(default)]
     pub cost_by_society_seals: bool,
+    #[serde(default)]
+    pub cost_by_sacrifices: bool,
     #[serde(default)]
     pub cost_equals_x: bool,
     pub top: Option<usize>,
@@ -899,7 +908,7 @@ impl Effect {
                 },
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

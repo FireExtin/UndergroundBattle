@@ -83,7 +83,7 @@ impl Game {
             for (_, t) in self
                 .in_play_cards()
                 .into_iter()
-                .filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character")
+                .filter(|(_, c)| !c.face_down && c.is_character())
             {
                 out.push((
                     Action {
@@ -134,7 +134,7 @@ impl Game {
                 c.controller == actor
                     && !c.face_down
                     && !c.exhausted
-                    && catalog::card(&c.definition).kind == "character"
+                    && c.is_character()
             })
             .ok_or("双剑须由自己未横置的正面角色宿主发动")?;
         let mut source = self.source_snapshot(c, r);

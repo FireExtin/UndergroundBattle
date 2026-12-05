@@ -203,8 +203,8 @@ impl Game {
         let c = self.bq095_take_reference(&f.source.card,id)?; self.red_attach(f.actor, c, self.regions[r].card.id.clone()); Ok(())
     }
     fn jz34_sacrifice_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
-        self.original_region(&f.source).into_iter().flat_map(|r| self.regions[r].cards.iter().filter(|c|
-            c.controller == f.actor && !c.face_down && c.id != f.source.card.id && catalog::card(&c.definition).kind == "character")
+        self.original_region(&f.source).into_iter().flat_map(|r| self.region_characters(r).filter(|c|
+            c.controller == f.actor && !c.face_down && c.id != f.source.card.id)
             .map(move |c| self.option(c, f.actor, Some(r), None))).collect()
     }
     pub(crate) fn jz34_enter(&mut self, f: ResolutionFrame) {
@@ -233,7 +233,7 @@ impl Game {
         }
     }
     pub(crate) fn jz41_observe_damage(&mut self, target: &str) {
-        let Some((_, c)) = self.board(target).filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character") else { return; };
+        let Some((_, c)) = self.board(target).filter(|(_, c)| !c.face_down && c.is_character()) else { return; };
         let card = c.clone();
         let sources = self.attachments.iter().filter(|a| a.card.definition == "JZ41" && !a.card.face_down && a.host_id == target && self.attachment_host_valid(a))
             .map(|a| self.source_snapshot(&a.card, self.attachment_region(a))).collect::<Vec<_>>();

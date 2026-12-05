@@ -41,6 +41,7 @@ impl CardPlan {
         }
         for k in &self.traits {
             match k {
+                Keyword::Stealth => d.traits.stealth = true,
                 Keyword::Slow => d.traits.slow = true,
                 Keyword::Reincarnation => d.traits.reincarnation = true,
                 Keyword::Chaos => d.traits.chaos = true,
@@ -97,7 +98,7 @@ impl CardPlan {
                 .costs
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
-                    PlanCost::SacrificeAsset {} | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::ScoreSource { .. } | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::SacrificeAsset {} | PlanCost::SacrificeCharacters { .. } | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::ScoreSource { .. } | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
                     PlanCost::DiscardHand { filter: None } => Cost::DiscardSelectedHandCard,
                     PlanCost::RemoveTime { source: true } => Cost::RemoveOneTimeFromSource,
                     PlanCost::Assets { count } => Cost::Assets(*count),
@@ -115,6 +116,8 @@ impl CardPlan {
                 _ => Op::Plan(reference(i, mode)),
             }).collect();
             let event = match a.activation {
+                Activation::RaidKill => Some(Event::RaidKill),
+                Activation::HiddenThreat => Some(Event::HiddenThreat),
                 Activation::ConditionMet => Some(Event::ConditionMet),
                 Activation::GameStart => Some(Event::GameStart),
                 Activation::EndStep => Some(Event::EndStep),
@@ -221,7 +224,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
             match (&a.input, &a.activation) {
                 (Some(InputShape::Printed {}), on) if (action.kind == "play") == (*on == Activation::Play)
                     && action.ability_id.as_ref().is_none_or(|key| *key == a.key) => {
-                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::SacrificeAsset {} | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::DiscardHand { .. } | PlanCost::RemoveTime { .. } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
+                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::SacrificeAsset {} | PlanCost::SacrificeCharacters { .. } | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::DiscardHand { .. } | PlanCost::RemoveTime { .. } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
                     let slots = &slots[..first_unmet_target(slots, c.advancement_markers).unwrap_or(slots.len())];
@@ -368,6 +371,8 @@ impl Game {
         source: &SourceSnapshot,
     ) -> Vec<&'a Card> {
         match cost {
+            PlanCost::SacrificeCharacters { filter } => self.in_play_cards().into_iter().map(|(_, c)| c)
+                .filter(|c| c.controller == actor && !c.face_down && c.is_character() && filter.matches(self, &source.card, c, false)).collect(),
             PlanCost::SacrificeAsset {} => self.players[actor].assets.iter().filter(|c| c.id != source.card.id).collect(),
             PlanCost::DiscardHand { filter: Some(filter) } => self.players[actor].hand.iter().filter(|c| filter.matches(self, &source.card, c, false)).collect(),
             PlanCost::BottomGrave { filter } => self.bq095_reference_cards(&source.card).iter()
@@ -484,10 +489,17 @@ impl Game {
         let candidates = self.plan_cost_cards(cost, actor, source);
         let discount = matches!(cost, PlanCost::ExhaustCharacter { discount_each: true, .. });
         let optional = matches!(cost, PlanCost::ExhaustCharacter { optional: true, .. });
-        if (!discount && (selected.len() > count || (!optional && selected.len() < count))) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
+        if (!discount && !matches!(cost, PlanCost::SacrificeCharacters { .. }) && (selected.len() > count || (!optional && selected.len() < count))) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
             return Err("所选对象不满足本能力的支付条件".into());
         }
-        if matches!(cost, PlanCost::SacrificeAsset {}) {
+        if matches!(cost, PlanCost::SacrificeCharacters { .. }) {
+            let deaths = selected.iter().map(|id| {
+                let (region, c) = self.in_play(id).unwrap();
+                (id.clone(), crate::model::RemovalCause::Sacrifice, self.source_snapshot(c, region))
+            }).collect();
+            self.destroy_wave_as(actor, deaths);
+            Ok(PaidCost::SacrificedCharacters(selected.to_vec()))
+        } else if matches!(cost, PlanCost::SacrificeAsset {}) {
             let c = self.take_play_asset(actor, &selected[0]);
             let paid = PaidCost::SacrificedAsset { instance: c.id.clone(), printed_cost: card(&c.definition).cost };
             let c = self.reset_zone_card(c);
@@ -537,7 +549,7 @@ impl Game {
     pub(crate) fn plan_observers(&self, event: ObservedEvent, subject: &Card, host_id: Option<&str>, native: bool) -> Vec<Declaration> {
         let mut declarations = Vec::new();
         let host = host_id.and_then(|id| self.in_play(id).map(|(_, c)| c));
-        let on_board = self.in_play_cards().into_iter().filter(|(_, c)| !c.face_down).map(|(r,c)| (r,c,false));
+        let on_board = self.in_play_cards().into_iter().map(|(r,c)| (r,c,false));
         // An explicit self-sealed trigger reads the card's last face and controller.
         let departing = (event == ObservedEvent::Sealed && !subject.face_down).then_some((None, subject, true));
         let societies = self.players.iter().filter(|p| !p.eliminated).filter_map(|p| p.society_zone.card.as_ref()).map(|c| (None, c, false));
@@ -550,7 +562,8 @@ impl Game {
                     plan.fragment.as_ref().filter(|p| p.key == ability.key).and_then(|p| p.activation.as_ref())
                 } else { printed.map(|a| &a.activation) };
                 let Some(Activation::Observed(events)) = on else { continue };
-                if !events.iter().any(|e| e.event == event
+                if !events.iter().any(|e| e.event == event && e.while_hidden == observer.face_down
+                    && (!e.while_hidden || self.may_reveal_hidden(observer))
                     && (!departed || matches!(e.subject, PlanFilter::This {}))
                     && (!e.local || self.board(&subject.id).is_some_and(|(r, _)| Some(r) == region))
                     && e.subject.matches(self, observer, subject, false)
@@ -730,7 +743,7 @@ impl Game {
             .filter(|(_, c)| !c.face_down && c.definition == source.card.definition)
             .map(|(r, _)| r)
     }
-    fn plan_region(
+    pub(crate) fn plan_region(
         &self,
         region: Region,
         source: &SourceSnapshot,
@@ -942,6 +955,14 @@ impl Game {
                     let marks = &mut self.players[f.actor].society_zone.revival;
                     *marks = (*marks + 1).min(8);
                 }
+                Effect::RevealSelf {} => {
+                    let id = &f.source.card.id;
+                    if self.board(id).is_some_and(|(_, c)| c.face_down && self.may_reveal_hidden(c)) {
+                        let (region, c) = self.remove_board(id).unwrap();
+                        let label = format!("{} 免费现身", c.name());
+                        self.reveal_from_effect(f.actor, region, c, label);
+                    }
+                }
                 Effect::CopyCharacter { target } => {
                     let face = self.in_play(&f.targets[*target].id).unwrap().1.definition.clone();
                     if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| !c.face_down) {
@@ -952,21 +973,32 @@ impl Game {
                         self.settle_deaths();
                     }
                 }
-                Effect::Transform { face } => {
-                    if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| !c.face_down && c.definition == f.source.card.definition) {
+                Effect::Transform { face, society } => {
+                    if *society {
+                        let c = self.players[f.actor].society_zone.card.as_mut().unwrap();
+                        let previous = std::mem::replace(&mut c.definition, face.clone());
+                        self.society_face_changed(f.actor, &previous);
+                    } else if let Some(c) = self.board_mut(&f.source.card.id).filter(|c| !c.face_down && c.definition == f.source.card.definition) {
                         c.definition.clone_from(face);
                         self.settle_attachments();
                         self.settle_deaths();
                     }
                 }
                 Effect::AttachSource { target } => self.attach_character(f, &f.targets[*target].id),
-                Effect::Wound { entity, seals_on_local_attachments, event_amount } => {
+                Effect::Wound { entity, seals_on_local_attachments, event_amount, on_kill } => {
                     let count = seals_on_local_attachments.as_ref().map_or_else(|| if *event_amount { f.source.event_amount.unwrap() } else { 1 }, |name| {
                         self.original_region(&f.source).into_iter().flat_map(|r| self.region_attachment_cards(r))
                             .filter(|c| c.controller == f.actor && !c.face_down && c.name() == name)
                             .map(|c| self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32).sum()
                     });
-                    self.place_wounds([(entity.id(f).to_owned(), count)].into())?;
+                    let target = entity.id(f);
+                    let wounded = self.place_wounds([(target.to_owned(), count)].into())?;
+                    if *on_kill && wounded {
+                        let deaths = self.settle_deaths_with_receipts(&Default::default());
+                        if deaths.iter().any(|d| d.old_instance == target) && self.board(target).is_none() {
+                            self.emit_event(f.actor, f.source.clone(), Event::RaidKill);
+                        }
+                    }
                 }
                 Effect::AddExposure { target } => {
                     if let Some(seat) = target.map_or(Some(f.actor), |i| self.society_host_seat(&f.targets[i].id)) {
@@ -1091,10 +1123,11 @@ impl Game {
                     };
                     for id in ids {
                         let prevents_destruction = *protect_if_attached && self.attachments.iter().any(|a| a.host_id == id);
+                        let grants_barrier = *barrier && !self.loses_keyword(self.in_play(&id).unwrap().1, GrantedKeyword::Barrier);
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
                             prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, death_benefit: *death,
                             target_instance: id, expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
-                            blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier: *barrier, prevents_damage: *prevent_damage, grants_renown: *renown,
+                            blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier, prevents_damage: *prevent_damage, grants_renown: *renown,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()
                         });
                     }
@@ -1174,7 +1207,7 @@ impl Game {
                 }
                 Effect::DestroyMatching { filter, region, region_characters, .. } => {
                     let mut deaths = Vec::new();
-                    for (r, district) in self.regions.iter().enumerate() {
+                    for r in 0..self.regions.len() {
                         if region.is_some_and(|ref_| {
                             self.plan_region(ref_, &f.source, f.chosen_region) != Some(r)
                         }) {
@@ -1188,7 +1221,7 @@ impl Game {
                         if *region_characters {
                             self.region_characters(r).for_each(collect);
                         } else {
-                            district.cards.iter().for_each(collect);
+                            self.region_occupants(r).for_each(collect);
                         }
                     }
                     self.destroy_wave_as(f.actor, deaths);
@@ -1199,9 +1232,9 @@ impl Game {
                     let id = entity.id(f);
                     if let Some(slot) = region {
                         let destination = f.targets[*slot].public.region.unwrap();
-                        self.move_on_board_instance(id, destination);
-                        if let Some(after) = after_move {
-                            if self.board(id).is_some_and(|(r, c)| r == destination && after.filter.matches(self, &f.source.card, c, false)) {
+                        let moved = self.move_on_board_instance(id, destination);
+                        if let Some(after) = after_move.as_ref().filter(|_| moved) {
+                            if after.filter.matches(self, &f.source.card, self.board(id).unwrap().1, false) {
                                 self.plan_effects(f, &after.effects)?;
                             }
                         }

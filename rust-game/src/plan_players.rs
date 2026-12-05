@@ -63,7 +63,7 @@ impl Game {
                     return false;
                 }
                 let d = card(&c.definition);
-                let character = !c.face_down && d.kind == "character";
+                let character = !c.face_down && c.is_character();
                 let attachment =
                     has_kind(d, "attachment") && (!c.face_down || crate::batch4_plans::secret(c));
                 match action {
@@ -229,7 +229,7 @@ impl Game {
                 c.controller = seat;
                 self.players[seat].assets.push(c);
             }
-            SeatAction::WoundCharacter => self.place_wounds([(id.clone(), 1)].into())?,
+            SeatAction::WoundCharacter => { self.place_wounds([(id.clone(), 1)].into())?; }
             SeatAction::ReturnOtherCharacter => self.return_hand(id),
             SeatAction::SealPermanent => {
                 let (_, c) = self.leave_in_play(id).unwrap();

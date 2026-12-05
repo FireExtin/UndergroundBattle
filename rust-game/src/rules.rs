@@ -25,6 +25,8 @@ pub enum Event {
     EnemyDiscardedSelf,
     OwnDraw,
     ConditionMet,
+    RaidKill,
+    HiddenThreat,
     ReceiveDamage,
     BeforeDraw,
     HostMarker,

@@ -121,7 +121,15 @@ let options=self.wm057_peek_options(&f);if options.is_empty(){return;}
     pub(crate) fn wm057_inspect_choose(&mut self,f:ResolutionFrame,actor:usize,selected:&[String])->RuleResult<()>{
         if actor!=f.actor||selected.len()>1||selected.first().is_some_and(|s|s!="inspect"){return Err("信息掮客仅本人可决定是否检视原目标".into());}
         if selected.is_empty(){return Ok(());}
-        let t=f.targets.first().ok_or("检视缺少原目标")?;
+        if let Some(offer) = self.hidden_offer(actor, &f.targets[0].id) {
+            self.pause_hidden(vec![offer], crate::batch3_trap::HiddenResume::Broker(f));
+            return Ok(());
+        }
+        self.finish_broker_inspection(f)
+    }
+    pub(crate) fn finish_broker_inspection(&mut self, f: ResolutionFrame) -> RuleResult<()> {
+        let actor = f.actor;
+        let t = &f.targets[0];
         if !self.valid_bound_target(actor,&f.source,t){return Ok(());}
         let inspected=self.in_play(&t.id).map(|(_,c)|c.clone()).ok_or("原检视对象已离场")?;
         self.observe_hidden_inspection(actor,&t.id);

@@ -117,7 +117,7 @@ impl Game {
     /// Apply every marker before checking lethal defense, preserving real
     /// ReceiveWound events (including lethal recipients) and avoiding Damage
     /// prevention/received-damage triggers for replacement markers.
-    pub(crate) fn place_wounds(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<()> {
+    pub(crate) fn place_wounds(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<bool> {
         let mut recipients = vec![];
         for (id, amount) in allocations.into_iter().filter(|(_, n)| *n > 0) {
             if let Some((_, c)) = self.in_play(&id) {
@@ -127,11 +127,12 @@ impl Game {
                 recipients.push(id);
             }
         }
+        let wounded = !recipients.is_empty();
         for id in recipients {
             if let Some((region, c)) = self.board(&id) {
                 self.emit_event(c.controller, self.source_snapshot(c, Some(region)), Event::ReceiveWound);
             }
         }
-        Ok(())
+        Ok(wounded)
     }
 }

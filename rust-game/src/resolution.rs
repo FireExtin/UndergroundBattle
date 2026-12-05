@@ -15,22 +15,25 @@ impl Game {
     // The operation beneath authenticated movement programs. It preserves the
     // existing entity and attachments, and emits EnterRegion only. Primitive
     // unit fixtures call this operation rather than inventing a legal ability.
-    pub(crate) fn move_on_board_instance(&mut self, id: &str, region: usize) {
-        if self.attached_character(id) || self.board(id).is_some_and(|(_,c)|self.immobile(c)) { return; }
-        let followers = self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down).map(|a| a.card.id.clone()).collect::<Vec<_>>();
-        if self.board(id).is_some_and(|(from, c)| from != region && !self.jc064_blocks_character(c, region)) {
-            if let Some((_, c)) = self.remove_board(id) {
-                let actor = c.controller;
-                let source = self.source_snapshot(&c, Some(region));
-                self.regions[region].cards.push(c);
-                // A hidden card has no printed character abilities. Moving it
-                // must not announce its front or emit that front's entry trigger.
-                if !source.card.face_down {
-                    self.emit_event(actor, source, Event::EnterRegion);
-                    for id in followers { if let Some((r,c)) = self.board(&id) { let s=self.source_snapshot(c,Some(r)); self.emit_event(c.controller,s,Event::EnterRegion); } }
-                }
+    pub(crate) fn move_on_board_instance(&mut self, id: &str, region: usize) -> bool {
+        let Some((from, moving)) = self.board(id) else { return false };
+        if from == region || self.attached_character(id) || self.immobile(moving) || self.jc064_blocks_character(moving, region) {
+            return false;
+        }
+        let followers: Vec<_> = self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down)
+            .map(|a| a.card.id.clone()).collect();
+        let (_, c) = self.remove_board(id).unwrap();
+        let actor = c.controller;
+        let source = self.source_snapshot(&c, Some(region));
+        self.regions[region].cards.push(c);
+        if !source.card.face_down {
+            self.emit_event(actor, source, Event::EnterRegion);
+            for id in followers {
+                let (r, c) = self.board(&id).unwrap();
+                self.emit_event(c.controller, self.source_snapshot(c, Some(r)), Event::EnterRegion);
             }
         }
+        true
     }
     // Shared with XQ24; preserve the existing single-character Hide cleanup,
     // identity reset, orientation and region rather than creating a second rule.
@@ -1087,8 +1090,10 @@ impl Game {
         spec: &AbilitySpec,
         a: &Action,
     ) -> RuleResult<Vec<BoundTarget>> {
-        if a.kind == "play" && card(&source.card.definition).kind == "attachment" && a.target_id.as_deref().is_some_and(|id| self.forbids_attachments(id, &source.card.definition)) {
-            return Err("该角色不能被结附".into());
+        if a.kind == "play" && card(&source.card.definition).kind == "attachment" {
+            if let Some(reason) = a.target_id.as_deref().and_then(|id| self.attachment_restriction(id, &source.card.definition)) {
+                return Err(reason.into());
+            }
         }
         if source.card.definition=="BQ088"{return self.bq088_bind(actor,source,a);}
         if source.card.definition=="XG19"{return self.xg19_bind(actor,source,a);}
@@ -1386,7 +1391,7 @@ impl Game {
                 if options.len() <= needed { options.clear(); }
             }
             if card(&spell.source.card.definition).kind == "attachment" {
-                options.retain(|o| !self.forbids_attachments(&o.id, &spell.source.card.definition));
+                options.retain(|o| self.attachment_restriction(&o.id, &spell.source.card.definition).is_none());
             }
             let replaced = bound.region_instance.as_ref().is_some_and(|uid|
                 self.regions[bound.public.region.unwrap()].card.id != *uid);
@@ -2051,7 +2056,11 @@ impl Game {
         );
         Ok(())
     }
-    pub(crate) fn resolve_frame(&mut self, mut frame: ResolutionFrame) -> RuleResult<()> {
+    pub(crate) fn resolve_frame(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
+        self.continue_frame(frame, false)
+    }
+
+    pub(crate) fn continue_frame(&mut self, mut frame: ResolutionFrame, mut hidden_offered: bool) -> RuleResult<()> {
 
         if !self.accept_frame_guard(&mut frame) {
             self.cancel_pregrave_frame(&frame);
@@ -2064,6 +2073,24 @@ impl Game {
         while frame.cursor < frame.steps.len() && self.status == "playing" {
             let before_deaths = self.death_instances();
             let step = frame.steps[frame.cursor].clone();
+            let skip_plan_op = match &step.op {
+                Op::Plan(reference) => match reference.op() {
+                    crate::effect_plan::PlanOp::Apply { minimum_advancement: Some(n), .. } | crate::effect_plan::PlanOp::Draw { minimum_advancement: Some(n), .. }
+                        if frame.source.card.advancement_markers < *n => true,
+                    crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. } =>
+                        !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())),
+                    _ => false,
+                },
+                _ => false,
+            };
+            if !skip_plan_op && !hidden_offered {
+                let offers = self.hidden_step_offers(&frame, &step.op);
+                if !offers.is_empty() {
+                    self.pause_hidden(offers, crate::batch3_trap::HiddenResume::Frame(frame));
+                    return Ok(());
+                }
+            }
+            hidden_offered = false;
             frame.cursor += 1;
             match step.op {
                 Op::StoreResolvedSpell { instance, host } => {
@@ -2093,11 +2120,8 @@ impl Game {
                 Op::SeatAction { action, grave_target } => {
                     if self.seat_selection(&frame, step.context, action, grave_target) { return Ok(()); }
                 }
+                Op::Plan(_) if skip_plan_op => {}
                 Op::Plan(reference) => match reference.op() {
-                    crate::effect_plan::PlanOp::Apply {minimum_advancement: Some(n), ..} | crate::effect_plan::PlanOp::Draw {minimum_advancement: Some(n), ..}
-                        if frame.source.card.advancement_markers < *n => {}
-                    crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. }
-                        if !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())) => {}
                     crate::effect_plan::PlanOp::ExhaustForInfluence { subtype } => {
                         let options: Vec<_> = (0..self.regions.len()).flat_map(|r| self.region_characters(r).map(move |c| (r,c)))
                             .filter(|(_, c)| c.controller == frame.actor && !c.face_down && !c.exhausted && self.current_subtypes(c).contains(subtype))
@@ -2350,7 +2374,7 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, adjacent, move_target } => return self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *adjacent, *move_target),
+                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, adjacent, move_target, move_and_hide } => return self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *adjacent, *move_target, *move_and_hide),
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
@@ -3209,7 +3233,7 @@ impl Game {
                     }
                 }
                 Op::ChooseRegion => {
-                    return self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None);
+                    return self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None, false);
                 }
                 Op::GraveyardEntry { player, region } => {
                     let seat = self.frame_player(&frame, step.context, player);
@@ -3773,7 +3797,7 @@ impl Game {
             FrameChoice::WM056InfluenceOrigin { regions } => {
                 self.wm056_move(&frame, chooser, &regions, &selected)?;
             }
-            FrameChoice::Region | FrameChoice::MoveSource | FrameChoice::MoveTarget { .. } => {
+            FrameChoice::Region | FrameChoice::MoveSource | FrameChoice::MoveAndHide | FrameChoice::MoveTarget { .. } => {
                 let region = selected
                     .first()
                     .and_then(|id| id.strip_prefix("region:"))
@@ -3782,8 +3806,10 @@ impl Game {
                     .ok_or("地区选择已失效")?;
                 if let FrameChoice::MoveTarget { slot } = choice {
                     self.move_on_board_instance(&frame.targets[slot].id, region);
-                } else if matches!(choice, FrameChoice::MoveSource) {
-                    self.move_on_board_instance(&frame.source.card.id, region);
+                } else if matches!(choice, FrameChoice::MoveSource | FrameChoice::MoveAndHide) {
+                    if self.move_on_board_instance(&frame.source.card.id, region) && matches!(choice, FrameChoice::MoveAndHide) {
+                        self.hide_in_place(&frame.source.card.id);
+                    }
                 } else {
                     frame.chosen_region = Some(region);
                 }

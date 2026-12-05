@@ -35,12 +35,12 @@ pub(crate) fn validate_action(a:&Action)->RuleResult<()> {
 }
 impl Game {
     pub(crate) fn jz36_target(&self,source:&SourceSnapshot,c:&Card)->bool {
-        source.card.definition=="JZ36" && ((!c.face_down && catalog::card(&c.definition).kind=="character")
+        source.card.definition=="JZ36" && ((!c.face_down && c.is_character())
             || self.attachments.iter().any(|a|a.card.id==c.id && self.attachment_host_valid(a)
                 && (!c.face_down || crate::batch4_plans::secret(c)) && catalog::card(&c.definition).kind=="attachment"))
     }
     fn jz36_cost_options(&self,actor:usize)->Vec<ChoiceOption> {
-        self.in_play_cards().into_iter().filter(|(_,c)|c.controller==actor && !c.face_down && catalog::card(&c.definition).kind=="character")
+        self.in_play_cards().into_iter().filter(|(_,c)|c.controller==actor && !c.face_down && c.is_character())
             .map(|(r,c)|self.option(c,actor,r,Some("character"))).collect()
     }
     fn validate_jz36_draft(&self,d:&BloodDraft)->RuleResult<()> {
@@ -73,7 +73,7 @@ impl Game {
         if ids.iter().collect::<BTreeSet<_>>().len()!=ids.len() { return Err("血祭不能重复支付同一实体".into()); }
         let mut victims=vec![];
         for id in ids {
-            let (r,c)=self.in_play(id).filter(|(_,c)|c.controller==actor && !c.face_down && catalog::card(&c.definition).kind=="character")
+            let (r,c)=self.in_play(id).filter(|(_,c)|c.controller==actor && !c.face_down && c.is_character())
                 .ok_or("血祭费用须为本人当前操控的明置角色")?;
             let mut proof=self.source_snapshot(c,r);proof.source_region_instance=r.map(|r|self.regions[r].card.id.clone());victims.push(proof);
         }

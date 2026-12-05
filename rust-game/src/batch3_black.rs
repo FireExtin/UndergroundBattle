@@ -35,7 +35,7 @@ impl Game {
         if !self.in_play(target).is_some_and(|(_,c)|c.controller==f.actor && self.live_attachment_role(c)) {
             return Ok(());
         }
-        if !self.turn_attribute_modifiers.iter().any(|m| {
+        if !self.loses_keyword(self.in_play(target).unwrap().1, crate::effect_plan::GrantedKeyword::Barrier) && !self.turn_attribute_modifiers.iter().any(|m| {
             m.target_instance == *target && m.expires_turn == self.turn && m.grants_barrier
         }) {
             self.turn_attribute_modifiers.push(TurnAttributeModifier {

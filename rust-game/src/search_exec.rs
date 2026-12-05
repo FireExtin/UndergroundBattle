@@ -101,6 +101,10 @@ impl Game {
                 return Ok(());
             }
             Some(base)
+        } else if spec.cost_by_sacrifices {
+            Some(frame.already_paid.iter().find_map(|p| match p {
+                PaidCost::SacrificedCharacters(ids) => Some(ids.len()), _ => None,
+            }).unwrap_or(0))
         } else { None };
         self.offer_search(frame, reference, spec, limit)
     }

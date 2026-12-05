@@ -189,10 +189,16 @@ impl Game {
         else { rules::definition(&c.definition) }
     }
 
-    pub(crate) fn forbids_attachments(&self, id: &str, attachment: &str) -> bool {
-        self.board(id).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter()
-            .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::AttachmentHost { except })
-                if !card(attachment).subtypes.iter().any(|s| except.contains(s)))))
+    pub(crate) fn attachment_restriction(&self, id: &str, attachment: &str) -> Option<&'static str> {
+        let (_, host) = self.board(id).filter(|(_, c)| !c.face_down)?;
+        let rules = self.text_rules(host);
+        let types = &card(attachment).subtypes;
+        if rules.modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::AttachmentHost { except })
+            if !types.iter().any(|s| except.contains(s)))) {
+            Some("该角色不能被结附")
+        } else {
+            (rules.traits.cannot_be_equipped && types.iter().any(|s| s == "装备")).then_some("目标不存在或不满足目标条件")
+        }
     }
 
     pub(crate) fn local_abilities_silenced(&self, instance: &str) -> bool {

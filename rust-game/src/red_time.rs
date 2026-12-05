@@ -53,7 +53,7 @@ impl Game {
 
     pub(crate) fn xq18_character_or_attachment(&self, source: &SourceSnapshot, c: &Card) -> bool {
         source.card.definition == "XQ18" && (!c.face_down || crate::batch4_plans::secret(c))
-            && (catalog::card(&c.definition).kind == "character"
+            && (c.is_character()
                 || self.attachments.iter().find(|a| a.card.id == c.id)
                     .is_some_and(|a| catalog::card(&a.card.definition).kind == "attachment"
                         && self.attachment_host_valid(a)))
@@ -73,7 +73,7 @@ impl Game {
         if (!target.face_down || crate::batch4_plans::secret(target)) && target.time_markers > 0 {
             carriers.push((target, "原目标"));
         }
-        if catalog::card(&target.definition).kind == "character" {
+        if target.is_character() {
             carriers.extend(self.attachments.iter().filter(|a| a.host_id == target_instance
                 && !a.card.face_down && a.card.time_markers > 0 && self.attachment_host_valid(a))
                 .map(|a| (&a.card, "附属")));

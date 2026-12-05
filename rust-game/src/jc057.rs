@@ -38,7 +38,8 @@ impl Game {
         for (region, area) in self.regions.iter().enumerate() {
             for source in area.cards.iter().filter(|c| !c.face_down && !self.text_blanked(c) && self.team(c.controller) != self.team(viewer)
                 && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::EnemyInspection {}))) {
-                let cards = area.cards.iter().filter(|c| c.face_down && !crate::batch4_plans::secret(c))
+                let cards = area.cards.iter().filter(|c| c.face_down && !crate::batch4_plans::secret(c)
+                    && (!self.hidden_inspection_interrupts(viewer, c) || self.jc057_inspection_known(viewer, &source.id, &c.id, region)))
                     .chain(self.in_play_cards().into_iter().map(|(_,c)|c).filter(|c| c.controller == source.controller && crate::batch4_plans::secret(c)))
                     .map(|c| self.card_view(&c.revealed_face(), viewer, None, None)).collect::<Vec<_>>();
                 if !cards.is_empty() { inspections.push(PrivateInspectionView { source_instance_id: source.id.clone(), region, cards }); }

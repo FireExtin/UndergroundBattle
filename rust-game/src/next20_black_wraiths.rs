@@ -196,7 +196,7 @@ impl Game {
     }
     pub(crate) fn cq25_observe_death(&mut self, sources: &[SourceSnapshot], dead: &SourceSnapshot) {
         if dead.card.face_down
-            || catalog::card(&dead.card.definition).kind != "character"
+            || !dead.card.is_character()
             || dead.region.is_none()
         {
             return;
@@ -356,7 +356,7 @@ impl Game {
             .ok_or("不是本人封印的伥鬼")?;
         let (r, host) = self
             .board(&s.host_id)
-            .filter(|(_, c)| !c.face_down && catalog::card(&c.definition).kind == "character")
+            .filter(|(_, c)| !c.face_down && c.is_character())
             .ok_or("伥鬼必须封印在仍在场的角色上")?;
         if self.players[actor].eliminated {
             return Err("已淘汰玩家不可发动".into());
@@ -386,7 +386,7 @@ impl Game {
         }
         let Some((target_region, target)) = self.board(target).filter(|(_, c)| {
             !c.face_down
-                && catalog::card(&c.definition).kind == "character"
+                && c.is_character()
                 && self.is_enemy(actor, c)
         }) else {
             return false;

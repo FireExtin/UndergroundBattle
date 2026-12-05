@@ -220,7 +220,7 @@ impl Game {
             .filter(|(r, c)| {
                 *r == Some(region)
                     && self.team(c.controller) != self.team(f.actor)
-                    && (c.face_down || catalog::has_kind(catalog::card(&c.definition), "character"))
+                    && (c.face_down || c.is_character())
             })
             .map(|(_, c)| c.id.clone())
             .collect::<Vec<_>>();
@@ -249,7 +249,7 @@ impl Game {
             return vec![];
         }
         let Some((region, c)) = self.in_play(id).filter(|(_, c)| {
-            c.face_down || catalog::has_kind(catalog::card(&c.definition), "character")
+            c.face_down || c.is_character()
         }) else {
             return vec![];
         };

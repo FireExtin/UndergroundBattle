@@ -10,13 +10,13 @@ pub(crate) const OMEN:&str="cq12-omen";
 pub struct OmenWitness {pub region:usize,pub region_instance:String,pub occupant:Card,pub red_assets:Vec<Card>,pub turn:u32}
 pub(crate) fn definition()->Definition{let mut a=ability(OMEN,"准备步骤先兆②：在本人明置角色所在地区生成邪教徒",Timing::Fast,vec![Cost::Assets(2)],vec![],vec![Op::CQ12Omen{witness:None}],None);a.activation_only=true;a.per_turn_limit=Some(1);with_abilities(vec![a])}
 impl Game{
- pub(crate) fn cq12_regions(&self,actor:usize)->Vec<usize>{self.regions.iter().enumerate().filter(|(r,z)|self.region_live(*r)&&z.cards.iter().any(|c|c.controller==actor&&!c.face_down&&catalog::card(&c.definition).kind=="character")).map(|(r,_)|r).collect()}
+ pub(crate) fn cq12_regions(&self,actor:usize)->Vec<usize>{self.regions.iter().enumerate().filter(|(r,_)|self.region_live(*r)&&self.region_characters(*r).any(|c|c.controller==actor&&!c.face_down)).map(|(r,_)|r).collect()}
  pub(crate) fn cq12_begin(&mut self,actor:usize,a:&Action)->RuleResult<()>{
  if *a!=(Action{card_id:a.card_id.clone(),ability_id:Some(OMEN.into()),region:a.region,..Action::new("activate")})||!matches!(self.window,Some(Window::Prepare)){return Err("盖罗涅先兆仅准备步骤声明本人手牌及占场地区".into())}
  let c=self.players.get(actor).and_then(|p|p.hand.iter().find(|c|Some(c.id.as_str())==a.card_id.as_deref()&&c.definition==ID&&c.controller==actor&&!c.face_down)).ok_or("先兆须来自本人实际手牌")?.clone();
  let r=a.region.filter(|r|self.cq12_regions(actor).contains(r)).ok_or("先兆须选择本人明置角色所在普通场上地区")?;
  let red_assets=self.players[actor].assets.iter().filter(|c|catalog::card(&c.definition).color=="红").take(2).cloned().collect::<Vec<_>>();
- let occupant=self.regions[r].cards.iter().find(|c|c.controller==actor&&!c.face_down&&catalog::card(&c.definition).kind=="character").unwrap().clone();
+ let occupant=self.region_characters(r).find(|c|c.controller==actor&&!c.face_down).unwrap().clone();
  let witness=OmenWitness{region:r,region_instance:self.regions[r].card.id.clone(),occupant,red_assets,turn:self.turn};let source=self.source_snapshot(&c,None);let mut spec=definition().abilities.remove(0);spec.ops=vec![Op::CQ12Omen{witness:Some(witness)}];self.check_timing(actor,&spec)?;let paid=self.pay_ability_costs(actor,&source,&spec,a)?;let frame=self.make_frame(actor,source,&spec,vec![],paid,Some(r));self.note(format!("{} 展示手牌深渊惧影盖罗涅发动先兆",self.players[actor].name));self.dispatch_frame(frame,spec.label,None,spec.response_policy);Ok(())
  }
  pub(crate) fn cq12_step(&mut self,f:&ResolutionFrame,w:OmenWitness) {if !self.players[f.actor].eliminated&&self.players[f.actor].assets.iter().filter(|c|catalog::card(&c.definition).color=="红").count()>=2&&self.region_live(w.region)&&self.regions[w.region].card.id==w.region_instance{let c=self.make_generated(crate::generated::GeneratedKind::Cultist,f.actor);let id=c.id.clone();self.regions[w.region].cards.push(c);self.enter_triggers(f.actor,"TK008",&id,false);}}
@@ -26,7 +26,7 @@ pub struct CostDraft {pub actor:usize,pub turn:u32,pub card:Card,pub action:Acti
 #[derive(Clone,Debug,Serialize,Deserialize)]#[serde(deny_unknown_fields)]
 pub struct SacrificePayment {pub before:u32,pub victims:Vec<SourceSnapshot>}
 impl Game {
- fn cq12_victims(&self,actor:usize)->Vec<SourceSnapshot>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,z)|z.cards.iter().filter(move|c|c.controller==actor&&!c.face_down&&catalog::card(&c.definition).kind=="character").map(move|c|self.source_snapshot(c,Some(r)))).collect()}
+ fn cq12_victims(&self,actor:usize)->Vec<SourceSnapshot>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,_)|self.region_characters(r).filter(move|c|c.controller==actor&&!c.face_down).map(move|c|self.source_snapshot(c,Some(r)))).collect()}
  fn cq12_cost_options(&self,actor:usize)->Vec<ChoiceOption>{self.cq12_victims(actor).iter().map(|s|ChoiceOption{id:s.card.id.clone(),label:format!("牺牲 {}",catalog::card(&s.card.definition).name),card:None}).collect()}
  fn cq12_cost_min(&self,d:&CostDraft)->usize {let n=if d.action.kind=="deploy"{self.effective_cost(d.actor,&d.card)}else{self.paid_reveal_cost(d.actor,&d.card)};n.saturating_sub(self.resources(d.actor)) as usize}
  pub(crate) fn cq12_begin_cost(&mut self, actor: usize, c: &Card, a: &Action) -> RuleResult<()> {

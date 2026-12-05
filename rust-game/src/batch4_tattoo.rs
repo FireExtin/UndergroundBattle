@@ -59,7 +59,7 @@ impl Game {
         f.targets[0].id.strip_prefix('p').and_then(|p| p.parse().ok()).ok_or("敌方玩家无效".into())
     }
     fn jz39_victims(&self, seat: usize) -> Vec<ChoiceOption> {
-        self.in_play_cards().into_iter().filter(|(_,c)| !c.face_down && c.controller == seat && catalog::card(&c.definition).kind == "character")
+        self.in_play_cards().into_iter().filter(|(_,c)| !c.face_down && c.controller == seat && c.is_character())
             .map(|(r,c)| self.option(c,seat,r,None)).collect()
     }
     pub(crate) fn jz39_enemy_sacrifice(&mut self, f: ResolutionFrame) -> RuleResult<()> {

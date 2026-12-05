@@ -1,6 +1,6 @@
 //! JZ56 remembers one public subtype per in-play instance. Its continuous
 //! bonuses use the current controller, current subtype and current grave size.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const KEY: &str = "batch4-jz56-choose-undead";
@@ -38,7 +38,7 @@ impl Game {
     /// (temporary influence and defense, permanent combat and wound).
     pub(crate) fn jz56_aura(&self, c: &Card) -> (u32, u32) {
         if c.face_down || c.controller >= self.players.len()
-            || !catalog::has_kind(catalog::card(&c.definition), "character")
+            || !c.is_character()
             || !self.attachments.iter().any(|a| a.card.definition == "JZ56" && a.card.controller == c.controller && !a.card.face_down && a.card.chosen_subtype.is_some())
             || !self.in_play(&c.id).is_some_and(|(_, now)| now == c) { return (0, 0); }
         let subtypes = self.current_subtypes(c);

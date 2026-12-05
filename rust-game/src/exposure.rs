@@ -1,7 +1,6 @@
 //! Verified WM039/WM040/WM042 and personal society sun/moon markers.
 //! Marker cancellation is immediate; keywords always consult the controller.
 use crate::{
-    catalog,
     engine::RuleResult,
     model::*,
     rules::{self, *},
@@ -159,14 +158,9 @@ impl Game {
     pub(crate) fn wm040_heal(&mut self, f: &ResolutionFrame) {
         self.add_society_markers(f.actor, 1, 0);
         if let Some(r) = self.original_region(&f.source) {
-            for c in &mut self.regions[r].cards {
-                if !c.face_down
-                    && c.controller == f.actor
-                    && catalog::card(&c.definition).kind == "character"
-                {
-                    c.wounds = 0;
-                }
-            }
+            let ids: Vec<_> = self.region_characters(r).filter(|c| !c.face_down && c.controller == f.actor)
+                .map(|c| c.id.clone()).collect();
+            for id in ids { self.board_mut(&id).unwrap().wounds = 0; }
         }
     }
     pub(crate) fn wm042_exposure(&mut self, add: bool) {

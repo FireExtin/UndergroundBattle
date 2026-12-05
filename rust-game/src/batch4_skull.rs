@@ -28,7 +28,7 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
 impl Game {
     pub(crate) fn jz40_target(&self, source: &SourceSnapshot, c: &Card) -> bool {
         source.card.definition == "JZ40"
-            && ((!c.face_down && catalog::card(&c.definition).kind == "character")
+            && ((!c.face_down && c.is_character())
                 || self.attachments.iter().any(|a| a.card.id == c.id && self.attachment_host_valid(a)
                     && (!c.face_down || crate::batch4_plans::secret(c)) && catalog::card(&c.definition).kind == "attachment"))
     }

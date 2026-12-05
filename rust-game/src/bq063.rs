@@ -1,5 +1,5 @@
 //! Printed Shoggoth command: region sweep or two sequential core invocations, then repress one.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 pub(crate) const ID: &str = "BQ063";
 pub(crate) const KEY: &str = "bq063-command";
 pub(crate) fn definition() -> Definition {
@@ -28,7 +28,7 @@ impl Game {
             !c.face_down&&c.controller==f.actor&&(crate::tentacle::character(c)
                 || self.core_zones.iter().any(|z|z.owner==f.actor&&z.card.is_none()&&z.definition==c.definition&&c.owner==f.actor)))).collect::<Vec<_>>();
         let ids=self.in_play_cards().into_iter().filter(|(r,c)|r.is_some_and(|r|regions.contains(&r))
-            && if hide { !c.face_down&&catalog::has_kind(catalog::card(&c.definition),"character") } else { c.face_down&&!crate::batch4_plans::is_plan(c) })
+            && if hide { !c.face_down&&c.is_character() } else { c.face_down&&!crate::batch4_plans::is_plan(c) })
             .map(|(_,c)|c.id.clone()).collect::<Vec<_>>();
         for id in ids { if hide { self.hide_in_place(&id); } else { self.return_hand(&id); } }
     }

@@ -157,7 +157,7 @@ impl Game {
                 if let Some(region) = f.source.region.filter(|r| self.regions.get(*r).is_some_and(|reg|
                     !reg.vacant && f.source.source_region_instance.as_ref() == Some(&reg.card.id))) {
                     let allocations = self.region_characters(region).filter(|c| !c.face_down
-                        && c.id != f.source.card.id && catalog::card(&c.definition).kind == "character")
+                        && c.id != f.source.card.id)
                         .map(|c| (c.id.clone(), 1)).collect::<BTreeMap<_, _>>();
                     self.damage(allocations)?;
                 }

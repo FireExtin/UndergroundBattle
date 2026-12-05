@@ -14,7 +14,7 @@ pub struct HiddenObservation {pub event_id:String,pub turn:u32,pub by:usize,pub 
 #[serde(deny_unknown_fields)]
 pub struct InspectionReceipt {pub event_id:String,pub source:String,pub hidden:String,pub inspector:usize,pub region_instance:String}
 pub(crate) fn source_label(s:&SourceSnapshot)->&str {
-    if s.card.definition=="JZ26" && s.card.face_down {"暗藏者"}else{crate::batch4_plans::label(&s.card)}
+    if s.card.face_down && (s.card.definition == "JZ26" || crate::plan_exec::event_plan(&s.card.definition, crate::effect_plan::Activation::HiddenThreat).is_some()) {"暗藏者"}else{crate::batch4_plans::label(&s.card)}
 }
 pub(crate) fn definition()->Definition {
     let mut d=with_abilities(vec![ability(KEY,LABEL,Timing::Fast,vec![],vec![],vec![Op::JZ26Trap{observation:None}],Some(Event::JZ26HiddenObserved))]);
@@ -76,10 +76,20 @@ if self.blue_assets(f.actor).len()!=2{return Ok(());}
         let ids=candidates.into_iter().filter(|c|catalog::card(&c.definition).cost==min).map(|c|c.id.clone()).collect::<Vec<_>>();
         let id=ids[self.random_below(ids.len())].clone();self.destroy_as(f.actor,&id);Ok(())
     }
+    pub(crate) fn hidden_inspection_interrupts(&self, actor: usize, c: &Card) -> bool {
+        self.is_enemy(actor, c) && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::HiddenThreat).is_some()
+    }
+
+    fn inspect_permission(&self, viewer: usize, source: &Card, hidden: &Card) -> bool {
+        !source.face_down && hidden.face_down && (self.printed_as(source, "JC057") && source.controller == viewer && !source.exhausted
+            || self.hidden_inspection_interrupts(viewer, hidden) && self.is_enemy(viewer, source) && !self.text_blanked(source)
+                && crate::plan_continuous::grants(source).iter().any(|g| matches!(g, crate::effect_plan::Grant::EnemyInspection {})))
+    }
+
     pub(crate) fn jc057_can_inspect(&self,actor:usize,source:&str,hidden:&str)->bool {
         if self.status!="playing" || self.players.get(actor).is_none_or(|p|p.eliminated){return false;}
         self.board(source).zip(self.board(hidden)).is_some_and(|((r,s),(to,c))|r==to && self.region_live(r)
-            && self.printed_as(s, "JC057") && s.controller==actor && !s.face_down && !s.exhausted && c.face_down)
+            && self.inspect_permission(actor, s, c))
     }
     pub(crate) fn jc057_inspection_known(&self,actor:usize,source:&str,hidden:&str,r:usize)->bool {
         self.jc057_can_inspect(actor,source,hidden) && self.inspection_receipts.iter().any(|p|p.inspector==actor && p.source==source && p.hidden==hidden && p.region_instance==self.regions[r].card.id)
@@ -87,20 +97,107 @@ if self.blue_assets(f.actor).len()!=2{return Ok(());}
     pub(crate) fn inspect_hidden_command(&mut self,actor:usize,a:&Action)->RuleResult<()> {
         let source=a.card_id.as_deref().ok_or("检视缺少监控员来源")?;let hidden=a.target_id.as_deref().ok_or("检视缺少原暗藏者")?;
         if *a!=(Action{card_id:a.card_id.clone(),target_id:a.target_id.clone(),..Action::new("inspect-hidden")}) || !self.jc057_can_inspect(actor,source,hidden){return Err("检视仅限未横置监控员当前地区的原暗藏者，不消耗行动权".into());}
+        if let Some(offer) = self.hidden_offer(actor, hidden) {
+            self.pause_hidden(vec![offer], HiddenResume::Monitor { actor, source: source.into(), hidden: hidden.into() });
+        } else {
+            self.finish_monitor(actor, source, hidden);
+        }
+        Ok(())
+    }
+    fn finish_monitor(&mut self, actor: usize, source: &str, hidden: &str) {
         let r=self.board(hidden).unwrap().0;
         let event_id=self.id();
         let receipt=InspectionReceipt{event_id,source:source.into(),hidden:hidden.into(),inspector:actor,region_instance:self.regions[r].card.id.clone()};
         if let Some(old)=self.inspection_receipts.iter_mut().find(|p|p.source==source && p.hidden==hidden && p.inspector==actor){*old=receipt;}else{self.inspection_receipts.push(receipt);}
         // A deliberate repeated inspection is another real inspection; reads of
         // the remembered view and command-id retries are not new inspections.
-        self.observe_hidden_inspection(actor,hidden);Ok(())
+        self.observe_hidden_inspection(actor,hidden);
     }
     pub(crate) fn jc057_inspection_actions(&self,actor:usize)->Vec<(Action,String)> {
         if self.status!="playing" || self.players.get(actor).is_none_or(|p|p.eliminated){return vec![];}
-        self.regions.iter().filter(|r|!r.vacant).flat_map(|r|r.cards.iter().filter(|c|self.printed_as(c, "JC057") && c.controller==actor && !c.face_down && !c.exhausted)
-            .flat_map(move |s|r.cards.iter().filter(|c|c.face_down).map(move |c|(Action{card_id:Some(s.id.clone()),target_id:Some(c.id.clone()),..Action::new("inspect-hidden")},format!("监控员：检视暗藏者 [{}]",c.id))))).collect()
+        self.regions.iter().filter(|r| !r.vacant).flat_map(|r| r.cards.iter().filter(|s| !s.face_down &&
+            (self.printed_as(s, "JC057") || crate::plan_continuous::grants(s).iter().any(|g| matches!(g, crate::effect_plan::Grant::EnemyInspection {}))))
+            .flat_map(move |s| r.cards.iter().filter(move |c| self.inspect_permission(actor, s, c)).map(move |c| (
+                Action { card_id: Some(s.id.clone()), target_id: Some(c.id.clone()), ..Action::new("inspect-hidden") },
+                format!("{}：检视暗藏者 [{}]", s.name(), c.id))))).collect()
     }
     pub(crate) fn prune_inspection_receipts(&mut self){
-        let retained=self.inspection_receipts.iter().filter(|p|self.board(&p.source).zip(self.board(&p.hidden)).is_some_and(|((r,s),(to,c))|r==to && !s.face_down && self.printed_as(s, "JC057") && s.controller==p.inspector && c.face_down && self.regions[r].card.id==p.region_instance)).cloned().collect();self.inspection_receipts=retained;
+        let retained=self.inspection_receipts.iter().filter(|p|self.board(&p.source).zip(self.board(&p.hidden)).is_some_and(|((r,s),(to,c))|r==to && self.regions[r].card.id==p.region_instance && (self.printed_as(s, "JC057") && !s.face_down && c.face_down && s.controller==p.inspector || self.inspect_permission(p.inspector,s,c)))).cloned().collect();self.inspection_receipts=retained;
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum HiddenResume {
+    Frame(ResolutionFrame),
+    Broker(ResolutionFrame),
+    Monitor { actor: usize, source: String, hidden: String },
+}
+
+impl Game {
+    pub(crate) fn may_reveal_hidden(&self, c: &Card) -> bool {
+        !self.players[c.controller].eliminated && self.meets_loyalty(c.controller, &c.definition, true)
+            && !self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))
+    }
+
+    pub(crate) fn hidden_offer(&self, by: usize, id: &str) -> Option<Declaration> {
+        let (r, c) = self.board(id)?;
+        if !c.face_down || !self.is_enemy(by, c) { return None; }
+        let ability = self.text_rules(c).abilities.iter().find(|a| a.event == Some(Event::HiddenThreat))?;
+        self.may_reveal_hidden(c).then(|| Declaration {
+            actor: c.controller, source: self.source_snapshot(c, Some(r)), ability: ability.clone(),
+        })
+    }
+
+    pub(crate) fn hidden_step_offers(&self, f: &ResolutionFrame, op: &Op) -> Vec<Declaration> {
+        use crate::effect_plan::{Effect as PlanEffect, InspectZone, PlanOp};
+        let targeted = || f.targets.iter().filter_map(|t| self.hidden_offer(f.actor, &t.id)).collect();
+        let effects = match op {
+            Op::JC062Inspect | Op::WM044Inspect { .. } | Op::JZ46InspectHiddenCriminal => return targeted(),
+            Op::Destroy(EntityRef::Target(slot)) => return self.hidden_offer(f.actor, &f.targets[*slot].id).into_iter().collect(),
+            Op::XG19Resolve { mode, .. } if *mode != 1 => return targeted(),
+            Op::Plan(reference) => match reference.op() {
+                PlanOp::Inspect { from: InspectZone::Hidden } => return targeted(),
+                PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, PlanEffect::Destroy { .. } | PlanEffect::DestroyMatching { filter: Some(_), .. })) => effects.as_slice(),
+                _ => return vec![],
+            },
+            Op::JZ37DestroyWorld | Op::BQ051Sweep => &[],
+            _ => return vec![],
+        };
+        self.regions.iter().enumerate().flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
+            .filter(|(r, c)| matches!(op, Op::JZ37DestroyWorld)
+                || matches!(op, Op::BQ051Sweep) && self.bq051_region(f.actor, *r)
+                || effects.iter().any(|e| match e {
+                    PlanEffect::Destroy { entity } => entity.id(f) == c.id,
+                    PlanEffect::DestroyMatching { filter: Some(filter), region, .. } =>
+                        region.is_none_or(|area| self.plan_region(area, &f.source, f.chosen_region) == Some(*r))
+                            && filter.matches(self, &f.source.card, c, false),
+                    _ => false,
+                }))
+            .filter_map(|(_, c)| self.hidden_offer(f.actor, &c.id)).collect()
+    }
+
+    pub(crate) fn pause_hidden(&mut self, mut offers: Vec<Declaration>, action: HiddenResume) {
+        offers.sort_by_key(|d| (self.team(d.actor) != self.first_team, d.actor));
+        let id = self.id();
+        let lower_stack = self.stack.iter().map(|s| s.id.clone()).collect();
+        let pending = self.pending.take().map(Box::new);
+        self.effects.push_front(Effect::ResumeHidden { id, lower_stack, action: Box::new(action), pending });
+        for declaration in offers.into_iter().rev() {
+            self.effects.push_front(Effect::Declare { declaration });
+        }
+    }
+
+    pub(crate) fn resume_hidden(&mut self, action: HiddenResume) -> RuleResult<()> {
+        match action {
+            HiddenResume::Frame(mut frame) => {
+                frame.guard = GuardState::Unchecked;
+                self.continue_frame(frame, true)
+            }
+            HiddenResume::Broker(frame) => self.finish_broker_inspection(frame),
+            HiddenResume::Monitor { actor, source, hidden } => {
+                if self.jc057_can_inspect(actor, &source, &hidden) { self.finish_monitor(actor, &source, &hidden); }
+                Ok(())
+            }
+        }
     }
 }

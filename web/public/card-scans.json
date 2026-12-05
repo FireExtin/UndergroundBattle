@@ -3128,5 +3128,25 @@
     "url": "/cards/JZ16.jpg",
     "source": "resource/ymsj-fun.github.io/cards/JZ16 仙后泰坦尼亚.jpg",
     "sha256": "8625f5bb6f6d09ae125fc2bc6b69274c1487244420c1cb06e24a855ce15c7cec"
+  },
+  "JZ10": {
+    "url": "/cards/JZ10.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ10 “伯劳”.jpg",
+    "sha256": "14781176bbc772e066f2ff9f6d6ae37dd4345128b79ea2fdb7283d73e1f25466"
+  },
+  "LC02": {
+    "url": "/cards/LC02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC02 程安国，“黄雀”.jpg",
+    "sha256": "ef8124af233a2d68fb81100e4cab1d2adcc3ce5a4b2edf8e6acc531548698724"
+  },
+  "JZ20": {
+    "url": "/cards/JZ20.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ20 秋日之歌.jpg",
+    "sha256": "0a5b0d437f9daa8214adfb48ee05d49f017905a3aad94ed10249724e276cbe15"
+  },
+  "WM082": {
+    "url": "/cards/WM082.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM082 落单的麋鹿.jpg",
+    "sha256": "85e3de49c6f8cb2ffe8bf72d9498e4c252b7b3e37243583a98add761c7444b91"
   }
 }

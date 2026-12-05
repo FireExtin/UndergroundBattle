@@ -4,7 +4,6 @@
 //! and before any departure cleanup. The immutable event survives removal of
 //! its attachment, host, or observers; only declaration order is mutable.
 use crate::{
-    catalog,
     engine::RuleResult,
     model::*,
     rules::{self, *},
@@ -125,7 +124,7 @@ impl Game {
         let Some((region, host)) = self.board(&attachment.host_id) else {
             return;
         };
-        if host.face_down || catalog::card(&host.definition).kind != "character" {
+        if host.face_down || !host.is_character() {
             return;
         }
         let actor = host.controller;

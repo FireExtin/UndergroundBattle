@@ -26,8 +26,8 @@ impl Game {
         let (seat, kind, title, amount, options) = match &state.phase {
             Phase::Sacrifice => {
                 let options = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
-                    .flat_map(|(i, r)| r.cards.iter().map(move |c| (i, c)))
-                    .filter(|(_, c)| c.controller == frame.actor && !c.face_down && crate::catalog::card(&c.definition).kind == "character")
+                    .flat_map(|(i, _)| self.region_characters(i).map(move |c| (i, c)))
+                    .filter(|(_, c)| c.controller == frame.actor && !c.face_down)
                     .map(|(i, c)| self.option(c, frame.actor, Some(i), None)).collect();
                 (frame.actor, "bq044-core-sacrifice", "核心：牺牲一个本方角色", None, options)
             }

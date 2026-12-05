@@ -276,7 +276,7 @@ impl Game {
     }
     pub(crate) fn capture_black_death(&self, id: &str) -> Option<BlackDeathObservation> {
         let (region, dead) = self.board(id)?;
-        if dead.face_down || catalog::card(&dead.definition).kind != "character" {
+        if dead.face_down || !dead.is_character() {
             return None;
         }
         Some(BlackDeathObservation {
