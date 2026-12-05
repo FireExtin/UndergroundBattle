@@ -38,7 +38,7 @@ impl SearchSpec {
             .filter(|c| cost_limit.is_none_or(|n| card(&c.definition).cost as usize <= n))
             .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
             .filter(|c| match self.destination {
-                SearchDestination::Attach { target } => self.attach_host(game, frame, target).is_some_and(|host|
+                SearchDestination::Attach { target } => (!graveyard || !game.graveyard_locked()) && self.attach_host(game, frame, target).is_some_and(|host|
                     game.attachment_fits(c, host)),
                 _ => true,
             })

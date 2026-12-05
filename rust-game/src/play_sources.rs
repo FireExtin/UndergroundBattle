@@ -22,8 +22,8 @@ impl Game {
         all
     }
     pub(crate) fn can_play_grave_character(&self, actor: usize, c: &Card) -> bool {
-        card(&c.definition).kind=="character" && ((c.owner==actor && rules::definition(&c.definition).graveyard_face_up && self.bq095_reference_cards(c).iter().any(|v|v.id==c.id))
-            || (card(&c.definition).magic_icon==rules::MagicIcon::Death && self.jz52_play_grant(actor,c).is_some()))
+        card(&c.definition).kind=="character" && ((c.owner==actor && !self.locked_grave_reference(c) && rules::definition(&c.definition).graveyard_face_up && self.bq095_reference_cards(c).iter().any(|v|v.id==c.id))
+            || (card(&c.definition).magic_icon==rules::MagicIcon::Death && self.jz52_play_grant(actor,c).is_some_and(|grant| !self.locked_grave_reference(grant))))
     }
     pub(crate) fn sealed_play_source(
         &self,

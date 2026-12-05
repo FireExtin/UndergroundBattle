@@ -2311,6 +2311,13 @@ impl Game {
                     }
                     crate::effect_plan::PlanOp::ExchangeDyingSeal { assets } => return self.exchange_dying_seal(frame, *assets),
                     crate::effect_plan::PlanOp::FreePlayByRevival {} => return self.offer_free_play(frame, true),
+                    crate::effect_plan::PlanOp::Apply { draw_instead_if: Some(condition), optional_assets: Some(assets), .. } => {
+                        if self.plan_condition(condition, frame.actor, &frame.source, None) {
+                            if self.draw_with_frame(frame.actor, 1, false, &frame) { return Ok(()); }
+                        } else if !frame.targets.is_empty() {
+                            return self.offer_plan_payment(frame, reference, *assets);
+                        }
+                    }
                     crate::effect_plan::PlanOp::Apply { optional_assets: Some(assets), .. } =>
                         return self.offer_plan_payment(frame, reference, *assets),
                     crate::effect_plan::PlanOp::MysticContest { optional: true, .. } => {
@@ -2375,12 +2382,22 @@ impl Game {
                         }
                         return self.forecast_frame(frame, step.context, n);
                     }
-                    crate::effect_plan::PlanOp::Apply { effects, revival_if_exhausted, .. } => {
+                    crate::effect_plan::PlanOp::Apply { effects, revival_if_exhausted, continue_if_destroyed, .. } => {
+                        let site = continue_if_destroyed.as_ref().and_then(|filter| {
+                            let (r, c) = self.board(&frame.targets[0].id)?;
+                            filter.matches(self, &frame.source.card, c, false).then(|| (r, self.regions[r].card.id.clone()))
+                        });
                         let offer = revival_if_exhausted.as_ref().is_some_and(|filter| {
                             let (_, target) = self.in_play(&frame.targets[0].id).unwrap();
                             !target.exhausted && filter.matches(self, &frame.source.card, target, false)
                         });
                         self.plan_effects(&frame, effects)?;
+                        if continue_if_destroyed.is_some() {
+                            if let Some((r, instance)) = site.filter(|_| self.in_play(&frame.targets[0].id).is_none()) {
+                                frame.source.region = Some(r);
+                                frame.source.source_region_instance = Some(instance);
+                            } else { frame.steps.truncate(frame.cursor); }
+                        }
                         if offer {
                             self.choice(frame.actor, "revival", "可在本人秘社上放置一个复苏标志".into(),
                                 vec![ChoiceOption { id: "add".into(), label: "放置复苏标志".into(), card: None }], 0, 1, None,

@@ -3248,5 +3248,25 @@
     "url": "/cards/WM015.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM015 神探雷蒙德·哈米特.jpg",
     "sha256": "09861f3910882229c4f752bccaea657a3af0a87be971b77e9f99fe70cce45a59"
+  },
+  "WM018": {
+    "url": "/cards/WM018.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM018 镇魂曲.jpg",
+    "sha256": "899cb697e962337fd7e85013b7912209c1a93097d53ea68d2061ef6b88c77753"
+  },
+  "WM020": {
+    "url": "/cards/WM020.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM020 奥德修斯E型外骨骼.jpg",
+    "sha256": "6abeef03a02d9bea0ac10463015081d814e52251e0b4f0794f93b38dde90d841"
+  },
+  "XQ08": {
+    "url": "/cards/XQ08.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ08 银弹爆头.jpg",
+    "sha256": "8ae54abf168b8e63a1b034b6e71ba2b3edada1a6bb309a250cd2ea8dd2be250e"
+  },
+  "WM019": {
+    "url": "/cards/WM019.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM019 火力压制.jpg",
+    "sha256": "bcf855a8dfa824b2ef8657707e28f9d0bd839573ef2abc5afd36ab48407f002b"
   }
 }

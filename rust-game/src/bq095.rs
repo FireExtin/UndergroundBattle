@@ -127,13 +127,17 @@ impl Game {
         spec.zone==crate::rules::Zone::Graveyard && (spec.relation==crate::rules::Relation::OwnedByActor || spec.predicate==Some(crate::rules::TargetPredicate::MSJC16Death))
     }
     pub(crate) fn bq095_target_graves<'a>(&'a self,source:&Card,spec:&crate::rules::TargetSlotSpec)->Vec<&'a Card> {
-        if Self::bq095_own_grave_slot(spec) {self.bq095_reference_cards(source).iter().collect()}
+        if Self::bq095_own_grave_slot(spec) {
+            if self.locked_grave_reference(source) { return vec![]; }
+            self.bq095_reference_cards(source).iter().collect()
+        } else if self.graveyard_locked() { vec![] }
         else {self.players.iter().flat_map(|p|&p.graveyard).collect()}
     }
     /// Enumerate intrinsic own-grave activations. This does not grant a generic
     /// grave action access to HQ and is not used for another card's permission.
     pub(crate) fn bq095_self_grave_sources(&self,seat:usize)->Vec<&Card> {
-        self.players[seat].graveyard.iter().chain(self.bq095_headquarters.iter().filter(|z|z.seat==seat).flat_map(|z|&z.cards))
+        let grave = if self.graveyard_locked() { &[][..] } else { self.players[seat].graveyard.as_slice() };
+        grave.iter().chain(self.bq095_headquarters.iter().filter(|z|z.seat==seat).flat_map(|z|&z.cards))
             .filter(|c|c.owner==seat && self.bq095_reference_cards(c).iter().any(|v|v.id==c.id)).collect()
     }
     /// Actual destination receipts (discard/sacrifice) follow the replacement;
@@ -151,7 +155,7 @@ impl Game {
         if let Some(z)=self.bq095_headquarters.iter_mut().find(|z|z.seat==card.owner) {
             z.cards.push(card);
         } else {
-            if crate::rules::definition(&card.definition).traits.reincarnation {
+            if crate::rules::definition(&card.definition).traits.reincarnation && !self.graveyard_locked() {
                 self.effects.push_back(crate::model::Effect::Reincarnate { owner: card.owner, instance: card.id.clone(), sealed: false });
             }
             self.players[card.owner].graveyard.push(card);

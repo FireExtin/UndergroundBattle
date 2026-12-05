@@ -50,7 +50,7 @@ impl Game {
     }
     pub(crate) fn xq35_return(&mut self,f:&ResolutionFrame)->RuleResult<()> {
         // A departed source or unavailable first region does not refund costs.
-        if !self.region_live(0) {return Ok(());}
+        if !self.region_live(0) || self.locked_grave_reference(&f.source.card) {return Ok(());}
         if !self.bq095_reference_cards(&f.source.card).iter().any(|c|c.id==f.source.card.id && same(c,&f.source.card)) {return Ok(());}
         let c=self.bq095_take_reference(&f.source.card,&f.source.card.id)?;
         let mut c=self.reset_zone_card(c); c.exhausted=true;

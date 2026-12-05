@@ -112,6 +112,7 @@ pub enum Prohibition {
     AttachmentHost { #[serde(default, skip_serializing_if = "Vec::is_empty")] except: Vec<String> },
     NonCombatDamage {},
     SearchOwnDeck {},
+    Graveyard {},
     FlipLocked {},
     InfluenceIconsLocked {},
     TerminatePlay {},
@@ -411,6 +412,7 @@ pub struct PlanTarget {
     #[serde(default, rename = "costEqualsX")]
     pub cost_equals_x: bool,
     pub minimum_advancement: Option<u32>,
+    pub optional_unless: Option<PlanCondition>,
     pub range: Option<crate::rules::Range>,
     pub zone: Zone,
     pub kind: EntityKind,
@@ -513,6 +515,8 @@ pub enum PlanCondition {
     Initiative {},
     Secrecy {},
     NoExposure {},
+    Exposure {},
+    MoreCombatIcons {},
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -605,7 +609,7 @@ pub enum PlanOp {
     FreePlayByRevival {},
     ExchangeDyingSeal { assets: u32 },
     ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize>, #[serde(default)] with_source: bool, #[serde(default)] move_and_hide: bool },
-    Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, revival_if_exhausted: Option<PlanFilter> },
+    Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, draw_instead_if: Option<PlanCondition>, continue_if_destroyed: Option<PlanFilter>, revival_if_exhausted: Option<PlanFilter> },
     Search { spec: SearchSpec },
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize)]
@@ -854,8 +858,8 @@ impl PlanOp {
             PlanOp::KeywordUntilEnd { slot, .. } => *slot < slots,
             PlanOp::DiscountNext { society, equipment_host_subtitle, .. } => society.is_some() != equipment_host_subtitle.is_some(),
             PlanOp::ChooseRegion { move_target, .. } => move_target.is_none_or(|i| i < slots),
-            PlanOp::Apply { effects, revival_if_exhausted, .. } => {
-                (revival_if_exhausted.is_none() || slots > 0) && !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
+            PlanOp::Apply { effects, revival_if_exhausted, continue_if_destroyed, draw_instead_if, .. } => {
+                (slots > 0 || (revival_if_exhausted.is_none() && continue_if_destroyed.is_none() && draw_instead_if.is_none())) && !effects.is_empty() && effects.iter().all(|e| e.fits(slots))
             }
             PlanOp::Search { spec, .. } => {
                 spec.min <= spec.max

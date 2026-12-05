@@ -19,6 +19,15 @@ pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
 }
 
 impl Game {
+    pub(crate) fn graveyard_locked(&self) -> bool {
+        self.attachments.iter().any(|a| !a.card.face_down && self.text_rules(&a.card).modifiers.iter()
+            .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::Graveyard {}))))
+    }
+
+    pub(crate) fn locked_grave_reference(&self, source: &Card) -> bool {
+        self.graveyard_locked() && matches!(self.bq095_own_reference(source), crate::bq095::Destination::Graveyard(_))
+    }
+
     pub(crate) fn exposure_bonus(&self, c: &Card) -> (u32, u32) {
         grants(c).iter().find_map(|g| match g {
             Grant::PerExposure { combat, defense } if !self.text_blanked(c) && !c.face_down => {
@@ -245,7 +254,7 @@ impl Game {
                 .any(|grant| matches!(grant, Grant::Keyword { keyword, to, lose: false } if keyword == &wanted && to == recipient))
         };
         if self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down && (gives(&a.card, &Recipients::Host) || grants(&a.card).iter().any(|g| matches!(g,
-            Grant::Keyword { keyword, to: Recipients::HostWhen(cond), lose: false } if *keyword == wanted && self.plan_condition(cond, a.card.controller, &self.source_snapshot(&a.card, self.attachment_region(a)), None))))
+            Grant::Keyword { keyword, to: Recipients::HostWhen(cond), lose: false } if *keyword == wanted && self.plan_condition(cond, c.controller, &self.source_snapshot(c, self.attachment_region(a)), None))))
             && !self.text_blanked(&a.card) && self.attachment_host_valid(a)) { return true; }
         if gives(c, &Recipients::SelfWithExposure) && !self.text_blanked(c) && self.players[c.controller].society_zone.exposure > 0 { return true; }
         if gives(c, &Recipients::SelfWithSecrecy)

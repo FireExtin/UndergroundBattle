@@ -26,6 +26,7 @@ impl SeatAction {
 
 impl Game {
     pub(crate) fn seat_grave_options(&self, seat: usize) -> Vec<ChoiceOption> {
+        if self.graveyard_locked() { return vec![]; }
         self.players[seat]
             .graveyard
             .iter()
@@ -178,7 +179,7 @@ impl Game {
         }
         if grave_target.as_ref().is_some_and(|id| {
             action == SeatAction::InfluenceRecover
-                && !self.players[seat].graveyard.iter().any(|c| &c.id == id)
+                && (self.graveyard_locked() || !self.players[seat].graveyard.iter().any(|c| &c.id == id))
         }) {
             return false;
         }

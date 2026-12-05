@@ -230,7 +230,7 @@ impl Game {
             })
             .map(|(r, c)| self.source_snapshot(c, Some(r)))
             .collect::<Vec<_>>();
-        for c in cards.iter().filter(|c| c.definition == "BQ077") {
+        for c in cards.iter().filter(|c| c.definition == "BQ077" && !self.locked_grave_reference(c)) {
             sources.push(self.source_snapshot(c, None));
         }
         sources.sort_by_key(|s| {
@@ -390,7 +390,7 @@ impl Game {
         hidden: bool,
         exhausted: bool,
     ) -> RuleResult<()> {
-        if !self.bq095_reference_cards(source).iter().any(|c|c.id==id && catalog::card(&c.definition).kind=="character") {return Ok(());}
+        if self.locked_grave_reference(source) || !self.bq095_reference_cards(source).iter().any(|c|c.id==id && catalog::card(&c.definition).kind=="character") {return Ok(());}
         let c=self.bq095_take_reference(source,id)?;
         self.place_character(c, actor, region, hidden, exhausted);
         Ok(())

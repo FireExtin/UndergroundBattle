@@ -7,20 +7,20 @@ impl Game {
         if c.face_down {
             return 0;
         }
-        if self.printed_as(c, "XG26") {
-            return u32::from(
+        let conditional = if self.printed_as(c, "XG26") {
+            u32::from(
                 self.players
                     .get(c.controller)
                     .is_some_and(|p| p.society_zone.secrecy > 0),
-            );
-        }
+            )
+        } else { self.text_rules(c).traits.guard };
         let granted = std::iter::once(c).chain(self.attachments.iter().filter(|a| a.host_id == c.id).map(|a| &a.card))
             .flat_map(crate::plan_continuous::grants).filter_map(|g| match g {
             crate::effect_plan::Grant::Keyword { keyword: crate::effect_plan::GrantedKeyword::Guard(n), .. }
                 if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Guard(*n)) => Some(*n),
             _ => None,
         }).max().unwrap_or(0);
-        self.text_rules(c).traits.guard.max(self.active_form(c).map_or(0, |f| f.guard)).max(granted)
+        conditional.max(self.active_form(c).map_or(0, |f| f.guard)).max(granted)
     }
     pub(crate) fn xg26_local_influence(&self, c: &Card, region: usize) -> bool {
         self.printed_as(c, "XG26")

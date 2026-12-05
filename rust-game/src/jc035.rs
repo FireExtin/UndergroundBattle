@@ -184,40 +184,46 @@ impl Game {
             self.jc035_decline(&siblings);
             ds = remaining;
         }
-        if !d.ability.targets.is_empty() {
+        let optional = plan_exec::ability_plan(&d.source.card.definition, &d.ability.key)
+            .and_then(|p| p.targets.first()?.optional_unless.as_ref());
+        if !d.ability.targets.is_empty() && !optional.is_some_and(|c| self.plan_condition(c, d.actor, &d.source, None)) {
             let options = self.binding_options(d.actor, &d.source, &d.ability.targets[0]);
-            if options.is_empty() {
+            if options.is_empty() && optional.is_none() {
                 self.jc035_decline(&[d]); if !ds.is_empty() { self.jc035_offer_order(ds); }
-            } else {
-                let (kind,title)=if d.ability.targets[0].zone == Zone::Player {("prepare-target","选择准备触发的目标玩家")} else if d.source.card.definition=="CQ10" {("cq10-preparation-target","选择朱苏德拉准备效果的目标地区")} else if d.source.card.definition=="BQ087" {("batch3-bq087-target","选择本方墓地角色，结算时进入随机地区")} else if d.source.card.definition=="LC16" {("lc16-preparation-target","选择江月准备效果的目标地区")} else {("jc055-preparation-target","选择放置时间标志的角色或附属")};
-                self.choice(d.actor, kind, title.into(), options, 1, 1, None,
+                return Ok(());
+            } else if !options.is_empty() {
+                let (kind,title)=if optional.is_some() { ("prepare-target","可指定一个本方角色") } else if d.ability.targets[0].zone == Zone::Player {("prepare-target","选择准备触发的目标玩家")} else if d.source.card.definition=="CQ10" {("cq10-preparation-target","选择朱苏德拉准备效果的目标地区")} else if d.source.card.definition=="BQ087" {("batch3-bq087-target","选择本方墓地角色，结算时进入随机地区")} else if d.source.card.definition=="LC16" {("lc16-preparation-target","选择江月准备效果的目标地区")} else {("jc055-preparation-target","选择放置时间标志的角色或附属")};
+                self.choice(d.actor, kind, title.into(), options, usize::from(optional.is_none()), 1, None,
                     ChoiceResolution::JC055PreparationTarget { declaration: d, remaining: ds });
+                return Ok(());
             }
-            return Ok(());
         }
-        let frame = self.make_frame(d.actor, d.source.clone(), &d.ability, vec![], vec![], None);
+        self.finish_preparation_declaration(d, ds, vec![], None);
+        Ok(())
+    }
+
+    fn finish_preparation_declaration(&mut self, d: Declaration, ds: Vec<Declaration>, targets: Vec<BoundTarget>, region: Option<usize>) {
+        let frame = self.make_frame(d.actor, d.source.clone(), &d.ability, targets, vec![], region);
         self.dispatch_frame(frame, format!("{}：{}", catalog::card(&d.source.card.definition).name, d.ability.label), None, ResponsePolicy::Respondable);
         let frame_id = self.stack.last().unwrap().id.clone();
         self.jc035_preparation.as_mut().unwrap().entries.iter_mut().find(|e| e.source.card.id == d.source.card.id)
             .unwrap().decision = Some(PreparationDecision::Accepted { frame_id });
         if !ds.is_empty() { self.jc035_offer_order(ds); }
-        Ok(())
     }
     pub(crate) fn jc055_preparation_target(&mut self, d: Declaration, ds: Vec<Declaration>, a: &Action, selected: &[String]) -> RuleResult<()> {
-        if selected.len() != 1 || *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") }) {
-            return Err("JC055准备目标不能夹带额外声明".into());
+        if *a != (Action { choice_id: a.choice_id.clone(), selected: Some(selected.to_vec()), ..Action::new("choose") }) {
+            return Err("准备目标不能夹带额外声明".into());
         }
+        let spec = &d.ability.targets[0];
+        let mut region = None;
+        let mut targets = vec![];
         if let Some(id) = selected.first() {
-            let spec = &d.ability.targets[0];
-            if !self.valid_binding(d.actor, &d.source, spec, id) { return Err("JC055准备目标失效".into()); }
-            let chosen_region = if matches!(d.source.card.definition.as_str(), "LC16" | "CQ10") { Some(id.strip_prefix("region:").and_then(|s|s.parse::<usize>().ok()).ok_or("江月须指定地区")?) } else { None };
-            let target = BoundTarget { id: id.clone(), spec: spec.clone(), public: self.public_target(d.actor,&d.source,spec,id), region_instance: chosen_region.map(|r|self.regions[r].card.id.clone()) };
-            let f = self.make_frame(d.actor,d.source.clone(),&d.ability,vec![target],vec![],chosen_region);
-            self.dispatch_frame(f,format!("{}：{}",catalog::card(&d.source.card.definition).name,d.ability.label),None,ResponsePolicy::Respondable);
-            let frame_id = self.stack.last().unwrap().id.clone();
-            self.jc035_preparation.as_mut().unwrap().entries.iter_mut().find(|e| e.source.card.id == d.source.card.id).unwrap().decision = Some(PreparationDecision::Accepted { frame_id });
-        } else { self.jc035_decline(&[d]); }
-        if !ds.is_empty() { self.jc035_offer_order(ds); }
+            if !self.valid_binding(d.actor, &d.source, spec, id) { return Err("准备目标失效".into()); }
+            let public = self.public_target(d.actor, &d.source, spec, id);
+            if spec.zone == Zone::Region { region = public.region; }
+            targets.push(BoundTarget { id: id.clone(), spec: spec.clone(), public, region_instance: region.map(|r|self.regions[r].card.id.clone()) });
+        }
+        self.finish_preparation_declaration(d, ds, targets, region);
         Ok(())
     }
     pub(crate) fn jc035_cancel_guarded_frame(&mut self,f:&ResolutionFrame) {

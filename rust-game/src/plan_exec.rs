@@ -812,6 +812,18 @@ impl Game {
             }
             PlanCondition::All { conditions } => conditions.iter().all(|c| self.plan_condition(c, actor, source, chosen)),
             PlanCondition::Initiative {} => self.team(actor) == self.first_team,
+            PlanCondition::Exposure {} => self.players[actor].society_zone.exposure > 0,
+            PlanCondition::MoreCombatIcons {} => {
+                let mut own = 0;
+                let mut enemy = 0;
+                for (r, c) in self.in_play_cards() {
+                    if let Some(region) = r.filter(|_| !c.face_down && c.is_character()) {
+                        if c.controller == actor { own += self.combat_icons(c, region); }
+                        else if self.is_enemy(actor, c) { enemy += self.combat_icons(c, region); }
+                    }
+                }
+                own > enemy
+            }
             PlanCondition::NoExposure {} => self.players[actor].society_zone.exposure == 0,
             PlanCondition::Secrecy {} => self.players[actor].society_zone.secrecy > 0,
             PlanCondition::SocietySealedThisTurn {} => self.society_sealed_this_turn.as_ref().is_some_and(|s| s.contains(&actor)),
@@ -1274,7 +1286,9 @@ impl Game {
                     let core = if matches!(to, Some(MoveDestination::OwnerDeck { .. })) {
                         self.board(id).filter(|(_, c)| self.selected_core_card(c)).map(|(r, c)| self.source_snapshot(c, Some(r)))
                     } else { None };
-                    if matches!(to, Some(MoveDestination::FirstRegion {})) && !self.region_live(0) { continue; }
+                    if matches!(to, Some(MoveDestination::FirstRegion {})) && (!self.region_live(0) || self.graveyard_locked()) { continue; }
+                    if matches!(to, Some(MoveDestination::Attached { .. })) && self.graveyard_locked()
+                        && self.players.iter().any(|p| p.graveyard.iter().any(|c| c.id == id)) { continue; }
                     if event_plan(&f.source.card.definition, Activation::LocalRegionWon).is_some() && self.original_region(&f.source)
                         .is_none_or(|r| !self.board(id).is_some_and(|(site,c)| site == r && c.controller == f.actor)) { continue; }
                     if matches!(entity, Entity::Source {}) && matches!(to, Some(MoveDestination::OwnerHand {})) {
