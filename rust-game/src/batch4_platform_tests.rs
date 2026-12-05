@@ -1,23 +1,19 @@
 //! Narrow ABI95 platform witnesses. Initial offline layouts are explicit;
 //! all payments, responses, choices, combat allocations and cleanup use Room commands.
-use crate::{catalog, model::*, room::*, unit_support::*};
-use serde_json::{json, Value};
-struct Witness { room: RoomEnvelope, initial: Value, steps: Vec<Value> }
+use crate::{model::*, room::*, unit_support::*};
+struct Witness { room: RoomEnvelope,}
 impl Witness {
     fn new(game: Game) -> Self {
         let room = crate::jc029_tests::envelope(&game);
-        let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>()});
-        Self { room, initial, steps: vec![] }
+        Self { room,}
     }
     fn step(&mut self, seat: usize, action: SessionAction) {
-        let state = serde_json::to_string(&self.room).unwrap();
-        let command = RoomCommand { command_id: format!("abi95-jz56-{}", self.steps.len()), expected_version: self.room.revision, action };
+        let command = RoomCommand { command_id: format!("abi95-jz56-{}", self.room.revision), expected_version: self.room.revision, action };
         let expected = self.room.transition(seat, Some(command.clone()), 0).unwrap();
         assert_eq!(expected.outcome, "accepted", "error={:?} command={command:?} pending={:?}", expected.error_message, self.room.game.pending.as_ref().map(|p| &p.choice));
         assert_eq!(serde_json::to_string(&self.room.replay_events(&expected.journal).unwrap()).unwrap(), expected.state);
         self.room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-        self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,
-            "views":(0..4).map(|s|self.room.view(s,0)).collect::<Vec<_>>()}));
+
     }
     fn game(&mut self, seat: usize, action: Action) { self.step(seat, SessionAction::Game { action }); }
     fn choose(&mut self, selected: Vec<String>) {
@@ -47,15 +43,9 @@ impl Witness {
             self.game(seat, Action::new("pass"));
         }
     }
-    fn finish(self, name: &str, observations: Value) -> Value {
-        let seed = self.room.game.seed.to_string();
-        assert!(self.initial["state"].as_str().unwrap().contains(&format!("\"seed\":{seed}")));
-        json!({"name":name,"initial":self.initial,"steps":self.steps,"seedDecimal":seed,"observations":observations})
-    }
 }
 #[test]
 fn batch4_abi95_jz56_native_platform_witnesses() {
-    let mut cases = vec![];
     for (name, subtype, character, team, recipient, drop_grave) in [
         ("ghoul-owner", "ghoul", "JZ50", true, 0, false),
         ("zombie-owner", "zombie", "JC085", false, 0, false),
@@ -63,7 +53,7 @@ fn batch4_abi95_jz56_native_platform_witnesses() {
         ("ghoul-teammate", "ghoul", "JZ50", true, 1, false),
         ("zombie-paid-grave-drop", "zombie", "JC085", false, 0, true),
     ] {
-        let mut g = game(); g.room_id = format!("95{:022x}", cases.len() + 1); g.invite_code = "95ABCD".into(); g.seed = u64::MAX - 95; g.random = g.seed;
+        let mut g = game(); g.invite_code = "95ABCD".into(); g.seed = u64::MAX - 95; g.random = g.seed;
         let actor = field(&mut g, character, 0); if team { field(&mut g, "JC014", 1); }
         let mut targets = vec![field(&mut g, "LC01", 2)]; if team { targets.push(field(&mut g, "LC01", 3)); }
         let mut grave_card = None;
@@ -104,12 +94,8 @@ fn batch4_abi95_jz56_native_platform_witnesses() {
             for _ in 0..64 { if cleanup.room.game.turn != turn { break; } cleanup.advance(subtype, recipient); }
             assert_eq!(cleanup.room.game.turn, turn + 1);
             for id in &targets { let c = cleanup.room.game.board(id).unwrap().1; assert_eq!((c.damage,c.wounds),(0,2)); }
-            cases.push(cleanup.finish("wounds-survive-cleanup", json!({"woundsRetained":2,"ordinaryDamage":0})));
+
         }
-        cases.push(w.finish(name, json!({"subtype":subtype,"recipient":recipient,"graveDropped":drop_grave,"wound":wound,"amount":amount,"targetInstances":targets})));
-    }
-    assert_eq!(cases.len(), 6);
-    if let Ok(file) = std::env::var("BATCH4_ABI95_NATIVE_OUT") {
-        std::fs::write(file, serde_json::to_vec(&json!({"format":"batch4-abi95-native-witness-v1","method":"Explicit offline initial layouts; real Room commands through normal phases, except separately disclosed End-window layout. No browser/public acceptance.","catalog":catalog::catalog(),"cases":cases})).unwrap()).unwrap();
+
     }
 }

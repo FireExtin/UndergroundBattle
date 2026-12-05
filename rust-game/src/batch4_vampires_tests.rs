@@ -262,10 +262,6 @@ fn batch4_vampires_ruling_nonvampire_keeps_both_blood_zones_and_paid_raid_contin
     }
     assert!(!g.stack.iter().any(|s|s.id==raid));
     assert!(g.stack.is_empty()&&g.effects.is_empty()&&g.pending.is_none());
-    if let Ok(dir)=std::env::var("INDEPENDENT_HISTORY_OUT") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/nonvampire-final.json"),serde_json::to_vec(&g).unwrap()).unwrap();
-    }
     assert!(g.board(&target).is_none(),"raid target left in play: {:?}",g.board(&target).map(|(r,c)|(c.damage,g.defense(c,r))));
     assert!(g.board(&raider).is_some());
     assert_eq!(serde_json::to_value(&g.sealed_cards).unwrap(),sealed);

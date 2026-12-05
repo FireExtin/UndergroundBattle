@@ -34,17 +34,6 @@ fn accept(g: &mut Game) {
     pass_top(g);
 }
 use crate::unit_support::choice_action as selection;
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("ENTRY_SEARCH_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"), serde_json::to_vec(&serde_json::json!({"kind":kind,
-            "method":"Explicit offline Native layout; real declarations/commands; not a natural playtest",
-            "catalog":catalog::catalog(),"state":serde_json::to_string(&r).unwrap(),
-            "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>() })).unwrap()).unwrap();
-    }
-    checkpoint(g);
-}
 #[test]
 fn entry_search_originals_and_closed_definitions_are_complete() {
     for (id, name, cost, subtype, renown) in [
@@ -164,7 +153,6 @@ fn bq104_accept_with_matches_forces_one_and_empty_search_completes_zero_shuffle(
                 Some(false)
             )
         );
-        fixture(if take { "bq104-choice" } else { "bq104-empty" }, &g);
         if take {
             let a = selection(&g, vec![]);
             reject(&mut g, 0, a);
@@ -177,14 +165,6 @@ fn bq104_accept_with_matches_forces_one_and_empty_search_completes_zero_shuffle(
         if defs.len() > 1 {
             assert_ne!(g.random, before);
         }
-        fixture(
-            if take {
-                "bq104-hidden-result"
-            } else {
-                "bq104-empty-result"
-            },
-            &g,
-        );
     }
 }
 #[test]
@@ -232,7 +212,6 @@ fn bq104_borrowed_employee_reveals_then_enters_hidden_for_frozen_controller() {
                 assert!(card.card_id.is_none());
             }
         }
-        fixture(&format!("bq104-borrowed-result-{actor}"), &g);
     }
 }
 #[test]
@@ -279,7 +258,6 @@ fn xq48_zero_one_three_real_instances_shuffle_once_and_have_original_owners() {
             g.players[actor].deck[0].owner = (actor + 2) % 4;
             trigger(&mut g, "XQ48", (actor + 1) % 4, actor);
             accept(&mut g);
-            fixture(&format!("xq48-choice-{count}-{actor}"), &g);
             let mut expected = g.clone();
             expected.players[actor].deck.drain(0..count);
             expected.shuffle_player(actor);
@@ -310,7 +288,6 @@ fn xq48_zero_one_three_real_instances_shuffle_once_and_have_original_owners() {
                 assert!(!ids.contains(&c.id));
             }
             assert!(g.pending.is_none() && g.stack.is_empty());
-            fixture(&format!("xq48-result-{count}-{actor}"), &g);
         }
     }
 }
@@ -323,7 +300,6 @@ fn xq48_empty_search_still_has_explicit_zero_completion() {
     let p = g.pending.as_ref().unwrap();
     assert_eq!((p.choice.min, p.choice.max), (Some(0), Some(0)));
     assert!(p.choice.options.is_empty());
-    fixture("xq48-empty", &g);
     let mut expected = g.clone();
     expected.shuffle_player(0);
     choose(&mut g, vec![]);
@@ -424,7 +400,6 @@ fn xq48_region_replaced_before_declaration_or_during_response_skips_search_and_s
         assert_eq!(g.random, expected.random);
         assert_eq!(g.regions[2].cards.len(), 1);
         assert_eq!(g.players[0].deck.len(), 4);
-        fixture("xq48-replaced-region", &g);
     }
 }
 #[test]
@@ -654,7 +629,6 @@ fn entry_search_real_damage_response_returns_sealed_payload_to_owner_and_source_
             vec![ids[if def == "BQ104" { 0 } else { 1 }].clone()],
         );
         assert_eq!(g.players[0].deck.len(), 3);
-        fixture(&format!("{def}-carrier-left-result"), &g);
     }
 }
 

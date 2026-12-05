@@ -688,18 +688,6 @@ fn room_step(r: &mut RoomEnvelope, seat: usize, action: SessionAction, now: u64)
         serde_json::to_value(replay).unwrap()
     );
     *r = next;
-    if let Ok(dir) = std::env::var("XQ18_ROOM_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/room-{n:04}.json"),
-            serde_json::to_vec(
-                &serde_json::json!({"state":state,"seat":seat,"command":cmd,"serverNow":now,
-            "expected":out,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()}),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
     cmd
 }
 

@@ -117,17 +117,9 @@ fn batch4_jiangyue_receives_and_resolves_normal_granted_renown_without_losing_it
 // layouts are explicit; no corrupted persisted-state input is introduced.
 mod independent_normal_review {
     use super::*;
-    fn record(label: &str, g: &Game) {
-        if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(format!("{dir}/{label}.json"), serde_json::to_vec_pretty(
-                &serde_json::json!({"game":g,"views":(0..4).map(|s|g.view(s)).collect::<Vec<_>>()})
-            ).unwrap()).unwrap();
-        }
-    }
     fn advance_until(g: &mut Game, label: &str, done: impl Fn(&Game) -> bool) {
         for _ in 0..256 {
-            if done(g) { record(label, g); return; }
+            if done(g) {  return; }
             assert_eq!(g.status, "playing", "{label}");
             if g.pending.is_some() { resolve_choice(g); } else { pass(g); }
         }
@@ -154,7 +146,6 @@ mod independent_normal_review {
         choose(&mut g, vec![deck[0].clone()]);
         assert_eq!(g.regions[1].influence[0], 1);
         let fresh = g.players[0].graveyard.iter().find(|c|c.definition=="JC102").unwrap().id.clone();
-        record("search-before-forced-upkeep", &g);
         pass_top(&mut g);
         assert!(matches!(&g.pending.as_ref().unwrap().resolution,
             ChoiceResolution::Frame { choice:FrameChoice::BQ079Upkeep,.. }));
@@ -165,7 +156,6 @@ mod independent_normal_review {
         assert_eq!(g.regions[1].influence[0], 1);
         assert_eq!(g.jc035_preparation.as_ref().unwrap().entries.iter().filter(|e|
             matches!(e.decision,Some(crate::jc035::PreparationDecision::Resolved {..}))).count(), 2);
-        record("search-and-forced-upkeep-complete", &g);
     }
     #[test]
     fn independent_lc16_forced_prepare_damage_kills_source_but_its_queued_search_resolves() {
@@ -190,12 +180,10 @@ mod independent_normal_review {
         pass_top(&mut g);
         assert!(g.in_play(&jiang).is_none());
         assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="LC16").count(), 1);
-        record("forced-prepare-source-dead", &g);
         search(&mut g);
         choose(&mut g, vec![deck[0].clone()]);
         assert_eq!(g.regions[1].influence[0], 1);
         assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="JC102").count(), 1);
-        record("queued-search-after-real-source-death", &g);
     }
     #[test]
     fn independent_lc16_reveal_during_prepare_waits_for_next_actual_prepare_event() {
@@ -216,7 +204,6 @@ mod independent_normal_review {
         assert!(g.jc035_preparation.as_ref().unwrap().entries.iter().all(|e|e.source.card.definition!="LC16"));
         pass_top(&mut g);
         assert!(g.pending.is_none());
-        record("late-reveal-no-retroactive-prepare", &g);
         advance_until(&mut g, "late-reveal-next-natural-prepare", |g|
             g.turn==turn+1 && g.window==Some(Window::Prepare) && g.pending.is_some());
         assert!(g.jc035_preparation.as_ref().unwrap().entries.iter().any(|e|e.source.card.definition=="LC16"));
@@ -237,7 +224,6 @@ mod independent_normal_review {
         allocate(&mut g, &carrier, 3);
         assert_eq!((g.board(&carrier).unwrap().1.damage,g.board(&carrier).unwrap().1.wounds),(0,3));
         let turn = g.turn;
-        record("combat-created-three-wounds", &g);
         advance_until(&mut g, "next-natural-action-before-xq20", |g|
             g.turn==turn+1 && g.window==Some(Window::Action(0)) && g.pending.is_none() && g.stack.is_empty());
         assert_eq!(g.board(&carrier).unwrap().1.wounds, 3);
@@ -250,6 +236,5 @@ mod independent_normal_review {
         assert_eq!(g.players[2].graveyard.iter().filter(|c|c.definition=="JC125").count(), 1);
         assert_eq!(g.effective_wound(g.board(&jiang).unwrap().1), 2);
         assert_eq!(g.resources(0), 0);
-        record("combat-wounds-moved-by-paid-xq20", &g);
     }
 }

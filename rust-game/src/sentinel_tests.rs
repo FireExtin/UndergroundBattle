@@ -135,16 +135,7 @@ fn independent_sentinel_attachment_lock_is_inherited_by_anchor_host() {
     assert_eq!(direct.board(&mover_id).unwrap().0,0); // positive physical-lock control
     let host_action=Action{selected:Some(vec![host.clone()]),..a};
     let listed=g.legal_actions(0).iter().any(|a|a.action==host_action);
-    let before=serde_json::to_value(&g).unwrap();
     let result=g.apply(0,host_action.clone());
-    if let Ok(dir)=std::env::var("INDEPENDENT_HISTORY_OUT") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/sentinel-inherited-lock.json"),serde_json::to_vec_pretty(&serde_json::json!({
-            "before":before,"command":host_action,"listed":listed,"result":format!("{result:?}"),
-            "host":host,"attachment":bat,"direct_attachment_control":"passed",
-            "after":serde_json::to_value(&g).unwrap()
-        })).unwrap()).unwrap();
-    }
     assert!(listed && result.is_ok(),"Original manual p11: an attachment's marker is also on its host; listed={listed}, command={result:?}");
     top(&mut g); assert_eq!(g.board(&mover_id).unwrap().0,0);
 }
@@ -222,35 +213,4 @@ fn sentinel_inherited_last_lock_destroyed_by_paid_response_cancels_without_refun
     act(&mut g,2,response);top(&mut g);assert!(g.in_play(&leaf).is_none());
     top(&mut g);assert_eq!(g.board(&mover).unwrap().0,0);assert_eq!(g.resources(0),0);
     assert!(g.players[0].society_zone.card.as_ref().unwrap().exhausted);
-}
-
-#[test]
-fn sentinel_local_worker_room_witness() {
-    use crate::room::{RoomEnvelope,RoomCommand,SessionAction};
-    let Some(path)=std::env::var_os("SENTINEL_WORKER_WITNESS") else{return;};
-    let (mut g,mover,host,_child,leaf)=sentinel_chain();g.board_mut(&leaf).unwrap().lock_markers=1;
-    g.room_id="aa0000000000000000000003".into();
-    let first=action(&g,0,"sentinel-move",&mover,Some(&host));
-    let mut room=RoomEnvelope::from_game(g);let initial=serde_json::to_string(&room).unwrap();
-    let initial_views=(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>();let mut steps=vec![];
-    for n in 0..32u64 {
-        if n>0 && room.game.stack.is_empty(){break;}
-        let (seat,action)=if n==0 {(0,SessionAction::Game{action:first.clone()})} else {
-            let seat=(0..4).find(|s|room.game.legal_actions(*s).iter().any(|a|a.action.kind=="pass")).unwrap();
-            (seat,SessionAction::PassResponse{window_id:room.pacing.window.as_ref().unwrap().id.clone()})
-        };
-        let command=RoomCommand{command_id:format!("worker-sentinel-{n}"),expected_version:room.revision,action};
-        let before=serde_json::to_string(&room).unwrap();let out=room.transition(seat,Some(command.clone()),n).unwrap();
-        assert!(out.error_code.is_none());room=RoomEnvelope::from_persisted(&out.state).unwrap();
-        let views=(0..4).map(|s|room.view(s,n)).collect::<Vec<_>>();
-        // Probe the actual Native reducer, retaining this original command/clock.
-        let duplicate=room.transition(seat,Some(command.clone()),n).unwrap();
-        assert_eq!(duplicate.state,out.state);
-        assert_eq!(duplicate.outcome,"rejected"); // This witness uses Game/PassResponse only.
-        assert!(!duplicate.changed && duplicate.journal.is_empty());
-        RoomEnvelope::from_persisted(&duplicate.state).unwrap();
-        steps.push(serde_json::json!({"before":before,"seat":seat,"command":command,"now":n.to_string(),"expected":out,"duplicate":duplicate,"views":views}));
-    }
-    assert!(room.game.stack.is_empty());assert_eq!(room.game.board(&mover).unwrap().0,1);assert_eq!(room.game.resources(0),0);
-    std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!([{"name":"sentinel-inherited-lock","initial":initial,"initialViews":initial_views,"steps":steps}])).unwrap()).unwrap();
 }

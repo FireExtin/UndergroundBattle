@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeckLibrary } from './DeckLibraryPanel';
-import { createDeckDraft, DECK_LIBRARY_STORAGE_KEY, readDeckLibrary, saveDeckLibrary } from './deckLibrary';
+import { createDeckDraft, readDeckLibrary, saveDeckDraft } from './deckLibrary';
 import type { DeckCatalog } from './deckLibrary';
 
 const catalog: DeckCatalog = {
@@ -23,7 +23,7 @@ const options = () => screen.getByRole('list', { name: '卡面目录' });
 describe('card-face deck workspace', () => {
   it('marks a saved 52-card revision as different from the chosen 51-card snapshot until explicitly reselected', () => {
     const selected = { ...createDeckDraft(catalog, catalog.decks[0]), cards: [{ cardId: 'JC125', count: 50 }, { cardId: 'JC002', count: 1 }] };
-    saveDeckLibrary([selected]); const select = vi.fn();
+    saveDeckDraft(selected); const select = vi.fn();
     const app = render(<DeckLibrary catalog={catalog} selectedDraft={selected} onSelectDraft={select} />);
     const saved = () => screen.getByRole('list', { name: '已保存牌组' });
     expect(saved()).toHaveTextContent('51 张 · 构筑校验通过 · 已选择入席');
@@ -41,7 +41,7 @@ describe('card-face deck workspace', () => {
 
   it('does not label a same-ID, same-total revision with different per-card counts as the selected snapshot', () => {
     const selected = { ...createDeckDraft(catalog, catalog.decks[0]), cards: [{ cardId: 'JC125', count: 50 }, { cardId: 'JC002', count: 1 }] };
-    saveDeckLibrary([{ ...selected, cards: [{ cardId: 'JC125', count: 49 }, { cardId: 'JC002', count: 2 }] }]);
+    saveDeckDraft({ ...selected, cards: [{ cardId: 'JC125', count: 49 }, { cardId: 'JC002', count: 2 }] });
     render(<DeckLibrary catalog={catalog} selectedDraft={selected} />);
     expect(screen.getByRole('list', { name: '已保存牌组' })).toHaveTextContent('51 张 · 构筑校验通过 · 所选为旧快照，需重新选择入席');
     expect(screen.getByRole('list', { name: '已保存牌组' })).not.toHaveTextContent('已选择入席');
@@ -49,7 +49,7 @@ describe('card-face deck workspace', () => {
 
   it('retains the selected label when an unchanged deck is only reordered or saved at a later time', () => {
     const selected = { ...createDeckDraft(catalog, catalog.decks[0]), cards: [{ cardId: 'JC125', count: 50 }, { cardId: 'JC002', count: 1 }] };
-    saveDeckLibrary([{ ...selected, updatedAt: '2026-10-17T00:00:00Z', cards: [...selected.cards].reverse() }]);
+    saveDeckDraft({ ...selected, updatedAt: '2026-10-17T00:00:00Z', cards: [...selected.cards].reverse() });
     render(<DeckLibrary catalog={catalog} selectedDraft={selected} />);
     expect(screen.getByRole('list', { name: '已保存牌组' })).toHaveTextContent('51 张 · 构筑校验通过 · 已选择入席');
   });

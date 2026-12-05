@@ -1,21 +1,28 @@
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
+import { kernel, catalog } from './testKernel.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
-const boundedEntry = loadCurrentFixture('bounded-entry');
 import { testCard, testChoice } from './testFixtures';
-import type { Choice } from './types';
 
 const action = { id: 'choose-candidate', kind: 'choose', label: '确认选择', choiceId: testChoice.id };
 
 describe('stable choice candidate identities', () => {
-  it('distinguishes the five same-name Native search instances without exposing their internal IDs', () => {
-    const view = boundedEntry.states.passers.views[0];
-    const choice = view.pendingChoice as Choice;
+  it('distinguishes same-name cards offered by a live opening mulligan', () => {
+    const deck = JSON.stringify({ id: 'identities', name: '起手', description: '', cards: [{ cardId: 'JC125', count: 50 }],
+      rulesVersion: catalog.rulesVersion, cardPoolVersion: catalog.cardPoolVersion, engineVersion: catalog.engineVersion, updatedAt: '' });
+    let room = JSON.parse(kernel.newGameWithDeck('identities', 'LOCAL', 'duel', '甲', deck, '1'));
+    room = JSON.parse(kernel.joinGameWithDeck(room.state, '乙', deck));
+    for (const [seat, kind] of [[0, 'ready'], [1, 'ready'], [0, 'start']]) {
+      room = JSON.parse(kernel.applyRoom(room.state, seat, JSON.stringify({ commandId: kind + seat, expectedVersion: room.version,
+        action: { kind: 'game', action: { kind } } }), '1'));
+    }
+    const view = JSON.parse(kernel.view(room.state, 0));
+    const choice = view.pendingChoice;
+    const action = view.legalActions.find(item => item.kind === 'choose');
     const read = vi.fn(), submit = vi.fn();
     const { container } = render(<ChoicePanel choice={choice} action={action} definitions={new Map()} busy={false} onSubmit={submit} onReadCard={read} viewerId={view.you} />);
     const readers = screen.getAllByRole('button', { name: '放大阅读无知路人' });
-    expect(readers).toHaveLength(5);
+    expect(readers).toHaveLength(6);
     readers.forEach((reader, index) => expect(reader).toHaveAccessibleDescription(`候选 ${index + 1}`));
     expect(screen.queryByRole('searchbox', { name: '检索选项' })).not.toBeInTheDocument();
     choice.options.forEach(option => expect(container.textContent).not.toContain(option.id));

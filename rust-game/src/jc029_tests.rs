@@ -1,8 +1,6 @@
 //! JC029 source-complete reuse tests. Layouts are explicit native fixtures,
 //! never a public UI playtest or server-state injection.
 use crate::{catalog, model::*, room::RoomEnvelope, rules::*};
-use std::sync::atomic::{AtomicUsize, Ordering};
-static SEQ: AtomicUsize = AtomicUsize::new(0);
 
 pub(super) fn envelope(g: &Game) -> RoomEnvelope {
     // Explicit valid session layout for a native rule fixture; this is not a
@@ -49,81 +47,9 @@ pub(super) fn checkpoint(g: &Game) {
     for s in 0..4 {
         assert_eq!(views[s], serde_json::to_value(restored.view(s, 0)).unwrap());
     }
-    if let Ok(dir) =
-        std::env::var("GREEN_EVIDENCE_DIR").or_else(|_| std::env::var("JC029_EVIDENCE_DIR"))
-    {
-        std::fs::create_dir_all(&dir).unwrap();
-        let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(
-            format!("{dir}/checkpoint-{n:04}.json"),
-            serde_json::to_vec(&serde_json::json!({"state":state,"views":views})).unwrap(),
-        )
-        .unwrap();
-    }
 }
 pub(super) fn apply(g: &mut Game, seat: usize, a: Action) {
     checkpoint(g);
-    if let Ok(dir) =
-        std::env::var("GREEN_EVIDENCE_DIR").or_else(|_| std::env::var("JC029_EVIDENCE_DIR"))
-    {
-        let mut room = envelope(g);
-        let session = if a.kind == "pass" && room.pacing.window.is_some() {
-            crate::room::SessionAction::PassResponse {
-                window_id: room.pacing.window.as_ref().unwrap().id.clone(),
-            }
-        } else if let Some(window) = room.pacing.window.clone() {
-            // A real responsive action must use the production intent protocol.
-            // Record BeginResponse and SubmitResponse as separate whole native
-            // transitions; never synthesize the composing decision in state.
-            let intent_id = format!("native-intent-{}", SEQ.load(Ordering::Relaxed));
-            let begin = crate::room::RoomCommand {
-                command_id: format!("native-begin-{}", SEQ.load(Ordering::Relaxed)),
-                expected_version: room.revision,
-                action: crate::room::SessionAction::BeginResponse {
-                    window_id: window.id.clone(),
-                    intent_id: intent_id.clone(),
-                },
-            };
-            let state = serde_json::to_string(&room).unwrap();
-            let expected = room.transition(seat, Some(begin.clone()), 0).unwrap();
-            assert!(
-                expected.error_code.is_none(),
-                "{:?}",
-                expected.error_message
-            );
-            room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-            let views = (0..4)
-                .map(|s| serde_json::to_value(room.view(s, 0)).unwrap())
-                .collect::<Vec<_>>();
-            let n = SEQ.fetch_add(1, Ordering::Relaxed);
-            std::fs::write(format!("{dir}/step-{n:04}.json"),serde_json::to_vec(&serde_json::json!({"state":state,"seat":seat,"command":begin,"expected":expected,"views":views})).unwrap()).unwrap();
-            crate::room::SessionAction::SubmitResponse {
-                window_id: window.id,
-                intent_id,
-                action: a.clone(),
-            }
-        } else {
-            crate::room::SessionAction::Game { action: a.clone() }
-        };
-        let command = crate::room::RoomCommand {
-            command_id: format!("jc029-step-{}", SEQ.load(Ordering::Relaxed)),
-            expected_version: room.revision,
-            action: session,
-        };
-        let state = serde_json::to_string(&room).unwrap();
-        let expected = room.transition(seat, Some(command.clone()), 0).unwrap();
-        assert!(
-            expected.error_code.is_none(),
-            "{}",
-            expected.error_message.clone().unwrap_or_default()
-        );
-        let after = RoomEnvelope::from_persisted(&expected.state).unwrap();
-        let views = (0..4)
-            .map(|s| serde_json::to_value(after.view(s, 0)).unwrap())
-            .collect::<Vec<_>>();
-        let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(format!("{dir}/step-{n:04}.json"),serde_json::to_vec(&serde_json::json!({"state":state,"seat":seat,"command":command,"expected":expected,"views":views})).unwrap()).unwrap();
-    }
     g.apply(seat, a).unwrap();
     checkpoint(g);
 }
@@ -243,28 +169,8 @@ fn reveal(g: &mut Game, actor: usize, exhausted: bool) -> String {
 }
 pub(super) fn reject(g: &mut Game, seat: usize, a: Action) {
     let before = serde_json::to_string(g).unwrap();
-    let error = g.apply(seat, a.clone()).unwrap_err();
+    g.apply(seat, a.clone()).unwrap_err();
     assert_eq!(serde_json::to_string(g).unwrap(), before);
-    if let Ok(dir) =
-        std::env::var("GREEN_EVIDENCE_DIR").or_else(|_| std::env::var("JC029_EVIDENCE_DIR"))
-    {
-        std::fs::create_dir_all(&dir).unwrap();
-        let room = envelope(g);
-        let command = crate::room::RoomCommand {
-            command_id: format!("focused-reject-{}", SEQ.load(Ordering::Relaxed)),
-            expected_version: room.revision,
-            action: crate::room::SessionAction::Game { action: a },
-        };
-        let state = serde_json::to_string(&room).unwrap();
-        let expected = room.transition(seat, Some(command.clone()), 0).unwrap();
-        assert!(expected.error_code.is_some());
-        assert_eq!(state, expected.state);
-        let views = (0..4)
-            .map(|s| serde_json::to_value(room.view(s, 0)).unwrap())
-            .collect::<Vec<_>>();
-        let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(format!("{dir}/reject-{n:04}.json"),serde_json::to_vec(&serde_json::json!({"state":state,"seat":seat,"command":command,"expected":expected,"views":views,"nativeRuleError":error})).unwrap()).unwrap();
-    }
 }
 
 #[test]

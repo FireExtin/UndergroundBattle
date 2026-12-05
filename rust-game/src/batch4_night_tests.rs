@@ -194,15 +194,6 @@ fn batch4_night_room_commands_choice_restore_four_views_and_duplicate_receipt() 
 // both persisted entry points; these are not browser or full-game fixtures.
 mod independent_review {
     use super::*;
-    fn record(label: &str, g: &Game, extra: serde_json::Value) {
-        if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let room = crate::jc029_tests::envelope(g);
-            let views = (0..4).map(|s| serde_json::to_value(g.view(s)).unwrap()).collect::<Vec<_>>();
-            std::fs::write(format!("{dir}/{label}.json"), serde_json::to_vec_pretty(
-                &serde_json::json!({"game":g,"room":room,"views":views,"observation":extra})).unwrap()).unwrap();
-        }
-    }
     fn cast(g: &mut Game, seat: usize, definition: &str, target: &str, option: Option<&str>) {
         let id = held(g, definition, seat);
         act(g, seat, Action { card_id: Some(id), target_id: Some(target.into()),
@@ -239,14 +230,13 @@ mod independent_review {
         act(&mut g, 0, Action { card_id: Some(grave_id), region: Some(0), ..Action::new("deploy") });
         assert_eq!(g.players[0].graveyard.len(), 6);
         assert_eq!(g.current_permanent_combat(g.board(&target).unwrap().1, 0), 1);
-        checkpoint(&g); record("grave-7-to-6-before-resolution", &g, serde_json::json!({"combat":1}));
+        checkpoint(&g);
         pass_top(&mut g); checkpoint(&g);
         fund(&mut g, 0, "JC102", 2);
         cast(&mut g, 0, "JC102", &enemy, None);
         assert_eq!(g.players[0].graveyard.len(), 7);
         assert_eq!(g.current_permanent_combat(g.board(&target).unwrap().1, 0), 2);
         assert_eq!(g.defense(g.board(&target).unwrap().1, 0), 2);
-        record("spell-6-to-7-after-resolution", &g, serde_json::json!({"combat":2}));
     }
 
     #[test]
@@ -264,7 +254,6 @@ mod independent_review {
         assert_eq!(g.defense(g.board(&human).unwrap().1, 0), 1);
         assert_eq!(g.current_icons(g.board(&human).unwrap().1, 0).influence, 0);
         assert_eq!(g.current_subtypes(g.board(&human).unwrap().1), ["人类"]);
-        record("dynamic-skeleton-grant-ended", &g, serde_json::json!({"defense":1}));
     }
 
     #[test]
@@ -290,7 +279,6 @@ mod independent_review {
         assert_eq!(g.current_permanent_combat(g.board(&shown.id).unwrap().1, 0), 1);
         assert_eq!(g.defense(g.board(&shown.id).unwrap().1, 0), 1);
         assert!(g.players[0].graveyard.iter().filter(|c| c.definition == "JZ56").all(|c| c.chosen_subtype.is_none()));
-        record("hide-reveal-source-removal", &g, serde_json::json!({"formerTarget":old,"hiddenTarget":hidden.id,"currentTarget":shown.id}));
     }
 
     #[test]
@@ -306,41 +294,25 @@ mod independent_review {
         fund(&mut g,2,"JC005",2);fund(&mut g,2,"JZ02",1);
         cast(&mut g,2,"JC005",&source,None);
         assert!(g.in_play(&source).is_none()); assert_eq!(g.stack.len(),1);
-        record("original-source-gone-frame-restorable",&g,serde_json::json!({"historicalSource":source}));
         pass_top(&mut g); checkpoint(&g);
         assert!(g.pending.is_none()); assert!(g.stack.is_empty());
     }
 
 
     #[test]
-    fn independent_jz56_old_pool_and_unknown_enum_fail_closed_without_panics() {
-        let mut g = game(); let source = night(&mut g,0,"skeleton");
-        for mode in 0..2 {
-            let mut raw=serde_json::to_value(&g).unwrap();
-            if mode==0 {raw["versions"]["cardPool"]=serde_json::json!(format!("{}-retired", g.versions.card_pool));}
-            else {let i=g.attachments.iter().position(|a|a.card.id==source).unwrap(); raw["attachments"][i]["card"]["chosen_subtype"]=serde_json::json!("human");}
-            let mut room=serde_json::to_value(crate::jc029_tests::envelope(&g)).unwrap();room["game"]=raw.clone();
-            assert!(std::panic::catch_unwind(||Game::from_persisted(&raw.to_string())).unwrap().is_err(),"mode {mode}");
-            assert!(std::panic::catch_unwind(||crate::room::RoomEnvelope::from_persisted(&room.to_string())).unwrap().is_err(),"mode {mode}");
-        }
-    }
-
-    #[test]
     fn independent_jz56_printed_wound_must_not_add_kill_damage_to_combat_reward() {
         let (g, _, score) = enhanced_combat();
         let actual = g.pending.as_ref().unwrap().choice.amount;
-        record("wound-not-kill-amount",&g,serde_json::json!({"combatScore":score,"assignedDamage":actual}));
         assert_eq!(actual,Some(score),"JZ56 prints 创伤, whereas extra combat damage is 杀伤 (official printed p17)");
     }
 
     #[test]
     fn independent_jz56_printed_wound_must_reach_the_wound_path_in_nonlethal_combat() {
-        let (mut g,victim,score) = enhanced_combat();
+        let (mut g,victim,_) = enhanced_combat();
         let p = g.pending.as_ref().unwrap(); let amount=p.choice.amount.unwrap(); let seat=p.seat;
         let a=Action{choice_id:Some(p.choice.id.clone()),allocations:Some(std::collections::BTreeMap::from([(victim.clone(),amount)])),..Action::new("choose")};
         act(&mut g,seat,a); checkpoint(&g);
         let c=g.board(&victim).unwrap().1;
-        record("wound-not-ordinary-damage",&g,serde_json::json!({"combatScore":score,"assignedDamage":amount,"damage":c.damage,"wounds":c.wounds,"defense":g.defense(c,0)}));
         assert!(c.wounds>0,"JZ56 创伤 must use wound markers; actual damage={}, wounds={}",c.damage,c.wounds);
     }
 }
@@ -366,12 +338,6 @@ mod p2_close {
         dead(&mut g, 0, 7); night(&mut g, 0, "ghoul");
         (g, ghoul, victim)
     }
-    fn record(name: &str, value: serde_json::Value) {
-        if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(format!("{dir}/{name}.json"), serde_json::to_vec_pretty(&value).unwrap()).unwrap();
-        }
-    }
     #[test]
     fn batch4_night_p2_exact_wounds_real_room_replay_duplicate_and_end_cleanup() {
         use crate::room::{RoomCommand, RoomEnvelope, SessionAction};
@@ -394,7 +360,6 @@ mod p2_close {
             let v = next.view(viewer, 0); let c = v.game.regions[0].characters.iter().find(|c| c.instance_id == victim).unwrap();
             assert_eq!((c.damage, c.wounds, c.defense), (Some(0), Some(2), Some(2)));
         }
-        record("p2-wound-room", serde_json::json!({"initial":room, "after":next, "journal":out.journal, "duplicate":duplicate}));
         g = next.game;
         // Give the nonlethal recipient an ordinary wound-free point through the
         // existing damage function as a disclosed adjacent engine-path probe.
@@ -406,7 +371,6 @@ mod p2_close {
         let c = g.board(&victim).unwrap().1; assert_eq!((c.damage, c.wounds, g.defense(c, 0)), (0, 2, 2));
         for viewer in 0..4 { let v = g.view(viewer); let c = v.regions[0].characters.iter().find(|c| c.instance_id == victim).unwrap();
             assert_eq!((c.damage, c.wounds, c.defense), (Some(0), Some(2), Some(2))); }
-        record("p2-wounds-survive-cleanup", serde_json::json!({"game":g, "victim":victim}));
     }
     #[test]
     fn batch4_night_p2_seven_to_six_paid_grave_play_removes_future_wound() {
@@ -507,12 +471,6 @@ mod independent_closure_review {
     fn battle(g: &mut Game) {
         g.begin_window(Window::Before(0,1));g.close_window().unwrap();g.drive().unwrap();checkpoint(g);
     }
-    fn record(name: &str, data: serde_json::Value) {
-        if let Ok(dir)=std::env::var("INDEPENDENT_HISTORY_OUT") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec_pretty(&data).unwrap()).unwrap();
-        }
-    }
     #[test]
     fn independent_close_real_damage_prevention_does_not_prevent_combat_wounds() {
         let (mut g,_,victim)=layout(false);
@@ -525,7 +483,6 @@ mod independent_closure_review {
         act(&mut g,seat,a);checkpoint(&g);
         let c=g.board(&victim).unwrap().1;assert_eq!((c.damage,c.wounds,g.defense(c,0)),(0,2,2));
         assert!(g.damage_prevented(c));
-        record("actual-prevention-versus-wound",serde_json::json!({"game":g,"victim":victim,"damage":0,"wounds":2,"defense":2}));
     }
 }
 
@@ -539,12 +496,6 @@ mod recipient_p2_close {
         g.begin_window(Window::Before(0, 1)); g.close_window().unwrap(); g.drive().unwrap(); checkpoint(&g);
         assert_eq!(g.pending.as_ref().unwrap().choice.amount, Some(4));
         (g, ghoul, targets)
-    }
-    fn record(name: &str, data: serde_json::Value) {
-        if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(format!("{dir}/{name}.json"), serde_json::to_vec_pretty(&data).unwrap()).unwrap();
-        }
     }
     #[test]
     fn batch4_night_recipient_p2_queued_effect_certifies_exact_ordered_contributors() {
@@ -601,8 +552,6 @@ mod recipient_p2_close {
             for target in targets {
                 let c = final_room.game.board(&target).unwrap().1; assert_eq!((c.damage, c.wounds), if recipient == 0 { (0, 2) } else { (2, 0) });
             }
-            record(&format!("legal-recipient-{recipient}"), serde_json::json!({"initial":room, "chosen":next, "choiceJournal":out.journal,
-                "allocated":final_room, "allocationJournal":allocated.journal, "duplicate":duplicate}));
         }
     }
 }

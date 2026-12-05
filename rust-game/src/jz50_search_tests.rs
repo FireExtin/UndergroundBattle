@@ -37,16 +37,6 @@ fn accept(g: &mut Game) {
     pass_top(g);
 }
 use crate::unit_support::choice_action as selection;
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("SEARCH_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"),serde_json::to_vec(&serde_json::json!({
-            "kind":kind,"catalog":catalog::catalog(),"state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-    checkpoint(g);
-}
 
 #[test]
 fn jz50_original_remains_unchanged_after_entry_search_admission() {
@@ -186,7 +176,6 @@ fn jz50_refused_trigger_does_not_search_or_shuffle() {
     assert_eq!(ids(&g, 0), before);
     assert_eq!(g.random, rng);
     assert!(g.pending.is_none() && g.stack.is_empty() && g.players[0].graveyard.is_empty());
-    fixture("jz50-refused", &g);
 }
 
 #[test]
@@ -223,14 +212,6 @@ fn jz50_accepted_zero_and_one_shuffle_exact_remaining_deck_after_move() {
             assert_eq!(g.players[0].graveyard[0].definition, "JC032");
             assert_ne!(g.players[0].graveyard[0].id, options[1]);
         }
-        fixture(
-            if take {
-                "jz50-one"
-            } else {
-                "jz50-zero-with-candidates"
-            },
-            &g,
-        );
     }
 }
 
@@ -274,7 +255,6 @@ fn jz50_private_candidates_and_choices_belong_to_controller_not_owner_or_team() 
         trigger(&mut g, "JZ50", owner, actor);
         accept(&mut g);
         assert_eq!(g.pending.as_ref().unwrap().seat, actor);
-        fixture(&format!("jz50-private-choice-{actor}"), &g);
         for viewer in 0..4 {
             let v = g.view(viewer);
             assert_eq!(v.pending_choice.is_some(), viewer == actor);
@@ -290,7 +270,6 @@ fn jz50_private_candidates_and_choices_belong_to_controller_not_owner_or_team() 
         choose(&mut g, vec![candidates[0].clone()]);
         assert_eq!(g.players[actor].graveyard[0].definition, "JC032");
         assert!(g.players[owner].graveyard.is_empty());
-        fixture("jz50-private-four-seat", &g);
     }
 }
 
@@ -453,7 +432,6 @@ fn jz50_multiple_same_printed_sources_keep_fifo_actor_and_independent_decks() {
     assert_eq!(g.players[2].graveyard.len(), 1);
     assert!(g.players[0].deck.iter().any(|c| c.id == p0[0]));
     assert!(g.players[2].deck.iter().any(|c| c.id == p2[1]));
-    fixture("jz50-two-fifo-sources", &g);
 }
 
 #[test]
@@ -484,7 +462,6 @@ fn jz50_frozen_trigger_survives_actual_paid_return_response() {
     choose(&mut g, vec![picked]);
     assert_eq!(g.players[0].graveyard[0].definition, "JC032");
     assert_eq!(g.players[1].graveyard[0].definition, "JC006");
-    fixture("jz50-paid-return-response", &g);
 }
 
 #[test]
@@ -641,7 +618,6 @@ fn jz50_private_choice_hides_candidate_hits_from_all_other_seats_even_when_empty
         accept(&mut miss);
         assert_eq!(hit.pending.as_ref().unwrap().choice.options.len(), 1);
         assert!(miss.pending.as_ref().unwrap().choice.options.is_empty());
-        fixture(&format!("jz50-empty-choice-{actor}"), &miss);
         for viewer in 0..4 {
             let h = hit.view(viewer);
             let m = miss.view(viewer);
@@ -667,14 +643,12 @@ fn jz50_optional_trigger_stack_and_private_search_pause_resume_real_room_chain()
     let pick = library(&mut g, 0, &["JC032", "JC125", "JC085", "JC029"])[0].clone();
     trigger(&mut g, "JZ50", 2, 0);
     let mut room = envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
-    let mut record = |room: &mut RoomEnvelope,
+    let record = |room: &mut RoomEnvelope,
                       seat: usize,
                       action: Option<SessionAction>,
                       now: u64| {
         let command = action.map(|action| RoomCommand {
-            command_id: format!("jz50-chain-{}", steps.len()),
+            command_id: format!("jz50-chain-{}", room.revision),
             expected_version: room.revision,
             action,
         });
@@ -686,8 +660,7 @@ fn jz50_optional_trigger_stack_and_private_search_pause_resume_real_room_chain()
             );
         }
         *room = RoomEnvelope::from_persisted(&transition.state).unwrap();
-        steps.push(serde_json::json!({"seat":seat,"command":command,"serverNowMs":now.to_string(),"transition":transition,
-            "views":(0..4).map(|s| room.view(s,room.pacing.last_server_now_ms)).collect::<Vec<_>>() }));
+
     };
     record(&mut room, 2, Some(SessionAction::PauseRoom), 1000);
     record(&mut room, 1, None, 86400000);
@@ -740,8 +713,4 @@ fn jz50_optional_trigger_stack_and_private_search_pause_resume_real_room_chain()
     assert_eq!(room.game.players[0].graveyard.len(), 1);
     assert_eq!(room.game.players[0].graveyard[0].definition, "JC032");
     assert!(room.game.pending.is_none() && room.game.stack.is_empty());
-    if let Ok(dir) = std::env::var("JZ50_ROOM_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/native-trace.json"),serde_json::to_vec(&serde_json::json!({"scope":"explicit-offline-native-JZ50-trigger-stack-private-search-pause","initialState":initial,"steps":steps})).unwrap()).unwrap();
-    }
 }

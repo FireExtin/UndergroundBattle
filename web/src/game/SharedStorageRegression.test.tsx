@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveSession } from './api';
 import { DeckLibrary } from './DeckLibraryPanel';
-import { createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, removeDeckDraft, saveDeckDraft, saveDeckLibrary, type DeckStorage } from './deckLibrary';
+import { createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, removeDeckDraft, saveDeckDraft, type DeckStorage } from './deckLibrary';
 import { testCatalog, testView } from './testFixtures';
 import type { SavedSession, View } from './types';
 import { useGame } from './useGame';
@@ -130,7 +130,7 @@ describe('shared draft storage across separately mounted editors', () => {
   });
   it('does not revive a deleted draft when a stale editor saves an unrelated new draft', () => {
     const original = { ...createDeckDraft(catalog), name: 'delete-me' };
-    expect(saveDeckLibrary([original])).toBeNull();
+    expect(saveDeckDraft(original)).toBeNull();
     const first = editor(); const stalePeer = editor();
     fireEvent.click(within(first.container).getByRole('button', { name: '删除牌组 delete-me' }));
     fireEvent.click(within(stalePeer.container).getByRole('button', { name: '新建空白牌组' }));
@@ -139,7 +139,7 @@ describe('shared draft storage across separately mounted editors', () => {
   });
   it('deletes only the requested draft while preserving another editor’s newly saved draft', () => {
     const original = { ...createDeckDraft(catalog), name: 'delete-me' };
-    expect(saveDeckLibrary([original])).toBeNull();
+    expect(saveDeckDraft(original)).toBeNull();
     const stalePeer = editor(); const second = editor();
     fireEvent.click(within(second.container).getByRole('button', { name: '新建空白牌组' }));
     saveNamed(second, 'keep-me');
@@ -148,7 +148,7 @@ describe('shared draft storage across separately mounted editors', () => {
   });
   it('keeps a deleted draft out of a stale editor save and offers an explicit new identity for the retained edits', () => {
     const original = { ...createDeckDraft(catalog), name: 'delete-me', cards: [{ cardId: 'JC125', count: 50 }] };
-    expect(saveDeckLibrary([original])).toBeNull();
+    expect(saveDeckDraft(original)).toBeNull();
     const first = editor(); const stalePeer = editor();
     fireEvent.click(within(first.container).getByRole('button', { name: '删除牌组 delete-me' }));
     saveNamed(stalePeer, 'retained-edits');
@@ -174,7 +174,7 @@ describe('shared draft storage across separately mounted editors', () => {
   });
   it('a deletion arriving between a stale save’s check and write cannot be overwritten by the late save', () => {
     const original = { ...createDeckDraft(catalog), name: 'delete-during-save' };
-    expect(saveDeckLibrary([original])).toBeNull();
+    expect(saveDeckDraft(original)).toBeNull();
     const storage: DeckStorage = {
       get length() { return localStorage.length; }, key: index => localStorage.key(index), getItem: key => localStorage.getItem(key),
       setItem: (key, value) => { expect(removeDeckDraft(original.id)).toBeNull(); localStorage.setItem(key, value); },

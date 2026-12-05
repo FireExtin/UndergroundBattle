@@ -4,7 +4,6 @@ use crate::jc029_tests::{
     apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, room::*, rules::*};
-use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 static ROOM_SEQ: AtomicUsize = AtomicUsize::new(0);
 
@@ -408,14 +407,13 @@ fn room_command(
     room: &mut RoomEnvelope,
     seat: usize,
     action: SessionAction,
-    steps: &mut Vec<serde_json::Value>,
+
 ) {
     let request = RoomCommand {
         command_id: format!("xq24-{}", ROOM_SEQ.fetch_add(1, Ordering::Relaxed)),
         expected_version: room.revision,
         action,
     };
-    let before = serde_json::to_string(room).unwrap();
     let result = room.transition(seat, Some(request.clone()), 0).unwrap();
     assert!(result.error_code.is_none(), "{:?}", result.error_message);
     let replay = room.replay_events(&result.journal).unwrap();
@@ -431,14 +429,14 @@ fn room_command(
             serde_json::to_value(v).unwrap()
         );
     }
-    steps.push(json!({"state":before,"seat":seat,"command":request,"expected":result,"views":views,"serverNowMs":"0"}));
+
     *room = restored;
 }
 fn room_action(
     room: &mut RoomEnvelope,
     seat: usize,
     a: Action,
-    steps: &mut Vec<serde_json::Value>,
+
 ) {
     if a.kind == "pass" {
         let id = room.pacing.window.as_ref().unwrap().id.clone();
@@ -446,7 +444,6 @@ fn room_action(
             room,
             seat,
             SessionAction::PassResponse { window_id: id },
-            steps,
         );
     } else if let Some(window) = room.pacing.window.clone() {
         let intent = format!("xq24-intent-{}", ROOM_SEQ.load(Ordering::Relaxed));
@@ -457,7 +454,6 @@ fn room_action(
                 window_id: window.id.clone(),
                 intent_id: intent.clone(),
             },
-            steps,
         );
         room_command(
             room,
@@ -467,13 +463,12 @@ fn room_action(
                 intent_id: intent,
                 action: a,
             },
-            steps,
         );
     } else {
-        room_command(room, seat, SessionAction::Game { action: a }, steps);
+        room_command(room, seat, SessionAction::Game { action: a });
     }
 }
-fn room_pass_top(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>) {
+fn room_pass_top(room: &mut RoomEnvelope, ) {
     let count = room.game.stack.len();
     assert!(count > 0);
     for _ in 0..32 {
@@ -488,7 +483,7 @@ fn room_pass_top(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>) {
                     .any(|a| a.action.kind == "pass")
             })
             .unwrap();
-        room_action(room, s, Action::new("pass"), steps);
+        room_action(room, s, Action::new("pass"));
     }
     panic!("XQ24 room top did not resolve");
 }
@@ -604,7 +599,6 @@ fn xq24_continuous_duel_teams_room_pause_restore_journal_and_receipt_inputs() {
                 }
             }
             let mut room = envelope(&g);
-            let mut steps = vec![];
             if !prepared {
                 room_action(
                     &mut room,
@@ -614,13 +608,12 @@ fn xq24_continuous_duel_teams_room_pause_restore_journal_and_receipt_inputs() {
                         region: Some(2),
                         ..Action::new("deploy")
                     },
-                    &mut steps,
                 );
-                room_pass_top(&mut room, &mut steps);
+                room_pass_top(&mut room);
             }
             // Pause at a real declaration or response frame, restore and resume.
-            room_command(&mut room, 0, SessionAction::PauseRoom, &mut steps);
-            room_command(&mut room, 0, SessionAction::ResumeRoom, &mut steps);
+            room_command(&mut room, 0, SessionAction::PauseRoom);
+            room_command(&mut room, 0, SessionAction::ResumeRoom);
             if !prepared {
                 let p = room.game.pending.clone().unwrap();
                 room_action(
@@ -635,7 +628,6 @@ fn xq24_continuous_duel_teams_room_pause_restore_journal_and_receipt_inputs() {
                         }),
                         ..Action::new("choose")
                     },
-                    &mut steps,
                 );
             }
             if let Some(murder) = murder {
@@ -648,7 +640,7 @@ fn xq24_continuous_duel_teams_room_pause_restore_journal_and_receipt_inputs() {
                                 .any(|a| a.action.kind == "pass")
                         })
                         .unwrap();
-                    room_action(&mut room, s, Action::new("pass"), &mut steps);
+                    room_action(&mut room, s, Action::new("pass"));
                 }
                 let source = room.game.regions[2]
                     .cards
@@ -665,18 +657,17 @@ fn xq24_continuous_duel_teams_room_pause_restore_journal_and_receipt_inputs() {
                         target_id: Some(source),
                         ..Action::new("play")
                     },
-                    &mut steps,
                 );
-                room_pass_top(&mut room, &mut steps);
+                room_pass_top(&mut room);
                 assert!(room.game.players[0]
                     .graveyard
                     .iter()
                     .any(|c| c.definition == "XQ24"));
             }
             if name != "decline" {
-                room_command(&mut room, 0, SessionAction::PauseRoom, &mut steps);
-                room_command(&mut room, 0, SessionAction::ResumeRoom, &mut steps);
-                room_pass_top(&mut room, &mut steps);
+                room_command(&mut room, 0, SessionAction::PauseRoom);
+                room_command(&mut room, 0, SessionAction::ResumeRoom);
+                room_pass_top(&mut room);
             }
             assert!(room.game.board(&elsewhere).is_some());
             let replaced = name.starts_with("region-");
@@ -684,11 +675,6 @@ fn xq24_continuous_duel_teams_room_pause_restore_journal_and_receipt_inputs() {
                 room.game.board(&target).is_some(),
                 name == "decline" || replaced
             );
-            if let Ok(dir) = std::env::var("XQ24_TRACE_DIR") {
-                std::fs::create_dir_all(&dir).unwrap();
-                std::fs::write(format!("{dir}/{mode}-{name}.json"), serde_json::to_vec(&json!({"name":format!("{mode}-{name}"),
-                "scope":"explicit-offline-xq24-layout-with-continuous-native-room-commands", "catalog":catalog::catalog(), "steps":steps})).unwrap()).unwrap();
-            }
         }
     }
 }

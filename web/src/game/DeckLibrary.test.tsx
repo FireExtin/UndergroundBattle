@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeckLibrary } from './DeckLibraryPanel';
-import { createDeckDraft, DECK_LIBRARY_STORAGE_KEY, readDeckLibrary, removeDeckDraft, saveDeckLibrary } from './deckLibrary';
+import { createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, removeDeckDraft, saveDeckDraft } from './deckLibrary';
 import type { DeckCatalog } from './deckLibrary';
 
 const catalog: DeckCatalog = {
@@ -58,7 +58,6 @@ describe('local named deck editor', () => {
     expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeEnabled();
     fireEvent.change(screen.getByRole('combobox', { name: '卡牌类型' }), { target: { value: 'spell' } });
     expect(screen.getByRole('option', { name: '事务' })).toHaveValue('spell');
-    expect(screen.queryByRole('option', { name: '事务（旧目录）' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('searchbox', { name: '检索卡牌' }), { target: { value: 'green' } });
     fireEvent.click(screen.getByRole('button', { name: '添加 绿色事务（green）' }));
     fireEvent.change(screen.getByRole('spinbutton', { name: '无知路人（JC125）张数' }), { target: { value: '47' } });
@@ -86,21 +85,18 @@ describe('local named deck editor', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: '检索卡牌' }), { target: { value: '未授权的研究卡' } });
     expect(screen.getByText(/没有符合筛选/)).toBeInTheDocument();
   });
-  it('keeps obsolete draft provenance until the user explicitly revalidates it', () => {
-    const old = { ...createDeckDraft(catalog, catalog.decks[0]), engineVersion: 'old-engine' }; saveDeckLibrary([old]);
+  it('requires a new deck when a saved draft uses a retired engine', () => {
+    const old = { ...createDeckDraft(catalog, catalog.decks[0]), engineVersion: 'old-engine' }; saveDeckDraft(old);
     render(<DeckLibrary catalog={catalog} onSelectDraft={vi.fn()} />);
     expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeDisabled();
     expect(readDeckLibrary().drafts[0].engineVersion).toBe('old-engine');
-    fireEvent.click(screen.getByRole('button', { name: '按当前卡池重新校验' }));
-    expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: '保存牌组' }));
-    expect(readDeckLibrary().drafts[0].engineVersion).toBe('engine-current');
+    expect(screen.getByText('牌组版本不符，请按当前目录重新组牌。')).toBeInTheDocument();
   });
   it('recovers from corrupt storage and reports a failed save without selecting an unsaved draft', () => {
-    localStorage.setItem(DECK_LIBRARY_STORAGE_KEY, '{broken');
+    localStorage.setItem(DECK_DRAFT_STORAGE_PREFIX + 'broken', '{broken');
     const first = render(<DeckLibrary catalog={catalog} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('未覆盖原数据');
-    expect(localStorage.getItem(DECK_LIBRARY_STORAGE_KEY)).toBe('{broken');
+    expect(screen.getByRole('alert')).toHaveTextContent('格式损坏');
+    expect(localStorage.getItem(DECK_DRAFT_STORAGE_PREFIX + 'broken')).toBe('{broken');
     first.unmount(); const select = vi.fn();
     const setItem = vi.fn(() => { throw new Error('quota'); });
     render(<DeckLibrary catalog={catalog} onSelectDraft={select} storage={{ getItem: () => null, key: () => null, length: 0, setItem }} />);
@@ -112,7 +108,7 @@ describe('local named deck editor', () => {
     expect(setItem).toHaveBeenCalledOnce();
   });
   it('keeps the deleted draft save-as action available after a real quota failure and allows retry', () => {
-    const original = { ...createDeckDraft(catalog, catalog.decks[0]), name: 'original' }; saveDeckLibrary([original]);
+    const original = { ...createDeckDraft(catalog, catalog.decks[0]), name: 'original' }; saveDeckDraft(original);
     let quota = false;
     const setItem = vi.fn((key: string, value: string) => { if (quota) throw new Error('quota'); localStorage.setItem(key, value); });
     const storage = { get length() { return localStorage.length; }, key: (i: number) => localStorage.key(i), getItem: (key: string) => localStorage.getItem(key), setItem };
@@ -135,7 +131,7 @@ describe('local named deck editor', () => {
     expect(screen.queryByRole('button', { name: '另存为新草稿' })).not.toBeInTheDocument();
   });
   it('retains a saved draft and permits a later deletion when writing its deletion marker fails', () => {
-    const original = { ...createDeckDraft(catalog), name: 'preserved' }; saveDeckLibrary([original]);
+    const original = { ...createDeckDraft(catalog), name: 'preserved' }; saveDeckDraft(original);
     const setItem = vi.fn(() => { throw new Error('quota'); });
     const denied = { get length() { return localStorage.length; }, key: (i: number) => localStorage.key(i), getItem: (key: string) => localStorage.getItem(key), setItem };
     expect(removeDeckDraft(original.id, denied)).toContain('未能删除');

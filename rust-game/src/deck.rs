@@ -71,7 +71,7 @@ pub fn validate(mut draft: DeckDraft) -> Result<DeckDraft, String> {
         || draft.card_pool_version != catalog::POOL_VERSION
         || draft.engine_version != catalog::ENGINE_VERSION
     {
-        return Err("卡组规则、卡池或引擎版本不匹配，请按当前目录重新保存".into());
+        return Err("卡组规则、卡池或引擎版本不匹配，请按当前目录重新组牌".into());
     }
     let society = draft
         .society_id

@@ -222,7 +222,7 @@ fn bq095_world_regions_are_not_player_owned_cards_for_printed_reference_rewrite(
 }
 
 #[test]
-fn bq095_prepared_real_room_entry_and_prepare_export() {
+fn bq095_prepared_real_room_entry_and_prepare() {
     use crate::{model::*,unit_support::*,abi112_review_play_tests::Trace};
     let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ03",0));fund(&mut g,0,"JC084",6);let c=g.make_card("JC125",0);g.players[0].graveyard.push(c);let id=held(&mut g,"BQ095",0);
     let a=g.legal_actions(0).into_iter().find(|a|a.action.kind=="play"&&a.action.card_id.as_ref()==Some(&id)).unwrap().action;
@@ -231,9 +231,8 @@ fn bq095_prepared_real_room_entry_and_prepare_export() {
     assert_eq!(t.room.game.bq095_headquarters.len(),1);assert_eq!(t.room.game.bq095_headquarters[0].cards.len(),1);
     let mut g=t.room.game.clone();let source=g.attachments.iter().find(|a|a.card.definition=="BQ095").unwrap().card.id.clone();let hand=g.players[0].hand.len();g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();
     let mut p=Trace::new_preserving_rng(g,"bq095-prepared-prepare-draw-discard".into(),972);p.choose(vec![source]);p.until_pending();assert_eq!(p.room.game.players[0].hand.len(),hand+2);assert_eq!(p.room.game.pending.as_ref().unwrap().choice.kind,"discard");let id=p.room.game.pending.as_ref().unwrap().choice.options[0].id.clone();p.choose(vec![id]);assert_eq!(p.room.game.players[0].hand.len(),hand+1);assert_eq!(p.room.game.bq095_headquarters[0].cards.len(),2);
-    let mut cases=vec![t.value(),p.value()];cases.extend(bq095_consumer_room_cases());for c in &mut cases {c["preparedNativeLayout"]=true.into();for s in c["steps"].as_array_mut().unwrap(){let r=crate::room::RoomEnvelope::from_persisted(s["expected"]["state"].as_str().unwrap()).unwrap();let dup=r.transition(s["seat"].as_u64().unwrap()as usize,Some(serde_json::from_value(s["command"].clone()).unwrap()),0).unwrap();assert_eq!(dup.state,s["expected"]["state"]);assert!(!dup.changed&&dup.journal.is_empty());s["duplicate"]=serde_json::to_value(dup).unwrap();}}
-    use sha2::{Digest,Sha256};let mut bindings=crate::bq052_tests::source_bindings();for(n,b)in[("rust-game/src/bq095.rs",include_bytes!("bq095.rs").as_slice()),("rust-game/src/bq095_tests.rs",include_bytes!("bq095_tests.rs").as_slice()),("rust-game/src/jc035.rs",include_bytes!("jc035.rs").as_slice()),("rust-game/src/jz53.rs",include_bytes!("jz53.rs").as_slice()),("rust-game/src/batch3_ghoul.rs",include_bytes!("batch3_ghoul.rs").as_slice())]{bindings["files"][n]=format!("{:x}",Sha256::digest(b)).into();}
-    let out=serde_json::json!({"catalog":crate::catalog::catalog(),"sourceBindings":bindings,"cases":cases});if let Ok(path)=std::env::var("BQ095_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec(&out).unwrap()).unwrap();}
+    bq095_consumer_room_cases();
+
 }
 
 #[test]
@@ -339,8 +338,8 @@ fn bq095_intrinsic_jc085_normal_deploy_from_headquarters_pays_once() {
  use crate::{model::*,unit_support::*};let mut g=game();fund(&mut g,0,"JC085",2);let c=g.make_card("JC085",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();let a=Action{card_id:Some(id.clone()),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a.clone());assert_eq!(g.resources(0),0);restore(&mut g);reject(&mut g,0,a);crate::jc029_tests::pass_top(&mut g);assert!(g.regions[0].cards.iter().any(|c|c.definition=="JC085"&&c.id!=id));assert!(g.bq095_headquarters[0].cards.is_empty());restore(&mut g);
 }
 
-fn bq095_consumer_room_cases()->Vec<serde_json::Value> {
- use crate::{model::*,unit_support::*,abi112_review_play_tests::Trace};let mut cases=vec![];
+fn bq095_consumer_room_cases() {
+ use crate::{model::*,unit_support::*,abi112_review_play_tests::Trace};
  for (n,def) in ["CQ27","XQ35","JZ51","MSJC16","JC085"].iter().enumerate() {
   let mut g=game();let defs=match *def {"CQ27"=>vec!["CQ27"],"XQ35"=>vec!["XQ35","JC125"],"JZ51"=>vec!["JZ51","XQ46","XQ46","XQ46"],"MSJC16"=>vec!["JC044","JC125","JC125","JC125","JC125","JC125","JC125","JC125"],_=>vec!["JC085"]};
   if *def=="MSJC16" {g.players[0].society_zone.card=Some(g.make_card(def,0));}
@@ -359,9 +358,8 @@ fn bq095_consumer_room_cases()->Vec<serde_json::Value> {
    else if t.room.game.stack.is_empty()&&t.room.game.effects.is_empty()&&t.room.pacing.window.is_none(){break;}
    else{t.pass();}
   }
-  let entered=if *def=="MSJC16"{"JC044"}else{def};assert!(t.room.game.regions.iter().flat_map(|r|&r.cards).any(|c|c.definition==entered),"{def} actual Room chain did not enter");assert!(t.room.game.players[0].graveyard.is_empty());assert!(t.room.game.pending.is_none());cases.push(t.value());
+  let entered=if *def=="MSJC16"{"JC044"}else{def};assert!(t.room.game.regions.iter().flat_map(|r|&r.cards).any(|c|c.definition==entered),"{def} actual Room chain did not enter");assert!(t.room.game.players[0].graveyard.is_empty());assert!(t.room.game.pending.is_none());
  }
- cases
 }
 
 #[test]
@@ -418,7 +416,7 @@ fn bq095_natural_fifty_card_mill_headquarters_prepare_and_redeploy() {
  use crate::{catalog,deck,model::*,abi112_review_play_tests::Trace};
  let mut d=deck::preset("watchers").unwrap();d.id="closed-headquarters".into();d.name="总部自然闭合验证".into();d.description="非官方预组；私有候选注册表".into();d.society_id=Some("MSBQ03".into());d.cards=vec![catalog::DeckEntry{card_id:"XQ46".into(),count:20},catalog::DeckEntry{card_id:"JC096".into(),count:3},catalog::DeckEntry{card_id:"JC085".into(),count:3},catalog::DeckEntry{card_id:"BQ093".into(),count:3},catalog::DeckEntry{card_id:"BQ095".into(),count:3}];for id in ["JC086","JC084","JC088","JC087","JC094","JC095"]{d.cards.push(catalog::DeckEntry{card_id:id.into(),count:3});}
  let d=deck::validate(d).unwrap();let mut other=d.clone();other.society_id=None;other.cards=vec![catalog::DeckEntry{card_id:"JC125".into(),count:50}];let other=deck::validate(other).unwrap();
- let(seed,g)=(1..4097).find_map(|seed|{let mut g=Game::new("headquarters-natural".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}g.start_validated_decks(vec![d.clone(),other.clone(),other.clone(),other.clone()]).unwrap();g.drive().unwrap();["BQ095","BQ093","JC085","JC096"].iter().all(|id|g.players[0].hand.iter().any(|c|c.definition==*id)).then_some((seed,g))}).expect("bounded unmodified legal opening seed");
+ let g=(1..4097).find_map(|seed|{let mut g=Game::new("headquarters-natural".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}g.start_validated_decks(vec![d.clone(),other.clone(),other.clone(),other.clone()]).unwrap();g.drive().unwrap();["BQ095","BQ093","JC085","JC096"].iter().all(|id|g.players[0].hand.iter().any(|c|c.definition==*id)).then_some(g)}).expect("bounded unmodified legal opening seed");
  let mut t=Trace::new_preserving_rng(g,"bq095-natural-fifty-mill-entry-prepare-redeploy".into(),999);let(mut migrated,mut prepared,mut discarded,mut deployed)=(false,false,false,false);let mut preparation_hand=None;
  for _ in 0..2000 {
   if let Some(p)=t.room.game.pending.clone() {
@@ -439,7 +437,5 @@ fn bq095_natural_fifty_card_mill_headquarters_prepare_and_redeploy() {
   if let Some(a)=a{t.action(0,a);}else{t.pass();}
  }
  assert!(migrated&&prepared&&discarded&&deployed,"natural stages: migration={migrated} prepare={prepared} discard={discarded} deploy={deployed}, turn={}",t.room.game.turn);assert!(t.room.game.regions.iter().flat_map(|r|&r.cards).any(|c|c.definition=="JC085"&&c.controller==0));assert!(t.room.game.players[0].graveyard.is_empty());assert!(catalog::card("BQ095").supported);
- let mut v=t.value();v["construction"]=serde_json::json!({"seed":seed,"deck":d,"ordinaryCards":50,"privateCandidateRegistryOnly":true,"noLayoutOrResourceMutation":true});for s in v["steps"].as_array_mut().unwrap(){let r=crate::room::RoomEnvelope::from_persisted(s["expected"]["state"].as_str().unwrap()).unwrap();let dup=r.transition(s["seat"].as_u64().unwrap()as usize,Some(serde_json::from_value(s["command"].clone()).unwrap()),0).unwrap();assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,s["expected"]["state"]);s["duplicate"]=serde_json::to_value(dup).unwrap();}
- println!("BQ095_NATURAL seed={seed} commands={}",v["steps"].as_array().unwrap().len());
- if let Ok(path)=std::env::var("BQ095_NATURAL_OUT"){use sha2::{Digest,Sha256};let mut b=crate::bq052_tests::source_bindings();for(n,bytes)in[("rust-game/src/bq095.rs",include_bytes!("bq095.rs").as_slice()),("rust-game/src/bq095_tests.rs",include_bytes!("bq095_tests.rs").as_slice())]{b["files"][n]=serde_json::json!(format!("{:x}",Sha256::digest(bytes)));}std::fs::write(path,serde_json::to_vec(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":b,"cases":[v]})).unwrap()).unwrap();}
+
 }

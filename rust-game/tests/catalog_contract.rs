@@ -10,29 +10,13 @@ fn printed_registry_contract() {
     let catalog = hegemony_server::catalog::catalog();
     assert_eq!(raw["rulesVersion"], catalog.rules_version);
     assert_eq!(raw["cardPoolVersion"], catalog.card_pool_version);
-    let printed_engine = raw["engineVersion"].as_str().unwrap();
-    let expected_engine = if cfg!(feature = "society-fixtures") {
-        format!("{printed_engine}-fixture")
-    } else {
-        printed_engine.to_owned()
-    };
-    assert_eq!(catalog.engine_version, expected_engine);
+    assert_eq!(raw["engineVersion"], catalog.engine_version);
     let expected: BTreeSet<_> = ids
         .iter()
         .copied()
         .chain(catalog.societies.iter().map(|s| s.card.id.as_str()))
         .chain(std::iter::once("JC028:blood-form"))
         .collect();
-    // The fixture catalog publishes its own societies. These production
-    // handlers also remain compiled into the fixture kernel.
-    #[cfg(feature = "society-fixtures")]
-    let expected = expected
-        .into_iter()
-        .chain([
-            "MSBQ01", "MSBQ02", "MSBQ03", "MSCQ02", "MSJC12", "MSJC13", "MSJC14", "MSJC16",
-            "MSJZ03", "MSJZ04", "MSWM01", "MSWM02", "MSWM03",
-        ])
-        .collect::<BTreeSet<_>>();
     assert_eq!(
         definitions()
             .keys()

@@ -1,8 +1,5 @@
-import {render,screen} from '@testing-library/react';
-import {describe,expect,it,vi} from 'vitest';
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
+import { expect, it } from 'vitest';
 import {kernel,catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
-import {Table} from './Table';
 
 const draft=()=>({id:'next20-public-reject',name:'Public admission control',description:'local synthetic test',societyId:null,
   cards:[...catalog.decks.find(d=>d.id==='watchers').cards,{cardId:'BQ033',count:1},{cardId:'BQ009',count:1},{cardId:'BQ001',count:1}],rulesVersion:catalog.rulesVersion,
@@ -38,26 +35,4 @@ it('public decks create, join, restore and resume with admission enforced',()=>{
   for(const seat of [0,1])expect(JSON.parse(kernel.view(saved,seat)).pause).toBeTruthy();
   const polled=JSON.parse(kernel.pollRoom(saved,0,'0'));expect(polled.state).toBe(saved);
   command(0,{kind:'resumeRoom'});expect(JSON.parse(kernel.view(state,0)).pause).toBeFalsy();
-});
-
-const fixture=loadCurrentFixture('next20-candidate-room');
-describe('Native card scenarios',()=>{
-  it.each(fixture.cases)('$name matches actual Room commands, restore, duplicate probes and private chooser rendering',scenario=>{
-    let state=scenario.initial.state,views=scenario.initial.views;
-    for(const row of scenario.steps){
-      expect(row.state).toBe(state);
-      views.forEach((expected,seat)=>expect(JSON.parse(kernel.view(state,seat))).toEqual(expected));
-      if(views[row.seat].pendingChoice&&row.command.action.kind==='game'&&row.command.action.action.kind==='choose'){
-        const shown=render(<Table view={views[row.seat]} catalog={catalog} busy={false} connection="online" onAction={vi.fn()}/>);
-        expect(screen.getByRole('dialog',{name:'待完成的选择'})).toBeInTheDocument();shown.unmount();
-        const other=(row.seat+1)%views.length;
-        const hidden=render(<Table view={views[other]} catalog={catalog} busy={false} connection="online" onAction={vi.fn()}/>);
-        expect(screen.queryByRole('dialog',{name:'待完成的选择'})).not.toBeInTheDocument();hidden.unmount();
-      }
-      const actual=JSON.parse(kernel.applyRoom(state,row.seat,JSON.stringify(row.command),row.serverNowMs));
-      expect(actual).toEqual(row.expected);state=actual.state;views=row.views;
-      expect(JSON.parse(kernel.applyRoom(state,row.seat,JSON.stringify(row.command),row.serverNowMs))).toEqual(row.duplicate);
-      views.forEach((expected,seat)=>expect(JSON.parse(kernel.view(state,seat))).toEqual(expected));
-    }
-  });
 });

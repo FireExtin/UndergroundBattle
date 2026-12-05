@@ -17,19 +17,7 @@ fn play(id: &str) -> Action {
         ..Action::new("play")
     }
 }
-fn snapshot(name: &str, g: &Game, action: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("JZ35_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"), serde_json::to_vec(&serde_json::json!({
-            "scope":"offline prepared Native JZ35 layout; actual paid Room action, not browser play",
-            "state":serde_json::to_string(&r).unwrap(),"action":action,
-            "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-}
-fn cast(g: &mut Game, actor: usize, name: Option<&str>) -> String {
+fn cast(g: &mut Game, actor: usize) -> String {
     fund(g, actor, "JC042", 2);
     let id = held(g, actor);
     let a = play(&id);
@@ -42,9 +30,6 @@ fn cast(g: &mut Game, actor: usize, name: Option<&str>) -> String {
         serde_json::to_value(&a).unwrap(),
         serde_json::to_value(&legal.action).unwrap()
     );
-    if let Some(name) = name {
-        snapshot(name, g, &a);
-    }
     apply(g, actor, a);
     pass_top(g);
     id
@@ -114,7 +99,6 @@ fn jz35_paid_same_name_hosts_all_seats_and_owners_return_as_new_owner_controlled
             cast(
                 &mut g,
                 actor,
-                (actor == 0 && owner == 0).then_some("same-name-hosts-play"),
             );
             assert_eq!(g.resources(actor), 0);
             assert!(g.board(&one).is_none() && g.board(&two).is_none());
@@ -164,7 +148,7 @@ fn jz35_current_controller_only_excludes_teammates_enemies_hidden_nonhosts_and_a
     let asset = g.make_card("JZ59", 0);
     let asset_id = asset.id.clone();
     g.players[0].assets.push(asset);
-    cast(&mut g, 0, Some("enemy-owned-host-play"));
+    cast(&mut g, 0);
     assert!(g.board(&selected).is_none());
     for id in [&teammate, &enemy, &hidden, &ordinary] {
         assert!(g.board(id).is_some());
@@ -187,7 +171,7 @@ fn jz35_current_controller_only_excludes_teammates_enemies_hidden_nonhosts_and_a
 fn jz35_no_hosts_is_a_legal_paid_noop_and_spell_is_buried() {
     let mut g = game(0);
     let unrelated = board(&mut g, "JC125", 0, 2);
-    cast(&mut g, 0, Some("no-hosts-play"));
+    cast(&mut g, 0);
     assert!(g.board(&unrelated).is_some());
     assert_eq!(g.resources(0), 0);
     assert!(g.pending.is_none() && g.stack.is_empty());
@@ -207,7 +191,6 @@ fn jz35_resolves_current_hosts_after_responses_instead_of_freezing_declaration_t
     let old = board(&mut g, "JZ59", 0, 2);
     fund(&mut g, 0, "JC042", 2);
     let spell = held(&mut g, 0);
-    snapshot("response-interval-play", &g, &play(&spell));
     apply(&mut g, 0, play(&spell));
     // Explicit control change/new entry during the response interval contract.
     g.add_control(
@@ -343,7 +326,7 @@ fn jz35_host_attachments_leave_and_cannot_return_or_grant_subtype_to_new_instanc
     assert!(g
         .current_subtypes(g.board(&host).unwrap().1)
         .contains(&"邪教徒".into()));
-    cast(&mut g, 0, None);
+    cast(&mut g, 0);
     assert!(g.attachments.is_empty());
     assert!(g.players[2]
         .graveyard
@@ -368,7 +351,7 @@ fn jz35_death_triggers_keep_old_controller_source_and_original_region_after_retu
         ControlLifetime::TurnEnd { turn: g.turn },
         SubtypeChange::None,
     );
-    cast(&mut g, 0, None);
+    cast(&mut g, 0);
     let p = g.pending.as_ref().unwrap();
     assert_eq!(p.seat, 0);
     let ChoiceResolution::Declare { declaration: d, .. } = &p.resolution else {

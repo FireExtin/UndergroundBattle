@@ -128,17 +128,3 @@ fn jc030_normal_deploy_has_no_raid_and_zone_reset_cannot_carry_conditional_state
     let id=g.regions[2].cards.iter().find(|c|c.definition=="JC030").unwrap().id.clone();assert!(vampire(&g,&id));
     let (_, departed)=g.leave_board(&id).unwrap();assert!(!g.jc030_blood_assets_active(&departed));let c=g.reset_zone_card(departed);assert_ne!(c.id,id);assert!(!g.jc030_blood_assets_active(&c));assert_eq!(g.current_subtypes(&c),["蝙蝠"]);g.players[0].hand.push(c);checkpoint(&g);
 }
-
-#[test]
-fn jc030_export_complete_four_seat_frontend_restoration_fixtures() {
-    let mut fixtures=vec![];
-    for controller in 0..4 {
-        let mut g=game(controller);let owner=(controller+1)%4;let id=board(&mut g,"JC030",owner,2);
-        g.add_control(&id,controller,ControlLifetime::TurnEnd{turn:g.turn},SubtypeChange::None);fund(&mut g,controller,"JC029",2);g.board_mut(&id).unwrap().face_down=true;
-        let room=envelope(&g);let state=serde_json::to_string(&room).unwrap();let views=(0..4).map(|s|serde_json::to_value(room.view(s,0)).unwrap()).collect::<Vec<_>>();
-        fixtures.push(serde_json::json!({"kind":"hidden","controller":controller,"owner":owner,"state":state,"views":views}));checkpoint(&g);
-    }
-    let mut g=game(0);let id=board(&mut g,"JC030",0,2);fund(&mut g,0,"JC029",2);assert!(vampire(&g,&id));let room=envelope(&g);
-    fixtures.push(serde_json::json!({"kind":"positive","state":serde_json::to_string(&room).unwrap(),"views":(0..4).map(|s|serde_json::to_value(room.view(s,0)).unwrap()).collect::<Vec<_>>()}));
-    if let Ok(path)=std::env::var("JC030_FRONTEND_FIXTURE_PATH") {std::fs::write(path,serde_json::to_vec(&serde_json::json!({"scope":"explicit native layouts; whole states and four RoomViews; no public gameplay","fixtures":fixtures})).unwrap()).unwrap();}
-}

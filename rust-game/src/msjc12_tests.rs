@@ -31,9 +31,6 @@ fn msjc12_vampires_discard_target_chooses_and_restore_rejects_corruption(){
  pass_top(&mut g);assert_eq!(g.pending.as_ref().unwrap().seat,2);restore(&mut g);
 choose(&mut g,vec![chosen]);assert_eq!(g.players[2].hand.len(),1);assert_eq!(g.players[2].graveyard.len(),1);assert_eq!(g.resources(0),2);restore(&mut g);
 }
-fn finish_trace(t:crate::abi112_review_play_tests::Trace)->serde_json::Value {
- let mut v=t.value();for step in v["steps"].as_array_mut().unwrap(){let room=crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd=serde_json::from_value(step["command"].clone()).unwrap();let dup=room.transition(step["seat"].as_u64().unwrap()as usize,Some(cmd),0).unwrap();assert_eq!(dup.outcome,"rejected");assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(dup).unwrap();}v
-}
 #[test]
 fn msjc12_natural_fifty_card_deck_to_three_humans_paid_draw_room_witness(){
  use crate::{abi112_review_play_tests::Trace,deck};
@@ -53,17 +50,12 @@ fn msjc12_natural_fifty_card_deck_to_three_humans_paid_draw_room_witness(){
   if let Some(a)=a{t.action(0,a);}else{t.pass();}
  }
  assert!(done,"natural chain failed at turn {}",t.room.game.turn);
- let mut natural=finish_trace(t);natural["construction"]=serde_json::json!({"deck":d,"seed":84,"admission":"private candidate registry only","noLayoutOrResourceMutation":true});
+
  let mut g=setup();let vampire=catalog::catalog().cards.iter().find(|c|c.kind=="character"&&c.subtypes.iter().any(|s|s=="吸血鬼")&&c.supported).unwrap().id.clone();let ids=trio(&mut g,&vampire);let victim=held(&mut g,"JC125",2);held(&mut g,"JC001",2);let a=action(&g,m::DISCARD,ids,Some(2));let mut t=Trace::new(g,"msjc12-prepared-vampire-discard".into(),631);t.action(0,a);t.until_pending();t.choose(vec![victim]);assert!(t.room.game.pending.is_none());
- if let Ok(path)=std::env::var("MSJC12_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":source_bindings(),"cases":[natural,finish_trace(t)]})).unwrap()).unwrap();}
 }
 #[test]
 fn msjc12_paid_trio_remains_paid_after_character_leaves_during_response(){let mut g=setup();let ids=trio(&mut g,"JC125");let a=action(&g,m::DRAW,ids.clone(),None);act(&mut g,0,a);g.remove_dead(&ids[0],RemovalCause::Destroy);restore(&mut g);pass_top(&mut g);assert_eq!(g.players[0].hand.len(),1);assert_eq!(g.resources(0),3);assert!(ids[1..].iter().all(|id|g.board(id).unwrap().1.exhausted));}
 
-fn source_bindings()->serde_json::Value {
- use sha2::{Digest,Sha256};let mut binding=crate::jc066_tests::source_bindings();
- for (name,bytes) in [("rust-game/src/msjc12.rs",include_bytes!("msjc12.rs").as_slice()),("rust-game/src/msjc12_tests.rs",include_bytes!("msjc12_tests.rs").as_slice()),("rust-game/src/society.rs",include_bytes!("society.rs").as_slice()),("rust-game/src/control.rs",include_bytes!("control.rs").as_slice()),("rust-game/src/abi112_review_play_tests.rs",include_bytes!("abi112_review_play_tests.rs").as_slice())] {binding["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}binding
-}
 #[test]
 fn msjc12_grant_tracks_control_conversion_hide_and_departure(){
  let mut g=setup();let id=field(&mut g,"JC125",2);

@@ -139,7 +139,7 @@ export function Lobby({ independent = false, catalog, busy, onMatch, onCreate, o
           onChange={next => { setSelectedDraft(next); onSelectDraft?.(publicDeckDraft(next)); }} />}
         {restoringSeat && <p className="hg-muted">恢复原席会保留桌内秘社；入席后可在准备前显式更换牌组。</p>}
         {selectedDraft && !restoringSeat && !draftEntryAvailable && <p className="hg-library-warning" role="alert">草稿已保存，当前入口尚未支持自定义牌组{joining ? '加入' : '创建'}；可以改选原预组。</p>}
-        {selectedDraft && !restoringSeat && !draftValid && <div className="hg-library-warning" role="alert"><p>已选择草稿需要按当前卡池重新校验，暂不可入席。</p><ul>{draftValidation?.issues.map((issue, index) => <li key={`${issue.code}:${issue.cardId || index}`}>{issue.message}</li>)}</ul></div>}
+        {selectedDraft && !restoringSeat && !draftValid && <div className="hg-library-warning" role="alert"><p>已选择的草稿不符合当前构筑要求，暂不可入席。</p><ul>{draftValidation?.issues.map((issue, index) => <li key={`${issue.code}:${issue.cardId || index}`}>{issue.message}</li>)}</ul></div>}
         {!selectedDraft && !!deckId && !!catalog && !deck && <p className="hg-library-warning" role="alert">上次选择的预组已不在当前目录，请重新选择。</p>}
         <label className="hg-field">你的称呼<input value={name} onChange={event => { setName(event.target.value); submittedName.current = null; }} maxLength={24} placeholder="留空自动生成称呼" autoComplete="nickname" disabled={busy} /></label>
         {!joining ? <div className="hg-mode-select" role="group" aria-label="对战模式">

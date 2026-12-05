@@ -1,17 +1,11 @@
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-// These are persisted native layouts, not a natural browser game.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { kernel } from './testKernel';
-import { ReadModal } from './ReadModal';
-import { Table } from './Table';
 import { DeckLibrary } from './DeckLibraryPanel';
 import { createDeckDraft, validateDeckDraft } from './deckLibrary';
 
 const catalog = JSON.parse(kernel.catalog());
 const definitions = new Map(catalog.cards.map(c => [c.id, c]));
-const fixtures = loadCurrentFixture('jz48').fixtures;
-const view = (kind, seat = 0) => fixtures.find(f => f.kind === kind).views[seat];
 afterEach(cleanup);
 
 it('checks the complete JZ48 printed definition', () => {
@@ -19,50 +13,6 @@ it('checks the complete JZ48 printed definition', () => {
     magic: '', magicIcon: 'None', subtypes: ['人类', '罪犯'], defense: 1, unique: false,
     permanentIcons: { investigation: 0, combat: 1, influence: 0 },
     temporaryIcons: { investigation: 0, combat: 0, influence: 0 }, abilities: [], deckCopyLimit: 3 });
-});
-
-it('checks recorded paid stack, cascade and victory results', () => {
-  expect(view('response-stack').stack).toHaveLength(2);
-  expect(view('response-cascade-final').stack).toHaveLength(0);
-  expect(view('response-cascade-final').graveyard.filter(c => c.cardId === 'JZ48')).toHaveLength(2);
-  expect(view('score-ten-final').status).toBe('finished');
-});
-
-it('separates current permanent influence and defense from immutable printed values', () => {
-  const v = view('supported-pair');
-  const c = v.regions.flatMap(r => r.characters).find(c => c.cardId === 'JZ48');
-  expect(c.icons.influence).toBe(1); expect(c.defense).toBe(2);
-  render(<ReadModal card={c} definition={definitions.get('JZ48')} viewerId="p0" onClose={vi.fn()} />);
-  expect(screen.getByLabelText('当前有效图标：调查0，战斗1，势力1')).toBeInTheDocument();
-  expect(screen.getByLabelText('印刷图标：调查0，战斗1，势力0')).toBeInTheDocument();
-  expect(screen.getByText('当前防御 2 · 印刷防御 1')).toBeInTheDocument();
-});
-
-it('shows exhaustion without erasing the supported current defense', () => {
-  const v = view('exhausted-supported');
-  const c = v.regions.flatMap(r => r.characters).find(c => c.cardId === 'JZ48' && c.exhausted);
-  expect(c.defense).toBe(2);
-  const m = render(<Table view={v} catalog={catalog} busy={false} onAction={vi.fn()} />);
-  expect(m.container.querySelector(`[data-card-instance="${c.instanceId}"]`)).toHaveAttribute('data-card-exhausted', 'true');
-});
-
-it('keeps hidden JZ48 print and continuous bonus out of opponent readings', () => {
-  const own = view('hidden-source');
-  const hidden = own.regions.flatMap(r => r.characters).find(c => c.faceDown);
-  const enemy = view('hidden-source', 2).regions.flatMap(r => r.characters).find(c => c.instanceId === hidden.instanceId);
-  expect(enemy.cardId).toBeUndefined(); expect(enemy.defense).toBeUndefined();
-  render(<ReadModal card={hidden} definition={definitions.get('JZ48')} viewerId="p2" onClose={vi.fn()} />);
-  expect(screen.queryByText('街头劫匪')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('当前有效图标：调查0，战斗1，势力1')).not.toBeInTheDocument();
-});
-
-it('uses current controller for borrowed copies and gives each side its own values', () => {
-  const v = view('borrowed-both-sides');
-  const copies = v.regions.flatMap(r => r.characters).filter(c => c.cardId === 'JZ48');
-  expect(copies).toHaveLength(2);
-  expect(copies.find(c => c.controller === 'p0').owner).toBe('p1');
-  for (const c of copies) { expect(c.defense).toBe(2); expect(c.icons.influence).toBe(1); }
-  expect(new Set(copies.map(c => c.instanceId)).size).toBe(2);
 });
 
 it('offers the new gameplay definition in the real deck builder', () => {

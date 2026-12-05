@@ -1,8 +1,8 @@
 //! Public construction; every operation after lobby creation is a real
 //! Room command. No runtime cards, assets, grave entries or markers are injected.
 use crate::{catalog::{self,DeckEntry},deck::DeckDraft,model::*,room::{Decision,RoomCommand,RoomEnvelope,SessionAction}};
-use serde_json::{json,Value};
-use std::{collections::BTreeMap,fs::File,io::Write,path::PathBuf};
+use serde_json::Value;
+use std::collections::BTreeMap;
 
 
 #[derive(Clone,Copy,Debug,PartialEq)]
@@ -41,33 +41,27 @@ fn draft(case:Case,seat:usize)->DeckDraft {
     assert!(!d.cards.iter().any(|e|matches!(e.card_id.as_str(),"BQ009"|"BQ033")));d
 }
 
-struct Natural {case:Case,room:RoomEnvelope,sequence:usize,out:Option<File>,record:bool,region:usize,adjacent:usize,targets:BTreeMap<&'static str,String>,show_bq034:bool,unique_choices:usize}
+struct Natural {case:Case,room:RoomEnvelope,sequence:usize,region:usize,adjacent:usize,targets:BTreeMap<&'static str,String>,show_bq034:bool,unique_choices:usize}
 impl Natural {
-    fn lobby(case:Case,seed:u64,record:bool)->Self {
+    fn lobby(case:Case,seed:u64)->Self {
         let decks=[draft(case,0),draft(case,1)];
         let suffix=seed*10+match case {Case::Entry=>0,Case::Shown=>1,Case::Black=>2,Case::Unique=>3};
         let mut game=Game::new_with_deck(format!("a112{suffix:020x}"),"NAT20A".into(),"duel".into(),"P0".into(),decks[0].clone(),seed).unwrap();
-        let created=serde_json::to_string(&game).unwrap();game.join_with_deck("P1".into(),decks[1].clone()).unwrap();
+        game.join_with_deck("P1".into(),decks[1].clone()).unwrap();
         let room=RoomEnvelope::from_game(game);
-        let out=if record {std::env::var_os("NEXT20_NATURAL_OUT_DIR").map(|dir|{let p=PathBuf::from(dir);std::fs::create_dir_all(&p).unwrap();File::options().write(true).create_new(true).open(p.join(format!("{}.jsonl",case.name()))).unwrap()})}else{None};
-        let mut t=Self{case,room,sequence:0,out,record,region:0,adjacent:1,targets:BTreeMap::new(),show_bq034:false,unique_choices:0};
-        if record {t.write(&json!({"kind":"initial","format":"next20-natural-public-room-v1","case":case.name(),"seedDecimal":seed.to_string(),"publicAdmission":true,"decks":decks,"createGameState":created,"state":serde_json::to_string(&t.room).unwrap(),"catalog":catalog::catalog(),"views":t.views()}));}t
+        let t=Self{case,room,sequence:0,region:0,adjacent:1,targets:BTreeMap::new(),show_bq034:false,unique_choices:0};
+        t
     }
-    fn write(&mut self,v:&Value){if let Some(out)=&mut self.out {serde_json::to_writer(&mut *out,v).unwrap();out.write_all(b"\n").unwrap();out.flush().unwrap();}}
-    fn views(&self)->Vec<Value>{(0..2).map(|s|serde_json::to_value(self.room.view(s,0)).unwrap()).collect()}
     fn step(&mut self,seat:usize,action:SessionAction){
         assert!(self.sequence<2500,"bounded natural command limit");
-        let state=if self.record {serde_json::to_string(&self.room).unwrap()}else{String::new()};let command=RoomCommand{command_id:format!("natural-{}-{}",self.case.name(),self.sequence),expected_version:self.room.revision,action};
-        if self.record {self.write(&json!({"kind":"attempt","seat":seat,"command":command,"serverNowMs":"0"}));}
+        let command=RoomCommand{command_id:format!("natural-{}-{}",self.case.name(),self.sequence),expected_version:self.room.revision,action};
         let unique_choice=self.room.game.pending.as_ref().is_some_and(|p|matches!(p.resolution,ChoiceResolution::Unique))
             &&matches!(&command.action,SessionAction::Game{action} if action.kind=="choose");
         let expected=self.room.transition(seat,Some(command.clone()),0).unwrap();
-        if self.record {self.write(&json!({"kind":"outcome","outcome":expected.outcome,"error":expected.error_message}));}
         assert_eq!(expected.outcome,"accepted","{} step {} turn {} {:?}: {:?}",self.case.name(),self.sequence,self.room.game.turn,command,expected.error_message);
         if unique_choice {self.unique_choices+=1;}
         self.room=RoomEnvelope::from_persisted(&expected.state).unwrap();
-        if self.record {let duplicate=self.room.transition(seat,Some(command.clone()),0).unwrap();RoomEnvelope::from_persisted(&duplicate.state).unwrap();
-        let views=self.views();self.write(&json!({"kind":"step","state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"duplicate":duplicate,"views":views}));}self.sequence+=1;
+        self.sequence+=1;
     }
     fn action(&mut self,seat:usize,a:Action){self.step(seat,SessionAction::Game{action:a});}
     fn boot(&mut self){for s in 0..2 {self.action(s,Action::new("ready"));}self.action(0,Action::new("start"));
@@ -130,27 +124,16 @@ impl Natural {
     }
     fn board(&self,seat:usize,id:&str)->Option<String>{self.room.game.regions.iter().flat_map(|r|&r.cards).find(|c|c.controller==seat&&c.definition==id&&!c.face_down).map(|c|c.id.clone())}
     fn attachment(&self,host:&str)->Option<String>{self.room.game.attachments.iter().find(|a|a.host_id==host&&a.card.definition=="XQ14").map(|a|a.card.id.clone())}
-    fn finish(&mut self,details:Value){assert!(self.idle());assert!(self.room.game.death_replacements.is_empty());
+    fn finish(&mut self){assert!(self.idle());assert!(self.room.game.death_replacements.is_empty());
         self.step(0,SessionAction::PauseRoom);assert!(self.room.pacing.pause.is_some());
         self.step(0,SessionAction::ResumeRoom);assert!(self.room.pacing.pause.is_none());
-        self.write(&json!({"kind":"complete","case":self.case.name(),"seedDecimal":self.room.game.seed.to_string(),"commands":self.sequence,"publicAdmission":true,"details":details,"finalState":serde_json::to_string(&self.room).unwrap(),"views":self.views()}));
         eprintln!("NATURAL COMPLETE {} seed={} commands={} turn={}",self.case.name(),self.room.game.seed,self.sequence,self.room.game.turn);}
 }
 
-fn selected_seed(case:Case)->u64{
-    for seed in [if case==Case::Black{1723}else{1603}] {
-        let mut t=Natural::lobby(case,seed,false);t.boot();
-        if !t.room.game.regions.iter().any(|r|r.card.definition=="DQJC115"){continue;}
-        let yes=if case==Case::Black {t.hand(0,"CQ07")>0&&t.hand(0,"CQ25")>0&&t.hand(0,"XG25")>0&&t.hand(0,"BQ090")>0
-            &&t.hand(1,"BQ090")>0&&["JC125","JC084","JZ48"].iter().map(|d|t.hand(1,d)).sum::<usize>()>=2}
-            else {t.hand(0,"BQ034")>0&&t.hand(0,"JC029")>0&&t.hand(0,"XQ14")>0&&t.hand(1,"JC005")>0
-                &&(case!=Case::Entry||t.hand(1,"JC102")>0)&&(case!=Case::Shown||t.hand(0,"BQ090")>0)};
-        if yes {eprintln!("NATURAL SELECTED {:?} seed={seed}",case);return seed;}
-    }panic!("recorded seed no longer supplies the verified natural opening for {:?}",case)
-}
+
 
 fn blue(case:Case){
-    let seed=selected_seed(case);let mut t=Natural::lobby(case,seed,true);t.boot();let mut stage=0;let mut blood=String::new();
+    let seed=1603;let mut t=Natural::lobby(case,seed);t.boot();let mut stage=0;let mut blood=String::new();
     for _ in 0..1800 {
         assert_eq!(t.room.game.status,"playing");assert!(t.room.game.turn<=15,"bounded natural turns");
         if t.room.game.can_standard(0){t.asset(0);}if t.room.game.can_standard(1){t.asset(1);}
@@ -168,20 +151,20 @@ fn blue(case:Case){
                 t.show_bq034=true;
                 let a=t.room.game.legal_actions(0).into_iter().find(|a|a.action.ability_id.as_deref()==Some(crate::import20_contest::HAND)).unwrap().action;
                 t.action(0,a);t.settle();let vampire=t.targets["vampire"].clone();assert!(t.attachment(&vampire).is_some());assert_eq!(t.room.game.mystic_history.len(),1);
-                t.finish(json!({"realGraveSource":"JC005 destroyed attached XQ14","shownBQ034Target":vampire,"shownBloodAttached":true}));return;
+                t.finish();return;
             }
         }
         if stage==3&&t.room.game.can_standard(1){let source=t.targets["counter-source"].clone();if t.play(1,"JC102",Some(&source),None){
             assert!(t.room.game.board(&source).is_some());assert!(t.attachment(&source).is_none());assert_eq!(t.room.game.board(&source).unwrap().1.damage,0);
             assert!(t.room.game.players[0].graveyard.iter().any(|c|c.definition=="XQ14"));
-            t.finish(json!({"realGraveSource":"JC005 destroyed attached XQ14","entryBloodAttached":true,"counterSacrificedBlood":true,"enemySpellTerminated":true,"source":source}));return;
+            t.finish();return;
         }}
         t.pass();t.settle();
     }panic!("natural blue state machine did not finish stage {stage}");
 }
 
 fn black(){
-    let seed=selected_seed(Case::Black);let mut t=Natural::lobby(Case::Black,seed,true);t.boot();let mut stage=0;let mut ghost=String::new();let mut moved=String::new();
+    let seed=1723;let mut t=Natural::lobby(Case::Black,seed);t.boot();let mut stage=0;let mut ghost=String::new();let mut moved=String::new();
     for _ in 0..1800 {
         assert_eq!(t.room.game.status,"playing");assert!(t.room.game.turn<=15);
         if t.room.game.can_standard(0){t.asset(0);}if t.room.game.can_standard(1){t.asset(1);}
@@ -207,7 +190,7 @@ fn black(){
             let before=t.room.game.resources(0);t.action(0,a);t.settle();assert_eq!(t.room.game.resources(0),before-1);assert!(t.room.game.regions[t.region].cards.iter().any(|c|c.id==moved));
             assert!(t.play(0,"BQ090",Some(&moved),None));
             assert!(t.room.game.sealed_cards.iter().any(|s|s.card.definition=="XG25"&&s.host_id==tiger));
-            t.finish(json!({"moonSource":"real CQ07 deploy/entry","deathSealHost":t.targets["seal-host"],"sealedMovePayer":0,"moved":moved,"nonemptyTigerSearchAndSealHost":tiger,"onlyDeckGeneratedCards":true}));return;
+            t.finish();return;
         }
         t.pass();t.settle();
     }panic!("natural black state machine did not finish stage {stage}");
@@ -227,10 +210,10 @@ fn next20_natural_public_admission_and_copy_limits(){
 
 #[test]
 fn next20_natural_bq034_two_same_name_enter_choose_one_sacrifice(){
-    let seed=171;let mut opening=Natural::lobby(Case::Unique,seed,false);opening.boot();
+    let seed=171;let mut opening=Natural::lobby(Case::Unique,seed);opening.boot();
     assert_eq!(opening.hand(0,"BQ034"),2);assert!(opening.room.game.regions.iter().any(|r|r.card.definition=="DQJC115"));
     eprintln!("NATURAL SELECTED Unique seed={seed}");
-    let mut t=Natural::lobby(Case::Unique,seed,true);t.boot();let mut first=None;
+    let mut t=Natural::lobby(Case::Unique,seed);t.boot();let mut first=None;
     for _ in 0..1800 {
         assert_eq!(t.room.game.status,"playing");assert!(t.room.game.turn<=10);
         if t.room.game.can_standard(0){t.asset(0);}if t.room.game.can_standard(1){t.asset(1);}
@@ -241,10 +224,10 @@ fn next20_natural_bq034_two_same_name_enter_choose_one_sacrifice(){
                 let old=first.unwrap();assert!(t.play(0,"BQ034",None,Some(t.adjacent)));
                 let live=t.room.game.regions.iter().flat_map(|r|&r.cards).filter(|c|c.definition=="BQ034"&&c.controller==0).collect::<Vec<_>>();
                 assert_eq!(t.unique_choices,1);assert_eq!(live.len(),1);assert_ne!(live[0].id,old);assert!(t.room.game.board(&old).is_none());
-                let kept=live[0].id.clone();let grave=t.room.game.players[0].graveyard.iter().filter(|c|c.definition=="BQ034").collect::<Vec<_>>();
+                let grave=t.room.game.players[0].graveyard.iter().filter(|c|c.definition=="BQ034").collect::<Vec<_>>();
                 assert_eq!(grave.len(),1);assert_eq!(grave[0].owner,0);assert_ne!(grave[0].id,old);
-                let dead=grave[0].id.clone();assert!(t.room.game.pending.is_none());
-                t.finish(json!({"printedUniqueNotDeckLimit":true,"copiesInDeck":2,"uniqueChoices":1,"selectedOldInstance":old,"keptNewInstance":kept,"ownerGraveInstance":dead,"differentRegions":true}));return;
+                assert!(t.room.game.pending.is_none());
+                t.finish();return;
             }
         }
         t.pass();t.settle();

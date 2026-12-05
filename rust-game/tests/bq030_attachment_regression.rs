@@ -105,8 +105,6 @@ fn command(room: &mut RoomEnvelope, seat: usize, action: SessionAction) {
         expected_version: room.revision,
         action,
     };
-    let before = serde_json::to_string(room).unwrap();
-    let before_views: Vec<_> = (0..4).map(|viewer| room.view(viewer, 0)).collect();
     let result = room.transition(seat, Some(request.clone()), 0).unwrap();
     assert!(result.error_code.is_none(), "{:?}", result.error_message);
     let replay = room.replay_events(&result.journal).unwrap();
@@ -119,29 +117,6 @@ fn command(room: &mut RoomEnvelope, seat: usize, action: SessionAction) {
             serde_json::to_value(replay.view(viewer, 0)).unwrap(),
             serde_json::to_value(&views[viewer]).unwrap()
         );
-    }
-    if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let catalog_path = std::path::Path::new(&dir)
-            .parent()
-            .unwrap()
-            .join("native-catalog.json");
-        if !catalog_path.exists() {
-            std::fs::write(
-                catalog_path,
-                serde_json::to_vec(catalog::catalog()).unwrap(),
-            )
-            .unwrap();
-        }
-        std::fs::write(
-            format!("{dir}/transition-{sequence:04}.json"),
-            serde_json::to_vec(
-                &serde_json::json!({ "scope":"actual-bq030-native-room-regression",
-                "state":before,"seat":seat,"command":request,"expected":result,"views":views,"beforeViews":before_views }),
-            )
-            .unwrap(),
-        )
-        .unwrap();
     }
     *room = restored;
 }
@@ -304,20 +279,6 @@ fn rejected(room: &RoomEnvelope, seat: usize, action: Action) {
     assert!(result.error_code.is_some());
     assert!(!result.changed && result.journal.is_empty());
     assert_eq!(result.state, state, "invalid command must be atomic");
-    if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-        let sequence = SEQ.fetch_add(1, Ordering::Relaxed);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/transition-{sequence:04}.json"),
-            serde_json::to_vec(
-                &serde_json::json!({"scope":"actual-bq030-rejected-room-command",
-                "state":state,"seat":seat,"command":request,"expected":result,
-                "views":(0..4).map(|s| room.view(s,0)).collect::<Vec<_>>() }),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
 }
 
 fn attach(room: &mut RoomEnvelope, actor: usize, held_id: String, host: &str) {
@@ -924,20 +885,6 @@ async fn bq030_sqlite_reopen_pending_stack_and_duplicate_receipt_draw_exactly_on
             );
             views.push(view);
         }
-        if let Ok(dir) = std::env::var("BQ030_TRACE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-            std::fs::write(
-                format!("{dir}/transition-{seq:04}.json"),
-                serde_json::to_vec(
-                    &serde_json::json!({"scope":"actual-bq030-authenticated-sqlite",
-                    "state":serde_json::to_string(&before).unwrap(),"seat":seat,
-                    "command":request,"expected":expected,"views":views}),
-                )
-                .unwrap(),
-            )
-            .unwrap();
-        }
         request
     }
 
@@ -1099,21 +1046,6 @@ async fn bq030_sqlite_reopen_pending_stack_and_duplicate_receipt_draw_exactly_on
     );
     assert!(store.audit_replay(&seats[0].room_id).unwrap().matches);
     drop(store);
-    if let Ok(trace) = std::env::var("BQ030_TRACE_DIR") {
-        let evidence = std::path::Path::new(&trace)
-            .parent()
-            .unwrap()
-            .join("bq030.sqlite3");
-        std::fs::copy(&path, &evidence).unwrap();
-        assert_eq!(
-            Store::open(&evidence)
-                .unwrap()
-                .replay(&seats[0].room_id)
-                .unwrap()
-                .revision,
-            done.revision
-        );
-    }
 }
 
 // Parent relayed user ruling Sentinel_e43732e12de88191a10198be4173a2c8: retain

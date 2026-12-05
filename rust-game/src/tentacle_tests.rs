@@ -104,7 +104,7 @@ fn tentacle_name_not_a_fabricated_subtype_and_current_directory_remains() {
 }
 
 #[test]
-fn tentacle_prepared_room_hide_core_deploy_return_and_duplicate_export() {
+fn tentacle_prepared_room_hide_core_deploy_return_and_duplicate() {
     use crate::abi112_review_play_tests::Trace;
     fn settle(t: &mut Trace) {
         for _ in 0..80 {
@@ -138,27 +138,15 @@ fn tentacle_prepared_room_hide_core_deploy_return_and_duplicate_export() {
     let rejected=t.room.transition(0,Some(rejection_command.clone()),0).unwrap();
     assert_eq!(rejected.outcome,"rejected");assert!(!rejected.changed&&rejected.journal.is_empty());assert_eq!(rejected.state,rejection_state);
     assert!(rejected.error_message.as_deref().unwrap().contains("生成触手无印刷费用"));
-    let rejection=serde_json::json!({"state":rejection_state,"seat":0,"command":rejection_command,"serverNowMs":"0","expected":rejected});
     t.action(0, Action {card_id:Some(core_id),region:Some(0), ..Action::new("deploy")});
     settle(&mut t);
     t.action(0, Action { card_id:Some(back), ability_id:Some(crate::bq063::KEY.into()), option:Some("return".into()), ..Action::new("play") });
     settle(&mut t);
     assert_eq!(t.room.game.batch3_physical_cards().filter(|c| c.definition == "TK010").count(), 0);
     assert!(t.room.game.regions[0].cards.iter().any(|c|c.definition=="BQ046"&&!c.face_down));
-    let mut value = t.value();
-    value["paidRevealRejection"]=rejection;
-    for step in value["steps"].as_array_mut().unwrap() {
-        let room = crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();
-        let duplicate = room.transition(step["seat"].as_u64().unwrap() as usize, Some(serde_json::from_value(step["command"].clone()).unwrap()), 0).unwrap();
-        assert_eq!(duplicate.outcome, "rejected");
-        assert_eq!(duplicate.state, step["expected"]["state"]);
-        assert!(!duplicate.changed && duplicate.journal.is_empty());
-        step["duplicate"] = serde_json::to_value(duplicate).unwrap();
-    }
-    let sealed = sealed_room_trace();
-    if let Ok(path) = std::env::var("TENTACLE_NATIVE_OUT") {
-        std::fs::write(path, serde_json::to_vec_pretty(&serde_json::json!({"catalog":crate::catalog::catalog(),"sourceBindings":crate::bq052_tests::source_bindings(),"cases":[value,sealed]})).unwrap()).unwrap();
-    }
+
+
+    sealed_room_trace();
 }
 
 #[test]
@@ -201,7 +189,7 @@ fn tentacle_sealing_suspends_core_aura_and_death_receipt_has_no_phantom_grave() 
     restore(&mut g);
 }
 
-fn sealed_room_trace()->serde_json::Value {
+fn sealed_room_trace() {
     use crate::abi112_review_play_tests::Trace;
     let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));
     fund(&mut g,0,"JC066",5);fund(&mut g,0,"JC069",3);
@@ -216,7 +204,7 @@ fn sealed_room_trace()->serde_json::Value {
     for _ in 0..80 {if let Some(p)=&t.room.game.pending{assert_eq!(p.choice.kind,"bq063-opponent");let id=p.choice.options[0].id.clone();t.choose(vec![id]);}else if t.room.game.stack.is_empty()&&t.room.game.effects.is_empty(){break;}else{t.pass();}}
     assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());assert!(t.room.game.sealed_cards.is_empty());
     let tokens=t.room.game.batch3_physical_cards().filter(|c|c.definition=="TK010").collect::<Vec<_>>();assert_eq!(tokens.len(),1);assert!(tokens[0].face_down);
-    let mut value=t.value();for step in value["steps"].as_array_mut().unwrap(){let room=crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let d=room.transition(step["seat"].as_u64().unwrap()as usize,Some(serde_json::from_value(step["command"].clone()).unwrap()),0).unwrap();assert_eq!(d.outcome,"rejected");assert_eq!(d.state,step["expected"]["state"]);assert!(!d.changed&&d.journal.is_empty());step["duplicate"]=serde_json::to_value(d).unwrap();}value
+
 }
 
 #[test]

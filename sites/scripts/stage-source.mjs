@@ -45,16 +45,10 @@ for (const crate of ['rust-game', 'rust-game-wasm']) {
 }
 // Only executable card definitions belong in the bounded Site source.
 // Research/evidence indexes can contain every archived record and stay private in the original repository.
-const removedDirectories = ['rust-game/data', 'rust-game-wasm/frozen', 'docs/evidence'];
 copy(repository + 'rust-game/data/cards.json', 'rust-game/data/cards.json');
 for (const file of ['hegemony_wasm.js', 'hegemony_wasm_bg.wasm']) copy(repository + 'rust-game-wasm/pkg/' + file, 'rust-game-wasm/pkg/' + file);
-// The standalone Site ships only the current core. Historical evidence stays in Git.
-const wasmDestination = path.join(destination, 'rust-game-wasm');
-if (existsSync(wasmDestination)) {
-  for (const name of readdirSync(wasmDestination).filter(name => /^legacy-v0\.2\.\d+(?:-resource-policy)?$/.test(name))) removedDirectories.push('rust-game-wasm/' + name);
-}
 mkdirSync(destination, { recursive: true });
-for (const relative of removedDirectories) rmSync(path.join(destination, relative), { recursive: true, force: true });
+for (const relative of ['rust-game/data', 'rust-game-wasm', 'docs/evidence']) rmSync(path.join(destination, relative), { recursive: true, force: true });
 for (const { from, relative, directory } of copies) {
   const to = path.join(destination, relative);
   if (directory) rmSync(to, { recursive: true, force: true });
@@ -79,7 +73,6 @@ for (const directory of ['test', 'scripts']) {
   };
   relocate(path.join(destination, directory));
 }
-rmSync(path.join(destination, 'TEST_FIXTURE_STORAGE.md'), {force: true});
 const wasmSha256 = createHash('sha256').update(readFileSync(repository + 'rust-game-wasm/pkg/hegemony_wasm_bg.wasm')).digest('hex');
 const originalCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' }).trim();
 writeFileSync(path.join(destination, 'source-provenance.json'), JSON.stringify({ originalRepository: 'https://github.com/FireExtin/UndergroundBattle.git', originalCommit, wasmSha256 }, null, 2) + '\n');

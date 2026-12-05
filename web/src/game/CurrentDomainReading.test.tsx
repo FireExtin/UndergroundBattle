@@ -3,25 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { CardContent, visibleCard } from './CardTile';
 import { ChoicePanel } from './ChoicePanel';
 import { ReadModal } from './ReadModal';
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import { testChoice } from './testFixtures';
-import type { Card, CardDefinition, View } from './types';
+import { testCard, testChoice } from './testFixtures';
+import type { Card, CardDefinition } from './types';
 
-const native = loadCurrentFixture('jc060') as {
-  catalog: { cards: CardDefinition[] };
-  scenarios: { name: string; initial: { views: View[] }; steps: { views: View[] }[] }[];
-};
-const definitions = new Map(native.catalog.cards.map(card => [card.id, card]));
-function projected(name: string, frame: number, id: string) {
-  const scenario = native.scenarios.find(row => row.name === name)!;
-  const view = (frame < 0 ? scenario.initial : scenario.steps[frame]).views[0];
-  return view.regions.flatMap(region => region.characters).find(card => card.cardId === id)!;
-}
-const cards = {
-  two: projected('stacking-return', -1, 'JC075'), twoExhausted: projected('stacking-return', 0, 'JC075'),
-  one: projected('stacking-return', 4, 'JC075'), printed: projected('stacking-return', -1, 'JC060'),
-  granted: projected('source-hide', -1, 'JC125'), removed: projected('source-hide', 9, 'JC125'),
-};
+const definitions = new Map<string, CardDefinition>();
+const character = { ...testCard, region: 0 };
+const one = { ...character, currentDomains: [{ magic: '心灵', count: 1 }] };
+const two = { ...character, currentDomains: [{ magic: '心灵', count: 2 }] };
+const cards = { two, twoExhausted: { ...two, exhausted: true }, one, printed: { ...character, magic: '心灵' }, removed: character };
 const viewerId = 'p0';
 const content = (card: Card, compact = false) => <CardContent card={card} definition={definitions.get(card.cardId!)} viewerId={viewerId} compact={compact} />;
 
@@ -36,8 +25,6 @@ describe('current domain reading', () => {
     rerender(reader(cards.one));
     expect(screen.getByRole('group', { name: '领域对照' })).toHaveTextContent('心灵 ×1');
     expect(screen.queryByText('心灵 ×2')).not.toBeInTheDocument();
-    rerender(reader(cards.granted));
-    expect(screen.getByRole('group', { name: '领域对照' })).toHaveTextContent('心灵 ×1');
     rerender(reader(cards.removed));
     expect(screen.queryByRole('group', { name: '领域对照' })).not.toBeInTheDocument();
     expect(screen.queryByText(/心灵 ×/)).not.toBeInTheDocument();

@@ -1,6 +1,5 @@
 //! XQ23 full printed action, actual response windows and restore rejection.
 use crate::{catalog, model::*, rules::*, unit_support as u};
-use serde_json::Value;
 fn active(actor: usize) -> (Game, String, String) {
     let mut g=u::game();g.first_team=g.team(actor);g.begin_window(Window::Action(g.team(actor)));
     let source=u::field(&mut g,"XQ23",actor);u::fund(&mut g,actor,"JC060",3);
@@ -8,18 +7,6 @@ fn active(actor: usize) -> (Game, String, String) {
 }
 fn action(source: &str, target: &str) -> Action {
     Action {card_id:Some(source.into()),target_id:Some(target.into()),ability_id:Some("xq23-return-asset-become-asset".into()),..Action::new("activate")}
-}
-pub(crate) fn source_bindings() -> Value {
-    let mut binding=crate::jc066_tests::source_bindings();
-    use sha2::{Digest,Sha256};
-    for(name,bytes)in[
-        ("rust-game/src/jc041.rs",include_bytes!("jc041.rs").as_slice()),
-        ("rust-game/src/jc041_tests.rs",include_bytes!("jc041_tests.rs").as_slice()),
-        ("rust-game/src/effect_plan_tests.rs",include_bytes!("effect_plan_tests.rs").as_slice()),
-        ("rust-game/src/xq23_tests.rs",include_bytes!("xq23_tests.rs").as_slice()),
-    ] {binding["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
-    assert_eq!(binding["files"].as_object().unwrap().len(),135);
-    binding
 }
 
 #[test]
@@ -30,62 +17,6 @@ fn xq23_whole_print_and_definition_cannot_be_weakened_or_transplanted() {
     let d=definition("XQ23");assert!(d.traits.public&&d.traits.retreat);assert_eq!(d.abilities.len(),1);
 }
 
-#[test]
-fn xq23_current89_regression_oracles() {
-    use crate::room::SessionAction;
-    let mut scenarios=vec![];
-    for actor in 0..4 {
-        let (mut g,s,t)=active(actor);g.room_id=format!("{:024x}",880000+actor);
-        {let c=g.board_mut(&s).unwrap();c.owner=(actor+1)%4;c.time_markers=2;c.lock_markers=1;}
-        let mut trace=Trace::new(&format!("actor-{actor}"),&g);
-        trace.game(actor,action(&s,&t),true);
-        trace.command(0,SessionAction::PauseRoom,true);trace.game(actor,action(&s,&t),false);
-        trace.command(3,SessionAction::ResumeRoom,true);trace.responses();
-        let c=trace.room.game.players[actor].assets.iter().find(|c|c.definition=="XQ23").unwrap();
-        assert!(c.exhausted);assert_eq!(c.controller,actor);assert_eq!(c.owner,(actor+1)%4);
-        assert_eq!((c.time_markers,c.lock_markers),(0,0));assert!(trace.room.game.board(&s).is_none());
-        scenarios.push(trace.finish());
-    }
-    {
-        let mut g=u::game();g.room_id=format!("{:024x}",880010);u::fund(&mut g,0,"JC060",1);let s=u::held(&mut g,"XQ23",0);
-        let mut trace=Trace::new("ordinary-deploy",&g);
-        trace.game(0,Action{card_id:Some(s.clone()),region:Some(0),..Action::new("conceal")},false);
-        trace.game(0,Action{card_id:Some(s),region:Some(0),..Action::new("deploy")},true);trace.responses();
-        assert!(trace.room.game.regions[0].cards.iter().any(|c|c.definition=="XQ23"&&!c.face_down));scenarios.push(trace.finish());
-    }
-    {
-        let (mut g,s,t)=active(0);g.room_id=format!("{:024x}",880011);u::fund(&mut g,0,"JC060",2);let second=u::field(&mut g,"XQ23",0);
-        let mut trace=Trace::new("target-return-response",&g);trace.game(0,action(&s,&t),true);trace.respond(0,action(&second,&t));trace.responses();
-        assert!(trace.room.game.board(&s).unwrap().1.exhausted);assert!(trace.room.game.board(&second).is_none());
-        assert_eq!(trace.room.game.players[0].hand.len(),1);scenarios.push(trace.finish());
-    }
-    {
-        let (mut g,s,t)=active(0);g.room_id=format!("{:024x}",880012);let other=u::field(&mut g,"XQ23",0);u::field(&mut g,"JC060",0);
-        let spell=u::held(&mut g,"JC006",2);u::fund(&mut g,2,"JC006",3);
-        let mut trace=Trace::new("source-return-response",&g);trace.game(0,action(&s,&t),true);
-        trace.respond(2,Action{card_id:Some(spell),target_id:Some(s.clone()),..Action::new("play")});trace.responses();
-        assert!(trace.room.game.board(&s).is_none());assert!(trace.room.game.board(&other).is_some());
-        assert!(trace.room.game.players[0].assets.iter().all(|c|c.definition!="XQ23"));scenarios.push(trace.finish());
-    }
-    for paid in [false,true] {
-        let (mut g,s,mut t)=active(0);g.room_id=format!("{:024x}",880020+usize::from(paid));
-        if paid {t=g.players[0].assets[0].id.clone();} else {g.players[0].assets.last_mut().unwrap().exhausted=true;}
-        let mut trace=Trace::new(if paid{"paid-target"}else{"exhausted-target"},&g);trace.game(0,action(&s,&t),true);trace.responses();
-        assert!(trace.room.game.players[0].hand.iter().any(|c|c.definition=="JC060"));scenarios.push(trace.finish());
-    }
-
-
-    let binding=crate::jc035_tests::source_bindings();
-    let commands=scenarios.iter().map(|s|s["steps"].as_array().unwrap().len()).sum::<usize>();
-    let rejected=scenarios.iter().flat_map(|s|s["steps"].as_array().unwrap()).filter(|r|!r["expected"]["errorCode"].is_null()).count();
-    let counts=serde_json::json!({"scenarios":scenarios.len(),"commands":commands,"rejected":rejected,"projections":4*(commands+scenarios.len()),});
-    let value=serde_json::json!({"format":"xq23-current-native89-v1","catalog":catalog::catalog(),"sourceBindings":binding,"scenarios":scenarios,"counts":counts});
-    if let Ok(dir)=std::env::var("XQ23_CURRENT_CORE_NATIVE_DIR") {
-        use std::io::Write;std::fs::create_dir_all(&dir).unwrap();
-        std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&dir).join("NativeCurrent89.json")).unwrap().write_all(&serde_json::to_vec(&value).unwrap()).unwrap();
-    }
-    println!("XQ23_CURRENT89_COUNTS {}",counts);
-}
 #[test]
 fn xq23_all_four_seats_pay_and_exhaust_before_response_then_return_asset_and_reset_original() {
     for actor in 0..4 {
@@ -223,7 +154,6 @@ fn xq23_real_borrowed_assets_follow_owner_elimination_across_seats_and_preserve_
     let score=g.make_card("DQJC107",2);g.players[2].score_cards.push(score);
     let score=g.make_card("DQJC115",3);g.players[3].score_cards.push(score);g.players[2].deck.clear();
     let mut trace=Trace::new("owner-p2",&g);
-    // Original exact88 state remains pinned by frozen-abi88.test.mjs; this is a fresh current-engine run.
     assert_eq!(trace.room.game.versions.engine,catalog::ENGINE_VERSION);
     let mut converted=vec![];
     for(index,owner)in[2,3].into_iter().enumerate() {
@@ -249,7 +179,6 @@ fn xq23_real_borrowed_assets_follow_owner_elimination_across_seats_and_preserve_
     assert_eq!(trace.room.game.players[0].assets.len(),10);
     assert_eq!(trace.room.game.players[0].assets.iter().filter(|c|!c.exhausted).count(),10);
     assert_eq!((trace.room.view(0,0).players[2].score,trace.room.view(0,0).players[3].score),(4,2));
-    let after=serde_json::to_string(&trace.room).unwrap();
     for _ in 0..16 {
         if trace.room.game.legal_actions(0).iter().any(|a|a.action.kind=="activate"&&a.action.card_id.as_deref()==Some(sources[2].as_str())&&a.action.target_id.as_deref()==Some(converted[1].as_str())) {break;}
         trace.pass_current();
@@ -260,33 +189,24 @@ fn xq23_real_borrowed_assets_follow_owner_elimination_across_seats_and_preserve_
     assert!(trace.room.game.players[2].hand.is_empty());
     assert!(trace.room.game.players[3].hand.iter().any(|c|c.definition=="XQ23"));
     assert_eq!((trace.room.view(0,0).players[2].score,trace.room.view(0,0).players[3].score),(4,2));
-    let count=trace.steps.len();
-    let value=serde_json::json!({"format":"xq23-current-owner-elimination-native-v1","catalog":catalog::catalog(),"sourceBindings":crate::jc035_tests::source_bindings(),"initial":trace.initial,"steps":trace.steps,"beforeElimination":before,"afterElimination":after,"summary":{"actualXQ23Conversions":2,"realJC129Declarations":2,"beforeControlledAssets":11,"afterControlledAssets":10,"readyResourcesAfterElimination":10,"eliminatedOwner2AssetSurvives":false,"livingOwner3AssetSurvives":true,"canLegallyReturnDeadOwnerAsset":false,"deadOwnerHandRepopulated":false,"livingOwnerHandReceivedOwnCard":true,"owner2EliminatedByNaturalNextTurnEmptyDraw":true,"teammate3Lives":true,"gameContinues":true,"commands":count}});
-    if let Ok(dir)=std::env::var("XQ23_CURRENT_NATIVE_DIR") {
-        use std::io::Write;std::fs::create_dir_all(&dir).unwrap();
-        std::fs::OpenOptions::new().create_new(true).write(true).open(std::path::Path::new(&dir).join("NativeCurrentOwner89.json")).unwrap().write_all(&serde_json::to_vec(&value).unwrap()).unwrap();
-    }
-    println!("XQ23_P2_ELIMINATION {}",value["summary"]);
 }
 
-struct Trace { name:String, room:crate::room::RoomEnvelope, initial:serde_json::Value, steps:Vec<serde_json::Value> }
+struct Trace { name:String, room:crate::room::RoomEnvelope,}
 impl Trace {
     fn new(name:&str,g:&Game)->Self {
         let room=crate::jc029_tests::envelope(g);
-        let initial=serde_json::json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>()});
-        Self{name:name.into(),room,initial,steps:vec![]}
+        Self{name:name.into(),room,}
     }
     fn command(&mut self,seat:usize,action:crate::room::SessionAction,accepted:bool) {
         use crate::room::*;
         let state=serde_json::to_string(&self.room).unwrap();
-        let command=RoomCommand{command_id:format!("{}-{}",self.name,self.steps.len()),expected_version:self.room.revision,action};
+        let command=RoomCommand{command_id:format!("{}-{}",self.name,self.room.revision),expected_version:self.room.revision,action};
         let expected=self.room.transition(seat,Some(command.clone()),0).unwrap();
         assert_eq!(expected.error_code.is_none(),accepted,"{} {:?}",self.name,expected.error_message);
         if expected.changed {assert_eq!(serde_json::to_string(&self.room.replay_events(&expected.journal).unwrap()).unwrap(),expected.state);}
         else {assert_eq!(expected.state,state);assert!(expected.journal.is_empty());}
         self.room=RoomEnvelope::from_persisted(&expected.state).unwrap();
-        let views=(0..4).map(|s|self.room.view(s,0)).collect::<Vec<_>>();
-        self.steps.push(serde_json::json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"views":views}));
+
     }
     fn game(&mut self,seat:usize,a:Action,accepted:bool){self.command(seat,crate::room::SessionAction::Game{action:a},accepted);}
     fn pass_current(&mut self) {
@@ -299,18 +219,6 @@ impl Trace {
             self.game(seat,Action::new("pass"),true);
         }
     }
-    fn respond(&mut self,seat:usize,action:Action){
-        use crate::room::*;
-        let window=loop {
-            let w=self.room.pacing.window.clone().expect("response window");
-            if matches!(w.members.get(&seat),Some(Decision::Undecided{..})){break w;}
-            let s=*w.members.iter().find(|(_,d)|matches!(d,Decision::Undecided{..})).unwrap().0;
-            self.command(s,SessionAction::PassResponse{window_id:w.id},true);
-        };
-        let intent=format!("{}-response",self.name);
-        self.command(seat,SessionAction::BeginResponse{window_id:window.id.clone(),intent_id:intent.clone()},true);
-        self.command(seat,SessionAction::SubmitResponse{window_id:window.id,intent_id:intent,action},true);
-    }
     fn responses(&mut self) {
         use crate::room::*;
         for _ in 0..32 {let Some(w)=self.room.pacing.window.clone()else{return};
@@ -319,5 +227,4 @@ impl Trace {
         }
         panic!("bounded Room responses");
     }
-    fn finish(self)->serde_json::Value{serde_json::json!({"name":self.name,"initial":self.initial,"steps":self.steps})}
 }

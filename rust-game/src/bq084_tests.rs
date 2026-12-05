@@ -63,14 +63,13 @@ fn bq084_original_traits_and_definition_remain(){
 }
 #[test]
 fn bq084_room_native_witness(){
- use crate::{abi112_review_play_tests::Trace,room::{RoomCommand,RoomEnvelope}};use sha2::{Digest,Sha256};
- let mut cases=vec![];
+ use crate::abi112_review_play_tests::Trace;
+
  for accept in [true,false]{let(g,source,target,anchor)=setup(Some(2));let mut t=Trace::new(g,format!("bq084-anchor-{accept}"),884+usize::from(accept));
  t.action(0,Action{card_id:Some(source),region:Some(0),..Action::new("deploy")});t.until_pending();t.choose(vec![target]);t.until_pending();assert_eq!(t.room.game.pending.as_ref().unwrap().choice.kind,"bq084-return-anchor");t.choose(if accept{vec![anchor.unwrap()]}else{vec![]});
  assert!(t.room.game.pending.is_none());assert!(t.room.game.stack.is_empty());assert_eq!(t.room.game.regions[0].cards.iter().any(|c|c.definition=="JC001"),accept);
- let mut v=t.value();for step in v["steps"].as_array_mut().unwrap(){let room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd:RoomCommand=serde_json::from_value(step["command"].clone()).unwrap();let dup=room.transition(step["seat"].as_u64().unwrap() as usize,Some(cmd),0).unwrap();assert_eq!(dup.outcome,"rejected");assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(dup).unwrap();}cases.push(v);}
- let mut bindings=crate::jc066_tests::source_bindings();for(name,bytes)in[("rust-game/src/bq084.rs",include_bytes!("bq084.rs").as_slice()),("rust-game/src/bq084_tests.rs",include_bytes!("bq084_tests.rs").as_slice()),("rust-game/src/xq35.rs",include_bytes!("xq35.rs").as_slice()),("rust-game/src/xq35_tests.rs",include_bytes!("xq35_tests.rs").as_slice()),("rust-game/src/abi112_review_play_tests.rs",include_bytes!("abi112_review_play_tests.rs").as_slice()),("rust-game/src/unit_support.rs",include_bytes!("unit_support.rs").as_slice())]{bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
- if let Ok(path)=std::env::var("BQ084_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":bindings,"cases":cases})).unwrap()).unwrap();}
+ }
+
 }
 #[test]
 fn bq084_trigger_restoration_rejects_foreign_grave_options_and_wrong_choice_stage(){

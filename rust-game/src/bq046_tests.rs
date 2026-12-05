@@ -61,10 +61,10 @@ fn bq046_core_zone_corruption_and_public_view_are_explicit(){
 }
 #[test]
 fn bq046_bq055_native_component_witness(){
- use crate::{abi112_review_play_tests::Trace,room::{RoomEnvelope,RoomCommand}};use sha2::{Digest,Sha256};
- let(mut g,id)=setup();g.players[0].honor=1;let mut t=Trace::new(g,"bq046-paid-bottom".into(),460);t.action(0,action(&id));while !t.room.game.stack.is_empty(){t.pass();}let mut cases=vec![t.value()];
- for parked in [false,true]{let mut g=core_layout(parked);g.resolve_selected_bq046_core(0).unwrap();g.drive().unwrap();let mut t=Trace::new(g,format!("bq046-prepared-core-{parked}"),461+usize::from(parked));let p=t.room.game.pending.clone().unwrap();let ids=p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>();t.action(0,Action{choice_id:Some(p.choice.id),top:Some(vec![ids[2].clone(),ids[0].clone()]),bottom:Some(vec![ids[1].clone()]),..Action::new("choose")});assert!(t.room.game.pending.is_none());let mut v=t.value();v["preparedComponentInvocation"]=true.into();cases.push(v);}
- cases.push(crate::bq055_tests::native_case());
+ use crate::abi112_review_play_tests::Trace;
+ let(mut g,id)=setup();g.players[0].honor=1;let mut t=Trace::new(g,"bq046-paid-bottom".into(),460);t.action(0,action(&id));while !t.room.game.stack.is_empty(){t.pass();}
+ for parked in [false,true]{let mut g=core_layout(parked);g.resolve_selected_bq046_core(0).unwrap();g.drive().unwrap();let mut t=Trace::new(g,format!("bq046-prepared-core-{parked}"),461+usize::from(parked));let p=t.room.game.pending.clone().unwrap();let ids=p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>();t.action(0,Action{choice_id:Some(p.choice.id),top:Some(vec![ids[2].clone(),ids[0].clone()]),bottom:Some(vec![ids[1].clone()]),..Action::new("choose")});assert!(t.room.game.pending.is_none());}
+ crate::bq055_tests::native_case();
  for back in [false,true] {
   let mut g=funded_core(0);fund(&mut g,0,"JC056",2);fund(&mut g,0,"JC084",2);let spell=held(&mut g,"BQ090",0);let core=g.core_zones[0].card.as_ref().unwrap().id.clone();
   let mut t=Trace::new(g,format!("bq046-deploy-death-return-{back}"),470+usize::from(back));
@@ -73,14 +73,12 @@ fn bq046_bq055_native_component_witness(){
   t.action(0,Action{card_id:Some(spell),target_id:Some(core),..Action::new("play")});t.until_pending();assert_eq!(t.room.game.pending.as_ref().unwrap().choice.kind,"core-return");t.choose(vec![if back{"core"}else{"destination"}.into()]);
   if back {let core=t.room.game.core_zones[0].card.as_ref().unwrap().id.clone();t.action(0,Action{card_id:Some(core),region:Some(0),..Action::new("deploy")});while !t.room.game.stack.is_empty(){t.pass();}assert_eq!(t.room.game.core_zones[0].rest,1);assert_eq!(t.room.game.resources(0),1);}
   else {assert!(t.room.game.players[0].graveyard.iter().any(|c|c.definition==b::ID));}
-  assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());cases.push(t.value());
+  assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());
  }
 
- cases.extend(crate::bq048_tests::native_cases());
- cases.push(crate::bq056_tests::native_case());
- for v in &mut cases {for step in v["steps"].as_array_mut().unwrap(){let room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd:RoomCommand=serde_json::from_value(step["command"].clone()).unwrap();let duplicate=room.transition(step["seat"].as_u64().unwrap() as usize,Some(cmd),0).unwrap();assert_eq!(duplicate.outcome,"rejected");assert!(!duplicate.changed&&duplicate.journal.is_empty());assert_eq!(duplicate.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(duplicate).unwrap();}}
- let mut bindings=crate::jc066_tests::source_bindings();for(name,bytes)in[("rust-game/src/bq046.rs",include_bytes!("bq046.rs").as_slice()),("rust-game/src/bq046_tests.rs",include_bytes!("bq046_tests.rs").as_slice()),("rust-game/src/bq055.rs",include_bytes!("bq055.rs").as_slice()),("rust-game/src/bq055_tests.rs",include_bytes!("bq055_tests.rs").as_slice()),("rust-game/src/core_zone.rs",include_bytes!("core_zone.rs").as_slice()),("rust-game/src/play_sources.rs",include_bytes!("play_sources.rs").as_slice()),("rust-game/src/bq048.rs",include_bytes!("bq048.rs").as_slice()),("rust-game/src/bq048_tests.rs",include_bytes!("bq048_tests.rs").as_slice()),("rust-game/src/bq056.rs",include_bytes!("bq056.rs").as_slice()),("rust-game/src/bq056_tests.rs",include_bytes!("bq056_tests.rs").as_slice())]{bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
- if let Ok(path)=std::env::var("BQ046_BQ055_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":crate::catalog::catalog(),"sourceBindings":bindings,"cases":cases})).unwrap()).unwrap();}
+ crate::bq048_tests::native_cases();
+ crate::bq056_tests::native_case();
+
 }
 
 fn funded_core(rest:u32)->Game {let mut g=core_layout(true);g.core_zones[0].rest=rest;fund(&mut g,0,"JC042",1);fund(&mut g,0,"JC056",6);g}

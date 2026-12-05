@@ -218,7 +218,6 @@ fn xq27_stack_restore_final_response_and_duplicate_receipts() {
                 window_id: room.pacing.window.as_ref().unwrap().id.clone(),
             },
         };
-        let state = serde_json::to_string(&room).unwrap();
         let e = room.transition(seat, Some(cmd.clone()), 0).unwrap();
         assert!(e.error_code.is_none());
         if serde_json::from_str::<RoomEnvelope>(&e.state)
@@ -236,10 +235,6 @@ fn xq27_stack_restore_final_response_and_duplicate_receipts() {
                 serde_json::to_value(duplicate.view).unwrap(),
                 serde_json::to_value(restored.view(seat, 600000)).unwrap()
             );
-            if let Ok(dir) = std::env::var("XQ27_FRONTEND_DIR") {
-                std::fs::create_dir_all(&dir).unwrap();
-                std::fs::write(format!("{dir}/resolve.json"),serde_json::to_vec(&serde_json::json!({"state":state,"seat":seat,"command":cmd,"expected":e,"views":(0..4).map(|s|restored.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
-            }
             break;
         }
         apply(&mut g, seat, Action::new("pass"));

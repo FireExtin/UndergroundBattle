@@ -24,7 +24,7 @@ test('sync the selected revision and public art while preserving Site settings a
   }
   const art = 'resource/ymsj-fun.github.io/cards/A.jpg';
   const source = checkout('product', {
-    'sites/.openai/hosting.json': 'another Site', 'sites/wrangler.jsonc': '{}', 'sites/test/example.mjs': "import '../../tools/current-native-source.mjs';",
+    'sites/.openai/hosting.json': 'another Site', 'sites/wrangler.jsonc': '{}', 'sites/test/example.mjs': "import '../../tools/cards/scan-hash.mjs';",
     'rust-game/data/effects/a.json': '{}', [art]: 'face', 'resource/private.pdf': 'private',
   });
   mkdirSync(path.join(source, 'web/public/cards'), { recursive: true });
@@ -43,7 +43,7 @@ test('sync the selected revision and public art while preserving Site settings a
   const read = file => readFileSync(path.join(site, file), 'utf8');
   assert.equal(read('.openai/hosting.json'), 'overseas');
   assert.equal(read('.wrangler/db'), 'local');
-  assert.equal(read('test/example.mjs'), "import '../tools/current-native-source.mjs';");
+  assert.equal(read('test/example.mjs'), "import '../tools/cards/scan-hash.mjs';");
   assert.equal(read('rust-game/data/effects/a.json'), '{}');
   assert.equal(read('web/public/cards/A.jpg'), 'face');
   assert.equal(existsSync(path.join(site, art)), false);

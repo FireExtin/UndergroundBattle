@@ -55,13 +55,6 @@ fn independent_ab_ten_probe_bq036_payment(on_host: bool) {
     let result = g.apply(0, action.clone());
     let after = serde_json::to_string(&g).unwrap();
     println!("BQ036 attached_host={on_host} listed={listed} Game={result:?} Room={:?}", room_result.outcome);
-    if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/bq036-attached-host-{on_host}.json"), serde_json::to_vec_pretty(&serde_json::json!({
-            "on_host":on_host,"listed":listed,"state_before":before,"command":command,
-            "action":action,"game_result":result,"state_after":after,"room_result":room_result
-        })).unwrap()).unwrap();
-    }
     if result.is_err() { assert_eq!(before, after, "failed command must remain atomic"); }
     assert!(result.is_ok(), "BQ036 must accept an own attachment on an own character, including an attached dual-type character: {result:?}");
     assert_eq!(room_result.outcome, "accepted");

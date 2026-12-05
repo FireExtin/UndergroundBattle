@@ -255,7 +255,6 @@ fn dreamwalker_plan_loader_checks_new_references_and_grant_fields() {
 }
 
 #[test]
-#[cfg(not(feature = "society-fixtures"))]
 fn dream_societies_apply_their_printed_construction_conditions() {
     use crate::{catalog::{catalog, DeckEntry}, society};
     let catalog = catalog();
@@ -276,7 +275,6 @@ fn dream_societies_apply_their_printed_construction_conditions() {
 }
 
 #[test]
-#[cfg(not(feature = "society-fixtures"))]
 fn clan_opens_and_replaces_from_bottom_before_shuffling_set_aside_cards() {
     use crate::{deck, model::{Action, Game}, room::RoomEnvelope};
     for (mode, seed) in [("duel", u64::MAX), ("teams", 9_007_199_254_740_993)] {

@@ -1,5 +1,4 @@
 import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
-// Historical catalog/scan assertions use frozen32; current36 is covered independently by JZ55UniqueDestroy.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

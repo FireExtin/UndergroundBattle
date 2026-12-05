@@ -479,7 +479,7 @@ pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
     })
 }
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

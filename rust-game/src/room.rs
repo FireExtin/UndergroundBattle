@@ -4,6 +4,7 @@ use crate::{catalog, engine::RuleResult, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub const UNSUPPORTED_ROOM_VERSION: &str = "unsupported_room_version";
 pub const INTENT_DURATION_MS: u64 = 5_000;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -215,36 +216,25 @@ impl RoomEnvelope {
             pacing: Pacing::default(),
         }
     }
-    pub fn from_persisted(state: &str) -> RuleResult<Self> {
+    pub fn check_version(state: &str) -> RuleResult<()> {
         #[derive(Deserialize)]
         struct Header {
             state_schema: Option<u32>,
             versions: Versions,
         }
-        let incompatible = || {
-            format!(
-                "旧局schema/固定版本与当前{}不兼容；请使用对应旧核，不能静默迁移",
-                catalog::ENGINE_VERSION
-            )
-        };
-        let header: Header = serde_json::from_str(state).map_err(|_| incompatible())?;
+        let header: Header = serde_json::from_str(state).map_err(|_| UNSUPPORTED_ROOM_VERSION)?;
         if header.state_schema != Some(3)
             || header.versions.rules != catalog::RULES_VERSION
             || header.versions.card_pool != catalog::POOL_VERSION
             || header.versions.engine != catalog::ENGINE_VERSION
         {
-            return Err(incompatible());
+            return Err(UNSUPPORTED_ROOM_VERSION.into());
         }
-        let room: Self = serde_json::from_str(state).map_err(|_| "schema3房间状态无效")?;
-        if room.game.state_schema != 2
-            || room.game.version != room.revision
-            || room.game.versions.rules != room.versions.rules
-            || room.game.versions.card_pool != room.versions.card_pool
-            || room.game.versions.engine != room.versions.engine
-        {
-            return Err("房间规则状态与revision/身份不一致".into());
-        }
-        Ok(room)
+        Ok(())
+    }
+    pub fn from_persisted(state: &str) -> RuleResult<Self> {
+        Self::check_version(state)?;
+        serde_json::from_str(state).map_err(|e| e.to_string())
     }
     fn synchronize_window(&mut self, now: u64, force: bool) -> RuleResult<()> {
         let top = self

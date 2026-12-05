@@ -17,17 +17,6 @@ fn action(kind: &str, id: &str, r: usize) -> Action {
         ..Action::new(kind)
     }
 }
-fn snap(name: &str, g: &Game, a: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("XQ25_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({
-            "scope":"offline-xq25-native; explicit prepared layout, actual accepted command",
-            "state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-}
 fn attach(g: &mut Game, actor: usize, r: usize) -> String {
     // Prepared priority only; play, payment, response passes and attachment commit are real.
     g.first_team = g.team(actor);
@@ -83,9 +72,6 @@ fn xq25_actual_paid_region_attachment_all_seats_all_live_regions_without_charact
             let mut g = game(actor);
             fund(&mut g, actor, "JC059", 2);
             let id = held(&mut g, actor, "XQ25");
-            if actor == 0 && r == 4 {
-                snap("attach", &g, &action("play", &id, r));
-            }
             let host = g.regions[r].card.id.clone();
             apply(&mut g, actor, action("play", &id, r));
             assert_eq!(g.resources(actor), 0);
@@ -151,9 +137,6 @@ fn xq25_all_players_pay_surcharge_and_hidden_identity_stays_private() {
         let (mut g, _, id) = conceal_layout(actor, (actor + 1) % 4);
         fund(&mut g, actor, "JC059", 2);
         let a = action("conceal", &id, 2);
-        if actor == 0 {
-            snap("conceal-surcharge", &g, &a);
-        }
         apply(&mut g, actor, a);
         assert_eq!(g.resources(actor), 0);
         assert!(g.players[actor].conceal_used);
@@ -204,7 +187,6 @@ fn xq25_multiple_active_probes_stack_independent_of_owner_controller_and_team() 
     fund(&mut g, 3, "JC059", 3);
     let id = held(&mut g, 3, "JC125");
     let a = action("conceal", &id, 2);
-    snap("conceal-stacked", &g, &a);
     apply(&mut g, 3, a);
     assert_eq!(g.resources(3), 0);
     checkpoint(&g);
@@ -217,7 +199,6 @@ fn xq25_tapped_probe_stops_surcharge_and_actual_next_turn_readies_it() {
     fund(&mut g, 0, "JC059", 1);
     assert_eq!(g.secret_deploy_cost(0, 2), 1);
     let a = action("conceal", &id, 2);
-    snap("conceal-tapped", &g, &a);
     apply(&mut g, 0, a);
     assert_eq!(g.resources(0), 0);
     g.effects.push_back(Effect::NextTurn);

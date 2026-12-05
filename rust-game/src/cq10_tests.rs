@@ -12,18 +12,16 @@ fn cq10_paid_reveal_and_foreign_transaction_restore_boundary(){
 }
 #[test]
 fn cq10_room_native_witness(){
- use crate::{abi112_review_play_tests::Trace,room::{RoomEnvelope,RoomCommand}};use sha2::{Digest,Sha256};
- let mut cases=vec![];
+ use crate::abi112_review_play_tests::Trace;
+
  for target in [0,1]{let(g,id)=setup(1,target);let mut t=Trace::new(g,format!("cq10-entry-target-{target}"),910+target);
   t.action(0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});t.until_pending();t.choose(vec![player_id(target)]);
   for _ in 0..40{if let Some(p)=t.room.game.pending.as_ref(){assert_eq!(p.choice.kind,"cq10-discard");let id=p.choice.options[0].id.clone();t.choose(vec![id]);}else if !t.room.game.stack.is_empty(){t.pass();}else{break;}}
-  assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty()&&t.room.game.cq10_continuations.is_empty());assert_eq!(t.room.game.players[target].graveyard.len(),2);cases.push(t.value());
+  assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty()&&t.room.game.cq10_continuations.is_empty());assert_eq!(t.room.game.players[target].graveyard.len(),2);
  }
  let mut g=game();let source=field(&mut g,cq10::ID,0);for _ in 0..3{held(&mut g,"JC001",0);}held(&mut g,"JC001",1);g.turn+=1;g.begin_window(Window::Prepare);g.drive().unwrap();restore(&mut g);
- let mut t=Trace::new(g,"cq10-prepare-most-hand".into(),912);t.choose(vec![source]);t.choose(vec!["region:1".into()]);for _ in 0..32{if t.room.game.stack.is_empty(){break;}t.pass();}assert_eq!(t.room.game.regions[1].influence[0],1);cases.push(t.value());
- for v in &mut cases{for step in v["steps"].as_array_mut().unwrap(){let room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd:RoomCommand=serde_json::from_value(step["command"].clone()).unwrap();let dup=room.transition(step["seat"].as_u64().unwrap() as usize,Some(cmd),0).unwrap();assert_eq!(dup.outcome,"rejected");assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(dup).unwrap();}}
- let mut bindings=crate::jc066_tests::source_bindings();for(name,bytes)in[("rust-game/src/cq10.rs",include_bytes!("cq10.rs").as_slice()),("rust-game/src/cq10_tests.rs",include_bytes!("cq10_tests.rs").as_slice()),("rust-game/src/bq084.rs",include_bytes!("bq084.rs").as_slice()),("rust-game/src/xq35.rs",include_bytes!("xq35.rs").as_slice()),("rust-game/src/abi112_review_play_tests.rs",include_bytes!("abi112_review_play_tests.rs").as_slice()),("rust-game/src/unit_support.rs",include_bytes!("unit_support.rs").as_slice())]{bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
- if let Ok(path)=std::env::var("CQ10_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":bindings,"cases":cases})).unwrap()).unwrap();}
+ let mut t=Trace::new(g,"cq10-prepare-most-hand".into(),912);t.choose(vec![source]);t.choose(vec!["region:1".into()]);for _ in 0..32{if t.room.game.stack.is_empty(){break;}t.pass();}assert_eq!(t.room.game.regions[1].influence[0],1);
+
 }
 fn setup(moon:u32,target:usize)->(Game,String){let mut g=game();fund(&mut g,0,"JC029",8);g.players[0].society_zone.secrecy=moon;deck_cards(&mut g,0,&["JC125";8]);for _ in 0..5{held(&mut g,"JC001",target);}let id=held(&mut g,"CQ10",0);(g,id)}
 fn declared(moon:u32,target:usize)->Game{let(mut g,id)=setup(moon,target);act(&mut g,0,Action{card_id:Some(id),region:Some(0),..Action::new("deploy")});pass_top(&mut g);choose(&mut g,vec![player_id(target)]);g}

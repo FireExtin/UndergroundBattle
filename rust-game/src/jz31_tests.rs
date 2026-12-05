@@ -43,21 +43,6 @@ fn accept(g: &mut Game) {
         "death-source-influence"
     );
 }
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("JZ31_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(
-            format!("{dir}/{kind}.json"),
-            serde_json::to_vec(&serde_json::json!({
-                "kind":kind,"state":serde_json::to_string(&r).unwrap(),
-                "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn jz31_whole_original_has_no_magic_and_exact_unparameterized_death_program() {
@@ -121,7 +106,6 @@ fn jz31_real_deploy_needs_red_loyalty_but_no_magic_asset() {
     pass_top(&mut g);
     assert!(g.pending.is_none());
     assert!(g.regions[2].cards.iter().any(|c| c.definition == "JZ31"));
-    fixture("deployed-no-magic", &g);
 }
 
 #[test]
@@ -143,13 +127,11 @@ fn jz31_real_destroy_and_damage_offer_optional_respondable_one_influence() {
                 Some(original_region.as_str())
             );
             assert_eq!(g.pending.as_ref().unwrap().choice.min, Some(0));
-            fixture(&format!("death-choice-{spell}-{actor}"), &g);
             let mut declined = g.clone();
             choose(&mut declined, vec![]);
             assert_eq!(declined.regions[2].influence, [0; 2]);
             accept(&mut g);
             assert_eq!(g.regions[2].influence, [0; 2]); // response window before effect.
-            fixture(&format!("death-stack-{spell}-{actor}"), &g);
             pass_top(&mut g);
             let mut expected = [0; 2];
             expected[g.team(actor)] = 1;
@@ -159,7 +141,6 @@ fn jz31_real_destroy_and_damage_offer_optional_respondable_one_influence() {
                 .iter()
                 .enumerate()
                 .all(|(r, x)| r == 2 || x.influence == [0; 2]));
-            fixture(&format!("death-result-{spell}-{actor}"), &g);
         }
     }
 }
@@ -205,7 +186,6 @@ fn jz31_real_sacrifice_last_controller_acts_and_owner_receives_grave() {
             .graveyard
             .iter()
             .all(|c| c.definition != "JZ31"));
-        fixture(&format!("borrowed-death-{actor}"), &g);
         accept(&mut g);
         pass_top(&mut g);
         let mut expected = [0; 2];
@@ -239,7 +219,6 @@ fn jz31_hidden_death_return_hand_and_bottom_never_trigger() {
         assert!(g.effects.iter().all(|e| !matches!(e, Effect::Declare { declaration } if declaration.ability.event == Some(Event::Death))));
         assert_eq!(g.regions[2].influence, [0; 2]);
         checkpoint(&g);
-        fixture(&format!("nondeath-{mode}"), &g);
     }
 }
 
@@ -264,7 +243,6 @@ fn jz31_same_card_color_independent_instances_and_multiple_simultaneous_deaths()
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence, [1, 0]);
     assert!(g.board(&live).is_some());
-    fixture("independent-simultaneous", &g);
 }
 
 #[test]
@@ -335,7 +313,6 @@ fn jz31_aura_departure_cascade_and_multiple_copies_each_place_one() {
     pass_top(&mut g);
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence, [2, 0]);
-    fixture("cascade-two-triggers", &g);
 }
 
 #[test]
@@ -364,7 +341,6 @@ fn jz31_region_replacement_before_declaration_or_during_response_never_redirects
         }
         pass_top(&mut g);
         assert_eq!(g.regions[2].influence, [0; 2]);
-        fixture(&format!("replaced-{stage}"), &g);
     }
 }
 
@@ -409,7 +385,6 @@ fn jz31_one_point_cancels_enemy_or_opens_existing_win_threshold_window() {
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence, [3, 0]);
     assert_eq!(g.window, Some(Window::Win(2, 0)));
-    fixture("win-threshold", &g);
     for _ in 0..12 {
         if g.status != "playing" {
             break;
@@ -425,7 +400,6 @@ fn jz31_one_point_cancels_enemy_or_opens_existing_win_threshold_window() {
     }
     assert_eq!(g.status, "finished");
     assert_eq!(g.winner_team, Some(0));
-    fixture("victory", &g);
 }
 
 #[test]
@@ -589,13 +563,12 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
     // reconstructed priority windows or board mutations between commands.
     fn command(
         room: &mut RoomEnvelope,
-        steps: &mut Vec<serde_json::Value>,
+
         seat: usize,
         action: SessionAction,
     ) {
-        let state = serde_json::to_string(room).unwrap();
         let cmd = RoomCommand {
-            command_id: format!("jz31-composed-{}", steps.len()),
+            command_id: format!("jz31-composed-{}", room.revision),
             expected_version: room.revision,
             action,
         };
@@ -607,12 +580,9 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
         );
         *room = RoomEnvelope::from_persisted(&expected.state).unwrap();
         assert_eq!(serde_json::to_string(room).unwrap(), expected.state);
-        let views: Vec<_> = (0..4)
-            .map(|s| serde_json::to_value(room.view(s, 0)).unwrap())
-            .collect();
-        steps.push(serde_json::json!({"state": state, "seat": seat, "command": cmd, "serverNowMs": "0", "expected": expected, "views": views}));
+
     }
-    fn resolve_top(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>) {
+    fn resolve_top(room: &mut RoomEnvelope, ) {
         let depth = room.stack.len();
         assert!(depth > 0);
         for _ in 0..32 {
@@ -628,7 +598,6 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
                 .0;
             command(
                 room,
-                steps,
                 seat,
                 SessionAction::PassResponse {
                     window_id: window.id,
@@ -667,16 +636,14 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
     let destroy = held(&mut g, "JC091", 0);
     let hide = held(&mut g, "JC063", 2);
     let mut room = envelope(&g);
-    let initial_state = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
     let a = play(&room, 0, &control, &dead, None);
-    command(&mut room, &mut steps, 0, SessionAction::Game { action: a });
-    resolve_top(&mut room, &mut steps);
+    command(&mut room, 0, SessionAction::Game { action: a });
+    resolve_top(&mut room);
     assert_eq!(room.board(&dead).unwrap().1.controller, 0); // real JC129 control.
     assert_eq!(room.board(&other).unwrap().1.controller, 2);
     let a = play(&room, 0, &destroy, &dead, None);
-    command(&mut room, &mut steps, 0, SessionAction::Game { action: a });
-    resolve_top(&mut room, &mut steps);
+    command(&mut room, 0, SessionAction::Game { action: a });
+    resolve_top(&mut room);
     let pending = room.pending.clone().unwrap();
     let declaration = pending_source(&room.game);
     assert_eq!(
@@ -695,7 +662,6 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
     );
     command(
         &mut room,
-        &mut steps,
         0,
         SessionAction::Game {
             action: Action {
@@ -713,7 +679,6 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
         let window_id = room.pacing.window.as_ref().unwrap().id.clone();
         command(
             &mut room,
-            &mut steps,
             seat,
             SessionAction::PassResponse { window_id },
         );
@@ -729,7 +694,6 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
     let intent = "jz31-real-hide-response".to_string();
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::BeginResponse {
             window_id: window.id.clone(),
@@ -755,7 +719,6 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
     let a = play(&room, 2, &hide, &other, Some("hide"));
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::SubmitResponse {
             window_id: window.id,
@@ -773,7 +736,7 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
         frozen
     );
     assert_eq!(room.regions[2].influence, [0, 0]);
-    resolve_top(&mut room, &mut steps);
+    resolve_top(&mut room);
     assert_eq!(room.stack.len(), 1);
     assert!(room.board(&other).is_none());
     let hidden = room.regions[2]
@@ -788,7 +751,7 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
         frozen
     );
     assert_eq!(room.regions[2].influence, [0, 0]); // response resolves first.
-    resolve_top(&mut room, &mut steps);
+    resolve_top(&mut room);
     assert!(room.stack.is_empty() && room.pending.is_none());
     assert_eq!(room.regions[2].influence, [1, 0]); // frozen death actor, exactly one.
     assert!(room.players[2]
@@ -799,13 +762,4 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
         .graveyard
         .iter()
         .all(|c| c.definition != "JZ31"));
-    if let Ok(dir) = std::env::var("JZ31_RESPONSE_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/response-chain.json"), serde_json::to_vec(&serde_json::json!({
-            "initialState": initial_state, "steps": steps, "finalState": serde_json::to_string(&room).unwrap(),
-            "deathInstance": dead, "sourceRegionInstance": region_instance, "deathActor": 0, "deathOwner": 2,
-            "responseCard": "JC063", "responseActor": 2, "responseTargetOldInstance": other,
-            "frozenDeathFrame": frozen, "finalInfluence": [1, 0]
-        })).unwrap()).unwrap();
-    }
 }

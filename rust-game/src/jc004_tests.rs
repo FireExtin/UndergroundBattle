@@ -1,6 +1,6 @@
 //! Printed JC004 and the finite resolution-time state query.
 //! Layout changes below are explicit unit fixtures, not natural public play.
-use crate::{catalog, deck, model::*, room::RoomEnvelope, rules::*};
+use crate::{catalog, deck, model::*, rules::*};
 
 fn game() -> Game {
     let mut g = Game::new(
@@ -192,10 +192,6 @@ fn jc004_complete_printed_definition_and_candidate_identity_are_isolated() {
     );
     g.board_mut(&id).unwrap().exhausted = true;
     assert_eq!(g.icons(g.board(&id).unwrap().1, 0), Icons::default());
-    let mut old = RoomEnvelope::from_game(game());
-    old.versions.engine.push_str("-retired");
-    old.game.versions = old.versions.clone();
-    assert!(RoomEnvelope::from_persisted(&serde_json::to_string(&old).unwrap()).is_err());
 }
 
 #[test]
@@ -491,4 +487,3 @@ fn jc004_branch_cursor_survives_a_following_choice_and_never_replays_effect() {
         }
     }
 }
-

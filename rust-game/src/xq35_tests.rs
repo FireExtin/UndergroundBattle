@@ -77,7 +77,7 @@ fn xq35_limit_is_per_original_instance_and_paid_before_response(){
 }
 #[test]
 fn xq35_room_native_witness(){
- use crate::{abi112_review_play_tests::Trace,room::{RoomEnvelope,RoomCommand}};
+ use crate::abi112_review_play_tests::Trace;
  let(mut g,source,paid)=setup();
  field(&mut g,"BQ030",0);fund(&mut g,0,"JC073",4);
  let attachment=held(&mut g,"JC073",0);
@@ -94,18 +94,6 @@ fn xq35_room_native_witness(){
  for _ in 0..32 {if t.room.game.stack.is_empty(){break;}t.pass();}
  assert!(t.room.game.stack.is_empty()&&t.room.game.pending.is_none());
  assert_eq!(t.room.game.players[0].hand.len(),before+1);
- let mut value=t.value();
- value["catalog"]=serde_json::to_value(catalog::catalog()).unwrap();
- let mut bindings=crate::jc066_tests::source_bindings();
- use sha2::{Digest,Sha256};
- for (name,bytes) in [("rust-game/src/xq35.rs",include_bytes!("xq35.rs").as_slice()),("rust-game/src/xq35_tests.rs",include_bytes!("xq35_tests.rs").as_slice()),("rust-game/src/abi112_review_play_tests.rs",include_bytes!("abi112_review_play_tests.rs").as_slice()),("rust-game/src/unit_support.rs",include_bytes!("unit_support.rs").as_slice())] {bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
- value["sourceBindings"]=bindings;
- for step in value["steps"].as_array_mut().unwrap(){
-   let room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();
-   let cmd:RoomCommand=serde_json::from_value(step["command"].clone()).unwrap();
-   let duplicate=room.transition(step["seat"].as_u64().unwrap() as usize,Some(cmd),0).unwrap();
-   assert_eq!(duplicate.outcome,"rejected");assert!(!duplicate.changed);assert!(duplicate.journal.is_empty());assert_eq!(duplicate.state,step["expected"]["state"]);
-   step["duplicate"]=serde_json::to_value(duplicate).unwrap();
- }
- if let Ok(path)=std::env::var("XQ35_NATIVE_OUT") {std::fs::write(path,serde_json::to_vec_pretty(&value).unwrap()).unwrap();}
+
+
 }

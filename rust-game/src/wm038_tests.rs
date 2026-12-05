@@ -27,14 +27,6 @@ fn fast(source: &str, cost: &str) -> Action {
         ..Action::new("activate")
     }
 }
-fn snap(name: &str, g: &Game, a: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("WM038_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"scope":"offline-wm038-native: explicit layout, actual accepted Room command","state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
-    }
-}
 fn setup(actor: usize, owner: usize, accept: bool) -> (Game, String, String) {
     let mut g = game(actor);
     let host = board(&mut g, "JC125", owner, 2);
@@ -142,22 +134,12 @@ fn wm038_frontend_four_snapshots_are_actual_play_accept_fast_and_discounted_bloo
     fund(&mut g, 0, "JC042", 1);
     let source = held(&mut g, 0, "WM038");
     let a = play(&source, &host);
-    snap("attach", &g, &a);
     apply(&mut g, 0, a);
     pass_top(&mut g);
-    let p = g.pending.as_ref().unwrap();
-    let a = Action {
-        choice_id: Some(p.choice.id.clone()),
-        selected: Some(vec!["accept".into()]),
-        ..Action::new("choose")
-    };
-    snap("host-time-accept", &g, &a);
     choose(&mut g, vec!["accept".into()]);
     pass_top(&mut g);
     let source = g.attachments[0].card.id.clone();
     let cost = board(&mut g, "JC042", 0, 1);
-    let a = fast(&source, &cost);
-    snap("blood-discount", &g, &a);
     discount(&mut g, 0, &source, &cost);
     fund(&mut g, 0, "JC029", 2);
     let blood = held(&mut g, 0, "JC029");
@@ -166,7 +148,6 @@ fn wm038_frontend_four_snapshots_are_actual_play_accept_fast_and_discounted_bloo
         region: Some(2),
         ..Action::new("deploy")
     };
-    snap("discounted-blood-deploy", &g, &a);
     apply(&mut g, 0, a);
     pass_top(&mut g);
     assert_eq!(g.resources(0), 2);

@@ -36,14 +36,6 @@ fn setup(actor: usize) -> (Game, String) {
         .clone();
     (g, id)
 }
-fn snap(name: &str, g: &Game, a: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("WM056_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>(),"scope":"offline-current-native-wm056"})).unwrap()).unwrap();
-    }
-}
 fn pick(g: &Game, region: usize) -> Action {
     let p = g.pending.as_ref().unwrap();
     Action {
@@ -84,9 +76,6 @@ fn wm056_real_paid_activation_all_seats_choice_projection_restart_and_exact_mark
             g.regions[1].influence[team] = 2;
             g.regions[3].influence[team] = 1;
             g.regions[0].influence[team] = 1;
-            if actor == 0 && origin == 1 {
-                snap("activation", &g, &activate(&id));
-            }
             apply(&mut g, actor, activate(&id));
             assert_eq!(g.resources(actor), 0);
             assert!(g.pending.is_none());
@@ -102,17 +91,6 @@ fn wm056_real_paid_activation_all_seats_choice_projection_restart_and_exact_mark
                     .collect::<Vec<_>>(),
                 vec!["region:1", "region:3"]
             );
-            if actor == 0 {
-                snap(
-                    if origin == 1 {
-                        "origin-left"
-                    } else {
-                        "origin-right"
-                    },
-                    &g,
-                    &pick(&g, origin),
-                );
-            }
             choose(&mut g, vec![format!("region:{origin}")]);
             assert_eq!(g.regions[2].influence[team], 1);
             assert_eq!(
@@ -208,7 +186,6 @@ fn wm056_choice_actor_counts_regions_and_enemy_only_marker_rejected_without_chan
     let mut a = pick(&g, 1);
     a.selected = Some(vec!["region:1".into(), "region:1".into()]);
     reject(&mut g, 0, a);
-    snap("origin-single", &g, &pick(&g, 1));
     choose(&mut g, vec!["region:1".into()]);
     assert_eq!(g.regions[3].influence[1], 1);
     checkpoint(&g);

@@ -1,393 +1,5 @@
 //! Prepared layouts followed by real paid Room actions, strict restore and journal replay.
 use crate::{catalog, model::*, room::*, rules::*, unit_support as u};
-use serde_json::{json, Value};
-use std::path::Path;
-fn source_bindings() -> &'static Value {
-    static BINDINGS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    BINDINGS.get_or_init(|| {
-        use sha2::{Digest, Sha256};
-        let files: &[(&str, &[u8])] = &[
-            ("Cargo.lock", include_bytes!("../../Cargo.lock")),
-            ("Cargo.toml", include_bytes!("../../Cargo.toml")),
-            (
-                "rust-game-wasm/Cargo.toml",
-                include_bytes!("../../rust-game-wasm/Cargo.toml"),
-            ),
-            (
-                "rust-game-wasm/build.sh",
-                include_bytes!("../../rust-game-wasm/build.sh"),
-            ),
-            (
-                "rust-game-wasm/src/lib.rs",
-                include_bytes!("../../rust-game-wasm/src/lib.rs"),
-            ),
-            ("rust-game/Cargo.toml", include_bytes!("../Cargo.toml")),
-            (
-                "rust-game/data/cards.json",
-                include_bytes!("../data/cards.json"),
-            ),
-            (
-                "rust-game/src/attachment.rs",
-                include_bytes!("attachment.rs"),
-            ),
-            (
-                "rust-game/src/attributes.rs",
-                include_bytes!("attributes.rs"),
-            ),
-            (
-                "rust-game/src/bin/hegemony-audit.rs",
-                include_bytes!("bin/hegemony-audit.rs"),
-            ),
-            (
-                "rust-game/src/black_expansion.rs",
-                include_bytes!("black_expansion.rs"),
-            ),
-            (
-                "rust-game/src/black_expansion_tests.rs",
-                include_bytes!("black_expansion_tests.rs"),
-            ),
-            (
-                "rust-game/src/blue_expansion.rs",
-                include_bytes!("blue_expansion.rs"),
-            ),
-            (
-                "rust-game/src/blue_expansion_tests.rs",
-                include_bytes!("blue_expansion_tests.rs"),
-            ),
-            (
-                "rust-game/src/blue_minimum.rs",
-                include_bytes!("blue_minimum.rs"),
-            ),
-            (
-                "rust-game/src/blue_minimum_tests.rs",
-                include_bytes!("blue_minimum_tests.rs"),
-            ),
-            (
-                "rust-game/src/bounded_entry_fresh_tests.rs",
-                include_bytes!("bounded_entry_fresh_tests.rs"),
-            ),
-            (
-                "rust-game/src/search_exec.rs",
-                include_bytes!("search_exec.rs"),
-            ),
-            (
-                "rust-game/src/bounded_search_tests.rs",
-                include_bytes!("bounded_search_tests.rs"),
-            ),
-            ("rust-game/src/bq030.rs", include_bytes!("bq030.rs")),
-            ("rust-game/src/bq035.rs", include_bytes!("bq035.rs")),
-            (
-                "rust-game/src/bq035_tests.rs",
-                include_bytes!("bq035_tests.rs"),
-            ),
-            ("rust-game/src/catalog.rs", include_bytes!("catalog.rs")),
-            ("rust-game/src/jz46.rs", include_bytes!("jz46.rs")),
-            (
-                "rust-game/src/jz46_tests.rs",
-                include_bytes!("jz46_tests.rs"),
-            ),
-            ("rust-game/src/control.rs", include_bytes!("control.rs")),
-            (
-                "rust-game/src/control_tests.rs",
-                include_bytes!("control_tests.rs"),
-            ),
-            (
-                "rust-game/src/death_observer_tests.rs",
-                include_bytes!("death_observer_tests.rs"),
-            ),
-            (
-                "rust-game/src/death_observers.rs",
-                include_bytes!("death_observers.rs"),
-            ),
-            ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
-
-
-            (
-                "rust-game/src/deck_seal_search_tests.rs",
-                include_bytes!("deck_seal_search_tests.rs"),
-            ),
-            (
-                "rust-game/src/defence_equipment_tests.rs",
-                include_bytes!("defence_equipment_tests.rs"),
-            ),
-            (
-                "rust-game/src/dream_reveal_tests.rs",
-                include_bytes!("dream_reveal_tests.rs"),
-            ),
-            ("rust-game/src/engine.rs", include_bytes!("engine.rs")),
-            (
-                "rust-game/src/equipment_abilities_tests.rs",
-                include_bytes!("equipment_abilities_tests.rs"),
-            ),
-            (
-                "rust-game/src/gray_expansion.rs",
-                include_bytes!("gray_expansion.rs"),
-            ),
-            (
-                "rust-game/src/gray_expansion_tests.rs",
-                include_bytes!("gray_expansion_tests.rs"),
-            ),
-            ("rust-game/src/gray_lock.rs", include_bytes!("gray_lock.rs")),
-            (
-                "rust-game/src/gray_lock_tests.rs",
-                include_bytes!("gray_lock_tests.rs"),
-            ),
-            (
-                "rust-game/src/green_minimum_tests.rs",
-                include_bytes!("green_minimum_tests.rs"),
-            ),
-            (
-                "rust-game/src/hand_deck_tests.rs",
-                include_bytes!("hand_deck_tests.rs"),
-            ),
-            (
-                "rust-game/src/hand_interactions_tests.rs",
-                include_bytes!("hand_interactions_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc004_tests.rs",
-                include_bytes!("jc004_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc005_tests.rs",
-                include_bytes!("jc005_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc008_tests.rs",
-                include_bytes!("jc008_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc029_tests.rs",
-                include_bytes!("jc029_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc030_tests.rs",
-                include_bytes!("jc030_tests.rs"),
-            ),
-            ("rust-game/src/jc037.rs", include_bytes!("jc037.rs")),
-            (
-                "rust-game/src/jc037_tests.rs",
-                include_bytes!("jc037_tests.rs"),
-            ),
-            ("rust-game/src/jc046.rs", include_bytes!("jc046.rs")),
-            (
-                "rust-game/src/jc046_tests.rs",
-                include_bytes!("jc046_tests.rs"),
-            ),
-            ("rust-game/src/effect_plan.rs", include_bytes!("effect_plan.rs")),
-            (
-                "rust-game/src/jc050_tests.rs",
-                include_bytes!("jc050_tests.rs"),
-            ),
-            ("rust-game/src/jc052.rs", include_bytes!("jc052.rs")),
-            (
-                "rust-game/src/jc052_tests.rs",
-                include_bytes!("jc052_tests.rs"),
-            ),
-            ("rust-game/src/jc060.rs", include_bytes!("jc060.rs")),
-            (
-                "rust-game/src/jc060_tests.rs",
-                include_bytes!("jc060_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc061_tests.rs",
-                include_bytes!("jc061_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc087_tests.rs",
-                include_bytes!("jc087_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc089_tests.rs",
-                include_bytes!("jc089_tests.rs"),
-            ),
-            (
-                "rust-game/src/jc094_tests.rs",
-                include_bytes!("jc094_tests.rs"),
-            ),
-            ("rust-game/src/jc095.rs", include_bytes!("jc095.rs")),
-            (
-                "rust-game/src/jc095_tests.rs",
-                include_bytes!("jc095_tests.rs"),
-            ),
-            ("rust-game/data/effects/pilot.json", include_bytes!("../data/effects/pilot.json")),
-            (
-                "rust-game/src/jz22_tests.rs",
-                include_bytes!("jz22_tests.rs"),
-            ),
-            (
-                "rust-game/src/jz31_tests.rs",
-                include_bytes!("jz31_tests.rs"),
-            ),
-            ("rust-game/src/jz35.rs", include_bytes!("jz35.rs")),
-            (
-                "rust-game/src/jz35_tests.rs",
-                include_bytes!("jz35_tests.rs"),
-            ),
-            (
-                "rust-game/src/jz48_tests.rs",
-                include_bytes!("jz48_tests.rs"),
-            ),
-            (
-                "rust-game/src/jz49_tests.rs",
-                include_bytes!("jz49_tests.rs"),
-            ),
-
-            (
-                "rust-game/src/jz50_search_tests.rs",
-                include_bytes!("jz50_search_tests.rs"),
-            ),
-            (
-                "rust-game/src/jz55_tests.rs",
-                include_bytes!("jz55_tests.rs"),
-            ),
-            ("rust-game/src/lib.rs", include_bytes!("lib.rs")),
-            ("rust-game/src/main.rs", include_bytes!("main.rs")),
-            (
-                "rust-game/src/mill_public_tests.rs",
-                include_bytes!("mill_public_tests.rs"),
-            ),
-            ("rust-game/src/mobility.rs", include_bytes!("mobility.rs")),
-            ("rust-game/src/model.rs", include_bytes!("model.rs")),
-            (
-                "rust-game/src/msjc01_tests.rs",
-                include_bytes!("msjc01_tests.rs"),
-            ),
-            (
-                "rust-game/src/msjc06_tests.rs",
-                include_bytes!("msjc06_tests.rs"),
-            ),
-            (
-                "rust-game/src/msjc07_tests.rs",
-                include_bytes!("msjc07_tests.rs"),
-            ),
-            (
-                "rust-game/src/msjc08_tests.rs",
-                include_bytes!("msjc08_tests.rs"),
-            ),
-            (
-                "rust-game/src/msjc11_tests.rs",
-                include_bytes!("msjc11_tests.rs"),
-            ),
-            (
-                "rust-game/src/play_sources.rs",
-                include_bytes!("play_sources.rs"),
-            ),
-            (
-                "rust-game/src/protection_tests.rs",
-                include_bytes!("protection_tests.rs"),
-            ),
-            (
-                "rust-game/src/purple_tools_tests.rs",
-                include_bytes!("purple_tools_tests.rs"),
-            ),
-            ("rust-game/src/red_time.rs", include_bytes!("red_time.rs")),
-            (
-                "rust-game/src/red_time_tests.rs",
-                include_bytes!("red_time_tests.rs"),
-            ),
-            (
-                "rust-game/src/region_aura_tests.rs",
-                include_bytes!("region_aura_tests.rs"),
-            ),
-            ("rust-game/src/renown.rs", include_bytes!("renown.rs")),
-            (
-                "rust-game/src/renown_tests.rs",
-                include_bytes!("renown_tests.rs"),
-            ),
-            (
-                "rust-game/src/repress_assets_tests.rs",
-                include_bytes!("repress_assets_tests.rs"),
-            ),
-            (
-                "rust-game/src/resolution.rs",
-                include_bytes!("resolution.rs"),
-            ),
-            ("rust-game/src/room.rs", include_bytes!("room.rs")),
-            ("rust-game/src/rules.rs", include_bytes!("rules.rs")),
-            ("rust-game/src/sealing.rs", include_bytes!("sealing.rs")),
-            (
-                "rust-game/src/sealing_tests.rs",
-                include_bytes!("sealing_tests.rs"),
-            ),
-            ("rust-game/src/service.rs", include_bytes!("service.rs")),
-            ("rust-game/src/society.rs", include_bytes!("society.rs")),
-            (
-                "rust-game/src/society_msjc09_tests.rs",
-                include_bytes!("society_msjc09_tests.rs"),
-            ),
-            (
-                "rust-game/src/unit_support.rs",
-                include_bytes!("unit_support.rs"),
-            ),
-            (
-                "rust-game/src/white_wound_tests.rs",
-                include_bytes!("white_wound_tests.rs"),
-            ),
-            (
-                "rust-game/src/win_flow_tests.rs",
-                include_bytes!("win_flow_tests.rs"),
-            ),
-            ("rust-game/src/wm023.rs", include_bytes!("wm023.rs")),
-            (
-                "rust-game/src/wm023_tests.rs",
-                include_bytes!("wm023_tests.rs"),
-            ),
-            ("rust-game/src/wm038.rs", include_bytes!("wm038.rs")),
-            (
-                "rust-game/src/wm038_tests.rs",
-                include_bytes!("wm038_tests.rs"),
-            ),
-            ("rust-game/src/wm056.rs", include_bytes!("wm056.rs")),
-            (
-                "rust-game/src/wm056_tests.rs",
-                include_bytes!("wm056_tests.rs"),
-            ),
-            ("rust-game/src/world.rs", include_bytes!("world.rs")),
-            (
-                "rust-game/src/wound_defence_tests.rs",
-                include_bytes!("wound_defence_tests.rs"),
-            ),
-            (
-                "rust-game/src/xq18_tests.rs",
-                include_bytes!("xq18_tests.rs"),
-            ),
-            (
-                "rust-game/src/xq24_tests.rs",
-                include_bytes!("xq24_tests.rs"),
-            ),
-            ("rust-game/src/xq25.rs", include_bytes!("xq25.rs")),
-            (
-                "rust-game/src/xq25_tests.rs",
-                include_bytes!("xq25_tests.rs"),
-            ),
-            ("rust-game/src/plan_exec.rs", include_bytes!("plan_exec.rs")),
-            (
-                "rust-game/src/xq27_tests.rs",
-                include_bytes!("xq27_tests.rs"),
-            ),
-            ("rust-game/build.rs", include_bytes!("../build.rs")),
-            (
-                "rust-game/src/xq37_tests.rs",
-                include_bytes!("xq37_tests.rs"),
-            ),
-            (
-                "rust-game/src/yellow_search_batch_tests.rs",
-                include_bytes!("yellow_search_batch_tests.rs"),
-            ),
-            ("rust-game/src/wm062.rs", include_bytes!("wm062.rs")),
-            (
-                "rust-game/src/wm062_tests.rs",
-                include_bytes!("wm062_tests.rs"),
-            ),
-        ];
-        let hashes = files
-            .iter()
-            .map(|(name, bytes)| (*name, format!("{:x}", Sha256::digest(bytes))))
-            .collect::<std::collections::BTreeMap<_, _>>();
-        json!({"algorithm":"sha256","files":hashes})
-    })
-}
 
 use crate::unit_support::room::RoomTrace as Trace;
 
@@ -564,7 +176,6 @@ fn wm062_paid_move_preserves_actual_successor_and_does_not_trigger_hidden_front_
             },
             true,
         );
-        t.export();
     }
 }
 #[test]
@@ -637,7 +248,6 @@ fn wm062_decline_keeps_conceal_and_cleans_attachments_seals_markers_without_repa
         .graveyard
         .iter()
         .any(|c| c.definition == "XQ47"));
-    t.export();
 }
 #[test]
 fn wm062_controlled_foreign_criminal_returns_controller_but_actor_keeps_optional_move() {
@@ -679,7 +289,6 @@ fn wm062_controlled_foreign_criminal_returns_controller_but_actor_keeps_optional
         .graveyard
         .iter()
         .any(|c| c.definition == "JC036"));
-    t.export();
 }
 #[test]
 fn wm062_real_police_response_retires_target_and_cancels_whole_paid_transaction() {
@@ -716,7 +325,6 @@ fn wm062_real_police_response_retires_target_and_cancels_whole_paid_transaction(
         .graveyard
         .iter()
         .any(|c| c.definition == "WM062"));
-    t.export();
 }
 #[test]
 fn wm062_real_bounce_response_cancels_without_concealing_a_substitute() {
@@ -738,7 +346,6 @@ fn wm062_real_bounce_response_cancels_without_concealing_a_substitute() {
         .hand
         .iter()
         .any(|c| c.definition == "JZ24"));
-    t.export();
 }
 #[test]
 fn wm062_pause_resume_preserves_paid_pending_successor_and_rejects_moves_while_paused() {
@@ -765,7 +372,6 @@ fn wm062_pause_resume_preserves_paid_pending_successor_and_rejects_moves_while_p
     assert_eq!(successor(&t).id, h.id);
     select(&mut t, 0, Some(3));
     assert_eq!(t.room.game.board(&h.id).unwrap().0, 3);
-    t.export();
 }
 #[test]
 fn wm062_fast_in_end_window_and_no_destination_still_completes_conceal() {
@@ -775,7 +381,6 @@ fn wm062_fast_in_end_window_and_no_destination_still_completes_conceal() {
     play(&mut t, 0, &held, &target);
     t.finish();
     select(&mut t, 0, None);
-    t.export();
     let (mut g, held, target) = prepared(0, "JC087");
     g.world.clear();
     for (r, v) in g.regions.iter_mut().enumerate() {
@@ -791,7 +396,6 @@ fn wm062_fast_in_end_window_and_no_destination_still_completes_conceal() {
     assert!(t.room.game.pending.is_none());
     assert!(t.room.game.board(&target).is_none());
     assert!(t.room.game.regions[2].cards[0].face_down);
-    t.export();
 }
 #[test]
 fn wm062_rejects_teammate_enemy_hidden_noncriminal_and_premature_destination() {
@@ -837,7 +441,6 @@ fn wm062_rejects_teammate_enemy_hidden_noncriminal_and_premature_destination() {
     play(&mut t, 0, &held, &target);
     t.finish();
     select(&mut t, 0, None);
-    t.export();
 }
 #[test]
 fn wm062_duel_uses_existing_adjacency_and_preserves_exhaustion() {
@@ -888,7 +491,6 @@ fn wm062_duel_uses_existing_adjacency_and_preserves_exhaustion() {
     select(&mut t, 0, Some(2));
     assert_eq!(t.room.game.board(&h.id).unwrap().0, 2);
     assert!(t.room.game.board(&h.id).unwrap().1.exhausted);
-    t.export();
 }
 
 #[test]
@@ -913,32 +515,15 @@ fn wm062_last_other_criminal_defense_loss_settles_before_optional_move() {
         .any(|c| c.definition == "JZ48"));
     select(&mut t, 0, Some(1));
     assert_eq!(t.room.game.board(&hidden.id).unwrap().0, 1);
-    t.export();
 }
 
 
 trait Scenario {
     fn new(name: &'static str, g: Game) -> Self;
-    fn export(&self);
 }
 
 impl Scenario for Trace {
     fn new(name: &'static str, g: Game) -> Self {
         Self::for_layout(name, g, "620000000000000000000001", "wm062")
-    }
-    fn export(&self) {
-        if let Ok(dir) = std::env::var("WM062_NATIVE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let bytes=serde_json::to_vec(&json!({"name":self.name,"scope":"Explicit prepared Native layout; continuous real Room commands, strict restore and journal replay; not browser play or migration","catalog":catalog::catalog(),"sourceBindings":source_bindings(),"initial":self.initial,"steps":self.steps})).unwrap();
-            let path = Path::new(&dir).join(format!("{}.json", self.name));
-            use std::io::Write;
-            std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-                .unwrap()
-                .write_all(&bytes)
-                .unwrap();
-        }
     }
 }

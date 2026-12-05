@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Lobby } from './Lobby';
-import { createDeckDraft, DECK_LIBRARY_STORAGE_KEY, saveDeckLibrary } from './deckLibrary';
+import { createDeckDraft, saveDeckDraft } from './deckLibrary';
 import type { DeckCatalog } from './deckLibrary';
 import { testCatalog } from './testFixtures';
 
@@ -50,18 +50,18 @@ describe('Chinese invitation lobby', () => {
   it('offers saved decks directly at entry and submits the selected full snapshot', () => {
     const a = { ...createDeckDraft(draftCatalog, draftCatalog.decks[0]), name: '甲牌组' };
     const b = { ...a, id: 'saved-b', name: '乙牌组', cards: [{ cardId: 'JC125', count: 51 }] };
-    saveDeckLibrary([a, b]); const create = vi.fn();
+    saveDeckDraft(a); saveDeckDraft(b); const create = vi.fn();
     render(<Lobby catalog={draftCatalog} busy={false} onCreate={vi.fn()} onJoin={vi.fn()} onCreateDraft={create} retry={vi.fn()} />);
     openPage('入席');
     fireEvent.change(screen.getByRole('combobox', { name: '已保存牌组' }), { target: { value: 'saved:saved-b' } });
     expect(screen.getByLabelText('所选牌组')).toHaveTextContent('乙牌组 · 51 张');
-    saveDeckLibrary([{ ...b, cards: [{ cardId: 'JC125', count: 52 }] }]);
+    saveDeckDraft({ ...b, cards: [{ cardId: 'JC125', count: 52 }] });
     fireEvent.click(screen.getByRole('button', { name: '创建牌桌 →' }));
     expect(create).toHaveBeenCalledWith(expect.any(String), 'duel', expect.objectContaining({ name: '乙牌组', cards: [{ cardId: 'JC125', count: 51 }] }));
   });
   it('shows deck naming and saved decks before opening settings', () => {
     const saved = { ...createDeckDraft(draftCatalog, draftCatalog.decks[0]), name: '看得见的牌组' };
-    saveDeckLibrary([saved]);
+    saveDeckDraft(saved);
     render(<Lobby catalog={draftCatalog} busy={false} onCreate={vi.fn()} onJoin={vi.fn()} retry={vi.fn()} />);
     openPage('卡牌收藏');
     expect(screen.getByRole('textbox', { name: '牌组名称' })).toBeVisible();

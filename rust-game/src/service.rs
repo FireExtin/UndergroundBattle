@@ -85,6 +85,17 @@ impl ApiError {
             view: None,
         }
     }
+    fn room_state(message: String) -> Self {
+        if message == crate::room::UNSUPPORTED_ROOM_VERSION {
+            return Self {
+                status: StatusCode::GONE,
+                error: message,
+                message: "旧牌桌使用的规则已停止支持，请返回大厅新建牌桌。".into(),
+                view: None,
+            };
+        }
+        Self::internal(message)
+    }
     fn unauthorized() -> Self {
         Self {
             status: StatusCode::UNAUTHORIZED,
@@ -200,18 +211,6 @@ impl Store {
     pub fn open(path: impl AsRef<FilePath>) -> Result<Self, ApiError> {
         let mut connection = Connection::open(path)?;
         connection.busy_timeout(Duration::from_secs(5))?;
-        if connection.query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='rooms'",
-            [],
-            |r| r.get::<_, usize>(0),
-        )? > 0
-        {
-            let mut statement = connection.prepare("SELECT state FROM rooms")?;
-            let states = statement.query_map([], |r| r.get::<_, String>(0))?;
-            for state in states {
-                RoomEnvelope::from_persisted(&state?).map_err(ApiError::internal)?;
-            }
-        }
         connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
           CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,invite TEXT UNIQUE NOT NULL,initial_state TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE IF NOT EXISTS seats(room_id TEXT NOT NULL REFERENCES rooms(id),seat INTEGER NOT NULL,token_hash TEXT UNIQUE NOT NULL,PRIMARY KEY(room_id,seat));
@@ -227,37 +226,20 @@ impl Store {
                 PRAGMA user_version=1;")?;
         }
         tx.commit()?;
-        let mut rooms = HashMap::new();
-        {
-            let mut statement = connection.prepare("SELECT id,state FROM rooms")?;
-            let mut rows = statement.query([])?;
-            while let Some(row) = rows.next()? {
-                let id: String = row.get(0)?;
-                let state: String = row.get(1)?;
-                let game = RoomEnvelope::from_persisted(&state).map_err(ApiError::internal)?;
-                if game.versions.rules != catalog::RULES_VERSION
-                    || game.versions.card_pool != catalog::POOL_VERSION
-                    || game.versions.engine != catalog::ENGINE_VERSION
-                {
-                    return Err(ApiError::internal(format!(
-                        "房间 {id} 的固定版本不兼容；请使用对应引擎启动"
-                    )));
-                }
-                rooms.insert(id, room(game));
-            }
-        }
         Ok(Self {
             inner: Arc::new(Inner {
                 db: Mutex::new(connection),
-                rooms: Mutex::new(rooms),
+                rooms: Mutex::new(HashMap::new()),
             }),
         })
     }
     fn lookup(&self, id: &str) -> Result<Arc<Room>, ApiError> {
-        if let Some(found) = self.inner.rooms.lock().unwrap().get(id).cloned() { return Ok(found); }
+        if let Some(found) = self.inner.rooms.lock().unwrap().get(id).cloned() {
+            return Ok(found);
+        }
         let state: String = self.inner.db.lock().unwrap().query_row("SELECT state FROM rooms WHERE id=?",[id],|r|r.get(0))
             .optional()?.ok_or_else(ApiError::missing)?;
-        let game = RoomEnvelope::from_persisted(&state).map_err(ApiError::internal)?;
+        let game = RoomEnvelope::from_persisted(&state).map_err(ApiError::room_state)?;
         Ok(self.inner.rooms.lock().unwrap().entry(id.into()).or_insert_with(|| room(game)).clone())
     }
     pub fn authenticate(&self, id: &str, token: &str) -> Result<usize, ApiError> {
@@ -419,7 +401,7 @@ impl Store {
         let db = self.inner.db.lock().unwrap();
         let state: String =
             db.query_row("SELECT state FROM rooms WHERE id=?1", [id], |r| r.get(0))?;
-        RoomEnvelope::from_persisted(&state).map_err(ApiError::internal)
+        RoomEnvelope::from_persisted(&state).map_err(ApiError::room_state)
     }
     fn receipt(
         &self,
@@ -508,8 +490,7 @@ impl Store {
             let transition = current.transition(seat, None, now).map_err(ApiError::bad)?;
             if transition.changed {
                 if !self.persist(id, current.revision, &transition, None)? { continue; }
-                *current =
-                    RoomEnvelope::from_persisted(&transition.state).map_err(ApiError::internal)?;
+                *current = serde_json::from_str(&transition.state)?;
                 target.sender.send_replace(Arc::new(current.clone()));
             }
             self.run_bots(id,current,target,now)?;
@@ -577,8 +558,7 @@ impl Store {
                         view: Some(Box::new(current.view(seat, now))),
                     });
                 }
-                *current =
-                    RoomEnvelope::from_persisted(&transition.state).map_err(ApiError::internal)?;
+                *current = serde_json::from_str(&transition.state)?;
                 target.sender.send_replace(Arc::new(current.clone()));
             }
             if transition.outcome == "rejected" {
@@ -645,7 +625,7 @@ impl Store {
         let replayed = replay_connection(&tx, id)?;
         let stored: String =
             tx.query_row("SELECT state FROM rooms WHERE id=?1", [id], |r| r.get(0))?;
-        let persisted = RoomEnvelope::from_persisted(&stored).map_err(ApiError::internal)?;
+        let persisted = RoomEnvelope::from_persisted(&stored).map_err(ApiError::room_state)?;
         let canonical = serde_json::to_vec(&persisted)?;
         let replay_bytes = serde_json::to_vec(&replayed)?;
         let journal_entries =
@@ -671,7 +651,7 @@ fn replay_connection(db: &Connection, id: &str) -> Result<RoomEnvelope, ApiError
         db.query_row("SELECT initial_state FROM rooms WHERE id=?1", [id], |r| {
             r.get(0)
         })?;
-    let mut game = RoomEnvelope::from_persisted(&initial).map_err(ApiError::internal)?;
+    let mut game = RoomEnvelope::from_persisted(&initial).map_err(ApiError::room_state)?;
     let mut statement =
         db.prepare("SELECT entry FROM journal WHERE room_id=?1 ORDER BY version")?;
     let mut rows = statement.query([id])?;
@@ -716,7 +696,7 @@ async fn room_catalog(
     headers: HeaderMap,
 ) -> Result<Json<catalog::Catalog>, ApiError> {
     store.authenticate(&id, bearer(&headers)?)?;
-    store.lookup(&id)?; // Native databases accept only the current kernel's rooms.
+    store.lookup(&id)?;
     Ok(Json(catalog::catalog().clone()))
 }
 async fn create_room(
@@ -789,7 +769,7 @@ pub fn router(store: Store) -> Router {
         .with_state(store)
 }
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod public_pass_metadata_tests {
     use super::*;
 

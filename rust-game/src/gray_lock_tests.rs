@@ -32,18 +32,6 @@ fn revealed_dog(g: &mut Game, actor: usize) -> String {
     assert!(g.board(&old).is_none());
     g.regions[2].cards.iter().find(|c| c.definition == "JC069" && c.controller == actor).unwrap().id.clone()
 }
-fn fixture(name: &str, g: &Game) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("GRAY_LOCK_FIXTURE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let room = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"), serde_json::to_vec(&serde_json::json!({
-            "scope":"explicit-offline-gray-lock-layout", "catalog":catalog::catalog(),
-            "state":serde_json::to_string(&room).unwrap(),
-            "views":(0..4).map(|s| room.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-}
 
 #[test]
 fn gray_lock_whole_original_fields_and_closed_definitions() {
@@ -94,7 +82,6 @@ fn gray_lock_reveal_optional_any_region_any_controller_hidden_or_faceup() {
             assert_eq!(v.lock_markers,Some(1));
             if hidden && viewer!=controller {assert!(v.card_id.is_none() && v.text.is_none());}
         }
-        if actor==0 && controller==1 && hidden { fixture("locked-enemy-hidden",&g); }
     }}}
     let mut g=game(0);
     let target=board(&mut g,"LC01",1,2);
@@ -161,7 +148,6 @@ fn gray_lock_citizen_resolution_time_branch_adds_one_or_deals_one_not_both() {
         pass_top(&mut g);
         let c=g.board(&target).unwrap().1;
         assert_eq!((c.lock_markers,c.damage),if resolved==0 {(1,0)}else{(3,1)});
-        if actor==0 && initial==0 && resolved==3 {fixture("citizen-one-damage",&g);}
     }}}
 }
 
@@ -255,7 +241,6 @@ fn gray_lock_chase_is_fast_pays_two_no_exhaust_and_current_anchor_region() {
         assert_eq!(g.current_icons(g.board(&dog).unwrap().1,3).investigation,1);
         assert_eq!(g.board(&target).unwrap().1.lock_markers,2);
         assert_eq!(g.turn_ability_usage.len(),1);
-        if actor==0 && hidden {fixture("chase-current-hidden-anchor",&g);}
     }}
 }
 
@@ -451,13 +436,13 @@ fn gray_lock_continuous_room_protocol_pause_reopen_and_real_response_passes() {
             g.enter_triggers(0,"JZ43",&source,false);g.drive().unwrap();
             SessionAction::Game{action:Action{choice_id:Some(g.pending.as_ref().unwrap().choice.id.clone()),selected:Some(vec![target.clone()]),..Action::new("choose")}}
         };
-        let mut room=envelope(&g);let initial=serde_json::to_string(&room).unwrap();let mut steps=Vec::new();
-        let mut record=|room:&mut RoomEnvelope, seat:usize, action:SessionAction, now:u64| {
-            let command=RoomCommand{command_id:format!("gray-{kind}-{}",steps.len()),expected_version:room.revision,action};
+        let mut room=envelope(&g);
+        let record=|room:&mut RoomEnvelope, seat:usize, action:SessionAction, now:u64| {
+            let command=RoomCommand{command_id:format!("gray-{kind}-{}",room.revision),expected_version:room.revision,action};
             let transition=room.transition(seat,Some(command.clone()),now).unwrap();
             assert!(transition.error_code.is_none(),"{:?}",transition.error_message);
             *room=RoomEnvelope::from_persisted(&transition.state).unwrap();
-            steps.push(serde_json::json!({"seat":seat,"command":command,"serverNowMs":now.to_string(),"transition":transition,"views":(0..4).map(|s|room.view(s,now)).collect::<Vec<_>>() }));
+
         };
         record(&mut room,0,first,10);record(&mut room,0,SessionAction::PauseRoom,11);
         assert!(room.pacing.pause.is_some());let saved=serde_json::to_string(&room).unwrap();
@@ -473,8 +458,5 @@ fn gray_lock_continuous_room_protocol_pause_reopen_and_real_response_passes() {
         let c=room.game.board(&target).unwrap().1;
         assert_eq!((c.lock_markers,c.damage),match kind {"citizen-lock"=>(1,0),"citizen-damage"=>(2,1),_=>(1,0)});
         if kind=="dog-chase-hidden" {assert_eq!(room.game.board(&source).unwrap().0,2);assert_eq!(room.game.current_icons(room.game.board(&source).unwrap().1,2).investigation,1);}
-        if let Ok(dir)=std::env::var("GRAY_LOCK_ROOM_TRACE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();std::fs::write(format!("{dir}/{kind}.json"),serde_json::to_vec(&serde_json::json!({"scope":"explicit native layout then continuous real Room session protocol; pause/reopen and responses","initialState":initial,"steps":steps,"terminalState":serde_json::to_string(&room).unwrap()})).unwrap()).unwrap();
-        }
     }
 }

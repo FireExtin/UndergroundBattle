@@ -70,27 +70,12 @@ fn batch3_bq026_real_damage_and_end_cleanup_remove_damage_before_temporary_defen
         let p = g.pending.clone().unwrap();
         assert_eq!(p.seat, 0);
         let mut room = crate::jc029_tests::envelope(&g);
-        let initial = serde_json::json!({
-            "state": serde_json::to_string(&room).unwrap(),
-            "views": (0..4).map(|s| room.view(s, 0)).collect::<Vec<_>>()
-        });
-        let mut steps = vec![];
         crate::batch3_abi94_tests::step(&mut room, p.seat, crate::room::SessionAction::Game {
             action: Action {
                 choice_id: Some(p.choice.id), selected: Some(vec![p.choice.options[0].id.clone()]),
                 ..Action::new("choose")
             }
-        }, &mut steps);
-        if on_host {
-            if let Ok(path) = std::env::var("BATCH3_ABI94_CLEANUP_SMOKE_OUT") {
-                std::fs::write(path, serde_json::to_vec(&serde_json::json!({
-                    "format": "batch3-native94-integration-smoke-v1",
-                    "method": "Paid entry, real LC12 defense and damage allocation; end-window passes pause at discard; real Room cleanup command, replay and four views; not browser acceptance",
-                    "catalog": catalog::catalog(), "initial": initial, "steps": steps,
-                    "seedDecimal": g.seed.to_string(), "originalBatInstance": bat, "hostInstance": host
-                })).unwrap()).unwrap();
-            }
-        }
+        });
         g = room.game;
         assert_eq!(g.turn, turn + 1);
         let c = g.board(&bat).expect("original bat must survive atomic cleanup").1;

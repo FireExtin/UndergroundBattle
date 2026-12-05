@@ -27,8 +27,7 @@ export type DeckCatalog = Catalog & {
 };
 export type DeckIssue = { code: string; message: string; cardId?: string };
 export type DeckValidation = { valid: boolean; total: number; issues: DeckIssue[] };
-export type DeckStorage = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length'>>;
-export const DECK_LIBRARY_STORAGE_KEY = 'hegemony.deckLibrary.v1';
+export type DeckStorage = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'>;
 export const DECK_DRAFT_STORAGE_PREFIX = 'hegemony.deckDraft.v2.';
 export const DECK_DELETED_STORAGE_PREFIX = 'hegemony.deckDeleted.v2.';
 
@@ -78,7 +77,7 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
   const issue = (code: string, message: string, cardId?: string) => issues.push({ code, message, ...(cardId ? { cardId } : {}) });
   if (!draft.name.trim()) issue('name', '请给牌组起一个名字。');
   if (draft.rulesVersion !== catalog.rulesVersion || draft.cardPoolVersion !== catalog.cardPoolVersion || draft.engineVersion !== catalog.engineVersion) {
-    issue('version', '来源版本已变化，请明确按当前卡池重新校验。');
+    issue('version', '牌组版本不符，请按当前目录重新组牌。');
   }
   const rules = catalog.deckBuildRules;
   const rulesKnown = !!rules && Number.isSafeInteger(rules.minimumCards) && rules.minimumCards >= 1 && Number.isSafeInteger(rules.serviceCardCapacity) && rules.serviceCardCapacity >= rules.minimumCards;
@@ -255,10 +254,6 @@ export function createDeckDraft(catalog: DeckCatalog, preset?: Deck): DeckDraft 
   };
 }
 
-export function revalidateDraftVersions(draft: DeckDraft, catalog: DeckCatalog): DeckDraft {
-  return { ...publicDeckDraft(draft), rulesVersion: catalog.rulesVersion, cardPoolVersion: catalog.cardPoolVersion, engineVersion: catalog.engineVersion, updatedAt: new Date().toISOString() };
-}
-
 export function setDraftCardCount(draft: DeckDraft, cardId: string, count: number): DeckDraft {
   if (!Number.isSafeInteger(count) || count < 0) return draft;
   const cards = draft.cards.filter(entry => entry.cardId !== cardId);
@@ -289,41 +284,15 @@ export function localDeckStorage(): DeckStorage | null {
   try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }
 }
 
-function readLegacyDeckLibrary(storage: DeckStorage | null): { drafts: DeckDraft[]; warning: string | null } {
-  if (!storage) return { drafts: [], warning: '浏览器本地存储不可用；草稿仍可编辑，本次保存无法持久保留。' };
-  try {
-    const raw = storage.getItem(DECK_LIBRARY_STORAGE_KEY);
-    if (!raw) return { drafts: [], warning: null };
-    // This bounds malformed local data, not the formal deck construction rules.
-    if (raw.length > 2_000_000) throw new Error('oversized storage');
-    const envelope: unknown = JSON.parse(raw);
-    if (!record(envelope) || envelope.version !== 1 || !Array.isArray(envelope.drafts)) throw new Error('unsupported storage');
-    const drafts: DeckDraft[] = [];
-    const ids = new Set<string>();
-    let discarded = false;
-    for (const value of envelope.drafts) {
-      const draft = decodeDraft(value);
-      if (!draft || ids.has(draft.id)) { discarded = true; continue; }
-      ids.add(draft.id); drafts.push(draft);
-    }
-    return { drafts, warning: discarded ? '部分本地草稿格式损坏，已保留仍可读取的草稿。' : null };
-  } catch {
-    return { drafts: [], warning: '本地牌组库暂时无法读取，未覆盖原数据；可以另存新的草稿。' };
-  }
-}
-
 const deckKey = (id: string) => `${DECK_DRAFT_STORAGE_PREFIX}${encodeURIComponent(id)}`;
 const deletedKey = (id: string) => `${DECK_DELETED_STORAGE_PREFIX}${encodeURIComponent(id)}`;
 export function isDeckDraftDeleted(id: string, storage: DeckStorage | null = localDeckStorage()): boolean {
   try { return storage?.getItem(deletedKey(id)) === 'true'; } catch { return false; }
 }
 export function readDeckLibrary(storage: DeckStorage | null = localDeckStorage()): { drafts: DeckDraft[]; warning: string | null } {
-  const legacy = readLegacyDeckLibrary(storage);
-  if (!storage || typeof storage.key !== 'function' || typeof storage.length !== 'number') {
-    return { ...legacy, drafts: legacy.drafts.filter(draft => !isDeckDraftDeleted(draft.id, storage)) };
-  }
-  const drafts = new Map(legacy.drafts.map(draft => [draft.id, draft]));
-  let warning = legacy.warning;
+  if (!storage) return { drafts: [], warning: '浏览器本地存储不可用；草稿仍可编辑，本次保存无法持久保留。' };
+  const drafts: DeckDraft[] = [];
+  let warning: string | null = null;
   try {
     for (let index = 0; index < storage.length; index++) {
       const key = storage.key(index);
@@ -333,19 +302,16 @@ export function readDeckLibrary(storage: DeckStorage | null = localDeckStorage()
         if (!raw || raw.length > 2_000_000) throw new Error('invalid draft storage');
         const draft = decodeDraft(JSON.parse(raw));
         if (!draft || key !== deckKey(draft.id)) throw new Error('invalid draft identity');
-        drafts.set(draft.id, draft);
+        if (!isDeckDraftDeleted(draft.id, storage)) drafts.push(draft);
       } catch { warning ||= '部分本地草稿格式损坏，已保留仍可读取的草稿。'; }
     }
-    // Deletion has its own item, so even a late stale save cannot erase the tombstone.
-    for (const id of drafts.keys()) if (isDeckDraftDeleted(id, storage)) drafts.delete(id);
   } catch { warning ||= '浏览器本地存储暂时无法读取，已保留可读取的草稿。'; }
-  return { drafts: [...drafts.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)), warning };
+  return { drafts: drafts.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)), warning };
 }
 const saveFailure = '浏览器未能保存牌组，可能空间不足或存储被禁用；当前编辑仍保留在本页。';
 export function saveDeckDraft(draft: DeckDraft, storage: DeckStorage | null = localDeckStorage()): string | null {
   if (!storage) return '浏览器本地存储不可用，草稿尚未保存。';
   if (decodeDraft(draft) === null) return '草稿格式有误，无法保存。';
-  if (typeof storage.key !== 'function' || typeof storage.length !== 'number') return saveFailure;
   try {
     if (storage.getItem(deletedKey(draft.id)) === 'true') return '此草稿已在另一页删除；当前编辑保留，请另存为新草稿。';
     storage.setItem(deckKey(draft.id), JSON.stringify(publicDeckDraft(draft)));
@@ -357,14 +323,4 @@ export function removeDeckDraft(id: string, storage: DeckStorage | null = localD
   if (!storage) return '浏览器本地存储不可用，草稿尚未删除。';
   try { storage.setItem(deletedKey(id), 'true'); return null; }
   catch { return '浏览器未能删除牌组；原草稿保留，请检查本地存储。'; }
-}
-
-/** Legacy import/fixture writer. Interactive edits use one-item saveDeckDraft/removeDeckDraft. */
-export function saveDeckLibrary(drafts: DeckDraft[], storage: DeckStorage | null = localDeckStorage()): string | null {
-  if (!storage) return '浏览器本地存储不可用，草稿尚未保存。';
-  if (drafts.some(draft => decodeDraft(draft) === null) || new Set(drafts.map(draft => draft.id)).size !== drafts.length) return '草稿格式有误，无法保存。';
-  try {
-    storage.setItem(DECK_LIBRARY_STORAGE_KEY, JSON.stringify({ version: 1, drafts: drafts.map(publicDeckDraft) }));
-    return null;
-  } catch { return '浏览器未能保存牌组，可能空间不足或存储被禁用；当前编辑仍保留在本页。'; }
 }

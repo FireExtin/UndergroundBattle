@@ -2,8 +2,8 @@ use crate::{cq09,catalog,model::*,unit_support::*,mystic_contest as m};
 use crate::jc029_tests::pass_top;
 #[test]
 fn cq09_room_native_witness(){
- use crate::{abi112_review_play_tests::Trace,room::{RoomEnvelope,RoomCommand}};use sha2::{Digest,Sha256};
- let mut cases=vec![];
+ use crate::abi112_review_play_tests::Trace;
+
  for accept in [true,false]{let shown=["JC001","JC125","JC125","JC125"];let(mut g,id)=setup(shown);let target=grave(&mut g,"JC001",0);let turn=g.turn;
   let mut t=Trace::new(g,format!("cq09-reveal-end-{accept}"),909+usize::from(accept));
   t.action(0,Action{card_id:Some(id),region:Some(0),..Action::new("conceal")});let hidden=t.room.game.regions[0].cards.iter().find(|c|c.definition==cq09::ID).unwrap().id.clone();t.action(0,Action{card_id:Some(hidden),..Action::new("reveal")});t.until_pending();t.choose(vec!["accept".into()]);t.until_pending();
@@ -24,11 +24,9 @@ fn cq09_room_native_witness(){
   assert!(t.room.game.pending.as_ref().is_some_and(|p|p.choice.options.iter().any(|o|o.id==target)), "CQ09 end target not reached: window={:?}, pending={:?}, end={:?}, history={:?}",t.room.game.window,t.room.game.pending,t.room.game.jc054_end_step_turn,t.room.game.mystic_history);
   t.choose(if accept{vec![target.clone()]}else{vec![]});for _ in 0..32{if t.room.game.stack.is_empty(){break;}t.pass();}
   assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());assert_eq!(t.room.game.players[0].graveyard.iter().any(|c|c.id==target),!accept);
-  cases.push(t.value());
+
  }
- for v in &mut cases{for step in v["steps"].as_array_mut().unwrap(){let room=RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd:RoomCommand=serde_json::from_value(step["command"].clone()).unwrap();let dup=room.transition(step["seat"].as_u64().unwrap() as usize,Some(cmd),0).unwrap();assert_eq!(dup.outcome,"rejected");assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(dup).unwrap();}}
- let mut bindings=crate::jc066_tests::source_bindings();for(name,bytes)in[("rust-game/src/cq09.rs",include_bytes!("cq09.rs").as_slice()),("rust-game/src/cq09_tests.rs",include_bytes!("cq09_tests.rs").as_slice()),("rust-game/src/cq10.rs",include_bytes!("cq10.rs").as_slice()),("rust-game/src/cq10_tests.rs",include_bytes!("cq10_tests.rs").as_slice()),("rust-game/src/bq084.rs",include_bytes!("bq084.rs").as_slice()),("rust-game/src/xq35.rs",include_bytes!("xq35.rs").as_slice()),("rust-game/src/abi112_review_play_tests.rs",include_bytes!("abi112_review_play_tests.rs").as_slice()),("rust-game/src/unit_support.rs",include_bytes!("unit_support.rs").as_slice())]{bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}
- if let Ok(path)=std::env::var("CQ09_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":bindings,"cases":cases})).unwrap()).unwrap();}
+
 }
 #[test]
 fn cq09_previous_turn_win_does_not_qualify_next_end(){let mut g=won();grave(&mut g,"JC001",0);end(&mut g);choose(&mut g,vec![]);let turn=g.turn;for _ in 0..128{if g.turn!=turn{break;}if let Some(p)=g.pending.as_ref(){assert_eq!(p.choice.min,Some(0));choose(&mut g,vec![]);}else{pass(&mut g);}}assert_eq!(g.turn,turn+1);assert!(g.mystic_history.is_empty());end(&mut g);assert!(g.pending.is_none());}

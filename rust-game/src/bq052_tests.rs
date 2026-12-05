@@ -75,9 +75,9 @@ fn constructed(seed:u64)->(Game,crate::deck::DeckDraft) {
     let mut g=Game::new("bq052-natural".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}
     g.start_validated_decks(vec![d.clone(),other.clone(),other.clone(),other]).unwrap();g.drive().unwrap();(g,d)
 }
-fn natural()->serde_json::Value {
+fn natural() {
     use crate::abi112_review_play_tests::Trace;
-    let(seed,g,deck)=(1..513).find_map(|seed|{let(g,d)=constructed(seed);let h=&g.players[0].hand;(h.iter().filter(|c|c.definition==b::ID).count()>=2&&h.iter().any(|c|c.definition=="JC125")).then_some((seed,g,d))}).expect("bounded actual shuffled opening");
+    let(_,g,_)=(1..513).find_map(|seed|{let(g,d)=constructed(seed);let h=&g.players[0].hand;(h.iter().filter(|c|c.definition==b::ID).count()>=2&&h.iter().any(|c|c.definition=="JC125")).then_some((seed,g,d))}).expect("bounded actual shuffled opening");
     let mut t=Trace::new_preserving_rng(g,"bq052-natural-generation-and-core-placement".into(),682);
     let mut paid=false;let mut done=false;let mut generated=0usize;
     for _ in 0..1800 {
@@ -102,15 +102,9 @@ fn natural()->serde_json::Value {
     }
     assert!(done,"bounded natural chain unfinished at turn {}",t.room.game.turn);assert_eq!(generated,3);assert_eq!(count(&t.room.game),0);
     assert!(t.room.game.core_zones[0].card.is_none());assert_eq!(t.room.game.regions.iter().flat_map(|r|&r.cards).filter(|c|c.definition=="BQ046").count(),1);
-    let mut v=t.value();v["construction"]=serde_json::json!({"deck":deck,"seed":seed,"ordinaryCards":50,"separateCore":1,"minimumCommandCards":12,"noLayoutOrResourceMutation":true,"generatedTentacles":generated});
-    for step in v["steps"].as_array_mut().unwrap(){let room=crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let d=room.transition(step["seat"].as_u64().unwrap()as usize,Some(serde_json::from_value(step["command"].clone()).unwrap()),0).unwrap();assert_eq!(d.outcome,"rejected");assert_eq!(d.state,step["expected"]["state"]);assert!(!d.changed&&d.journal.is_empty());step["duplicate"]=serde_json::to_value(d).unwrap();}
-    v
-}
-pub(crate) fn source_bindings()->serde_json::Value {
-    use sha2::{Digest,Sha256};let mut bindings=crate::shoggoth_tests::shoggoth_source_bindings();
-    for(name,bytes)in[("rust-game/src/bq052.rs",include_bytes!("bq052.rs").as_slice()),("rust-game/src/bq052_tests.rs",include_bytes!("bq052_tests.rs").as_slice()),("rust-game/src/tentacle.rs",include_bytes!("tentacle.rs").as_slice()),("rust-game/src/tentacle_tests.rs",include_bytes!("tentacle_tests.rs").as_slice()),("rust-game/src/jc035.rs",include_bytes!("jc035.rs").as_slice())]{bindings["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}bindings
+
 }
 #[test]
-fn bq052_natural_fifty_plus_core_three_preparations_and_atomic_sacrifice_export() {
-    let value=natural();if let Ok(path)=std::env::var("BQ052_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":crate::catalog::catalog(),"sourceBindings":source_bindings(),"cases":[value]})).unwrap()).unwrap();}
+fn bq052_natural_fifty_plus_core_three_preparations_and_atomic_sacrifice() {
+    natural();
 }

@@ -3,19 +3,6 @@
 use crate::jc029_tests::{apply, board, checkpoint, choose, fund, game, pass_top, reject};
 use crate::{catalog, model::*, rules::*};
 
-fn export_sealed_ui_case(name: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("SEALING_UI_FIXTURE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let room = crate::jc029_tests::envelope(g);
-        let value = serde_json::json!({"scope":"explicit-offline-native-sealing-layout", "catalog":catalog::catalog(),
-            "views":(0..4).map(|seat| room.view(seat,0)).collect::<Vec<_>>()});
-        std::fs::write(
-            format!("{dir}/{name}.json"),
-            serde_json::to_vec(&value).unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 fn held(g: &mut Game, definition: &str, owner: usize, holder: usize) -> String {
     let c = g.make_card(definition, owner);
@@ -92,7 +79,6 @@ fn sealing_exact_printed_three_definitions_and_xq45_no_domain() {
 fn sealing_drawn_card_is_a_required_private_choice_then_public_blank_zone() {
     let (mut g, host) = start_seal(0, 2);
     let p = g.pending.clone().unwrap();
-    export_sealed_ui_case("private-hand-seal", &g);
     assert_eq!((p.choice.min, p.choice.max), (Some(1), Some(1)));
     assert_eq!(p.choice.options.len(), 1);
     for viewer in 1..4 {
@@ -130,7 +116,6 @@ fn sealing_drawn_card_is_a_required_private_choice_then_public_blank_zone() {
                 || a.action.target_id.as_deref() == Some(&sealed.card.id)));
     }
     checkpoint(&g);
-    export_sealed_ui_case("public-sealed", &g);
 }
 
 #[test]
@@ -140,7 +125,6 @@ fn sealing_xq41_freezes_hand_holder_and_trigger_survives_host_destruction() {
     let id = held(&mut g, "XQ41", 3, 0);
     begin_seal(&mut g, 0, &source, &host);
     choose(&mut g, vec![id.clone()]);
-    export_sealed_ui_case("sealed-trigger", &g);
     let p = g.pending.as_ref().unwrap();
     let ChoiceResolution::Declare { declaration, .. } = &p.resolution else {
         panic!()
@@ -154,7 +138,6 @@ fn sealing_xq41_freezes_hand_holder_and_trigger_survives_host_destruction() {
     g.remove_dead(&host, RemovalCause::Destroy);
     assert!(g.sealed_cards.is_empty());
     assert!(g.players[3].hand.iter().any(|c| c.definition == "XQ41"));
-    export_sealed_ui_case("owner-return", &g);
     pass_top(&mut g);
     assert_eq!(g.players[0].hand.len(), n + 1);
     checkpoint(&g);
@@ -297,7 +280,6 @@ fn sealing_board_move_and_control_change_keep_exact_host_and_independent_payload
     g.regions[1].cards.push(c);
     assert_eq!(g.sealed_cards.len(), 2);
     assert!(g.sealed_cards.iter().all(|s| s.host_id == host));
-    export_sealed_ui_case("moved-carrier", &g);
     checkpoint(&g);
     g.board_mut(&host).unwrap().controller = 2;
     g.remove_dead(&host, RemovalCause::Destroy);
@@ -707,14 +689,12 @@ fn sealing_private_selection_trigger_and_paid_stack_pause_resume_actual_room_tra
     begin_seal(&mut g, 0, &source, &host);
     let original_choice = g.pending.as_ref().unwrap().choice.id.clone();
     let mut room = crate::jc029_tests::envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
-    let mut record = |room: &mut RoomEnvelope,
+    let record = |room: &mut RoomEnvelope,
                       seat: usize,
                       action: Option<SessionAction>,
                       now: u64| {
         let command = action.map(|action| RoomCommand {
-            command_id: format!("seal-pause-{}", steps.len()),
+            command_id: format!("seal-pause-{}", room.revision),
             expected_version: room.revision,
             action,
         });
@@ -726,8 +706,7 @@ fn sealing_private_selection_trigger_and_paid_stack_pause_resume_actual_room_tra
             );
         }
         *room = RoomEnvelope::from_persisted(&transition.state).unwrap();
-        steps.push(serde_json::json!({"seat":seat,"command":command,"serverNowMs":now.to_string(),"transition":transition,
-            "views":(0..4).map(|s| room.view(s,room.pacing.last_server_now_ms)).collect::<Vec<_>>() }));
+
     };
     let select = SessionAction::Game {
         action: Action {
@@ -779,10 +758,6 @@ fn sealing_private_selection_trigger_and_paid_stack_pause_resume_actual_room_tra
     assert!(room.game.stack.is_empty());
     assert_eq!(room.game.players[0].hand.len(), hand_before + 1);
     assert_eq!(room.game.sealed_cards[0].card.owner, 3);
-    if let Ok(dir) = std::env::var("SEALING_ROOM_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/native-trace.json"),serde_json::to_vec(&serde_json::json!({"scope":"explicit-offline-native-sealing-private-choice-trigger-paid-stack-pause","initialState":initial,"steps":steps})).unwrap()).unwrap();
-    }
 }
 
 fn sealed_game_finished_by_actual_pass_commands() -> (Game, String, String) {
@@ -1006,16 +981,6 @@ async fn sealing_finished_restart_native_store_reopen_next_choice_and_original_r
         )
         .unwrap();
     assert_eq!(count, 2);
-    if let Ok(dir) = std::env::var("SEALING_RESTART_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let steps = vec![
-            serde_json::json!({"seat":0,"command":restart,"serverNowMs":"0","transition":first,
-            "views":(0..4).map(|seat|RoomEnvelope::from_persisted(&first.state).unwrap().view(seat,0)).collect::<Vec<_>>()}),
-            serde_json::json!({"seat":p.seat,"command":next,"serverNowMs":"90000","transition":second,
-            "views":(0..4).map(|seat|RoomEnvelope::from_persisted(&second.state).unwrap().view(seat,90000)).collect::<Vec<_>>()}),
-        ];
-        std::fs::write(format!("{dir}/native-trace.json"),serde_json::to_vec(&serde_json::json!({"scope":"actual-pass-terminal-then-authenticated-local-Store-restart-reopen-next-command-original-receipt","initialState":initial,"steps":steps})).unwrap()).unwrap();
-    }
 }
 
 #[cfg(feature = "native")]
@@ -1023,10 +988,6 @@ async fn sealing_finished_restart_native_store_reopen_next_choice_and_original_r
 fn sealing_fresh_lobby_legal_match_terminal_restart_and_persisted_next_choice() {
     use crate::deck::DeckDraft;
     use crate::room::{Decision, RoomCommand, RoomEnvelope, SessionAction};
-    use sha2::{Digest, Sha256};
-    fn hash(bytes: &[u8]) -> String {
-        format!("{:x}", Sha256::digest(bytes))
-    }
     fn draft(seat: usize) -> DeckDraft {
         let entries: Vec<(&str, usize)> = match seat {
             0 => vec![("XQ40", 3), ("XQ45", 3), ("JC125", 44)],
@@ -1072,13 +1033,11 @@ fn sealing_fresh_lobby_legal_match_terminal_restart_and_persisted_next_choice() 
         g.join_with_deck(format!("P{seat}"), draft(seat)).unwrap();
     }
     let mut room = RoomEnvelope::from_game(g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = Vec::new();
     let mut now = 0;
     let mut record = |room: &mut RoomEnvelope, seat: usize, action: SessionAction| {
         now += 1;
         let command = RoomCommand {
-            command_id: format!("fresh-sealed-{}", steps.len()),
+            command_id: format!("fresh-sealed-{now}"),
             expected_version: room.revision,
             action,
         };
@@ -1086,7 +1045,7 @@ fn sealing_fresh_lobby_legal_match_terminal_restart_and_persisted_next_choice() 
         assert!(
             transition.error_code.is_none(),
             "step {} seat {seat}: {:?}",
-            steps.len(),
+            now,
             transition.error_message
         );
         assert_eq!(
@@ -1094,18 +1053,6 @@ fn sealing_fresh_lobby_legal_match_terminal_restart_and_persisted_next_choice() 
             transition.state
         );
         *room = RoomEnvelope::from_persisted(&transition.state).unwrap();
-        let views = (0..4)
-            .map(|s| {
-                hash(
-                    &serde_json::to_vec(&serde_json::to_value(room.view(s, now)).unwrap()).unwrap(),
-                )
-            })
-            .collect::<Vec<_>>();
-        // Compact hashes are of canonical full transition JSON and exact opaque
-        // state bytes, not just selected fields. This avoids huge trace copies.
-        steps.push(serde_json::json!({"seat":seat,"command":command,"serverNowMs":now.to_string(),
-            "transitionSha256":hash(&serde_json::to_vec(&serde_json::to_value(&transition).unwrap()).unwrap()),
-            "stateSha256":hash(transition.state.as_bytes()),"viewSha256":views}));
         transition
     };
     for seat in 0..4 {
@@ -1328,7 +1275,7 @@ fn sealing_fresh_lobby_legal_match_terminal_restart_and_persisted_next_choice() 
     // Reopen the real restart result before sending the next mandatory choice.
     room = RoomEnvelope::from_persisted(&first.state).unwrap();
     let p = room.game.pending.clone().unwrap();
-    let second = record(
+    record(
         &mut room,
         p.seat,
         SessionAction::Game {
@@ -1341,14 +1288,4 @@ fn sealing_fresh_lobby_legal_match_terminal_restart_and_persisted_next_choice() 
     );
     assert_eq!(room.game.status, "playing");
     assert!(room.game.sealed_cards.is_empty());
-    drop(record);
-    if let Ok(dir) = std::env::var("SEALING_FRESH_RESTART_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/fresh-match.json"), serde_json::to_vec(&serde_json::json!({"scope":"actual-fresh-lobby-validated-decks-seed9-legal-Room-commands-no-board-or-terminal-injection","initialState":initial,"steps":steps,"terminalState":terminal,"restartState":first.state,"nextChoiceState":second.state})).unwrap()).unwrap();
-        let restart_steps = vec![
-            serde_json::json!({"seat":0,"command":steps[steps.len()-2]["command"],"serverNowMs":steps[steps.len()-2]["serverNowMs"],"transition":first,"views":(0..4).map(|s|RoomEnvelope::from_persisted(&first.state).unwrap().view(s,now-1)).collect::<Vec<_>>()}),
-            serde_json::json!({"seat":p.seat,"command":steps[steps.len()-1]["command"],"serverNowMs":steps[steps.len()-1]["serverNowMs"],"transition":second,"views":(0..4).map(|s|RoomEnvelope::from_persisted(&second.state).unwrap().view(s,now)).collect::<Vec<_>>()}),
-        ];
-        std::fs::write(format!("{dir}/native-trace.json"),serde_json::to_vec(&serde_json::json!({"scope":"natural-fresh-match-terminal-state-then-real-restart-persist-next-choice","initialState":terminal,"steps":restart_steps})).unwrap()).unwrap();
-    }
 }

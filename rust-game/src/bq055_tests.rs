@@ -20,11 +20,11 @@ fn contest()->(Game,String){
 }
 #[test]
 fn bq055_actual_contest_freezes_original_core_and_observer_after_they_leave(){let(mut g,observer)=contest();g.remove_dead(&observer,RemovalCause::Destroy);restore(&mut g);let o=g.mystic_history.last().unwrap();assert_eq!(g.bq055_shown_bonus(o.shown.iter().find(|s|s.seat==0).unwrap()).unwrap(),3);}
-pub(crate) fn native_case()->serde_json::Value{
+pub(crate) fn native_case(){
  use crate::abi112_review_play_tests::Trace;
  let(mut g,_)=setup(false);for seat in 0..4 {g.players[seat].deck.clear();for _ in 0..5 {let c=g.make_card("JC125",seat);g.players[seat].deck.push(c);}}
  fund(&mut g,0,"WM022",12);let id=field(&mut g,"WM022",0);g.board_mut(&id).unwrap().face_down=true;let mut t=Trace::new(g,"bq055-real-contest".into(),550);t.action(0,Action{card_id:Some(id),..Action::new("reveal")});t.until_pending();
  for _ in 0..4 {let seat=t.room.game.pending.as_ref().unwrap().seat;let id=t.room.game.players[seat].hand.iter().find(|c|c.definition=="JC125").unwrap().id.clone();t.choose(vec![id]);}
  for _ in 0..32 {if let Some(p)=t.room.game.pending.clone(){let pick=p.choice.options.iter().find(|o|o.id=="decline").or_else(||p.choice.options.first()).map(|o|vec![o.id.clone()]).unwrap_or_default();t.choose(pick);}else if !t.room.game.stack.is_empty(){t.pass();}else{break;}}
- assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());assert_eq!(t.room.game.mystic_history.last().unwrap().shown.iter().find(|s|s.seat==0).unwrap().value,3);t.value()
+ assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());assert_eq!(t.room.game.mystic_history.last().unwrap().shown.iter().find(|s|s.seat==0).unwrap().value,3);
 }

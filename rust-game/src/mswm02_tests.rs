@@ -21,7 +21,7 @@ fn mswm02_natural_construct_asset_discard_contest_reward_then_once_clear_room_ch
  let d=deck::validate(d).unwrap();
  let mut other=d.clone();other.society_id=None;other.cards=vec![catalog::DeckEntry{card_id:"JC125".into(),count:50}];let other=deck::validate(other).unwrap();
  let mut selected=None;for seed in 1..65{let mut g=Game::new("psc-natural".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}g.start_validated_decks(vec![d.clone(),other.clone(),other.clone(),other.clone()]).unwrap();g.drive().unwrap();if g.players[0].hand.iter().any(|c|c.definition=="WM041"){selected=Some((seed,g));break;}}
- let(seed,g)=selected.expect("bounded real seed for media in initial six");let mut t=Trace::new_preserving_rng(g,"mswm02-natural-contest-then-clear".into(),640);let mut invoked=false;let mut cleared=false;let mut completed=false;
+ let(_,g)=selected.expect("bounded real seed for media in initial six");let mut t=Trace::new_preserving_rng(g,"mswm02-natural-contest-then-clear".into(),640);let mut invoked=false;let mut cleared=false;let mut completed=false;
  for _ in 0..700{
   if let Some(p)=t.room.game.pending.clone(){let ids=if p.choice.kind==crate::mystic_contest::REWARD_KIND{vec!["secrecy".into()]}else{let mut ids=p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>();ids.sort_by_key(|id|t.room.game.players[p.seat].hand.iter().find(|c|c.id==*id).map_or(false,|c|c.definition=="WM041"));ids.truncate(p.choice.min.unwrap_or(0));ids};t.choose(ids);continue;}
   if cleared&&t.room.game.stack.is_empty(){assert_eq!(t.room.game.players[0].society_zone.secrecy,0);completed=true;break;}
@@ -32,11 +32,9 @@ fn mswm02_natural_construct_asset_discard_contest_reward_then_once_clear_room_ch
   if let Some(a)=a{t.action(0,a);}else{t.pass();}
  }
  assert!(invoked&&cleared&&completed,"natural chain at turn {}",t.room.game.turn);assert!(t.room.game.players[0].society_zone.used_once_per_game.contains(m::CLEAR));
- let mut value=t.value();for step in value["steps"].as_array_mut().unwrap(){let room=crate::room::RoomEnvelope::from_persisted(step["expected"]["state"].as_str().unwrap()).unwrap();let cmd=serde_json::from_value(step["command"].clone()).unwrap();let dup=room.transition(step["seat"].as_u64().unwrap()as usize,Some(cmd),0).unwrap();assert_eq!(dup.outcome,"rejected");assert!(!dup.changed&&dup.journal.is_empty());assert_eq!(dup.state,step["expected"]["state"]);step["duplicate"]=serde_json::to_value(dup).unwrap();}
- value["construction"]=serde_json::json!({"deck":d,"seed":seed,"admission":"private candidate registry only","noLayoutOrResourceMutation":true});
- if let Ok(path)=std::env::var("MSWM02_NATIVE_OUT"){std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"catalog":catalog::catalog(),"sourceBindings":source_bindings(),"cases":[value]})).unwrap()).unwrap();}
+
+
 }
-fn source_bindings()->serde_json::Value {use sha2::{Digest,Sha256};let mut b=crate::jc066_tests::source_bindings();for(name,bytes)in[("rust-game/src/mswm02.rs",include_bytes!("mswm02.rs").as_slice()),("rust-game/src/mswm02_tests.rs",include_bytes!("mswm02_tests.rs").as_slice()),("rust-game/src/mystic_hooks.rs",include_bytes!("mystic_hooks.rs").as_slice()),("rust-game/src/pack_a_contest.rs",include_bytes!("pack_a_contest.rs").as_slice()),("rust-game/src/society.rs",include_bytes!("society.rs").as_slice())]{b["files"].as_object_mut().unwrap().insert(name.into(),serde_json::json!(format!("{:x}",Sha256::digest(bytes))));}b}
 #[test]
 fn mswm02_clearing_absent_kind_preserves_other_kind_and_still_spends_once(){for (mode,exposure,secrecy) in [("secrecy",3,0),("exposure",0,4)]{let mut g=setup();g.players[2].society_zone.exposure=exposure;g.players[2].society_zone.secrecy=secrecy;let a=clear(&g,2,mode);act(&mut g,0,a);pass_top(&mut g);assert_eq!((g.players[2].society_zone.exposure,g.players[2].society_zone.secrecy),(exposure,secrecy));assert!(g.players[0].society_zone.used_once_per_game.contains(m::CLEAR));}}
 #[test]

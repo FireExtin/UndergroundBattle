@@ -1,19 +1,17 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { kernel as current } from './testKernel';
 import { DeckLibrary } from './DeckLibraryPanel';
-import { DECK_LIBRARY_STORAGE_KEY, readDeckLibrary } from './deckLibrary';
+import { readDeckLibrary } from './deckLibrary';
 
 // Real compiled catalogs: no hand-written supported/copy-limit metadata.
 const catalog = JSON.parse(current.catalog());
 const added = ['BQ083', 'JC001', 'JC006', 'JC007', 'JC047', 'JC075', 'JC088', 'JC104', 'XQ16'];
 const entered = [...added, 'JC016', 'BQ022'];
-afterEach(() => localStorage.removeItem(DECK_LIBRARY_STORAGE_KEY));
+afterEach(() => localStorage.clear());
 
 it('edits all nine v028 cards through normal controls, saves/reloads, and enters four seats with the selected draft', () => {
-  localStorage.removeItem(DECK_LIBRARY_STORAGE_KEY);
+  localStorage.clear();
   const select = vi.fn();
   let editor = render(<DeckLibrary catalog={catalog} onSelectDraft={select} />);
   // Keep accessible-name checks local while the full real catalog stays rendered.

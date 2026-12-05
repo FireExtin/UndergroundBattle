@@ -43,15 +43,6 @@ fn cast(g:&mut Game,def:&str,actor:usize,target:&str) {
         a.action.kind=="play"&&a.action.card_id.as_deref()==Some(&id)&&a.action.target_id.as_deref()==Some(target)).unwrap().action;
     apply(g,actor,a);pass_top(g);
 }
-fn fixture(name:&str,g:&Game) {
-    checkpoint(g);
-    if let Ok(dir)=std::env::var("DEATH_OBSERVER_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();let r=envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({
-            "state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-}
 
 #[test]
 fn death_observer_original_fields_three_programs_and_unchanged_initiative_icons() {
@@ -175,7 +166,7 @@ fn death_observer_actual_vampire_conversion_is_frozen_before_control_source_leav
     assert!(d.source.observed_death.as_ref().unwrap().vampire);assert_eq!(d.source.observed_death.as_ref().unwrap().card.controller,0);
     // Two deaths qualify. Decline the first, accepting the converted victim's trigger.
     g.drive().unwrap();choose(&mut g,vec![]);assert!(pending(&g).source.observed_death.as_ref().unwrap().vampire);
-    let rng=g.random;choose(&mut g,vec!["p1".into()]);fixture("casterRandomStack",&g);pass_top(&mut g);
+    let rng=g.random;choose(&mut g,vec!["p1".into()]);pass_top(&mut g);
     assert_ne!(g.random,rng);assert!(g.pending.is_none());assert_eq!(g.players[1].hand.len(),1);
     assert_eq!(g.players[1].graveyard.len()+g.players[2].graveyard.len(),2);checkpoint(&g);
 }
@@ -183,10 +174,10 @@ fn death_observer_actual_vampire_conversion_is_frozen_before_control_source_leav
 #[test]
 fn death_observer_normal_discard_private_choice_random_and_empty_hand() {
     for vampire in [false,true] {let mut g=initial(0);board(&mut g,"JC031",0,2);let dead=board(&mut g,if vampire{"JC031"}else{"JC125"},0,0);
-        let h=held(&mut g,"LC19",1);held(&mut g,"JC125",1);die(&mut g,&dead,RemovalCause::Destroy);fixture(if vampire{"casterRandomTrigger"}else{"casterTrigger"},&g);
+        let h=held(&mut g,"LC19",1);held(&mut g,"JC125",1);die(&mut g,&dead,RemovalCause::Destroy);
         choose(&mut g,vec!["p1".into()]);let rng=g.random;pass_top(&mut g);
         if vampire {assert_ne!(g.random,rng);assert!(g.pending.is_none());}
-        else {assert_eq!(g.random,rng);assert_eq!(g.pending.as_ref().unwrap().seat,1);fixture("casterDiscard",&g);
+        else {assert_eq!(g.random,rng);assert_eq!(g.pending.as_ref().unwrap().seat,1);
             for s in [0,2,3] {let v=g.view(s);assert!(v.pending_choice.is_none());assert!(v.hand.iter().all(|c|c.instance_id!=h));}
             let choice_id=g.pending.as_ref().unwrap().choice.id.clone();reject(&mut g,0,Action{choice_id:Some(choice_id),selected:Some(vec![h.clone()]),..Action::new("choose")});choose(&mut g,vec![h]);}
         assert_eq!(g.players[1].hand.len(),1);checkpoint(&g);
@@ -210,7 +201,7 @@ fn death_observer_priest_exact_markers_move_control_exhaustion_and_leave_reset()
     let mut g=initial(0);let p=board(&mut g,"JC045",0,2);
     for n in 1..=5 {let d=board(&mut g,"JC125",1,0);die(&mut g,&d,RemovalCause::Destroy);finish(&mut g,1);
         assert_eq!(g.board(&p).unwrap().1.time_markers,n);let (r,c)=g.board(&p).unwrap();assert_eq!(g.current_icons(c,r).influence,n);}
-    g.first_team=1;g.board_mut(&p).unwrap().exhausted=true;assert_eq!(g.current_icons(g.board(&p).unwrap().1,2).influence,5);fixture("priestMarks",&g);
+    g.first_team=1;g.board_mut(&p).unwrap().exhausted=true;assert_eq!(g.current_icons(g.board(&p).unwrap().1,2).influence,5);
     let (_,mut c)=g.remove_board(&p).unwrap();c.controller=1;g.regions[3].cards.push(c);assert_eq!(g.current_icons(g.board(&p).unwrap().1,3).influence,5);
     g.return_hand(&p);assert_eq!(g.players[0].hand[0].time_markers,0);assert_ne!(g.players[0].hand[0].id,p);checkpoint(&g);
     let mut clean=initial(0);let c=board(&mut clean,"JC125",0,0);let v=serde_json::to_value(clean.board(&c).unwrap().1).unwrap();assert!(v.get("time_markers").is_none());
@@ -227,7 +218,7 @@ fn death_observer_priest_original_instance_and_caster_effect_survive_source_depa
 
 #[test]
 fn death_observer_contract_freezes_original_region_before_and_after_response() {
-    for before_accept in [false,true] {let mut g=initial(0);contract(&mut g,0,1);let d=board(&mut g,"JC125",0,4);die(&mut g,&d,RemovalCause::Destroy);fixture("contractTrigger",&g);
+    for before_accept in [false,true] {let mut g=initial(0);contract(&mut g,0,1);let d=board(&mut g,"JC125",0,4);die(&mut g,&d,RemovalCause::Destroy);
         if !before_accept {choose(&mut g,vec!["accept".into()]);}
         let def=g.regions[1].card.definition.clone();g.regions[1].card=g.make_card(&def,0);g.settle_attachments();
         if before_accept {choose(&mut g,vec!["accept".into()]);}pass_top(&mut g);assert_eq!(g.regions[1].influence,[0,0]);checkpoint(&g);
@@ -275,7 +266,7 @@ fn death_observer_contract_threshold_runs_existing_win_window_and_team_victory()
     for _ in 0..(g.win_score()-1)/points {let c=g.make_card(&region_def,2);g.players[2].score_cards.push(c);}
     g.regions[1].influence[own]=catalog::card(&region_def).threshold.unwrap()-1;
     let d=board(&mut g,"JC125",2,4);die(&mut g,&d,RemovalCause::Destroy);choose(&mut g,vec!["accept".into()]);pass_top(&mut g);
-    assert!(matches!(g.window,Some(Window::Win(1,2))));fixture("contractWinWindow",&g);
+    assert!(matches!(g.window,Some(Window::Win(1,2))));
     for _ in 0..12 {if g.status=="finished"{break;}let seat=(0..4).find(|&s|g.legal_actions(s).iter().any(|a|a.action.kind=="pass")).unwrap();apply(&mut g,seat,Action::new("pass"));}
     assert_eq!(g.status,"finished");assert_eq!(g.winner_team,Some(own));checkpoint(&g);
 }
@@ -286,7 +277,7 @@ fn death_observer_persisted_declarations_atomic_guards_and_discard_cursor_are_cl
     for id in ["JC045","JC031","JC090"] {let mut g=initial(0);if id=="JC090"{contract(&mut g,0,1);}else{board(&mut g,id,0,2);}
         let d=board(&mut g,"JC125",0,0);held(&mut g,"LC19",1);die(&mut g,&d,RemovalCause::Destroy);
         choose(&mut g,vec![if id=="JC031"{"p1"}else{"accept"}.into()]);checkpoint(&g);
-        if id=="JC031" {pass_top(&mut g);fixture("casterDiscardGuard",&g);
+        if id=="JC031" {pass_top(&mut g);
             let selected=g.pending.as_ref().unwrap().choice.options[0].id.clone();choose(&mut g,vec![selected]);assert!(g.players[1].hand.is_empty());
         }
     }

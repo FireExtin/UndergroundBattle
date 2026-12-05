@@ -1,29 +1,11 @@
 import sourcePool from '../../rust-game/data/cards.json' with {type:'json'};
 import { catalog as currentKernelCatalog } from '../../rust-game-wasm/tests/current-kernel.mjs';
-// Current Native ordinary entry regression; no persisted room rewriting.
-// Real entry/ready/start requests, without initial state or room DB injection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,readdirSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
-import {RoomStore} from '../src/store.mjs';
-const worker=path.dirname(process.env.CURRENT_CLOCK_WORKER||fileURLToPath(new URL('../dist/current-clock/worker.js',import.meta.url)));
+import {harness} from './worker.mjs';
+
 for(const societyId of ['MSJC05'])test(`JC057 in ${societyId} enters with a named complete deck, exposes six-card start and preserves it after D1 reopen`,async t=>{
-  const persist=mkdtempSync(path.join(tmpdir(),'jc057-entry-'));
-  const options=convertV4MiniflareOptions({name:'jc057-entry',resourcePersistencePath:persist,modulesRoot:worker,modules:[
-    {type:'ESModule',path:path.join(worker,'worker.js')},
-    ...readdirSync(worker).filter(f=>f.endsWith('.wasm')).map(f=>({type:'CompiledWasm',path:path.join(worker,f)}))],
-    compatibilityDate:'2026-10-02',cf:false,bindings:{LOCAL_TEST_CLOCK_MS:'0'},d1Databases:{DB:'jc057-entry'}});
-  let mf=new Miniflare(options),db=await mf.getD1Database('DB');t.after(()=>mf.dispose());
-  for(const file of readdirSync('drizzle').filter(f=>f.endsWith('.sql')))
-    for(const sql of readFileSync('drizzle/'+file,'utf8').split('--> statement-breakpoint').filter(s=>s.trim()))await db.prepare(sql).run();
-  const api=async(route,body,session)=>{
-    const response=await mf.dispatchFetch('http://localhost'+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session.token}:{})},...(body?{body:JSON.stringify(body)}:{})});
-    return {status:response.status,body:await response.json()};
-  };
+  const h=await harness(t),api=h.api;
   const catalog=(await api('/api/catalog')).body;assert.equal(catalog.engineVersion,sourcePool.engineVersion);
   assert.equal(catalog.cards.length,sourcePool.cards.length);
 
@@ -65,12 +47,12 @@ for(const societyId of ['MSJC05'])test(`JC057 in ${societyId} enters with a name
     assert.deepEqual(all[viewer].societyZones.map(z=>z.card.cardId),expected);
     all[viewer].societyZones.forEach((z,seat)=>{assert.equal(z.card.owner,`p${seat}`);assert.equal(z.card.controller,`p${seat}`);});
   }
-  const opaque=(await new RoomStore(db).room(initial.body.roomId)).state;
-  await mf.dispose();mf=new Miniflare(options);db=await mf.getD1Database('DB');
-  assert.equal((await new RoomStore(db).room(initial.body.roomId)).state,opaque);
-  assert.deepEqual(await views(),all);
+  const opaque=(await h.store().room(initial.body.roomId)).state;
+  await h.reopen();
+  assert.equal((await h.store().room(initial.body.roomId)).state,opaque);
+  for (const [seat, v] of (await views()).entries()) assert.deepEqual(v, {...all[seat], serverNowMs:v.serverNowMs});
   assert.deepEqual(await api(route(last.seat,'commands'),last.command,sessions[last.seat]),last.result);
   assert.deepEqual(await api('/api/rooms',create),initial);
-  assert.equal((await new RoomStore(db).room(initial.body.roomId)).state,opaque);
+  assert.equal((await h.store().room(initial.body.roomId)).state,opaque);
   t.diagnostic(JSON.stringify({societyId,ordinaryEntryOnly:true,players:4,startingHands:[6,6,6,6],namedSnapshotsAndOriginalReceiptsRestored:true,localSyntheticDatabaseRetained:true}));
 });

@@ -5,8 +5,8 @@ use crate::{
     model::*,
     room::{Decision, RoomCommand, RoomEnvelope, SessionAction},
 };
-use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs::File, io::Write, path::PathBuf};
+use serde_json::Value;
+use std::collections::BTreeMap;
 const CANDIDATES: &[&str] = &["BQ001", "BQ009", "BQ033"];
 fn draft(seat: usize) -> DeckDraft {
     let mut entries = if seat == 0 {
@@ -104,15 +104,13 @@ fn bq001_supply_public_decks_create_and_join() {
 struct Natural {
     room: RoomEnvelope,
     sequence: usize,
-    out: Option<File>,
     seed: u64,
-    record: bool,
     region: usize,
     forecast: usize,
     stage: usize,
 }
 impl Natural {
-    fn lobby(seed: u64, record: bool) -> Self {
+    fn lobby(seed: u64) -> Self {
         let decks = [draft(0), draft(1)];
         let mut g = Game::new_with_deck(
             format!("b001{seed:024x}"),
@@ -123,42 +121,16 @@ impl Natural {
             seed,
         )
         .unwrap();
-        let create = serde_json::to_string(&g).unwrap();
         g.join_with_deck("P1".into(), decks[1].clone()).unwrap();
-        let out = if record {
-            std::env::var_os("BQ001_NATURAL_OUT_DIR").map(|dir| {
-                let p = PathBuf::from(dir);
-                std::fs::create_dir_all(&p).unwrap();
-                File::options()
-                    .write(true)
-                    .create_new(true)
-                    .open(p.join("bq001-anchor-dream-natural.jsonl"))
-                    .unwrap()
-            })
-        } else {
-            None
-        };
-        let mut t = Self {
+        let t = Self {
             room: RoomEnvelope::from_game(g),
             sequence: 0,
-            out,
             seed,
-            record,
             region: 0,
             forecast: 0,
             stage: 0,
         };
-        if record {
-            t.write(&json!({"kind":"initial","format":"bq001-natural-candidate-room-v1","publicAdmission":true,"seedDecimal":seed.to_string(),"decks":decks,"createGameState":create,"state":serde_json::to_string(&t.room).unwrap(),"catalog":catalog::catalog(),"views":t.views()}));
-        }
         t
-    }
-    fn write(&mut self, v: &Value) {
-        if let Some(f) = &mut self.out {
-            serde_json::to_writer(&mut *f, v).unwrap();
-            f.write_all(b"\n").unwrap();
-            f.flush().unwrap();
-        }
     }
     fn views(&self) -> Vec<Value> {
         (0..2)
@@ -167,15 +139,11 @@ impl Natural {
     }
     fn step(&mut self, seat: usize, action: SessionAction) {
         assert!(self.sequence < 1800, "bounded command count");
-        let before = serde_json::to_string(&self.room).unwrap();
         let command = RoomCommand {
             command_id: format!("bq001-natural-{}", self.sequence),
             expected_version: self.room.revision,
             action,
         };
-        if self.record {
-            self.write(&json!({"kind":"attempt","seat":seat,"command":command,"serverNowMs":"0"}));
-        }
         let expected = self
             .room
             .transition(seat, Some(command.clone()), 0)
@@ -209,9 +177,6 @@ impl Natural {
                 views[s]
             );
         }
-        if self.record {
-            self.write(&json!({"kind":"step","state":before,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"duplicate":duplicate,"views":views}));
-        }
         self.sequence += 1;
     }
     fn action(&mut self, seat: usize, a: Action) {
@@ -231,7 +196,6 @@ impl Natural {
         assert_eq!(rejected.outcome, "rejected");
         assert!(!rejected.changed);
         assert_eq!(rejected.state, before);
-        self.write(&json!({"kind":"deliberateRejection","seat":seat,"command":command,"expected":rejected,"views":self.views()}));
     }
     fn boot(&mut self) {
         for s in 0..2 {
@@ -435,7 +399,7 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
     // First naturally matching opening found by the retained bounded search.
     let seed = 345;
     eprintln!("BQ001 CANDIDATE SELECTED seed={seed}");
-    let mut t = Natural::lobby(seed, true);
+    let mut t = Natural::lobby(seed);
     t.boot();
     let mut source = String::new();
     let mut sealed_id = String::new();
@@ -563,18 +527,6 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
                     .sealed_cards
                     .iter()
                     .all(|s| s.card.id != sealed_id));
-                let paid = serde_json::to_value(
-                    &t.room
-                        .game
-                        .stack
-                        .last()
-                        .unwrap()
-                        .frame
-                        .as_ref()
-                        .unwrap()
-                        .already_paid,
-                )
-                .unwrap();
                 t.settle();
                 assert!(t
                     .room
@@ -594,7 +546,6 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
                 );
                 t.step(0, SessionAction::PauseRoom);
                 t.step(0, SessionAction::ResumeRoom);
-                t.write(&json!({"kind":"complete","publicAdmission":true,"seedDecimal":t.seed.to_string(),"commands":t.sequence,"turn":t.room.game.turn,"details":{"normalFiftyCardDecks":true,"allPostStartActions":"RoomCommand","realConcealAndPaidReveal":true,"anchorSealedFromHand":true,"forecastChoices":t.forecast,"frozenContest":contest,"paymentReceipt":paid,"sealedAnchorInstance":sealed_id,"dreamEntered":true,"enemyRandomDiscard":true},"finalState":serde_json::to_string(&t.room).unwrap(),"views":t.views()}));
                 eprintln!(
                     "BQ001 CANDIDATE COMPLETE seed={} commands={} turn={}",
                     t.seed, t.sequence, t.room.game.turn

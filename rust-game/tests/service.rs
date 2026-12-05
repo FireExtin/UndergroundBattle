@@ -587,61 +587,25 @@ async fn detective_reveal_choice_and_bound_frame_restore_without_repayment_or_pr
     );
 }
 #[tokio::test]
-async fn legacy_state_is_rejected_explicitly_without_silent_migration() {
+async fn retired_room_returns_gone_after_reopen() {
     let dir = tempfile::tempdir().unwrap();
-    let db = dir.path().join("legacy.sqlite3");
-    let store = Store::open(&db).unwrap();
-    let (a, _) = pair(&store).await;
-    drop(store);
+    let db = dir.path().join("rooms.sqlite3");
+    drop(Store::open(&db).unwrap());
     let connection = rusqlite::Connection::open(&db).unwrap();
-    let stored: String = connection
-        .query_row("SELECT state FROM rooms WHERE id=?1", [&a.room_id], |r| {
-            r.get(0)
-        })
-        .unwrap();
+    let retired = r#"{"state_schema":3,"versions":{"engine":"retired","rules":"old","cardPool":"old"}}"#;
+    connection.execute("INSERT INTO rooms(id,invite,initial_state,state) VALUES('old','RETIRED',?1,?1)", [retired]).unwrap();
     drop(connection);
-    let current: serde_json::Value = serde_json::from_str(&stored).unwrap();
-    for field in ["engine", "cardPool", "rules", "state_schema", "missing_schema"] {
-        let mut legacy = current.clone();
-        match field {
-            "missing_schema" => { legacy.as_object_mut().unwrap().remove("state_schema"); }
-            "state_schema" => { legacy[field] = (current[field].as_u64().unwrap() + 1).into(); }
-            key => {
-                let version = current["versions"][key].as_str().unwrap();
-                legacy["versions"][key] = format!("{version}-retired").into();
-            }
-        }
-        let legacy = serde_json::to_string(&legacy).unwrap();
-        let connection = rusqlite::Connection::open(&db).unwrap();
-        connection
-            .execute(
-                "UPDATE rooms SET state=?2,initial_state=?2 WHERE id=?1",
-                rusqlite::params![a.room_id, legacy],
-            )
-            .unwrap();
-        drop(connection);
-        let error = match Store::open(&db) {
-            Err(e) => e,
-            Ok(_) => panic!("incompatible room must not load: {field}"),
-        };
-        assert!(error.message.contains("旧局") && error.message.contains("静默迁移"));
-        assert!(error
-            .message
-            .contains(hegemony_server::catalog::ENGINE_VERSION));
-        let audit = Store::open_read_only(&db).unwrap();
-        assert!(audit
-            .audit_replay(&a.room_id)
-            .unwrap_err()
-            .message
-            .contains("旧局"));
-        let connection = rusqlite::Connection::open(&db).unwrap();
-        let after: String = connection
-            .query_row("SELECT state FROM rooms WHERE id=?1", [&a.room_id], |r| {
-                r.get(0)
-            })
-            .unwrap();
-        assert_eq!(after, legacy);
-    }
+    let reopened = Store::open(&db).unwrap();
+    let error = reopened.join(JoinRoom {
+        invite_code: "RETIRED".into(),
+        name: "访客".into(),
+        deck_id: "watchers".into(),
+        deck_draft: None,
+    }).await.err().unwrap();
+    assert_eq!(error.status, axum::http::StatusCode::GONE);
+    assert_eq!(error.error, "unsupported_room_version");
+    assert!(error.message.contains("新建牌桌"));
+    pair(&reopened).await;
 }
 async fn pair(store: &Store) -> (service::Session, service::Session) {
     let a = store

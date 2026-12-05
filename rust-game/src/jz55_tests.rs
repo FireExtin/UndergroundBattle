@@ -22,32 +22,14 @@ fn play(g: &Game, actor: usize, source: &str, target: &str, mode: Option<&str>) 
         .unwrap()
         .action
 }
-fn save_fixture(kind: &str, g: &Game) {
-    save_room_fixture(kind, &envelope(g));
-}
-fn save_room_fixture(kind: &str, r: &RoomEnvelope) {
-    if let Ok(dir) = std::env::var("JZ55_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/{kind}.json"),
-            serde_json::to_vec(&serde_json::json!({
-                "kind":kind,"state":serde_json::to_string(&r).unwrap(),
-                "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-    }
-}
 fn command(
     room: &mut RoomEnvelope,
-    steps: &mut Vec<serde_json::Value>,
+
     seat: usize,
     action: SessionAction,
 ) {
-    let state = serde_json::to_string(room).unwrap();
     let cmd = RoomCommand {
-        command_id: format!("jz55-chain-{}", steps.len()),
+        command_id: format!("jz55-chain-{}", room.revision),
         expected_version: room.revision,
         action,
     };
@@ -62,10 +44,7 @@ fn command(
         expected.state
     );
     *room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-    let views: Vec<_> = (0..4)
-        .map(|s| serde_json::to_value(room.view(s, 0)).unwrap())
-        .collect();
-    steps.push(serde_json::json!({"state":state,"seat":seat,"command":cmd,"serverNowMs":"0","expected":expected,"views":views}));
+
 }
 
 #[test]
@@ -153,7 +132,6 @@ fn jz55_only_face_up_unique_characters_are_paid_targets_and_illegal_commands_are
                 },
             );
         }
-        save_fixture(&format!("targets-seat{actor}"), &g);
         let target = valid[2].clone();
         let a = play(&g, actor, &spell, &target, None);
         apply(&mut g, actor, a);
@@ -181,7 +159,6 @@ fn jz55_only_face_up_unique_characters_are_paid_targets_and_illegal_commands_are
             1
         );
         assert!(envelope(&g).pacing.window.is_none());
-        save_fixture(&format!("ordinary-seat{actor}"), &g);
     }
 }
 
@@ -194,10 +171,8 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
     let hide = held(&mut g, "JC063", 0);
     let spell = held(&mut g, "JZ55", 2);
     let mut room = envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
     let a = play(&room.game, 0, &hide, &target, Some("hide"));
-    command(&mut room, &mut steps, 0, SessionAction::Game { action: a });
+    command(&mut room, 0, SessionAction::Game { action: a });
     assert_eq!(room.stack.len(), 1);
     let frozen = serde_json::to_value(room.stack[0].frame.as_ref().unwrap()).unwrap();
     let underlying = room.stack[0].id.clone();
@@ -205,7 +180,6 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
         let window_id = room.pacing.window.as_ref().unwrap().id.clone();
         command(
             &mut room,
-            &mut steps,
             seat,
             SessionAction::PassResponse { window_id },
         );
@@ -214,7 +188,6 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
     assert_eq!(window.holder_team, 1);
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::BeginResponse {
             window_id: window.id.clone(),
@@ -225,11 +198,9 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
         room.pacing.window.as_ref().unwrap().members[&2],
         Decision::Composing { .. }
     ));
-    save_room_fixture("real-composing", &room);
     let a = play(&room.game, 2, &spell, &target, None);
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::SubmitResponse {
             window_id: window.id.clone(),
@@ -271,7 +242,6 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
     let rejected = room.transition(2, Some(stale), 0).unwrap();
     assert_eq!(rejected.error_code.as_deref(), Some("window_expired"));
     assert_eq!(rejected.state, before);
-    save_room_fixture("immediate-response-complete", &room);
     for _ in 0..16 {
         if room.stack.is_empty() {
             break;
@@ -285,7 +255,6 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
             .0;
         command(
             &mut room,
-            &mut steps,
             seat,
             SessionAction::PassResponse { window_id: w.id },
         );
@@ -296,10 +265,6 @@ fn jz55_real_begin_submit_destroys_immediately_without_a_new_responsive_stack_ob
         .iter()
         .flat_map(|r| &r.cards)
         .all(|c| c.definition != "LC23"));
-    if let Ok(dir) = std::env::var("JZ55_RESPONSE_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/response-chain.json"),serde_json::to_vec(&serde_json::json!({"initialState":initial,"steps":steps,"finalState":serde_json::to_string(&room).unwrap(),"underlyingStackInstance":underlying,"targetInstance":target})).unwrap()).unwrap();
-    }
     checkpoint(&room.game);
 }
 
@@ -362,7 +327,6 @@ fn jz55_barrier_uses_current_controller_and_shield_remains_a_mandatory_replaceme
         if !allowed {
             reject(&mut g, 0, a);
             assert_eq!(g.resources(0), 2);
-            save_fixture("enemy-barrier-rejected", &g);
             continue;
         }
         apply(&mut g, 0, a);
@@ -379,7 +343,6 @@ fn jz55_barrier_uses_current_controller_and_shield_remains_a_mandatory_replaceme
         );
         if !destroyed {
             assert_eq!(g.board(&target).unwrap().1.shield, 0);
-            save_fixture("shield-stopped-immediate", &g);
         } else {
             assert_eq!(
                 g.players[2]
@@ -434,7 +397,6 @@ fn jz55_borrowed_source_and_target_bury_to_owners_and_keep_other_instances() {
     assert_ne!(buried.id, spell);
     assert!(g.players[0].graveyard.is_empty());
     checkpoint(&g);
-    save_fixture("borrowed-owners", &g);
 }
 
 #[test]
@@ -467,14 +429,6 @@ fn jz55_printed_uniqueness_survives_current_control_and_subtype_changes() {
             target_id: Some(target.clone()),
             ..Action::new("play")
         };
-        save_fixture(
-            if unique {
-                "printed-unique-current-vampire"
-            } else {
-                "printed-nonunique-current-vampire"
-            },
-            &g,
-        );
         if unique {
             apply(&mut g, 0, a);
             assert!(g.board(&target).is_none());
@@ -527,11 +481,8 @@ fn jz55_destroyed_control_source_causes_real_cascade_death_with_normal_respondab
     let hide = held(&mut g, "JC063", 0);
     let spell = held(&mut g, "JZ55", 0);
     let mut room = envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
-    save_room_fixture("cascade-before-immediate", &room);
     let a = play(&room.game, 0, &spell, &real_source, None);
-    command(&mut room, &mut steps, 0, SessionAction::Game { action: a });
+    command(&mut room, 0, SessionAction::Game { action: a });
     assert!(room.board(&real_source).is_none() && room.board(&line).is_none());
     assert!(room.stack.is_empty());
     let p = room.pending.as_ref().unwrap();
@@ -562,36 +513,31 @@ fn jz55_destroyed_control_source_causes_real_cascade_death_with_normal_respondab
             .count(),
         1
     );
-    save_room_fixture("cascade-death-choice", &room);
     let a = Action {
         choice_id: Some(room.pending.as_ref().unwrap().choice.id.clone()),
         selected: Some(vec!["accept".into()]),
         ..Action::new("choose")
     };
-    command(&mut room, &mut steps, 2, SessionAction::Game { action: a });
+    command(&mut room, 2, SessionAction::Game { action: a });
     assert_eq!(room.stack.len(), 1);
     let death = room.stack[0].frame.as_ref().unwrap();
     assert_eq!(death.source.card.definition, "JZ31");
     assert_eq!(death.actor, 2);
     let frozen = serde_json::to_value(death).unwrap();
     let underlying = room.stack[0].id.clone();
-    save_room_fixture("cascade-death-stack", &room);
     assert!(room.view(0, 0).response_window.unwrap().can_begin);
     let window = room.pacing.window.clone().unwrap();
     command(
         &mut room,
-        &mut steps,
         0,
         SessionAction::BeginResponse {
             window_id: window.id.clone(),
             intent_id: "jz55-cascade-response".into(),
         },
     );
-    save_room_fixture("cascade-response-composing", &room);
     let a = play(&room.game, 0, &hide, &hide_target, Some("hide"));
     command(
         &mut room,
-        &mut steps,
         0,
         SessionAction::SubmitResponse {
             window_id: window.id,
@@ -604,7 +550,6 @@ fn jz55_destroyed_control_source_causes_real_cascade_death_with_normal_respondab
         serde_json::to_value(room.stack[0].frame.as_ref().unwrap()).unwrap(),
         frozen
     );
-    save_room_fixture("cascade-response-top", &room);
     for depth in [2, 1] {
         for _ in 0..16 {
             if room.stack.len() < depth {
@@ -619,7 +564,6 @@ fn jz55_destroyed_control_source_causes_real_cascade_death_with_normal_respondab
                 .0;
             command(
                 &mut room,
-                &mut steps,
                 seat,
                 SessionAction::PassResponse { window_id: w.id },
             );
@@ -640,19 +584,6 @@ fn jz55_destroyed_control_source_causes_real_cascade_death_with_normal_respondab
         .cards
         .iter()
         .any(|c| c.definition == "LC23" && c.face_down));
-    save_room_fixture("cascade-final", &room);
-    if let Ok(dir) = std::env::var("JZ55_RESPONSE_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/cascade-response-chain.json"),
-            serde_json::to_vec(&serde_json::json!({"initialState":initial,"steps":steps,
-                "finalState":serde_json::to_string(&room).unwrap(),
-                "underlyingStackInstance":underlying,"targetInstance":hide_target,
-                "deathActor":2,"originalRegion":2}))
-            .unwrap(),
-        )
-        .unwrap();
-    }
     checkpoint(&room.game);
 }
 
@@ -840,9 +771,5 @@ async fn jz55_sqlite_game_and_real_response_receipts_restart_and_reject_without_
             )
             .unwrap();
         assert_eq!(count, if response { 2 } else { 1 });
-        if let Ok(dir) = std::env::var("JZ55_RECEIPT_EVIDENCE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(format!("{dir}/{}-receipt.json",if response{"submit"}else{"game"}),serde_json::to_vec(&serde_json::json!({"response":response,"initialState":serde_json::to_string(&room).unwrap(),"command":cmd,"expected":expected,"persistedState":saved,"commandsStored":count,"duplicateExact":true,"conflictRejected":true,"staleInstanceRejected":true,"storeReopens":if response{3}else{2}})).unwrap()).unwrap();
-        }
     }
 }

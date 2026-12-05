@@ -295,13 +295,6 @@ fn serial_clock_sentinel_and_blood_shown_choices_preserve_all_three_adapters() {
 
 // Independent normal-play boundaries. The existing WIP layout supplies the
 // unadmitted society and accumulated counters; interleavings use paid commands.
-fn independent_clock_record(name: &str, value: serde_json::Value) {
-    if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(std::path::Path::new(&dir).join(format!("{name}.json")),
-            serde_json::to_vec_pretty(&value).unwrap()).unwrap();
-    }
-}
 fn independent_clock_hidden_timer(g: &mut Game) -> String {
     let id = field(g, "XQ18", 2);
     g.board_mut(&id).unwrap().face_down = true;
@@ -347,8 +340,6 @@ fn independent_clock_wm037_response_crosses_threshold_in_both_directions() {
         assert_eq!(g.players[0].hand.len(), 2);
         assert_eq!(g.resources(0), 0);
         assert_eq!(g.resources(2), 0);
-        independent_clock_record(if add { "threshold-up" } else { "threshold-down" },
-            serde_json::json!({"after": &g, "target": target, "optionalContestOffered": add}));
     }
 }
 
@@ -380,9 +371,6 @@ fn independent_clock_sweep_uses_real_transfer_then_current_response_markers() {
     assert_eq!(g.players[0].hand.len(), 1);
     assert_eq!(g.resources(0), 0);
     assert!(g.players[0].society_zone.card.as_ref().unwrap().exhausted);
-    independent_clock_record("transfer-response-sweep", serde_json::json!({
-        "after": &g, "from": from, "to": to, "destroyed": victim, "cardsDrawn": 1
-    }));
 }
 
 #[test]
@@ -405,7 +393,6 @@ fn independent_clock_wm037_shown_time_consumes_real_enemy_entry_shield() {
     decline_triggers(&mut g);
     assert_eq!((g.board(&target).unwrap().1.shield, g.board(&target).unwrap().1.time_markers), (1, 0));
     assert!(g.pending.is_none() && g.mystic_contest.is_none());
-    independent_clock_record("shown-real-shield", serde_json::json!({"after": &g, "target": target}));
 }
 
 #[test]
@@ -445,7 +432,5 @@ fn independent_clock_room_sweep_short_draw_commits_elimination_and_terminal() {
         assert_eq!(room.game.status, if terminal { "finished" } else { "playing" });
         if terminal { assert_eq!(room.game.winner_team, Some(1)); }
         for viewer in 0..4 { let _ = room.view(viewer, 0); }
-        independent_clock_record(if terminal { "sweep-terminal" } else { "sweep-elimination" },
-            serde_json::json!({"after": &room, "transitions": transitions}));
     }
 }

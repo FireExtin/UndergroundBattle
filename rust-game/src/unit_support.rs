@@ -283,14 +283,12 @@ pub(crate) fn deck_cards(g: &mut Game, seat: usize, ids: &[&str]) -> Vec<String>
 }
 
 
-#[cfg(not(feature = "society-fixtures"))]
 pub(crate) fn game_without_influence(actor: usize) -> Game {
     let mut g = crate::jc029_tests::game(actor);
     for region in &mut g.regions { region.influence = [0; 2]; }
     g
 }
 
-#[cfg(not(feature = "society-fixtures"))]
 pub(crate) fn game_with_empty_decks(actor: usize) -> Game {
     let mut g = crate::jc029_tests::game(actor);
     for player in &mut g.players { player.deck.clear(); }
@@ -312,17 +310,13 @@ pub(crate) fn grave(g: &mut Game, definition: &str, seat: usize) -> String {
     id
 }
 
-#[cfg(not(feature = "society-fixtures"))]
 pub(crate) mod room {
-    //! Commands, journal replay, persistence and all-seat projections for prepared Room fixtures.
+    //! Room commands, journal replay and persistence for card tests.
     use crate::{model::{Action, Game}, room::{Decision, RoomCommand, RoomEnvelope, SessionAction}};
-    use serde_json::{json, Value};
 
     pub(crate) struct RoomTrace {
         pub(crate) name: &'static str,
         pub(crate) room: RoomEnvelope,
-        pub(crate) initial: Value,
-        pub(crate) steps: Vec<Value>,
         prefix: &'static str,
     }
 
@@ -330,12 +324,9 @@ pub(crate) mod room {
         pub(crate) fn for_layout(name: &'static str, mut g: Game, room_id: &str, prefix: &'static str) -> Self {
             g.room_id = room_id.into();
             let room = crate::jc029_tests::envelope(&g);
-            let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..room.game.players.len()).map(|s|room.view(s,0)).collect::<Vec<_>>()});
             Self {
                 name,
                 room,
-                initial,
-                steps: vec![],
                 prefix,
             }
         }
@@ -343,7 +334,7 @@ pub(crate) mod room {
         pub(crate) fn command(&mut self, seat: usize, action: SessionAction, error: bool) {
             let state = serde_json::to_string(&self.room).unwrap();
             let command = RoomCommand {
-                command_id: format!("{}-{}-{}", self.prefix, self.name, self.steps.len()),
+                command_id: format!("{}-{}-{}", self.prefix, self.name, self.room.revision),
                 expected_version: self.room.revision,
                 action,
             };
@@ -373,12 +364,11 @@ pub(crate) mod room {
                 serde_json::to_string(&Game::from_persisted(&game).unwrap()).unwrap(),
                 game
             );
-            self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"views":(0..self.room.game.players.len()).map(|s|self.room.view(s,0)).collect::<Vec<_>>()}));
         }
 
         pub(crate) fn action(&mut self, seat: usize, action: Action) {
             if let Some(w) = self.room.pacing.window.clone() {
-                let intent_id = format!("{}-intent-{}", self.prefix, self.steps.len());
+                let intent_id = format!("{}-intent-{}", self.prefix, self.room.revision);
                 self.command(
                     seat,
                     SessionAction::BeginResponse {
@@ -477,20 +467,6 @@ pub(crate) mod room {
         }
     }
 
-    pub(crate) fn with_duplicate_receipts(mut case: Value) -> Value {
-        for step in case["steps"].as_array_mut().unwrap() {
-            let state = step["expected"]["state"].as_str().unwrap();
-            let room = RoomEnvelope::from_persisted(state).unwrap();
-            let seat = step["seat"].as_u64().unwrap() as usize;
-            let command = serde_json::from_value(step["command"].clone()).unwrap();
-            let duplicate = room.transition(seat, Some(command), 0).unwrap();
-            assert_eq!(duplicate.outcome, "rejected");
-            assert!(!duplicate.changed && duplicate.journal.is_empty());
-            assert_eq!(duplicate.state, state);
-            step["duplicate"] = serde_json::to_value(duplicate).unwrap();
-        }
-        case
-    }
 }
 
 pub(crate) fn enter_search(g: &mut Game, card: &str, choice: &str) {

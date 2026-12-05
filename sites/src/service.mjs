@@ -67,7 +67,7 @@ function recovered(receipt, hash) {
 }
 function call(operation) {
   try { return operation(); }
-  catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, typeof error === 'string' ? error : '此行动当前不可执行'); }
+  catch (error) { if (error instanceof HttpError || error === 'unsupported_room_version') throw error; throw new HttpError(400, typeof error === 'string' ? error : '此行动当前不可执行'); }
 }
 const hasPlayingBot = view => view.status === 'playing' && view.players.some(p => p.isBot);
 export class RoomService {
@@ -177,10 +177,10 @@ export class RoomService {
     return latest;
   }
   async catalog(id, authorization) {
-    await this.authenticated(id, authorization);
+    const seat = await this.authenticated(id, authorization);
     const room = await this.store.room(id);
     if (!room) throw new HttpError(404, '房间不存在');
-    return JSON.parse(this.kernel.catalog(room.state));
+    return JSON.parse(this.kernel.roomCatalog(room.state, seat));
   }
   async command(id, authorization, body) {
     // The whole operation repeats its original actor, ID, version and intent.
@@ -219,17 +219,17 @@ export class RoomService {
     const hash = await intent({ seat, expectedVersion: body.expectedVersion, action });
     const room = await this.store.room(id);
     if (!room) throw new HttpError(404, '房间不存在');
-    this.kernel.assertSupported(room.state);
-    const previous = recovered(await this.store.receipt(id, body.commandId), hash);
-    if (previous) return previous;
     return this.pacedCommand(id, seat, room, body, action, hash);
   }
   async pacedCommand(id, seat, initialRoom, body, action, hash) {
     let room = initialRoom;
     for (let attempt = 0; attempt < 5; attempt++) {
       // Original receipt always wins over deadlines and a newer room revision.
-      const previous = recovered(await this.store.receipt(id, body.commandId), hash);
-      if (previous) return previous;
+      const receipt = await this.store.receipt(id, body.commandId);
+      if (receipt) {
+        this.kernel.assertSupported(room.state);
+        return recovered(receipt, hash);
+      }
       const command = { commandId: body.commandId, expectedVersion: body.expectedVersion, action };
       const next = call(() => transition(this.kernel.applyRoom(room.state, seat, JSON.stringify(command), String(this.now()))));
       if (!['accepted', 'rejected'].includes(next.outcome) || typeof next.changed !== 'boolean' || !Array.isArray(next.journal)) throw new Error('Unsafe session transition');

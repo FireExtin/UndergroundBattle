@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DeckLibrary } from './DeckLibraryPanel';
-import { createDeckDraft, DECK_LIBRARY_STORAGE_KEY, readDeckLibrary, saveDeckLibrary, validateDeckDraft } from './deckLibrary';
+import { createDeckDraft, readDeckLibrary, saveDeckDraft, validateDeckDraft } from './deckLibrary';
 import { fixtureSociety, fixtureSocietyCatalog as catalog } from './societyTest.fixture';
 
 const draft = () => ({ ...createDeckDraft(catalog), societyId: fixtureSociety.id, cards: [{ cardId: 'JC125', count: 48 }, { cardId: 'FIXTURE_RED', count: 2 }] });
-afterEach(() => localStorage.removeItem(DECK_LIBRARY_STORAGE_KEY));
+afterEach(() => localStorage.clear());
 
 describe('optional society construction from a synthetic registry', () => {
   it('keeps society outside the fifty-card count and enforces explicit color constraints', () => {
@@ -31,7 +31,7 @@ describe('optional society construction from a synthetic registry', () => {
   });
   it('selects, saves, reloads and clears a society without changing ordinary entries', () => {
     const select = vi.fn();
-    saveDeckLibrary([{ ...draft(), societyId: null }]);
+    saveDeckDraft({ ...draft(), societyId: null });
     const first = render(<DeckLibrary catalog={catalog} onSelectDraft={select} />);
     expect(screen.getByText('不选择秘社时，起手 6 张。')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox', { name: '秘社（可选）' }), { target: { value: fixtureSociety.id } });
@@ -49,7 +49,7 @@ describe('optional society construction from a synthetic registry', () => {
     expect(readDeckLibrary().drafts[0]).toMatchObject({ societyId: null, cards: draft().cards });
   });
   it('retains obsolete choices while allowing explicit removal under an old catalog', () => {
-    saveDeckLibrary([draft()]);
+    saveDeckDraft(draft());
     render(<DeckLibrary catalog={{ ...catalog, societies: undefined, deckBuildRules: { ...catalog.deckBuildRules!, societySupported: false } }} onSelectDraft={vi.fn()} />);
     expect(screen.getByRole('combobox', { name: '秘社（可选）' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeDisabled();
@@ -58,7 +58,7 @@ describe('optional society construction from a synthetic registry', () => {
     expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeEnabled();
   });
   it('shows unmet requirements immediately and keeps a disabled editor read-only', () => {
-    saveDeckLibrary([{ ...draft(), cards: [{ cardId: 'JC125', count: 50 }] }]);
+    saveDeckDraft({ ...draft(), cards: [{ cardId: 'JC125', count: 50 }] });
     render(<DeckLibrary catalog={catalog} disabled onSelectDraft={vi.fn()} />);
     expect(screen.getByRole('combobox', { name: '秘社（可选）' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '清除秘社选择' })).toBeDisabled();

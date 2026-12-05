@@ -3030,7 +3030,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Default::default()
             },
         );
-        #[cfg(not(feature = "society-fixtures"))]
         register(
             "MSJC09".into(),
             with_abilities(vec![ability(
@@ -3050,7 +3049,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                 ..Definition::default()
             },
         );
-        #[cfg(not(feature = "society-fixtures"))]
         {
             register("MSJC02".into(), msjc02_definition());
             register("MSJC03".into(), msjc03_definition());
@@ -3220,29 +3218,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
                     ),
                     search,
                 ]),
-            );
-        }
-        #[cfg(feature = "society-fixtures")]
-        for id in [
-            "FIXTURE_SOCIETY_SIX",
-            "FIXTURE_SOCIETY_FOUR",
-            "FIXTURE_SOCIETY_PENDING",
-        ] {
-            register(
-                id.into(),
-                with_abilities(vec![ability(
-                    "fixture-draw",
-                    "内部基础验证：抓1",
-                    Timing::Standard,
-                    vec![Cost::Assets(1), Cost::ExhaustSource],
-                    vec![],
-                    vec![Op::Draw {
-                        player: Actor,
-                        count: 1,
-                        end: DeckEnd::Top,
-                    }],
-                    None,
-                )]),
             );
         }
         register("XQ36".into(), xq36_definition());

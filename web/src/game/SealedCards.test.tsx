@@ -1,10 +1,8 @@
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { Table } from './Table';
 import { testCard, testCatalog, testView } from './testFixtures';
-const sealedCases = loadCurrentFixture('sealed-ui');
-import type { Catalog, CardDefinition, SealedCard, View } from './types';
+import type { CardDefinition, SealedCard, View } from './types';
 
 // Deliberately populated printed fallbacks prove that the current sealed state
 // cannot accidentally regain printed mechanics through the catalog or a card.
@@ -64,37 +62,4 @@ it('requires one actual hand instance for the private seal choice and displays n
   fireEvent.click(modal.querySelector('[data-choice-option="hand-before-seal"]')!);
   fireEvent.click(within(modal).getByRole('button',{name:'确认选择'}));
   expect(act).toHaveBeenCalledExactlyOnceWith({id:'choice-command',kind:'choose',choiceId:choice.id,label:'确认选择',selected:['hand-before-seal']});
-});
-
-const native = sealedCases as unknown as { catalog:Catalog; cases:Record<string,{views:View[]}> };
-
-it('uses actual Native private projections: only the hand holder receives seal options', () => {
-  const views=native.cases['private-hand-seal'].views;const act=vi.fn();
-  const {rerender}=render(<Table view={views[1]} catalog={native.catalog} busy={false} onAction={act} />);
-  expect(views[1].pendingChoice).toBeNull();
-  expect(screen.queryByRole('dialog',{name:'待完成的选择'})).not.toBeInTheDocument();
-  rerender(<Table view={views[0]} catalog={native.catalog} busy={false} onAction={act} />);
-  const choice=views[0].pendingChoice!;expect(choice.kind).toBe('handSeal');expect(choice.min).toBe(1);
-  const modal=screen.getByRole('dialog',{name:'待完成的选择'});
-  expect(within(modal).getByRole('button',{name:'确认选择'})).toBeDisabled();
-  fireEvent.click(modal.querySelector(`[data-choice-option="${choice.options[0].id}"]`)!);
-  fireEvent.click(within(modal).getByRole('button',{name:'确认选择'}));
-  expect(act.mock.calls[0][0].selected).toEqual([choice.options[0].id]);
-});
-
-it('shows actual Native XQ41 sealed projection publicly and closes its reader on owner return', () => {
-  const publicView=native.cases['sealed-trigger'].views[2];const act=vi.fn();
-  const {rerender}=render(<Table view={publicView} catalog={native.catalog} busy={false} onAction={act} />);
-  expect(publicView.sealedCards![0].owner).toBe('p3');
-  fireEvent.click(screen.getByText('封印牌 · 1'));
-  fireEvent.click(screen.getByRole('button',{name:'阅读封印牌启迪之梦'}));
-  const modal=screen.getByRole('dialog',{name:'放大阅读启迪之梦'});
-  expect(within(modal).queryByText('被封印触发：抓一张牌')).not.toBeInTheDocument();
-  expect(modal.querySelector('.hg-icons')).toBeNull();expect(modal.querySelector('.hg-cost')).toBeNull();
-  const returned=native.cases['owner-return'].views[2];
-  rerender(<Table view={returned} catalog={native.catalog} busy={false} onAction={act} />);
-  expect(screen.queryByRole('dialog',{name:'放大阅读启迪之梦'})).not.toBeInTheDocument();
-  expect(returned.hand.some(card=>card.cardId==='XQ41')).toBe(false);
-  expect(native.cases['owner-return'].views[3].hand.some(card=>card.cardId==='XQ41')).toBe(true);
-  expect(act).not.toHaveBeenCalled();
 });

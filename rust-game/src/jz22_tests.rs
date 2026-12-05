@@ -1,7 +1,7 @@
 //! Explicit prepared native layouts. All choices/payments/responses use real
 //! commands; fixture exports are for WASM/UI regression, not natural gameplay.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
+    apply, board, checkpoint, choose, fund, pass_top, reject,
 };
 use crate::{catalog, model::*, rules::*};
 use crate::unit_support::game_without_influence as initial;
@@ -25,13 +25,6 @@ fn enter(g: &mut Game, owner: usize, controller: usize) -> String {
 }
 fn accept(g: &mut Game) {
     choose(g, vec!["accept".into()]);
-}
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("JZ22_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"),serde_json::to_vec(&serde_json::json!({"kind":kind,"state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
-    }
 }
 #[test]
 fn jz22_original_fields_and_closed_program() {
@@ -107,14 +100,6 @@ fn jz22_paid_deploy_and_paid_reveal_emit_once_secret_entry_and_move_do_not() {
             pass_top(&mut g);
         }
         assert!(g.pending.is_some());
-        fixture(
-            if hidden {
-                "reveal-choice"
-            } else {
-                "deploy-choice"
-            },
-            &g,
-        );
         accept(&mut g);
         pass_top(&mut g);
         assert!(g.pending.is_none() && g.stack.is_empty());
@@ -160,7 +145,6 @@ fn jz22_team_enemy_thresholds_and_only_one_point_for_multiple_enemies() {
         let mut g = initial(0);
         hands(&mut g, counts);
         enter(&mut g, 0, 0);
-        fixture("low-hand-choice", &g);
         for s in 0..4 {
             assert_eq!(g.view(s).pending_choice.is_some(), s == 0);
         }
@@ -276,7 +260,6 @@ fn jz22_decline_restore_wrong_actor_and_duplicate_choice() {
         serde_json::to_value(&g).unwrap(),
         serde_json::to_value(&restored).unwrap()
     );
-    fixture("accepted-stack", &g);
     let mut restored = Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
     pass_top(&mut g);
     pass_top(&mut restored);
@@ -285,7 +268,6 @@ fn jz22_decline_restore_wrong_actor_and_duplicate_choice() {
         serde_json::to_value(&restored).unwrap()
     );
     assert_eq!(g.regions[2].influence, [1, 0]);
-    fixture("resolved", &g);
     let mut g = initial(0);
     enter(&mut g, 0, 0);
     choose(&mut g, vec![]);
@@ -311,7 +293,6 @@ fn jz22_two_independent_same_color_instances_and_one_point_threshold() {
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence, [3, 0]);
     assert_eq!(g.window, Some(Window::Win(2, 0)));
-    fixture("win-threshold", &g);
     let mut g = initial(0);
     g.regions[2].influence = [0, 1];
     enter(&mut g, 0, 0);
@@ -450,7 +431,6 @@ fn jz22_paid_armor_and_curse_allow_existing_combat_glory_without_stalling() {
     };
     assert_eq!(declaration.ability.key, "jc089-combat-glory");
     checkpoint(&g);
-    fixture("granted-combat-glory", &g);
     accept(&mut g);
     checkpoint(&g);
     pass_top(&mut g);

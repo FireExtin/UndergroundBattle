@@ -242,7 +242,6 @@ fn jc050_original_region_choice_restores_and_duplicate_command_preserves_receipt
     cast(&mut g, 0);
     pass_top(&mut g);
     let r = envelope(&g);
-    let before = serde_json::to_string(&r).unwrap();
     let cmd = RoomCommand {
         command_id: "jc050-region".into(),
         expected_version: r.revision,
@@ -257,11 +256,6 @@ fn jc050_original_region_choice_restores_and_duplicate_command_preserves_receipt
     let e = r.transition(0, Some(cmd.clone()), 0).unwrap();
     assert!(e.error_code.is_none());
     let restored = RoomEnvelope::from_persisted(&e.state).unwrap();
-    let views = (0..4).map(|s| restored.view(s, 0)).collect::<Vec<_>>();
-    if let Ok(dir) = std::env::var("JC050_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/choose.json"),serde_json::to_vec(&serde_json::json!({"state":before,"seat":0,"command":cmd,"expected":e,"views":views})).unwrap()).unwrap();
-    }
     let duplicate = restored.transition(0, Some(cmd), 600000).unwrap();
     assert_eq!(duplicate.state, e.state);
     assert_eq!(
@@ -382,16 +376,6 @@ fn jc050_predeclared_region_and_target_reject_before_payment_and_quote() {
     let q = composing.quote(1, request.clone()).unwrap();
     assert!(!q.ready && q.error.as_ref().unwrap().contains("JC050"));
     assert_eq!(serde_json::to_string(&composing).unwrap(), ready.state);
-    if let Ok(dir) = std::env::var("JC050_FRONTEND_DIR") {
-        std::fs::write(
-            format!("{dir}/quote.json"),
-            serde_json::to_vec(
-                &serde_json::json!({"state":ready.state,"seat":1,"request":request,"expected":q}),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    }
     let cmd = RoomCommand {
         command_id: "jc050-bad-submit".into(),
         expected_version: composing.revision,

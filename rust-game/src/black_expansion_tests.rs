@@ -72,21 +72,6 @@ fn kill(g: &mut Game, id: &str) {
     g.drive().unwrap();
     checkpoint(g);
 }
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("BLACK_EXPANSION_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let room = envelope(g);
-        std::fs::write(
-            format!("{dir}/{kind}.json"),
-            serde_json::to_vec(&serde_json::json!({
-                "kind": kind, "state": serde_json::to_string(&room).unwrap(),
-                "views": (0..4).map(|s| room.view(s, 0)).collect::<Vec<_>>()
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-    }
-}
 
 #[test]
 fn black_expansion_original_fields_traits_and_exact_programs() {
@@ -334,14 +319,6 @@ fn black_expansion_wm059_paid_deploy_and_reveal_choose_only_enemy_local_cheap_pu
                 },
             );
         }
-        fixture(
-            if hidden {
-                "wm059-paid-reveal-target"
-            } else {
-                "wm059-paid-deploy-target"
-            },
-            &g,
-        );
         choose(&mut g, vec![victim.clone()]);
         assert!(g.board(&victim).is_some());
         assert_eq!(g.stack.len(), 1);
@@ -635,7 +612,6 @@ fn black_expansion_bq078_death_uses_snapshot_controller_graveyard_and_hand_prese
             p.choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(),
             vec![&chosen]
         );
-        fixture(&format!("bq078-death-corpse-choice-{actor}"), &g);
         let bad = Action {
             choice_id: Some(p.choice.id.clone()),
             selected: Some(vec![other]),
@@ -805,17 +781,5 @@ fn black_expansion_room_recovery_command_replay_and_duplicate_receipt() {
             serde_json::to_value(RoomEnvelope::from_persisted(&e.state).unwrap().view(s, 0))
                 .unwrap()
         );
-    }
-    if let Ok(dir) = std::env::var("BLACK_EXPANSION_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/room-corpse-return.json"),
-            serde_json::to_vec(&serde_json::json!({
-                "state": before, "seat": 0, "command": command, "expected": e,
-                "views": (0..4).map(|s| after.view(s, 0)).collect::<Vec<_>>()
-            }))
-            .unwrap(),
-        )
-        .unwrap();
     }
 }

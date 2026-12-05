@@ -8,8 +8,7 @@ use crate::{
     room::*,
     rules::*,
 };
-use serde_json::json;
-use std::{collections::BTreeMap, path::Path};
+use std::collections::BTreeMap;
 const KEY: &str = crate::jc046::KEY;
 use crate::unit_support::held;
 fn hidden(g: &mut Game, actor: usize, region: usize) -> String {
@@ -35,7 +34,6 @@ fn prepared_trigger(g: &mut Game, actor: usize, source: &str) {
 use crate::unit_support::room::RoomTrace as Trace;
 trait Scenario {
     fn new(name: &'static str, g: Game) -> Self;
-    fn export(&self);
     fn pass_top(&mut self);
     fn choose(&mut self, selected: Vec<String>);
     fn reject(&mut self, seat: usize, action: Action);
@@ -46,21 +44,6 @@ trait Scenario {
 impl Scenario for Trace {
     fn new(name: &'static str, g: Game) -> Self {
         Self::for_layout(name, g, "460000000000000000000001", "jc046")
-    }
-    fn export(&self) {
-        if let Ok(dir) = std::env::var("JC046_NATIVE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let bytes=serde_json::to_vec(&json!({"name":self.name,"scope":"Explicit prepared Native layout; continuous real Room commands, strict restore and journal replay; not browser play or migration","catalog":catalog::catalog(),"initial":self.initial,"steps":self.steps})).unwrap();
-            let path = Path::new(&dir).join(format!("{}.json", self.name));
-            use std::io::Write;
-            std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-                .unwrap()
-                .write_all(&bytes)
-                .unwrap();
-        }
     }
     fn pass_top(&mut self) {
         let original = self.room.game.stack.last().expect("stack").id.clone();
@@ -205,7 +188,6 @@ fn jc046_real_paid_reveal_is_mandatory_responsive_and_all_seats_start_at_zero() 
         }
         assert!(t.room.game.pending.is_none() && t.room.game.stack.is_empty());
         assert!(t.room.game.board(&revealed).is_some());
-        t.export();
     }
 }
 
@@ -234,7 +216,6 @@ fn jc046_faceup_deployment_and_concealment_do_not_trigger_reveal() {
             .unwrap();
         assert_eq!(c.face_down, conceal);
         assert_eq!(t.room.game.resources(0), if conceal { 4 } else { 0 });
-        t.export();
     }
 }
 
@@ -265,7 +246,6 @@ fn jc046_reveal_payment_loyalty_and_extra_command_fields_reject_atomically() {
             a.target_id = Some("p0".into());
         }
         t.reject(0, a);
-        t.export();
     }
 }
 
@@ -293,7 +273,6 @@ fn jc046_self_sacrifice_is_required_when_alone_and_does_not_cancel_later_players
     t.choose(vec![enemy]);
     assert!(t.room.game.pending.is_none());
     assert!(t.room.game.board(&hidden_only).unwrap().1.face_down);
-    t.export();
 }
 
 #[test]
@@ -312,7 +291,6 @@ fn jc046_source_can_be_selected_even_with_other_characters() {
     t.choose(vec![source]);
     assert!(t.room.game.board(&other).is_some());
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -378,7 +356,6 @@ fn jc046_choices_use_current_control_all_regions_and_exclude_hidden_assets_and_a
         .iter()
         .any(|c| c.definition == "JC125"));
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -407,7 +384,6 @@ fn jc046_illegal_sacrifice_choices_are_strict_noops_and_stale_choice_cannot_repe
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 1);
     t.reject(1, stale);
     t.choose(vec![ally]);
-    t.export();
 }
 
 #[test]
@@ -444,7 +420,6 @@ fn jc046_real_response_bounce_keeps_the_frozen_trigger_and_remaining_sacrifices(
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 1);
     t.choose(vec![ally]);
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -471,7 +446,6 @@ fn jc046_real_response_hide_excludes_the_new_hidden_instance_but_keeps_trigger()
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 1);
     t.choose(vec![ally]);
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -509,7 +483,6 @@ fn jc046_prepared_source_control_change_preserves_frozen_actor_but_moves_choice_
         .iter()
         .any(|c| c.definition == "JC046"));
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -538,7 +511,6 @@ fn jc046_previous_sacrifice_recomputes_next_seat_after_aura_death_cleanup() {
         .any(|c| c.definition == "JC125"));
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 3);
     t.choose(vec![survivor]);
-    t.export();
 }
 
 #[test]
@@ -568,7 +540,6 @@ fn jc046_non_target_sacrifice_ignores_barrier_spirit_shield_and_damage_preventio
     t.choose(vec![spirit.clone()]);
     assert!(t.room.game.board(&barrier).is_none() && t.room.game.board(&spirit).is_none());
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -628,7 +599,6 @@ fn jc046_death_callbacks_wait_until_all_players_and_own_observers_exclude_teamma
         .all(|(_, death)| death.as_deref() == Some(own.as_str())));
     assert!(t.room.game.board(&observer).is_some());
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -662,7 +632,6 @@ fn jc046_prepared_response_destroyed_source_returns_sealed_card_and_preserves_tr
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 1);
     t.choose(vec![ally]);
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -699,7 +668,6 @@ fn jc046_real_florence_free_reveal_is_mandatory_without_assets_and_keeps_exhaust
     t.choose(vec![source]);
     t.choose(vec![ally]);
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -761,7 +729,6 @@ fn jc046_kill_two_uses_actual_ready_winning_participation_and_stacks() {
         };
         t.action(0, a);
         assert!(t.room.game.board(&target).is_none());
-        t.export();
     }
 }
 
@@ -819,7 +786,6 @@ fn jc046_initial_eliminated_seats_are_excluded_from_frozen_program() {
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 2);
     t.choose(vec![source]);
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -883,7 +849,6 @@ fn jc046_real_duel_reveal_preserves_two_player_independent_choices() {
     assert_eq!(t.room.game.pending.as_ref().unwrap().seat, 1);
     t.choose(vec![source]);
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -928,7 +893,6 @@ fn jc046_existing_granted_renown_and_combat_glory_remain_optional() {
         t.choose(vec!["accept".into()]);
         t.finish();
         assert_eq!(t.room.game.regions[2].influence[0], before + 1);
-        t.export();
     }
 }
 
@@ -947,7 +911,6 @@ fn jc046_prepared_sacrifice_continuations_roundtrip_and_drain() {
         let mut t = Trace::new(name, g);
         t.finish();
         t.drain();
-        t.export();
     }
 }
 
@@ -960,7 +923,6 @@ fn jc046_saved_paid_entry_rejects_malformed_payment_and_source_identity() {
     t.action(0, t.legal(0, "deploy", &source, None, Some(2)));
     t.finish();
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 #[test]
@@ -1008,7 +970,6 @@ fn jc046_sacrificing_control_source_restores_teammate_control_before_their_choic
         .iter()
         .any(|c| c.definition == "JC125"));
     assert!(t.room.game.pending.is_none());
-    t.export();
 }
 
 /// Deliberately prepared paused layout: use production sacrifice/control and
@@ -1117,7 +1078,6 @@ fn jc046_prepared_leader_pause_restores_and_resumes_each_remaining_player_once()
         .effects
         .iter()
         .any(|e| matches!(e, Effect::Frame { frame } if frame.frame_id == frame_id)));
-    t.export();
 }
 
 
@@ -1185,5 +1145,4 @@ fn jc046_real_hide_and_second_reveal_keep_two_independent_mandatory_frames() {
             .count(),
         1
     );
-    t.export();
 }

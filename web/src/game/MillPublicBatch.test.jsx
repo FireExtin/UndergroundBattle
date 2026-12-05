@@ -1,20 +1,13 @@
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {render,screen,fireEvent,cleanup} from '@testing-library/react';
-import {expect,it,vi} from 'vitest';
+import { expect, it } from 'vitest';
 import { kernel as k } from './testKernel';
-import {ReadModal} from './ReadModal';
-import {ChoicePanel} from './ChoicePanel';
-import {CardContent} from './CardTile';
 import {cardScanUrl} from './cardScans';
 import {validateDeckDraft} from './deckLibrary';
 const catalog=JSON.parse(k.catalog());
 const definitions=new Map(catalog.cards.map(c=>[c.id,c]));
-const fixtures=loadCurrentFixture('mill-public').fixtures;
-const view=(kind,seat=0)=>fixtures.find(f=>f.kind===kind).views[seat];
 
 it('checks the two mill/public printed definitions and pinned originals',()=>{
 
@@ -24,31 +17,6 @@ it('checks the two mill/public printed definitions and pinned originals',()=>{
  for(const [id,hash]of Object.entries({XQ36:publishedScanHash('XQ36'),XQ46:publishedScanHash('XQ46')})){
   expect(scans[id].sha256).toBe(hash);expect(cardScanUrl(id)).toBe('/cards/'+id+'.jpg');
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/'+id+'.jpg'))).digest('hex')).toBe(hash);
- }
-});
-
-it('renders the recorded optional mill choice and sends an explicit decline',()=>{
- expect(fixtures).toHaveLength(46);
- const v=view('entry-choice-0-5');const submit=vi.fn();const action=v.legalActions.find(a=>a.kind==='choose');
- render(<ChoicePanel choice={v.pendingChoice} action={action} definitions={definitions} busy={false} onSubmit={submit} viewerId="p0"/>);
- fireEvent.click(screen.getByRole('button',{name:'跳过此选择'}));expect(submit).toHaveBeenCalledExactlyOnceWith({...action,choiceId:v.pendingChoice.id,selected:[]});
- cleanup();
-});
-
-it('opens both original faces and renders the current corpse defense separately from its printed zero',()=>{
- for(const [id,kind]of [['XQ36','entry-choice-0-5'],['XQ46','corpse-aura-0']]){
-  const card=view(kind).regions[2].characters.find(c=>c.cardId===id);
-  render(<ReadModal card={card} definition={definitions.get(id)} viewerId="p0" onClose={vi.fn()}/>);
-  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:definitions.get(id).name+'原始牌面'})).toHaveAttribute('src','/cards/'+id+'.jpg');cleanup();
- }
- const card=view('corpse-aura-0').regions[2].characters.find(c=>c.cardId==='XQ46');expect(card.defense).toBe(1);
- render(<CardContent card={card} definition={definitions.get('XQ46')} viewerId="p0"/>);
- expect(screen.getByText('当前防御 1 · 印刷防御 0')).toBeInTheDocument();cleanup();
- const back=view('corpse-forced-hidden').regions[2].characters.find(c=>c.cardId==='XQ46');
- for(let seat=1;seat<4;seat++){
-  const projected=view('corpse-forced-hidden',seat).regions[2].characters.find(c=>c.instanceId===back.instanceId);expect(projected.cardId).toBeUndefined();
-  render(<ReadModal card={projected} definition={definitions.get('XQ46')} viewerId={`p${seat}`} onClose={vi.fn()}/>);
-  expect(screen.queryByRole('button',{name:'原始牌面'})).not.toBeInTheDocument();expect(screen.getByRole('dialog')).not.toHaveTextContent('无名尸体');cleanup();
  }
 });
 

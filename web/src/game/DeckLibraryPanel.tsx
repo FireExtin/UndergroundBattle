@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { factions, neutral } from './factions';
-import { cardKinds, createDeckDraft, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, revalidateDraftVersions, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
+import { cardKinds, createDeckDraft, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
 import type { DeckCardDefinition, DeckCatalog, DeckDraft, DeckStorage, DeckIssue } from './deckLibrary';
 import { DeckCardFace } from './DeckCardFace';
 import { DeckCardPreview } from './DeckCardPreview';
@@ -172,7 +172,6 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   useLayoutEffect(() => {
     if (catalogGrid.current) catalogGrid.current.scrollTop = 0;
   }, [search, faction, kind, cost, feature, implementation, selectedOnly, sort, density]);
-  const versionsChanged = draft.rulesVersion !== catalog.rulesVersion || draft.cardPoolVersion !== catalog.cardPoolVersion || draft.engineVersion !== catalog.engineVersion;
   const storageTarget = storage === undefined ? localDeckStorage() : storage;
   const edit = (next: DeckDraft | ((current: DeckDraft) => DeckDraft)) => { setDraft(next); setDirty(true); setNotice(''); };
   const rememberCountFocus = () => {
@@ -248,7 +247,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
         </li>)}</ul>}
         <label className="hg-field">牌组名称<input value={draft.name} onChange={event => edit({ ...draft, name: event.target.value })} maxLength={80} disabled={disabled} /></label>
         {!saved.length && <p className="hg-muted">保存牌组后会列在这里，入席时也可直接选择。</p>}
-        {(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet hg-library-settings-toggle" aria-expanded={showDeckSettings} aria-controls={settingsId} onClick={() => setShowDeckSettings(value => !value)}>{showDeckSettings ? '收起牌组设置' : '牌组设置与模板'}{versionsChanged ? ' · 版本待确认' : ''}</button>}
+        {(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet hg-library-settings-toggle" aria-expanded={showDeckSettings} aria-controls={settingsId} onClick={() => setShowDeckSettings(value => !value)}>{showDeckSettings ? '收起牌组设置' : '牌组设置与模板'}</button>}
         <div id={settingsId} hidden={(expanded || pageMode) && !showDeckSettings}>
         <div className="hg-library-toolbar">
           <button type="button" className="hg-button hg-button-quiet" disabled={disabled} onClick={() => replace(createDeckDraft(catalog), true)}>新建空白牌组</button>
@@ -274,7 +273,6 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           <small>秘社不加入牌组组成；所有已选秘社在开局时同时公开。</small>
         </section>
         <p className="hg-library-version">草稿来源：{draft.rulesVersion} / {draft.cardPoolVersion} / {draft.engineVersion}</p>
-        {versionsChanged && <button type="button" className="hg-button hg-button-quiet" disabled={disabled} onClick={() => edit(revalidateDraftVersions(draft, catalog))}>按当前卡池重新校验</button>}
         </div>
         {validation.issues.length > 0 && <ul className="hg-library-issues" aria-label="牌组校验问题">{validation.issues.map((issue, index) => <li key={`${issue.code}-${index}`}>{issue.message}</li>)}</ul>}
         {!onSelectDraft && <p className="hg-muted">此入口尚未接入自定义牌组选择，仍可编辑与保存草稿。</p>}

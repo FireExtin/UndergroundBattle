@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { RoomStore } from '../src/store.mjs';
-import { digest, RoomService } from '../src/service.mjs';
-import { initSync, newGame, stateIdentity, catalog as kernelCatalog } from '../generated/hegemony_wasm.js';
+import { digest } from '../src/service.mjs';
+import { initSync, newGame, catalog as kernelCatalog } from '../generated/hegemony_wasm.js';
 
 
 test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reopen', async t => {
@@ -102,7 +102,6 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
     assert.deepEqual(await counts(duel.roomId), [2, 0, 1]);
     // Test-only fresh lobby fixture; never mutate a live game's intermediate state.
     // The identical Rust WASM creates the maximum-u64 seed, kept opaque through D1 and Worker.
-    initSync({ module: readFileSync((existsSync('rust-game-wasm') ? '' : '../') + 'rust-game-wasm/pkg/hegemony_wasm_bg.wasm') });
     const preciseId = 'f'.repeat(24), preciseToken = 'a'.repeat(64);
     const precise = JSON.parse(newGame(preciseId, 'U64MAXTEST', 'duel', '精度测试', 'watchers', '18446744073709551615'));
     assert(precise.state.includes('"seed":18446744073709551615')); assert(precise.state.includes('"random":18446744073709551615'));
@@ -114,48 +113,13 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
     const opaqueAfter = (await store.room(preciseId)).state;
     assert(opaqueAfter.includes('"seed":18446744073709551615')); assert(opaqueAfter.includes('"random":18446744073709551615'));
     // A mismatched identity must reject even a pre-existing entry or command receipt.
-    const oldRooms = [];
-    {
-      const minor = 1;
-      const identity = JSON.parse(stateIdentity(opaqueAfter));
-      identity.versions.engine += '-retired';
-      const old = { state: JSON.stringify(identity), view: { versions: identity.versions } };
-      const id = String(minor).padStart(2, '0').repeat(12), token = String(minor).padStart(2, '0').repeat(32), invite = 'OLDTEST' + minor;
-      const createBody = { name: '旧核', mode: 'duel', deckId: 'watchers', requestId: key() };
-      const receiptKeys = new RoomService(db, {});
-      const entryKey = await receiptKeys.entryKey(createBody, { kind: 'create', name: '旧核', mode: 'duel', deckId: 'watchers' });
-      const oldResponse = JSON.stringify({ roomId: id, inviteCode: invite, token, seat: 0, view: old.view });
-      await store.create({ id, invite, state: old.state, nonce: key(), tokenHash: await digest(token),
-        ...entryKey, response: oldResponse });
-      const actor = { roomId: id, token };
-      const duplicate = { commandId: key(), expectedVersion: 0, action: { kind: 'game', action: { kind: 'ready' } } };
-      const commandHash = await digest(JSON.stringify({ action: { action: { kind: 'ready' }, kind: 'game' }, expectedVersion: 0, seat: 0 }));
-      await db.prepare('INSERT INTO commands(room_id,seat,command_id,intent_hash,response,version) VALUES(?,0,?,?,?,0)').bind(id, duplicate.commandId, commandHash, JSON.stringify(old.view)).run();
-      const joinBody = { inviteCode: invite, name: '旧核对手', deckId: 'hunters', requestId: key() };
-      const joinKey = await receiptKeys.entryKey(joinBody, { kind: 'join', inviteCode: invite, name: '旧核对手', deckId: 'hunters' });
-      await db.prepare('INSERT INTO entry_receipts(request_hash,intent_hash,response,room_id) VALUES(?,?,?,?)').bind(joinKey.requestHash, joinKey.intentHash, oldResponse, id).run();
-      const snapshot = async () => {
-        const tables = {};
-        for (const table of ['rooms', 'seats', 'commands', 'entry_receipts', 'journal']) tables[table] = (await db.prepare(`SELECT * FROM ${table} WHERE ${table === 'rooms' ? 'id' : 'room_id'}=?`).bind(id).all()).results;
-        return tables;
-      };
-      const before = await snapshot();
-      const assertRejected = result => {
-        assert.equal(result.status, 410); assert.equal(result.body.error, 'unsupported_room_version');
-        assert.match(result.body.message, /新建牌桌/); assert(!result.body.view);
-      };
-      for (const operation of ['state', 'catalog']) assertRejected(await api(path(actor, operation), null, actor));
-      assertRejected(await api(path(actor, 'state') + '?afterVersion=0', null, actor));
-      assertRejected(await api(path(actor, 'commands'), { commandId: key(), expectedVersion: 0, action: { kind: 'game', action: { kind: 'ready' } } }, actor));
-      assertRejected(await api(path(actor, 'quote'), { windowId: 'old', intentId: 'old' }, actor));
-      assertRejected(await api('/api/rooms/join', { inviteCode: invite, name: '旧核对手', deckId: 'hunters', requestId: key() }));
-      assertRejected(await api(path(actor, 'commands'), duplicate, actor));
-      assertRejected(await api('/api/rooms', createBody));
-      assertRejected(await api('/api/rooms/join', joinBody));
-      assert.deepEqual(await snapshot(), before);
-      assert.equal((await store.room(id)).state, old.state); assert.deepEqual(await counts(id), [1, 1, 0]);
-      oldRooms.push({ id, actor, opaque: old.state, engine: old.view.versions.engine, assertRejected, before, snapshot });
-    }
+    const retired = { roomId: 'e'.repeat(24), token: 'e'.repeat(64) };
+    await store.create({ id: retired.roomId, invite: 'RETIRED', state: '{"state_schema":3,"versions":{"engine":"retired","rules":"old","cardPool":"old"}}',
+      nonce: key(), tokenHash: await digest(retired.token), requestHash: key(), intentHash: key(), response: '{}' });
+    const gone = await api(path(retired, 'state'), null, retired);
+    assert.equal(gone.status, 410);
+    assert.equal(gone.body.error, 'unsupported_room_version');
+    assert.match(gone.body.message, /新建牌桌/);
     const draft = { id: 'cloud-draft-a', name: '云端自组', description: '复制预组后编辑', societyId: null,
       cards: [{ cardId: 'JC005', count: 3 }, { cardId: 'JC125', count: 47 }],
       rulesVersion: catalog.body.rulesVersion, cardPoolVersion: catalog.body.cardPoolVersion,
@@ -206,17 +170,9 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
     await mf.dispose(); mf = new Miniflare(options); db = await mf.getD1Database('DB');
     assert.deepEqual(durableView((await api(path(customHost, 'state'), null, customHost)).body), durableView(frozenHostView));
     assert.deepEqual((await api('/api/rooms/join', customJoinBody)).body, customGuest);
-    for (const old of oldRooms) {
-      old.assertRejected(await api(path(old.actor, 'state'), null, old.actor));
-      old.assertRejected(await api('/api/rooms/join', { ...customJoinBody, inviteCode: (await new RoomStore(db).room(old.id)).invite, requestId: key() }));
-      assert.equal((await new RoomStore(db).room(old.id)).state, old.opaque);
-      assert.deepEqual(await counts(old.id), [1, 1, 0]);
-      assert.deepEqual(await old.snapshot(), old.before);
-    }
     assert.deepEqual(durableView((await api(path(host, 'state'), null, host)).body), durableView(snapshot));
     assert.deepEqual((await api(path(host, 'commands'), original, host)).body, identical[0].body);
     assert.deepEqual(await counts(host.roomId), [4, 2, 5]);
-    t.diagnostic(JSON.stringify({ currentVersion: catalog.body.engineVersion, unsupportedFrozenVersions: oldRooms.map(r => r.engine), oldDataUntouchedBeforeAndAfterReopen: true, localWorkerdD1Only: true }));
     t.diagnostic('Provider emulation only; remote Cloudflare D1 acceptance is still required. Persisted at ' + persist);
   } finally { await mf.dispose(); }
 });

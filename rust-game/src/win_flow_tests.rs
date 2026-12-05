@@ -66,23 +66,8 @@ impl Case {
         for (seat, view) in views.iter().enumerate() {
             assert_eq!(*view, serde_json::to_value(restored.view(seat, 0)).unwrap());
         }
-        self.export(
-            "checkpoint",
-            serde_json::json!({"state": state, "views": views}),
-        );
-    }
-    fn export(&self, kind: &str, value: serde_json::Value) {
-        if let Ok(root) = std::env::var("WIN_FLOW_EVIDENCE_DIR") {
-            std::fs::create_dir_all(&root).unwrap();
-            std::fs::write(
-                format!("{root}/{}-{}-{kind}.json", self.name, self.step),
-                serde_json::to_vec(&value).unwrap(),
-            )
-            .unwrap();
-        }
     }
     fn command(&mut self, seat: usize, action: SessionAction) {
-        let state = serde_json::to_string(&self.room).unwrap();
         let command = RoomCommand {
             command_id: format!("{}-{}", self.name, self.step),
             expected_version: self.room.revision,
@@ -92,16 +77,6 @@ impl Case {
             .room
             .transition(seat, Some(command.clone()), 0)
             .unwrap();
-        self.export(
-            "step",
-            serde_json::json!({
-                "state": state, "seat": seat, "command": command,
-                "serverNowMs": "0", "expected": expected,
-                "views": (0..self.room.game.players.len()).map(|s|
-                    RoomEnvelope::from_persisted(&expected.state).unwrap().view(s, 0)
-                ).collect::<Vec<_>>()
-            }),
-        );
         assert!(
             expected.error_code.is_none(),
             "{:?}",
@@ -176,12 +151,6 @@ impl Case {
         assert_eq!(expected.error_code.as_deref(), Some(code));
         assert_eq!(expected.state, state);
         assert!(!expected.changed && expected.journal.is_empty());
-        self.export(
-            "step",
-            serde_json::json!({"state": state, "seat": seat,
-            "command": command, "serverNowMs": "0", "expected": expected,
-            "views": (0..self.room.game.players.len()).map(|s| self.room.view(s, 0)).collect::<Vec<_>>() }),
-        );
         self.step += 1;
         self.checkpoint();
     }

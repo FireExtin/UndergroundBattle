@@ -15,17 +15,6 @@ fn pair(actor: usize) -> (Game, String, String) {
     let b = board(&mut g, "JZ48", actor, 2);
     (g, a, b)
 }
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("JZ48_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"), serde_json::to_vec(&serde_json::json!({
-            "kind":kind,"state":serde_json::to_string(&r).unwrap(),
-            "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-    checkpoint(g);
-}
 fn cast(g: &mut Game, actor: usize, def: &str, target: &str) {
     let spell = held(g, def, actor);
     let action = g.legal_actions(actor).into_iter().find(|a|
@@ -88,7 +77,6 @@ fn jz48_bonus_is_one_not_criminal_count_and_two_instances_support_each_other() {
     for _ in 0..4 { board(&mut g, "JC084", 0, 2); }
     assert_eq!(stats(&g, &a), (1, 2));
     assert_eq!(stats(&g, &b), (1, 2));
-    fixture("supported-pair", &g);
 }
 
 #[test]
@@ -102,7 +90,6 @@ fn jz48_permanent_bonus_ignores_initiative_but_exhaustion_suppresses_participati
         assert_eq!(g.icons(c, 2), Icons::default());
         assert_eq!(stats(&g, &a), (1, 2));
         assert_eq!(stats(&g, &b), (1, 2));
-        fixture("exhausted-supported", &g);
         g.board_mut(&a).unwrap().exhausted = false;
     }
 }
@@ -116,7 +103,6 @@ fn jz48_hidden_source_and_departed_source_never_gain_the_bonus() {
     let c = g.board(&a).unwrap().1;
     assert_eq!(g.current_icons(c, 2), Icons { influence: 1, ..Icons::default() });
     assert_eq!(g.defense(c, 2), 1);
-    fixture("hidden-source", &g);
     let c = g.remove_board(&a).unwrap().1;
     assert!(!g.jz48_other_controlled_criminal_active(&c, 2));
 }
@@ -134,7 +120,6 @@ fn jz48_owner_is_not_controller_and_both_teams_have_independent_same_name_instan
     board(&mut g, "JC084", 2, 2);
     assert_eq!(stats(&g, &a), (1, 2));
     assert_eq!(stats(&g, &b), (1, 2));
-    fixture("borrowed-both-sides", &g);
     g.add_control(&own, 1, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
     assert_eq!(stats(&g, &a), (0, 1));
     assert_eq!(stats(&g, &b), (1, 2));
@@ -215,16 +200,13 @@ fn jz48_real_xq16_hide_resets_hidden_damage_and_removes_support_for_the_partner(
     let lawyer = held(&mut g, "XQ16", 0);
     apply(&mut g, 0, Action { card_id: Some(lawyer), region: Some(2), ..Action::new("deploy") });
     pass_top(&mut g);
-    fixture("hide-declaration", &g);
     choose(&mut g, vec![a.clone()]);
-    fixture("hide-stack", &g);
     pass_top(&mut g);
     assert!(g.board(&a).is_none() && g.board(&b).is_none());
     let hidden = g.regions[2].cards.iter().find(|c| c.definition == "JZ48").unwrap();
     assert!(hidden.face_down && hidden.damage == 0);
     assert_ne!(hidden.id, a);
     assert_eq!(g.players[0].graveyard.iter().filter(|c| c.definition == "JZ48").count(), 1);
-    fixture("hide-cascade-final", &g);
 }
 
 #[test]
@@ -258,7 +240,6 @@ fn jz48_paid_damage_causes_two_mutually_supported_instances_to_die_in_cascade() 
         let deaths = g.log.iter().filter(|l| l.text == "街头劫匪：死亡").count();
         assert_eq!(deaths, 2);
         assert_eq!(g.players[actor].graveyard.iter().filter(|c| c.definition == "JZ48").count(), 2);
-        fixture("paid-cascade", &g);
     }
 }
 
@@ -295,7 +276,6 @@ fn jz48_confrontation_sums_team_icons_but_condition_excludes_teammates_and_score
     g.drive().unwrap();
     assert!(matches!(g.window, Some(Window::Win(2, _))));
     assert_eq!(g.icons(g.board(&a).unwrap().1, 2).influence, 1);
-    fixture("threshold-win", &g);
 }
 
 #[test]
@@ -320,7 +300,6 @@ fn jz48_one_available_influence_wins_region_and_exact_team_score_ten() {
     }
     assert_eq!(g.players[0].score_cards.iter().map(|c| catalog::card(&c.definition).points.unwrap_or(0)).sum::<u32>(), 10);
     assert_eq!(g.status, "finished"); assert_eq!(g.winner_team, Some(0));
-    fixture("score-ten-final", &g);
 }
 
 #[test]
@@ -338,7 +317,6 @@ fn jz48_paid_deployment_no_optional_trigger_atomic_loyalty_and_cost_rejections()
         board(&mut g, "JC084", actor, 2);
         apply(&mut g, actor, Action { card_id: Some(id.clone()), region: Some(2), ..Action::new("deploy") });
         assert!(g.board(&id).is_none());
-        fixture("deployment-stack", &g);
         pass_top(&mut g);
         assert!(g.pending.is_none() && g.stack.is_empty());
         let live = g.regions[2].cards.iter().find(|c| c.definition == "JZ48").unwrap();
@@ -346,20 +324,17 @@ fn jz48_paid_deployment_no_optional_trigger_atomic_loyalty_and_cost_rejections()
         assert_eq!(stats(&g, &live.id), (1, 2));
         assert_eq!(g.resources(actor), 0);
         assert!(!live.exhausted);
-        fixture("paid-deployment", &g);
     }
 }
 
 
-fn command(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>, seat: usize, action: SessionAction) {
-    let state = serde_json::to_string(room).unwrap();
-    let cmd = RoomCommand { command_id: format!("jz48-chain-{}", steps.len()), expected_version: room.revision, action };
+fn command(room: &mut RoomEnvelope,  seat: usize, action: SessionAction) {
+    let cmd = RoomCommand { command_id: format!("jz48-chain-{}", room.revision), expected_version: room.revision, action };
     let expected = room.transition(seat, Some(cmd.clone()), 0).unwrap();
     assert!(expected.error_code.is_none(), "{:?}", expected.error_message);
     assert_eq!(serde_json::to_string(&room.replay_events(&expected.journal).unwrap()).unwrap(), expected.state);
     *room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-    steps.push(serde_json::json!({"state":state,"seat":seat,"command":cmd,"expected":expected,
-        "views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>() }));
+
 }
 
 #[test]
@@ -371,39 +346,29 @@ fn jz48_continuous_paid_response_cascade_and_underlying_target_revalidation_surv
     let first = held(&mut g, "JC102", 0);
     let second = held(&mut g, "JC102", 2);
     let mut room = envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
-    command(&mut room, &mut steps, 0, SessionAction::Game { action: Action {
+    command(&mut room, 0, SessionAction::Game { action: Action {
         card_id: Some(first), target_id: Some(b.clone()), ..Action::new("play") } });
     while room.pacing.window.as_ref().unwrap().holder_team == 0 {
         let w = room.pacing.window.clone().unwrap();
         let seat = *w.members.iter().find(|(_, d)| matches!(d, Decision::Undecided { .. })).unwrap().0;
-        command(&mut room, &mut steps, seat, SessionAction::PassResponse { window_id: w.id });
+        command(&mut room, seat, SessionAction::PassResponse { window_id: w.id });
     }
     let w = room.pacing.window.clone().unwrap();
-    command(&mut room, &mut steps, 2, SessionAction::BeginResponse { window_id: w.id.clone(), intent_id: "jz48-paid-cascade".into() });
-    command(&mut room, &mut steps, 2, SessionAction::SubmitResponse {
+    command(&mut room, 2, SessionAction::BeginResponse { window_id: w.id.clone(), intent_id: "jz48-paid-cascade".into() });
+    command(&mut room, 2, SessionAction::SubmitResponse {
         window_id: w.id, intent_id: "jz48-paid-cascade".into(), action: Action {
             card_id: Some(second), target_id: Some(a.clone()), ..Action::new("play") } });
-    fixture("response-stack", &room.game);
     for _ in 0..30 {
         if room.stack.is_empty() { break; }
         let w = room.pacing.window.clone().unwrap();
         let seat = *w.members.iter().find(|(_, d)| matches!(d, Decision::Undecided { .. })).unwrap().0;
-        command(&mut room, &mut steps, seat, SessionAction::PassResponse { window_id: w.id });
+        command(&mut room, seat, SessionAction::PassResponse { window_id: w.id });
     }
     assert!(room.stack.is_empty() && room.pending.is_none());
     assert!(room.board(&a).is_none() && room.board(&b).is_none());
     assert_eq!(room.players[0].graveyard.iter().filter(|c| c.definition == "JZ48").count(), 2);
     assert_eq!(room.resources(0), 0);
     assert_eq!(room.resources(2), 0);
-    fixture("response-cascade-final", &room.game);
-    if let Ok(dir) = std::env::var("JZ48_CHAIN_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/paid-response-chain.json"), serde_json::to_vec(&serde_json::json!({
-            "initialState":initial,"steps":steps,"finalState":serde_json::to_string(&room).unwrap()
-        })).unwrap()).unwrap();
-    }
 }
 
 #[cfg(feature = "native")]

@@ -301,9 +301,9 @@ fn bq058_paid_deployment_does_not_claim_task_search() {
     restore(&mut g);
 }
 #[test]
-fn bq058_native_bounded_room_export() {
+fn bq058_bounded_room() {
     use crate::abi112_review_play_tests::Trace;
-    let mut cases = vec![];
+
     for accept in [false, true] {
         let (mut g, _, core) = setup();
         g.begin_window(Window::Win(0, 0));
@@ -354,7 +354,7 @@ fn bq058_native_bounded_room_export() {
             t.room.game.board(&core).map(|(r, _)| r),
             accept.then_some(1)
         );
-        cases.push(t.value());
+
     }
     let (mut g, _, core) = setup();
     g.begin_window(Window::Mobility);
@@ -371,8 +371,5 @@ fn bq058_native_bounded_room_export() {
         t.pass();
     }
     assert_eq!(t.room.game.board(&core).unwrap().0, 1);
-    cases.push(t.value());
-    if let Ok(path) = std::env::var("BQ058_NATIVE_OUT") {
-        std::fs::write(path,serde_json::to_vec(&serde_json::json!({"catalog":catalog::catalog(),"scope":"three prepared layouts, normal Room commands; not natural/browser play; task search absent","cases":cases})).unwrap()).unwrap();
-    }
+
 }

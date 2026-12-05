@@ -5,12 +5,8 @@ use crate::{
     model::*,
     room::{Decision, RoomCommand, RoomEnvelope, SessionAction},
 };
-use sha2::{Digest, Sha256};
 #[test]
 fn fresh_entry_legal_decks_normal_commands_reach_both_printed_searches() {
-    fn hash(bytes: &[u8]) -> String {
-        format!("{:x}", Sha256::digest(bytes))
-    }
     let draft = |seat| DeckDraft {
         id: format!("fresh-entry-{seat}"),
         name: "有限进场检索真实合法牌组".into(),
@@ -41,12 +37,10 @@ fn fresh_entry_legal_decks_normal_commands_reach_both_printed_searches() {
         g.join_with_deck(format!("P{seat}"), draft(seat)).unwrap();
     }
     let mut room = RoomEnvelope::from_game(g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = Vec::new();
-    let mut record = |room: &mut RoomEnvelope, seat, action| {
-        let now = steps.len() as u64 + 1;
+    let record = |room: &mut RoomEnvelope, seat, action| {
+        let now = room.revision + 1;
         let command = RoomCommand {
-            command_id: format!("fresh-entry-{}", steps.len()),
+            command_id: format!("fresh-entry-{}", room.revision),
             expected_version: room.revision,
             action,
         };
@@ -61,9 +55,7 @@ fn fresh_entry_legal_decks_normal_commands_reach_both_printed_searches() {
             transition.state
         );
         *room = RoomEnvelope::from_persisted(&transition.state).unwrap();
-        steps.push(serde_json::json!({"seat":seat,"command":command,"serverNowMs":now.to_string(),"transitionSha256":hash(&serde_json::to_vec(&serde_json::to_value(&transition).unwrap()).unwrap()),"stateSha256":hash(transition.state.as_bytes()),
-            "viewSha256":(0..4).map(|s|hash(&serde_json::to_vec(&serde_json::to_value(room.view(s,now)).unwrap()).unwrap())).collect::<Vec<_>>(),
-            "transition":transition,"views":(0..4).map(|s|room.view(s,now)).collect::<Vec<_>>() }));
+
     };
     for seat in 0..4 {
         record(
@@ -184,10 +176,4 @@ fn fresh_entry_legal_decks_normal_commands_reach_both_printed_searches() {
         .cards
         .iter()
         .any(|c| c.definition == "JC125" && !c.face_down)));
-    let terminal = serde_json::to_string(&room).unwrap();
-    drop(record);
-    if let Ok(dir) = std::env::var("ENTRY_SEARCH_FRESH_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/fresh-match.json"),serde_json::to_vec(&serde_json::json!({"scope":"fresh-factory-four-legal-decks-seed9-normal-Room-commands-no-state-injection","initialState":initial,"steps":steps,"terminalState":terminal,"searchesCompleted":completed})).unwrap()).unwrap();
-    }
 }

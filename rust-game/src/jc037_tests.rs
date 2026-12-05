@@ -46,8 +46,6 @@ use crate::{
     model::*,
     room::*,
 };
-use serde_json::{json, Value};
-use std::path::Path;
 
 fn hidden(g: &mut Game, owner: usize, region: usize) -> String {
     let id = board(g, "JC125", owner, region);
@@ -198,25 +196,20 @@ fn jc037_legal_custom_deck_preserves_existing_copy_and_initial_state_rules() {
 struct Trace {
     name: &'static str,
     room: RoomEnvelope,
-    initial: Value,
-    steps: Vec<Value>,
 }
 impl Trace {
     fn new(name: &'static str, mut g: Game) -> Self {
         g.room_id = "370000000000000000000001".into();
         let room = envelope(&g);
-        let initial = json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..room.game.players.len()).map(|s|room.view(s,0)).collect::<Vec<_>>()});
         Self {
             name,
             room,
-            initial,
-            steps: vec![],
         }
     }
     fn command(&mut self, seat: usize, action: SessionAction, error: bool) {
         let state = serde_json::to_string(&self.room).unwrap();
         let command = RoomCommand {
-            command_id: format!("jc037-{}-{}", self.name, self.steps.len()),
+            command_id: format!("jc037-{}-{}", self.name, self.room.revision),
             expected_version: self.room.revision,
             action,
         };
@@ -247,11 +240,11 @@ impl Trace {
             serde_json::to_string(&Game::from_persisted(&game).unwrap()).unwrap(),
             game
         );
-        self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,"views":(0..self.room.game.players.len()).map(|s|self.room.view(s,0)).collect::<Vec<_>>()}));
+
     }
     fn action(&mut self, seat: usize, action: Action) {
         if let Some(w) = self.room.pacing.window.clone() {
-            let intent_id = format!("jc037-intent-{}", self.steps.len());
+            let intent_id = format!("jc037-intent-{}", self.room.revision);
             self.command(
                 seat,
                 SessionAction::BeginResponse {
@@ -318,21 +311,6 @@ impl Trace {
             .unwrap_or_else(|| panic!("{} missing {kind} for {source}", self.name))
             .action
     }
-    fn export(&self) {
-        if let Ok(dir) = std::env::var("JC037_NATIVE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let bytes=serde_json::to_vec(&json!({"name":self.name,"scope":"Explicit prepared Native layout; continuous real Room commands, strict restore and journal replay; not browser play or migration","catalog":catalog::catalog(),"initial":self.initial,"steps":self.steps})).unwrap();
-            let path = Path::new(&dir).join(format!("{}.json", self.name));
-            use std::io::Write;
-            std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-                .unwrap()
-                .write_all(&bytes)
-                .unwrap();
-        }
-    }
 }
 #[test]
 fn jc037_real_paid_deploy_pause_resume_and_four_seat_privacy() {
@@ -378,7 +356,6 @@ fn jc037_real_paid_deploy_pause_resume_and_four_seat_privacy() {
     }
     t.command(0, SessionAction::PauseRoom, false);
     t.command(1, SessionAction::ResumeRoom, false);
-    t.export();
 }
 #[test]
 fn jc037_real_paid_reveal_counts_other_hidden_only() {
@@ -411,7 +388,6 @@ fn jc037_real_paid_reveal_counts_other_hidden_only() {
             .influence,
         2
     );
-    t.export();
 }
 #[test]
 fn jc037_real_secret_deployment_updates_bonus_immediately() {
@@ -424,7 +400,6 @@ fn jc037_real_secret_deployment_updates_bonus_immediately() {
     t.action(0, t.legal(0, "conceal", &card, None, Some(0)));
     t.finish();
     assert_eq!(investigation(&t.room.game, &source), 1);
-    t.export();
 }
 #[test]
 fn jc037_real_control_spell_changes_personal_hidden_count_and_preserves_owner() {
@@ -442,7 +417,6 @@ fn jc037_real_control_spell_changes_personal_hidden_count_and_preserves_owner() 
     assert_eq!(t.room.game.board(&source).unwrap().1.owner, 2);
     assert_eq!(t.room.game.board(&source).unwrap().1.controller, 0);
     assert_eq!(investigation(&t.room.game, &source), 1);
-    t.export();
 }
 #[test]
 fn jc037_real_return_resets_source_and_removes_continuous_bonus() {
@@ -461,7 +435,6 @@ fn jc037_real_return_resets_source_and_removes_continuous_bonus() {
         .hand
         .iter()
         .any(|c| c.definition == "JC037"));
-    t.export();
 }
 #[test]
 fn jc037_different_printed_leader_entry_requires_one_real_sacrifice_and_rejects_empty() {
@@ -506,7 +479,6 @@ fn jc037_different_printed_leader_entry_requires_one_real_sacrifice_and_rejects_
     assert!(t.room.game.board(&prior).is_none());
     assert!(t.room.game.board(&source).is_some());
     assert_eq!(investigation(&t.room.game, &source), 1);
-    t.export();
 }
 
 #[test]
@@ -548,7 +520,6 @@ fn jc037_real_hide_removes_print_and_fresh_hidden_identity_has_no_bonus() {
     assert!(hidden.face_down);
     assert_ne!(hidden.id, source);
     assert_eq!(t.room.game.current_icons(hidden, 0).investigation, 0);
-    t.export();
 }
 #[test]
 fn jc037_cost_and_loyalty_rejections_preserve_every_state_field() {
@@ -648,5 +619,4 @@ fn jc037_duel_paid_entry_counts_own_hidden_and_not_opponent_with_two_real_views(
             1
         );
     }
-    t.export();
 }

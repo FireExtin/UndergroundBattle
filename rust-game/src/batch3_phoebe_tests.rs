@@ -189,23 +189,15 @@ fn batch3_cq07_native_room_witness() {
     field(&mut g, "CQ07", 0); let target = field(&mut g, "JC003", 0);
     g.begin_window(Window::Action(1)); fund(&mut g, 2, "JC078", 1); let card = held(&mut g, "JC078", 2);
     let mut room = crate::jc029_tests::envelope(&g);
-    let initial = serde_json::json!({ "state": serde_json::to_string(&room).unwrap(), "views": (0..4).map(|s| room.view(s, 0)).collect::<Vec<_>>() });
-    let mut steps = vec![];
-    crate::batch3_abi94_tests::step(&mut room, 2, SessionAction::Game { action: Action { card_id: Some(card), target_id: Some(target.clone()), ..Action::new("play") } }, &mut steps);
+    crate::batch3_abi94_tests::step(&mut room, 2, SessionAction::Game { action: Action { card_id: Some(card), target_id: Some(target.clone()), ..Action::new("play") } });
     for _ in 0..64 {
         if let Some(p) = room.game.pending.clone() {
-            crate::batch3_abi94_tests::step(&mut room, p.seat, SessionAction::Game { action: Action { choice_id: Some(p.choice.id), selected: Some(vec!["accept".into()]), ..Action::new("choose") } }, &mut steps);
+            crate::batch3_abi94_tests::step(&mut room, p.seat, SessionAction::Game { action: Action { choice_id: Some(p.choice.id), selected: Some(vec!["accept".into()]), ..Action::new("choose") } });
         } else if let Some(w) = room.pacing.window.clone() {
             let seat = *w.members.iter().find(|(_, d)| matches!(d, Decision::Undecided { .. })).unwrap().0;
-            crate::batch3_abi94_tests::step(&mut room, seat, SessionAction::PassResponse { window_id: w.id }, &mut steps);
+            crate::batch3_abi94_tests::step(&mut room, seat, SessionAction::PassResponse { window_id: w.id });
         } else { break; }
     }
     assert!(room.game.pending.is_none() && room.game.effects.is_empty() && room.game.stack.is_empty());
     assert_eq!(room.game.players[0].hand.len(), 1); assert!(room.game.damage_prevented(room.game.board(&target).unwrap().1));
-    if let Ok(path) = std::env::var("BATCH3_CQ07_SMOKE_OUT") {
-        std::fs::write(path, serde_json::to_vec(&serde_json::json!({
-            "format": "batch3-native94-integration-smoke-v1", "method": "Explicit layout; actual paid enemy spell, optional CQ07 reward, Room responses, replay and four views; not natural browser acceptance",
-            "catalog": catalog::catalog(), "initial": initial, "steps": steps, "seedDecimal": g.seed.to_string(),
-        })).unwrap()).unwrap();
-    }
 }

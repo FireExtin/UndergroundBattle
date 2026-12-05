@@ -45,17 +45,6 @@ fn finish_optional(g: &mut Game) {
     }
     panic!("declarations did not finish");
 }
-fn snapshot(name: &str, g: &Game, a: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("JC052_EVIDENCE_DIR") {
-        let r = envelope(g);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({
-            "scope":"explicit Native offline layout; actual paid or optional Room command, not browser play",
-            "state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-}
 #[test]
 fn jc052_full_print_and_definition_are_closed_without_mandatory_entry_or_extra_targets() {
     let c = catalog::card("JC052");
@@ -456,7 +445,6 @@ fn jc052_four_ui_inputs_are_actual_deploy_accept_decline_and_leader_commands() {
         region: Some(2),
         ..Action::new("deploy")
     };
-    snapshot("deploy", &g, &a);
     apply(&mut g, 0, a);
     pass_top(&mut g);
     let p = g.pending.as_ref().unwrap();
@@ -465,16 +453,10 @@ fn jc052_four_ui_inputs_are_actual_deploy_accept_decline_and_leader_commands() {
         selected: Some(vec!["accept".into()]),
         ..Action::new("choose")
     };
-    snapshot("entry-accept", &g, &a);
     let mut accepted = g.clone();
     apply(&mut accepted, 0, a.clone());
     pass_top(&mut accepted);
     finish_optional(&mut accepted);
-    let a = Action {
-        selected: Some(vec![]),
-        ..a
-    };
-    snapshot("entry-decline", &g, &a);
     choose(&mut g, vec![]);
     let second = board(&mut g, "JC052", 0, 3);
     g.enter_triggers(0, "JC052", &second, false);
@@ -485,7 +467,6 @@ fn jc052_four_ui_inputs_are_actual_deploy_accept_decline_and_leader_commands() {
         selected: Some(vec![second]),
         ..Action::new("choose")
     };
-    snapshot("leader-sacrifice", &g, &a);
     apply(&mut g, 0, a);
     finish_optional(&mut g);
 }

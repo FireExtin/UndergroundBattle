@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { RoomStore } from '../src/store.mjs';
 import { RoomService } from '../src/service.mjs';
-import { routeKernels } from '../src/kernel-router.mjs';
 import * as abi from '../generated/hegemony_wasm.js';
 const project=fileURLToPath(new URL('../',import.meta.url));
 const root=existsSync(project+'web/package.json')?project:fileURLToPath(new URL('../../',import.meta.url));
@@ -19,7 +18,6 @@ test('current real MSJC09 permits first/rear paid activation and restores four-s
   abi.initSync({ module: readFileSync(new URL('../generated/hegemony_wasm_bg.wasm', import.meta.url)) });
   const kernelCatalog=JSON.parse(abi.catalog()),source=JSON.parse(readFileSync(root+'rust-game/data/cards.json','utf8'));
   for(const key of ['rulesVersion','cardPoolVersion','engineVersion'])assert.equal(kernelCatalog[key],source[key],'Current WASM/source '+key);
-  const kernel = routeKernels(abi);
   const dist = resolve('dist/server'), persist = mkdtempSync(join(tmpdir(), 'hegemony-msjc09-'));
   const options = convertV4MiniflareOptions({ name:'printed-msjc09-local', modulesRoot:dist, resourcePersistencePath:persist,
     modules:[{type:'ESModule',path:join(dist,'index.js')},...readdirSync(dist).filter(n=>n.endsWith('.wasm')).map(n=>({type:'CompiledWasm',path:join(dist,n)}))],
@@ -38,7 +36,7 @@ test('current real MSJC09 permits first/rear paid activation and restores four-s
   assert.equal(printedSociety.unique,true);
   assert.deepEqual([printedSociety.name,printedSociety.subtitle,printedSociety.color,printedSociety.startingHand,printedSociety.printedCost],['秘社','未知的聚会','中立',6,null]);
   const draft = societyId => ({id:'printed-msjc09-deck',name:'真实MSJC09验证',description:'',societyId,cards:[{cardId:'JC125',count:50}],rulesVersion:cat.rulesVersion,cardPoolVersion:cat.cardPoolVersion,engineVersion:cat.engineVersion,updatedAt:''});
-  for (const d of [draft('MSJC01'),draft('FIXTURE_SOCIETY_SIX'),{...draft('MSJC09'),cards:[{cardId:'JC125',count:49}]}]) assert.equal((await api('/api/rooms',{name:'非法',mode:'teams',deckDraft:d,requestId:crypto.randomUUID()})).status,400);
+  for (const d of [draft('MSJC01'),draft('unknown'),{...draft('MSJC09'),cards:[{cardId:'JC125',count:49}]}]) assert.equal((await api('/api/rooms',{name:'非法',mode:'teams',deckDraft:d,requestId:crypto.randomUUID()})).status,400);
   assert.equal((await api('/api/rooms',{name:'七封',mode:'teams',deckDraft:draft('MSJC16'),requestId:crypto.randomUUID()})).status,200);
   const create = {name:'A',mode:'teams',deckDraft:draft('MSJC09'),requestId:crypto.randomUUID()};
   const initial = await api('/api/rooms',create); assert.equal(initial.status,200); assert.deepEqual(await api('/api/rooms',create),initial);
@@ -108,7 +106,7 @@ test('current real MSJC09 permits first/rear paid activation and restores four-s
         // 5000ms expiry opens the other team's window without resolving the frame.
         const beforeExpiry=JSON.parse(abi.pollRoom(opaque,seat,String(deadline-1)));
         assert.equal(beforeExpiry.changed,false);assert.equal(beforeExpiry.state,opaque);
-        assert.deepEqual(await new RoomService(db,kernel,()=>deadline-1).state(sessions[0].roomId,'Bearer '+sessions[seat].token,null),beforeExpiry.view);
+        assert.deepEqual(await new RoomService(db,abi,()=>deadline-1).state(sessions[0].roomId,'Bearer '+sessions[seat].token,null),beforeExpiry.view);
         const atExpiry=JSON.parse(abi.pollRoom(opaque,seat,String(deadline)));
         assert.equal(atExpiry.changed,true);assert.equal(atExpiry.version,sent.result.body.version+1);
         assert.equal(atExpiry.view.responseWindow.stackTopId,originalWindow.stackTopId);
@@ -116,7 +114,7 @@ test('current real MSJC09 permits first/rear paid activation and restores four-s
         assert.equal(atExpiry.view.responseWindow.id,'response:'+(Number(originalWindow.id.split(':')[1])+1));
         assert.equal(atExpiry.view.hand.length,before);
         assert(atExpiry.view.responseWindow.members.every(m=>m.status==='undecided' && m.deadlineMs===deadline+5000));
-        assert.deepEqual(await new RoomService(db,kernel,()=>deadline).state(sessions[0].roomId,'Bearer '+sessions[seat].token,null),atExpiry.view);
+        assert.deepEqual(await new RoomService(db,abi,()=>deadline).state(sessions[0].roomId,'Bearer '+sessions[seat].token,null),atExpiry.view);
         assert.equal((await new RoomStore(db).room(sessions[0].roomId)).state,atExpiry.state);
         const journal=await db.prepare('SELECT entry FROM journal WHERE room_id=? AND version=?').bind(sessions[0].roomId,atExpiry.version).first();
         assertSessionJournal(journal.entry, atExpiry.journal);

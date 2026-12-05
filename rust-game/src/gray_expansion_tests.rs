@@ -52,17 +52,6 @@ fn deploy(g: &mut Game, actor: usize, def: &str) -> String {
         .id
         .clone()
 }
-fn fixture(kind: &str, g: &Game) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("GRAY_EXPANSION_FIXTURE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let room = envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"), serde_json::to_vec(&serde_json::json!({
-            "scope":"offline-gray-expansion-native-fixture", "state":serde_json::to_string(&room).unwrap(),
-            "views":(0..4).map(|seat| room.view(seat,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
-}
 
 #[test]
 fn gray_expansion_complete_original_fields_and_exact_definitions() {
@@ -257,7 +246,6 @@ fn gray_expansion_patrol_paid_entry_hides_any_controller_criminal_and_draws_acto
                 expected_top
             );
             assert!(g.board(&patrol).is_some() && g.stack.is_empty());
-            fixture(&format!("patrol-seat{actor}-owner{owner}"), &g);
         }
     }
 }
@@ -350,7 +338,6 @@ fn gray_expansion_patrol_response_target_failures_cancel_draw_and_source_departu
                 .any(|c| c.definition == "JZ48" && c.face_down),
             change == 2 || change >= 4
         );
-        fixture(&format!("patrol-response-fixture-{change}"), &g);
     }
 }
 
@@ -494,7 +481,6 @@ fn gray_expansion_patrol_guard_one_enforces_real_combat_allocation_when_exhauste
         },
     );
     assert!(g.board(&patrol).is_none());
-    fixture("patrol-guard-combat", &g);
 }
 
 #[test]
@@ -631,10 +617,6 @@ fn gray_expansion_helicopter_destroy_clears_marker_owner_graveyard_and_frozen_de
                 marks[g.team(controller)] = 1;
                 assert_eq!(g.regions[2].influence, marks);
             }
-            fixture(
-                &format!("helicopter-destroy-seat{actor}-hidden{hidden}"),
-                &g,
-            );
         }
     }
 }
@@ -702,7 +684,6 @@ fn gray_expansion_helicopter_resolution_rechecks_lock_target_and_original_region
             } else {
                 assert_eq!(g.board(&target).is_none(), [2, 4, 5, 6].contains(&change));
             }
-            fixture(&format!("helicopter-response-fixture-{mode}-{change}"), &g);
         }
     }
 }
@@ -787,7 +768,6 @@ fn gray_expansion_helicopter_lock_feeds_real_paid_police_dog_chase() {
     );
     assert_eq!(g.board(&target).unwrap().1.lock_markers, 1);
     assert_eq!(g.resources(0), 0);
-    fixture("helicopter-dog-lock-loop", &g);
 }
 
 #[test]
@@ -867,14 +847,13 @@ fn gray_expansion_existing_granted_rewards_keep_valid_accept_stage_and_guard_met
 
 fn command(
     room: &mut RoomEnvelope,
-    steps: &mut Vec<serde_json::Value>,
+
     seat: usize,
     action: SessionAction,
 ) {
     let before = room.clone();
-    let state = serde_json::to_string(&before).unwrap();
     let cmd = RoomCommand {
-        command_id: format!("gray-expansion-chain-{}", steps.len()),
+        command_id: format!("gray-expansion-chain-{}", room.revision),
         expected_version: room.revision,
         action,
     };
@@ -898,12 +877,9 @@ fn command(
     ) {
         assert!(room.replay_events(&expected.journal).is_err());
     }
-    let views = (0..4)
-        .map(|s| serde_json::to_value(room.view(s, 0)).unwrap())
-        .collect::<Vec<_>>();
-    steps.push(serde_json::json!({"state":state,"seat":seat,"command":cmd,"serverNowMs":"0","expected":expected,"views":views}));
+
 }
-fn room_pass(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>) {
+fn room_pass(room: &mut RoomEnvelope, ) {
     let w = room.pacing.window.clone().unwrap();
     let seat = *w
         .members
@@ -913,7 +889,6 @@ fn room_pass(room: &mut RoomEnvelope, steps: &mut Vec<serde_json::Value>) {
         .0;
     command(
         room,
-        steps,
         seat,
         SessionAction::PassResponse { window_id: w.id },
     );
@@ -929,11 +904,8 @@ fn gray_expansion_actual_room_paid_deploy_response_rescue_restore_replay_and_sta
     fund(&mut g, 0, "JC059", 3);
     let patrol = held(&mut g, "JZ44", 0);
     let mut room = envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
     command(
         &mut room,
-        &mut steps,
         0,
         SessionAction::Game {
             action: Action {
@@ -947,12 +919,11 @@ fn gray_expansion_actual_room_paid_deploy_response_rescue_restore_replay_and_sta
         if room.pending.is_some() {
             break;
         }
-        room_pass(&mut room, &mut steps);
+        room_pass(&mut room);
     }
     let p = room.pending.clone().unwrap();
     command(
         &mut room,
-        &mut steps,
         0,
         SessionAction::Game {
             action: Action {
@@ -966,13 +937,12 @@ fn gray_expansion_actual_room_paid_deploy_response_rescue_restore_replay_and_sta
         if room.pacing.window.as_ref().unwrap().holder_team == room.team(2) {
             break;
         }
-        room_pass(&mut room, &mut steps);
+        room_pass(&mut room);
     }
     let w = room.pacing.window.clone().unwrap();
     let intent = "gray-expansion-rescue".to_string();
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::BeginResponse {
             window_id: w.id.clone(),
@@ -981,7 +951,6 @@ fn gray_expansion_actual_room_paid_deploy_response_rescue_restore_replay_and_sta
     );
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::SubmitResponse {
             window_id: w.id.clone(),
@@ -998,7 +967,7 @@ fn gray_expansion_actual_room_paid_deploy_response_rescue_restore_replay_and_sta
         if room.stack.is_empty() {
             break;
         }
-        room_pass(&mut room, &mut steps);
+        room_pass(&mut room);
     }
     assert!(room.stack.is_empty() && room.pending.is_none());
     assert!(room.board(&target).is_none());
@@ -1022,12 +991,4 @@ fn gray_expansion_actual_room_paid_deploy_response_rescue_restore_replay_and_sta
     let rejected = room.transition(2, Some(stale), 0).unwrap();
     assert!(rejected.error_code.is_some());
     assert_eq!(rejected.state, saved);
-    if let Ok(dir) = std::env::var("GRAY_EXPANSION_CHAIN_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/paid-patrol-rescue-chain.json"),serde_json::to_vec(&serde_json::json!({
-            "scope":"offline-continuous-real-room-commands", "initialState":initial,"steps":steps,
-            "finalState":saved,"targetOldInstance":target,"staleRejected":rejected,
-        })).unwrap()).unwrap();
-    }
-    fixture("paid-patrol-rescue-final", &room.game);
 }

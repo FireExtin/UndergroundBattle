@@ -27,11 +27,11 @@ mod bq056_tests;
 #[cfg(test)]
 mod bq048_tests;
 mod bq055;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod bq055_tests;
 mod core_zone;
 mod core_entry;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod bq046_tests;
 mod jz53;
 mod msbq01;
@@ -261,9 +261,9 @@ mod batch3_inspect_tests;
 mod batch3_grave_tests;
 mod exposure;
 mod rumor;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod next20_cross_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod exposure_tests;
 mod attachment;
 mod region_destruction;
@@ -281,7 +281,7 @@ mod next20_blue_gray_tests;
 #[cfg(test)]
 mod batch20_tests;
 mod bq035;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod bq035_tests;
 mod mobility;
 mod bq030;
@@ -291,20 +291,20 @@ mod black_expansion;
 mod wm056;
 mod wm062;
 mod jc054;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc054_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod wm062_tests;
 mod wm023;
 mod xq25;
 mod jz46;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz46_tests;
 mod wm038;
 mod jz35;
 mod jc052;
 mod jc046;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc046_tests;
 mod jc037;
 mod jc060;
@@ -313,7 +313,7 @@ mod jc044;
 mod jc066;
 mod jc041;
 mod jc035;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc035_tests;
 #[cfg(test)]
 mod xq23_tests;
@@ -321,62 +321,62 @@ mod xq23_tests;
 mod jc041_tests;
 #[cfg(test)]
 mod jc066_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc044_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc057_tests;
 mod jc095;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc095_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc060_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc037_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc052_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz35_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod wm038_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod xq25_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod wm023_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod wm056_tests;
 mod gray_expansion;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod red_time_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod xq18_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod blue_expansion_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod black_expansion_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod gray_expansion_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc061_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc087_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc094_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod xq24_tests;
 mod attributes;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod xq37_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod win_flow_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod xq27_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc050_tests;
 pub mod catalog;
 mod control;
 mod death_observers;
 mod death_continuation;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod death_observer_tests;
 #[cfg(test)]
 mod control_tests;
@@ -395,11 +395,11 @@ mod jc005_society_regression_tests;
 #[cfg(test)]
 mod jc008_tests;
 pub mod model;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod msjc01_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod msjc06_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod msjc07_tests;
 mod play_sources;
 #[cfg(test)]
@@ -409,26 +409,26 @@ mod renown;
 mod renown_tests;
 mod resolution;
 mod sealing;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod sealing_tests;
 mod gray_lock;
 mod sentinel;
 #[cfg(test)]
 mod sentinel_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz22_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod gray_lock_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod deck_seal_search_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod bounded_search_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod bounded_entry_fresh_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz50_search_tests;
 pub mod room;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod response_preview_tests;
 pub mod rules;
 pub mod effect_plan;
@@ -442,13 +442,13 @@ mod search_exec;
 #[cfg(feature = "native")]
 pub mod service;
 pub mod society;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod society_zone_tests;
 #[cfg(test)]
 mod white_wound_tests;
 mod world;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod yellow_search_batch_tests;
 
 #[cfg(test)]
@@ -471,46 +471,46 @@ mod dream_reveal_tests;
 #[cfg(test)]
 mod repress_assets_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod region_aura_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod msjc08_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod msjc11_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod msjc0405_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc029_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod green_minimum_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc030_tests;
 mod blue_minimum;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod blue_minimum_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod mill_public_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz31_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz55_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz49_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jz48_tests;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod jc089_tests;
 
 mod black_next20;
 #[cfg(test)]
 mod black_next20_tests;
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod abi112_review_play_tests;
 
 #[cfg(test)]
@@ -526,7 +526,7 @@ mod bq001_natural_room_tests;
 mod bq001_shared_grant_tests;
 
 mod bq095;
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod bq095_tests;
 
 mod bq_commands;

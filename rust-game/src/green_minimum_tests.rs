@@ -825,7 +825,4 @@ fn green_three_cards_borrowed_hidden_controller_privacy_and_full_refresh_views()
     let room = envelope(&g);
     fixtures.push(serde_json::json!({"kind":"dynamic","state":serde_json::to_string(&room).unwrap(),"views":(0..4).map(|s|serde_json::to_value(room.view(s,0)).unwrap()).collect::<Vec<_>>()}));
     checkpoint(&g);
-    if let Ok(path) = std::env::var("GREEN_FRONTEND_FIXTURE_FILE") {
-        std::fs::write(path, serde_json::to_vec(&serde_json::json!({"scope":"explicit native hidden borrowed layouts; complete state and four RoomViews, not public gameplay","fixtures":fixtures})).unwrap()).unwrap();
-    }
 }

@@ -2,10 +2,10 @@
 //! Entire game state crosses JavaScript only as an opaque JSON string.
 use hegemony_server::{
     catalog as definitions,
-    model::{Game, Versions},
+    model::Game,
     room::{QuoteRequest, RoomCommand, RoomEnvelope, RoomView},
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 #[derive(Serialize)]
@@ -30,20 +30,9 @@ fn valid_seat(game: &RoomEnvelope, seat: usize) -> Result<(), JsValue> {
     }
 }
 
-/// Only version strings leave this reader; private state and u64 values stay in Rust.
-#[derive(Deserialize, Serialize)]
-struct StateIdentity {
-    state_schema: u32,
-    versions: Versions,
-}
-#[wasm_bindgen(js_name = stateIdentity)]
-pub fn state_identity(state: &str) -> Result<String, JsValue> {
-    let identity: StateIdentity =
-        serde_json::from_str(state).map_err(|_| error("Invalid persisted state identity"))?;
-    if identity.state_schema != 2 && identity.state_schema != 3 {
-        return Err(error("Unsupported persisted state schema"));
-    }
-    serde_json::to_string(&identity).map_err(|_| error("Identity serialization failed"))
+#[wasm_bindgen(js_name = assertSupported)]
+pub fn assert_supported(state: &str) -> Result<(), JsValue> {
+    RoomEnvelope::check_version(state).map_err(error)
 }
 fn encode(game: RoomEnvelope, seat: usize) -> Result<String, JsValue> {
     valid_seat(&game, seat)?;
@@ -134,13 +123,6 @@ pub fn room_catalog(state: &str, seat: usize) -> Result<String, JsValue> {
     let game = decode(state)?;
     valid_seat(&game, seat)?;
     catalog()
-}
-
-#[wasm_bindgen]
-pub fn apply(_state: &str, _seat: usize, _action_json: &str) -> Result<String, JsValue> {
-    Err(error(
-        "schema3 requires applyRoom with the complete command and trusted server time",
-    ))
 }
 
 #[wasm_bindgen(js_name = applyRoom)]

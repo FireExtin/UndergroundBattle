@@ -14,18 +14,6 @@ fn activate(id: &str, key: &str) -> Action {
 }
 use crate::unit_support::choice_action as selection;
 use crate::unit_support::deck_cards as deck;
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("BLUE_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        let row = serde_json::json!({"kind":kind,"state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()});
-        std::fs::write(
-            format!("{dir}/{kind}.json"),
-            serde_json::to_vec(&row).unwrap(),
-        )
-        .unwrap();
-    }
-}
 #[test]
 fn blue_whole_original_fields_and_closed_source_marker() {
     let elder = catalog::card("JC032");
@@ -156,7 +144,6 @@ fn blue_jc032_borrowed_source_and_selection_keep_owner_actor_and_original_region
         }
         pass_top(&mut g);
         assert_eq!(g.pending.as_ref().unwrap().seat, 0);
-        fixture(&format!("jc032-source-change-{mutation}"), &g);
         choose(&mut g, vec![ids[0].clone()]);
         let result = g.regions[2]
             .cards
@@ -174,9 +161,6 @@ fn blue_jc032_borrowed_source_and_selection_keep_owner_actor_and_original_region
                 .find(|c| c.instance_id == result.id)
                 .unwrap();
             assert_eq!(c.card_id.is_some(), viewer == 0);
-        }
-        if mutation == 2 {
-            fixture("jc032-borrowed-hidden-result", &g);
         }
     }
 }
@@ -586,9 +570,6 @@ fn blue_ms03_paid_search_restore_private_public_reveal_and_once_across_all_actor
             .exhausted = false;
         fund(&mut g, actor, "JC125", 4);
         reject(&mut g, actor, activate(&source, "search-blue-unique"));
-        if actor == 0 {
-            fixture("msjc03-search-result", &g);
-        }
     }
 }
 
@@ -768,9 +749,6 @@ async fn blue_real_host_receipts_keep_original_transition_after_restart_for_both
             assert_eq!(saved.pending.as_ref().unwrap().seat, 1);
             assert_eq!(saved.players[1].hand.len(), 4);
         }
-        if let Ok(dir) = std::env::var("BLUE_FRONTEND_DIR") {
-            std::fs::write(format!("{dir}/host-receipt-{}.json",if elder_choice {"jc032"} else {"jz24"}),serde_json::to_vec(&serde_json::json!({"kind":"host-receipt","stateBefore":initial,"stateAfter":after,"command":command,"expectedTransition":expected,"originalView":accepted,"duplicateView":duplicate,"savedReceiptCount":count})).unwrap()).unwrap();
-        }
     }
 }
 fn tracker(g: &mut Game, actor: usize, trigger: bool) -> String {
@@ -870,7 +848,6 @@ fn blue_jz24_two_enemies_bq022_return_four_cards_still_sacrifices_and_restores()
     }
     let wrong = selection(&g, vec![host.clone()]);
     reject(&mut g, 1, wrong);
-    fixture("jz24-first-enemy", &g);
     choose(&mut g, vec![host.clone()]);
     assert!(g.players[1]
         .graveyard
@@ -888,7 +865,6 @@ fn blue_jz24_two_enemies_bq022_return_four_cards_still_sacrifices_and_restores()
     for s in 0..4 {
         assert_eq!(g.view(s).pending_choice.is_some(), s == 1);
     }
-    fixture("jz24-bq022-second-enemy", &g);
     let mut restored = envelope(&g).game;
     choose(&mut g, vec![victim.clone()]);
     choose(&mut restored, vec![victim.clone()]);
@@ -902,7 +878,6 @@ fn blue_jz24_two_enemies_bq022_return_four_cards_still_sacrifices_and_restores()
         .any(|c| c.definition == "JC029" && c.id != victim));
     assert!(g.pending.is_none());
     checkpoint(&g);
-    fixture("jz24-complete", &g);
 }
 
 #[test]
@@ -951,7 +926,6 @@ fn blue_jc032_top_six_printed_filter_private_restore_fresh_hidden_and_whole_deck
         }
     }
     assert_eq!(before, serde_json::to_value(&g).unwrap());
-    fixture("jc032-positive", &g);
     for bad in [
         vec![],
         vec![ids[6].clone()],
@@ -997,7 +971,6 @@ fn blue_jc032_top_six_printed_filter_private_restore_fresh_hidden_and_whole_deck
         assert_eq!(c.card_id.is_some(), s == 0);
         assert!(v.log.iter().any(|e| e.text.contains("展示检索的 新生血族")));
     }
-    fixture("jc032-hidden-result", &g);
     reject(&mut g, 0, activate(&source, "top-six-vampire-hidden"));
     checkpoint(&g);
 }
@@ -1028,9 +1001,6 @@ fn blue_jc032_zero_hit_private_confirmation_and_empty_deck_no_rng() {
         );
         let a = selection(&g, vec![ids[0].clone()]);
         reject(&mut g, 0, a);
-        if len == 6 {
-            fixture("jc032-zero-hit", &g);
-        }
         let mut expected = g.clone();
         expected.shuffle_player(0);
         choose(&mut g, vec![]);

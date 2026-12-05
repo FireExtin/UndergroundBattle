@@ -750,23 +750,18 @@ fn renown_shared_reward_accepts_native_recipient_once_through_public_commands() 
 #[test]
 fn shared_reward_platform_actual_room_acceptance_and_response() {
     use crate::room::{Decision, RoomCommand, RoomEnvelope, SessionAction};
-    use serde_json::json;
-    let mut cases = vec![];
+
     for recipient in ["WM030", "XQ19", "CQ24", "BQ026"] {
         // The initial explicit layout is after a genuine paid JC074 and normal
         // influence-confrontation public commands, not a relabelled old state.
         let (mut g, _) = granted_native_reward_for(recipient);
-        g.room_id = format!("112{:021x}", cases.len() + 1);
         g.invite_code = "112ABC".into();
         g.seed = u64::MAX - 112;
         g.random = g.seed;
         let mut room = crate::jc029_tests::envelope(&g);
-        let initial = json!({"state":serde_json::to_string(&room).unwrap(),
-            "views":(0..4).map(|s| room.view(s,0)).collect::<Vec<_>>()});
         let before = room.game.regions[0].influence;
-        let mut steps = vec![];
-        for _ in 0..32 {
-            if !steps.is_empty() && room.game.pending.is_none() && room.game.stack.is_empty() { break; }
+        for i in 0..32 {
+            if i > 0 && room.game.pending.is_none() && room.game.stack.is_empty() { break; }
             let (seat, action) = if let Some(p) = &room.game.pending {
                 assert!(matches!(&p.resolution, ChoiceResolution::Declare { declaration, .. }
                     if declaration.ability.key == "renown"));
@@ -779,24 +774,15 @@ fn shared_reward_platform_actual_room_acceptance_and_response() {
                 let seat = (0..4).find(|s|room.game.legal_actions(*s).iter().any(|a|a.action.kind == "pass")).unwrap();
                 (seat, SessionAction::Game { action: Action::new("pass") })
             };
-            let state = serde_json::to_string(&room).unwrap();
-            let command = RoomCommand { command_id: format!("reward-{recipient}-{}",steps.len()),
+            let command = RoomCommand { command_id: format!("reward-{recipient}-{}",room.revision),
                 expected_version: room.revision, action };
             let expected = room.transition(seat,Some(command.clone()),0).unwrap();
             assert_eq!(expected.outcome,"accepted","{:?}",expected.error_message);
             room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-            steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0", "expected":expected,
-                "views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>()}));
+
         }
         assert!(room.game.pending.is_none() && room.game.stack.is_empty());
         assert_eq!(room.game.regions[0].influence,[before[0],before[1]-1]);
-        cases.push(json!({"name":recipient,"seedDecimal":g.seed.to_string(),"initial":initial,"steps":steps}));
-    }
-    if let Ok(file) = std::env::var("ABI112_REWARD_NATIVE_OUT") {
-        use std::io::Write;
-        let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(file).unwrap();
-        output.write_all(&serde_json::to_vec(&json!({"format":"shared-reward-native112-v1",
-            "method":"Explicit post-paid-grant layouts; actual Room acceptance/responses; not a browser match",
-            "catalog":catalog::catalog(),"cases":cases})).unwrap()).unwrap();
+
     }
 }

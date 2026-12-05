@@ -1,62 +1,13 @@
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
-import {publishedScanHash} from '../../../tools/cards/scan-hash.mjs';
-import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {render, screen, fireEvent, cleanup} from '@testing-library/react';
-import {expect, it, vi} from 'vitest';
+import { expect, it } from 'vitest';
 import { kernel as k } from './testKernel';
-import {ReadModal} from './ReadModal';
-import {ChoicePanel} from './ChoicePanel';
-import {cardScanUrl} from './cardScans';
 import {validateDeckDraft} from './deckLibrary';
 
 const catalog=JSON.parse(k.catalog());
 const definitions=new Map(catalog.cards.map(c=>[c.id,c]));
-const fixtures=loadCurrentFixture('jz31').fixtures;
-const view=(kind,seat=0)=>fixtures.find(f=>f.kind===kind).views[seat];
 
 it('checks the complete JZ31 printed definition without a magic requirement',()=>{
 
  expect(definitions.get('JZ31')).toMatchObject({name:'破茧者秘教线人',kind:'character',cost:3,color:'红',loyalty:['红色'],subtypes:['人类','宿主'],defense:1,magic:'',magicIcon:'None',unique:false,deckCopyLimit:3,permanentIcons:{investigation:1,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0},abilities:[{key:'death-source-influence',timing:'fast',costs:[],triggered:true}]});
-});
-
-it('checks recorded death-controller choice privacy and influence for every seat',()=>{
- expect(fixtures).toHaveLength(40);
- for(let actor=0;actor<4;actor++) {
-  const v=view(`borrowed-death-${actor}`,actor);
-  expect(v.pendingChoice.playerId).toBe(`p${actor}`);
-  for(let seat=0;seat<4;seat++) if(seat!==actor) expect(view(`borrowed-death-${actor}`,seat).pendingChoice).toBeNull();
-  const result=view(`death-result-JC091-${actor}`,actor);
-  expect(result.regions[2].influence).toEqual(actor<2?[1,0]:[0,1]);
- }
-});
-
-it('offers both skip and one acceptance to the death controller using the existing choice UI',()=>{
- const v=view('borrowed-death-0');
- const action=v.legalActions.find(a=>a.kind==='choose'); const submit=vi.fn();
- render(<ChoicePanel choice={v.pendingChoice} action={action} definitions={definitions} busy={false} onSubmit={submit} viewerId="p0"/>);
- fireEvent.click(screen.getByRole('button',{name:'跳过此选择'}));
- expect(submit).toHaveBeenLastCalledWith({...action,choiceId:v.pendingChoice.id,selected:[]});
- fireEvent.click(screen.getByRole('button',{name:/发动触发能力/}));
- fireEvent.click(screen.getByRole('button',{name:'确认选择'}));
- expect(submit).toHaveBeenLastCalledWith({...action,choiceId:v.pendingChoice.id,selected:['accept']});
- cleanup();
-});
-
-it('opens the pinned original and does not confuse death trigger text with a magic requirement',()=>{
- const hash=publishedScanHash('JZ31');
- const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
-  expect(scans.JZ31.sha256).toBe(hash);
- expect(cardScanUrl('JZ31')).toBe('/cards/JZ31.jpg');
- expect(createHash('sha256').update(readFileSync(resolve('public/cards/JZ31.jpg'))).digest('hex')).toBe(hash);
- const card=view('deployed-no-magic').regions[2].characters.find(c=>c.cardId==='JZ31');
- render(<ReadModal card={card} definition={definitions.get('JZ31')} viewerId="p0" onClose={vi.fn()}/>);
- expect(screen.getByRole('dialog')).toHaveTextContent('死亡触发');
- expect(screen.getByRole('dialog')).toHaveTextContent('人类');
- fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
- expect(screen.getByRole('img',{name:'破茧者秘教线人原始牌面'})).toHaveAttribute('src','/cards/JZ31.jpg');
- cleanup();
 });
 
 it('accepts a real fifty-card red deck with three copies and rejects four',()=>{

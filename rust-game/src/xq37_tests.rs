@@ -21,13 +21,6 @@ fn entry(g: &mut Game, owner: usize, actor: usize) -> String {
 fn accept(g: &mut Game) {
     choose(g, vec!["accept".into()]);
 }
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("XQ37_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"),serde_json::to_vec(&serde_json::json!({"state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
-    }
-}
 #[test]
 fn xq37_complete_original_and_closed_entry_definition() {
     let c = catalog::card("XQ37");
@@ -98,7 +91,6 @@ fn xq37_paid_deploy_and_reveal_emit_once_hidden_entry_and_move_do_not() {
         }
         pass_top(&mut g);
         assert!(g.pending.is_some());
-        fixture("paid-entry-choice", &g);
         accept(&mut g);
         pass_top(&mut g);
         assert_eq!(g.regions[2].influence, [2, 0]);
@@ -221,7 +213,6 @@ fn xq37_entry_gate_is_at_event_not_later_declaration_or_response() {
     g.drive().unwrap();
     assert!(g.pending.is_none() && g.stack.is_empty());
     assert_eq!(g.regions[2].influence, [1, 0]);
-    fixture("zero-entry-no-trigger", &g);
     checkpoint(&g);
 }
 #[test]
@@ -267,14 +258,6 @@ fn xq37_move_to_unmarked_region_and_other_same_name_never_substitute_source() {
         pass_top(&mut g);
         assert_eq!(g.regions[2].influence, [1, 0]);
         assert_eq!(g.regions[1].influence, [if marked { 2 } else { 0 }, 0]);
-        fixture(
-            if marked {
-                "moved-marked-region"
-            } else {
-                "moved-zero-region"
-            },
-            &g,
-        );
     }
 }
 #[test]
@@ -447,7 +430,6 @@ fn xq37_same_name_independent_instances_one_point_and_win_threshold() {
     pass_top(&mut g);
     assert_eq!(g.regions[2].influence, [3, 0]);
     assert_eq!(g.window, Some(Window::Win(2, 0)));
-    fixture("win-threshold", &g);
 }
 #[test]
 fn xq37_declaration_stack_roundtrip_wrong_actor_and_duplicate_choice() {
@@ -468,7 +450,6 @@ fn xq37_declaration_stack_roundtrip_wrong_actor_and_duplicate_choice() {
         serde_json::to_value(&g).unwrap(),
         serde_json::to_value(&restored).unwrap()
     );
-    fixture("accepted-stack", &g);
     let mut restored = Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
     pass_top(&mut g);
     pass_top(&mut restored);
@@ -479,7 +460,7 @@ fn xq37_declaration_stack_roundtrip_wrong_actor_and_duplicate_choice() {
     assert_eq!(g.regions[2].influence, [2, 0]);
 }
 #[test]
-fn xq37_final_room_command_and_duplicate_receipt_export() {
+fn xq37_final_room_command_and_duplicate_receipt() {
     let mut g = initial(0);
     g.regions[2].influence = [1, 0];
     entry(&mut g, 0, 0);
@@ -496,7 +477,6 @@ fn xq37_final_room_command_and_duplicate_receipt_export() {
                 window_id: room.pacing.window.as_ref().unwrap().id.clone(),
             },
         };
-        let state = serde_json::to_string(&room).unwrap();
         let e = room.transition(seat, Some(cmd.clone()), 0).unwrap();
         assert!(e.error_code.is_none());
         if serde_json::from_str::<RoomEnvelope>(&e.state)
@@ -512,10 +492,6 @@ fn xq37_final_room_command_and_duplicate_receipt_export() {
                 serde_json::to_value(duplicate.view).unwrap(),
                 serde_json::to_value(r.view(seat, 600000)).unwrap()
             );
-            if let Ok(dir) = std::env::var("XQ37_FRONTEND_DIR") {
-                std::fs::create_dir_all(&dir).unwrap();
-                std::fs::write(format!("{dir}/resolve.json"),serde_json::to_vec(&serde_json::json!({"state":state,"seat":seat,"command":cmd,"expected":e,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
-            }
             break;
         }
         apply(&mut g, seat, Action::new("pass"));

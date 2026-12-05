@@ -1,6 +1,6 @@
 //! Explicit offline layouts, real commands and restored four-seat projections.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, pass_top, reject,
+    apply, board, checkpoint, choose, fund, pass_top, reject,
 };
 use crate::{catalog, deck, model::*, rules::*};
 
@@ -29,21 +29,6 @@ fn play(g: &mut Game, actor: usize, id: &str, target: &str) {
 fn accept(g: &mut Game) {
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "trigger");
     choose(g, vec!["accept".into()]);
-}
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir) = std::env::var("MILL_PUBLIC_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(
-            format!("{dir}/{kind}.json"),
-            serde_json::to_vec(&serde_json::json!({
-                "kind":kind,"state":serde_json::to_string(&r).unwrap(),
-                "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-    }
 }
 
 #[test]
@@ -101,7 +86,6 @@ fn mill_public_real_entry_mills_all_four_seats_empty_and_short_decks_without_dra
             deploy(&mut g, actor, &hand);
             assert_eq!(g.pending.as_ref().unwrap().seat, actor);
             assert_eq!(g.pending.as_ref().unwrap().choice.min, Some(0));
-            fixture(&format!("entry-choice-{actor}-{count}"), &g);
             accept(&mut g);
             pass_top(&mut g);
             for seat in 0..4 {
@@ -130,7 +114,6 @@ fn mill_public_real_entry_mills_all_four_seats_empty_and_short_decks_without_dra
             }
             assert!(g.pending.is_none() && g.stack.is_empty() && g.effects.is_empty());
             assert_eq!(g.status, "playing"); // Empty library is not failed Draw; JZ61 did not die on board.
-            fixture(&format!("entry-result-{actor}-{count}"), &g);
             checkpoint(&g);
         }
     }
@@ -274,7 +257,6 @@ fn mill_public_corpse_zero_defense_dies_before_another_action_public_reject_is_a
         .unwrap();
     assert_ne!(dead.id, id);
     assert!(g.pending.is_none());
-    fixture("corpse-zero-result", &g);
     checkpoint(&g);
 }
 
@@ -297,7 +279,6 @@ fn mill_public_corpse_live_aura_same_name_enemy_region_and_real_departure_chain(
             .id
             .clone();
         assert_eq!(g.defense(g.board(&live).unwrap().1, 2), 1);
-        fixture(&format!("corpse-aura-{actor}"), &g);
         fund(&mut g, actor, "JC084", 3);
         let destroy = held(&mut g, "JC091", actor);
         play(&mut g, actor, &destroy, &aura);
@@ -349,7 +330,6 @@ fn mill_public_corpse_effect_hide_and_asset_are_allowed_by_public() {
         .unwrap();
     assert!(back.face_down);
     assert_ne!(back.id, live);
-    fixture("corpse-forced-hidden", &g);
     let asset = held(&mut g, "XQ46", 0);
     apply(
         &mut g,

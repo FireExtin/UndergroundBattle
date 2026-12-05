@@ -51,14 +51,6 @@ fn pick(g: &Game, id: &str) -> Action {
         ..Action::new("choose")
     }
 }
-fn snap(name: &str, g: &Game, a: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("WM023_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"scope":"offline-wm023-native","state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
-    }
-}
 #[test]
 fn wm023_whole_original_public_slow_unique_and_closed_hand_entry_program() {
     let c = catalog::card("WM023");
@@ -136,26 +128,12 @@ fn wm023_all_seats_paid_target_then_actual_mage_or_vampire_hand_entry_without_pr
         for def in ["JC094", "JZ27"] {
             let (mut g, id) = setup(actor);
             let card = held(&mut g, actor, actor, def);
-            if actor == 0 && def == "JC094" {
-                snap("activation", &g, &action(&id, 4));
-            }
             apply(&mut g, actor, action(&id, 4));
             assert_eq!(g.resources(actor), 0);
             assert!(g.board(&id).unwrap().1.exhausted);
             pass_top(&mut g);
             assert_eq!(g.pending.as_ref().unwrap().seat, actor);
             assert_eq!(g.pending.as_ref().unwrap().choice.options[0].id, card);
-            if actor == 0 {
-                snap(
-                    if def == "JC094" {
-                        "hand-mage"
-                    } else {
-                        "hand-vampire"
-                    },
-                    &g,
-                    &pick(&g, &card),
-                );
-            }
             choose(&mut g, vec![card.clone()]);
             assert!(!g.players[actor].hand.iter().any(|c| c.id == card));
             let c = g.regions[4]
@@ -251,7 +229,6 @@ fn wm023_real_source_hide_response_preserves_actor_hand_and_original_target_regi
     pass_top(&mut g);
     assert!(g.board(&id).is_none());
     pass_top(&mut g);
-    snap("hand-after-source-hide", &g, &pick(&g, &card));
     choose(&mut g, vec![card]);
     assert!(g.regions[4].cards.iter().any(|c| c.definition == "JC094"));
     checkpoint(&g);

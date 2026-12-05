@@ -1,6 +1,6 @@
 //! Explicit offline layouts; actual paid Game/Room commands and restore guards.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, fund, game, pass_top, reject,
 };
 use crate::{catalog, model::*, rules::*};
 
@@ -35,17 +35,6 @@ fn deploy(g: &mut Game, actor: usize, assets: usize) -> String {
         .unwrap()
         .id
         .clone()
-}
-fn snapshot(name: &str, g: &Game) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("JC061_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let room = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({
-            "scope":"offline-jc061-current-native-layout", "state":serde_json::to_string(&room).unwrap(),
-            "views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
 }
 
 #[test]
@@ -120,16 +109,6 @@ fn jc061_paid_entry_all_seats_hidden_only_and_optional_decline() {
                     ..Action::new("choose")
                 },
             );
-            if actor == 0 {
-                snapshot(
-                    if accept {
-                        "entry-accept"
-                    } else {
-                        "entry-decline"
-                    },
-                    &g,
-                );
-            }
             choose(&mut g, if accept { vec![target.clone()] } else { vec![] });
             assert_eq!(g.resources(actor), if accept { 0 } else { 1 });
             if accept {
@@ -234,17 +213,11 @@ fn jc061_natural_mobility_retriggers_in_destination_and_ready_required() {
         g.drive().unwrap();
         checkpoint(&g);
         assert_eq!(g.pending.as_ref().unwrap().seat, actor);
-        if actor == 0 {
-            snapshot("mobility-choice", &g);
-        }
         choose(&mut g, vec!["region:3".into()]);
         pass_top(&mut g);
         assert_eq!(g.board(&source).unwrap().0, 3);
         assert_eq!(g.board(&source).unwrap().1.lock_markers, 2);
         assert_eq!(g.pending.as_ref().unwrap().choice.options[0].id, target);
-        if actor == 0 {
-            snapshot("mobility-entry-choice", &g);
-        }
         choose(&mut g, vec![target.clone()]);
         pass_top(&mut g);
         assert!(g.board(&target).is_none());

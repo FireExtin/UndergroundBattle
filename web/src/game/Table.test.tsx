@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomLobby, Table } from './Table';
-import { createDeckDraft, DECK_LIBRARY_STORAGE_KEY, readDeckLibrary, saveDeckLibrary } from './deckLibrary';
+import { createDeckDraft, readDeckLibrary, saveDeckDraft } from './deckLibrary';
 import { testCatalog, testView, testChoice } from './testFixtures';
 import { testCard } from './testFixtures';
 import { readLobbySelection } from './deckWorkspace';
@@ -25,7 +25,7 @@ describe('room deck selection', () => {
   const saved = { ...createDeckDraft(catalog, catalog.decks[0]), name: '已保存的牌组' };
   const frozen = { ...saved, id: 'frozen-deck', name: '冻结牌组' };
   const view: View = { ...testView, yourDeck: frozen, players: [{ ...testView.players[0], deckName: frozen.name, ready: true }], legalActions: [{ id: 'deck', kind: 'deck', option: 'watchers', label: '更换预组' }] };
-  beforeEach(() => { localStorage.clear(); saveDeckLibrary([saved]); });
+  beforeEach(() => { localStorage.clear(); saveDeckDraft(saved); });
   afterEach(() => localStorage.clear());
 
   it('shows the actual restored deck and applies the selected snapshot only on an explicit legal click', () => {

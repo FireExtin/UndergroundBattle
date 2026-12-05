@@ -4,10 +4,7 @@ use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
 pub const POOL_VERSION: &str = "limited-v2.124-hunter";
-#[cfg(not(feature = "society-fixtures"))]
 pub const ENGINE_VERSION: &str = "rust-v0.2.133-hunter";
-#[cfg(feature = "society-fixtures")]
-pub const ENGINE_VERSION: &str = "rust-v0.2.133-hunter-fixture";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]

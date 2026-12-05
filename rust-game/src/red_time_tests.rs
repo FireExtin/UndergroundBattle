@@ -30,7 +30,7 @@ fn red_time_jz30_declaration_and_stack_program_tampering_rejected() {
     apply(&mut g, 0, Action { card_id: Some(h), region: Some(2), ..Action::new("deploy") });
     pass_top(&mut g);
     choose(&mut g, vec!["accept".into()]);
-    pass_top(&mut g); fixture("jz30-admitted-entry-after-exclusion", &g);
+    pass_top(&mut g);
 }
 
 use crate::unit_support::game_without_influence as initial;
@@ -38,17 +38,6 @@ use crate::unit_support::held;
 fn attached(g: &mut Game, def: &str, seat: usize, host: &str) -> String {
     let c = g.make_card(def, seat); let id = c.id.clone();
     g.attachments.push(Attachment { card: c, host_id: host.into() }); id
-}
-fn fixture(label: &str, g: &Game) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("RED_TIME_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g); let n = EVIDENCE.fetch_add(1, Ordering::Relaxed);
-        std::fs::write(format!("{dir}/{n:04}-{label}.json"), serde_json::to_vec(&serde_json::json!({
-            "state": serde_json::to_string(&r).unwrap(),
-            "views": (0..4).map(|s| r.view(s, 0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
 }
 fn deploy_jz30(g: &mut Game, actor: usize, accept: bool) -> String { deploy_jz30_owned(g,actor,actor,accept) }
 fn deploy_jz30_owned(g: &mut Game, actor: usize, owner: usize, accept: bool) -> String {
@@ -61,7 +50,6 @@ fn deploy_jz30_owned(g: &mut Game, actor: usize, owner: usize, accept: bool) -> 
     let id = g.regions[2].cards.iter().find(|c| c.definition == "JZ30" && c.controller == actor).unwrap().id.clone();
     assert_eq!(g.board(&id).unwrap().1.time_markers, 0);
     assert_eq!(g.pending.as_ref().unwrap().choice.kind, "trigger");
-    fixture("jz30-entry-choice", g);
     choose(g, if accept { vec!["accept".into()] } else { vec![] });
     if accept { assert_eq!(g.board(&id).unwrap().1.time_markers, 0); pass_top(g); }
     assert_eq!(g.board(&id).unwrap().1.time_markers, u32::from(accept));
@@ -119,7 +107,6 @@ fn red_time_jz30_real_public_payment_and_optional_respondable_entry() {
         let id = deploy_jz30(&mut g, actor, accept);
         assert_eq!(g.players[actor].assets.iter().filter(|c| c.exhausted).count(), 1);
         assert_eq!(g.effective_time_markers(g.board(&id).unwrap().1), u32::from(accept));
-        fixture("jz30-entry-resolved", &g);
     }}
 }
 
@@ -133,7 +120,7 @@ fn red_time_jz30_entry_response_death_freezes_zero_and_cannot_mark_replacement()
     assert_eq!(d.source.card.time_markers, 0); choose(&mut g, vec!["accept".into()]); pass_top(&mut g);
     assert!(g.pending.is_none()); let fresh = board(&mut g, "JZ30", 0, 2); pass_top(&mut g);
     assert_eq!(g.board(&fresh).unwrap().1.time_markers, 0);
-    assert!(g.players[0].graveyard.iter().all(|c| c.time_markers == 0)); fixture("jz30-entry-source-departed", &g);
+    assert!(g.players[0].graveyard.iter().all(|c| c.time_markers == 0));
 }
 
 #[test]
@@ -145,13 +132,12 @@ fn red_time_jz30_real_lethal_death_freezes_time_private_forecast_and_restore_no_
         fund(&mut g, actor, "JC104", 2); cast(&mut g, "JC102", actor, &source);
         assert!(g.board(&source).is_none()); assert_eq!(g.players[owner].graveyard[0].time_markers, 0);
         let ChoiceResolution::Declare { declaration: d, .. } = &g.pending.as_ref().unwrap().resolution else { panic!() };
-        assert_eq!(d.actor, actor); assert_eq!(d.source.card.time_markers, 3); fixture("jz30-death-declaration", &g);
-        choose(&mut g, vec!["accept".into()]); fixture("jz30-death-stack", &g);
+        assert_eq!(d.actor, actor); assert_eq!(d.source.card.time_markers, 3);
+        choose(&mut g, vec!["accept".into()]);
         let fresh = board(&mut g, "JZ30", owner, 0); g.board_mut(&fresh).unwrap().time_markers = 7;
         pass_top(&mut g); let p = g.pending.clone().unwrap(); assert_eq!(p.choice.amount, Some(3));
         assert_eq!(p.seat, actor); assert_eq!(p.choice.options.len(), 3);
         for s in 0..4 { assert_eq!(g.view(s).pending_choice.is_some(), s == actor); }
-        fixture("jz30-private-forecast", &g);
         let before_hand = g.players[actor].hand.len(); let before_deck = g.players[actor].deck.len();
         let ids = p.choice.options.iter().map(|o| o.id.clone()).collect::<Vec<_>>();
         let room = envelope(&g); g = RoomEnvelope::from_persisted(&serde_json::to_string(&room).unwrap()).unwrap().game;
@@ -160,7 +146,6 @@ fn red_time_jz30_real_lethal_death_freezes_time_private_forecast_and_restore_no_
         assert_eq!(g.players[actor].deck[before_deck-2].id, ids[0]); assert_eq!(g.players[actor].deck[before_deck-1].id, ids[1]);
         assert_eq!(g.players[actor].deck.len(), before_deck); assert_eq!(g.players[actor].hand.len(), before_hand);
         assert!(g.pending.is_none() && g.stack.is_empty()); assert_eq!(g.board(&fresh).unwrap().1.time_markers, 7);
-        fixture("jz30-forecast-resumed", &g);
     }
 }
 
@@ -202,7 +187,7 @@ fn red_time_attachment_inheritance_transfer_and_death_snapshot_are_exact() {
     let ChoiceResolution::Declare { declaration: d, .. } = &g.pending.as_ref().unwrap().resolution else { panic!() };
     assert_eq!(d.source.card.time_markers, 2); choose(&mut g, vec!["accept".into()]); pass_top(&mut g);
     let ids = g.pending.as_ref().unwrap().choice.options.iter().map(|o| o.id.clone()).collect::<Vec<_>>(); assert_eq!(ids.len(), 2);
-    fixture("jz30-attachment-inherited-forecast", &g); forecast(&mut g, ids, vec![]);
+     forecast(&mut g, ids, vec![]);
 }
 
 #[test]
@@ -210,7 +195,6 @@ fn red_time_all_marked_characters_and_attachments_reset_on_leave_and_hide() {
     for mode in 0..3 {
         let mut g = initial(0); let c = board(&mut g, "JC125", 0, 0); let a = attached(&mut g, "XQ47", 0, &c);
         g.board_mut(&c).unwrap().time_markers = 2; g.board_mut(&a).unwrap().time_markers = 3;
-        fixture("ordinary-character-time", &g);
         match mode { 0 => g.return_hand(&c), 1 => g.to_bottom(&c), _ => {
             fund(&mut g, 0, "JC056", 2); let h = held(&mut g, "JC063", 0);
             let action = g.legal_actions(0).into_iter().find(|x| x.action.kind == "play"
@@ -227,7 +211,6 @@ fn red_time_all_marked_characters_and_attachments_reset_on_leave_and_hide() {
 fn red_time_forecast_chooser_count_top_cards_guard_and_resume_tampering_rejected() {
     let mut g = initial(0); let c = board(&mut g, "JZ30", 0, 2); g.board_mut(&c).unwrap().time_markers = 3;
     g.remove_dead(&c, RemovalCause::Destroy); g.drive().unwrap(); choose(&mut g, vec!["accept".into()]); pass_top(&mut g);
-    fixture("jz30-forecast-tamper-base", &g);
 
 
 
@@ -243,11 +226,9 @@ fn red_time_forecast_chooser_count_top_cards_guard_and_resume_tampering_rejected
 fn red_time_persisted_markers_roundtrip_on_live_cards_and_regions() {
     let mut g = initial(0); let c = board(&mut g, "JC125", 0, 0); g.board_mut(&c).unwrap().time_markers = 4;
     let host = g.regions[1].card.id.clone(); let a = attached(&mut g, "JC090", 1, &host); g.board_mut(&a).unwrap().time_markers = 2;
-    fixture("time-marker-valid-board-and-attachment", &g);
     held(&mut g, "JZ30", 0);
     g.regions[0].card.time_markers = 1;
-    let current = Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
-    fixture("time-marker-current-live-region", &current);
+    Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
 
 }
 
@@ -264,16 +245,9 @@ fn room_action(r: &mut RoomEnvelope, seat: usize, action: Action) {
         SessionAction::SubmitResponse { window_id: window.id, intent_id, action }
     } else { SessionAction::Game { action } };
     let cmd = RoomCommand { command_id: format!("red-command-{id}"), expected_version: r.revision, action: session };
-    let before = serde_json::to_string(r).unwrap(); let out = r.transition(seat, Some(cmd.clone()), 0).unwrap();
+     let out = r.transition(seat, Some(cmd.clone()), 0).unwrap();
     assert!(out.error_code.is_none(), "{:?}", out.error_message);
     *r = RoomEnvelope::from_persisted(&out.state).unwrap();
-    if let Ok(dir) = std::env::var("RED_TIME_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/room-step-{id:04}.json"), serde_json::to_vec(&serde_json::json!({
-            "state": before, "seat": seat, "command": cmd, "expected": out,
-            "views": (0..4).map(|s| r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    }
 }
 fn room_pass_top(r: &mut RoomEnvelope) {
     let n = r.game.stack.len(); assert!(n > 0);
@@ -299,7 +273,6 @@ fn red_time_real_room_paid_jz30_entry_destroy_and_private_forecast_restore() {
     room_action(&mut r, 0, Action { choice_id: Some(p.choice.id), top: Some(vec![]), bottom: Some(vec![p.choice.options[0].id.clone()]), ..Action::new("choose") });
     assert!(r.game.pending.is_none() && r.game.stack.is_empty());
     assert_eq!(r.game.players[0].deck.last().unwrap().id, p.choice.options[0].id);
-    fixture("room-jz30-finished", &r.game);
 }
 
 #[test]
@@ -324,11 +297,8 @@ fn red_time_real_granted_renown_glory_reward_the_original_region() {
         assert_eq!(d.source.card.id, source);
         assert_eq!(d.ability.key, if glory { "jc089-combat-glory" } else { "renown" });
         assert_eq!(d.source.source_region_instance.as_ref(), Some(&g.regions[2].card.id));
-        fixture("red-granted-reward-choice", &g);
         let mut r = envelope(&g); room_action(&mut r, 0, Action { choice_id: Some(p.choice.id), selected: Some(vec!["accept".into()]), ..Action::new("choose") });
-        fixture("red-granted-reward-stack", &r.game);
         let before = r.game.regions[2].influence[0]; room_pass_top(&mut r);
         assert_eq!(r.game.regions[2].influence[0], before+1); assert_eq!(r.game.regions[0].influence, [0,0]);
-        fixture("red-granted-reward-finished", &r.game);
     }}
 }

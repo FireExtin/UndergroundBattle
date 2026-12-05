@@ -7,8 +7,6 @@ use crate::{
     room::*,
     rules::*,
 };
-use serde_json::json;
-use std::path::Path;
 
 use crate::unit_support::held;
 fn combat(g: &Game, id: &str) -> u32 {
@@ -371,27 +369,11 @@ fn jc060_aura_cannot_make_a_printed_nonmagic_hand_card_consume_black_cat_discoun
 use crate::unit_support::room::RoomTrace as Trace;
 trait Scenario {
     fn new(name: &'static str, g: Game) -> Self;
-    fn export(&self);
 }
 
 impl Scenario for Trace {
     fn new(name: &'static str, g: Game) -> Self {
         Self::for_layout(name, g, "600000000000000000000001", "jc060")
-    }
-    fn export(&self) {
-        if let Ok(dir) = std::env::var("JC060_NATIVE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let bytes=serde_json::to_vec(&json!({"name":self.name,"scope":"Explicit prepared Native layout; continuous real Room commands, strict restore and journal replay; not browser play or migration","catalog":catalog::catalog(),"initial":self.initial,"steps":self.steps})).unwrap();
-            let path = Path::new(&dir).join(format!("{}.json", self.name));
-            use std::io::Write;
-            std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-                .unwrap()
-                .write_all(&bytes)
-                .unwrap();
-        }
     }
 }
 
@@ -451,7 +433,6 @@ fn jc060_real_paid_deployment_gives_remote_teammate_current_public_domains() {
             assert!(concealed.card_id.is_none() && concealed.magic.is_none());
         }
     }
-    t.export();
 }
 
 #[test]
@@ -481,7 +462,6 @@ fn jc060_real_paid_reveal_activates_global_aura_even_while_source_exhausted() {
         .unwrap();
     assert!(revealed.exhausted && !revealed.face_down);
     assert_ne!(revealed.id, source);
-    t.export();
 }
 
 #[test]
@@ -514,7 +494,6 @@ fn jc060_real_return_removes_only_one_of_two_stacked_grants() {
         .hand
         .iter()
         .any(|c| c.definition == "JC060"));
-    t.export();
 }
 
 #[test]
@@ -581,7 +560,6 @@ fn jc060_real_hide_removes_global_grant_and_never_exposes_hidden_current_domains
             .current_domains
             .is_none());
     }
-    t.export();
 }
 
 #[test]
@@ -609,7 +587,6 @@ fn jc060_real_source_control_changes_both_teams_without_changing_ownership() {
         (combat(&t.room.game, &ally), combat(&t.room.game, &enemy)),
         (1, 0)
     );
-    t.export();
 }
 
 #[test]
@@ -632,7 +609,6 @@ fn jc060_real_recipient_control_acquires_teammates_aura() {
         ),
         (1, 1)
     );
-    t.export();
 }
 
 #[test]
@@ -652,7 +628,6 @@ fn jc060_granted_magic_is_a_legal_real_return_spell_target() {
         .iter()
         .any(|c| c.definition == "JC125"));
     assert_eq!(t.room.game.resources(0), 0);
-    t.export();
 }
 
 #[test]
@@ -683,7 +658,6 @@ fn jc060_magic_target_is_rechecked_when_response_removes_last_source() {
         .graveyard
         .iter()
         .any(|c| c.definition == "JC006"));
-    t.export();
 }
 
 #[test]
@@ -734,7 +708,6 @@ fn jc060_holy_water_uses_current_domains_for_every_local_character() {
             Some(1)
         );
     }
-    t.export();
 }
 
 #[test]
@@ -776,7 +749,6 @@ fn jc060_real_spirit_damage_uses_stacked_granted_domain_count_not_card_count() {
     t.action(0, t.legal(0, "play", &blast_b, Some(&spirit), None));
     t.finish();
     assert!(t.room.game.board(&spirit).is_none());
-    t.export();
 }
 
 #[test]
@@ -856,5 +828,4 @@ fn jc060_duel_paid_deployment_uses_two_player_friendship_and_views() {
             .current_domains
             .is_none());
     }
-    t.export();
 }

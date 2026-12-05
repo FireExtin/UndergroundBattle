@@ -3,12 +3,11 @@
 // product Bot, browser playtest, card-batch acceptance or archive-boundary probe.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {digest} from '../src/service.mjs';
 import {kernel,catalog} from '../../rust-game-wasm/tests/current-kernel.mjs';
-import {harness} from './xq23-http-harness.mjs';
+import {harness} from './worker.mjs';
 const seeded=JSON.parse(kernel.newGame('95000000000000000000abcd','95ABCD','duel','Normal0','hunters','18446744073709551520'));
 const joined=JSON.parse(kernel.joinGame(seeded.state,'Normal1','hunters'));
-const initial={state:joined.state,views:[0,1].map(s=>JSON.parse(kernel.view(joined.state,s)))};
 const definitions=new Map(catalog.cards.map(c=>[c.id,c]));
 function choiceAction(choice){
  const base={kind:'choose',choiceId:choice.id};
@@ -27,9 +26,15 @@ function choiceAction(choice){
  return{...base,selected:choice.options.slice(0,choice.min||0).map(o=>o.id)};
 }
 test('current normal legal HTTP game reaches terminal from a fresh lobby',async t=>{
- const h=await harness(t,{initial});let views=initial.views;const trace=[];let ended=false;
+ const h=await harness(t),id=joined.view.roomId,sessions=[{token:'1'.repeat(64)},{token:'2'.repeat(64)}];
+ await h.store().create({id,invite:joined.view.inviteCode,state:joined.state,nonce:crypto.randomUUID(),
+   tokenHash:await digest(sessions[0].token),requestHash:crypto.randomUUID(),intentHash:'duel',response:'{}'});
+ await h.db().prepare('UPDATE rooms SET version=? WHERE id=?').bind(joined.version,id).run();
+ await h.db().prepare('INSERT INTO seats(room_id,seat,token_hash) VALUES(?,1,?)').bind(id,await digest(sessions[1].token)).run();
+ const api=(op,seat,body)=>h.api(`/api/rooms/${id}/${op}`,body,sessions[seat]);
+ let views,ended=false;
  for(let i=0;i<2500;i++){
-  views=await Promise.all([0,1].map(async s=>{const r=await h.api('state',s);assert.equal(r.status,200);return r.body;}));
+  views=await Promise.all([0,1].map(async s=>{const r=await api('state',s);assert.equal(r.status,200);return r.body;}));
   if(views[0].status==='finished'){ended=true;break;}
   let seat=views.findIndex(v=>v.pendingChoice),action;
   if(seat>=0)action={kind:'game',action:choiceAction(views[seat].pendingChoice)};
@@ -43,12 +48,17 @@ test('current normal legal HTTP game reaches terminal from a fresh lobby',async 
    }
   }
   const version=views[seat].version,command={commandId:`normal95-${i}`,expectedVersion:version,action};
-  const result=await h.api('commands',seat,command);assert.equal(result.status,200,JSON.stringify({index:i,seat,command,error:result.body}));
-  trace.push({seat,command,turn:result.body.turn,phase:result.body.phase,step:result.body.step,version:result.body.version});
+  const result=await api('commands',seat,command);assert.equal(result.status,200,JSON.stringify({index:i,seat,command,error:result.body}));
   if(i&&i%200===0)t.diagnostic(JSON.stringify({normalCommands:i+1,turn:result.body.turn,phase:result.body.phase}));
  }
  assert(ended,'Normal legal-input game must reach a terminal state within the explicit smoke budget');assert([0,1].includes(views[0].winnerTeam));assert.equal(views[1].winnerTeam,views[0].winnerTeam);
- const result={scope:'One normal current Worker legal-input duel, not browser or full50 acceptance',engine:views[0].versions.engine,commands:trace.length,turn:views[0].turn,winnerTeam:views[0].winnerTeam,terminalViews:views,trace};
- if(process.env.BATCH4_ABI95_NORMAL_OUT)writeFileSync(process.env.BATCH4_ABI95_NORMAL_OUT,JSON.stringify(result));
- t.diagnostic(JSON.stringify({engine:result.engine,normalCommands:trace.length,turn:result.turn,winnerTeam:result.winnerTeam,terminal:true,legalInputsOnly:true}));
+ const restart={commandId:'restart',expectedVersion:views[0].version,action:{kind:'game',action:{kind:'restart'}}};
+ const fresh=await api('commands',0,restart);
+ assert.equal(fresh.status,200);assert.equal(fresh.body.status,'playing');
+ await h.reopen();
+ assert.deepEqual(await api('commands',0,restart),fresh);
+ const seat=fresh.body.players.find(p=>p.id===(fresh.body.pendingChoice||fresh.body.waitingChoice).playerId).seat;
+ const own=(await api('state',seat)).body;
+ const next=await api('commands',seat,{commandId:'new-hand',expectedVersion:own.version,action:{kind:'game',action:choiceAction(own.pendingChoice)}});
+ assert.equal(next.status,200);
 });

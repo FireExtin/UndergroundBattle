@@ -7435,11 +7435,6 @@ mod tests {
         let mut restored = Game::from_persisted(&serialized).unwrap();
         assert!(restored.apply(0, action).is_err());
         assert_eq!(serde_json::to_string(&restored).unwrap(), serialized);
-        // Same schema and pool do not make a previous engine state compatible.
-        let mut previous: serde_json::Value = serde_json::from_str(&serialized).unwrap();
-        previous["versions"]["engine"] = format!("{}-retired", catalog::ENGINE_VERSION).into();
-        let error = Game::from_persisted(&serde_json::to_string(&previous).unwrap()).unwrap_err();
-        assert!(error.contains(catalog::ENGINE_VERSION));
     }
     #[test]
     fn immediate_policy_keeps_cost_death_trigger_responsive_and_choice_resumable() {

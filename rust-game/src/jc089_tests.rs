@@ -11,23 +11,12 @@ fn curse(g: &mut Game, actor: usize, host: &str) -> String {
             && a.action.target_id.as_deref() == Some(host)).unwrap().action;
     apply(g, actor, action);
     assert!(g.attachments.iter().all(|a| a.card.definition != "JC089") || g.stack.len() == 1);
-    fixture("attachment-stack", g);
     pass_top(g);
     g.attachments.iter().rev().find(|a| a.card.definition == "JC089")
         .map(|a| a.card.id.clone()).unwrap_or_default()
 }
 fn stats(g: &Game, id: &str) -> (u32, u32) {
     let (r,c) = g.board(id).unwrap(); (g.defense(c,r),g.current_icons(c,r).combat)
-}
-fn fixture(kind: &str, g: &Game) {
-    if let Ok(dir)=std::env::var("JC089_FRONTEND_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r=envelope(g);
-        std::fs::write(format!("{dir}/{kind}.json"),serde_json::to_vec(&serde_json::json!({
-            "kind":kind,"state":serde_json::to_string(&r).unwrap(),
-            "views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
-        })).unwrap()).unwrap();
-    } checkpoint(g);
 }
 fn passes(g: &mut Game, count: usize) {
     for _ in 0..count {
@@ -115,7 +104,7 @@ fn jc089_defense_one_dies_immediately_and_both_graveyards_keep_original_owners()
         assert_eq!(g.players[owner].graveyard.iter().filter(|c|c.definition=="JC125").count(),1);
         assert_eq!(g.players[actor].graveyard.iter().filter(|c|c.definition=="JC089").count(),1);
         for c in &g.players[actor].graveyard { assert_eq!(c.controller,c.owner); }
-        assert!(g.pending.is_none()); fixture("zero-defense-death",&g);
+        assert!(g.pending.is_none());
     }}
 }
 
@@ -127,29 +116,26 @@ fn jc089_one_permanent_one_temporary_follows_host_team_and_ignores_curse_team_ex
         assert_eq!(g.current_permanent_combat(g.board(&host).unwrap().1,2),1);
         g.attachments.iter_mut().find(|x|x.card.id==a).unwrap().card.exhausted=true;
         assert_eq!(stats(&g,&host),(3,if first==0 {2}else{1}));
-        if first==1 {fixture("without-initiative",&g);}
         g.board_mut(&host).unwrap().exhausted=true;
         assert_eq!(g.icons(g.board(&host).unwrap().1,2),Icons::default());
         assert!(g.has_jc089_glory(g.board(&host).unwrap().1));
-        if first==0 {fixture("exhausted-host",&g);}
         g.board_mut(&host).unwrap().exhausted=false;
     }
     g.add_control(&host,2,ControlLifetime::TurnEnd { turn:g.turn },SubtypeChange::None);
     g.settle_controls(); g.first_team=1;
     assert_eq!(stats(&g,&host),(3,2)); assert_eq!(g.board(&host).unwrap().1.owner,0);
-    assert_eq!(g.attachments[0].card.controller,0); fixture("stolen-host",&g);
+    assert_eq!(g.attachments[0].card.controller,0);
 }
 
 #[test]
 fn jc089_multiple_instances_stack_attributes_but_grant_only_one_glory() {
     let (mut g,host,a)=field(0); let b=curse(&mut g,0,&host);
     assert_ne!(a,b); assert_eq!(g.jc089_host_curses(g.board(&host).unwrap().1),2);
-    assert_eq!(stats(&g,&host),(2,4)); fixture("double-curse",&g);
+    assert_eq!(stats(&g,&host),(2,4));
     g.remove_dead(&a,RemovalCause::Destroy); g.settle_deaths();
     assert_eq!(stats(&g,&host),(3,2)); assert!(g.has_jc089_glory(g.board(&host).unwrap().1));
     g.remove_dead(&b,RemovalCause::Destroy); g.settle_deaths();
     assert_eq!(stats(&g,&host),(4,0)); assert!(!g.has_jc089_glory(g.board(&host).unwrap().1));
-    fixture("curse-removed",&g);
     let enemy=board(&mut g,"LC01",2,2);
     let own_curse=curse(&mut g,0,&host);
     fund(&mut g,2,"JC084",2);g.begin_window(Window::Action(1));
@@ -158,7 +144,6 @@ fn jc089_multiple_instances_stack_attributes_but_grant_only_one_glory() {
     assert_eq!(stats(&g,&host),(3,2));assert_eq!(stats(&g,&enemy),(3,1));
     g.remove_dead(&own_curse,RemovalCause::Destroy);g.settle_deaths();
     assert_eq!(stats(&g,&host),(4,0));assert_eq!(stats(&g,&enemy),(3,1));
-    fixture("separate-team-instances",&g);
 }
 
 #[test]
@@ -192,7 +177,6 @@ fn jc089_jz48_condition_loss_causes_second_lethal_batch_and_independent_owners()
     curse(&mut g,0,&a); assert!(g.board(&a).is_none()&&g.board(&b).is_none());
     assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="JZ48").count(),2);
     assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="JC089").count(),1);
-    fixture("jz48-cascade",&g);
 }
 
 #[test]
@@ -212,7 +196,6 @@ fn jc089_target_leaves_or_hides_during_paid_response_no_new_instance_attachment(
         pass_top(&mut g); pass_top(&mut g);
         assert!(g.attachments.is_empty()); assert!(g.board(&host).is_none());
         assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition=="JC089").count(),1);
-        fixture("invalidated-target",&g);
     }
 }
 
@@ -225,7 +208,7 @@ fn jc089_host_move_preserves_curse_and_hide_cleans_attachment_without_death() {
     g.board_mut(&host).unwrap().face_down=true; g.settle_deaths();
     assert!(g.attachments.is_empty()); assert!(g.players[0].graveyard.iter().any(|c|c.definition=="JC089"));
     assert!(!g.players[0].graveyard.iter().any(|c|c.definition=="LC01"));
-    assert!(g.board(&a).is_none()); fixture("hidden-host",&g);
+    assert!(g.board(&a).is_none());
 }
 
 #[test]
@@ -235,9 +218,8 @@ fn jc089_won_combat_optional_reward_belongs_to_host_controller_even_without_kill
         g.add_control(&host,enemy,ControlLifetime::TurnEnd { turn:g.turn },SubtypeChange::None);g.settle_controls();
         g.first_team=g.team(enemy); win(&mut g,2);
         assert_eq!(g.pending.as_ref().unwrap().seat,enemy);
-        fixture("glory-declaration",&g);
         choose(&mut g,if decline {vec![]} else {vec!["accept".into()]});
-        if !decline { fixture("glory-stack",&g); pass_top(&mut g); }
+        if !decline {  pass_top(&mut g); }
         assert_eq!(g.regions[2].influence[g.team(enemy)],u32::from(!decline));
         assert_eq!(g.regions[2].influence[g.team(actor)],0);
         assert!(g.attachments.iter().all(|a|a.card.controller==actor));checkpoint(&g);
@@ -251,7 +233,7 @@ fn jc089_many_curses_and_two_teammate_hosts_merge_one_glory_not_one_per_source()
     win(&mut g,2);choose(&mut g,vec!["accept".into()]);
     assert_eq!(g.stack.len(),1);pass_top(&mut g);
     assert_eq!(g.regions[2].influence[0],1);assert!(g.pending.is_none());
-    assert!(g.board(&second).is_some());fixture("one-merged-glory",&g);
+    assert!(g.board(&second).is_some());
 }
 
 #[test]
@@ -282,7 +264,6 @@ fn jc089_glory_snapshot_survives_host_and_curse_departure_and_controller_change(
         g.remove_dead(&host,RemovalCause::Destroy);checkpoint(&g);
         pass_top(&mut g);assert_eq!(g.regions[2].influence,[1,0]);
         assert_eq!(g.players[0].graveyard.iter().filter(|c|c.definition==if printed {"JC018"}else{"LC01"}).count(),1);
-        fixture("glory-source-departed",&g);
     }
 }
 
@@ -296,7 +277,7 @@ fn jc089_glory_exact_region_instance_rejects_replacement_before_or_after_accepta
         assert_ne!(old,g.regions[2].card.id);g.regions[2].influence=[0,0];
         if before {choose(&mut g,vec!["accept".into()]);}
         pass_top(&mut g);assert_eq!(g.regions[2].influence,[0,0]);
-        assert!(g.board(&host).is_some());fixture("replacement-region",&g);
+        assert!(g.board(&host).is_some());
     }
     }
 }
@@ -307,7 +288,7 @@ fn jc018_printed_glory_never_becomes_renown_when_the_last_curse_leaves() {
     assert!(g.has_combat_glory(g.board(&host).unwrap().1));
     assert!(!g.has_jc089_glory(g.board(&host).unwrap().1));
     win(&mut g,2);choose(&mut g,vec!["accept".into()]);pass_top(&mut g);
-    assert_eq!(g.regions[2].influence,[1,0]);fixture("uncursed-printed-glory",&g);
+    assert_eq!(g.regions[2].influence,[1,0]);
     g.begin_window(Window::Before(2,2));passes(&mut g,4);
     assert!(g.pending.is_none());assert_eq!(g.regions[2].influence,[2,0]); // One ordinary influence, no false renown.
     g.begin_window(Window::Action(0));fund(&mut g,0,"JC084",2);let curse_id=curse(&mut g,0,&host);
@@ -361,7 +342,7 @@ fn jc018_printed_glory_decline_and_next_round_win_use_normal_window_progression(
         assert!(g.pending.is_none());passes(&mut g,1);
     }
     assert_eq!(g.turn,turn+2);assert_eq!(g.regions[2].influence,[2,0]);
-    assert!(g.board(&host).is_some());fixture("printed-glory-normal-next-round",&g);
+    assert!(g.board(&host).is_some());
 }
 
 #[test]
@@ -380,7 +361,6 @@ fn jc089_cursed_printed_glory_is_one_reward_while_separately_paid_true_renown_st
             apply(&mut g,0,Action{card_id:Some(spell),target_id:Some(host.clone()),..Action::new("play")});pass_top(&mut g);
         }
         assert_eq!(g.has_renown(g.board(&host).unwrap().1),independent);
-        fixture(if independent {"cursed-printed-glory-and-true-renown"} else {"cursed-printed-glory-only"},&g);
         g.first_team=1;win(&mut g,2);choose(&mut g,vec!["accept".into()]);pass_top(&mut g);
         assert!(g.board(&enemy).is_some());
         assert_eq!(g.regions[2].influence,[1,0]);
@@ -394,7 +374,6 @@ fn jc089_cursed_printed_glory_is_one_reward_while_separately_paid_true_renown_st
         g.remove_dead(&curse_id,RemovalCause::Destroy);g.settle_deaths();
         assert_eq!(g.has_renown(g.board(&host).unwrap().1),independent);
         assert!(g.has_combat_glory(g.board(&host).unwrap().1));
-        fixture("printed-glory-curse-removed",&g);
     }
 }
 
@@ -418,7 +397,6 @@ fn jc089_paid_jc005_last_curse_removal_before_or_after_glory_cannot_restore_fals
         assert_eq!(g.regions[2].influence,[1,0]);
         g.begin_window(Window::Before(2,2));passes(&mut g,4);
         assert!(g.pending.is_none());assert_eq!(g.regions[2].influence,[1,0]);
-        fixture(if response {"last-curse-removed-during-glory"} else {"last-curse-removed-after-glory"},&g);
     }
 }
 
@@ -459,11 +437,11 @@ fn jc089_glory_paid_sacrifice_response_keeps_frozen_reward_after_host_graveyard(
     let murder=held(&mut g,"JZ54",2);
     win(&mut g,2);choose(&mut g,vec!["accept".into()]);passes(&mut g,2);
     apply(&mut g,2,Action{card_id:Some(murder),target_id:Some("p0".into()),..Action::new("play")});
-    assert_eq!(g.stack.len(),2);fixture("glory-sacrifice-response",&g);
+    assert_eq!(g.stack.len(),2);
     pass_top(&mut g);choose(&mut g,vec![host.clone()]);
     assert!(g.board(&host).is_none()&&g.attachments.is_empty());
     assert_eq!(g.regions[2].influence,[0,0]);pass_top(&mut g);
-    assert_eq!(g.regions[2].influence,[1,0]);fixture("glory-response-final",&g);
+    assert_eq!(g.regions[2].influence,[1,0]);
 }
 
 #[test]
@@ -476,46 +454,42 @@ fn jc089_one_glory_wins_exact_region_threshold_and_team_score_ten() {
     g.close_window().unwrap();g.drive().unwrap();
     while let Some(p)=g.pending.clone() {let ids=p.choice.options.iter().map(|o|o.id.clone()).collect();choose(&mut g,ids);}
     assert_eq!(g.players[0].score_cards.iter().map(|c|catalog::card(&c.definition).points.unwrap_or(0)).sum::<u32>(),10);
-    assert_eq!(g.status,"finished");assert_eq!(g.winner_team,Some(0));fixture("glory-score-ten",&g);
+    assert_eq!(g.status,"finished");assert_eq!(g.winner_team,Some(0));
 }
 
-fn command(room:&mut RoomEnvelope,steps:&mut Vec<serde_json::Value>,seat:usize,action:SessionAction) {
-    let state=serde_json::to_string(room).unwrap();
-    let cmd=RoomCommand{command_id:format!("jc089-chain-{}",steps.len()),expected_version:room.revision,action};
+fn command(room:&mut RoomEnvelope,seat:usize,action:SessionAction) -> RoomCommand {
+    let cmd=RoomCommand{command_id:format!("jc089-chain-{}",room.revision),expected_version:room.revision,action};
     let expected=room.transition(seat,Some(cmd.clone()),0).unwrap();
     assert!(expected.error_code.is_none(),"{:?}",expected.error_message);
     assert_eq!(serde_json::to_string(&room.replay_events(&expected.journal).unwrap()).unwrap(),expected.state);
     *room=RoomEnvelope::from_persisted(&expected.state).unwrap();
-    steps.push(serde_json::json!({"state":state,"seat":seat,"command":cmd,"expected":expected,
-        "views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>() }));
+    cmd
 }
 
 #[test]
 fn jc089_continuous_paid_attachment_damage_response_chain_saves_replays_and_retries_once() {
     let mut g=game(0);fund(&mut g,0,"JC084",2);fund(&mut g,2,"JC102",2);
     let host=board(&mut g,"LC01",0,2);let source=held(&mut g,"JC089",0);let reply=held(&mut g,"JC102",2);
-    let mut room=envelope(&g);let initial=serde_json::to_string(&room).unwrap();let mut steps=vec![];
-    command(&mut room,&mut steps,0,SessionAction::Game{action:Action{
+    let mut room=envelope(&g);
+    command(&mut room,0,SessionAction::Game{action:Action{
         card_id:Some(source),target_id:Some(host.clone()),..Action::new("play")}});
     while room.pacing.window.as_ref().unwrap().holder_team==0 {
         let w=room.pacing.window.clone().unwrap();let s=*w.members.iter().find(|(_,d)|matches!(d,Decision::Undecided{..})).unwrap().0;
-        command(&mut room,&mut steps,s,SessionAction::PassResponse{window_id:w.id});
+        command(&mut room,s,SessionAction::PassResponse{window_id:w.id});
     }
     let w=room.pacing.window.clone().unwrap();
-    command(&mut room,&mut steps,2,SessionAction::BeginResponse{window_id:w.id.clone(),intent_id:"jc089-damage-response".into()});
-    command(&mut room,&mut steps,2,SessionAction::SubmitResponse{window_id:w.id,intent_id:"jc089-damage-response".into(),action:Action{
+    command(&mut room,2,SessionAction::BeginResponse{window_id:w.id.clone(),intent_id:"jc089-damage-response".into()});
+    let accepted=command(&mut room,2,SessionAction::SubmitResponse{window_id:w.id,intent_id:"jc089-damage-response".into(),action:Action{
         card_id:Some(reply),target_id:Some(host.clone()),..Action::new("play")}});
-    let accepted=steps.last().unwrap().clone();let saved=serde_json::to_string(&room).unwrap();
-    let retry=room.transition(2,Some(serde_json::from_value(accepted["command"].clone()).unwrap()),0).unwrap();
+    let saved=serde_json::to_string(&room).unwrap();
+    let retry=room.transition(2,Some(accepted),0).unwrap();
     assert_eq!(retry.state,saved);assert!(retry.journal.is_empty());
     for _ in 0..30 {
         if room.stack.is_empty(){break;}let w=room.pacing.window.clone().unwrap();let s=*w.members.iter().find(|(_,d)|matches!(d,Decision::Undecided{..})).unwrap().0;
-        command(&mut room,&mut steps,s,SessionAction::PassResponse{window_id:w.id});
+        command(&mut room,s,SessionAction::PassResponse{window_id:w.id});
     }
     assert!(room.pending.is_none()&&room.stack.is_empty());assert_eq!(stats(&room.game,&host),(3,2));
     assert_eq!(room.board(&host).unwrap().1.damage,1);assert_eq!(room.resources(0),0);assert_eq!(room.resources(2),0);
-    fixture("paid-response-final",&room.game);
-    if let Ok(dir)=std::env::var("JC089_CHAIN_DIR") {std::fs::create_dir_all(&dir).unwrap();std::fs::write(format!("{dir}/paid-response-chain.json"),serde_json::to_vec(&serde_json::json!({"initialState":initial,"steps":steps,"finalState":serde_json::to_string(&room).unwrap()})).unwrap()).unwrap();}
 }
 
 #[cfg(feature="native")]

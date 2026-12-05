@@ -1,6 +1,6 @@
 //! Explicit offline layouts, production payments/actions and current Room evidence.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, fund, game, pass_top, reject,
 };
 use crate::{catalog, model::*, rules::*};
 const KEY: &str = "jc094-local-sacrifice-destroy";
@@ -38,14 +38,6 @@ fn action(source: &str, cost: &str, target: &str) -> Action {
         cost_selected: Some(vec![cost.into()]),
         target_id: Some(target.into()),
         ..Action::new("activate")
-    }
-}
-fn snapshot(name: &str, g: &Game, a: &Action) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("JC094_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({"scope":"offline-jc094-current-native-layout","state":serde_json::to_string(&r).unwrap(),"action":a,"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()})).unwrap()).unwrap();
     }
 }
 
@@ -98,17 +90,6 @@ fn jc094_paid_deploy_and_standard_activation_destroy_public_or_hidden_any_region
             let target = board(&mut g, "JC125", (actor + 1) % 4, 4);
             g.board_mut(&target).unwrap().face_down = hidden;
             let a = action(&source, &cost, &target);
-            if actor == 0 {
-                snapshot(
-                    if hidden {
-                        "hidden-target"
-                    } else {
-                        "public-target"
-                    },
-                    &g,
-                    &a,
-                );
-            }
             apply(&mut g, actor, a);
             assert!(g.board(&cost).is_none());
             assert!(g.players[actor]
@@ -155,11 +136,6 @@ fn jc094_action_projection_only_has_non_source_local_controlled_public_costs() {
     let mut a = action(&source, &cost, &target);
     a.cost_selected = Some(vec![cost.clone(), cost.clone()]);
     reject(&mut g, 0, a);
-    snapshot(
-        "local-cost-projection",
-        &g,
-        &action(&source, &cost, &target),
-    );
     checkpoint(&g);
 }
 
@@ -193,15 +169,6 @@ fn jc094_can_target_self_or_the_sacrificed_character_without_refund() {
         } else {
             source.clone()
         };
-        snapshot(
-            if same_cost {
-                "target-is-cost"
-            } else {
-                "self-target"
-            },
-            &g,
-            &action(&source, &cost, &target),
-        );
         apply(&mut g, 0, action(&source, &cost, &target));
         pass_top(&mut g);
         assert!(g.board(&cost).is_none());

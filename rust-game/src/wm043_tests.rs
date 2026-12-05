@@ -167,13 +167,6 @@ fn independent_wm043_paid_shields(g: &mut Game, owner: usize) -> String {
     id
 }
 
-fn independent_wm043_record(name: &str, value: serde_json::Value) {
-    if let Ok(dir) = std::env::var("INDEPENDENT_HISTORY_OUT") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(std::path::Path::new(&dir).join(format!("{name}.json")),
-            serde_json::to_vec_pretty(&value).unwrap()).unwrap();
-    }
-}
 
 #[test]
 fn independent_wm043_shown_enemy_shield_matches_paid_lock_guard() {
@@ -187,12 +180,7 @@ fn independent_wm043_shown_enemy_shield_matches_paid_lock_guard() {
                 g.board(&target).unwrap().1.lock_markers), (1, 0));
     g.begin_window(Window::Action(0));
     show(&mut g, shown);
-    let before = serde_json::to_value(&g).unwrap();
     choose(&mut g, vec![target.clone()]);
-    independent_wm043_record("enemy-shield-game", serde_json::json!({
-        "before": before, "target": target, "after": &g,
-        "expectedShield": 0, "expectedLockMarkers": 0
-    }));
     assert!(g.mystic_contest.is_none() && g.pending.is_none());
     assert_eq!((g.board(&target).unwrap().1.shield,
                 g.board(&target).unwrap().1.lock_markers), (0, 0),
@@ -238,10 +226,6 @@ fn independent_wm043_room_shown_enemy_shield_finishes_and_rejects_duplicate() {
     assert!(!duplicate.changed && duplicate.journal.is_empty());
     assert_eq!(serde_json::to_value(RoomEnvelope::from_persisted(&duplicate.state).unwrap()).unwrap(),
                serde_json::to_value(&after).unwrap());
-    independent_wm043_record("enemy-shield-room", serde_json::json!({
-        "before": &room, "command": &cmd, "first": &first, "duplicate": &duplicate,
-        "expectedShield": 1, "expectedLockMarkers": 0
-    }));
     assert!(after.game.mystic_contest.is_none() && after.game.pending.is_none());
     assert_eq!((after.game.board(&target).unwrap().1.shield,
                 after.game.board(&target).unwrap().1.lock_markers), (1, 0));
@@ -258,9 +242,6 @@ fn independent_wm043_two_shown_sources_each_consume_one_enemy_shield() {
         assert_eq!(g.pending.as_ref().unwrap().choice.kind, w::CHOICE);
         choose(&mut g, vec![target.clone()]);
     }
-    independent_wm043_record("enemy-shield-two-sources", serde_json::json!({
-        "after": &g, "target": target, "expectedShield": 0, "expectedLockMarkers": 0
-    }));
     assert!(g.mystic_contest.is_none() && g.pending.is_none());
     assert_eq!((g.board(&target).unwrap().1.shield,
                 g.board(&target).unwrap().1.lock_markers), (0, 0));

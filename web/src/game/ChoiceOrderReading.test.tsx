@@ -1,22 +1,21 @@
-import {loadCurrentFixture} from '../../../tools/current-native-source.mjs';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChoicePanel } from './ChoicePanel';
 import { testCard, testChoice } from './testFixtures';
-import type { Action, Choice, View } from './types';
+import type { Choice } from './types';
 
-const lifecycle = loadCurrentFixture('lifecycle') as { cases: { name: string; beforeViews: View[]; seat: number; command: { action: { action: Action } } }[] };
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
 
 describe('ordered card reading', () => {
-  it.each(lifecycle.cases.filter(row => /^red:002[16]-/.test(row.name)))('$name reads duplicate-name cards without changing the draft and retains candidate identities across piles', row => {
-    const view = row.beforeViews[row.seat];
-    const choice = view.pendingChoice as Choice;
-    const action = view.legalActions.find(item => item.kind === 'choose')!;
+  it('keeps duplicate-name candidates identifiable when reading and moving between piles', () => {
+    const choice: Choice = { ...testChoice, kind: 'investigation', options: ['甲', '无知路人', '无知路人'].map((name, i) => ({
+      id: `original-${i}`, label: name, card: { ...testCard, name, instanceId: `card-${i}` },
+    })) };
+    const action = { id: 'order', kind: 'choose', choiceId: choice.id, label: '确认选择' };
     const read = vi.fn(), submit = vi.fn();
-    const store = { storage: sessionStorage, key: `ordered-reading-${row.name}` };
+    const store = { storage: sessionStorage, key: 'ordered-reading' };
     const writes = vi.spyOn(Storage.prototype, 'setItem');
-    const { container } = render(<ChoicePanel choice={choice} action={action} definitions={new Map()} busy={false} onSubmit={submit} onReadCard={read} viewerId={view.you} draftStore={store} />);
+    const { container } = render(<ChoicePanel choice={choice} action={action} definitions={new Map()} busy={false} onSubmit={submit} onReadCard={read} viewerId="p0" draftStore={store} />);
     const candidate = (number: number) => container.querySelector<HTMLLIElement>(`.hg-order-list [data-choice-candidate-number="${number}"]`)!;
     const readCandidate = (number: number) => {
       const saved = store.storage.getItem(store.key), writeCount = writes.mock.calls.length;
@@ -49,7 +48,7 @@ describe('ordered card reading', () => {
     expect(within(candidate(3)).getByRole('button', { name: '放大阅读无知路人' })).toHaveAccessibleDescription('候选 3');
     fireEvent.click(within(candidate(2)).getByRole('button', { name: '置于底' }));
     fireEvent.click(screen.getByRole('button', { name: '确认选择' }));
-    expect(submit).toHaveBeenCalledExactlyOnceWith({ ...action, ...row.command.action.action });
+    expect(submit).toHaveBeenCalledExactlyOnceWith({ ...action, top: ['original-2'], bottom: ['original-0', 'original-1'] });
   });
 
   it('uses public card identities in ordered labels, controls and reader payloads', () => {

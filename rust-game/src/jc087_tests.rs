@@ -1,6 +1,6 @@
 //! Offline layouts; paid Game/Room commands, real fast responses, no live injection.
 use crate::jc029_tests::{
-    apply, board, checkpoint, choose, envelope, fund, game, pass_top, reject,
+    apply, board, checkpoint, choose, fund, game, pass_top, reject,
 };
 use crate::{catalog, model::*, rules::*};
 
@@ -30,16 +30,6 @@ fn deploy(g: &mut Game, actor: usize) -> String {
         .unwrap()
         .id
         .clone()
-}
-fn snapshot(name: &str, g: &Game, selected: Vec<String>) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("JC087_EVIDENCE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({
- "scope":"offline-jc087-current-native-layout","selected":selected,"state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>()
- })).unwrap()).unwrap();
-    }
 }
 
 #[test]
@@ -113,17 +103,6 @@ fn jc087_paid_entry_self_other_decline_and_exact_controller_all_seats() {
                     ..Action::new("choose")
                 },
             );
-            if actor == 0 {
-                snapshot(
-                    ["decline", "self", "other"][pick],
-                    &g,
-                    match pick {
-                        0 => vec![],
-                        1 => vec![source.clone()],
-                        _ => vec![own.clone()],
-                    },
-                );
-            }
             choose(
                 &mut g,
                 match pick {
@@ -251,7 +230,6 @@ fn jc087_explicit_move_emits_real_enter_region_and_declines_without_retrigger() 
         .options
         .iter()
         .any(|o| o.id == target));
-    snapshot("move-entry", &g, vec![target.clone()]);
     choose(&mut g, vec![target.clone()]);
     pass_top(&mut g);
     assert_eq!(g.regions[3].influence[0], 1);

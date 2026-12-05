@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDeckDraft, DECK_LIBRARY_STORAGE_KEY, readDeckLibrary, revalidateDraftVersions, saveDeckLibrary, validateDeckDraft } from './deckLibrary';
+import { createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, saveDeckDraft, validateDeckDraft } from './deckLibrary';
 import type { DeckCatalog, DeckDraft, DeckStorage } from './deckLibrary';
 
 const catalog: DeckCatalog = {
@@ -18,11 +18,6 @@ const catalog: DeckCatalog = {
 function draft(cards: DeckDraft['cards'] = [{ cardId: 'neutral', count: 50 }]): DeckDraft {
   return { ...createDeckDraft(catalog), name: '自组牌组', cards };
 }
-function memoryStorage(raw: string | null = null): DeckStorage {
-  let value = raw;
-  return { getItem: () => value, setItem: (_key, next) => { value = next; } };
-}
-
 describe('explicit construction rules', () => {
   it('copies and validates a supported preset containing the live spell kind', () => {
     const preset = { id: 'responders', name: '响应预组示例', description: '角色与事务', cardCount: 50, cards: [{ cardId: 'neutral', count: 47 }, { cardId: 'green', count: 3 }] };
@@ -65,58 +60,47 @@ describe('explicit construction rules', () => {
     expect(validateDeckDraft(draft([{ cardId: 'neutral', count: 2049 }]), catalog).issues.find(issue => issue.code === 'capacity')?.message).toContain('服务容量限制');
     expect(validateDeckDraft(draft([{ cardId: 'neutral', count: 1.5 }]), catalog).issues.some(issue => issue.code === 'count')).toBe(true);
   });
-  it('preserves old provenance until an explicit version revalidation', () => {
-    const previous = { ...draft(), cardPoolVersion: 'old-pool', engineVersion: 'old-engine' };
+  it.each(['rulesVersion', 'cardPoolVersion', 'engineVersion'])('rejects a draft from a different %s', field => {
+    const previous = { ...draft(), [field]: 'retired' };
     expect(validateDeckDraft(previous, catalog).issues.some(issue => issue.code === 'version')).toBe(true);
-    const refreshed = revalidateDraftVersions(previous, catalog);
-    expect(previous.cardPoolVersion).toBe('old-pool');
-    expect(refreshed.cards).toEqual(previous.cards);
-    expect(validateDeckDraft(refreshed, catalog).valid).toBe(true);
   });
 });
 
 describe('browser deck library storage', () => {
   it('saves invalid drafts while storing only public draft fields', () => {
-    const storage = memoryStorage();
+    localStorage.clear();
+    const storage = localStorage;
     const incomplete = { ...draft([{ cardId: 'missing-old-card', count: 2 }]), token: 'do-not-store', hand: ['private-card'], cards: [{ cardId: 'missing-old-card', count: 2, instanceId: 'private-instance' }] };
-    expect(saveDeckLibrary([incomplete], storage)).toBeNull();
-    const raw = storage.getItem(DECK_LIBRARY_STORAGE_KEY)!;
+    expect(saveDeckDraft(incomplete, storage)).toBeNull();
+    const raw = storage.getItem(DECK_DRAFT_STORAGE_PREFIX + incomplete.id)!;
     expect(raw).not.toMatch(/do-not-store|private-card|private-instance|token|hand/);
     expect(readDeckLibrary(storage).drafts[0].cards).toEqual([{ cardId: 'missing-old-card', count: 2 }]);
     expect(validateDeckDraft(readDeckLibrary(storage).drafts[0], catalog).valid).toBe(false);
   });
   it('recovers good entries alongside malformed drafts and ignores unknown stored fields', () => {
     const good = { ...draft(), token: 'private-token' };
-    const storage = memoryStorage(JSON.stringify({ version: 1, drafts: [good, { ...draft(), id: 'bad', cards: [{ cardId: 'neutral', count: -1 }] }, { ...draft(), id: 'secret', societyId: ' ' }] }));
+    const storage = localStorage;
+    storage.clear();
+    storage.setItem(DECK_DRAFT_STORAGE_PREFIX + good.id, JSON.stringify(good));
+    storage.setItem(DECK_DRAFT_STORAGE_PREFIX + 'bad', '{broken');
     const read = readDeckLibrary(storage);
     expect(read.drafts).toHaveLength(1); expect(read.warning).toContain('格式损坏');
     expect(read.drafts[0]).not.toHaveProperty('token');
   });
-  it('preserves an optional society through storage and explicit version revalidation', () => {
-    const storage = memoryStorage();
-    const chosen = { ...draft(), societyId: 'test-society', engineVersion: 'old-engine' };
-    expect(saveDeckLibrary([chosen], storage)).toBeNull();
+  it('preserves an optional society through storage', () => {
+    localStorage.clear();
+    const storage = localStorage;
+    const chosen = { ...draft(), societyId: 'test-society' };
+    expect(saveDeckDraft(chosen, storage)).toBeNull();
     const saved = readDeckLibrary(storage);
     expect(saved.warning).toBeNull();
     expect(saved.drafts[0].societyId).toBe('test-society');
     expect(saved.drafts[0].cards).toEqual(chosen.cards);
-    const refreshed = revalidateDraftVersions(saved.drafts[0], catalog);
-    expect(refreshed.societyId).toBe('test-society');
-    expect(validateDeckDraft(refreshed, catalog).issues.some(issue => issue.code === 'society')).toBe(true);
-    expect(validateDeckDraft({ ...refreshed, societyId: null }, catalog).valid).toBe(true);
-  });
-  it('does not overwrite malformed or future-version data merely by reading it', () => {
-    for (const raw of ['{broken', JSON.stringify({ version: 2, drafts: [draft()] })]) {
-      const storage = memoryStorage(raw);
-      expect(readDeckLibrary(storage).drafts).toEqual([]);
-      expect(readDeckLibrary(storage).warning).toContain('未覆盖原数据');
-      expect(storage.getItem(DECK_LIBRARY_STORAGE_KEY)).toBe(raw);
-    }
   });
   it('reports unavailable or quota-limited storage without throwing', () => {
-    const storage: DeckStorage = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('quota'); } };
+    const storage: DeckStorage = { get length(): number { throw new Error('denied'); }, key: () => null, getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('quota'); } };
     expect(readDeckLibrary(storage).warning).toBeTruthy();
-    expect(saveDeckLibrary([draft()], storage)).toContain('未能保存');
-    expect(saveDeckLibrary([draft()], null)).toContain('不可用');
+    expect(saveDeckDraft(draft(), storage)).toContain('未能保存');
+    expect(saveDeckDraft(draft(), null)).toContain('不可用');
   });
 });

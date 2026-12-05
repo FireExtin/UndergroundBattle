@@ -7,8 +7,6 @@ use crate::{
     room::*,
     rules::*,
 };
-use serde_json::json;
-use std::path::Path;
 
 const KEY: &str = "jc095-convert-enemy-original-region-influence";
 use crate::unit_support::held;
@@ -400,7 +398,6 @@ fn jc095_assets_hidden_and_region_movement_do_not_retrigger_entry_or_apply_print
 use crate::unit_support::room::RoomTrace as Trace;
 trait Scenario {
     fn new(name: &'static str, g: Game) -> Self;
-    fn export(&self);
     fn choose(&mut self, selected: Vec<String>);
     fn source(&self, actor: usize) -> String;
     fn advance(&mut self);
@@ -410,21 +407,6 @@ trait Scenario {
 impl Scenario for Trace {
     fn new(name: &'static str, g: Game) -> Self {
         Self::for_layout(name, g, "950000000000000000000001", "jc095")
-    }
-    fn export(&self) {
-        if let Ok(dir) = std::env::var("JC095_NATIVE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            let bytes=serde_json::to_vec(&json!({"name":self.name,"scope":"Explicit prepared Native layout; continuous real Room commands, strict restore and journal replay; not browser play or migration","catalog":catalog::catalog(),"initial":self.initial,"steps":self.steps})).unwrap();
-            let path = Path::new(&dir).join(format!("{}.json", self.name));
-            use std::io::Write;
-            std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-                .unwrap()
-                .write_all(&bytes)
-                .unwrap();
-        }
     }
     fn choose(&mut self, selected: Vec<String>) {
         let p = self.room.game.pending.clone().expect("pending choice");
@@ -557,7 +539,6 @@ fn jc095_room_paid_deploy_accept_and_decline_are_optional_untargeted_and_public(
             t.room.game.regions[2].influence,
             if accept { [2, 0] } else { [0, 2] }
         );
-        t.export();
     }
 }
 
@@ -596,7 +577,6 @@ fn jc095_room_secret_deployment_and_paid_reveal_only_offer_one_entry_trigger() {
     assert_eq!(t.room.game.resources(0), 0);
     assert_eq!(t.room.game.regions[2].influence, [2, 0]);
     assert!(t.room.game.pending.is_none() && t.room.game.stack.is_empty());
-    t.export();
 }
 
 #[test]
@@ -634,7 +614,6 @@ fn jc095_room_response_reads_current_enemy_count_including_zero_after_cancellati
             if increase { [2, 0] } else { [0, 0] }
         );
         assert!(t.room.game.win_contexts.is_empty());
-        t.export();
     }
 }
 
@@ -659,7 +638,6 @@ fn jc095_room_source_return_response_does_not_cancel_original_conversion() {
         .iter()
         .any(|c| c.definition == "JC095"));
     assert_eq!(t.room.game.regions[2].influence, [2, 0]);
-    t.export();
 }
 
 #[test]
@@ -688,7 +666,6 @@ fn jc095_room_source_hide_response_preserves_declared_actor_and_conversion() {
     assert!(!t.room.game.has_renown(hidden));
     assert!(t.room.game.leader_options(0).is_empty());
     assert_eq!(t.room.game.regions[2].influence, [2, 0]);
-    t.export();
 }
 
 #[test]
@@ -730,7 +707,6 @@ fn jc095_room_new_leader_sacrifice_keeps_the_already_observed_entry_trigger() {
     t.finish();
     assert_eq!(t.room.game.regions[2].influence, [2, 0]);
     assert_eq!(t.room.game.leader_options(0).len(), 1);
-    t.export();
 }
 
 #[test]
@@ -750,7 +726,6 @@ fn jc095_room_two_teammate_leaders_produce_one_current_renown_reward() {
     assert!(t.room.game.pending.is_none() && t.room.game.stack.is_empty());
     assert_eq!(t.room.game.leader_options(0).len(), 1);
     assert_eq!(t.room.game.leader_options(1).len(), 1);
-    t.export();
 }
 
 #[test]
@@ -809,7 +784,6 @@ fn jc095_room_reveal_in_already_won_window_cannot_change_winner_or_award_twice()
         .deck
         .iter()
         .any(|c| c.definition == "JC095"));
-    t.export();
 }
 
 #[test]
@@ -865,5 +839,4 @@ fn jc095_room_duel_paid_entry_converts_only_the_other_player_pool() {
         assert_eq!((view.players.len(), view.regions.len()), (2, 3));
         assert_eq!(view.regions[1].influence, [2, 0]);
     }
-    t.export();
 }

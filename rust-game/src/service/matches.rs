@@ -165,7 +165,7 @@ impl Store {
         let result = if let Some(id) = mine.room_id {
             let state: String =
                 tx.query_row("SELECT state FROM rooms WHERE id=?", [&id], |r| r.get(0))?;
-            let room = RoomEnvelope::from_persisted(&state).map_err(ApiError::internal)?;
+            let room = RoomEnvelope::from_persisted(&state).map_err(ApiError::room_state)?;
             let seat = mine.seat.unwrap();
             json!({"status":"matched","roomId":id,"inviteCode":room.invite_code,"token":seat_token(ticket),"seat":seat,"view":room.view(seat,now)})
         } else {
@@ -238,7 +238,7 @@ pub(super) fn routes() -> Router<Store> {
         .route("/api/rooms/{roomId}/bots", post(set_bot))
 }
 
-#[cfg(all(test, not(feature = "society-fixtures")))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

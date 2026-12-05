@@ -1395,19 +1395,6 @@ pub fn player_id(seat: usize) -> String {
 }
 impl Game {
     pub fn from_persisted(state: &str) -> Result<Self, String> {
-        let header: serde_json::Value =
-            serde_json::from_str(state).map_err(|_| "持久状态不是有效JSON")?;
-        if header.get("state_schema").and_then(|v| v.as_u64()) != Some(2)
-            || header["versions"]["engine"].as_str() != Some(crate::catalog::ENGINE_VERSION)
-            || header["versions"]["cardPool"].as_str() != Some(crate::catalog::POOL_VERSION)
-            || header["versions"]["rules"].as_str() != Some(crate::catalog::RULES_VERSION)
-        {
-            return Err(format!(
-                "持久局版本与当前规则核不兼容（需要schema=2、engine={}、cardPool={}）；旧局须使用原版本binary/数据库，不支持静默迁移",
-                crate::catalog::ENGINE_VERSION,
-                crate::catalog::POOL_VERSION
-            ));
-        }
         serde_json::from_str(state).map_err(|_| "v2持久状态字段无效".into())
     }
 

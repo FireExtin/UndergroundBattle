@@ -10,7 +10,7 @@
 
 - 新增 `validate_*`、`validated_*`、`*_proof` 一类函数，或对服务端自产数据做二次核对。这些数据包括静态卡牌定义、加载后的效果 JSON、帧和续体、快照、`cursor`、`guard`、`already_paid`、`observed_*`、journal、自己排进队列的选择。
 - `Err("…不符/损坏/被改写/篡改")` 一类分支，以及对不可达状态的 `if … { return Err(…) }`。
-- 用运行时 `assert!`、`debug_assert!`、`expect`、`unreachable!` 来证明正确。正确性由测试和等价门禁证明。`unwrap` 解开服务端保证存在的值即可，不要另写错误分支。
+- 用运行时 `assert!`、`debug_assert!`、`expect`、`unreachable!` 来证明正确。正确性由测试证明。`unwrap` 解开服务端保证存在的值即可，不要另写错误分支。
 - 伪造或篡改状态的测试，即先改帧、快照或定义，再断言被拒绝。
 - 恢复完整性校验（已决定不做）。serde 反序列化本身就够了。
 - 同一条件在调用方和被调方各查一次。

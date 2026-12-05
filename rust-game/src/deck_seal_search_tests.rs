@@ -48,16 +48,6 @@ fn search(g: &mut Game, actor: usize, dream: bool) -> String {
     }
 }
 use crate::unit_support::choice_action as selected;
-fn fixture(name: &str, g: &Game) {
-    checkpoint(g);
-    if let Ok(dir) = std::env::var("DECK_SEAL_UI_FIXTURE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        let r = envelope(g);
-        std::fs::write(format!("{dir}/{name}.json"),serde_json::to_vec(&serde_json::json!({
-            "scope":"explicit-offline-native-actual-card-deck-sealing-layout", "catalog":catalog::catalog(),
-            "state":serde_json::to_string(&r).unwrap(),"views":(0..4).map(|s|r.view(s,0)).collect::<Vec<_>>() })).unwrap()).unwrap();
-    }
-}
 #[test]
 fn deck_seal_printed_registry_and_finite_programs() {
     for (id, cost, color, kind, subtypes, unique) in [
@@ -128,14 +118,6 @@ fn deck_seal_one_is_required_with_hits_and_zero_is_explicit_without_hits() {
                         Some(false)
                     )
                 );
-                fixture(
-                    &format!(
-                        "{}-{}-{actor}",
-                        if dream { "xq44" } else { "jz02" },
-                        if hits { "choice" } else { "empty" }
-                    ),
-                    &g,
-                );
                 for viewer in 0..4 {
                     if viewer != actor {
                         let view = g.view(viewer);
@@ -178,14 +160,6 @@ fn deck_seal_one_is_required_with_hits_and_zero_is_explicit_without_hits() {
                     }
                 }
                 assert!(g.pending.is_none());
-                fixture(
-                    &format!(
-                        "{}-{}-result-{actor}",
-                        if dream { "xq44" } else { "jz02" },
-                        if hits { "sealed" } else { "empty" }
-                    ),
-                    &g,
-                );
             }
         }
     }
@@ -252,8 +226,6 @@ fn deck_seal_nonactors_cannot_distinguish_hits_from_equal_length_misses() {
 fn deck_seal_fresh_legal_four_seat_factory_reaches_both_actual_cards_without_layout_edits() {
     use crate::deck::DeckDraft;
     use crate::room::{Decision, RoomCommand, RoomEnvelope, SessionAction};
-    use sha2::{Digest, Sha256};
-    let hash = |s: &[u8]| format!("{:x}", Sha256::digest(s));
     let draft = |seat| DeckDraft {
         id: format!("fresh-deck-seal-{seat}"),
         name: "检索封印合法50张".into(),
@@ -297,10 +269,8 @@ fn deck_seal_fresh_legal_four_seat_factory_reaches_both_actual_cards_without_lay
         g.join_with_deck(format!("P{seat}"), draft(seat)).unwrap();
     }
     let mut room = RoomEnvelope::from_game(g);
-    let initial = serde_json::to_string(&room).unwrap();
-    let mut steps = vec![];
-    let mut record = |room: &mut RoomEnvelope, seat, action| {
-        let now = steps.len() as u64 + 1;
+    let record = |room: &mut RoomEnvelope, seat, action| {
+        let now = room.revision + 1;
         let search_kind = room
             .game
             .pending
@@ -314,7 +284,7 @@ fn deck_seal_fresh_legal_four_seat_factory_reaches_both_actual_cards_without_lay
             .map(|p| (p.choice.kind.clone(), p.choice.min.unwrap_or(0)));
         let seals_before = room.game.sealed_cards.len();
         let command = RoomCommand {
-            command_id: format!("fresh-deck-seal-{}", steps.len()),
+            command_id: format!("fresh-deck-seal-{}", room.revision),
             expected_version: room.revision,
             action,
         };
@@ -332,9 +302,7 @@ fn deck_seal_fresh_legal_four_seat_factory_reaches_both_actual_cards_without_lay
         if let Some((_, count)) = &search_kind {
             assert_eq!(room.game.sealed_cards.len(), seals_before + count);
         }
-        steps.push(serde_json::json!({"seat":seat,"command":command,"serverNowMs":now.to_string(),"completedSearch":search_kind,"transitionSha256":hash(&serde_json::to_vec(&serde_json::to_value(&transition).unwrap()).unwrap()),
-            "stateSha256":hash(transition.state.as_bytes()),"viewSha256":(0..4).map(|s|hash(&serde_json::to_vec(&serde_json::to_value(room.view(s,now)).unwrap()).unwrap())).collect::<Vec<_>>(),
-            "transition":transition,"views":(0..4).map(|s|room.view(s,now)).collect::<Vec<_>>() }));
+
     };
     for seat in 0..4 {
         record(
@@ -488,12 +456,6 @@ fn deck_seal_fresh_legal_four_seat_factory_reaches_both_actual_cards_without_lay
         };
         record(&mut room, seat, session);
     }
-    let terminal = serde_json::to_string(&room).unwrap();
-    drop(record);
-    if let Ok(dir) = std::env::var("DECK_SEAL_FRESH_TRACE_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(format!("{dir}/fresh-match.json"),serde_json::to_vec(&serde_json::json!({"scope":"fresh factory seed9; four legal decks and actual Room commands; no hand/board/deck state edits","initialState":initial,"steps":steps,"terminalState":terminal,"completed":completed})).unwrap()).unwrap();
-    }
     assert!(
         completed.iter().all(|v| *v),
         "Fresh legal match did not reach both searches: {completed:?}"
@@ -584,7 +546,6 @@ fn deck_seal_jz02_original_self_gone_or_hidden_skips_search_shuffles_and_never_i
                 .iter()
                 .flat_map(|p| &p.graveyard)
                 .any(|c| ["JC005", "XQ03", "JC132"].contains(&c.definition.as_str())));
-            fixture(&format!("jz02-skipped-{before_accept}-{variant}"), &g);
         }
     }
 }
@@ -681,7 +642,6 @@ fn deck_seal_xq41_event_freezes_actor_and_owner_and_survives_actual_responsive_d
             (actor, owner, actor)
         );
         assert_eq!(declaration.source.card.id, ids[0]);
-        fixture(&format!("xq41-event-{actor}"), &g);
         choose(&mut g, vec!["accept".into()]);
         fund(&mut g, actor, "XQ41", 3);
         let kill = held(&mut g, actor, "XQ45");
@@ -793,14 +753,6 @@ fn deck_seal_real_response_hiding_or_lethal_cancels_xq44_but_jz02_only_shuffles(
             assert_eq!(
                 serde_json::to_value(&g.players[0].deck).unwrap(),
                 serde_json::to_value(&expected.players[0].deck).unwrap()
-            );
-            fixture(
-                &format!(
-                    "{}-real-response-{}",
-                    if dream { "xq44" } else { "jz02" },
-                    if lethal { "lethal" } else { "hide" }
-                ),
-                &g,
             );
         }
     }
@@ -931,7 +883,6 @@ async fn deck_seal_actual_search_pause_sqlite_reopen_and_original_receipts_are_i
         )
         .unwrap();
         drop(db);
-        let initial = serde_json::to_string(&room).unwrap();
         let rng = g.random;
         let deck = serde_json::to_value(&g.players[0].deck).unwrap();
         let pick = selected(&g, if hits { vec![ids[0].clone()] } else { vec![] });
@@ -940,9 +891,7 @@ async fn deck_seal_actual_search_pause_sqlite_reopen_and_original_receipts_are_i
             SessionAction::ResumeRoom,
             SessionAction::Game { action: pick },
         ];
-        let mut trace = vec![];
         let mut last = None;
-        let mut responses = vec![];
         let mut index = 0;
         while index < actions.len() {
             let now = if index == 0 {
@@ -972,8 +921,6 @@ async fn deck_seal_actual_search_pause_sqlite_reopen_and_original_receipts_are_i
                 serde_json::to_value(&response).unwrap(),
                 serde_json::to_value(room.view(0, now)).unwrap()
             );
-            responses.push(serde_json::json!({"commandId":command.command_id,"response":response}));
-            trace.push(serde_json::json!({"seat":0,"command":command,"serverNowMs":now.to_string(),"transition":transition,"views":(0..4).map(|s|room.view(s,now)).collect::<Vec<_>>() }));
             if index < 2 {
                 assert_eq!(room.game.random, rng);
                 assert_eq!(
@@ -1039,9 +986,5 @@ async fn deck_seal_actual_search_pause_sqlite_reopen_and_original_receipts_are_i
             )
             .unwrap();
         assert_eq!(receipts, index as u64);
-        if let Ok(dir) = std::env::var("DECK_SEAL_STORE_TRACE_DIR") {
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(format!("{dir}/search-{dream}-{hits}-{event_take:?}.json"),serde_json::to_vec(&serde_json::json!({"scope":"explicit disposable offline SQLite layout; actual new-card search and event Room commands","initialState":initial,"steps":trace,"receipts":responses,"duplicateOriginalResponseEqual":true,"conflictRejected":true,"storedStateByteEqual":true})).unwrap()).unwrap();
-        }
     }
 }

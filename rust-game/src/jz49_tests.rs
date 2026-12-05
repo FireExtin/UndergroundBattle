@@ -419,13 +419,12 @@ fn jz49_asset_building_does_not_execute_face_up_character_keywords() {
 
 fn command(
     room: &mut RoomEnvelope,
-    steps: &mut Vec<serde_json::Value>,
+
     seat: usize,
     action: SessionAction,
 ) {
-    let state = serde_json::to_string(room).unwrap();
     let cmd = RoomCommand {
-        command_id: format!("jz49-chain-{}", steps.len()),
+        command_id: format!("jz49-chain-{}", room.revision),
         expected_version: room.revision,
         action,
     };
@@ -440,10 +439,7 @@ fn command(
         expected.state
     );
     *room = RoomEnvelope::from_persisted(&expected.state).unwrap();
-    steps.push(
-        serde_json::json!({"state":state,"seat":seat,"command":cmd,"expected":expected,
-        "views":(0..4).map(|s|room.view(s,0)).collect::<Vec<_>>() }),
-    );
+
 }
 
 #[test]
@@ -453,13 +449,10 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
     fund(&mut g, 2, "JC102", catalog::card("JC102").cost as usize);
     let spell = held(&mut g, "JC102", 2);
     let mut room = envelope(&g);
-    let initial = serde_json::to_string(&room).unwrap();
     let initial_deck = room.players[2].deck.len();
     let pending = room.pending.clone().unwrap();
-    let mut steps = vec![];
     command(
         &mut room,
-        &mut steps,
         0,
         SessionAction::Game {
             action: Action {
@@ -469,7 +462,6 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
             },
         },
     );
-    let underlying = room.stack[0].id.clone();
     while room.pacing.window.as_ref().unwrap().holder_team == 0 {
         let w = room.pacing.window.clone().unwrap();
         let seat = *w
@@ -480,7 +472,6 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
             .0;
         command(
             &mut room,
-            &mut steps,
             seat,
             SessionAction::PassResponse { window_id: w.id },
         );
@@ -489,7 +480,6 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
     assert_eq!(window.holder_team, 1);
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::BeginResponse {
             window_id: window.id.clone(),
@@ -512,7 +502,6 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
         .action;
     command(
         &mut room,
-        &mut steps,
         2,
         SessionAction::SubmitResponse {
             window_id: window.id,
@@ -533,7 +522,6 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
             .0;
         command(
             &mut room,
-            &mut steps,
             seat,
             SessionAction::PassResponse { window_id: w.id },
         );
@@ -550,17 +538,6 @@ fn jz49_continuous_paid_response_destroys_source_but_original_mill_resolves_afte
         1
     );
     assert_eq!(room.resources(2), 0);
-    if let Ok(dir) = std::env::var("JZ49_CHAIN_DIR") {
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            format!("{dir}/paid-response-chain.json"),
-            serde_json::to_vec(&serde_json::json!({
-            "initialState":initial,"steps":steps,"finalState":serde_json::to_string(&room).unwrap(),
-            "underlyingStackInstance":underlying,"sourceInstance":source_id}))
-            .unwrap(),
-        )
-        .unwrap();
-    }
 }
 
 #[cfg(feature = "native")]

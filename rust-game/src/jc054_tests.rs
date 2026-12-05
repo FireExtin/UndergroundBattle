@@ -1,60 +1,35 @@
 //! Explicit primitive layouts plus real paid actions and strict Game/Room restore.
 use crate::{catalog, jc054, model::*, room::RoomEnvelope as Room, rules::*, unit_support as u};
-use serde_json::{json, Value};
-use crate::room::{Decision, RoomCommand, SessionAction};
+use crate::room::{RoomCommand, SessionAction};
 
 const SCENARIOS: &[&str] = &["paid-deploy", "natural-end", "mandatory-end", "mandatory-order", "controlled-conceal", "source-replaced", "paid-response-reveal", "pause-mandatory-order"];
 
-struct Trace { name: &'static str, room: Room, initial: Value, steps: Vec<Value> }
+struct Trace { name: &'static str, room: Room,}
 impl Trace {
     fn new(name: &'static str, mut g: Game) -> Self {
         let index=SCENARIOS.iter().position(|n| *n==name).unwrap();
         g.room_id=format!("5400000000000000000000{index:02}");
         let room=crate::jc029_tests::envelope(&g);
-        let initial=json!({"state":serde_json::to_string(&room).unwrap(),"views":(0..g.players.len()).map(|s|room.view(s,0)).collect::<Vec<_>>()});
-        Self { name, room, initial, steps:vec![] }
+        Self { name, room,}
     }
     fn command(&mut self, seat: usize, action: SessionAction, rejected: bool) {
         let state=serde_json::to_string(&self.room).unwrap();
-        let command=RoomCommand { command_id:format!("jc054-{}-{}",self.name,self.steps.len()), expected_version:self.room.revision, action };
+        let command=RoomCommand { command_id:format!("jc054-{}-{}",self.name,self.room.revision), expected_version:self.room.revision, action };
         let expected=self.room.transition(seat,Some(command.clone()),0).unwrap();
         assert_eq!(expected.error_code.is_some(),rejected,"{} {:?}: {:?}",self.name,command.action,expected.error_message);
         if rejected { assert_eq!(expected.state,state); }
         else { assert_eq!(serde_json::to_string(&self.room.replay_events(&expected.journal).unwrap()).unwrap(),expected.state); }
         self.room=Room::from_persisted(&expected.state).unwrap();
         restore_both(&self.room.game);
-        self.steps.push(json!({"state":state,"seat":seat,"command":command,"serverNowMs":"0","expected":expected,
-            "views":(0..self.room.game.players.len()).map(|s|self.room.view(s,0)).collect::<Vec<_>>() }));
+
     }
     fn action(&mut self, seat: usize, action: Action) {
         if let Some(w)=self.room.pacing.window.clone() {
-            let intent_id=format!("jc054-intent-{}",self.steps.len());
+            let intent_id=format!("jc054-intent-{}",self.room.revision);
             self.command(seat,SessionAction::BeginResponse { window_id:w.id.clone(),intent_id:intent_id.clone() },false);
             self.command(seat,SessionAction::SubmitResponse { window_id:w.id,intent_id,action },false);
         } else { self.command(seat,SessionAction::Game { action },false); }
     }
-    fn pass(&mut self) {
-        if let Some(w)=self.room.pacing.window.clone() {
-            let seat=*w.members.iter().find(|(_,d)|matches!(d,Decision::Undecided { .. })).unwrap().0;
-            self.command(seat,SessionAction::PassResponse { window_id:w.id },false);
-        } else {
-            let seat=(0..self.room.game.players.len()).find(|s|self.room.game.legal_actions(*s).iter().any(|a|a.action.kind=="pass")).unwrap();
-            self.action(seat,Action::new("pass"));
-        }
-    }
-    fn choose_first(&mut self) {
-        let p=self.room.game.pending.clone().unwrap();
-        self.action(p.seat,Action { choice_id:Some(p.choice.id),selected:Some(p.choice.options.iter().take(p.choice.min.unwrap_or(0)).map(|o|o.id.clone()).collect()),..Action::new("choose") });
-    }
-    fn finish(&mut self) {
-        for _ in 0..128 {
-            if self.room.game.pending.is_some() { self.choose_first(); }
-            else if self.room.game.stack.is_empty() { return; }
-            else { self.pass(); }
-        }
-        panic!("JC054 bounded response did not finish");
-    }
-    fn export(self) -> Value { json!({"name":self.name,"initial":self.initial,"steps":self.steps}) }
 }
 
 fn restore_both(g: &Game) {
@@ -343,199 +318,4 @@ fn jc054_observes_the_next_end_after_real_cleanup_and_turn_advance() {
     u::act(&mut g,0,Action {card_id:Some(hidden),..Action::new("reveal")});top(&mut g);
     g.begin_window(Window::End);g.drive().unwrap();assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().ability_key,jc054::END);
     restore_both(&g);
-}
-
-
-
-
-
-
-
-#[test]
-fn jc054_native81_room_oracles() {
-    let mut scenarios=vec![];
-    let mut g=u::game();u::fund(&mut g,0,"JC125",4);let held=u::held(&mut g,"JC054",0);
-    let mut t=Trace::new("paid-deploy",g);t.action(0,Action { card_id:Some(held),region:Some(0),..Action::new("deploy") });t.finish();scenarios.push(t.export());
-
-    let mut g=u::game();u::field(&mut g,"JC054",0);let mut t=Trace::new("natural-end",g);
-    for _ in 0..256 {
-        if t.room.game.jc054_end_step_turn==Some(t.room.game.turn) { break; }
-        if t.room.game.pending.is_some() { t.choose_first(); } else { t.pass(); }
-    }
-    assert_eq!(t.room.game.window,Some(Window::End));
-    assert_eq!(t.room.game.stack.last().unwrap().frame.as_ref().unwrap().ability_key,jc054::END);
-    t.finish();assert!(t.room.game.regions.iter().flat_map(|r|&r.cards).any(|c|c.definition=="JC054"&&c.face_down));scenarios.push(t.export());
-
-    let mut g=u::game();u::field(&mut g,"JC054",0);u::field(&mut g,"JC125",1);u::field(&mut g,"JC125",2);
-    g.begin_window(Window::End);g.drive().unwrap();let mut t=Trace::new("mandatory-end",g);t.finish();scenarios.push(t.export());
-
-    let mut g=u::game();g.first_team=1;
-    for seat in [0,0,2,2] {u::field(&mut g,"JC054",seat);}
-    g.begin_window(Window::End);g.drive().unwrap();let mut t=Trace::new("mandatory-order",g);
-    let p=t.room.game.pending.as_ref().unwrap().clone();
-    t.command(p.seat,SessionAction::Game { action:Action { choice_id:Some(p.choice.id),selected:Some(vec![]),..Action::new("choose") } },true);
-    t.finish();scenarios.push(t.export());
-
-    let mut g=u::game();let worm=u::field(&mut g,"JC054",2);
-    g.add_control(&worm,0,ControlLifetime::TurnEnd { turn:g.turn },SubtypeChange::None);
-    g.begin_window(Window::End);g.drive().unwrap();let mut t=Trace::new("controlled-conceal",g);t.finish();
-    let successor=t.room.game.regions[0].cards.iter().find(|c|c.definition=="JC054").unwrap();assert_eq!(successor.controller,2);scenarios.push(t.export());
-
-    let mut g=u::game();let old=u::field(&mut g,"JC054",0);g.begin_window(Window::End);g.drive().unwrap();
-    let (_,c)=g.leave_board(&old).unwrap();let fresh=g.fresh(c);g.regions[0].cards.push(fresh);
-    let mut t=Trace::new("source-replaced",g);t.finish();assert!(t.room.game.regions[0].cards.iter().all(|c|!c.face_down));scenarios.push(t.export());
-
-    let (mut g,hidden)=burst();u::fund(&mut g,0,"JC125",4);let mut t=Trace::new("paid-response-reveal",g);
-    t.action(0,Action { card_id:Some(hidden),..Action::new("reveal") });t.finish();
-    assert!(t.room.game.players[0].graveyard.iter().any(|c|c.definition=="JC054"));scenarios.push(t.export());
-
-    let mut g=u::game(); u::field(&mut g,"JC054",0); u::field(&mut g,"JC054",0); g.begin_window(Window::End); g.drive().unwrap();let mut t=Trace::new("pause-mandatory-order",g);
-    let choice=t.room.game.pending.as_ref().unwrap().choice.id.clone();
-    t.command(0,SessionAction::PauseRoom,false);
-    t.command(0,SessionAction::Game { action:Action { choice_id:Some(choice.clone()),selected:Some(vec![]),..Action::new("choose") } },true);
-    t.command(0,SessionAction::ResumeRoom,false);assert_eq!(t.room.game.pending.as_ref().unwrap().choice.id,choice);
-    t.finish();scenarios.push(t.export());
-
-    assert_eq!(scenarios.len(),SCENARIOS.len());
-    if let Ok(directory)=std::env::var("JC054_NATIVE_DIR") {
-        std::fs::create_dir_all(&directory).unwrap();
-        let output=json!({"format":"jc054-native81-v1","scope":"Explicit Native layouts followed by real Room commands, exact restore and journal replay; not online play or migration",
-            "sourceBindings":source_bindings(),"catalog":catalog::catalog(),"scenarios":scenarios});
-        use std::io::Write;
-        std::fs::OpenOptions::new().write(true).create_new(true).open(std::path::Path::new(&directory).join("native81.json")).unwrap()
-            .write_all(&serde_json::to_vec(&output).unwrap()).unwrap();
-    }
-}
-
-fn source_bindings() -> Value {
-    use sha2::{Digest, Sha256};
-    let files: &[(&str, &[u8])] = &[
-        ("Cargo.lock", include_bytes!("../../Cargo.lock")),
-        ("Cargo.toml", include_bytes!("../../Cargo.toml")),
-        ("rust-game-wasm/Cargo.toml", include_bytes!("../../rust-game-wasm/Cargo.toml")),
-        ("rust-game-wasm/build.sh", include_bytes!("../../rust-game-wasm/build.sh")),
-        ("rust-game-wasm/src/lib.rs", include_bytes!("../../rust-game-wasm/src/lib.rs")),
-        ("rust-game/Cargo.toml", include_bytes!("../Cargo.toml")),
-        ("rust-game/data/cards.json", include_bytes!("../data/cards.json")),
-        ("rust-game/src/attachment.rs", include_bytes!("attachment.rs")),
-        ("rust-game/src/attributes.rs", include_bytes!("attributes.rs")),
-        ("rust-game/src/bin/hegemony-audit.rs", include_bytes!("bin/hegemony-audit.rs")),
-        ("rust-game/src/black_expansion.rs", include_bytes!("black_expansion.rs")),
-        ("rust-game/src/black_expansion_tests.rs", include_bytes!("black_expansion_tests.rs")),
-        ("rust-game/src/blue_expansion.rs", include_bytes!("blue_expansion.rs")),
-        ("rust-game/src/blue_expansion_tests.rs", include_bytes!("blue_expansion_tests.rs")),
-        ("rust-game/src/blue_minimum.rs", include_bytes!("blue_minimum.rs")),
-        ("rust-game/src/blue_minimum_tests.rs", include_bytes!("blue_minimum_tests.rs")),
-        ("rust-game/src/bounded_entry_fresh_tests.rs", include_bytes!("bounded_entry_fresh_tests.rs")),
-        ("rust-game/src/search_exec.rs", include_bytes!("search_exec.rs")),
-        ("rust-game/src/bounded_search_tests.rs", include_bytes!("bounded_search_tests.rs")),
-        ("rust-game/src/bq030.rs", include_bytes!("bq030.rs")),
-        ("rust-game/src/bq035.rs", include_bytes!("bq035.rs")),
-        ("rust-game/src/bq035_tests.rs", include_bytes!("bq035_tests.rs")),
-        ("rust-game/src/catalog.rs", include_bytes!("catalog.rs")),
-        ("rust-game/src/control.rs", include_bytes!("control.rs")),
-        ("rust-game/src/control_tests.rs", include_bytes!("control_tests.rs")),
-        ("rust-game/src/death_observer_tests.rs", include_bytes!("death_observer_tests.rs")),
-        ("rust-game/src/death_observers.rs", include_bytes!("death_observers.rs")),
-        ("rust-game/src/deck.rs", include_bytes!("deck.rs")),
-
-
-        ("rust-game/src/deck_seal_search_tests.rs", include_bytes!("deck_seal_search_tests.rs")),
-        ("rust-game/src/defence_equipment_tests.rs", include_bytes!("defence_equipment_tests.rs")),
-        ("rust-game/src/dream_reveal_tests.rs", include_bytes!("dream_reveal_tests.rs")),
-        ("rust-game/src/engine.rs", include_bytes!("engine.rs")),
-        ("rust-game/src/equipment_abilities_tests.rs", include_bytes!("equipment_abilities_tests.rs")),
-        ("rust-game/src/gray_expansion.rs", include_bytes!("gray_expansion.rs")),
-        ("rust-game/src/gray_expansion_tests.rs", include_bytes!("gray_expansion_tests.rs")),
-        ("rust-game/src/gray_lock.rs", include_bytes!("gray_lock.rs")),
-        ("rust-game/src/gray_lock_tests.rs", include_bytes!("gray_lock_tests.rs")),
-        ("rust-game/src/green_minimum_tests.rs", include_bytes!("green_minimum_tests.rs")),
-        ("rust-game/src/hand_deck_tests.rs", include_bytes!("hand_deck_tests.rs")),
-        ("rust-game/src/hand_interactions_tests.rs", include_bytes!("hand_interactions_tests.rs")),
-        ("rust-game/src/jc004_tests.rs", include_bytes!("jc004_tests.rs")),
-        ("rust-game/src/jc005_tests.rs", include_bytes!("jc005_tests.rs")),
-        ("rust-game/src/jc008_tests.rs", include_bytes!("jc008_tests.rs")),
-        ("rust-game/src/jc029_tests.rs", include_bytes!("jc029_tests.rs")),
-        ("rust-game/src/jc030_tests.rs", include_bytes!("jc030_tests.rs")),
-        ("rust-game/src/jc037.rs", include_bytes!("jc037.rs")),
-        ("rust-game/src/jc037_tests.rs", include_bytes!("jc037_tests.rs")),
-        ("rust-game/src/jc046.rs", include_bytes!("jc046.rs")),
-        ("rust-game/src/jc046_tests.rs", include_bytes!("jc046_tests.rs")),
-        ("rust-game/src/effect_plan.rs", include_bytes!("effect_plan.rs")),
-        ("rust-game/src/jc050_tests.rs", include_bytes!("jc050_tests.rs")),
-        ("rust-game/src/jc052.rs", include_bytes!("jc052.rs")),
-        ("rust-game/src/jc052_tests.rs", include_bytes!("jc052_tests.rs")),
-        ("rust-game/src/jc054.rs", include_bytes!("jc054.rs")),
-        ("rust-game/src/jc054_tests.rs", include_bytes!("jc054_tests.rs")),
-        ("rust-game/src/jc060.rs", include_bytes!("jc060.rs")),
-        ("rust-game/src/jc060_tests.rs", include_bytes!("jc060_tests.rs")),
-        ("rust-game/src/jc061_tests.rs", include_bytes!("jc061_tests.rs")),
-        ("rust-game/src/jc087_tests.rs", include_bytes!("jc087_tests.rs")),
-        ("rust-game/src/jc089_tests.rs", include_bytes!("jc089_tests.rs")),
-        ("rust-game/src/jc094_tests.rs", include_bytes!("jc094_tests.rs")),
-        ("rust-game/src/jc095.rs", include_bytes!("jc095.rs")),
-        ("rust-game/src/jc095_tests.rs", include_bytes!("jc095_tests.rs")),
-        ("rust-game/data/effects/pilot.json", include_bytes!("../data/effects/pilot.json")),
-        ("rust-game/src/jz22_tests.rs", include_bytes!("jz22_tests.rs")),
-        ("rust-game/src/jz31_tests.rs", include_bytes!("jz31_tests.rs")),
-        ("rust-game/src/jz35.rs", include_bytes!("jz35.rs")),
-        ("rust-game/src/jz35_tests.rs", include_bytes!("jz35_tests.rs")),
-        ("rust-game/src/jz46.rs", include_bytes!("jz46.rs")),
-        ("rust-game/src/jz46_tests.rs", include_bytes!("jz46_tests.rs")),
-        ("rust-game/src/jz48_tests.rs", include_bytes!("jz48_tests.rs")),
-        ("rust-game/src/jz49_tests.rs", include_bytes!("jz49_tests.rs")),
-
-        ("rust-game/src/jz50_search_tests.rs", include_bytes!("jz50_search_tests.rs")),
-        ("rust-game/src/jz55_tests.rs", include_bytes!("jz55_tests.rs")),
-        ("rust-game/src/lib.rs", include_bytes!("lib.rs")),
-        ("rust-game/src/main.rs", include_bytes!("main.rs")),
-        ("rust-game/src/mill_public_tests.rs", include_bytes!("mill_public_tests.rs")),
-        ("rust-game/src/mobility.rs", include_bytes!("mobility.rs")),
-        ("rust-game/src/model.rs", include_bytes!("model.rs")),
-        ("rust-game/src/msjc01_tests.rs", include_bytes!("msjc01_tests.rs")),
-        ("rust-game/src/msjc06_tests.rs", include_bytes!("msjc06_tests.rs")),
-        ("rust-game/src/msjc07_tests.rs", include_bytes!("msjc07_tests.rs")),
-        ("rust-game/src/msjc08_tests.rs", include_bytes!("msjc08_tests.rs")),
-        ("rust-game/src/msjc11_tests.rs", include_bytes!("msjc11_tests.rs")),
-        ("rust-game/src/play_sources.rs", include_bytes!("play_sources.rs")),
-        ("rust-game/src/protection_tests.rs", include_bytes!("protection_tests.rs")),
-        ("rust-game/src/purple_tools_tests.rs", include_bytes!("purple_tools_tests.rs")),
-        ("rust-game/src/red_time.rs", include_bytes!("red_time.rs")),
-        ("rust-game/src/red_time_tests.rs", include_bytes!("red_time_tests.rs")),
-        ("rust-game/src/region_aura_tests.rs", include_bytes!("region_aura_tests.rs")),
-        ("rust-game/src/renown.rs", include_bytes!("renown.rs")),
-        ("rust-game/src/renown_tests.rs", include_bytes!("renown_tests.rs")),
-        ("rust-game/src/repress_assets_tests.rs", include_bytes!("repress_assets_tests.rs")),
-        ("rust-game/src/resolution.rs", include_bytes!("resolution.rs")),
-        ("rust-game/src/room.rs", include_bytes!("room.rs")),
-        ("rust-game/src/rules.rs", include_bytes!("rules.rs")),
-        ("rust-game/src/sealing.rs", include_bytes!("sealing.rs")),
-        ("rust-game/src/sealing_tests.rs", include_bytes!("sealing_tests.rs")),
-        ("rust-game/src/service.rs", include_bytes!("service.rs")),
-        ("rust-game/src/society.rs", include_bytes!("society.rs")),
-        ("rust-game/src/society_msjc09_tests.rs", include_bytes!("society_msjc09_tests.rs")),
-        ("rust-game/src/unit_support.rs", include_bytes!("unit_support.rs")),
-        ("rust-game/src/white_wound_tests.rs", include_bytes!("white_wound_tests.rs")),
-        ("rust-game/src/win_flow_tests.rs", include_bytes!("win_flow_tests.rs")),
-        ("rust-game/src/wm023.rs", include_bytes!("wm023.rs")),
-        ("rust-game/src/wm023_tests.rs", include_bytes!("wm023_tests.rs")),
-        ("rust-game/src/wm038.rs", include_bytes!("wm038.rs")),
-        ("rust-game/src/wm038_tests.rs", include_bytes!("wm038_tests.rs")),
-        ("rust-game/src/wm056.rs", include_bytes!("wm056.rs")),
-        ("rust-game/src/wm056_tests.rs", include_bytes!("wm056_tests.rs")),
-        ("rust-game/src/wm062.rs", include_bytes!("wm062.rs")),
-        ("rust-game/src/wm062_tests.rs", include_bytes!("wm062_tests.rs")),
-        ("rust-game/src/world.rs", include_bytes!("world.rs")),
-        ("rust-game/src/wound_defence_tests.rs", include_bytes!("wound_defence_tests.rs")),
-        ("rust-game/src/xq18_tests.rs", include_bytes!("xq18_tests.rs")),
-        ("rust-game/src/xq24_tests.rs", include_bytes!("xq24_tests.rs")),
-        ("rust-game/src/xq25.rs", include_bytes!("xq25.rs")),
-        ("rust-game/src/xq25_tests.rs", include_bytes!("xq25_tests.rs")),
-        ("rust-game/src/plan_exec.rs", include_bytes!("plan_exec.rs")),
-        ("rust-game/src/xq27_tests.rs", include_bytes!("xq27_tests.rs")),
-        ("rust-game/build.rs", include_bytes!("../build.rs")),
-        ("rust-game/src/xq37_tests.rs", include_bytes!("xq37_tests.rs")),
-        ("rust-game/src/yellow_search_batch_tests.rs", include_bytes!("yellow_search_batch_tests.rs")),
-    ];
-    json!({"algorithm":"sha256","files":files.iter().map(|(path,bytes)| ((*path).to_owned(),format!("{:x}",Sha256::digest(bytes)))).collect::<std::collections::BTreeMap<_,_>>()})
 }

@@ -54,6 +54,7 @@ export function createWorker(kernel, now = Date.now) { return {
       if (operation === 'events') throw new HttpError(410, '本服务按版本轮询同步，请刷新客户端。');
       throw new HttpError(405, '请求方法不支持');
     } catch (error) {
+      if (error === 'unsupported_room_version') return json({ error, message: '旧牌桌使用的规则已停止支持，请返回大厅新建牌桌。' }, 410);
       if (error instanceof HttpError) {
         try {
           return json({ error: error.code || (error.status === 401 ? 'invalid_seat_token' : 'request_failed'), message: error.message,

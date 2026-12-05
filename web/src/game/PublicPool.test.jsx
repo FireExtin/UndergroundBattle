@@ -138,3 +138,64 @@ it('opens a lobby with every batch 13 print and both unlimited passerby prints',
   expect(room.view.status).toBe('playing');
   expect(room.view.hand.length).toBeGreaterThan(0);
 });
+
+it.each([
+  ['BQ044', {supported: true}],
+  ['BQ045', {supported: true, cost: 3, loyalty: ['灰色'], subtitle: '修格斯'}],
+  ['BQ047', {supported: true}],
+  ['BQ048', {supported: true, color: '红', cost: 1, subtypes: ['命令', '攻击']}],
+  ['BQ049', {supported: true, color: '红', cost: 2, loyalty: ['红色'], subtypes: ['命令', '强化']}],
+  ['BQ052', {color: '红', supported: true, cost: 2, unique: true}],
+  ['BQ060', {supported: true, color: '灰', cost: 1, loyalty: ['灰色'], subtypes: ['命令', '精神']}],
+  ['BQ061', {supported: true, color: '灰', cost: 1, loyalty: ['灰色'], subtypes: ['策略']}],
+  ['BQ062', {supported: true, color: '灰', cost: 2, subtypes: ['命令', '研究', '隐秘对抗']}],
+  ['BQ063', {name: '神话威严', kind: 'spell', color: '灰', cost: 3, loyalty: ['灰色'], subtypes: ['命令', '精神'], supported: true}],
+  ['BQ065', {supported: true, color: '灰', cost: 1, subtypes: ['策略', '计划', '命令']}],
+  ['BQ067', {supported: true, color: '灰', cost: 2, subtypes: ['命令', '进化']}],
+  ['CQ12', {cost: 5, defense: 3, color: '红', supported: true}],
+  ['CQ13', {cost: 7, defense: 1, supported: true, unique: true}],
+  ['CQ14', {cost: 3, color: '红', supported: true}],
+  ['CQ27', {supported: true}],
+  ['JZ42', {cost: 19, supported: true}],
+  ['LC04', {cost: 7, defense: 3, color: '红', society: '王座会', loyalty: ['鲜血', '鲜血', '鲜血'], supported: true}],
+  ['TK001', {cost: 0, costAppearance: 'absent', supported: true}],
+  ['TK003', {cost: 0, costAppearance: 'absent', supported: true}],
+  ['TK008', {cost: 0, costAppearance: 'absent', supported: true}],
+  ['TK009', {cost: 0, defense: 2, supported: true}],
+  ['TK010', {color: '红', supported: true, subtypes: ['突变体', '器官']}],
+  ['WM026', {supported: true}],
+  ['WM027', {supported: true, cost: 1, color: '蓝', loyalty: ['蓝色', '蓝色', '蓝色']}],
+  ['WM031', {supported: true, cost: 2, color: '红'}],
+  ['WM036', {supported: true, cost: 1, color: '红', loyalty: ['红色', '红色'], keywords: ['非资产']}],
+  ['XQ13', {supported: true, cost: 1, loyalty: ['蓝色', '蓝色', '蓝色']}],
+  ['ZHWM026', {supported: true}],
+])('reads the printed card fields for %s', (id, fields) => {
+  expect(catalog.cards.find(card => card.id === id)).toMatchObject(fields);
+});
+
+it.each([
+  ['MSBQ01', {supported: true}],
+  ['MSBQ02', {supported: true}],
+  ['MSBQ03', {color: '黑', supported: true, startingHand: 6}],
+  ['MSCQ02', {color: '红', supported: true, startingHand: 5}],
+  ['MSJC16', {supported: true, color: '黑', startingHand: 5}],
+  ['MSJZ03', {supported: true}],
+  ['MSJZ04', {supported: true}],
+  ['MSWM01', {color: '蓝', supported: true, startingHand: 6}],
+  ['MSWM02', {color: '灰', supported: true, startingHand: 6}],
+  ['MSWM03', {supported: true, color: '黑', startingHand: 5}],
+])('reads the printed society fields for %s', (id, fields) => {
+  expect(catalog.societies.find(card => card.id === id)).toMatchObject(fields);
+});
+
+it('admits the printed command cards with their selected core and enforces society limits', () => {
+  check(deck('MSBQ02', [['BQ048', 3], ['BQ049', 3], ['BQ060', 3], ['BQ063', 3]], 'BQ044'), true);
+  check(deck(null, [['BQ060', 1]]), false);
+  check(deck('MSJZ03', [['BQ047', 1]]), false);
+  const offColor = ['JC001', 'JC002', 'JC004', 'JC005'].map(id => [id, 3]);
+  check(deck('MSWM03', offColor), true);
+  check(deck('MSWM03', [...offColor, ['JC006', 1]]), false);
+  expect(catalog.cards.find(card => card.id === 'CQ13').loyalty).toHaveLength(4);
+  expect(catalog.cards.find(card => card.id === 'JZ42').loyalty).toHaveLength(5);
+  expect(catalog.cards.some(card => card.id === 'JC028:blood-form')).toBe(false);
+});
