@@ -630,6 +630,9 @@ const scans: Record<string, string> = {
   "JZ10": "/cards/JZ10.jpg",
   "LC02": "/cards/LC02.jpg",
   "JZ20": "/cards/JZ20.jpg",
-  "WM082": "/cards/WM082.jpg"
+  "WM082": "/cards/WM082.jpg",
+  "LC03": "/cards/LC03.jpg",
+  "WM012": "/cards/WM012.jpg",
+  "WM011": "/cards/WM011.jpg"
 };
 export const cardScanUrl = (cardId?: string) => cardId ? scans[cardId] : undefined;

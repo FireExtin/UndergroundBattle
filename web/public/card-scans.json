@@ -3148,5 +3148,20 @@
     "url": "/cards/WM082.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM082 落单的麋鹿.jpg",
     "sha256": "85e3de49c6f8cb2ffe8bf72d9498e4c252b7b3e37243583a98add761c7444b91"
+  },
+  "LC03": {
+    "url": "/cards/LC03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/LC03 希妲·克伦泽，“渡鸦”.jpg",
+    "sha256": "d7f3149459903c6b0abe8061edf3d815436fde9d808f0c7374cf8527ed05924b"
+  },
+  "WM012": {
+    "url": "/cards/WM012.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM012 皓月歌者.jpg",
+    "sha256": "f7967d52c4bf9242a623c76829b70de55ed269b6ca8af35f1234b1399cd8b906"
+  },
+  "WM011": {
+    "url": "/cards/WM011.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM011 亚太区投资部主管.jpg",
+    "sha256": "d07274f073c06493e21474c84389a1833953afc1ddd6f0bdedee42bc54bed557"
   }
 }

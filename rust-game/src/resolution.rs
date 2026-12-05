@@ -2165,7 +2165,7 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::GainResource {} => self.gain_step_resource(&frame, true),
+                    crate::effect_plan::PlanOp::GainResource { until_step_end } => self.gain_step_resource(&frame, !until_step_end),
                     crate::effect_plan::PlanOp::AddSecrecy { .. } => self.add_society_markers(step.context, 0, 1),
                     crate::effect_plan::PlanOp::CopySpell {} => {
                         self.copy_spell_targets(frame, 0, false);

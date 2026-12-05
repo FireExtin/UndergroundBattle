@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.124-hunter",
-  "engineVersion": "rust-v0.2.133-hunter",
+  "cardPoolVersion": "limited-v2.125-hunter",
+  "engineVersion": "rust-v0.2.134-hunter",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -22583,7 +22583,7 @@
         "护卫1"
       ],
       "unique": false,
-      "society": "猎魔人",
+      "society": "仙灵",
       "supported": true,
       "source": {
         "file": "docs/factions/card-specifications.json",
@@ -23663,6 +23663,135 @@
         "imageSha256": "71bbcf9aee65a73ce071851e4a6671140962069b1dd6021838b9a67677d9d758"
       },
       "defense": 2
+    },
+    {
+      "id": "LC03",
+      "name": "希妲·克伦泽，“渡鸦”",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手",
+        "工程师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "撤回\n行动 横置：另一个副名为“猛禽”战术小组的目标角色获得机动直到回合结束。",
+      "keywords": [
+        "撤回"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC03",
+        "image": "resource/ymsj-fun.github.io/cards/LC03 希妲·克伦泽，“渡鸦”.jpg",
+        "imageSha256": "5fb9428ea4a98f901d9555c9230df7dfa3353fc87d49a3501c997e8543753582"
+      },
+      "defense": 1,
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "WM012",
+      "name": "皓月歌者",
+      "kind": "character",
+      "subtypes": [
+        "仙灵",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "传闻\n进场触发 若本方秘社上没有暴露标志，所有其他本方仙灵和猎手角色获得屏障直到本回合结束。",
+      "keywords": [
+        "传闻"
+      ],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM012",
+        "image": "resource/ymsj-fun.github.io/cards/WM012 皓月歌者.jpg",
+        "imageSha256": "5eb0b2b7e68cb93a4ca52fdcbb50596447d032b9dafcd69d82f70355d02699f4"
+      },
+      "defense": 1
+    },
+    {
+      "id": "WM011",
+      "name": "亚太区投资部主管",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "雇员"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "迟缓\n快速行动 横置：你获得①。",
+      "keywords": [
+        "迟缓"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM011",
+        "image": "resource/ymsj-fun.github.io/cards/WM011 亚太区投资部主管.jpg",
+        "imageSha256": "e5624cdba473165368794e9446326ab91d014d03f0e7b394591a34798573d041"
+      },
+      "defense": 1
     }
   ],
   "decks": [

@@ -7,8 +7,8 @@
 | 字段 | 值 |
 | --- | --- |
 | rulesVersion | `hegemony-pdf-v1` |
-| cardPoolVersion | `limited-v2.124-hunter` |
-| engineVersion | `rust-v0.2.133-hunter` |
+| cardPoolVersion | `limited-v2.125-hunter` |
+| engineVersion | `rust-v0.2.134-hunter` |
 
 普通卡目录共 599 张，其中 598 张公开支持。秘社单列，共 34 张，其中 32 张公开支持。
 
