@@ -22987,7 +22987,7 @@
         },
         {
           "cardId": "JZ50",
-          "count": 2
+          "count": 1
         },
         {
           "cardId": "JC086",
@@ -23003,7 +23003,7 @@
         },
         {
           "cardId": "JC096",
-          "count": 1
+          "count": 2
         },
         {
           "cardId": "JC046",
@@ -23015,11 +23015,11 @@
         },
         {
           "cardId": "BQ086",
-          "count": 1
+          "count": 2
         },
         {
           "cardId": "JC052",
-          "count": 1
+          "count": 3
         },
         {
           "cardId": "JC090",
@@ -23028,10 +23028,6 @@
         {
           "cardId": "JC053",
           "count": 1
-        },
-        {
-          "cardId": "JC093",
-          "count": 2
         },
         {
           "cardId": "BQ094",
@@ -23059,7 +23055,7 @@
         },
         {
           "cardId": "BQ090",
-          "count": 2
+          "count": 1
         }
       ]
     },
@@ -23071,7 +23067,7 @@
       "cards": [
         {
           "cardId": "JC028",
-          "count": 2
+          "count": 1
         },
         {
           "cardId": "JZ22",
@@ -23107,19 +23103,19 @@
         },
         {
           "cardId": "JC037",
-          "count": 1
+          "count": 2
         },
         {
           "cardId": "JZ28",
-          "count": 1
+          "count": 2
         },
         {
           "cardId": "JC038",
-          "count": 1
+          "count": 2
         },
         {
           "cardId": "BQ037",
-          "count": 1
+          "count": 2
         },
         {
           "cardId": "JC034",
@@ -23139,7 +23135,7 @@
         },
         {
           "cardId": "XQ25",
-          "count": 2
+          "count": 1
         },
         {
           "cardId": "JC039",
@@ -23159,10 +23155,6 @@
         },
         {
           "cardId": "XQ27",
-          "count": 2
-        },
-        {
-          "cardId": "JC063",
           "count": 2
         }
       ]

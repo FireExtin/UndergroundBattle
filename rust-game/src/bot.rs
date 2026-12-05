@@ -37,7 +37,6 @@ pub fn deck(seed: u64) -> DeckDraft {
     let colors = [["红", "黑"], ["蓝", "灰"], ["黄", "绿"], ["白", "紫"]][(seed % 4) as usize];
     let mut rng = Rng(seed);
     let all = &catalog::catalog().cards;
-    let unique: BTreeSet<_> = all.iter().filter(|c| c.unique).map(|c| &c.name).collect();
     let mut names = BTreeSet::new();
     let mut halves = colors.map(|color| {
         let mut pool: Vec<_> = all
@@ -49,14 +48,7 @@ pub fn deck(seed: u64) -> DeckDraft {
             .into_iter()
             .filter(|c| names.insert(&c.name))
             .flat_map(|c| {
-                std::iter::repeat_n(
-                    c,
-                    if unique.contains(&c.name) {
-                        1
-                    } else {
-                        c.deck_copy_limit.unwrap_or(3).min(3)
-                    },
-                )
+                std::iter::repeat_n(c, c.deck_copy_limit.unwrap_or(3).min(3))
             })
             .collect();
         rng.shuffle(&mut copies);
