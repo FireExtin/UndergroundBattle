@@ -303,3 +303,7 @@
 /* A card that just moved flashes gold for two seconds. */
 @keyframes hg-fresh { 0% { box-shadow: 0 0 0 2px #f2c172, 0 0 22px #f2b55a99; } 100% { box-shadow: 0 0 0 0 #f2c17200, 0 0 0 #f2b55a00; } }
 .hg-fresh { animation: hg-fresh 2.2s ease-out; }
+
+/* The region's own scene sits faded behind both sides, like a photograph clipped into the dossier. */
+.hg-region { position: relative; isolation: isolate; }
+.hg-region::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--region-art) center 30% / cover no-repeat; opacity: .2; filter: sepia(.45) saturate(.8) contrast(1.05); -webkit-mask: linear-gradient(180deg, transparent 8%, #000 30%, #000 75%, transparent); mask: linear-gradient(180deg, transparent 8%, #000 30%, #000 75%, transparent); }
