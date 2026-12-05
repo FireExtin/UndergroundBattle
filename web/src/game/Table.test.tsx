@@ -147,7 +147,7 @@ describe('playable table', () => {
   it('distinguishes waiting chooser from the priority holder', () => {
     render(<Table view={{ ...testView, status: 'playing', legalActions: [], waitingChoice: { playerId: 'p0', kind: 'investigation', title: '排列调查牌' } }} catalog={testCatalog} busy={false} onAction={vi.fn()} />);
     expect(screen.getByText('等待 甲：排列调查牌')).toBeInTheDocument();
-    expect(screen.getByText('优先权')).toBeInTheDocument();
+    expect(screen.getByText('行动方')).toBeInTheDocument();
   });
   it('keeps an opponent stack effect beside the dock, submits its server-authored response and shows an invalidated old target', () => {
     const submit = vi.fn();
