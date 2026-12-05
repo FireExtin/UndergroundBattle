@@ -29,6 +29,7 @@ impl SearchSpec {
         let deck = &game.players[self.player(frame)].deck;
         deck.iter()
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
+            .filter(|c| !self.cost_equals_x || card(&c.definition).cost == frame.paid_assets())
             .filter(|c| cost_limit.is_none_or(|n| card(&c.definition).cost as usize <= n))
             .filter(|c| self.filter.matches(game, &frame.source.card, &c.revealed_face(), false))
             .filter(|c| match self.destination {

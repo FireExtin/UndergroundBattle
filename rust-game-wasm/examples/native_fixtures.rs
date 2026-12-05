@@ -72,6 +72,8 @@ mod sage12;
 mod hunter13;
 #[path = "support/hunter14.rs"]
 mod hunter14;
+#[path = "support/hunter15.rs"]
+mod hunter15;
 
 #[path = "support/sage11.rs"]
 mod sage11;
@@ -2857,6 +2859,7 @@ fn main() {
                 sage12::record(&mut writer);
                 hunter13::record(&mut writer);
                 hunter14::record(&mut writer);
+                hunter15::record(&mut writer);
             }
             writer.finish(json!({"catalog":catalog::catalog()}));
             return;

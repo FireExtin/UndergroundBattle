@@ -62,8 +62,8 @@ test('current-only HTTP/D1 preserves u64, commands and receipts; retired version
   let rejected = 0;
   {
     const identity = JSON.parse(current.stateIdentity(created.state));
-    identity.versions.engine = "rust-v0.2.131-hunter";
-    identity.versions.cardPool = "limited-v2.122-hunter";
+    identity.versions.engine = "rust-v0.2.132-hunter";
+    identity.versions.cardPool = "limited-v2.123-hunter";
     const retiredId = 'e'.repeat(24);
     // Deliberately header-only rejection input, never a playable or migrated old room.
     const state = JSON.stringify(identity);

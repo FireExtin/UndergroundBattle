@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.123-hunter",
-  "engineVersion": "rust-v0.2.132-hunter",
+  "cardPoolVersion": "limited-v2.124-hunter",
+  "engineVersion": "rust-v0.2.133-hunter",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -22964,6 +22964,247 @@
         "imageSha256": "108422054bef338ad986a9470e29646294582ce527f3429d599c9c704359bd25"
       },
       "subtitle": "神奇演出开场"
+    },
+    {
+      "id": "JC025",
+      "name": "猎手论坛徽记",
+      "kind": "attachment",
+      "subtypes": [
+        "徽章"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n快速行动，横置：本回合中你下一张正面打出或翻面的猎魔人徽记牌的所需费用减少1。\n快速行动1，横置，牺牲猎手论坛徽记：从你的牌库中寻找一张猎手牌，展示该牌后置于你的手中，然后洗牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC025",
+        "image": "resource/ymsj-fun.github.io/cards/JC025 猎手论坛徽记.jpg",
+        "imageSha256": "68fd96a96189571d31fdf55f47ade248f9ffb554259f7a39c4f1b22f3999dd58"
+      },
+      "subtitle": "秘密联络方式"
+    },
+    {
+      "id": "JZ11",
+      "name": "幸运兔脚",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "护身符"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标本方角色\n快速行动，牺牲幸运兔脚：受此结附的角色获得屏障直到本回合结束。预测1。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ11",
+        "image": "resource/ymsj-fun.github.io/cards/JZ11 幸运兔脚.jpg",
+        "imageSha256": "0cff2d382aa75dcb4719df7a830edd5591f99f2009684744783ac6896bcfb4be"
+      }
+    },
+    {
+      "id": "JZ12",
+      "name": "贴心旅伴",
+      "kind": "character",
+      "subtypes": [
+        "仙灵"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "灵体\n触发：当贴心旅伴进入一个地区时，在该地区的另一个目标角色上放置一个［黑刀］能力图标标志。",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ12",
+        "image": "resource/ymsj-fun.github.io/cards/JZ12 贴心旅伴.jpg",
+        "imageSha256": "863ae261da1d59c910a264a06790556210b24fec1dfdbe67aa735b837e535f12"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JZ13",
+      "name": "迷梦窃贼",
+      "kind": "character",
+      "subtypes": [
+        "仙灵"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 2
+        }
+      },
+      "text": "触发：当敌方玩家赢得本地区的调查对抗时，你抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ13",
+        "image": "resource/ymsj-fun.github.io/cards/JZ13 迷梦窃贼.jpg",
+        "imageSha256": "8e5daf1ccb0ce56ae340da11756ee14c02471bcd271efe0c9aaa365ab642f326"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JZ09",
+      "name": "指挥官谢尔盖，“游隼”",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手",
+        "特工"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖\n行动X：从你的牌库中寻找一张副名为“猛禽”战术小组，且印刷费用为X的角色牌，将其正面置于本地区，然后洗牌。该能力每回合只能发动一次。",
+      "keywords": [
+        "领袖"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ09",
+        "image": "resource/ymsj-fun.github.io/cards/JZ09 指挥官谢尔盖，“游隼”.jpg",
+        "imageSha256": "1dc41186ca03f42c0d7bcec6d6703bbc6cf11f6d411dcdd5670c213a77c9961c"
+      },
+      "defense": 2,
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "JZ19",
+      "name": "阿卡迪亚之桥",
+      "kind": "spell",
+      "subtypes": [
+        "仙灵",
+        "法术"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "行动：将目标本方角色移动到目标地区，然后若该角色是仙灵，则其获得［黑刀］直到回合结束。",
+      "keywords": [],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ19",
+        "image": "resource/ymsj-fun.github.io/cards/JZ19 阿卡迪亚之桥.jpg",
+        "imageSha256": "00e47dc548d6cb36ce0f8577c6b72c64df71454c744fd8895a44f127eb81b8ce"
+      }
     }
   ],
   "decks": [

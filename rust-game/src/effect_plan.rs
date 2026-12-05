@@ -293,6 +293,7 @@ pub enum Activation {
     EndStep,
     InvestigationWin,
     OwnInvestigationWin,
+    EnemyInvestigationWin,
     RegionWon,
     MysticWin,
     AnyMysticWin,
@@ -659,6 +660,7 @@ pub enum Effect {
     },
     Move {
         entity: MoveEntities,
+        #[serde(rename = "afterMove")] after_move: Option<AfterMove>,
         to: Option<MoveDestination>,
         region: Option<usize>,
         journal: Option<String>,
@@ -687,6 +689,10 @@ pub enum DeathBenefit { Draw(usize), Mill(usize) }
 #[derive(Debug, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum TurnRecipients { One(Entity), Controlled { controlled: PlanFilter } }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AfterMove { pub filter: PlanFilter, pub effects: Vec<Effect> }
 
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
@@ -743,6 +749,8 @@ pub struct SearchSpec {
     pub count_with_secrecy: Option<usize>,
     #[serde(default)]
     pub cost_by_society_seals: bool,
+    #[serde(default)]
+    pub cost_equals_x: bool,
     pub top: Option<usize>,
     pub top_if_higher_secrecy: Option<usize>,
     #[serde(default)]
@@ -871,14 +879,14 @@ impl Effect {
                 TurnRecipients::One(e) => e.fits(slots),
                 TurnRecipients::Controlled { .. } => true,
             },
-            Self::Move { entity: MoveEntities::One(entity), to, region, .. } =>
-                entity.fits(slots) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots)
+            Self::Move { entity: MoveEntities::One(entity), to, region, after_move, .. } =>
+                entity.fits(slots) && after_move.as_ref().is_none_or(|a| region.is_some() && a.effects.iter().all(|e| e.fits(slots))) && to.is_some() != region.is_some() && region.is_none_or(|slot| slot < slots)
                     && !matches!(to, Some(MoveDestination::Attached { host }) if !host.fits(slots)),
             Self::AddExposure { target } => target.is_none_or(|i| i < slots),
             Self::CopyCharacter { target } | Self::AttachSource { target } => *target < slots,
             Self::Terminate { slot, .. } => *slot < slots,
-            Self::Move { entity: MoveEntities::Group(group), to, region, journal } =>
-                region.is_none() && journal.is_none() && match group {
+            Self::Move { entity: MoveEntities::Group(group), to, region, journal, after_move } =>
+                after_move.is_none() && region.is_none() && journal.is_none() && match group {
                     MoveGroup::Graveyard { .. } => matches!(to, Some(MoveDestination::ActorHand {})),
                     _ => matches!(to, Some(MoveDestination::OwnerHand {})),
                 },

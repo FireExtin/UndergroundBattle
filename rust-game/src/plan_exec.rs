@@ -134,7 +134,7 @@ impl CardPlan {
                 Activation::HostDeath => Some(Event::HostDeath),
                 Activation::AnyMysticWin => Some(Event::PlayerMysticWin),
                 Activation::GraveMysticWin | Activation::MysticWin => Some(Event::MysticContestWon),
-                Activation::InvestigationWin | Activation::OwnInvestigationWin => Some(Event::InvestigationWin),
+                Activation::InvestigationWin | Activation::EnemyInvestigationWin | Activation::OwnInvestigationWin => Some(Event::InvestigationWin),
                 Activation::RegionWon => Some(Event::RegionWon),
                 Activation::HostSealed(_) => Some(Event::HostSealed),
                 Activation::Sealed => Some(Event::Sealed),
@@ -336,6 +336,15 @@ impl PlanFilter {
             Self::InvestigationIcon {} => !hidden && game.board(&subject.id).is_some_and(|(r, c)| game.has_investigation_icon(c, r)),
             Self::ActorAsset {} => actor_asset && !hidden,
         }
+    }
+}
+
+impl ResolutionFrame {
+    pub(crate) fn paid_assets(&self) -> u32 {
+        let assets = self.already_paid.iter().find_map(|p| match p {
+            crate::model::PaidCost::Assets(ids) => Some(ids.len()), _ => None,
+        }).unwrap();
+        (assets + self.resource_payments.iter().map(|p| p.credits.len()).sum::<usize>()) as u32
     }
 }
 
@@ -905,10 +914,7 @@ impl Game {
                 Effect::Sacrifice { entity } => self.remove_dead(entity.id(f), RemovalCause::Sacrifice),
                 Effect::AddMarker { entity, marker, count, paid_x } => {
                     let count = if *paid_x {
-                        let assets = f.already_paid.iter().find_map(|p| match p {
-                            crate::model::PaidCost::Assets(ids) => Some(ids.len()), _ => None,
-                        }).unwrap();
-                        (assets + f.resource_payments.iter().map(|p| p.credits.len()).sum::<usize>()) as u32
+                        f.paid_assets()
                     } else { count.unwrap_or(1) };
                     let id = entity.id(f);
                     if let Some((event, _)) = self.place_board_markers(id, *marker, count) {
@@ -1174,11 +1180,17 @@ impl Game {
                     self.destroy_wave_as(f.actor, deaths);
                 }
                 Effect::Move {
-                    entity: MoveEntities::One(entity), to, region, journal,
+                    entity: MoveEntities::One(entity), to, region, journal, after_move,
                 } => {
                     let id = entity.id(f);
                     if let Some(slot) = region {
-                        self.move_on_board_instance(id, f.targets[*slot].public.region.unwrap());
+                        let destination = f.targets[*slot].public.region.unwrap();
+                        self.move_on_board_instance(id, destination);
+                        if let Some(after) = after_move {
+                            if self.board(id).is_some_and(|(r, c)| r == destination && after.filter.matches(self, &f.source.card, c, false)) {
+                                self.plan_effects(f, &after.effects)?;
+                            }
+                        }
                         continue;
                     }
                     let core = if matches!(to, Some(MoveDestination::OwnerDeck { .. })) {

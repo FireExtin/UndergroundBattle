@@ -2128,9 +2128,12 @@ impl Game {
             }
         } else if contest == 0 {
             let scholars = self.region_characters(region)
-                .filter(|c| !c.face_down && !c.exhausted && self.team(c.controller) == team
-                    && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::InvestigationWin).is_some()
-                    && self.icons(c, region).investigation > 0)
+                .filter(|c| !c.face_down && if self.team(c.controller) == team {
+                    !c.exhausted && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::InvestigationWin).is_some()
+                        && self.icons(c, region).investigation > 0
+                } else {
+                    crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::EnemyInvestigationWin).is_some()
+                })
                 .map(|c| self.source_snapshot(c, Some(region)))
                 .chain(self.attachments.iter().filter(|a| !a.card.face_down && seats.contains(&a.card.controller)
                     && self.society_host_seat(&a.host_id) == Some(a.card.controller)

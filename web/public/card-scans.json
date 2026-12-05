@@ -3063,5 +3063,35 @@
     "url": "/cards/XG46.jpg",
     "source": "resource/ymsj-fun.github.io/cards/XG46 星光俱乐部.jpg",
     "sha256": "b949950f370ccf369cce5a02c3763fc8af47d98363d05326dcac5e856ba59c77"
+  },
+  "JC025": {
+    "url": "/cards/JC025.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC025 猎手论坛徽记.jpg",
+    "sha256": "43cd2ca90b85b96dfc21d68844ae5353a11c1e3a967232a344376f2e8d7e3abc"
+  },
+  "JZ11": {
+    "url": "/cards/JZ11.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ11 幸运兔脚.jpg",
+    "sha256": "e20dc2e1416cb963480bbd6add5d2db168b76a50eceadeeb794e03fd2e6eb9ba"
+  },
+  "JZ12": {
+    "url": "/cards/JZ12.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ12 贴心旅伴.jpg",
+    "sha256": "9e2fb626cc15e5f9ed95b89630684fda5486014a594301eaa6d1593032624254"
+  },
+  "JZ13": {
+    "url": "/cards/JZ13.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ13 迷梦窃贼.jpg",
+    "sha256": "62fba5a120fda624738d714d8b9c5546ad0d4c7dcc39598ed04e02691b6f281c"
+  },
+  "JZ09": {
+    "url": "/cards/JZ09.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ09 指挥官谢尔盖，“游隼”.jpg",
+    "sha256": "19a88551a7e2f1fd64b58fed8de35ff023c00df86eb816b9340e8022a269982a"
+  },
+  "JZ19": {
+    "url": "/cards/JZ19.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ19 阿卡迪亚之桥.jpg",
+    "sha256": "b5b28b2128b8171a302d1f89a35fea8bb49a29556e4e7e7ed3290a142aab0493"
   }
 }
