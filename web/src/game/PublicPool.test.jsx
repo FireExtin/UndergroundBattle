@@ -199,6 +199,8 @@ it('admits the printed command cards with their selected core and enforces socie
   expect(catalog.cards.find(card => card.id === 'CQ13').loyalty).toHaveLength(4);
   expect(catalog.cards.find(card => card.id === 'JZ42').loyalty).toHaveLength(5);
   expect(catalog.cards.some(card => card.id === 'JC028:blood-form')).toBe(false);
+});
+
 it('applies the three hunter society constraints to public decks', () => {
   const raptors = ['LC30', 'JZ09', 'JZ10', 'LC02', 'LC03'].map(id => [id, 3]);
   check(deck('MSJZ01', raptors), true);

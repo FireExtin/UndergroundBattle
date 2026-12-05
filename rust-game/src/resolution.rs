@@ -314,15 +314,9 @@ impl Game {
                                             .unwrap_or_default(),
                                         t.card
                                             .as_ref()
-                                            .map(|c| format!(
-                                                "·拥有者{}",
-                                                self.players[c
-                                                    .owner
-                                                    .strip_prefix('p')
-                                                    .and_then(|s| s.parse::<usize>().ok())
-                                                    .unwrap()]
-                                                .name
-                                            ))
+                                            .and_then(|c| c.owner.strip_prefix('p'))
+                                            .and_then(|s| s.parse::<usize>().ok())
+                                            .map(|p| format!("·拥有者{}", self.players[p].name))
                                             .unwrap_or_default(),
                                         t.id
                                     ))
