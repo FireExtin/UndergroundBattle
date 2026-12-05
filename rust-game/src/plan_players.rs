@@ -46,8 +46,9 @@ impl Game {
         if action == SeatAction::SacrificeAsset {
             return self.players[seat].assets.iter().map(|c| self.option(c, seat, None, None)).collect();
         }
-        if let SeatAction::InfluenceRecover | SeatAction::RemoveInfluence(_) = action {
-            let count = match action { SeatAction::RemoveInfluence(n) => n as u32, _ => 2 };
+        if let SeatAction::RemoveInfluence(n) = action { return self.influence_options(seat, n); }
+        if action == SeatAction::InfluenceRecover {
+            let count = 2;
             let team = self.team(seat);
             return self
                 .regions
@@ -276,12 +277,13 @@ impl Game {
                     self.players[seat].assets.push(c);
                 }
             }
-            SeatAction::RemoveInfluence(_) | SeatAction::InfluenceRecover => {
+            SeatAction::RemoveInfluence(_) => self.spend_influence(seat, &selected),
+            SeatAction::InfluenceRecover => {
                 for payment in selected {
                     let (region, _) = payment.split_once(':').unwrap();
                     self.remove_influence_recorded(region.parse().unwrap(), self.team(seat), 1, Some(seat));
                 }
-                let Some(target) = grave_target else { return Ok(()); };
+                let target = grave_target.unwrap();
                 let i = self.players[seat]
                     .graveyard
                     .iter()

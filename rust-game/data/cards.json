@@ -23906,6 +23906,237 @@
         "imageSha256": "30bc81b32eacacc4cc7efb15e60ca4f2474a68af384f704c0ec0abefe6ec20c0"
       },
       "defense": 1
+    },
+    {
+      "id": "DQXQZY02",
+      "name": "裂口女",
+      "kind": "encounter",
+      "subtypes": [
+        "未知"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "text": "优先进入：顺序最末位的城市地区。\n【行动】支付【势力2】：利用。\n恐怖2（在战斗对抗开始时，你可以将位于相同地区，且能力图标数量少于或等于2的目标敌方角色移动到另一个地区。）",
+      "keywords": [],
+      "unique": true,
+      "society": "独立",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQXQZY02",
+        "image": "resource/ymsj-fun.github.io/cards/DQXQZY02 裂口女.jpg",
+        "imageSha256": "89177662f0004dcf6a2af5c182fc125f9cd9ba45b5253cf50fb98ddfe5114ca7"
+      },
+      "defense": 1,
+      "costAppearance": "dash"
+    },
+    {
+      "id": "DQXQZY03",
+      "name": "瘦长鬼影",
+      "kind": "encounter",
+      "subtypes": [
+        "未知"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "优先进入：顺序最末位的地区。\n【行动】2，支付【势力3】：利用。\n恐怖3\n【触发】当一个敌方角色因恐怖离开瘦长鬼影所在的地区时，遏制2。",
+      "keywords": [],
+      "unique": true,
+      "society": "独立",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "DQXQZY03",
+        "image": "resource/ymsj-fun.github.io/cards/DQXQZY03 瘦长鬼影.jpg",
+        "imageSha256": "cad28357dd9f5b7f0070301587262af80a62a5a35632818b76f6f5f607fded16"
+      },
+      "defense": 2,
+      "costAppearance": "dash"
+    },
+    {
+      "id": "JZ70",
+      "name": "弗朗西斯科",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "纹身师"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "text": "持续 在其上每结附一个纹身，弗朗西斯科就获得永久调查1和防御力+1。\n快速行动①，横置：从你的牌库或墓地中寻找一张纹身附属牌，将其结附于本地区的目标人类角色上，然后若从牌库寻找过则洗牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ70",
+        "image": "resource/ymsj-fun.github.io/cards/JZ70 弗朗西斯科.jpg",
+        "imageSha256": "1e6195fb4a81558c952cd4826c645698907e792ea77e913c3408ef6da21ced65"
+      },
+      "defense": 1,
+      "subtitle": "“魅影”纹身店主"
+    },
+    {
+      "id": "WM013",
+      "name": "指挥车“鹫堡”",
+      "kind": "character",
+      "subtypes": [
+        "载具"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开\n持续 每个回合中你所打出或付费现身的第一张副名为“猛禽”战术小组的牌，其所需费用减少②。\n行动 横置：将指挥车“鹫堡”和本地区的另一个本方角色移动到一个相邻地区。",
+      "keywords": [
+        "公开"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM013",
+        "image": "resource/ymsj-fun.github.io/cards/WM013 指挥车“鹫堡”.jpg",
+        "imageSha256": "ed3a02b678bf61073fdde578fad7318d3fdcabb1311c81ddf0131a0454c679b4"
+      },
+      "defense": 2,
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "JZ76",
+      "name": "大天狗纹身",
+      "kind": "attachment",
+      "subtypes": [
+        "纹身"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标人类角色\n持续 受此结附的角色获得护卫1，且额外具有罪犯类别。\n行动 横置，牺牲一个罪犯角色：若所牺牲角色所在地区上没有本方势力标志，则在该地区上放置一个本方势力标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ76",
+        "image": "resource/ymsj-fun.github.io/cards/JZ76 大天狗纹身.jpg",
+        "imageSha256": "e452e7dc2eb605ed37147e0060d8eb3e2cf8f3af6920602f952b6356797c84cb"
+      }
+    },
+    {
+      "id": "JZ21",
+      "name": "仙子之翼刺青",
+      "kind": "attachment",
+      "subtypes": [
+        "纹身"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标本方人类角色\n持续 受此结附的角色额外具有仙灵类别。若你具有钥匙标志，该角色获得屏障。\n行动 横置，牺牲一个仙灵角色：在目标角色上放置一个永久战斗1能力图标标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ21",
+        "image": "resource/ymsj-fun.github.io/cards/JZ21 仙子之翼刺青.jpg",
+        "imageSha256": "f8b62e0825091b38bd73099e8253cd83d73b9e6836db08f2422cf4a5e86c0def"
+      }
     }
   ],
   "decks": [

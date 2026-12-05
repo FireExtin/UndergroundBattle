@@ -40,7 +40,7 @@ fn death_ability(id: &str) -> RuleResult<Option<AbilitySpec>> {
 impl Game {
     pub(crate) fn jz38_capture_death(&self, source: &SourceSnapshot) -> Vec<HostDeath> {
         let c = &source.card;
-        if c.face_down || !c.is_character() || self.players[c.controller].eliminated { return vec![]; }
+        if c.face_down || !c.is_character() || self.players.get(c.controller).is_none_or(|p| p.eliminated) { return vec![]; }
         let subtypes = self.current_subtypes(c);
         if !subtypes.iter().any(|s| s == "宿主") { return vec![]; }
         let printed = catalog::card(&c.definition);

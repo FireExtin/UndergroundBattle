@@ -21,6 +21,7 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    BeforeCombat,
     GameStart,
     EnemyDiscardedSelf,
     OwnDraw,

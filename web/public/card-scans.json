@@ -3178,5 +3178,35 @@
     "url": "/cards/JZ69.jpg",
     "source": "resource/ymsj-fun.github.io/cards/JZ69 失控的人潮.jpg",
     "sha256": "11f46bc17e91aba586342e2128d117c50043406d3910fa36c96614532ec4ffce"
+  },
+  "DQXQZY02": {
+    "url": "/cards/DQXQZY02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQXQZY02 裂口女.jpg",
+    "sha256": "c18763def654e058175dce54a6c59c23757826e2f16b30968b3296c887a3efa3"
+  },
+  "DQXQZY03": {
+    "url": "/cards/DQXQZY03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/DQXQZY03 瘦长鬼影.jpg",
+    "sha256": "306a67b6e915f7221fc11e8e5f62cfaff6b9a6b772bbf179942263cbe2273578"
+  },
+  "JZ70": {
+    "url": "/cards/JZ70.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ70 弗朗西斯科.jpg",
+    "sha256": "d5665df2a75cf96cac915e90b801ac083bacca3549389397377874e3083ab69d"
+  },
+  "WM013": {
+    "url": "/cards/WM013.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM013 指挥车“鹫堡”.jpg",
+    "sha256": "3a904083f73be24494444af0f3b69c29360e397681eb65d640cb44f558a630f4"
+  },
+  "JZ76": {
+    "url": "/cards/JZ76.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ76 大天狗纹身.jpg",
+    "sha256": "3fb30f5b750229d82f719baec7a721335ef1c47182ea6672f3fe66ab86881d1e"
+  },
+  "JZ21": {
+    "url": "/cards/JZ21.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ21 仙子之翼刺青.jpg",
+    "sha256": "fa695d8480bf9f0cbe8f53c77d8db85971842664b16e899d2045b379d42fe9dc"
   }
 }

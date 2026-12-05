@@ -14,7 +14,8 @@ impl Game {
                     .is_some_and(|p| p.society_zone.secrecy > 0),
             );
         }
-        let granted = crate::plan_continuous::grants(c).iter().filter_map(|g| match g {
+        let granted = std::iter::once(c).chain(self.attachments.iter().filter(|a| a.host_id == c.id).map(|a| &a.card))
+            .flat_map(crate::plan_continuous::grants).filter_map(|g| match g {
             crate::effect_plan::Grant::Keyword { keyword: crate::effect_plan::GrantedKeyword::Guard(n), .. }
                 if self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Guard(*n)) => Some(*n),
             _ => None,

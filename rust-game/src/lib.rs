@@ -591,6 +591,7 @@ mod msjc12_tests;
 #[cfg(test)]
 mod tentacle_tests;
 mod generated;
+mod encounter;
 #[cfg(test)]
 mod generated_tests;
 mod tentacle;

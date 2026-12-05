@@ -39,6 +39,7 @@ impl Game {
     }
     /// Called after ordinary departure cleanup, before any physical-zone arrival.
     pub(crate) fn generated_disappears(&mut self,c:&Card)->bool{
+        if c.owner == crate::encounter::INDEPENDENT { self.recycle_encounter(c); return true; }
         if !c.is_generated(){return false;}
         self.note(if c.spell_copy { "法术复制离场消失" } else if crate::catalog::card(&c.definition).kind == "attachment" {
             "生成附属离场消失，不进入实体牌区"

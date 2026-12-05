@@ -67,7 +67,7 @@ pub fn opening(mode: &str, seed: u64) -> Result<Game, String> {
     for seat in 0..g.capacity() {
         g.apply(seat, Action::new("ready"))?;
     }
-    g.apply(0, Action::new("start"))?;
+    g.apply(0, Action { option: Some("encounters".into()), ..Action::new("start") })?;
     mix_world(&mut g);
     Ok(g)
 }
@@ -79,7 +79,9 @@ pub fn mix_world(g: &mut Game) {
             && !g.regions.iter().any(|r| r.card.definition == c.id))
         .collect();
     Rng(g.seed).shuffle(&mut world);
-    g.world = world.iter().take(g.world.len()).map(|c| g.make_card(&c.id, 0)).collect();
+    let mut replacements = world.iter();
+    g.world = std::mem::take(&mut g.world).into_iter().map(|c|
+        if catalog::card(&c.definition).kind == "encounter" { c } else { g.make_card(&replacements.next().unwrap().id, 0) }).collect();
 }
 
 pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {

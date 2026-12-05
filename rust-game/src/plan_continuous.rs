@@ -44,14 +44,21 @@ impl Game {
         let mut icons = crate::model::Icons::default();
         let mut defense = 0;
         for grant in grants(c) {
-            if let Grant::PerControlled { filter, permanent, defense: per } = grant {
-                if !c.face_down && !self.text_blanked(c) {
-                    let n = self.controlled_count(c, c.controller, filter, false) as u32;
-                    let base: crate::model::Icons = (*permanent).into();
-                    icons.combat += n * base.combat;
-                    icons.influence += n * base.influence;
-                    defense += n * per;
-                }
+            let (n, permanent, per) = match grant {
+                Grant::PerControlled { filter, permanent, defense } =>
+                    (self.controlled_count(c, c.controller, filter, false), permanent, defense),
+                Grant::PerAttachment { filter, permanent, defense } =>
+                    (self.attachments.iter().filter(|a| a.host_id == c.id && !a.card.face_down
+                        && filter.matches(self, c, &a.card, false)).count(), permanent, defense),
+                _ => continue,
+            };
+            if !c.face_down && !self.text_blanked(c) {
+                let n = n as u32;
+                let permanent: crate::model::Icons = (*permanent).into();
+                icons.combat += n * permanent.combat;
+                icons.influence += n * permanent.influence;
+                icons.investigation += n * permanent.investigation;
+                defense += n * per;
             }
         }
         (icons, defense)
@@ -238,7 +245,8 @@ impl Game {
                 .iter()
                 .any(|grant| matches!(grant, Grant::Keyword { keyword, to, lose: false } if keyword == &wanted && to == recipient))
         };
-        if self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down && gives(&a.card, &Recipients::Host)
+        if self.attachments.iter().any(|a| a.host_id == c.id && !a.card.face_down && (gives(&a.card, &Recipients::Host) || grants(&a.card).iter().any(|g| matches!(g,
+            Grant::Keyword { keyword, to: Recipients::HostWhen(cond), lose: false } if *keyword == wanted && self.plan_condition(cond, a.card.controller, &self.source_snapshot(&a.card, self.attachment_region(a)), None))))
             && !self.text_blanked(&a.card) && self.attachment_host_valid(a)) { return true; }
         if gives(c, &Recipients::SelfWithExposure) && !self.text_blanked(c) && self.players[c.controller].society_zone.exposure > 0 { return true; }
         if gives(c, &Recipients::SelfWithSecrecy)
@@ -281,11 +289,14 @@ impl Game {
         }
     }
 
-    pub(crate) fn granted_region_subtypes(&self, c: &Card, result: &mut Vec<String>) {
-        if card(&c.definition).kind == "region" {
+    pub(crate) fn granted_host_subtypes(&self, c: &Card, result: &mut Vec<String>) {
+        if card(&c.definition).kind == "region" || c.is_character() {
             for a in self.attachments.iter().filter(|a| !a.card.face_down && a.host_id == c.id && !self.host_abilities_suppressed(&a.card.id)) {
                 for grant in grants(&a.card) {
                     if let Grant::HostSubtypes { values } = grant {
+                        let p = &crate::effect_plan::plans()[&a.card.definition];
+                        if p.host_subtype.as_ref().is_some_and(|s| !result.contains(s))
+                            || matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::OwnCharacter)) && c.controller != a.card.controller { continue; }
                         for value in values {
                             if !result.contains(value) {
                                 result.push(value.clone());

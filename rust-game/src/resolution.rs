@@ -16,24 +16,30 @@ impl Game {
     // existing entity and attachments, and emits EnterRegion only. Primitive
     // unit fixtures call this operation rather than inventing a legal ability.
     pub(crate) fn move_on_board_instance(&mut self, id: &str, region: usize) -> bool {
-        let Some((from, moving)) = self.board(id) else { return false };
-        if from == region || self.attached_character(id) || self.immobile(moving) || self.jc064_blocks_character(moving, region) {
-            return false;
-        }
-        let followers: Vec<_> = self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down)
-            .map(|a| a.card.id.clone()).collect();
-        let (_, c) = self.remove_board(id).unwrap();
-        let actor = c.controller;
-        let source = self.source_snapshot(&c, Some(region));
-        self.regions[region].cards.push(c);
-        if !source.card.face_down {
-            self.emit_event(actor, source, Event::EnterRegion);
-            for id in followers {
-                let (r, c) = self.board(&id).unwrap();
-                self.emit_event(c.controller, self.source_snapshot(c, Some(r)), Event::EnterRegion);
-            }
-        }
+        if !self.board(id).is_some_and(|(from, c)| self.may_move_to(c, from, region)) { return false; }
+        self.move_group(&[id], region);
         true
+    }
+
+    pub(crate) fn may_move_to(&self, c: &Card, from: usize, to: usize) -> bool {
+        from != to && !self.attached_character(&c.id) && !self.immobile(c) && !self.jc064_blocks_character(c, to)
+    }
+
+    fn move_group(&mut self, ids: &[&str], region: usize) {
+        let mut entered = Vec::new();
+        for &id in ids {
+            let (_, c) = self.remove_board(id).unwrap();
+            if !c.face_down {
+                entered.push(c.id.clone());
+                entered.extend(self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down)
+                    .map(|a| a.card.id.clone()));
+            }
+            self.regions[region].cards.push(c);
+        }
+        for id in entered {
+            let (_, c) = self.board(&id).unwrap();
+            self.emit_event(c.controller, self.source_snapshot(c, Some(region)), Event::EnterRegion);
+        }
     }
     // Shared with XQ24; preserve the existing single-character Hide cleanup,
     // identity reset, orientation and region rather than creating a second rule.
@@ -65,6 +71,7 @@ impl Game {
         });
         let controller = self.controller_after_reset(id);
         if let Some((r, c)) = self.leave_board(id) {
+            if c.owner == crate::encounter::INDEPENDENT { self.recycle_encounter(&c); return None; }
             let mut c = self.fresh(c);
             if let Some(controller) = controller { c.controller = controller; }
             c.face_down = true;
@@ -130,7 +137,7 @@ impl Game {
                     Relation::Any => true,
                     Relation::ControlledByActor => c.controller == frame.actor,
                     Relation::OwnedByActor => c.owner == frame.actor,
-                    Relation::FriendlyTeam => !self.is_enemy(frame.actor, c),
+                    Relation::FriendlyTeam => self.team(frame.actor) == self.team(c.controller),
                     Relation::EnemyTeam => self.is_enemy(frame.actor, c),
                 };
                 kind && relation
@@ -202,7 +209,7 @@ impl Game {
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
                         crate::effect_plan::PlanCost::ExhaustCharacter { count: Some(_), .. } | crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
-                        c @ (crate::effect_plan::PlanCost::DiscardHand { .. } | crate::effect_plan::PlanCost::BottomGrave { .. } | crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
+                        c @ (crate::effect_plan::PlanCost::SacrificeCharacters { count: Some(_), .. } | crate::effect_plan::PlanCost::SacrificeAsset {} | crate::effect_plan::PlanCost::DiscardHand { .. } | crate::effect_plan::PlanCost::BottomGrave { .. } | crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
                     _ => None,
@@ -606,6 +613,7 @@ impl Game {
                 if let Some(seats) = self.played_subtypes.get_mut(subtype) { seats[actor] = true; }
             }
         }
+        if let Some(seats) = card(&c.definition).subtitle.as_ref().and_then(|s| self.played_subtitles.get_mut(s)) { seats[actor] = true; }
         if let Some(costs) = &mut self.highest_played_cost {
             costs[actor] = costs[actor].max(card(&c.definition).cost);
         }
@@ -614,8 +622,9 @@ impl Game {
         self.regions.iter().flat_map(|r| &r.cards)
             .filter(|s| s.controller == actor && !s.face_down && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
-                crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least, first_subtype, condition }
-                    if first_at_least.map_or(!reveal, |n| self.highest_played_cost.unwrap()[actor] < n && card(&c.definition).cost >= n)
+                crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least, first_subtype, first_subtitle, condition }
+                    if first_at_least.map_or(first_subtitle.is_some() || !reveal, |n| self.highest_played_cost.unwrap()[actor] < n && card(&c.definition).cost >= n)
+                        && first_subtitle.as_ref().is_none_or(|s| !self.played_subtitles[s][actor] && card(&c.definition).subtitle.as_ref() == Some(s))
                         && first_subtype.as_ref().is_none_or(|subtype| !self.played_subtypes[subtype][actor] && card(&c.definition).subtypes.contains(subtype))
                         && condition.as_ref().is_none_or(|p| self.plan_condition(p, actor, &self.source_snapshot(s, None), None))
                         && filter.as_ref().is_none_or(|f| f.matches(self, s, c, false)) => Some(*amount),
@@ -871,7 +880,7 @@ impl Game {
                         Relation::Any => true,
                         Relation::ControlledByActor => c.controller == actor,
                         Relation::OwnedByActor => c.owner == if Self::bq095_own_grave_slot(spec) {self.bq095_reference_seat(&source.card)} else {actor},
-                        Relation::FriendlyTeam => !self.is_enemy(actor, c),
+                        Relation::FriendlyTeam => self.team(actor) == self.team(c.controller),
                         Relation::EnemyTeam => self.is_enemy(actor, c),
                     };
                     kind && relation
@@ -1500,6 +1509,7 @@ impl Game {
             self.observe_bq056_core_entry(&source);
             self.observe_plan_event(crate::effect_plan::ObservedEvent::Enter, &source.card);
         }
+        if actor == crate::encounter::INDEPENDENT { return; }
         if event == Event::ConfrontationStart {
             if source.card.exhausted || self.attached_character(&source.card.id)
                 || self.turn_ability_usage.iter().any(|u| u.ability_key == "mobility"
@@ -1878,7 +1888,7 @@ impl Game {
             let observes_grave = replace_grave || self.grave_seal_subtype(&c).is_some();
             let deferred = character && (snapshot.card.definition == "XG25" || observes_grave);
             let core_return=self.selected_core_card(&c);
-            let grave_instance = if deferred||core_return||c.is_generated() { String::new() } else { c.id.clone() };
+            let grave_instance = if deferred||core_return||c.is_generated()||c.owner == crate::encounter::INDEPENDENT { String::new() } else { c.id.clone() };
             let mut snapshot = snapshot;
             if character {
                 let combat_region = snapshot.region.filter(|_| matches!(cause, RemovalCause::EnemyDestroy | RemovalCause::Combat));
@@ -2379,7 +2389,7 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, adjacent, move_target, move_and_hide } => return self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *adjacent, *move_target, *move_and_hide),
+                    crate::effect_plan::PlanOp::ChooseRegion { choice_meta, adjacent, move_target, with_source, move_and_hide } => return self.world_region_choice(frame, &choice_meta.kind, &choice_meta.title, *adjacent, *move_target, *move_and_hide, *with_source),
                     crate::effect_plan::PlanOp::Search { spec, .. } => return self.start_search(frame, reference, spec),
                 },
                 Op::Next20Wraith(program) => match program {
@@ -3238,7 +3248,7 @@ impl Game {
                     }
                 }
                 Op::ChooseRegion => {
-                    return self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None, false);
+                    return self.world_region_choice(frame, "target", "选择墓地角色进入的地区", false, None, false, false);
                 }
                 Op::GraveyardEntry { player, region } => {
                     let seat = self.frame_player(&frame, step.context, player);
@@ -3552,8 +3562,11 @@ impl Game {
                     self.orient_card(frame.actor, host, mode == "exhaust");
                 }
             }
-            FrameChoice::PlanSearch { reference, inspected_ids, cost_limit, .. } => {
-                self.finish_search(&frame, reference.search(), &inspected_ids, cost_limit, &selected)?;
+            FrameChoice::SearchZone { reference } => {
+                return self.offer_search(*frame, reference.clone(), reference.search(), None, selected[0] == "graveyard");
+            }
+            FrameChoice::PlanSearch { reference, inspected_ids, cost_limit, graveyard, .. } => {
+                self.finish_search(&frame, reference.search(), &inspected_ids, cost_limit, &selected, graveyard)?;
                 if self.pending.is_some() { return Ok(()); }
             }
             FrameChoice::MostEnemies { card } => {
@@ -3596,7 +3609,7 @@ impl Game {
             FrameChoice::BQ084Anchor => return self.bq084_finish(*frame,chooser,&a,&selected),
             FrameChoice::SearchWeight { reference, base } => {
                 let limit = base + selected.len();
-                return self.offer_search(*frame, reference.clone(), reference.search(), Some(limit));
+                return self.offer_search(*frame, reference.clone(), reference.search(), Some(limit), false);
             }
             FrameChoice::ShownWeights { committed, reads, mut bonus } => {
                 bonus[chooser] += selected.len() as u32;
@@ -3815,8 +3828,16 @@ impl Game {
                     .and_then(|r| r.parse::<usize>().ok())
                     .filter(|r| self.region_live(*r))
                     .ok_or("地区选择已失效")?;
-                if let FrameChoice::MoveTarget { slot } = choice {
-                    self.move_on_board_instance(&frame.targets[slot].id, region);
+                if let FrameChoice::MoveTarget { slot, with_source } = choice {
+                    let id = &frame.targets[slot].id;
+                    let observers = if crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key).is_some_and(|a| a.activation == crate::effect_plan::Activation::Terror) {
+                        self.plan_observers(crate::effect_plan::ObservedEvent::TerrorMove, self.board(id).unwrap().1, None, false)
+                    } else { vec![] };
+                    if with_source {
+                        self.move_group(&[&frame.source.card.id, id], region);
+                    } else if self.move_on_board_instance(id, region) {
+                        self.effects.extend(observers.into_iter().map(|declaration| Effect::Declare { declaration }));
+                    }
                 } else if matches!(choice, FrameChoice::MoveSource | FrameChoice::MoveAndHide) {
                     if self.move_on_board_instance(&frame.source.card.id, region) && matches!(choice, FrameChoice::MoveAndHide) {
                         self.hide_in_place(&frame.source.card.id);

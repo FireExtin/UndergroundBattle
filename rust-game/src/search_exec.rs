@@ -8,6 +8,11 @@ use crate::{
 };
 
 impl SearchSpec {
+    fn zone<'a>(&self, game: &'a Game, frame: &ResolutionFrame, graveyard: bool) -> &'a [Card] {
+        let player = &game.players[self.player(frame)];
+        if graveyard { &player.graveyard } else { &player.deck }
+    }
+
     fn player(&self, frame: &ResolutionFrame) -> usize {
         if self.each_player { frame.steps[frame.cursor - 1].context } else { frame.actor }
     }
@@ -25,9 +30,9 @@ impl SearchSpec {
         frame: &ResolutionFrame,
         inspected: Option<&[String]>,
         cost_limit: Option<usize>,
+        graveyard: bool,
     ) -> Vec<&'a Card> {
-        let deck = &game.players[self.player(frame)].deck;
-        deck.iter()
+        self.zone(game, frame, graveyard).iter()
             .filter(|c| inspected.is_none_or(|ids| ids.contains(&c.id)))
             .filter(|c| !self.cost_equals_x || card(&c.definition).cost == frame.paid_assets())
             .filter(|c| cost_limit.is_none_or(|n| card(&c.definition).cost as usize <= n))
@@ -89,6 +94,13 @@ impl Game {
             !self.plan_condition(c, actor, &frame.source, None)) {
             return self.resolve_frame(frame);
         }
+        if spec.or_graveyard {
+            let mut options = vec![ChoiceOption { id: "graveyard".into(), label: "墓地".into(), card: None }];
+            if !self.own_search_forbidden() { options.push(ChoiceOption { id: "deck".into(), label: "牌库".into(), card: None }); }
+            self.choice(actor, "searchZone", "选择寻找纹身的区域".into(), options, 1, 1, None,
+                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SearchZone { reference } });
+            return Ok(());
+        }
         if self.skip_own_search(actor) {
             return self.resolve_frame(frame);
         }
@@ -106,10 +118,10 @@ impl Game {
                 PaidCost::SacrificedCharacters(ids) => Some(ids.len()), _ => None,
             }).unwrap_or(0))
         } else { None };
-        self.offer_search(frame, reference, spec, limit)
+        self.offer_search(frame, reference, spec, limit, false)
     }
 
-    pub(crate) fn offer_search(&mut self, mut frame: ResolutionFrame, reference: PlanRef, spec: &SearchSpec, cost_limit: Option<usize>) -> RuleResult<()> {
+    pub(crate) fn offer_search(&mut self, mut frame: ResolutionFrame, reference: PlanRef, spec: &SearchSpec, cost_limit: Option<usize>, graveyard: bool) -> RuleResult<()> {
         let actor = spec.player(&frame);
         let event = frame.source.search_event.take();
         let skip = match &spec.destination {
@@ -137,7 +149,7 @@ impl Game {
             self.note(journal.replace("{actor}", &self.players[actor].name));
             return self.resolve_frame(frame);
         }
-        let deck = &self.players[actor].deck;
+        let deck = spec.zone(self, &frame, graveyard);
         if spec.skip_empty_deck && deck.is_empty() {
             return self.resolve_frame(frame);
         }
@@ -148,7 +160,7 @@ impl Game {
             .take(top.unwrap_or(0))
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
-        let hits = spec.candidates(self, &frame, top.map(|_| inspected_ids.as_slice()), cost_limit);
+        let hits = spec.candidates(self, &frame, top.map(|_| inspected_ids.as_slice()), cost_limit, graveyard);
         if hits.is_empty() {
             if let Some(journal) = &spec.no_match_journal {
                 self.shuffle_player(actor);
@@ -181,6 +193,7 @@ impl Game {
                 choice: FrameChoice::PlanSearch {
                     reference,
                     inspected_ids,
+                    graveyard,
                     cost_limit,
                     event,
                 },
@@ -201,6 +214,7 @@ impl Game {
         inspected: &[String],
         cost_limit: Option<usize>,
         selected: &[String],
+        graveyard: bool,
     ) -> RuleResult<()> {
         let actor = spec.player(&frame);
         let region = match &spec.destination {
@@ -222,7 +236,7 @@ impl Game {
             }
             _ => None,
         };
-        let hits = spec.candidates(self, frame, spec.top.map(|_| inspected), cost_limit);
+        let hits = spec.candidates(self, frame, spec.top.map(|_| inspected), cost_limit, graveyard);
         let (min, max) = spec.bounds(hits.len(), self.players[actor].society_zone.secrecy);
         if !(min..=max).contains(&selected.len()) {
             return Err("请选择提示数量的牌".into());
@@ -242,8 +256,7 @@ impl Game {
         let mut top_after_shuffle = None;
         let mut entered = Vec::new();
         for id in selected {
-            let i = self.players[actor]
-                .deck
+            let i = spec.zone(self, frame, graveyard)
                 .iter()
                 .position(|c| c.id == *id)
                 .unwrap();
@@ -317,7 +330,7 @@ impl Game {
                     }
                 }
                 SearchDestination::Attach { target } => {
-                    let c = self.players[actor].deck.remove(i);
+                    let c = if graveyard { self.take_grave_observed(actor, i) } else { self.players[actor].deck.remove(i) };
                     let mut c = self.reset_zone_card(c);
                     c.controller = actor;
                     self.note(format!(
@@ -355,7 +368,7 @@ impl Game {
         for (definition, id) in entered {
             self.enter_triggers(actor, &definition, &id, false);
         }
-        self.shuffle_player(actor);
+        if !graveyard { self.shuffle_player(actor); }
         if let Some((c, reveal)) = top_after_shuffle {
             if let Some(message) = reveal { self.note(message); }
             self.players[actor].deck.insert(0, c);

@@ -116,15 +116,16 @@ impl Game {
         );
         true
     }
-    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, adjacent: bool, move_target: Option<usize>, move_and_hide: bool) -> RuleResult<()> {
+    pub(crate) fn world_region_choice(&mut self, frame: ResolutionFrame, kind: &str, title: &str, adjacent: bool, move_target: Option<usize>, move_and_hide: bool, with_source: bool) -> RuleResult<()> {
         let mover = move_target.map(|i| &frame.targets[i].id).or((adjacent || move_and_hide).then_some(&frame.source.card.id));
         let options = self
             .regions
             .iter()
             .enumerate()
             .filter(|(r, reg)| !reg.vacant && mover.is_none_or(|id|
-                self.board(id).is_some_and(|(from, c)| from != *r && (!adjacent || self.regions_adjacent(from, *r))
-                    && !self.attached_character(&c.id) && !self.immobile(c) && !self.jc064_blocks_character(c, *r))))
+                self.board(id).is_some_and(|(from, c)| (!adjacent || self.regions_adjacent(from, *r))
+                    && self.may_move_to(c, from, *r) && (!with_source || self.board(&frame.source.card.id).is_some_and(|(origin, s)|
+                        origin == from && self.may_move_to(s, from, *r))))))
             .map(|(r, reg)| ChoiceOption {
                 id: format!("region:{r}"),
                 label: format!("地区{}：{}", r + 1, card(&reg.card.definition).name),
@@ -142,7 +143,7 @@ impl Game {
             None,
             ChoiceResolution::Frame {
                 frame: Box::new(frame),
-                choice: move_target.map_or(if move_and_hide { FrameChoice::MoveAndHide } else if adjacent { FrameChoice::MoveSource } else { FrameChoice::Region }, |slot| FrameChoice::MoveTarget { slot }),
+                choice: move_target.map_or(if move_and_hide { FrameChoice::MoveAndHide } else if adjacent { FrameChoice::MoveSource } else { FrameChoice::Region }, |slot| FrameChoice::MoveTarget { slot, with_source }),
             },
         );
         Ok(())

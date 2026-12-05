@@ -42,6 +42,7 @@ pub struct CardPlan {
     pub id: String,
     #[serde(default)]
     pub vanilla: bool,
+    pub encounter_priority: Option<EncounterPriority>,
     pub attach_to: Option<AttachmentHost>,
     pub host_subtype: Option<String>,
     #[serde(default)]
@@ -70,6 +71,9 @@ pub struct CardPlan {
     pub abilities: Vec<AbilityPlan>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum EncounterPriority { Last, LastCity }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Keyword {
@@ -157,7 +161,7 @@ pub enum Grant {
     DiscountIfHost { subtype: String, amount: u32 },
     DiscountIfControlled { filter: PlanFilter, amount: u32 },
     RevealHandDiscount { filter: PlanFilter },
-    DiscountPlay { filter: Option<PlanFilter>, amount: u32, #[serde(rename = "firstAtLeast")] first_at_least: Option<u32>, #[serde(rename = "firstSubtype")] first_subtype: Option<String>, condition: Option<PlanCondition> },
+    DiscountPlay { filter: Option<PlanFilter>, amount: u32, #[serde(rename = "firstAtLeast")] first_at_least: Option<u32>, #[serde(rename = "firstSubtype")] first_subtype: Option<String>, #[serde(rename = "firstSubtitle")] first_subtitle: Option<String>, condition: Option<PlanCondition> },
     DiscountChosenDomain { filter: PlanFilter, amount: u32 },
     ShownModifier { amount: i32, #[serde(rename = "selfWhen")] self_when: Option<PlanCondition>, color: Option<String>, #[serde(default, rename="onSociety")] on_society: bool, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
     EnemyInspection {},
@@ -171,6 +175,7 @@ pub enum Grant {
     DefensePerSeal {},
     PerControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     PerExposure { combat: u32, defense: u32 },
+    PerAttachment { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     PerCharacterAttachment { permanent: PlanIcons, defense: u32 },
     HostDeath { benefit: DeathBenefit },
     Domain { value: String, condition: PlanCondition },
@@ -218,7 +223,7 @@ pub enum SealedPermission { OwnedCharacter, SelfCard, SelfAnyHost }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub enum Recipients { AllCharacters, Local(PlanFilter), Host, SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
+pub enum Recipients { AllCharacters, Local(PlanFilter), Host, HostWhen(PlanCondition), SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -284,6 +289,7 @@ pub enum Activation {
     Play,
     Activate,
     PublicAction,
+    Terror,
     RegionCharacterAction,
     HostAction,
     GraveAction,
@@ -348,6 +354,7 @@ pub struct Observation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ObservedEvent {
+    TerrorMove,
     Exhaust,
     WouldReveal,
     EnterRegion,
@@ -369,6 +376,7 @@ pub enum InputShape {
 pub enum PlanCost {
     Assets { count: u32 },
     AssetsX {},
+    Influence { count: usize },
     ScoreSource { remove: crate::batch4_markers::MarkerKind, minimum: u32 },
     ExhaustSource {},
     DiscardSource {},
@@ -383,7 +391,7 @@ pub enum PlanCost {
     ExhaustCharacter { seats: CostSeats, count: Option<usize>, #[serde(default)] renown: bool, #[serde(default)] local: bool, name: Option<String>, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
     SacrificeSource {},
     SacrificeAsset {},
-    SacrificeCharacters { filter: PlanFilter },
+    SacrificeCharacters { filter: PlanFilter, count: Option<usize>, #[serde(default, rename="captureRegion")] capture_region: bool },
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -428,6 +436,7 @@ pub enum PlanFilter {
     CostAtMost { value: u32 },
     CostWithinSecrecy { extra: u32 },
     CostEquals { value: u32 },
+    IconsAtMost { value: u32 },
     Unique {},
     Color { value: String },
     Hidden {},
@@ -591,7 +600,7 @@ pub enum PlanOp {
     ChooseHostReadiness { #[serde(default)] draw_on_exhaust: bool, condition: Option<PlanCondition> },
     FreePlayByRevival {},
     ExchangeDyingSeal { assets: u32 },
-    ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize>, #[serde(default)] move_and_hide: bool },
+    ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize>, #[serde(default)] with_source: bool, #[serde(default)] move_and_hide: bool },
     Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, revival_if_exhausted: Option<PlanFilter> },
     Search { spec: SearchSpec },
 }
@@ -636,7 +645,7 @@ pub enum Effect {
     AddExposure { target: Option<usize> },
     AddDivination {},
     AddRevival {},
-    GiveControl { player: usize },
+    GiveControl { player: Option<usize> },
     ClearSocietyMarks {},
     ClearInfluence { target: usize },
     RemoveWound { entity: Entity },
@@ -668,6 +677,7 @@ pub enum Effect {
         region: Option<Region>,
     },
     PlaceInfluence {
+        #[serde(default, rename="ifEmpty")] if_empty: bool,
         #[serde(default, rename = "onSource")] on_source: bool,
         region: Region,
         amount: PlanQuantity,
@@ -752,6 +762,8 @@ pub struct ChoiceMeta {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SearchSpec {
+    #[serde(default)]
+    pub or_graveyard: bool,
     pub condition: Option<PlanCondition>,
     #[serde(default)]
     pub each_player: bool,
@@ -889,7 +901,8 @@ impl Effect {
             Self::RegionCharacters { region, .. } => region.is_none_or(|i| i < slots),
             Self::DestroyMatching { attachments, filter, .. } => attachments.is_some() != filter.is_some()
                 && !matches!(attachments, Some(AttachmentGroup::EnemyOnTarget(i)) if *i >= slots),
-            Self::GiveControl { player } | Self::ClearInfluence { target: player } => *player < slots,
+            Self::GiveControl { player } => player.is_none_or(|i| i < slots),
+            Self::ClearInfluence { target: player } => *player < slots,
             Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
             Self::UntilTurnEnd { entity, .. } => match entity {
                 TurnRecipients::One(e) => e.fits(slots),

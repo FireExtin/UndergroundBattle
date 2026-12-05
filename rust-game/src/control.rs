@@ -69,7 +69,6 @@ impl Game {
         if let Some(subtype) = &c.added_subtype {
             if !result.contains(subtype) { result.push(subtype.clone()); }
         }
-        self.granted_region_subtypes(c, &mut result);
         if self.jc030_blood_assets_active(c) {
             result.push("吸血鬼".into());
         }
@@ -97,6 +96,7 @@ impl Game {
         // The Manor changes owned cards in every zone, independently of their
         // current controller. Apply before Human/Vampire host-dependent grants.
         self.xq15_owner_subtypes(c, &mut result);
+        self.granted_host_subtypes(c, &mut result);
         if result.iter().any(|s| s == "人类") && self.wm038_grants_cultist(c)
             && !result.iter().any(|s| s == "邪教徒") {
             result.push("邪教徒".into());

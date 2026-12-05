@@ -98,7 +98,7 @@ impl CardPlan {
                 .costs
                 .iter()
                 .enumerate().map(|(i, cost)| match cost {
-                    PlanCost::SacrificeAsset {} | PlanCost::SacrificeCharacters { .. } | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::ScoreSource { .. } | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
+                    PlanCost::Influence { .. } | PlanCost::SacrificeAsset {} | PlanCost::SacrificeCharacters { .. } | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::AssetsX {} | PlanCost::ScoreSource { .. } | PlanCost::DiscardSource {} | PlanCost::RevealSource {} | PlanCost::RemoveRevival {} | PlanCost::RemoveTime { source: false } | PlanCost::DiscardHand { filter: Some(_) } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. } => Cost::Plan(reference(i, None)),
                     PlanCost::DiscardHand { filter: None } => Cost::DiscardSelectedHandCard,
                     PlanCost::RemoveTime { source: true } => Cost::RemoveOneTimeFromSource,
                     PlanCost::Assets { count } => Cost::Assets(*count),
@@ -143,6 +143,7 @@ impl CardPlan {
                 Activation::HostSealed(_) => Some(Event::HostSealed),
                 Activation::Sealed => Some(Event::Sealed),
                 Activation::HostAction | Activation::RegionCharacterAction | Activation::PublicAction | Activation::GraveAction | Activation::Hand => None,
+                Activation::Terror => Some(Event::BeforeCombat),
                 Activation::Enter => Some(Event::Enter),
                 Activation::Observed(_) => Some(Event::PlanObserved),
                 Activation::Death => Some(Event::Death),
@@ -224,7 +225,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
             match (&a.input, &a.activation) {
                 (Some(InputShape::Printed {}), on) if (action.kind == "play") == (*on == Activation::Play)
                     && action.ability_id.as_ref().is_none_or(|key| *key == a.key) => {
-                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::SacrificeAsset {} | PlanCost::SacrificeCharacters { .. } | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::DiscardHand { .. } | PlanCost::RemoveTime { .. } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
+                    let selects = a.costs.iter().any(|c| matches!(c, PlanCost::Influence { .. } | PlanCost::SacrificeAsset {} | PlanCost::SacrificeCharacters { .. } | PlanCost::BottomGrave { .. } | PlanCost::BottomSeals { .. } | PlanCost::DiscardHand { .. } | PlanCost::RemoveTime { .. } | PlanCost::SealCards { .. } | PlanCost::ExhaustAttachment { .. } | PlanCost::ExhaustCharacter { .. }));
                     let mode = a.modes.iter().find(|m| Some(&m.key) == action.option.as_ref());
                     let slots = mode.map_or(&a.targets, |m| &m.targets);
                     let slots = &slots[..first_unmet_target(slots, c.advancement_markers).unwrap_or(slots.len())];
@@ -325,6 +326,10 @@ impl PlanFilter {
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
             Self::FitsSourceHost {} => game.attachment_fits(subject, &source.id),
+            Self::IconsAtMost { value } => game.board(&subject.id).is_some_and(|(r, c)| {
+                let icons = game.current_icons(c, r);
+                icons.investigation + icons.combat + icons.influence <= *value
+            }),
             Self::CombatAtMostSource {} => game.board(&source.id).is_some_and(|(r, live)| {
                 let (black, white, _) = game.character_icon_parts(live, r);
                 d.permanent_icons.combat + d.temporary_icons.combat <= black.combat + white.combat
@@ -371,8 +376,8 @@ impl Game {
         source: &SourceSnapshot,
     ) -> Vec<&'a Card> {
         match cost {
-            PlanCost::SacrificeCharacters { filter } => self.in_play_cards().into_iter().map(|(_, c)| c)
-                .filter(|c| c.controller == actor && !c.face_down && c.is_character() && filter.matches(self, &source.card, c, false)).collect(),
+            PlanCost::SacrificeCharacters { filter, .. } => self.in_play_cards().into_iter().map(|(_, c)| c)
+                .filter(|c| c.controller == actor && !c.face_down && c.is_character() && !self.text_rules(c).traits.eternal && filter.matches(self, &source.card, c, false)).collect(),
             PlanCost::SacrificeAsset {} => self.players[actor].assets.iter().filter(|c| c.id != source.card.id).collect(),
             PlanCost::DiscardHand { filter: Some(filter) } => self.players[actor].hand.iter().filter(|c| filter.matches(self, &source.card, c, false)).collect(),
             PlanCost::BottomGrave { filter } => self.bq095_reference_cards(&source.card).iter()
@@ -467,6 +472,14 @@ impl Game {
         if selected.iter().collect::<std::collections::BTreeSet<_>>().len() != selected.len() {
             return Err("不能重复选择同一费用".into());
         }
+        if let PlanCost::Influence { count } = cost {
+            let options = self.influence_options(actor, *count);
+            if selected.len() != *count || selected.iter().any(|id| !options.iter().any(|o| &o.id == id)) {
+                return Err("须选足本队势力".into());
+            }
+            self.spend_influence(actor, selected);
+            return Ok(PaidCost::RemovedInfluence(selected.to_vec()));
+        }
         if matches!(cost, PlanCost::RemoveTime { .. }) {
             let options = self.time_cost_options(actor);
             if !selected.iter().all(|id| options.iter().any(|o| &o.id == id)) {
@@ -481,7 +494,7 @@ impl Game {
             }
             return Ok(PaidCost::RemovedTimeCount(selected.len() as u32));
         }
-        let count = if let PlanCost::SealCards { count, .. } | PlanCost::BottomSeals { count, .. } | PlanCost::ExhaustCharacter { count: Some(count), .. } = cost {
+        let count = if let PlanCost::SealCards { count, .. } | PlanCost::BottomSeals { count, .. } | PlanCost::SacrificeCharacters { count: Some(count), .. } | PlanCost::ExhaustCharacter { count: Some(count), .. } = cost {
             *count
         } else {
             1
@@ -489,16 +502,20 @@ impl Game {
         let candidates = self.plan_cost_cards(cost, actor, source);
         let discount = matches!(cost, PlanCost::ExhaustCharacter { discount_each: true, .. });
         let optional = matches!(cost, PlanCost::ExhaustCharacter { optional: true, .. });
-        if (!discount && !matches!(cost, PlanCost::SacrificeCharacters { .. }) && (selected.len() > count || (!optional && selected.len() < count))) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
+        if (!discount && !matches!(cost, PlanCost::SacrificeCharacters { count: None, .. }) && (selected.len() > count || (!optional && selected.len() < count))) || !selected.iter().all(|id| candidates.iter().any(|c| &c.id == id)) {
             return Err("所选对象不满足本能力的支付条件".into());
         }
-        if matches!(cost, PlanCost::SacrificeCharacters { .. }) {
+        if let PlanCost::SacrificeCharacters { capture_region, .. } = cost {
+            let receipt = if *capture_region {
+                let r = self.board(&selected[0]).unwrap().0;
+                PaidCost::SacrificedAt { region: r, instance: self.regions[r].card.id.clone() }
+            } else { PaidCost::SacrificedCharacters(selected.to_vec()) };
             let deaths = selected.iter().map(|id| {
                 let (region, c) = self.in_play(id).unwrap();
                 (id.clone(), crate::model::RemovalCause::Sacrifice, self.source_snapshot(c, region))
             }).collect();
             self.destroy_wave_as(actor, deaths);
-            Ok(PaidCost::SacrificedCharacters(selected.to_vec()))
+            Ok(receipt)
         } else if matches!(cost, PlanCost::SacrificeAsset {}) {
             let c = self.take_play_asset(actor, &selected[0]);
             let paid = PaidCost::SacrificedAsset { instance: c.id.clone(), printed_cost: card(&c.definition).cost };
@@ -554,6 +571,7 @@ impl Game {
         let departing = (event == ObservedEvent::Sealed && !subject.face_down).then_some((None, subject, true));
         let societies = self.players.iter().filter(|p| !p.eliminated).filter_map(|p| p.society_zone.card.as_ref()).map(|c| (None, c, false));
         for (region, observer, departed) in on_board.chain(societies).chain(departing) {
+            if observer.controller == crate::encounter::INDEPENDENT { continue; }
             let Some(plan) = plans().get(&observer.definition) else { continue };
             for ability in &self.text_rules(observer).abilities {
                 if ability.event != Some(Event::PlanObserved) { continue; }
@@ -1020,7 +1038,7 @@ impl Game {
                 Effect::GiveControl { player } => {
                     let id = &f.source.card.id;
                     if self.board(id).is_some() {
-                        let seat = f.targets[*player].id[1..].parse().unwrap();
+                        let seat = player.map_or(f.actor, |i| f.targets[i].id[1..].parse().unwrap());
                         self.add_control(id, seat, crate::model::ControlLifetime::SourceLeaves { source_instance: id.clone() }, crate::model::SubtypeChange::None);
                     }
                 }
@@ -1164,8 +1182,9 @@ impl Game {
                         self.plan_effects(f, then)?;
                     }
                 }
-                Effect::PlaceInfluence { region, amount, on_source } => {
+                Effect::PlaceInfluence { region, amount, on_source, if_empty } => {
                     if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
+                        if *if_empty && self.region_influence(&self.regions[r])[self.team(f.actor)] > 0 { continue; }
                         let count = match amount {
                             PlanQuantity::EventAmount {} => f.source.event_amount.unwrap(),
                             PlanQuantity::Const { value } => *value,

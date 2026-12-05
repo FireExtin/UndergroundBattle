@@ -122,7 +122,7 @@ impl Game {
             if r != Some(region) || (!c.face_down && self.text_rules(c).abilities.iter().any(|a| a.event == Some(rules::Event::HostLeave))) {
                 continue;
             }
-            if self.has_retreat(c) {
+            if c.owner == crate::encounter::INDEPENDENT || self.has_retreat(c) {
                 batch.hand.push(c.id.clone());
             } else {
                 batch.bottom[c.owner].push(c.id.clone());

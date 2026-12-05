@@ -37,7 +37,7 @@ pub(crate) fn mobility_ability(proof: ShapeMobility) -> AbilitySpec {
 }
 impl Game {
     pub(crate) fn xg12_mobility_grant(&self, c: &Card) -> Option<ShapeMobility> {
-        if c.face_down || self.players[c.controller].society_zone.secrecy == 0
+        if c.face_down || self.players.get(c.controller)?.society_zone.secrecy == 0
             || !self.board(&c.id).is_some_and(|(_,live)| live.controller == c.controller) || self.attached_character(&c.id) { return None; }
         let a = self.attachments.iter().filter(|a| a.card.definition == "XG12" && !a.card.face_down && a.host_id == c.id && self.attachment_host_valid(a))
             .min_by_key(|a| &a.card.id)?;

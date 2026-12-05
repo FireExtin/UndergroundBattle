@@ -106,7 +106,7 @@ export async function game({mode,seed,limit,out}) {
     }
     initial=(await room()).initial_state;
     for (let seat=0;seat<seats;seat++) await send(seat,{kind:'game',action:{kind:'ready'}});
-    await send(0,{kind:'game',action:{kind:'start'}});
+    await send(0,{kind:'game',action:{kind:'start',option:'encounters'}});
     fixture=views[0].data.version;
     const mixed=native(['fixture'],(await room()).state);
     await db.prepare('UPDATE rooms SET state=? WHERE id=?').bind(mixed,roomId).run();

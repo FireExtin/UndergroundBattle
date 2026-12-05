@@ -464,7 +464,7 @@ pub struct Card {
 }
 impl Card {
     pub(crate) fn is_character(&self) -> bool {
-        self.form.as_ref().is_some_and(|f| f.character.is_some()) || crate::catalog::card(&self.definition).kind == "character"
+        self.form.as_ref().is_some_and(|f| f.character.is_some()) || matches!(crate::catalog::card(&self.definition).kind.as_str(), "character" | "encounter")
     }
 
     pub(crate) fn name(&self) -> &'static String {
@@ -787,6 +787,7 @@ pub struct BoundTarget {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaidCost {
     SacrificedCharacters(Vec<String>),
+    SacrificedAt { region: usize, instance: String },
     SacrificedAsset { instance: String, printed_cost: u32 },
     RevealedSource,
     RemovedRevival,
@@ -795,6 +796,7 @@ pub enum PaidCost {
     BottomGrave(String),
     BottomSeals(Vec<String>),
     RemovedTimeCount(u32),
+    RemovedInfluence(Vec<String>),
     CQ14Grave(Box<crate::cq14::GravePayment>),
     CQ12Sacrifice(Box<crate::cq12::SacrificePayment>),
     JZ42Time(Box<crate::jz42::Payment>),
@@ -1065,7 +1067,7 @@ pub enum FrameChoice {
     Region,
     MoveSource,
     MoveAndHide,
-    MoveTarget { slot: usize },
+    MoveTarget { slot: usize, #[serde(default, skip_serializing_if = "is_false")] with_source: bool },
     GraveyardEntry {
         seat: usize,
         region: usize,
@@ -1075,7 +1077,10 @@ pub enum FrameChoice {
         participants: Vec<usize>,
         committed: Vec<(usize, Option<String>)>,
     },
+    SearchZone { reference: crate::effect_plan::PlanRef },
     PlanSearch {
+        #[serde(default, skip_serializing_if = "is_false")]
+        graveyard: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         cost_limit: Option<usize>,
         #[serde(flatten)]
@@ -1275,6 +1280,8 @@ pub struct Game {
     pub highest_played_cost: Option<[u32; 4]>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub played_subtypes: BTreeMap<String, [bool; 4]>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub played_subtitles: BTreeMap<String, [bool; 4]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region_deaths: Option<Vec<(usize, crate::plan_seal::GraveReturn)>>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -1361,6 +1368,8 @@ pub struct Game {
     #[serde(default)]
     pub region_return: Option<RegionReturnBatch>,
     pub world: Vec<Card>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub encounters: bool,
     pub stack: Vec<StackItem>,
     pub pending: Option<Pending>,
     pub effects: VecDeque<Effect>,
