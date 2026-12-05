@@ -22968,6 +22968,206 @@
   ],
   "decks": [
     {
+      "id": "rb-sacrifice",
+      "name": "红黑·牺牲复活",
+      "description": "鸣钟与方碑：末日信徒、深渊细语与阿塔玛斯奉献仪式喂牺牲，灵魂契约和钟摆祭司把每次死亡变成势力，窃尸人、复生行尸、死灵召唤把牌捞回来；丧钟回响与终焉的诗寇蒂清场。",
+      "cardCount": 50,
+      "cards": [
+        {
+          "cardId": "JC042",
+          "count": 3
+        },
+        {
+          "cardId": "XQ17",
+          "count": 3
+        },
+        {
+          "cardId": "JC085",
+          "count": 3
+        },
+        {
+          "cardId": "JZ50",
+          "count": 2
+        },
+        {
+          "cardId": "JC086",
+          "count": 3
+        },
+        {
+          "cardId": "JC044",
+          "count": 3
+        },
+        {
+          "cardId": "JC045",
+          "count": 3
+        },
+        {
+          "cardId": "JC096",
+          "count": 1
+        },
+        {
+          "cardId": "JC046",
+          "count": 2
+        },
+        {
+          "cardId": "JC088",
+          "count": 2
+        },
+        {
+          "cardId": "BQ086",
+          "count": 1
+        },
+        {
+          "cardId": "JC052",
+          "count": 1
+        },
+        {
+          "cardId": "JC090",
+          "count": 3
+        },
+        {
+          "cardId": "JC053",
+          "count": 1
+        },
+        {
+          "cardId": "JC093",
+          "count": 2
+        },
+        {
+          "cardId": "BQ094",
+          "count": 2
+        },
+        {
+          "cardId": "JZ54",
+          "count": 3
+        },
+        {
+          "cardId": "JC049",
+          "count": 3
+        },
+        {
+          "cardId": "JC092",
+          "count": 3
+        },
+        {
+          "cardId": "JC050",
+          "count": 2
+        },
+        {
+          "cardId": "JC091",
+          "count": 2
+        },
+        {
+          "cardId": "BQ090",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "bg-suppression",
+      "name": "蓝灰·血族压制",
+      "description": "王座会与国家机构：地区警员、坚毅的刑警、危机处理特派小组和定点清除行动专打暗藏者；传媒魔咒、卡迪纳与恫吓之瞳压手牌，初拥夺人，血族长老与爱弗罗德家族的高费吸血鬼在后期窒息对手。",
+      "cardCount": 50,
+      "cards": [
+        {
+          "cardId": "JC028",
+          "count": 2
+        },
+        {
+          "cardId": "JZ22",
+          "count": 3
+        },
+        {
+          "cardId": "JC056",
+          "count": 3
+        },
+        {
+          "cardId": "JC058",
+          "count": 3
+        },
+        {
+          "cardId": "JC059",
+          "count": 2
+        },
+        {
+          "cardId": "JZ25",
+          "count": 2
+        },
+        {
+          "cardId": "JZ24",
+          "count": 2
+        },
+        {
+          "cardId": "JC032",
+          "count": 3
+        },
+        {
+          "cardId": "JC061",
+          "count": 2
+        },
+        {
+          "cardId": "JC037",
+          "count": 1
+        },
+        {
+          "cardId": "JZ28",
+          "count": 1
+        },
+        {
+          "cardId": "JC038",
+          "count": 1
+        },
+        {
+          "cardId": "BQ037",
+          "count": 1
+        },
+        {
+          "cardId": "JC034",
+          "count": 1
+        },
+        {
+          "cardId": "JC036",
+          "count": 3
+        },
+        {
+          "cardId": "JC035",
+          "count": 3
+        },
+        {
+          "cardId": "BQ040",
+          "count": 2
+        },
+        {
+          "cardId": "XQ25",
+          "count": 2
+        },
+        {
+          "cardId": "JC039",
+          "count": 1
+        },
+        {
+          "cardId": "BQ039",
+          "count": 2
+        },
+        {
+          "cardId": "JC065",
+          "count": 3
+        },
+        {
+          "cardId": "JC062",
+          "count": 3
+        },
+        {
+          "cardId": "XQ27",
+          "count": 2
+        },
+        {
+          "cardId": "JC063",
+          "count": 2
+        }
+      ]
+    },
+    {
       "id": "watchers",
       "name": "帷幕调查",
       "description": "以检视、横置与调查奖励掌控节奏。50张受限卡池自组预组，非官方预组。",

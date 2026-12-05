@@ -29,7 +29,11 @@ impl Rng {
     }
 }
 
+/// Bot and "随机双色" decks: the curated two-colour presets where one exists, otherwise a random pair deck.
 pub fn deck(seed: u64) -> DeckDraft {
+    if let Some(id) = ["rb-sacrifice", "bg-suppression"].get((seed % 4) as usize) {
+        return deck::preset(id).unwrap();
+    }
     let colors = [["红", "黑"], ["蓝", "灰"], ["黄", "绿"], ["白", "紫"]][(seed % 4) as usize];
     let mut rng = Rng(seed);
     let all = &catalog::catalog().cards;

@@ -167,7 +167,7 @@ fn batch3_cq07_actual_hidden_inspection_never_uses_the_hidden_front_to_award_a_d
 fn batch3_twenty_candidate_admits_all_twenty_and_real_deck_save_excludes_tokens() {
     assert_eq!(crate::batch3::IMPLEMENTING.len(), 20);
     for id in crate::batch3::IMPLEMENTING { assert!(catalog::card(id).supported, "{id}"); }
-    let mut cards = catalog::catalog().decks[0].cards.clone();
+    let mut cards = catalog::deck("watchers").unwrap().cards.clone();
     let position = cards.iter().position(|entry| entry.card_id != "CQ07").unwrap();
     cards[position].count -= 1;
     cards.retain(|entry| entry.count > 0);

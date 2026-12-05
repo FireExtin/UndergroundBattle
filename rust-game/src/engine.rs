@@ -4144,17 +4144,10 @@ mod tests {
                 .collect::<BTreeSet<_>>()
         );
         assert!(active.contains("DQJC116"));
-        assert_eq!(c.decks.len(), 5);
+        assert_eq!(c.decks.len(), 7);
         for deck in &c.decks {
             assert_eq!(deck.card_count, 50);
             assert_eq!(deck.cards.iter().map(|x| x.count).sum::<usize>(), 50);
-            let detectives = deck
-                .cards
-                .iter()
-                .filter(|e| e.card_id == "JC058")
-                .map(|e| e.count)
-                .sum::<usize>();
-            assert_eq!(detectives, if deck.id == "keepers" { 3 } else { 0 });
             if deck.id == "keepers" {
                 assert_eq!(
                     deck.cards
