@@ -139,6 +139,9 @@ impl Game {
             seat / 2
         }
     }
+    pub(crate) fn controller_team(&self, controller: usize) -> Option<usize> {
+        self.players.get(controller).map(|p| self.team(p.seat))
+    }
     pub fn capacity(&self) -> usize {
         if self.mode == "duel" {
             2
@@ -434,7 +437,7 @@ impl Game {
         None
     }
     pub(crate) fn is_enemy(&self, seat: usize, c: &Card) -> bool {
-        seat != crate::encounter::INDEPENDENT && c.controller != crate::encounter::INDEPENDENT && self.team(seat) != self.team(c.controller)
+        self.controller_team(seat).is_some_and(|team| self.controller_team(c.controller) == Some(1 - team))
     }
     pub(crate) fn targetable(&self, seat: usize, c: &Card) -> bool {
         c.face_down || !self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::Target {})))
@@ -466,7 +469,10 @@ impl Game {
         false
     }
     pub fn icons(&self, c: &Card, region: usize) -> Icons {
-        if c.controller == crate::encounter::INDEPENDENT || c.exhausted || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {})) {
+        self.controller_team(c.controller).map_or_else(Icons::default, |_| self.contest_icons(c, region))
+    }
+    fn contest_icons(&self, c: &Card, region: usize) -> Icons {
+        if c.exhausted || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {})) {
             return Icons::default();
         }
         let mut icons = self.current_icons(c, region);
@@ -493,7 +499,7 @@ impl Game {
             permanent,
             temporary,
             ordinary,
-            self.team(c.controller) == self.first_team,
+            self.controller_team(c.controller) == Some(self.first_team),
             self.region_converts_temporary(c, region),
         )
     }
@@ -2082,13 +2088,18 @@ impl Game {
             self.begin_window(Window::End);
         }
     }
-    pub(crate) fn contest_counts(&self, region: usize, contest: usize) -> [u32; 2] {
-        if !self.region_live(region) { return [0, 0]; }
+    pub(crate) fn region_team_totals(&self, region: usize, value: impl Fn(&Card) -> u32) -> [u32; 2] {
         let mut counts = [0; 2];
         for c in self.regions[region].cards.iter().chain(self.region_attachment_cards(region)) {
-            if c.controller != crate::encounter::INDEPENDENT { counts[self.team(c.controller)] += self.icons(c, region).at(contest); }
+            if let Some(team) = self.controller_team(c.controller) {
+                counts[team] += value(c);
+            }
         }
         counts
+    }
+    pub(crate) fn contest_counts(&self, region: usize, contest: usize) -> [u32; 2] {
+        if !self.region_live(region) { return [0, 0]; }
+        self.region_team_totals(region, |c| self.contest_icons(c, region).at(contest))
     }
     pub(crate) fn contributors(&self, team: usize, region: usize, contest: usize) -> Vec<usize> {
         self.living(team)

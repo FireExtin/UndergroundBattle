@@ -494,6 +494,18 @@ mod tests {
     }
 
     #[test]
+    fn census_counts_a_copied_encounter_for_the_owner_of_maxim() {
+        let mut g = setup::opening("duel", 8).unwrap();
+        let (mut expected, generated) = setup::counts(&g);
+        let copy = hegemony_server::model::Card {
+            copy_original: Some("CQ05".into()), ..g.make_card("DQXQZY03", 1)
+        };
+        g.regions[0].cards.push(copy);
+        expected[1] += 1;
+        assert_eq!(setup::counts(&g), (expected, generated));
+    }
+
+    #[test]
     fn grave_seal_counts_the_owners_card_until_it_reaches_its_destination() {
         let mut g = setup::opening("duel", 8).unwrap();
         let initial = setup::counts(&g).0;

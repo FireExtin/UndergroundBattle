@@ -219,7 +219,7 @@ impl Game {
             Relation::Any => true,
             Relation::ControlledByActor => host.controller == attachment.card.controller,
             Relation::OwnedByActor => host.owner == attachment.card.controller,
-            Relation::FriendlyTeam => !self.is_enemy(attachment.card.controller, host),
+            Relation::FriendlyTeam => self.controller_team(host.controller) == Some(self.team(attachment.card.controller)),
             Relation::EnemyTeam => self.is_enemy(attachment.card.controller, host),
         };
         kind && relation && self.attachment_restriction(&host.id, &attachment.card.definition).is_none()

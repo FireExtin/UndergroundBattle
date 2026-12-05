@@ -121,6 +121,31 @@ fn hand_activation_checks_the_actual_hand_cost_timing_and_payload() {
 }
 
 #[test]
+fn jc110_seals_on_an_encounter_and_returns_to_its_owner_when_the_host_leaves() {
+    for controller in [None, Some(1)] {
+        let mut g = game();
+        let host = field(&mut g, "DQXQZY02", crate::encounter::INDEPENDENT);
+        if let Some(seat) = controller {
+            g.add_control(&host, seat, crate::model::ControlLifetime::TurnEnd { turn: g.turn }, Default::default());
+        }
+        let card = held(&mut g, "JC110", 2);
+        fund(&mut g, 2, "JC125", 4);
+        g.begin_window(crate::model::Window::Action(1));
+        act(&mut g, 2, Action { card_id: Some(card), target_id: Some(host.clone()),
+            ability_id: Some("seal-from-hand".into()), ..Action::new("activate") });
+        crate::jc029_tests::pass_top(&mut g);
+        let sealed = &g.sealed_cards[0];
+        assert_eq!((&sealed.host_id, sealed.card.owner, sealed.card.definition.as_str()), (&host, 2, "JC110"));
+        assert_eq!(g.pending.as_ref().unwrap().seat, 2);
+        choose(&mut g, vec![]);
+        g.return_hand(&host);
+        assert!(g.sealed_cards.is_empty());
+        assert_eq!(g.players[2].hand.iter().filter(|c| c.definition == "JC110").count(), 1);
+        assert_eq!(g.world.iter().filter(|c| c.definition == "DQXQZY02").count(), 1);
+    }
+}
+
+#[test]
 fn radio_grants_rumor_to_the_owners_cards_of_each_printed_subtype() {
     use crate::effect_plan::GrantedKeyword::Rumor;
     let mut g = game();

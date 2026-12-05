@@ -209,13 +209,14 @@ impl Game {
         let Some((_, c)) = self.in_play(&f.targets[0].id) else {
             return;
         };
-        let search = SwordSearch {
-            controller: c.controller,
+        let search = self.players.get(c.controller).map(|p| SwordSearch {
+            controller: p.seat,
             name: c.name().clone(),
             offered: vec![],
-        };
+        });
         let before_deaths = self.death_instances();
         self.destroy_as(f.actor,&f.targets[0].id);
+        let Some(search) = search else { return; };
         // The destroyed card can still be deciding between its seal and grave.
         // Freeze identity now, but build the three-zone offer after that decision.
         if self.defer_death_caller(

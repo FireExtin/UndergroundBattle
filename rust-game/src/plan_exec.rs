@@ -893,8 +893,8 @@ impl Game {
                 Effect::Move { entity: MoveEntities::Group(MoveGroup::TurnDeaths { filter }), .. } => {
                     let dead: Vec<_> = self.region_deaths.iter().flatten().map(|(_, d)| (d.owner, d.instance.clone())).collect();
                     for (owner, instance) in dead {
-                        if let Some(i) = self.players[owner].graveyard.iter().position(|c|
-                            c.id == instance && filter.matches(self, &f.source.card, c, false)) {
+                        if let Some(i) = self.players.get(owner).and_then(|p| p.graveyard.iter().position(|c|
+                            c.id == instance && filter.matches(self, &f.source.card, c, false))) {
                             let c = self.take_grave_observed(owner, i);
                             let c = self.reset_zone_card(c);
                             self.players[owner].hand.push(c);

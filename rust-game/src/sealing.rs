@@ -14,13 +14,7 @@ impl Game {
     pub(crate) fn seal_host_valid(&self, host_id: &str) -> bool {
         if self.society_host_seat(host_id).is_some() || self.regions.iter().any(|r| !r.vacant && r.card.id == host_id) { return true; }
         if self.attachments.iter().any(|a| a.card.id == host_id && !a.card.face_down && self.attachment_host_valid(a)) { return true; }
-        self.board(host_id).is_some_and(|(_, c)| {
-            !c.face_down
-                && catalog::catalog()
-                    .cards
-                    .iter()
-                    .any(|d| d.id == c.definition && d.kind == "character")
-        })
+        self.board(host_id).is_some_and(|(_, c)| !c.face_down && c.is_character())
     }
 
     pub(crate) fn choose_hand_seal(&mut self, frame: ResolutionFrame) -> RuleResult<()> {

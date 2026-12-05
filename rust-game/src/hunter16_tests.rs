@@ -182,6 +182,95 @@ fn jz69_counts_local_humans_of_both_teams_and_the_chosen_seat_removes_influence(
 }
 
 #[test]
+fn encounter_domains_and_contests_follow_the_controlling_team() {
+    for mode in ["duel", "teams"] {
+        let mut g = game(mode);
+        let enemy = g.capacity() - 1;
+        let own = field(&mut g, "JC110", 0);
+        let opposing = field(&mut g, "JC110", enemy);
+        let ghost = field(&mut g, "DQXQZY03", crate::encounter::INDEPENDENT);
+        let rite = held(&mut g, "JC106", 0);
+        fund(&mut g, 0, "JC110", 2);
+        g.apply(0, Action { card_id: Some(rite), target_id: Some(ghost.clone()), ..Action::new("play") }).unwrap();
+        finish(&mut g);
+        let protected = |g: &Game, id: &str| g.spirit_protected(g.board(id).unwrap().1);
+        g.place_influence(0, 0, 1);
+        let has_influence = |g: &Game, friendly| g.icon_condition(g.board(&ghost).unwrap().1, 0,
+            &rules::IconCondition::RegionInfluence { friendly, minimum: 1 });
+        assert!(g.current_spirit(g.board(&ghost).unwrap().1));
+        assert!(!has_influence(&g, true) && !has_influence(&g, false));
+        assert!(!protected(&g, &own) && !protected(&g, &opposing) && !protected(&g, &ghost));
+        assert_eq!(g.contest_counts(0, 1), [0, 0]);
+        assert_eq!(g.current_icons(g.board(&ghost).unwrap().1, 0).investigation, 0);
+
+        g.add_control(&ghost, 0, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
+        assert!(has_influence(&g, true) && !has_influence(&g, false));
+        assert!(protected(&g, &own) && protected(&g, &ghost) && !protected(&g, &opposing));
+        assert_eq!(g.contest_counts(0, 1), [2, 0]);
+        assert_eq!(g.current_icons(g.board(&ghost).unwrap().1, 0).investigation, 1);
+        g.add_control(&ghost, enemy, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
+        assert!(!has_influence(&g, true) && has_influence(&g, false));
+        assert!(protected(&g, &opposing) && !protected(&g, &own));
+        assert_eq!(g.contest_counts(0, 1), [0, 2]);
+    }
+}
+
+#[test]
+fn encounter_only_triggers_enemy_effects_under_opposing_control() {
+    for controlled in [false, true] {
+        let mut g = game("teams");
+        let ghost = field(&mut g, "DQXQZY03", crate::encounter::INDEPENDENT);
+        if controlled {
+            g.add_control(&ghost, 2, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
+        }
+        let ren = field(&mut g, "CQ18", 0);
+        field(&mut g, "XG16", 0);
+        field(&mut g, "WM041", 0);
+        let wraith = g.make_card("XG27", 0);
+        g.players[0].graveyard.push(wraith);
+        g.board_mut(&ghost).unwrap().time_markers = 1;
+        let c = g.board(&ghost).unwrap().1;
+        assert_eq!(g.defense(c, 0), 2 - u32::from(controlled));
+        assert_eq!(g.wm041_renown_denied(c), controlled);
+        g.enter_triggers(0, "CQ18", &ren, false);
+        g.drive().unwrap();
+        choose(&mut g, &["accept"]);
+        finish(&mut g);
+        assert_eq!(g.board(&ghost).unwrap().1.lock_markers, u32::from(controlled));
+        g.board_mut(&ghost).unwrap().lock_markers = 1;
+        g.destroy_as(0, &ghost);
+        for observer in ["CQ18", "XG27"] {
+            assert_eq!(g.effects.iter().any(|e| matches!(e, Effect::Declare { declaration }
+                if declaration.source.card.definition == observer)), controlled);
+        }
+    }
+}
+
+#[test]
+fn encounter_death_returns_only_cards_in_a_players_graveyard() {
+    let mut g = game("duel");
+    let ghost = field(&mut g, "DQXQZY03", crate::encounter::INDEPENDENT);
+    let mist = g.make_card("XQ30", 0);
+    let mist_id = mist.id.clone();
+    g.attach_card(mist, "society:p0");
+    let cross = g.make_card("LC09", 0);
+    g.attach_card(cross, &ghost);
+    let sage = field(&mut g, "LC12", 1);
+    g.destroy_as(0, &sage);
+    g.destroy_as(0, &ghost);
+    g.drive().unwrap();
+    choose(&mut g, &["accept"]);
+    finish(&mut g);
+    choose(&mut g, &["sacrifice"]);
+    assert!(g.players[0].graveyard.iter().any(|c| c.definition == "LC09"));
+    fund(&mut g, 0, "JC125", 4);
+    g.apply(0, activate(&mist_id, "return", None)).unwrap();
+    finish(&mut g);
+    assert!(g.players[1].hand.iter().any(|c| c.definition == "LC12"));
+    assert_eq!(g.world.iter().filter(|c| c.definition == "DQXQZY03").count(), 1);
+}
+
+#[test]
 fn encounter_deal_use_terror_and_departure() {
     for mode in ["duel", "teams"] {
         for (definition, cost) in [("DQXQZY02", 2), ("DQXQZY03", 3)] {

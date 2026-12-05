@@ -53,6 +53,36 @@ fn cq15_printed_metadata_blood_loyalty_and_attachment() {
     assert_eq!(g.icons(c, 0).combat, 2);
 }
 #[test]
+fn cq15_destroys_encounters_and_searches_only_a_player_controllers_zones() {
+    for controller in [None, Some(3)] {
+        let (mut g, host, sword) = attached(0, 0);
+        let ghost = field(&mut g, "DQXQZY03", crate::encounter::INDEPENDENT);
+        if let Some(seat) = controller {
+            g.add_control(&ghost, seat, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
+        }
+        let decks: Vec<_> = g.players.iter().map(|p| p.deck.clone()).collect();
+        act(&mut g, 0, activation(&host, &sword, &ghost));
+        let summary = &g.stack.last().unwrap().frame.as_ref().unwrap().targets[0].public;
+        assert_eq!(summary.owner, None);
+        assert_eq!(summary.controller, controller.map(player_id));
+        pass_top(&mut g);
+        assert!(g.board(&ghost).is_none());
+        assert_eq!(g.world.iter().filter(|c| c.definition == "DQXQZY03").count(), 1);
+        if let Some(seat) = controller {
+            let pending = g.pending.as_ref().unwrap();
+            assert_eq!((pending.seat, pending.choice.kind.as_str()), (0, s::SEARCH));
+            choose(&mut g, vec![]);
+            assert_ne!(g.players[seat].deck, decks[seat]);
+        } else {
+            assert!(g.pending.is_none());
+        }
+        for p in &g.players {
+            if Some(p.seat) != controller { assert_eq!(p.deck, decks[p.seat]); }
+        }
+    }
+}
+
+#[test]
 fn cq15_real_destroy_then_three_zones_seal_and_four_seat_privacy() {
     let (mut g, h, sword) = attached(0, 0);
     let target = field(&mut g, "JC125", 1);

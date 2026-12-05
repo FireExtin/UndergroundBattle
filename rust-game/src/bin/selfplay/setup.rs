@@ -165,7 +165,7 @@ pub fn counts(g: &Game) -> ([usize; 5], usize) {
     physical(g, |c| {
         if c.is_generated() {
             generated += 1;
-        } else if c.definition.starts_with("DQ") {
+        } else if c.copy_original.as_ref().unwrap_or(&c.definition).starts_with("DQ") {
             ordinary[4] += 1;
         } else {
             ordinary[c.owner] += 1;

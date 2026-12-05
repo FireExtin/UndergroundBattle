@@ -423,8 +423,8 @@ impl Game {
                     if (spec.kind == EntityKind::Attachment || matches!(spec.zone, Zone::AttachmentOrAsset | Zone::CharacterAttachmentOrAsset)) && crate::catalog::has_kind(card(&c.definition), "attachment") { "attachment" } else { card(&c.definition).kind.as_str() }
                 }
                 .into(),
-                Some(player_id(c.owner)),
-                Some(player_id(c.controller)),
+                self.players.get(c.owner).map(|p| player_id(p.seat)),
+                self.players.get(c.controller).map(|p| player_id(p.seat)),
                 region,
             )
         } else if let Some(item) = self.stack.iter().find(|s| matches!(spec.zone, Zone::StackCard | Zone::StackItem) && s.id == id) {

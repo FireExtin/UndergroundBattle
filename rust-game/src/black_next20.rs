@@ -300,7 +300,7 @@ impl Game {
             if (ghoul
                 && (observation.dead.controller != actor
                     || observation.subtypes.iter().any(|s| s == "食尸鬼")))
-                || (!ghoul && self.team(observation.dead.controller) == self.team(actor))
+                || (!ghoul && !self.is_enemy(actor, &observation.dead))
             {
                 continue;
             }

@@ -159,13 +159,8 @@ impl Game {
         let Some((region, _)) = self.board(&c.id) else {
             return false;
         };
-        let mut domains = [0usize; 2];
-        for (r, other) in self.in_play_cards() {
-            if r == Some(region) && !other.face_down {
-                domains[self.team(other.controller)] += self.current_magic_count(other) as usize;
-            }
-        }
-        let team = self.team(c.controller);
+        let Some(team) = self.controller_team(c.controller) else { return false; };
+        let domains = self.region_team_totals(region, |other| self.current_magic_count(other));
         domains[1 - team] < domains[team]
     }
 
@@ -245,8 +240,8 @@ impl Game {
                 self.actor_has_asset_domain(c.controller, magic, *minimum)
             }
             IconCondition::RegionInfluence { friendly, minimum } => {
-                let team = self.team(c.controller);
-                self.region_influence(&self.regions[region])[if *friendly { team } else { 1 - team }] >= *minimum
+                self.controller_team(c.controller).is_some_and(|team|
+                    self.region_influence(&self.regions[region])[if *friendly { team } else { 1 - team }] >= *minimum)
             }
         }
     }

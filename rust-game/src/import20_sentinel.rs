@@ -219,7 +219,7 @@ impl Game {
             .into_iter()
             .filter(|(r, c)| {
                 *r == Some(region)
-                    && self.team(c.controller) != self.team(f.actor)
+                    && self.is_enemy(f.actor, c)
                     && (c.face_down || c.is_character())
             })
             .map(|(_, c)| c.id.clone())
@@ -266,7 +266,7 @@ impl Game {
             .collect();
         let eligible = sources
             .into_iter()
-            .filter(|s| self.team(s.card.controller) != self.team(c.controller))
+            .filter(|s| self.is_enemy(s.card.controller, c))
             .collect::<Vec<_>>();
         if eligible.is_empty() {
             return vec![];

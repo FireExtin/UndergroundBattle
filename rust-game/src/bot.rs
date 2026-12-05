@@ -122,7 +122,7 @@ fn deploy_score(g: &Game, seat: usize, a: &Action) -> i64 {
     let progress = |net: i64| (markers + net).clamp(-threshold, threshold);
     let gain = progress(after) - progress(before);
     let scores = markers + after >= threshold && markers + before < threshold;
-    let contested = region.cards.iter().any(|c| g.team(c.controller) != team);
+    let contested = region.cards.iter().any(|c| g.is_enemy(seat, c));
     let danger = a.kind != "conceal" && combat < 0;
     55 + 22 * i64::from(flips && contested)
         + 14 * i64::from(region.cards.is_empty())
@@ -298,7 +298,7 @@ fn priority(g: &Game, seat: usize, a: &Action) -> Option<i64> {
                         .map(|p| p.seat)
                 })
         };
-        if controller.is_some_and(|s| (g.team(s) == g.team(seat)) != helps_target) {
+        if controller.and_then(|s| g.controller_team(s)).is_some_and(|team| (team == g.team(seat)) != helps_target) {
             return None;
         }
     }
@@ -482,6 +482,19 @@ pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn independent_encounter_does_not_contest_a_bots_deployment() {
+        use crate::unit_support::{field, game, held};
+        let mut g = game();
+        field(&mut g, "JC125", 0);
+        let a = Action { card_id: Some(held(&mut g, "JC125", 0)), region: Some(0), ..Action::new("conceal") };
+        let score = deploy_score(&g, 0, &a);
+        field(&mut g, "DQXQZY03", crate::encounter::INDEPENDENT);
+        assert_eq!(deploy_score(&g, 0, &a), score);
+        field(&mut g, "JC125", 2);
+        assert!(deploy_score(&g, 0, &a) > score);
+    }
 
     #[test]
     fn seeded_seats_submit_deterministic_legal_room_commands() {

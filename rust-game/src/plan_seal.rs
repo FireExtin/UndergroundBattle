@@ -30,7 +30,7 @@ impl Game {
 
     pub(crate) fn return_dead_character(&mut self, dead: &GraveReturn, exhausted: bool) {
         let region = self.regions.iter().position(|r| !r.vacant && Some(&r.card.id) == dead.region.as_ref());
-        let card = self.players[dead.owner].graveyard.iter().position(|c| c.id == dead.instance);
+        let card = self.players.get(dead.owner).and_then(|p| p.graveyard.iter().position(|c| c.id == dead.instance));
         if let (Some(region), Some(index)) = (region, card) {
             let c = self.take_grave_observed(dead.owner, index);
             self.place_character(c, dead.owner, region, false, exhausted);

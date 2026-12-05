@@ -43,7 +43,7 @@ impl Game {
             .filter(|s| self.printed_as(s, "XG16") && !s.face_down && !self.players[s.controller].eliminated)
             .fold((0u32, 0u32), |(bonus, penalty), s| {
                 if s.controller == c.controller { (bonus.saturating_add(n), penalty) }
-                else if self.team(s.controller) != self.team(c.controller) { (bonus, penalty.saturating_add(n)) }
+                else if self.is_enemy(s.controller, c) { (bonus, penalty.saturating_add(n)) }
                 else { (bonus, penalty) }
             })
     }
