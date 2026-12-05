@@ -1,6 +1,6 @@
 use crate::{catalog::card, generated::GeneratedKind, model::*, rules, unit_support::{field, fund, held}};
 
-fn game(mode: &str) -> Game {
+pub(super) fn game(mode: &str) -> Game {
     let mut g = Game::new("hunter".into(), "LOCAL".into(), mode.into(), "P0".into(), "hunters".into(), 8).unwrap();
     for s in 1..g.capacity() { g.join(format!("P{s}"), "hunters".into()).unwrap(); }
     for p in &mut g.players { p.ready = true; }
@@ -12,13 +12,13 @@ fn game(mode: &str) -> Game {
     g
 }
 
-fn choose(g: &mut Game, ids: &[&str]) {
+pub(super) fn choose(g: &mut Game, ids: &[&str]) {
     let p = g.pending.as_ref().unwrap();
     g.apply(p.seat, Action { choice_id: Some(p.choice.id.clone()),
         selected: Some(ids.iter().map(|id| id.to_string()).collect()), ..Action::new("choose") }).unwrap();
 }
 
-fn finish(g: &mut Game) {
+pub(super) fn finish(g: &mut Game) {
     while g.pending.is_none() && !g.stack.is_empty() {
         let seat = (0..g.capacity()).find(|s| g.legal_actions(*s).iter().any(|a| a.action.kind == "pass")).unwrap();
         g.apply(seat, Action::new("pass")).unwrap();

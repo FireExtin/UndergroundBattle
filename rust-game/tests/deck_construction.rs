@@ -83,9 +83,9 @@ fn malformed_disabled_overflow_versions_and_society_are_rejected() {
         value.as_object_mut().unwrap().remove(field);
         assert!(serde_json::from_value::<DeckDraft>(value).is_err());
     }
-    let mut d = draft("disabled");
+    let mut d = draft("task-search");
     d.cards = vec![entry("JC125", 49), entry("BQ058", 1)];
-    assert!(deck::validate(d).is_err());
+    assert!(deck::validate(d).is_ok());
 }
 
 #[test]

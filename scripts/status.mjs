@@ -25,7 +25,6 @@ const lines = [
   '', `普通卡目录共 ${catalog.cards.length} 张，其中 ${catalog.cards.filter(c => c.supported).length} 张公开支持。秘社单列，共 ${catalog.societies.length} 张，其中 ${catalog.societies.filter(c => c.supported).length} 张公开支持。`,
   '', '运行中的宿主通过 `GET /api/catalog` 提供身份。比对已发布服务时读取该服务自己的目录。',
   '', '## 已知问题与部署', '',
-  '- BQ058「控制小组」的机动与胜利后移动核心已实现。部署时的任务搜索尚待实现，公开组牌关闭。',
   '- `rust-game/data/cards.json` 顶层的 `sourceSha256` 对应早期导入的规格快照。核对当前卡面时，使用每张牌的 `sourceVerification.imagePath`、`imageSha256` 和实际原图字节。',
   '- TK011「修格斯的核心区」仅有定位记录，缺少原图，未纳入下方有卡面规格的清单。TK007 是先手标志。',
   '- 公开卡的展示图沿用缩小后的发布文件。原图以 imageSha256 核对，发布文件以 card-scans.json 中的 sha256 核对。',

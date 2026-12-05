@@ -184,6 +184,7 @@ impl Game {
         c.added_subtype = None;
         c.return_exhausted_turn = None;
         c.reveal_at_prepare = false;
+        c.hide_at_end = false;
         c.chosen_number = None;
         c.chosen_subtype = None;
         c.form = None;
@@ -251,6 +252,7 @@ impl Game {
             added_subtype: None,
             return_exhausted_turn: None,
             reveal_at_prepare: false,
+            hide_at_end: false,
             chosen_number: None,
             chosen_subtype: None,
             copy_original: None,
@@ -476,6 +478,13 @@ impl Game {
             return Icons::default();
         }
         let mut icons = self.current_icons(c, region);
+        if matches!(self.window, Some(Window::Before(..) | Window::After(..))) && !c.face_down
+            && crate::plan_continuous::grants(c).iter().any(|g| matches!(g,
+                crate::effect_plan::Grant::ContestCombatIcons { condition } if !self.text_blanked(c)
+                    && self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(region)), None))) {
+            icons.investigation += icons.combat;
+            icons.influence += icons.combat;
+        }
         if c.face_down && self.region_characters(region).any(|source| !source.face_down && self.is_enemy(c.controller, source)
             && self.text_rules(source).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::LocalEnemyHiddenInfluence {})))) {
             icons.influence = 0;
@@ -1468,7 +1477,9 @@ impl Game {
     pub(crate) fn push_observed_reveal(&mut self, source: SourceSnapshot, card: Card, seat: usize, region: usize,
         paid: Vec<PaidCost>, observers: Vec<Declaration>, effect_label: Option<String>) {
         let name = crate::catalog::card(&card.definition).name.clone();
+        let hide_at_end = card.hide_at_end;
         let mut c = self.fresh(card);
+        c.hide_at_end = hide_at_end;
         c.face_down = false;
         self.note(format!("{} 宣告现身 {}", self.players[seat].name, name));
         let key = if effect_label.is_some() { "freeReveal" } else { "reveal" };
@@ -2066,6 +2077,9 @@ impl Game {
                 self.begin_window(context.resume_window);
             }
             Window::End => {
+                let recruited: Vec<_> = self.regions.iter().flat_map(|r| &r.cards)
+                    .filter(|c| c.hide_at_end).map(|c| c.id.clone()).collect();
+                for id in recruited { self.hide_in_place(&id); }
                 for (actor, region) in std::mem::take(&mut self.return_regions) {
                     for (_, dead) in self.region_deaths.iter().flatten().filter(|(seat, d)| *seat == actor && d.region.as_ref() == Some(&region)) {
                         self.effects.push_back(Effect::ReturnCharacter { dead: dead.clone(), exhausted: false });

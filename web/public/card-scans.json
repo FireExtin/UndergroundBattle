@@ -3223,5 +3223,30 @@
     "url": "/cards/MSLC02.jpg",
     "source": "resource/ymsj-fun.github.io/cards/MSLC02 加利福尼亚猎团.jpg",
     "sha256": "d1a657976b90fca217d51f1030aa104dd169046619c04dca278c9d10983f9e0e"
+  },
+  "XG09": {
+    "url": "/cards/XG09.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG09 第四千三百二十次尝试.jpg",
+    "sha256": "11e7f7d19075b10e24ef6061d9304b89dc5bc082f1aada2149c2f5857d82fa20"
+  },
+  "BQ058": {
+    "url": "/cards/BQ058.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ058 控制小组.jpg",
+    "sha256": "1b21a933a60860564b6ccd3aef062527f47dda17517664e80778b7e22d4e089d"
+  },
+  "XQ10": {
+    "url": "/cards/XQ10.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ10 邪物克星.jpg",
+    "sha256": "942d9cc11302f355ca8565f02dbdb205d12b663b5618481a2f9188d41f484a2a"
+  },
+  "XQ09": {
+    "url": "/cards/XQ09.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ09 临时征召.jpg",
+    "sha256": "8c41b7f5fb686cc2771d619f778486d3d533e93a53399a0a10594156dba55845"
+  },
+  "WM015": {
+    "url": "/cards/WM015.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM015 神探雷蒙德·哈米特.jpg",
+    "sha256": "09861f3910882229c4f752bccaea657a3af0a87be971b77e9f99fe70cce45a59"
   }
 }

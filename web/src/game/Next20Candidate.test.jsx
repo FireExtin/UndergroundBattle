@@ -10,7 +10,7 @@ it('public decks create, join, restore and resume with admission enforced',()=>{
   const valid=draft();
   let result=JSON.parse(kernel.newGameWithDeck('a11200000000000000000001','N20PUB','duel','P0',JSON.stringify(valid),'18446744073709551503'));
   const created=result.state;
-  for(const id of ['BQ058','TK002','ZHJZ65']){
+  for(const id of ['TK008','TK002','ZHJZ65']){
     const bad=draft();bad.cards.push({cardId:id,count:1});
     expect(()=>kernel.newGameWithDeck('a11200000000000000000002','N20BAD','duel','P0',JSON.stringify(bad),'7')).toThrow();
     expect(()=>kernel.joinGameWithDeck(created,'P1',JSON.stringify(bad))).toThrow();

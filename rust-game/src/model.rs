@@ -413,6 +413,8 @@ pub struct Card {
     #[serde(default, skip_serializing_if = "is_false")]
     pub reveal_at_prepare: bool,
     #[serde(default, skip_serializing_if = "is_false")]
+    pub hide_at_end: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub spell_copy: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_domain: Option<String>,

@@ -176,6 +176,7 @@ pub enum Grant {
     PerControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     PerExposure { combat: u32, defense: u32 },
     ExtraSideStory {},
+    ContestCombatIcons { condition: PlanCondition },
     PerCharacterAttachment { #[serde(rename = "onSelf")] on_self: Option<PlanFilter>, permanent: PlanIcons, defense: u32 },
     HostDeath { benefit: DeathBenefit },
     Domain { value: String, condition: PlanCondition },
@@ -464,6 +465,7 @@ pub enum PlanFilter {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum PrintedKind {
+    Task,
     Attachment,
     Character,
     Spell,
@@ -656,6 +658,7 @@ pub enum Effect {
     Terminate { slot: usize, #[serde(default, rename="targetsControlledCharacter")] targets_controlled_character: bool },
     Blink { entity: Entity },
     RevealSelf {},
+    RevealUntilEnd { entity: Entity },
     HideUntilPrepare { entity: Entity },
     Destroy { entity: Entity },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
@@ -907,7 +910,7 @@ impl Effect {
                 && !matches!(attachments, Some(AttachmentGroup::EnemyOnTarget(i)) if *i >= slots),
             Self::GiveControl { player } => player.is_none_or(|i| i < slots),
             Self::ClearInfluence { target: player } => *player < slots,
-            Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::RevealUntilEnd { entity } | Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
             Self::UntilTurnEnd { entity, .. } => match entity {
                 TurnRecipients::One(e) => e.fits(slots),
                 TurnRecipients::Controlled { .. } => true,

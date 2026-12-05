@@ -46,7 +46,7 @@ impl Game {
     pub(crate) fn reveal_from_effect(&mut self, seat: usize, region: usize, mut card: Card, label: String) {
         card.controller = seat;
         let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &card, None, false);
-        if observers.is_empty() {
+        if observers.is_empty() && !card.hide_at_end {
             self.finish_free_reveal(seat, region, card, label);
         } else {
             let mut source = self.source_snapshot(&card, Some(region));
@@ -56,7 +56,9 @@ impl Game {
     }
 
     pub(crate) fn finish_free_reveal(&mut self, seat: usize, region: usize, card: Card, label: String) {
+        let hide_at_end = card.hide_at_end;
         let mut c = self.fresh(card);
+        c.hide_at_end = hide_at_end;
         c.face_down = false;
         c.damage = 0;
         c.wounds = 0;

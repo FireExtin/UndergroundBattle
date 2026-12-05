@@ -14,7 +14,7 @@ test('public next20: playable decks and invalid create/join inputs, original rec
   const created=await api('/api/rooms',create);assert.equal(created.status,200);assert.deepEqual(await api('/api/rooms',create),created);
   const counts=async()=>Promise.all(['rooms','seats','entry_receipts'].map(async table=>(await h.db().prepare(`SELECT COUNT(*) AS n FROM ${table}`).first()).n));
   const before=await counts(),original=(await h.store().room(created.body.roomId)).state;
-  for(const id of ['BQ058','TK002','ZHJZ65']){
+  for(const id of ['TK008','TK002','ZHJZ65']){
     const bad=draft();bad.cards.push({cardId:id,count:1});
     assert.equal((await api('/api/rooms',{...create,deckDraft:bad,requestId:crypto.randomUUID()})).status,400);
     assert.equal((await api('/api/rooms/join',{name:'Rejected',inviteCode:created.body.inviteCode,deckDraft:bad,requestId:crypto.randomUUID()})).status,400);

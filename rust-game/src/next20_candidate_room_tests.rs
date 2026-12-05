@@ -84,7 +84,7 @@ fn next20_candidate_actual_room_four_card_witnesses() {
 }
 #[test]
 fn next20_candidate_public_new_and_join_reject_incomplete_or_nonplayer_cards_atomically() {
-    for (id, admitted) in [("BQ009", true), ("BQ058", false), ("ZHJZ65", false), ("TK002", false)] {
+    for (id, admitted) in [("BQ009", true), ("BQ058", true), ("ZHJZ65", false), ("TK002", false)] {
         let mut draft=crate::deck::preset("watchers").unwrap();
         draft.cards.push(crate::catalog::DeckEntry{card_id:id.into(),count:1});
         let created=Game::new_with_deck("candidate-public".into(),"PUBLIC".into(),"teams".into(),"P0".into(),draft.clone(),7);

@@ -48,7 +48,7 @@ it('agrees with the kernel on printed faction exceptions, quantities and society
 
 it('shows the task region as a player card and reserves world, generated and reverse prints for play', () => {
   for (const [id, status] of [['CQ39', 'buildable'], ['DQWM004', 'view-only'], ['TK008', 'view-only'],
-    ['ZHWM048', 'view-only'], ['BQ058', 'unavailable']]) {
+    ['ZHWM048', 'view-only'], ['BQ058', 'buildable']]) {
     expect(deckCardAdmission(catalog.cards.find(c => c.id === id)).status).toBe(status);
     check(deck(null, [[id, 1]]), status === 'buildable');
   }

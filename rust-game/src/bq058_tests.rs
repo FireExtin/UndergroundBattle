@@ -1,11 +1,4 @@
-use crate::{catalog, model::*, unit_support::*};
-#[test]
-fn bq058_partial_catalog_keeps_task_search_and_public_selection_closed() {
-    let c = catalog::catalog().cards.iter().find(|c| c.id == "BQ058");
-    assert!(c.is_some(), "original BQ058 non-task slice is missing");
-    assert!(!c.unwrap().supported);
-    assert_current_serial_catalog();
-}
+use crate::{model::*, unit_support::*};
 use crate::jc029_tests::pass_top;
 use crate::{bq058 as b, rules::*};
 fn setup() -> (Game, String, String) {
@@ -274,30 +267,6 @@ fn bq058_multiple_observers_do_not_move_core_twice() {
     choose(&mut g, vec!["region:1".into()]);
     settle_choices(&mut g);
     assert_eq!(g.board(&core).unwrap().0, 1);
-    restore(&mut g);
-}
-#[test]
-fn bq058_paid_deployment_does_not_claim_task_search() {
-    let mut g = game();
-    fund(&mut g, 0, "JC056", 4);
-    let id = held(&mut g, b::ID, 0);
-    act(
-        &mut g,
-        0,
-        Action {
-            card_id: Some(id),
-            region: Some(0),
-            ..Action::new("deploy")
-        },
-    );
-    pass_top(&mut g);
-    assert!(g.pending.is_none());
-    assert!(g.regions[0].cards.iter().any(|c| c.definition == b::ID));
-    assert!(crate::rules::definition(b::ID)
-        .abilities
-        .iter()
-        .all(|a| a.event != Some(Event::Enter)));
-    assert!(!catalog::card(b::ID).supported);
     restore(&mut g);
 }
 #[test]

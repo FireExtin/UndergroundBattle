@@ -290,6 +290,7 @@ impl PlanFilter {
                 !hidden
                     && match value {
                         PrintedKind::Character => subject.is_character(),
+                        PrintedKind::Task => crate::catalog::has_kind(d, "task"),
                         PrintedKind::Spell => d.kind == "spell",
                         PrintedKind::Attachment => crate::catalog::has_kind(d, "attachment"),
                     }
@@ -973,6 +974,16 @@ impl Game {
                     let marks = &mut self.players[f.actor].society_zone.revival;
                     *marks = (*marks + 1).min(8);
                 }
+                Effect::RevealUntilEnd { entity } => {
+                    let id = entity.id(f);
+                    let (_, c) = self.board(id).unwrap();
+                    if !self.locked_prohibition(c, |p| matches!(p, Prohibition::FlipLocked {})) {
+                        let (region, mut c) = self.remove_board(id).unwrap();
+                        c.hide_at_end = true;
+                        let label = format!("{} 免费现身，回合结束时潜伏", c.name());
+                        self.reveal_from_effect(f.actor, region, c, label);
+                    }
+                }
                 Effect::RevealSelf {} => {
                     let id = &f.source.card.id;
                     if self.board(id).is_some_and(|(_, c)| c.face_down && self.may_reveal_hidden(c)) {
@@ -1286,6 +1297,9 @@ impl Game {
                             MoveDestination::Attached { host } => {
                                 c.controller = f.actor;
                                 self.attach_card(c, host.id(f));
+                            }
+                            MoveDestination::FirstRegion {} if c.is_character() => {
+                                self.enter_placed_character(c, f.actor, 0, false, false);
                             }
                             MoveDestination::FirstRegion {} => {
                                 c.controller = f.actor;

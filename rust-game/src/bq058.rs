@@ -1,5 +1,4 @@
-//! Original BQ058 non-task slice. Entry task search is deliberately absent;
-//! the card remains closed and must never be described as fully implemented.
+//! BQ058 core support and region-win movement.
 use crate::{catalog, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 pub(crate) const ID: &str = "BQ058";
