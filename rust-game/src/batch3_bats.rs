@@ -23,7 +23,7 @@ pub(crate) fn definition() -> Definition {
 impl Game {
     pub(crate) fn region_characters(&self, r: usize) -> impl Iterator<Item = &Card> {
         self.regions[r].cards.iter().chain(self.region_attachment_cards(r))
-            .filter(|c| catalog::card(&c.definition).kind == "character")
+            .filter(|c| c.is_character())
     }
     pub(crate) fn live_attachment_role(&self, c: &Card) -> bool {
         !c.face_down && catalog::catalog().cards.iter().find(|d|d.id==c.definition).is_some_and(|d|catalog::has_kind(d, "attachment"))
@@ -31,7 +31,7 @@ impl Game {
             && self.attachments.iter().find(|a|a.card.id==c.id).is_none_or(|a|self.attachment_host_valid(a))
     }
     pub(crate) fn attached_character(&self, id: &str) -> bool {
-        self.attachments.iter().any(|a| a.card.id == id && catalog::card(&a.card.definition).kind == "character")
+        self.attachments.iter().any(|a| a.card.id == id && a.card.is_character())
     }
     pub(crate) fn bq026_spell_targetable(&self, actor: usize, source: &SourceSnapshot, target: &Card) -> bool {
         catalog::card(&source.card.definition).kind != "spell" || ((!self.is_enemy(actor, target) || !self.bq026_protected(target))
@@ -60,12 +60,12 @@ impl Game {
     /// cause/snapshot when a child is already independently in the lethal set.
     pub(crate) fn dual_character_death_wave(&self, deaths: Vec<(String, RemovalCause, SourceSnapshot)>)
         -> Vec<(String, RemovalCause, SourceSnapshot)> {
-        if !self.attachments.iter().any(|a| catalog::card(&a.card.definition).kind == "character") { return deaths; }
+        if !self.attachments.iter().any(|a| a.card.is_character()) { return deaths; }
         let mut entries = BTreeMap::new(); let mut roots = Vec::new();
         for (id, cause, source) in deaths { if !entries.contains_key(&id) { roots.push(id.clone()); entries.insert(id, (cause, source)); } }
         let mut todo = roots.clone();
         while let Some(host) = todo.pop() {
-            for a in self.attachments.iter().filter(|a| a.host_id == host && catalog::card(&a.card.definition).kind == "character") {
+            for a in self.attachments.iter().filter(|a| a.host_id == host && a.card.is_character()) {
                 if !entries.contains_key(&a.card.id) {
                     entries.insert(a.card.id.clone(), (RemovalCause::Destroy, self.source_snapshot(&a.card, self.attachment_region(a))));
                     todo.push(a.card.id.clone());

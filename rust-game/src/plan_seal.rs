@@ -204,7 +204,7 @@ impl Game {
         options
     }
 
-    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>, subtype: Option<&str>, optional: bool) -> RuleResult<()> {
+    pub(crate) fn place_plan_character(&mut self, frame: ResolutionFrame, from: PlaceFrom, region: Option<crate::effect_plan::PlaceRegion>, subtype: Option<&str>, optional: bool, filter: Option<&crate::effect_plan::PlanFilter>) -> RuleResult<()> {
         let actor = frame.actor;
         match from {
             PlaceFrom::EachHand => {
@@ -218,13 +218,16 @@ impl Game {
                     return Ok(());
                 }
             }
-            PlaceFrom::HandHidden => {
+            PlaceFrom::Hand | PlaceFrom::HandHidden => {
+                let hidden = matches!(from, PlaceFrom::HandHidden);
                 let options: Vec<_> = self.players[actor].hand.iter()
-                    .filter(|c| crate::catalog::card(&c.definition).kind == "character")
+                    .filter(|c| c.is_character() && filter.is_none_or(|f| f.matches(self, &frame.source.card, c, false)))
                     .map(|c| self.option(c, actor, None, None)).collect();
                 if !options.is_empty() {
-                    self.choice(actor, "showCharacter", "展示一张角色手牌并暗置于目标地区".into(), options,
-                        usize::from(!optional), 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::PlaceHidden });
+                    let (label, choice) = if hidden { ("展示一张角色手牌并暗置于目标地区", FrameChoice::PlaceHidden) }
+                        else { ("展示一张合格的角色手牌并放置于本地区", FrameChoice::PlaceHand) };
+                    self.choice(actor, "showCharacter", label.into(), options,
+                        usize::from(!optional), 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice });
                     return Ok(());
                 }
                 return self.resolve_frame(frame);

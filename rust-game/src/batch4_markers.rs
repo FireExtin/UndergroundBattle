@@ -1,6 +1,6 @@
 //! XQ21 copies one existing marker category, never damage or a printed trait.
 //! Marker inheritance follows manual P11; physical carriers stay distinct.
-use crate::{catalog, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -67,7 +67,7 @@ impl Game {
     }
     pub(crate) fn xq21_target(&self, source: &SourceSnapshot, c: &Card) -> bool {
         source.card.definition == "XQ21"
-            && ((!crate::batch4_plans::is_plan(c) && (c.face_down || catalog::card(&c.definition).kind == "character"))
+            && ((!crate::batch4_plans::is_plan(c) && (c.face_down || c.is_character()))
                 || self.attachments.iter().any(|a| a.card.id == c.id && self.attachment_host_valid(a)
                     && (!c.face_down || crate::batch4_plans::secret(c))))
             && !self.xq21_marker_kinds(&c.id).is_empty()

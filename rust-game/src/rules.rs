@@ -24,6 +24,7 @@ pub enum Event {
     GameStart,
     EnemyDiscardedSelf,
     OwnDraw,
+    ConditionMet,
     ReceiveDamage,
     BeforeDraw,
     HostMarker,
@@ -3245,6 +3246,9 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         register("XQ36".into(), xq36_definition());
         for id in crate::black_next20::CARDS {
             register((*id).into(), crate::black_next20::definition(id).unwrap());
+        }
+        for court in ["MSJZ02", "ZHMSJZ02"] {
+            register(court.into(), Definition::default());
         }
         for (id, plan) in crate::effect_plan::register_plans(&m) {
             plan.add_to(m.entry(id.clone()).or_default());

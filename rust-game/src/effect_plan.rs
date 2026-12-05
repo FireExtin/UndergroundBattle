@@ -16,9 +16,11 @@ pub struct PlanIcons {
     influence: u32,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Form {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub character: Option<String>,
     pub permanent: PlanIcons,
     pub temporary: PlanIcons,
     pub guard: u32,
@@ -115,6 +117,7 @@ pub enum Prohibition {
     HostActions {},
     HostPrintedText {},
     SpellTarget {},
+    Target {},
     Combat { subtype: String, condition: PlanCondition },
     EnemyDiscard {},
     DrawOutsideDrawStep {},
@@ -123,7 +126,7 @@ pub enum Prohibition {
     SealedEnemyStepReady {},
     LocalStepReady {},
     LocalEnemyHiddenInfluence {},
-    PaidReveal { affected: Affected, unless: Exception },
+    PaidReveal { affected: Affected, #[serde(skip_serializing_if = "Option::is_none")] unless: Option<Exception> },
 }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
@@ -153,7 +156,7 @@ pub enum Grant {
     DiscountIfHost { subtype: String, amount: u32 },
     DiscountIfControlled { filter: PlanFilter, amount: u32 },
     RevealHandDiscount { filter: PlanFilter },
-    DiscountPlay { filter: Option<PlanFilter>, amount: u32, #[serde(rename = "firstAtLeast")] first_at_least: Option<u32> },
+    DiscountPlay { filter: Option<PlanFilter>, amount: u32, #[serde(rename = "firstAtLeast")] first_at_least: Option<u32>, #[serde(rename = "firstSubtype")] first_subtype: Option<String>, condition: Option<PlanCondition> },
     DiscountChosenDomain { filter: PlanFilter, amount: u32 },
     ShownModifier { amount: i32, #[serde(rename = "selfWhen")] self_when: Option<PlanCondition>, color: Option<String>, #[serde(default, rename="onSociety")] on_society: bool, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
     EnemyInspection {},
@@ -165,6 +168,7 @@ pub enum Grant {
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
     DefensePerSeal {},
+    PerControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     PerExposure { combat: u32, defense: u32 },
     PerCharacterAttachment { permanent: PlanIcons, defense: u32 },
     HostDeath { benefit: DeathBenefit },
@@ -213,11 +217,12 @@ pub enum SealedPermission { OwnedCharacter, SelfCard, SelfAnyHost }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub enum Recipients { Host, SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
+pub enum Recipients { AllCharacters, Local(PlanFilter), Host, SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Affected {
+    Source,
     EnemyHidden,
 }
 
@@ -292,6 +297,7 @@ pub enum Activation {
     Hand,
     EndStep,
     InvestigationWin,
+    ConditionMet,
     OwnInvestigationWin,
     EnemyInvestigationWin,
     RegionWon,
@@ -411,7 +417,7 @@ pub enum PlanFilter {
     Subtitle { value: String },
     Society { value: String },
     Id { value: String },
-    Domain { value: Domain },
+    Domain { value: Domain, #[serde(default, skip_serializing_if = "crate::model::is_false")] current: bool },
     CostAtLeast { value: u32 },
     CostAtMost { value: u32 },
     CostWithinSecrecy { extra: u32 },
@@ -431,6 +437,7 @@ pub enum PlanFilter {
     InvestigationIcon {},
     FitsSourceHost {},
     FewerPermanentCombat {},
+    CombatAtMostSource {},
     Controlled {},
     #[serde(rename = "self")]
     This {},
@@ -477,7 +484,7 @@ pub enum PlanCondition {
     MoreHandThanEnemies {},
     NamedSeal { name: String, #[serde(default, rename = "onSociety")] on_society: bool },
     HandAtLeast { count: usize },
-    OwnSociety { id: String },
+    OwnSociety { id: String, #[serde(default, skip_serializing_if = "crate::model::is_false")] unless: bool },
     EnemyHandAtMost { count: usize },
     ControlAtLeast { count: usize, filter: PlanFilter },
     SourceAlive {},
@@ -571,7 +578,7 @@ pub enum PlanOp {
     Forecast { count: Option<usize>, condition: Option<PlanCondition>, #[serde(default)] divination: bool, #[serde(default)] add_investigation: bool, #[serde(default)] divination_draw: bool, #[serde(default, rename = "actorOnly")] actor_only: bool },
     ReturnOnDeath { target: usize },
     ReturnRegionDeaths { target: usize },
-    PlaceCharacter { from: PlaceFrom, #[serde(default)] optional: bool, condition: Option<PlanCondition>, region: Option<PlaceRegion>, subtype: Option<String> },
+    PlaceCharacter { from: PlaceFrom, filter: Option<PlanFilter>, #[serde(default)] optional: bool, condition: Option<PlanCondition>, region: Option<PlaceRegion>, subtype: Option<String> },
     DestroyLowest {},
     PlayOneSealed {},
     Seal { from: SealFrom, #[serde(default, rename = "requiredForNext")] required_for_next: bool, #[serde(default)] all: bool, #[serde(default)] optional: bool, host: SealHost, filter: Option<PlanFilter>, condition: Option<PlanCondition>, control_until_turn_end_if_subtype: Option<String>, wound_host_if_subtype: Option<String>, #[serde(default)] each_player: bool },
@@ -719,7 +726,7 @@ pub enum SealHost { TargetOwnerSociety { slot: usize }, Source {}, Target { slot
 pub enum SealFrom { MatchingCharacters, Resolving, PlayedSpell, Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum PlaceFrom { EachHand, HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
+pub enum PlaceFrom { EachHand, Hand, HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]

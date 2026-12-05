@@ -617,7 +617,7 @@ mod tests {
                     .iter()
                     .map(|s| s.card.id.as_str())
                     .collect::<Vec<_>>(),
-                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01", "MSJC15", "MSLC04", "MSLC05"]
+                vec!["MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02", "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04", "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16", "MSWM03", "MSJZ03", "MSBQ04", "MSJC17", "MSWM04", "MSCQ01", "MSJC10", "MSLC01", "MSJC15", "MSLC04", "MSLC05", "MSJZ02", "ZHMSJZ02"]
             );
         }
         assert_eq!(

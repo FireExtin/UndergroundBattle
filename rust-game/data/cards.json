@@ -23205,6 +23205,295 @@
         "image": "resource/ymsj-fun.github.io/cards/JZ19 阿卡迪亚之桥.jpg",
         "imageSha256": "00e47dc548d6cb36ce0f8577c6b72c64df71454c744fd8895a44f127eb81b8ce"
       }
+    },
+    {
+      "id": "JC027",
+      "name": "花园地精像",
+      "kind": "attachment",
+      "subtypes": [
+        "雕像"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标地区\n快速行动2：花园地精像成为一个地精角色，且具有［白眼］［黑刀］［黑星］和 1防御力 直到回合结束。（它仍然是附属）",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC027",
+        "image": "resource/ymsj-fun.github.io/cards/JC027 花园地精像.jpg",
+        "imageSha256": "11843e8fa042edaa149f63161edb0a5fccac2de3ef11f0bd7a99b658b760e46f"
+      }
+    },
+    {
+      "id": "JC026",
+      "name": "洛特尼科夫",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "工程师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续：每个回合中你所打出的第一张装备牌，其所需费用减少1。\n进场触发：从你的牌库中寻找一张装备牌，展示该牌后置于你的手中，然后洗牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC026",
+        "image": "resource/ymsj-fun.github.io/cards/JC026 洛特尼科夫.jpg",
+        "imageSha256": "ca7cddb79e58c4dc14b2a73f04f9d1e99e94763b1f6328421184dd329a61bf01"
+      },
+      "defense": 1,
+      "subtitle": "军械专家"
+    },
+    {
+      "id": "JZ15",
+      "name": "仙王奥伯龙",
+      "kind": "character",
+      "subtypes": [
+        "仙灵",
+        "异界"
+      ],
+      "cost": 8,
+      "loyalty": [
+        "绿色",
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖 灵体\n持续：若你的秘社为盛夏王廷，则你正面打出仙灵牌的费用减少2。\n触发：若你的秘社为凛冬王廷，则每当一个本方仙灵角色死亡时，抓一张牌。",
+      "keywords": [
+        "领袖",
+        "灵体"
+      ],
+      "unique": true,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ15",
+        "image": "resource/ymsj-fun.github.io/cards/JZ15 仙王奥伯龙.jpg",
+        "imageSha256": "f1c36b9df3e8fe2b323fa8b41b78ceb5e5973005a16f1960e59048d2c638526a"
+      },
+      "defense": 4,
+      "subtitle": "仙灵之主"
+    },
+    {
+      "id": "JZ18",
+      "name": "冬将军",
+      "kind": "character",
+      "subtypes": [
+        "化身"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "屏障\n触发：若你的秘社不是凛冬王廷，牺牲冬将军。\n持续：冬将军的防御力等于本方仙灵角色数量。你每操控一个仙灵角色，冬将军就获得［黑刀］［黑星］。",
+      "keywords": [
+        "屏障"
+      ],
+      "unique": true,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ18",
+        "image": "resource/ymsj-fun.github.io/cards/JZ18 冬将军.jpg",
+        "imageSha256": "77f93141f3c02f67dfada500aa55f228c8f61c12712704ff9ffb76462ad08553"
+      },
+      "defense": 0,
+      "subtitle": "寒冰的化身"
+    },
+    {
+      "id": "JZ14",
+      "name": "盛夏王廷传令官",
+      "kind": "character",
+      "subtypes": [
+        "仙灵"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "text": "行动2，横置：从你的手牌中展示一张［黑刀］和［白刀］能力图标总和少于或等于盛夏王廷传令官的仙灵角色牌，然后将该角色牌放置于本地区。",
+      "keywords": [],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ14",
+        "image": "resource/ymsj-fun.github.io/cards/JZ14 盛夏王廷传令官.jpg",
+        "imageSha256": "9e2c3f9f92a42daa8f2620f39d458f181ba830edd6f180a1afd1de78337a0d9d"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JZ17",
+      "name": "月华独角兽",
+      "kind": "character",
+      "subtypes": [
+        "独角兽"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续：不能被卡牌或能力指定为目标。\n持续：所有本地区的【死】角色获得迟缓。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ17",
+        "image": "resource/ymsj-fun.github.io/cards/JZ17 月华独角兽.jpg",
+        "imageSha256": "ae6eb1cd3fe5284806a5c5acdaee82a5714a9fd23b1f4e4da935fa5363840d09"
+      },
+      "defense": 1
+    },
+    {
+      "id": "JZ16",
+      "name": "仙后泰坦尼亚",
+      "kind": "character",
+      "subtypes": [
+        "仙灵",
+        "异界"
+      ],
+      "cost": 7,
+      "loyalty": [
+        "绿色",
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿绿",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "领袖 灵体\n持续：若你操控仙王奥伯龙，则仙后泰坦尼亚失去领袖，获得屏障。\n准备步骤触发：在本地区生成一个仙灵斗士角色指示物。",
+      "keywords": [
+        "领袖",
+        "灵体"
+      ],
+      "unique": true,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ16",
+        "image": "resource/ymsj-fun.github.io/cards/JZ16 仙后泰坦尼亚.jpg",
+        "imageSha256": "8b0e432ff850fb0130f2012b9bd497cee963dd810893191d4b5d45629343d983"
+      },
+      "defense": 4,
+      "subtitle": "仙灵之主"
     }
   ],
   "decks": [
@@ -24157,6 +24446,52 @@
           "domain": "星辰"
         }
       ]
+    },
+    {
+      "id": "MSJZ02",
+      "name": "盛夏王廷",
+      "kind": "society",
+      "type": "秘社/群体/仙灵",
+      "subtypes": [
+        "群体",
+        "仙灵"
+      ],
+      "subtitle": "仙灵秘境",
+      "color": "绿",
+      "unique": true,
+      "supported": false,
+      "text": "【持续】构筑时你的牌组中只能包含【绿】派系的牌，以及仙灵牌。\n【行动】3，【横置】：若你具有【先手标志】，则在目标地区上生成一个仙灵斗士角色指示物。\n【强制触发】当你操控四个或更多仙灵角色时，转变。",
+      "startingHand": 6,
+      "deckConstraints": [],
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSJZ02",
+        "image": "resource/ymsj-fun.github.io/cards/MSJZ02 盛夏王廷.jpg",
+        "imageSha256": "fdc2adeec1fc22e5d9916380f7e671c0a23c2c535287519adf87ab58e09b8293"
+      }
+    },
+    {
+      "id": "ZHMSJZ02",
+      "name": "凛冬王廷",
+      "kind": "society",
+      "type": "秘社/群体/仙灵",
+      "subtypes": [
+        "群体",
+        "仙灵"
+      ],
+      "subtitle": "仙灵秘境",
+      "color": "绿",
+      "unique": true,
+      "supported": false,
+      "text": "【持续】你牌组中的仙灵牌全部包含【绿】派系。\n【行动】3，【横置】：若你具有【先手标志】，则在目标地区上每位玩家将一个仙灵角色置于其拥有者手中。\n【准备步骤强制触发】每位玩家横置一个角色，然后若场上没有角色，转变。",
+      "startingHand": 0,
+      "deckConstraints": [],
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "ZHMSJZ02",
+        "image": "resource/ymsj-fun.github.io/cards/ZHMSJZ02 凛冬王廷.jpg",
+        "imageSha256": "7e8c5b56dc0a7fe358f6c8e2e13d3338b6fc6438e0873a00ead4ae8fb722a0d9"
+      }
     }
   ]
 }

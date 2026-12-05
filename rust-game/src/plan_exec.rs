@@ -115,6 +115,7 @@ impl CardPlan {
                 _ => Op::Plan(reference(i, mode)),
             }).collect();
             let event = match a.activation {
+                Activation::ConditionMet => Some(Event::ConditionMet),
                 Activation::GameStart => Some(Event::GameStart),
                 Activation::EndStep => Some(Event::EndStep),
                 Activation::EnterRegion => Some(Event::EnterRegion),
@@ -284,7 +285,7 @@ impl PlanFilter {
             Self::Kind { value } => {
                 !hidden
                     && match value {
-                        PrintedKind::Character => d.kind == "character",
+                        PrintedKind::Character => subject.is_character(),
                         PrintedKind::Spell => d.kind == "spell",
                         PrintedKind::Attachment => crate::catalog::has_kind(d, "attachment"),
                     }
@@ -298,13 +299,10 @@ impl PlanFilter {
             Self::Society { value } => !hidden && d.society == *value,
             Self::Name { value } => !hidden && subject.name() == value,
             Self::Id { value } => !hidden && d.id == *value,
-            Self::Domain { value } => {
-                !hidden
-                    && match value {
-                        Domain::Holy => d.magic.contains("神圣"),
-                        Domain::Stars => d.magic == "星辰",
-                        Domain::Death => d.magic_icon == MagicIcon::Death,
-                    }
+            Self::Domain { value, current } => {
+                let name = match value { Domain::Holy => "神圣", Domain::Stars => "星辰", Domain::Death => "死亡" };
+                !hidden && (!current || !game.domains_suppressed(subject))
+                    && (d.magic.contains(name) || *current && game.granted_domain(subject) == Some(name))
             }
             Self::Color { value } => !hidden && d.color == *value,
             Self::CostAtLeast { value } => !hidden && d.cost >= *value,
@@ -324,6 +322,10 @@ impl PlanFilter {
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
             Self::FitsSourceHost {} => game.attachment_fits(subject, &source.id),
+            Self::CombatAtMostSource {} => game.board(&source.id).is_some_and(|(r, live)| {
+                let (black, white, _) = game.character_icon_parts(live, r);
+                d.permanent_icons.combat + d.temporary_icons.combat <= black.combat + white.combat
+            }),
             Self::FewerPermanentCombat {} => !hidden && game.board(&source.id).is_some_and(|(_, live)| {
                 let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
                 combat(subject) < combat(live)
@@ -392,7 +394,7 @@ impl Game {
                 .filter(|(r, c)| {
                     !c.face_down
                         && !c.exhausted
-                        && card(&c.definition).kind == "character"
+                        && c.is_character()
                         && name.as_ref().is_none_or(|name| c.name() == name)
                         && (!renown || self.has_renown(c))
                         && (!local || *r == source.region)
@@ -626,7 +628,7 @@ impl Game {
         let Some(c) = self.ability_source_mut(id) else { return false };
         if c.exhausted == exhausted { return false; }
         c.exhausted = exhausted;
-        if exhausted && !c.face_down && card(&c.definition).kind == "character" {
+        if exhausted && !c.face_down && c.is_character() {
             let subject = c.clone();
             self.observe_plan_event(ObservedEvent::Exhaust, &subject);
         }
@@ -638,7 +640,7 @@ impl Game {
         if exhaust { return self.set_exhausted(id, true); }
         let Some((_, subject)) = self.in_play(id) else { return self.set_exhausted(id, false) };
         if !subject.exhausted { return false; }
-        let observers: Vec<_> = self.attachments.iter().filter(|a| !subject.face_down && card(&subject.definition).kind == "character"
+        let observers: Vec<_> = self.attachments.iter().filter(|a| !subject.face_down && subject.is_character()
             && !a.card.face_down && self.is_enemy(actor, &a.card) && !self.text_blanked(&a.card))
             .filter_map(|a| event_plan(&a.card.definition, Activation::EnemyReady).map(|plan| {
                 let ability = rules::definition(&a.card.definition).abilities.iter().find(|p| p.key == plan.key).unwrap().clone();
@@ -667,16 +669,20 @@ impl Game {
         self.effects.extend(declarations.into_iter().map(|declaration| crate::model::Effect::Declare { declaration }));
     }
 
-    pub(crate) fn paid_reveal_prohibited(&self, hidden: &crate::model::Card) -> bool {
+    pub(crate) fn paid_reveal_restriction(&self, hidden: &Card) -> Option<&'static str> {
+        if rules::definition(&hidden.definition).modifiers.iter().any(|m| matches!(m,
+            StaticModifier::Prohibit(Prohibition::PaidReveal { affected: Affected::Source, unless: None }))) {
+            return Some("此暗藏者不能付费现身");
+        }
         self.regions.iter().flat_map(|r| &r.cards).filter(|c| !c.face_down).any(|source| {
             self.text_rules(source).modifiers.iter().any(|modifier| match modifier {
                 StaticModifier::Prohibit(Prohibition::PaidReveal {
-                    affected: Affected::EnemyHidden, unless: Exception::EnemyActionStep,
+                    affected: Affected::EnemyHidden, unless: Some(Exception::EnemyActionStep),
                 }) => self.is_enemy(source.controller, hidden)
                     && self.window != Some(crate::model::Window::Action(self.team(hidden.controller))),
                 _ => false,
             })
-        })
+        }).then_some("此暗藏者只能在本队的行动步骤付费翻面")
     }
 
     pub(crate) fn region_turn_rule(&self, region: usize, rule: RegionContestRule) -> bool {
@@ -716,7 +722,7 @@ impl Game {
             .chain(self.attachments.iter().filter(move |a| a.host_id == c.id && !a.card.face_down)
                 .filter_map(|a| event_plan(&a.card.definition, Activation::HostAction)
                     .filter(|_| !self.text_blanked(&a.card)).map(|p| (&a.card, p))))
-            .filter(move |_| !c.face_down && card(&c.definition).kind == "character")
+            .filter(move |_| !c.face_down && c.is_character())
     }
 
     fn source_region_now(&self, source: &SourceSnapshot) -> Option<usize> {
@@ -753,13 +759,13 @@ impl Game {
                 self.has_named_seal(&format!("society:p{actor}"), name)
             } else { self.has_named_seal(&source.card.id, name) },
             PlanCondition::HandAtLeast { count } => self.players[actor].hand.len() >= *count,
-            PlanCondition::OwnSociety { id } => self.players[actor].society_zone.card.as_ref().is_some_and(|c| c.definition == *id),
+            PlanCondition::OwnSociety { id, unless } => self.players[actor].society_zone.card.as_ref().is_some_and(|c| c.definition == *id) != *unless,
             PlanCondition::GraveAtLeast { count } => self.bq095_reference_cards(&source.card).len() >= *count,
             PlanCondition::WonMysticThisTurn {} => self.mystic_history.iter().any(|o| o.turn == self.turn
                 && o.winner_team == Some(self.team(actor)) && o.participants.contains(&actor)),
             PlanCondition::OwnSocietyHost {} => source.attachment_host_instance.as_deref().and_then(|id| self.society_host_seat(id)) == Some(actor),
             PlanCondition::LocalEnemy { filter } => source.region.is_some_and(|r| self.in_play_cards().iter().any(|(region, c)|
-                *region == Some(r) && self.is_enemy(actor,c) && !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character") && filter.matches(self,&source.card,c,false))),
+                *region == Some(r) && self.is_enemy(actor,c) && !crate::batch4_plans::is_plan(c) && (c.face_down || c.is_character()) && filter.matches(self,&source.card,c,false))),
             PlanCondition::RegionDestroyed {} => source.region.is_some_and(|r| self.regions[r].destroyed),
             PlanCondition::RegionSubtype { value } => source.region.is_some_and(|r| self.current_subtypes(&self.regions[r].card).contains(value)),
             PlanCondition::RegionAttachment { subtype } => source.region.is_some_and(|r| self.attachments.iter()
@@ -778,7 +784,7 @@ impl Game {
             PlanCondition::Secrecy {} => self.players[actor].society_zone.secrecy > 0,
             PlanCondition::SocietySealedThisTurn {} => self.society_sealed_this_turn.as_ref().is_some_and(|s| s.contains(&actor)),
             PlanCondition::CharacterHost {} => source.attachment_host_instance.as_deref()
-                .and_then(|id| self.board(id)).is_some_and(|(_, c)| !c.face_down && card(&c.definition).kind == "character"),
+                .and_then(|id| self.board(id)).is_some_and(|(_, c)| !c.face_down && c.is_character()),
             PlanCondition::AssetColor { value, minimum } => self.players[actor].assets.iter().filter(|c| card(&c.definition).color == *value).count() >= minimum.unwrap_or(1),
             PlanCondition::AssetDomain { value, minimum } => self.actor_has_asset_domain(actor, value, *minimum),
             PlanCondition::AttachedSubtype { value } => self.attachments.iter().any(|a| a.host_id == source.card.id && !a.card.face_down && self.current_subtypes(&a.card).contains(value)),
@@ -802,7 +808,7 @@ impl Game {
             PlanCondition::SourceAlive {} => self.source_region_now(source).is_some(),
         }
     }
-    fn controlled_count(&self, source: &Card, actor: usize, filter: &PlanFilter, other: bool) -> usize {
+    pub(crate) fn controlled_count(&self, source: &Card, actor: usize, filter: &PlanFilter, other: bool) -> usize {
         self.in_play_cards().into_iter().map(|(_, c)| c).filter(|c| c.controller == actor
             && (!other || c.id != source.id) && filter.matches(self, source, c, false)).count()
             + self.players[actor].score_cards.iter().filter(|c| crate::plan_continuous::grants(c).iter().any(|g|
@@ -815,6 +821,14 @@ impl Game {
                 Some(self.controlled_count(c, c.controller, filter, true) as u32),
             _ => None,
         }).unwrap_or(0)
+    }
+
+    pub(crate) fn society_face_changed(&mut self, actor: usize, previous: &str) {
+        let sources = self.regions.iter().enumerate().flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
+            .filter(|(_, c)| c.controller == actor && !c.face_down && event_plan(&c.definition, Activation::ConditionMet)
+                .is_some_and(|a| matches!(&a.condition, Some(PlanCondition::OwnSociety { id, unless: true }) if id == previous)))
+            .map(|(r,c)| self.source_snapshot(c, Some(r))).collect::<Vec<_>>();
+        for source in sources { self.emit_event(actor, source, Event::ConditionMet); }
     }
 
     pub(crate) fn observe_draw(&mut self, seat: usize, count: usize) {
@@ -869,14 +883,14 @@ impl Game {
                 Effect::Move { entity: MoveEntities::Group(MoveGroup::OtherRegionCharacters), .. } => {
                     let ids = (0..self.regions.len()).filter(|r| Some(*r) != f.source.region)
                         .flat_map(|r| self.region_attachment_cards(r).chain(&self.regions[r].cards))
-                        .filter(|c| !c.face_down && card(&c.definition).kind == "character")
+                        .filter(|c| !c.face_down && c.is_character())
                         .map(|c| c.id.clone()).collect::<Vec<_>>();
                     for id in ids { self.return_hand(&id); }
                 }
                 Effect::Move { entity: MoveEntities::Group(MoveGroup::ChosenRegionOccupants), .. } => {
                     let r = f.chosen_region.unwrap();
                     let ids: Vec<_> = self.region_attachment_cards(r).chain(&self.regions[r].cards)
-                        .filter(|c| !crate::batch4_plans::is_plan(c) && (c.face_down || card(&c.definition).kind == "character"))
+                        .filter(|c| !crate::batch4_plans::is_plan(c) && (c.face_down || c.is_character()))
                         .map(|c| c.id.clone()).collect();
                     for id in ids { self.return_hand(&id); }
                 }
@@ -899,7 +913,7 @@ impl Game {
                     if let Some(i) = self.stack.iter().position(|s| s.id == *id && (s.card.is_none() || crate::plan_continuous::can_terminate(s))
                         && (!targets_controlled_character || s.frame.as_ref().is_some_and(|original| original.targets.iter().any(|t|
                             self.valid_bound_target(original.actor, &original.source, t) && self.in_play(&t.id)
-                                .is_some_and(|(_,c)| !c.face_down && c.controller == f.actor && card(&c.definition).kind == "character"))))) {
+                                .is_some_and(|(_,c)| !c.face_down && c.controller == f.actor && c.is_character()))))) {
                         self.bury_stack_card(i);
                     }
                 }
@@ -1072,7 +1086,7 @@ impl Game {
                         TurnRecipients::One(e) => self.in_play(e.id(f)).filter(|(_, c)| !c.face_down)
                             .map(|(_, c)| c.id.clone()).into_iter().collect::<Vec<_>>(),
                         TurnRecipients::Controlled { controlled } => self.in_play_cards().into_iter()
-                            .filter(|(_, c)| c.controller == f.actor && !c.face_down && card(&c.definition).kind == "character"
+                            .filter(|(_, c)| c.controller == f.actor && !c.face_down && c.is_character()
                                 && controlled.matches(self, &f.source.card, c, false)).map(|(_, c)| c.id.clone()).collect(),
                     };
                     for id in ids {

@@ -10,7 +10,7 @@ impl Game {
     // One closed attachment effect. Exhaustion does not blank a curse; each
     // real, still-attached JC089 contributes one negative defense scalar.
     pub(crate) fn jc089_host_curses(&self, c: &Card) -> usize {
-        if c.face_down || card(&c.definition).kind != "character" {
+        if c.face_down || !c.is_character() {
             return 0;
         }
         self.attachments.iter().filter(|a|
@@ -25,7 +25,7 @@ impl Game {
     }
     pub(crate) fn has_combat_glory(&self, c: &Card) -> bool {
         let Some((_, c)) = self.board(&c.id) else { return false; };
-        !c.face_down && card(&c.definition).kind == "character"
+        !c.face_down && c.is_character()
             && (self.printed_as(c, "JC018") || self.printed_as(c, "BQ035")
                 || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Glory) || self.bq035_grants_glory(&c.id) || self.has_jc089_glory(c))
     }
@@ -39,7 +39,7 @@ impl Game {
         let Some(live) = r.cards.iter().find(|live| live.id == c.id) else { return false; };
         !live.face_down && live.definition == "JZ48" && r.cards.iter().any(|other|
             other.id != live.id && !other.face_down && other.controller == live.controller
-                && card(&other.definition).kind == "character"
+                && other.is_character()
                 && self.current_subtypes(other).iter().any(|s| s == "罪犯"))
     }
     // One printed JC030 condition, shared by its permanent icon and added
@@ -58,7 +58,7 @@ impl Game {
     // stays immutable; exhaustion does not erase asset domain icons.
     pub(crate) fn green_source_attribute_bonus(&self, c: &Card, region: usize) -> (u32, u32) {
         if c.face_down
-            || card(&c.definition).kind != "character"
+            || !c.is_character()
             || !self
                 .regions
                 .get(region)
@@ -102,7 +102,7 @@ impl Game {
         (0, 0)
     }
     pub(crate) fn execution_turn_grants(&self, c: &Card) -> (u32, bool) {
-        if c.face_down || card(&c.definition).kind != "character" {
+        if c.face_down || !c.is_character() {
             return (0, false);
         }
         self.turn_attribute_modifiers
@@ -113,13 +113,13 @@ impl Game {
             })
     }
     pub(crate) fn effective_kill(&self, c: &Card) -> u32 {
-        if c.face_down || card(&c.definition).kind != "character" {
+        if c.face_down || !c.is_character() {
             return 0;
         }
         self.text_rules(c).traits.kill + self.execution_turn_grants(c).0 + self.jz39_host_kill(c)
     }
     pub(crate) fn effective_wound(&self, c: &Card) -> u32 {
-        if c.face_down || card(&c.definition).kind != "character" { return 0; }
+        if c.face_down || !c.is_character() { return 0; }
         let printed = self.text_rules(c).traits.wound.max(self.active_form(c).map_or(0, |f| f.wound)).max(u32::from(self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Wound)));
         // Current printed LC16 and JZ56's three Undead subtypes do not overlap.
         // Combat follows the printed equal-marker replacement, not an X multiplier.
@@ -152,7 +152,7 @@ impl Game {
     pub fn spirit_protected(&self, c: &Card) -> bool {
         if c.face_down
             || !self.current_spirit(c)
-            || card(&c.definition).kind != "character"
+            || !c.is_character()
         {
             return false;
         }
@@ -170,7 +170,7 @@ impl Game {
     }
 
     pub(crate) fn printed_defense_override(&self, c: &Card) -> Option<u32> {
-        if c.face_down || card(&c.definition).kind != "character" {
+        if c.face_down || !c.is_character() {
             return None;
         }
         self.turn_attribute_modifiers.iter().rev().find_map(|m| {
@@ -181,13 +181,13 @@ impl Game {
     }
     pub fn damage_prevented(&self, c: &Card) -> bool {
         !c.face_down
-            && card(&c.definition).kind == "character"
+            && c.is_character()
             && self.turn_attribute_modifiers.iter().any(|m| {
                 m.target_instance == c.id && m.expires_turn == self.turn && m.prevents_damage
             })
     }
     pub(crate) fn turn_attribute_bonus(&self, c: &Card) -> (i32, Icons) {
-        if c.face_down || card(&c.definition).kind != "character" {
+        if c.face_down || !c.is_character() {
             return (0, Icons::default());
         }
         self.turn_attribute_modifiers
@@ -203,7 +203,7 @@ impl Game {
             .iter()
             .flat_map(|r| r.cards.iter())
             .chain(self.attachments.iter().map(|a| &a.card))
-            .filter(|c| !c.face_down && card(&c.definition).kind == "character")
+            .filter(|c| !c.face_down && c.is_character())
             .map(|c| c.id.as_str())
             .collect::<std::collections::BTreeSet<_>>();
         let attachments = self.attachments.iter().filter(|a| !a.card.face_down)

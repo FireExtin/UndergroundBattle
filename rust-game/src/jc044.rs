@@ -20,7 +20,7 @@ impl Game {
         for (region, r) in self.regions.iter().enumerate().filter(|(_, r)| !r.vacant) {
             for c in &r.cards {
                 if c.controller == actor && !c.face_down && c.time_markers > 0
-                    && catalog::card(&c.definition).kind == "character" {
+                    && c.is_character() {
                     payments.push(TimeMarkerPayment { carrier: c.clone(), region: Some(region),
                         attachment_host: None, remaining: c.time_markers - 1 });
                 }

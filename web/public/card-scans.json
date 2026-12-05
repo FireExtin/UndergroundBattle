@@ -3093,5 +3093,40 @@
     "url": "/cards/JZ19.jpg",
     "source": "resource/ymsj-fun.github.io/cards/JZ19 阿卡迪亚之桥.jpg",
     "sha256": "b5b28b2128b8171a302d1f89a35fea8bb49a29556e4e7e7ed3290a142aab0493"
+  },
+  "JC027": {
+    "url": "/cards/JC027.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC027 花园地精像.jpg",
+    "sha256": "42b33fd741dcd9cfb6d3fdf6e239216eaa79d2f9fb17ccc8cdabc9b9cef8c37a"
+  },
+  "JC026": {
+    "url": "/cards/JC026.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC026 洛特尼科夫.jpg",
+    "sha256": "47d7b629d605fec8662aeb745c619b83878304b5e0c810a1efcfe749393b96c6"
+  },
+  "JZ15": {
+    "url": "/cards/JZ15.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ15 仙王奥伯龙.jpg",
+    "sha256": "26ff92a91df5d5a671b8e221faf730d83bba8529d07ace76979d2b6e6a6cb897"
+  },
+  "JZ18": {
+    "url": "/cards/JZ18.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ18 冬将军.jpg",
+    "sha256": "62a335dde69a04773f46eecf7d7d37def2a2e38c6061611113daf80c93b3107a"
+  },
+  "JZ14": {
+    "url": "/cards/JZ14.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ14 盛夏王廷传令官.jpg",
+    "sha256": "f92a05b83046c8108b038718b231ceac71fe534960466bb46cde879ec3567f63"
+  },
+  "JZ17": {
+    "url": "/cards/JZ17.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ17 月华独角兽.jpg",
+    "sha256": "15ef7312845bac4a17ce5c2ff260b9f754e7d7a62c08bc9e5cfadf6ac0dded78"
+  },
+  "JZ16": {
+    "url": "/cards/JZ16.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ16 仙后泰坦尼亚.jpg",
+    "sha256": "8625f5bb6f6d09ae125fc2bc6b69274c1487244420c1cb06e24a855ce15c7cec"
   }
 }

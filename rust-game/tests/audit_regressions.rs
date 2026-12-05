@@ -273,7 +273,7 @@ mod renown {
             // A zero-defense body needs real friendly support to survive. The
             // ready politician legitimately forbids JC074, so use the real
             // human-host tattoo in its standard action window instead.
-            if matches!(d.id.as_str(), "XQ46" | "ZHJZ65") {
+            if matches!(d.id.as_str(), "XQ46" | "ZHJZ65" | "JZ18") {
                 for _ in 0..2 {
                     let support = g.make_card("JC059", 0);
                     g.regions[0].cards.push(support);
@@ -296,7 +296,7 @@ mod renown {
                 ..Action::new("play")
             };
             let grant = g.apply(0, action);
-            if d.id == "XG38" {
+            if matches!(d.id.as_str(), "XG38" | "JZ17") {
                 assert_eq!(grant.unwrap_err(), "目标不存在或不满足目标条件");
                 passed += 1;
                 continue;
@@ -475,6 +475,11 @@ mod glory {
                     ..Action::new("play")
                 },
             );
+            if d.id == "JZ17" {
+                assert_eq!(curse.unwrap_err(), "command: 目标不存在或不满足目标条件");
+                counts[0] += 1;
+                continue;
+            }
             if matches!(d.id.as_str(), "TK004" | "JC081" | "JZ47") {
                 assert_eq!(curse.unwrap_err(), "command: 该角色不能被结附");
                 counts[0] += 1;

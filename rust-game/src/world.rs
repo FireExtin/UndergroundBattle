@@ -94,7 +94,7 @@ impl Game {
             .enumerate()
             .flat_map(|(r, reg)| reg.cards.iter().map(move |c| (r, c)))
             .filter(|(_, c)| {
-                c.controller == seat && !c.face_down && card(&c.definition).kind == "character"
+                c.controller == seat && !c.face_down && c.is_character()
             })
             .map(|(r, c)| self.option(c, seat, Some(r), None))
             .collect::<Vec<_>>();
@@ -156,7 +156,7 @@ impl Game {
         let options = self.players[seat]
             .graveyard
             .iter()
-            .filter(|c| card(&c.definition).kind == "character")
+            .filter(|c| c.is_character())
             .map(|c| self.option(c, seat, None, None))
             .collect::<Vec<_>>();
         if options.is_empty() {
@@ -178,7 +178,7 @@ impl Game {
         true
     }
     pub(crate) fn own_graveyard_entry(&mut self, source:&Card, actor:usize, region:usize, id:&str)->RuleResult<()> {
-        if !self.region_live(region) || !self.bq095_reference_cards(source).iter().any(|c|c.id==id && card(&c.definition).kind=="character") {return Err("原本方区域角色或进场地区已失效".into());}
+        if !self.region_live(region) || !self.bq095_reference_cards(source).iter().any(|c|c.id==id && c.is_character()) {return Err("原本方区域角色或进场地区已失效".into());}
         let c=self.bq095_take_reference(source,id)?;let mut c=self.reset_zone_card(c);c.controller=actor;
         let id=c.id.clone();let definition=c.definition.clone();self.regions[region].cards.push(c);
         self.enter_triggers(actor,&definition,&id,false);Ok(())
@@ -195,7 +195,7 @@ impl Game {
         let index = self.players[seat]
             .graveyard
             .iter()
-            .position(|c| c.id == id && card(&c.definition).kind == "character")
+            .position(|c| c.id == id && c.is_character())
             .ok_or("墓地角色已失效")?;
         let c = self.take_grave_observed(seat,index);
         let c = self.reset_zone_card(c);
@@ -214,7 +214,7 @@ impl Game {
             .enumerate().flat_map(|(r,_)| self.region_characters(r))
             .filter(|c| {
                 !c.face_down
-                    && card(&c.definition).kind == "character"
+                    && c.is_character()
                     && except_subtype.is_none_or(|subtype| {
                         !self.current_subtypes(c).iter().any(|s| s == subtype)
                     })

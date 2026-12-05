@@ -463,6 +463,10 @@ pub struct Card {
     pub lock_markers: u32,
 }
 impl Card {
+    pub(crate) fn is_character(&self) -> bool {
+        self.form.as_ref().is_some_and(|f| f.character.is_some()) || crate::catalog::card(&self.definition).kind == "character"
+    }
+
     pub(crate) fn name(&self) -> &'static String {
         &crate::catalog::card(self.copy_original.as_deref().unwrap_or(&self.definition)).name
     }
@@ -892,6 +896,7 @@ pub enum DeclareChoice {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
     PlaceHidden,
+    PlaceHand,
     ExhaustForInfluence,
     SealResolving { host: String },
     Domain,
@@ -1265,6 +1270,8 @@ pub struct Pending {
 pub struct Game {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub highest_played_cost: Option<[u32; 4]>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub played_subtypes: BTreeMap<String, [bool; 4]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region_deaths: Option<Vec<(usize, crate::plan_seal::GraveReturn)>>,
     #[serde(default, skip_serializing_if = "is_false")]

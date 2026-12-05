@@ -80,7 +80,7 @@ impl Game {
     pub(crate) fn reattach_source(&mut self, source_id: &str, target_id: &str) {
         if self.in_play(source_id).is_some_and(|(_, c)| self.forbids_attachments(target_id, &c.definition)) { return; }
         if !self.attachments.iter().any(|a| a.card.id == source_id) {
-            if self.board(source_id).is_some_and(|(_,c)| card(&c.definition).kind == "character" && crate::catalog::has_kind(card(&c.definition), "attachment") && !c.face_down) {
+            if self.board(source_id).is_some_and(|(_,c)| c.is_character() && crate::catalog::has_kind(card(&c.definition), "attachment") && !c.face_down) {
                 if let Some((_,card)) = self.remove_board(source_id) {
                     self.attachments.push(Attachment { card, host_id: target_id.into() });
                     let previous = self.effects.len(); self.observe_attachment_committed(source_id);
@@ -209,11 +209,10 @@ impl Game {
         let Some((_, host)) = self.board(&attachment.host_id) else {
             return false;
         };
-        let d = card(&host.definition);
-        // Remaining attached is a continuous condition, not a new targeting event:
+                // Remaining attached is a continuous condition, not a new targeting event:
         // barriers and shields never remove an already attached card.
         let kind = match spec.host.kind {
-            EntityKind::Character => !host.face_down && d.kind == "character",
+            EntityKind::Character => !host.face_down && host.is_character(),
             _ => false,
         };
         let relation = match spec.host.relation {
@@ -258,7 +257,7 @@ impl Game {
         let blood_departure=self.capture_msbq01_host(host_id);
         if let Some((_, c)) = self.in_play(host_id) { let c = c.clone(); self.release_departing_seals(&c); }
         else { self.return_sealed_cards(host_id); }
-        let children = self.attachments.iter().filter(|a| a.host_id == host_id && card(&a.card.definition).kind == "character")
+        let children = self.attachments.iter().filter(|a| a.host_id == host_id && a.card.is_character())
             .map(|a| (a.card.id.clone(), RemovalCause::Destroy, self.source_snapshot(&a.card, self.attachment_region(a)))).collect::<Vec<_>>();
         if !children.is_empty() { self.remove_death_batch(children); }
         let all = std::mem::take(&mut self.attachments);
@@ -334,7 +333,7 @@ impl Game {
             .map(|a| a.card.id.clone())
             .collect::<Vec<_>>();
         for id in invalid {
-            if self.attachments.iter().any(|a| a.card.id == id && card(&a.card.definition).kind == "character") { self.remove_dead(&id, RemovalCause::Destroy); continue; }
+            if self.attachments.iter().any(|a| a.card.id == id && a.card.is_character()) { self.remove_dead(&id, RemovalCause::Destroy); continue; }
             if let Some(index) = self.attachments.iter().position(|a| a.card.id == id) {
                 // A host losing its required type is not departure. Neither this
                 // cleanup nor destroying an attachment itself invokes recycling.

@@ -40,7 +40,7 @@ pub(crate) fn leader_instances<'a>(
 }
 impl Game {
     pub(crate) fn current_leader(&self, c: &Card) -> bool {
-        !c.face_down && (self.wm064_status_grant(c)
+        !c.face_down && !self.loses_keyword(c, crate::effect_plan::GrantedKeyword::Leader) && (self.wm064_status_grant(c)
             || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Leader)
             || !self.printed_text_blanked(c) && (catalog::card(&c.definition).keywords.iter().any(|k| k == "领袖")
                 || matches!(c.definition.as_str(), "BQ087" | "XG16" | "CQ10")

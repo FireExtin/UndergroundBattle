@@ -1,6 +1,6 @@
 //! JZ24 local sacrifices. The region/cohort policies are approved
 //! project rules (2026-10-05), not claims of card-specific official FAQs.
-use crate::{catalog::card, engine::RuleResult, model::*};
+use crate::{engine::RuleResult, model::*};
 
 impl Game {
     pub(crate) fn jz24_start(&mut self, frame: ResolutionFrame) {
@@ -30,7 +30,7 @@ impl Game {
             let seat = remaining_players.remove(0);
             let options: Vec<_> = self.region_characters(r)
                 .filter(|c| {
-                    c.controller == seat && !c.face_down && card(&c.definition).kind == "character"
+                    c.controller == seat && !c.face_down && c.is_character()
                 })
                 .map(|c| self.option(c, seat, Some(r), None))
                 .collect();
@@ -79,7 +79,7 @@ impl Game {
                 &c.id == id
                     && c.controller == seat
                     && !c.face_down
-                    && card(&c.definition).kind == "character"
+                    && c.is_character()
             })
         {
             return Err("须选择原地区中自己操控的正面角色".into());

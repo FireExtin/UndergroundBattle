@@ -56,6 +56,7 @@ impl Game {
             wm026_pending: vec![],
             wm031_observations: vec![],
             highest_played_cost: None,
+            played_subtypes: Default::default(),
             society_sealed_this_turn: None,
             team_win_scores: None,
             first_marker_placements: vec![],
@@ -204,6 +205,13 @@ impl Game {
         if crate::effect_plan::plans().get(definition).is_some_and(|p| p.grants.iter().any(|g|
             matches!(g, crate::effect_plan::Grant::DiscountPlay { first_at_least: Some(_), .. }))) {
             self.highest_played_cost.get_or_insert([0; 4]);
+        }
+        if let Some(plan) = crate::effect_plan::plans().get(definition) {
+            for grant in &plan.grants {
+                if let crate::effect_plan::Grant::DiscountPlay { first_subtype: Some(subtype), .. } = grant {
+                    self.played_subtypes.entry(subtype.clone()).or_default();
+                }
+            }
         }
         if crate::plan_exec::event_plan(definition, crate::effect_plan::Activation::EndStep)
             .is_some_and(|a| matches!(a.condition, Some(crate::effect_plan::PlanCondition::SocietySealedThisTurn {})))
@@ -424,10 +432,11 @@ impl Game {
         self.team(seat) != self.team(c.controller)
     }
     pub(crate) fn targetable(&self, seat: usize, c: &Card) -> bool {
-        !self.is_enemy(seat, c) || c.face_down || (!self.has_barrier(c) && self.controlled_character_bonus(c, |_, deny, _| u32::from(deny)) == 0)
+        c.face_down || !self.text_rules(c).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::Target {})))
+            && (!self.is_enemy(seat, c) || !self.has_barrier(c) && self.controlled_character_bonus(c, |_, deny, _| u32::from(deny)) == 0)
     }
     pub(crate) fn has_barrier(&self, c: &Card) -> bool {
-        !c.face_down && !self.turn_attribute_modifiers.iter().any(|m| m.loses_barrier && m.target_instance == c.id && m.expires_turn == self.turn)
+        !c.face_down && !self.loses_keyword(c, crate::effect_plan::GrantedKeyword::Barrier) && !self.turn_attribute_modifiers.iter().any(|m| m.loses_barrier && m.target_instance == c.id && m.expires_turn == self.turn)
             && (self.bq067_barrier(c) || self.wm029_barrier(c) || self.secrecy_barrier(c) || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Barrier) || self.text_rules(c).traits.barrier
                 || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_barrier)
                 || self.attachments.iter().any(|a| {
@@ -471,8 +480,7 @@ impl Game {
                 ..Icons::default()
             };
         }
-        let d = card(&c.definition);
-        if d.kind != "character" {
+        if !c.is_character() {
             return self.attachment_current_icons(c, region);
         }
         let (permanent, temporary, ordinary) = self.character_icon_parts(c, region);
@@ -504,7 +512,7 @@ impl Game {
     }
     fn region_converts_temporary(&self, c: &Card, region: usize) -> bool {
         !c.face_down
-            && card(&c.definition).kind == "character"
+            && c.is_character()
             && self.current_spirit(c)
             && self.board(&c.id).is_some_and(|(r,_)| r==region)
             && self.attachments.iter().any(|a| {
@@ -575,7 +583,7 @@ impl Game {
             if let StaticModifier::NoEnemyCharacters(permanent, temporary) = modifier {
                 if !self.region_characters(region).any(|other| {
                     !other.face_down
-                        && card(&other.definition).kind == "character"
+                        && other.is_character()
                         && self.is_enemy(c.controller, other)
                 }) {
                     permanent_result = permanent_result.add(*permanent);
@@ -658,7 +666,7 @@ impl Game {
     // MSJC11 black-bottom eligibility: duration does not change icon category.
     pub(crate) fn current_permanent_combat(&self, c: &Card, region: usize) -> u32 {
         if c.face_down
-            || card(&c.definition).kind != "character"
+            || !c.is_character()
             || !self.board(&c.id).is_some_and(|(r,_)|r==region)
         {
             return 0;
@@ -686,7 +694,7 @@ impl Game {
             .iter()
             .filter(|other| {
                 !c.face_down
-                    && card(&c.definition).kind == "character"
+                    && c.is_character()
                     && !other.face_down
                     && self.team(other.controller) == self.team(c.controller)
                     && other.id != c.id
@@ -697,7 +705,7 @@ impl Game {
                 _ => 0,
             })
             .sum::<u32>();
-        let attachment_bonus = if !c.face_down && card(&c.definition).kind == "character" {
+        let attachment_bonus = if !c.face_down && c.is_character() {
             self.attachments
                 .iter()
                 .filter(|a| a.host_id == c.id && self.attachment_host_valid(a))
@@ -711,6 +719,7 @@ impl Game {
             .printed_defense_override(c)
             .unwrap_or_else(|| if !self.text_blanked(c) && crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::DefensePerSeal {})) { self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32 } else { card(&c.definition).defense.unwrap_or(0) })
             + bonus
+            + self.per_controlled_bonus(c).1
             + self.character_attachment_bonus(c).1
             + self.local_plan_defense(c, region)
             + self.controlled_character_bonus(c, |defense, _, _| defense)
@@ -1072,7 +1081,7 @@ impl Game {
                         paid
                     };
                     let mut snapshot = self.source_snapshot(&c, r);
-                    self.record_play_cost(seat, &c);
+                    self.record_play_cost(seat, &c, false);
                     snapshot.play_source = Some(play_source.clone());
                     let c = self.take_character_play_source(seat, id, play_source)?;
                     let c = self.fresh(c);
@@ -1120,8 +1129,8 @@ impl Game {
                 if self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {})) {
                     return Err("有锁定标志，不能翻面".into());
                 }
-                if free.is_none() && self.paid_reveal_prohibited(c) {
-                    return Err("此暗藏者只能在本队的行动步骤付费翻面".into());
+                if free.is_none() {
+                    if let Some(reason) = self.paid_reveal_restriction(c) { return Err(reason.into()); }
                 }
                 self.validate_core_action_fields(seat, &c, &a)?;
                 Self::validate_play_action_fields(&c.definition, &a)?;
@@ -1147,7 +1156,7 @@ impl Game {
                 } else { 0 };
                 let mut paid = if free.is_some() { vec![] } else if printed.definition=="CQ12"{self.cq12_pay(seat,&printed,&a)?}else{self.pay_printed_reduced(seat, &printed, false, false, reduction)?};
                 if free.is_none() && printed.definition == "BQ033" { paid.push(self.pay_bq033_extra(seat, &a)?); }
-                if free.is_none() { self.record_play_cost(seat, &printed); }
+                if free.is_none() { self.record_play_cost(seat, &printed, true); }
                 let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &printed, None, false);
                 let (_, c) = self.remove_board(id).unwrap();
                 self.push_observed_reveal(snapshot, c, seat, r, paid, observers, None);
@@ -1470,6 +1479,7 @@ impl Game {
         self.society_sealed_this_turn = None;
         self.team_win_scores = None;
         self.highest_played_cost = None;
+        self.played_subtypes.clear();
         self.region_return = None;
         self.win_contexts.clear();
         self.world.clear();
@@ -1802,7 +1812,7 @@ impl Game {
         self.note(format!("结算：{}", item.label));
         let mut frame = item.frame.take().ok_or("v2堆叠对象缺少已支付的通用frame")?;
         if let Some(c) = item.card.take() {
-            let chaos = card(&c.definition).kind == "character" && (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(&c)||self.wm031_chaos(&c));
+            let chaos = c.is_character() && (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(&c)||self.wm031_chaos(&c));
             let destination = if chaos { self.chaos_region() } else { core_region.or(item.deploy_region) };
             if chaos && destination.is_none() { self.effects.push_front(Effect::Bury { card: c }); return Ok(()); }
             if let Some(region) = destination {
@@ -2672,7 +2682,7 @@ impl Game {
                 // Dual-type characters keep their damage in the attachment
                 // container; clear it in the same batch as field characters.
                 for attachment in &mut self.attachments {
-                    if card(&attachment.card.definition).kind == "character" {
+                    if attachment.card.is_character() {
                         attachment.card.damage = 0;
                     }
                 }
@@ -2706,8 +2716,12 @@ impl Game {
                 self.industry_bonuses.clear();
                 self.bq049_grants.clear();self.bq067_grants.clear();
                 self.turn += 1;
+                for a in &mut self.attachments {
+                    if a.card.form.as_ref().is_some_and(|f| f.character.is_some()) { a.card.form = None; }
+                }
                 self.first_marker_placements.clear();
                 if let Some(deaths) = &mut self.region_deaths { deaths.clear(); }
+                self.played_subtypes.values_mut().for_each(|seats| *seats = [false; 4]);
                 if let Some(costs) = &mut self.highest_played_cost { *costs = [0; 4]; }
                 if let Some(history) = &mut self.society_sealed_this_turn { history.clear(); }
                 self.wm031_observations.clear();
@@ -3323,7 +3337,7 @@ impl Game {
             current_spirit_protection: (!asset
                 && !c.face_down
                 && region.is_some()
-                && d.kind == "character"
+                && c.is_character()
                 && self.current_spirit(c))
                 .then(|| self.spirit_protected(c)),
             current_printed_defense: (!asset && !c.face_down && region.is_some())
@@ -3402,7 +3416,7 @@ impl Game {
                         .unwrap_or_else(|| {let mut icons=d.permanent_icons;if kind==Some("attachment")&&!c.face_down&&!c.exhausted{icons.influence+=self.msbq03_influence(c);}icons}),
                 )
             },
-            defense: if hidden || asset || (d.kind != "character" && !crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::CombatDamageable {}))) {
+            defense: if hidden || asset || (!c.is_character() && !crate::plan_continuous::grants(c).iter().any(|g| matches!(g, crate::effect_plan::Grant::CombatDamageable {}))) {
                 None
             } else {
                 Some(
@@ -3854,7 +3868,7 @@ impl Game {
                 }
                 for c in self.grave_character_candidates(seat) {
                     if c.definition == "JZ51" && c.owner==seat { candidates.push((Action {card_id:Some(c.id.clone()),ability_id:Some(crate::batch4_wendigo::GRAVE.into()),..Action::new("activate")},"温迪戈墓地行动：封印三张无名尸体".into())); }
-                    if card(&c.definition).kind != "character"
+                    if !c.is_character()
                         || !self.can_play_grave_character(seat, c)
                     {
                         continue;

@@ -16,6 +16,17 @@ const CASES: &[(&str, &[&str], Scenario)] = &[
     ("JZ13", &["enemy", "away", "own"], thief),
     ("JZ09", &["exact", "zero"], commander),
     ("JZ19", &["fairy", "human", "lost"], bridge),
+    ("JC027", &["types", "hide", "expire"], statue),
+    (
+        "JC026",
+        &["search", "decline", "first", "reveal", "later"],
+        smith,
+    ),
+    ("JZ15", &["summer", "reveal", "winter", "other"], king),
+    ("JZ18", &["enter", "decline", "winter", "change"], general),
+    ("JZ14", &["equal", "fewer", "none"], herald),
+    ("JZ17", &["target", "local", "away"], unicorn),
+    ("JZ16", &["king", "other", "prepare"], queen),
 ];
 
 fn visit(mut save: impl FnMut(Value)) {
@@ -172,7 +183,11 @@ fn thief(mut g: Game, id: &str, b: &str) -> Tape {
     let (mut r, mut t) = initial(g);
     next_window(&mut r, &mut t, |w| *w == Window::After(0, 0));
     finish(&mut r, &mut t, false, None);
-    assert_eq!(r.players[..foe].iter().map(|p| p.hand.len()).sum::<usize>(), usize::from(b != "away"), "{b}");
+    assert_eq!(
+        r.players[..foe].iter().map(|p| p.hand.len()).sum::<usize>(),
+        usize::from(b != "away"),
+        "{b}"
+    );
     (r, t)
 }
 
@@ -243,5 +258,326 @@ fn bridge(mut g: Game, id: &str, b: &str) -> Tape {
             .any(|m| m.target_instance == mover && m.black_combat == 1),
         b == "fairy"
     );
+    (r, t)
+}
+
+fn society(g: &mut Game, seat: usize, face: &str) {
+    let card = g.make_card(face, seat);
+    g.players[seat].society_zone.card = Some(card);
+}
+
+fn statue(mut g: Game, id: &str, b: &str) -> Tape {
+    let region = g.regions[0].card.id.clone();
+    let statue = attach(&mut g, id, &region, 0);
+    let chase = held(&mut g, "JC063", 0);
+    let bridge = held(&mut g, "JZ19", 0);
+    let rabbit = held(&mut g, "JZ11", 0);
+    fund(&mut g, 0, "JC063", 4);
+    fund(&mut g, 0, "JC014", 3);
+    if b == "expire" {
+        g.window = Some(Window::End);
+    }
+    let (mut r, mut t) = initial(g);
+    apply_game(&mut r, &mut t, 0, activate(&statue, "goblin"));
+    finish(&mut r, &mut t, false, None);
+    let view = r.game.view(0).attachments.remove(0).card;
+    assert_eq!(view.defense, Some(1));
+    let icons = view.icons.unwrap();
+    assert_eq!(
+        (icons.investigation, icons.combat, icons.influence),
+        (1, 1, 1)
+    );
+    assert!(view.current_subtypes.unwrap().contains(&"地精".to_string()));
+    match b {
+        "expire" => {
+            next_window(&mut r, &mut t, |w| matches!(w, Window::Prepare));
+            assert!(r.game.view(0).attachments[0].card.defense.is_none());
+        }
+        "hide" => {
+            priority(&mut r, &mut t, 0);
+            let a = r
+                .legal_actions(0)
+                .into_iter()
+                .map(|a| a.action)
+                .find(|a| {
+                    a.card_id.as_ref() == Some(&chase) && a.target_id.as_ref() == Some(&statue)
+                })
+                .unwrap();
+            apply_game(&mut r, &mut t, 0, a);
+            finish(&mut r, &mut t, false, None);
+            let back = r.regions[0]
+                .cards
+                .iter()
+                .find(|c| c.definition == id && c.face_down)
+                .unwrap()
+                .id
+                .clone();
+            priority(&mut r, &mut t, 0);
+            reject(&mut r, &mut t, 0, command("reveal", &back, None));
+        }
+        _ => {
+            priority(&mut r, &mut t, 0);
+            apply_game(&mut r, &mut t, 0, command("play", &rabbit, Some(&statue)));
+            finish(&mut r, &mut t, false, None);
+            assert!(r.attachments.iter().any(|a| a.host_id == statue));
+            priority(&mut r, &mut t, 0);
+            let a = Action {
+                selected: Some(vec![statue.clone(), "region:1".into()]),
+                ..command("play", &bridge, None)
+            };
+            apply_game(&mut r, &mut t, 0, a);
+            finish(&mut r, &mut t, false, None);
+            assert!(r
+                .attachments
+                .iter()
+                .any(|a| a.card.id == statue && a.host_id == region));
+        }
+    }
+    (r, t)
+}
+
+fn smith(mut g: Game, id: &str, b: &str) -> Tape {
+    let host = field(&mut g, "JC125", 0, 0);
+    let play_smith = matches!(b, "search" | "decline" | "later");
+    let smith = if play_smith {
+        held(&mut g, id, 0)
+    } else {
+        field(&mut g, id, 0, 0)
+    };
+    let first = held(&mut g, "JZ11", 0);
+    let second = held(&mut g, "JZ11", 0);
+    let gear = hidden(&mut g, "JC121", 0, 0);
+    let cards = library(&mut g, 0, &["JC125", "JC020", "JZ11"]);
+    fund(&mut g, 0, "JC014", 6);
+    let (mut r, mut t) = initial(g);
+    if b == "later" {
+        apply_game(&mut r, &mut t, 0, command("play", &first, Some(&host)));
+        finish(&mut r, &mut t, false, None);
+        priority(&mut r, &mut t, 0);
+    }
+    if play_smith {
+        apply_game(&mut r, &mut t, 0, deploy(&smith, Some(0)));
+        if b == "search" {
+            dreamwalker::pick(&mut r, &mut t, "trigger", "accept");
+            dreamwalker::pick(&mut r, &mut t, "search", &cards[2]);
+            assert!(r.players[0]
+                .hand
+                .iter()
+                .any(|c| c.definition == "JZ11" && c.id != first && c.id != second));
+        } else {
+            finish(&mut r, &mut t, true, None);
+        }
+    }
+    if b == "reveal" {
+        apply_game(&mut r, &mut t, 0, command("reveal", &gear, None));
+        finish(&mut r, &mut t, true, None);
+        assert_eq!(
+            r.players[0].assets.iter().filter(|c| c.exhausted).count(),
+            3
+        );
+    }
+    if matches!(b, "first" | "reveal" | "later") {
+        if b != "later" {
+            priority(&mut r, &mut t, 0);
+            let before = r.players[0].assets.iter().filter(|c| c.exhausted).count();
+            apply_game(&mut r, &mut t, 0, command("play", &first, Some(&host)));
+            finish(&mut r, &mut t, false, None);
+            assert_eq!(
+                r.players[0].assets.iter().filter(|c| c.exhausted).count(),
+                before
+            );
+        }
+        priority(&mut r, &mut t, 0);
+        let before = r.players[0].assets.iter().filter(|c| c.exhausted).count();
+        apply_game(&mut r, &mut t, 0, command("play", &second, Some(&host)));
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(
+            r.players[0].assets.iter().filter(|c| c.exhausted).count(),
+            before + 1
+        );
+    }
+    (r, t)
+}
+
+fn king(mut g: Game, id: &str, b: &str) -> Tape {
+    let summer = matches!(b, "summer" | "reveal");
+    society(&mut g, 0, if summer { "MSJZ02" } else { "ZHMSJZ02" });
+    field(&mut g, id, 0, 0);
+    let subject = if b == "other" { 1 } else { 0 };
+    let fairy = if summer {
+        if b == "reveal" {
+            hidden(&mut g, "JC022", 0, 1)
+        } else {
+            held(&mut g, "JC022", 0)
+        }
+    } else {
+        field(&mut g, "CQ06", subject, 1)
+    };
+    let killer = held(&mut g, "JZ55", 0);
+    library(&mut g, 0, &["XQ52", "JC125"]);
+    fund(&mut g, 0, "JC014", 4);
+    fund(&mut g, 0, "JZ55", 2);
+    let (mut r, mut t) = initial(g);
+    if summer {
+        apply_game(
+            &mut r,
+            &mut t,
+            0,
+            if b == "reveal" {
+                command("reveal", &fairy, None)
+            } else {
+                deploy(&fairy, Some(0))
+            },
+        );
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(
+            r.players[0].assets.iter().filter(|c| c.exhausted).count(),
+            if b == "reveal" { 4 } else { 2 }
+        );
+    } else {
+        apply_game(&mut r, &mut t, 0, command("play", &killer, Some(&fairy)));
+        finish(&mut r, &mut t, false, None);
+        assert_eq!(
+            r.players[0].hand.iter().any(|c| c.definition == "XQ52"),
+            b == "winter"
+        );
+    }
+    (r, t)
+}
+
+fn general(mut g: Game, id: &str, b: &str) -> Tape {
+    let winter = matches!(b, "winter" | "change");
+    society(&mut g, 0, if winter { "ZHMSJZ02" } else { "MSJZ02" });
+    field(&mut g, "JZ12", 0, 0);
+    field(&mut g, "JC022", 0, 1);
+    field(&mut g, "JC022", 1, 1);
+    let general = if b == "change" {
+        field(&mut g, id, 0, 0)
+    } else {
+        held(&mut g, id, 0)
+    };
+    let clock = held(&mut g, "JZ42", 0);
+    fund(&mut g, 0, "JC044", if b == "change" { 19 } else { 3 });
+    let (mut r, mut t) = initial(g);
+    if b == "change" {
+        apply_game(
+            &mut r,
+            &mut t,
+            0,
+            Action {
+                cost_selected: Some(vec![]),
+                ..command("play", &clock, None)
+            },
+        );
+    } else {
+        apply_game(&mut r, &mut t, 0, deploy(&general, Some(0)));
+    }
+    finish(&mut r, &mut t, b == "decline", None);
+    let live = r.regions[0].cards.iter().find(|c| c.definition == id);
+    assert_eq!(live.is_some(), matches!(b, "decline" | "winter"));
+    if let Some(c) = live {
+        assert_eq!(r.defense(c, 0), 2);
+        let icons = r.current_icons(c, 0);
+        assert_eq!((icons.combat, icons.influence), (2, 2));
+    }
+    (r, t)
+}
+
+fn herald(mut g: Game, id: &str, b: &str) -> Tape {
+    let herald = field(&mut g, id, 0, 0);
+    let def = if b == "equal" { "JC022" } else { "JZ12" };
+    let hit = held(&mut g, def, if b == "none" { 1 } else { 0 });
+    held(&mut g, "JZ15", 0);
+    held(&mut g, "JC125", 0);
+    fund(&mut g, 0, "JC125", 2);
+    let (mut r, mut t) = initial(g);
+    apply_game(&mut r, &mut t, 0, activate(&herald, "herald"));
+    if b != "none" {
+        until(&mut r, &mut t, "showCharacter");
+        assert_eq!(r.pending.as_ref().unwrap().choice.options.len(), 1);
+        choose(&mut r, &mut t, vec![hit]);
+    }
+    finish(&mut r, &mut t, true, None);
+    assert_eq!(
+        r.regions[0].cards.iter().any(|c| c.definition == def),
+        b != "none"
+    );
+    (r, t)
+}
+
+fn unicorn(mut g: Game, id: &str, b: &str) -> Tape {
+    let foe = g.capacity() / 2;
+    let unicorn = field(&mut g, id, 0, 0);
+    let searcher = held(&mut g, "JC122", 0);
+    let lock = field(&mut g, "JC122", foe, 0);
+    let entry = held(&mut g, "JZ50", 0);
+    let own = held(&mut g, "JZ19", 0);
+    fund(&mut g, 0, "JZ50", 5);
+    fund(&mut g, 0, "JC014", 2);
+    fund(&mut g, foe, "JC125", 2);
+    let (mut r, mut t) = initial(g);
+    if b == "target" {
+        reject(
+            &mut r,
+            &mut t,
+            0,
+            Action {
+                selected: Some(vec![unicorn.clone(), "region:1".into()]),
+                ..command("play", &own, None)
+            },
+        );
+        apply_game(&mut r, &mut t, 0, deploy(&searcher, Some(0)));
+        priority(&mut r, &mut t, foe);
+        let action_key = &catalog::card("JC122")
+            .abilities
+            .iter()
+            .find(|a| !a.triggered)
+            .unwrap()
+            .key;
+        reject(
+            &mut r,
+            &mut t,
+            foe,
+            Action {
+                ability_id: Some(action_key.clone()),
+                ..command("activate", &lock, Some(&unicorn))
+            },
+        );
+    } else {
+        let dst = usize::from(b == "away");
+        apply_game(&mut r, &mut t, 0, deploy(&entry, Some(dst)));
+        finish(&mut r, &mut t, false, None);
+        let c = r.regions[dst]
+            .cards
+            .iter()
+            .find(|c| c.definition == "JZ50")
+            .unwrap();
+        assert_eq!(c.exhausted, b == "local");
+    }
+    (r, t)
+}
+
+fn queen(mut g: Game, id: &str, b: &str) -> Tape {
+    let queen = field(&mut g, id, 0, 0);
+    if b != "prepare" {
+        field(&mut g, "JZ15", usize::from(b == "other"), 1);
+    }
+    g.window = Some(Window::End);
+    let (mut r, mut t) = initial(g);
+    let c = r.game.view(0).regions[0]
+        .characters
+        .iter()
+        .find(|c| c.instance_id == queen)
+        .unwrap()
+        .clone();
+    assert_eq!(c.current_leader.is_some(), b != "king");
+    assert_eq!(c.current_barrier == Some(true), b == "king");
+    next_window(&mut r, &mut t, |w| *w == Window::Prepare);
+    super::dreamwalker::pick(&mut r, &mut t, "jc035-preparation-order", &queen);
+    finish(&mut r, &mut t, false, None);
+    assert!(r.regions[0]
+        .cards
+        .iter()
+        .any(|c| c.definition == "TK006" && c.controller == 0));
     (r, t)
 }

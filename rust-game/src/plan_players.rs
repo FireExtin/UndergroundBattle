@@ -26,7 +26,7 @@ impl Game {
         self.players[seat]
             .graveyard
             .iter()
-            .filter(|c| card(&c.definition).kind == "character")
+            .filter(|c| c.is_character())
             .map(|c| self.option(c, seat, None, None))
             .collect()
     }

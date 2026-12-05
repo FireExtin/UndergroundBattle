@@ -30,7 +30,7 @@ impl Game {
     }
 
     pub(crate) fn controlled_character_bonus(&self, c: &Card, select: impl Fn(u32, bool, bool) -> u32 + Copy) -> u32 {
-        if c.face_down || card(&c.definition).kind != "character" { return 0; }
+        if c.face_down || !c.is_character() { return 0; }
         self.regions.iter().flat_map(|r| &r.cards).chain(self.attachments.iter().map(|a| &a.card))
             .filter(|s| s.controller == c.controller && !s.face_down)
             .flat_map(|s| grants(s).iter().filter_map(move |g| match g {
@@ -40,6 +40,23 @@ impl Game {
                 _ => None,
             })).sum()
     }
+    pub(crate) fn per_controlled_bonus(&self, c: &Card) -> (crate::model::Icons, u32) {
+        let mut icons = crate::model::Icons::default();
+        let mut defense = 0;
+        for grant in grants(c) {
+            if let Grant::PerControlled { filter, permanent, defense: per } = grant {
+                if !c.face_down && !self.text_blanked(c) {
+                    let n = self.controlled_count(c, c.controller, filter, false) as u32;
+                    let base: crate::model::Icons = (*permanent).into();
+                    icons.combat += n * base.combat;
+                    icons.influence += n * base.influence;
+                    defense += n * per;
+                }
+            }
+        }
+        (icons, defense)
+    }
+
     pub(crate) fn character_attachment_bonus(&self, host: &Card) -> (crate::model::Icons, u32) {
         let mut icons = crate::model::Icons::default();
         let mut defense = 0;
@@ -48,7 +65,7 @@ impl Game {
                 if let Grant::PerCharacterAttachment { permanent, defense: per } = grant {
                     if self.text_blanked(&a.card) || !self.attachment_host_valid(a) { continue; }
                     let count = self.attachments.iter().filter(|other| other.card.controller == a.card.controller
-                        && self.board(&other.host_id).is_some_and(|(_, c)| !c.face_down && card(&c.definition).kind == "character")).count() as u32;
+                        && self.board(&other.host_id).is_some_and(|(_, c)| !c.face_down && c.is_character())).count() as u32;
                     let add: crate::model::Icons = (*permanent).into();
                     icons.combat += count * add.combat;
                     icons.influence += count * add.influence;
@@ -65,7 +82,7 @@ impl Game {
     }
 
     pub(crate) fn local_plan_defense(&self, c: &Card, region: usize) -> u32 {
-        if c.face_down || card(&c.definition).kind != "character" { return 0; }
+        if c.face_down || !c.is_character() { return 0; }
         self.attachments.iter().filter(|a| a.host_id == self.regions[region].card.id && !a.card.face_down && !self.text_blanked(&a.card))
             .flat_map(|a| grants(&a.card).iter().filter_map(move |grant| match grant {
                 Grant::LocalDefense { filter, amount } if filter.matches(self, &a.card, c, false) => Some(*amount),
@@ -179,19 +196,31 @@ impl Game {
     }
 
     pub(crate) fn local_abilities_silenced(&self, instance: &str) -> bool {
-        self.host_abilities_suppressed(instance) || self.board(instance).is_some_and(|(region, c)| !c.face_down && card(&c.definition).kind == "character"
+        self.host_abilities_suppressed(instance) || self.board(instance).is_some_and(|(region, c)| !c.face_down && c.is_character()
             && self.region_characters(region).any(|s| !s.face_down && self.text_rules(s).modifiers.iter().any(|m|
                 matches!(m, StaticModifier::Prohibit(Prohibition::LocalCharacterAbilities { source_ready }) if !source_ready || !s.exhausted))))
     }
 
     pub(crate) fn active_form<'a>(&self, c: &'a Card) -> Option<&'a crate::effect_plan::Form> {
-        c.form.as_ref().filter(|_| !c.face_down && !self.text_blanked(c))
+        c.form.as_ref().filter(|f| !c.face_down && (f.character.is_some() || !self.text_blanked(c)))
     }
 
     pub(crate) fn enters_slow(&self, c: &Card) -> bool {
         (self.text_rules(c).traits.slow || self.gained_keyword(c, GrantedKeyword::Slow))
             && !(self.players[c.controller].society_zone.secrecy > 0 && !self.text_blanked(c)
                 && grants(c).iter().any(|g| matches!(g, Grant::Keyword { keyword: GrantedKeyword::Slow, to: Recipients::SelfWithSecrecy, lose: true })))
+    }
+
+    pub(crate) fn loses_keyword(&self, c: &Card, wanted: GrantedKeyword) -> bool {
+        for grant in grants(c) {
+            if let Grant::Keyword { keyword, to: Recipients::SelfWhen(condition), lose: true } = grant {
+                if *keyword == wanted && !self.text_blanked(c) && self.board(&c.id).is_some_and(|(r, _)|
+                    self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(r)), None)) { return true; }
+            }
+        }
+        c.is_character() && self.regions.iter().flat_map(|r| &r.cards).any(|source| !source.face_down
+            && grants(source).iter().any(|g| matches!(g, Grant::Keyword { keyword, to: Recipients::AllCharacters, lose: true } if *keyword == wanted))
+            && !self.text_blanked(source))
     }
 
     pub(crate) fn gained_keyword(&self, c: &Card, wanted: GrantedKeyword) -> bool {
@@ -222,7 +251,10 @@ impl Game {
         match wanted {
             GrantedKeyword::Mobility => self.active_form(c).is_some_and(|f| f.mobility) || self.turn_attribute_modifiers.iter().any(|m| m.target_instance == c.id && m.expires_turn == self.turn && m.grants_mobility),
             GrantedKeyword::Slow => self.board(&c.id).is_some_and(|(r, _)| self.region_attachment_cards(r).any(|a|
-                !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))),
+                !a.face_down && !self.text_blanked(a) && gives(a, &Recipients::RegionCharacters))
+                || self.region_characters(r).any(|s| !s.face_down && grants(s).iter().any(|g| matches!(g,
+                    Grant::Keyword { keyword: GrantedKeyword::Slow, to: Recipients::Local(filter), lose: false }
+                        if !self.text_blanked(s) && filter.matches(self, s, c, false))))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
             GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
@@ -288,7 +320,7 @@ impl Game {
         white: &mut crate::model::Icons,
     ) {
         use crate::effect_plan::IconRecipients;
-        *black = black.add(self.character_attachment_bonus(c).0);
+        *black = black.add(self.character_attachment_bonus(c).0).add(self.per_controlled_bonus(c).0);
         black.combat += self.exposure_bonus(c).0;
         if let Some(f) = self.active_form(c) {
             *black = black.add(f.permanent.into());
@@ -356,7 +388,7 @@ impl Game {
 
     fn sealed_enemy_prohibited(&self, c: &Card, matches: impl Fn(&Prohibition, &Card) -> bool) -> bool {
         !c.face_down
-            && card(&c.definition).kind == "character"
+            && c.is_character()
             && self.sealed_cards.iter().any(|s| s.host_id == c.id)
             && self.regions.iter().flat_map(|r| &r.cards).any(|source| {
                 !source.face_down
@@ -385,7 +417,7 @@ impl Game {
 
     pub(crate) fn step_ready_prohibited(&self, c: &Card) -> bool {
         self.sealed_enemy_prohibited(c, |p, _| matches!(p, Prohibition::SealedEnemyStepReady {}))
-            || self.board(&c.id).is_some_and(|(r, _)| (c.face_down || card(&c.definition).kind == "character")
+            || self.board(&c.id).is_some_and(|(r, _)| (c.face_down || c.is_character())
                 && self.attachments.iter().any(|a| a.host_id == self.regions[r].card.id && !a.card.face_down
                     && self.text_rules(&a.card).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::LocalStepReady {})))))
     }

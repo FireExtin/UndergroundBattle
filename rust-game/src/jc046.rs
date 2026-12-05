@@ -76,7 +76,7 @@ impl Game {
             .filter(|(_, c)| {
                 c.controller == seat
                     && !c.face_down
-                    && catalog::card(&c.definition).kind == "character"
+                    && c.is_character()
             })
             .map(|(r, c)| self.option(c, seat, Some(r), None))
             .collect()

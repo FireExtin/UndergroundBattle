@@ -7,7 +7,7 @@ impl Game {
         let (_, target) = self.in_play(&effect.target_instance)?;
         if (target.face_down && !(matches!(effect.lifetime, ControlLifetime::CQ24Attachment { .. }) && crate::batch4_plans::secret(target))) || if matches!(effect.lifetime, ControlLifetime::CQ24Attachment { .. }) {
             !crate::catalog::has_kind(card(&target.definition), "attachment")
-        } else { card(&target.definition).kind != "character" } {
+        } else { !target.is_character() } {
             return None;
         }
         let recipient = match &effect.lifetime {
@@ -65,6 +65,7 @@ impl Game {
             return vec![];
         }
         let mut result = card(&c.definition).subtypes.clone();
+        if let Some(subtype) = c.form.as_ref().and_then(|f| f.character.as_ref()) { result.push(subtype.clone()); }
         if let Some(subtype) = &c.added_subtype {
             if !result.contains(subtype) { result.push(subtype.clone()); }
         }
@@ -124,7 +125,7 @@ impl Game {
             self.printed_as(&a.card, "XG12") && !a.card.face_down && a.host_id == c.id)
             && !result.iter().any(|s| s == "蝙蝠") { result.push("蝙蝠".into()); }
         if self.msjc12_grants_slave(c) && result.iter().any(|s|s=="人类") && !result.iter().any(|s|s=="奴仆") {result.push("奴仆".into());}
-        if card(&c.definition).kind=="character" && !self.players.iter().any(|p|p.assets.iter().any(|a|a.id==c.id)) && !self.sealed_cards.iter().any(|s|s.card.id==c.id) && self.mswm01_grants.iter().any(|f|f.actor==c.owner) && result.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"法师")) && !result.iter().any(|s|s=="阴魂") {result.push("阴魂".into());}
+        if c.is_character() && !self.players.iter().any(|p|p.assets.iter().any(|a|a.id==c.id)) && !self.sealed_cards.iter().any(|s|s.card.id==c.id) && self.mswm01_grants.iter().any(|f|f.actor==c.owner) && result.iter().any(|s|matches!(s.as_str(),"吸血鬼"|"法师")) && !result.iter().any(|s|s=="阴魂") {result.push("阴魂".into());}
         result
     }
     pub(crate) fn target_subtypes(&self, c: &Card, slot: &TargetSlotSpec) -> Vec<String> {

@@ -93,7 +93,7 @@ impl Game {
             AttachmentHostCondition::CQ24Host { .. } => false, // handled before zone dispatch below
             AttachmentHostCondition::CharacterOrActorAssetDomain { magic } => {
                 self.board(&attachment.host_id).is_some_and(|(_, host)| {
-                    !host.face_down && card(&host.definition).kind == "character"
+                    !host.face_down && host.is_character()
                 }) || self.actor_has_asset_domain(actor, magic, 1)
             }
         }
@@ -118,10 +118,10 @@ impl Game {
                 let d = card(&c.definition);
                 let kind = match selector.kind {
                     EntityKind::Any => true,
-                    EntityKind::Character => !c.face_down && d.kind == "character",
+                    EntityKind::Character => !c.face_down && c.is_character(),
                     EntityKind::Attachment => (!c.face_down || crate::batch4_plans::secret(c)) && crate::catalog::has_kind(d, "attachment"),
                     EntityKind::Hidden => c.face_down && !crate::batch4_plans::is_plan(c),
-                    EntityKind::CharacterOrHidden => !crate::batch4_plans::is_plan(c) && (c.face_down || d.kind == "character"),
+                    EntityKind::CharacterOrHidden => !crate::batch4_plans::is_plan(c) && (c.face_down || c.is_character()),
                 };
                 let relation = match selector.relation {
                     Relation::Any => true,
@@ -220,7 +220,7 @@ impl Game {
                         .filter(|(r, c)| {
                             c.controller == actor
                                 && !c.face_down
-                                && card(&c.definition).kind == "character"
+                                && c.is_character()
                                 && (!local_other || (*r == source.region && c.id != source.card.id))
                         })
                         .map(|(_, c)| Some(vec![c.id.clone()]))
@@ -249,7 +249,7 @@ impl Game {
                     self.jz39_demons(actor).into_iter().map(|id| Some(vec![id])).collect()
                 } else if let Some(required) = ability.costs.iter().find_map(|cost| if let Cost::SacrificeControlledSubtype(subtypes) = cost { Some(subtypes) } else { None }) {
                     self.regions.iter().flat_map(|r| &r.cards).filter(|c| !c.face_down && c.controller == actor
-                        && card(&c.definition).kind == "character" && required.iter().any(|s| self.current_subtypes(c).contains(s)))
+                        && c.is_character() && required.iter().any(|s| self.current_subtypes(c).contains(s)))
                         .map(|c| Some(vec![c.id.clone()])).collect()
                 } else if ability.costs.iter().any(|c| matches!(c, Cost::RemoveOneTimeFromSource | Cost::Batch3RemoveTime)) {
                     self.wm034_time_payments(&source).into_iter().map(|p| Some(vec![p.carrier.id])).collect()
@@ -597,7 +597,12 @@ impl Game {
             _ => None,
         }).sum()
     }
-    pub(crate) fn record_play_cost(&mut self, actor: usize, c: &Card) {
+    pub(crate) fn record_play_cost(&mut self, actor: usize, c: &Card, reveal: bool) {
+        if !reveal {
+            for subtype in &card(&c.definition).subtypes {
+                if let Some(seats) = self.played_subtypes.get_mut(subtype) { seats[actor] = true; }
+            }
+        }
         if let Some(costs) = &mut self.highest_played_cost {
             costs[actor] = costs[actor].max(card(&c.definition).cost);
         }
@@ -606,8 +611,10 @@ impl Game {
         self.regions.iter().flat_map(|r| &r.cards)
             .filter(|s| s.controller == actor && !s.face_down && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
-                crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least }
+                crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least, first_subtype, condition }
                     if first_at_least.map_or(!reveal, |n| self.highest_played_cost.unwrap()[actor] < n && card(&c.definition).cost >= n)
+                        && first_subtype.as_ref().is_none_or(|subtype| !self.played_subtypes[subtype][actor] && card(&c.definition).subtypes.contains(subtype))
+                        && condition.as_ref().is_none_or(|p| self.plan_condition(p, actor, &self.source_snapshot(s, None), None))
                         && filter.as_ref().is_none_or(|f| f.matches(self, s, c, false)) => Some(*amount),
                 _ => None,
             })).sum()
@@ -795,7 +802,7 @@ impl Game {
                 }
                 self.asset_location(id)
                     .is_some_and(|(s, i)| !self.players[s].assets[i].face_down && magic(&self.players[s].assets[i]))
-                    || self.board(id).is_some_and(|(_, c)| magic(c) && !c.face_down && (c.definition == "BQ026" || spec.zone == Zone::CharacterAttachmentOrAsset && card(&c.definition).kind == "character") && self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c))
+                    || self.board(id).is_some_and(|(_, c)| magic(c) && !c.face_down && (c.definition == "BQ026" || spec.zone == Zone::CharacterAttachmentOrAsset && c.is_character()) && self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c))
                     || self
                         .attachments
                         .iter()
@@ -852,10 +859,10 @@ impl Game {
                     let d = card(&c.definition);
                     let kind = match spec.kind {
                         EntityKind::Any => true,
-                        EntityKind::Character => !c.face_down && d.kind == "character",
+                        EntityKind::Character => !c.face_down && c.is_character(),
                         EntityKind::Attachment => (!c.face_down || crate::batch4_plans::secret(c)) && crate::catalog::has_kind(d, "attachment"),
                         EntityKind::Hidden => c.face_down && !crate::batch4_plans::is_plan(c),
-                        EntityKind::CharacterOrHidden => !crate::batch4_plans::is_plan(c) && (c.face_down || d.kind == "character"),
+                        EntityKind::CharacterOrHidden => !crate::batch4_plans::is_plan(c) && (c.face_down || c.is_character()),
                     };
                     let relation = match spec.relation {
                         Relation::Any => true,
@@ -1249,7 +1256,7 @@ impl Game {
                                 && (!c.face_down || (matches!(cost, Cost::SacrificeSource) && crate::batch4_plans::secret(c)))
                                 && (!matches!(cost, Cost::SacrificeSelectedOtherLocalControlledCharacter)
                                     || (*r == source.region && c.id != source.card.id))
-                                && (card(&c.definition).kind == "character"
+                                && (c.is_character()
                                     || (matches!(cost, Cost::SacrificeSource)
                                         && card(&c.definition).kind == "attachment"
                                         && self.attachments.iter().any(|a| a.card.id == c.id)))
@@ -1443,7 +1450,7 @@ impl Game {
             self.record_turn_use(&frame.source.card.id, frame.ability_key.clone());
         }
         if let Some(played) = &transaction {
-            if !played.face_down { self.record_play_cost(frame.actor, played); }
+            if !played.face_down { self.record_play_cost(frame.actor, played, false); }
             let observers = self.plan_observers(crate::effect_plan::ObservedEvent::Play, played, None, false);
             for mut declaration in observers {
                 if crate::plan_exec::ability_plan(&declaration.source.card.definition, &declaration.ability.key)
@@ -1528,7 +1535,7 @@ impl Game {
             self.observe_jz23_vampire_reveal(&source); }
         let granted_raid = event == Event::Reveal && self.emit_jc038_raid(&source);
         let specs = self.text_rules(&source.card).abilities.iter()
-            .filter(|s| s.event == Some(event) && !(granted_raid && s.key.starts_with("raid-"))).cloned().collect::<Vec<_>>();
+            .filter(|s| (s.event == Some(event) || event == Event::Enter && s.event == Some(Event::ConditionMet)) && !(granted_raid && s.key.starts_with("raid-"))).cloned().collect::<Vec<_>>();
         for mut spec in specs {
             if source.card.definition==crate::jc097::ID && spec.key==crate::jc097::KEY { spec=self.jc097_reveal_ability(&source.card); }
             if source.card.definition == "WM024" && spec.key == crate::import20_vampires::RAID {
@@ -1855,7 +1862,7 @@ impl Game {
             let snapshot = snapshot.unwrap();
             let controller = snapshot.card.controller;
             let character =
-                !snapshot.card.face_down && card(&snapshot.card.definition).kind == "character";
+                !snapshot.card.face_down && snapshot.card.is_character();
             let owner = c.owner;
             let c = self.reset_zone_card(c);
             for mut host in retained {
@@ -2168,7 +2175,7 @@ impl Game {
                         }
                     }
                     crate::effect_plan::PlanOp::Form(form) => {
-                        if let Some(c) = self.board_mut(&frame.source.card.id) { c.form = Some(*form); }
+                        if let Some(c) = self.board_mut(&frame.source.card.id) { c.form = Some(form.clone()); }
                     }
                     crate::effect_plan::PlanOp::CollectOnSociety {} => {
                         let book = &frame.source.card.id;
@@ -2290,9 +2297,9 @@ impl Game {
                             if let PaidCost::RemovedTimeCount(n) = p { Some(*n) } else { None }).unwrap() } else { 0 };
                         return self.mystic_contest_start(frame, bonus);
                     }
-                    crate::effect_plan::PlanOp::PlaceCharacter { from, region, subtype, optional, condition } => {
+                    crate::effect_plan::PlanOp::PlaceCharacter { from, region, subtype, optional, condition, filter } => {
                         if condition.as_ref().is_none_or(|c| self.plan_condition(c, frame.actor, &frame.source, None)) {
-                            return self.place_plan_character(frame, *from, *region, subtype.as_deref(), *optional);
+                            return self.place_plan_character(frame, *from, *region, subtype.as_deref(), *optional, filter.as_ref());
                         }
                     }
                     crate::effect_plan::PlanOp::ReturnOnDeath { target } => {
@@ -2718,7 +2725,7 @@ impl Game {
                     // Self-reference follows the original board instance. A
                     // leave/flip/reentry gives a new ID and cannot inherit this.
                     if let Some((from, c)) = self.board(&frame.source.card.id)
-                        .filter(|(_, c)| !c.face_down && card(&c.definition).kind == "character")
+                        .filter(|(_, c)| !c.face_down && c.is_character())
                     {
                         let id = c.id.clone();
                         if let Some(to) = destination.filter(|to| *to != from) {
@@ -2753,7 +2760,7 @@ impl Game {
                 Op::ModifyAttachmentHostUntilTurnEnd => {
                     if let Some(id) = frame.source.attachment_host_instance.as_ref().filter(|id| {
                         self.board(id).is_some_and(|(_, c)| {
-                            !c.face_down && card(&c.definition).kind == "character"
+                            !c.face_down && c.is_character()
                         })
                     }) {
                         self.turn_attribute_modifiers.push(TurnAttributeModifier {
@@ -2965,7 +2972,7 @@ impl Game {
                         let available = self.board(&frame.source.card.id).is_some_and(|(_, c)| {
                             c.controller == frame.actor
                                 && !c.face_down
-                                && card(&c.definition).kind == "character"
+                                && c.is_character()
                         });
                         self.choice(
                             frame.actor,
@@ -3006,7 +3013,7 @@ impl Game {
                     if self.regions.iter().flat_map(|r| &r.cards).any(|c| {
                         c.controller == frame.actor
                             && !c.face_down
-                            && card(&c.definition).kind == "character"
+                            && c.is_character()
                             && self.current_subtypes(c).iter().any(|t| t == "梦魔")
                     }) {
                         let seat = self.frame_player(&frame, step.context, player);
@@ -3128,7 +3135,7 @@ impl Game {
                         .filter(|(_, c)| {
                             c.controller == seat
                                 && !c.face_down
-                                && card(&c.definition).kind == "character"
+                                && c.is_character()
                         })
                         .map(|(r, c)| self.option(c, seat, Some(r), None))
                         .collect::<Vec<_>>();
@@ -3385,7 +3392,7 @@ impl Game {
                 let c = self.remove_hand(chooser, &id)?;
                 let dest = &selected[0];
                 let region = dest.strip_prefix("region:").map(|r| r.parse::<usize>().unwrap());
-                if card(&c.definition).kind == "character" {
+                if c.is_character() {
                     self.place_character(c, chooser, region.unwrap(), false, false);
                 } else {
                     let mut c = self.reset_zone_card(c);
@@ -3572,6 +3579,13 @@ impl Game {
                 self.set_exhausted(id, true);
                 if self.region_influence(&self.regions[r]) == [0, 0] { self.place_influence(frame.actor, r, 1); }
             }
+            FrameChoice::PlaceHand => {
+                if let Some(r) = self.original_region(&frame.source) {
+                    let c = self.remove_hand(chooser, &selected[0])?;
+                    self.note(format!("展示 {}", c.name()));
+                    self.place_character(c, chooser, r, false, false);
+                }
+            }
             FrameChoice::PlaceHidden => {
                 if let Some(id) = selected.first() {
                     let region = frame.targets[0].public.region.unwrap();
@@ -3647,7 +3661,7 @@ impl Game {
                     if !self.board(&frame.source.card.id).is_some_and(|(_, c)| {
                         c.controller == frame.actor
                             && !c.face_down
-                            && card(&c.definition).kind == "character"
+                            && c.is_character()
                     }) {
                         return Err("原来源实例不可作为牺牲支付".into());
                     }
@@ -3701,7 +3715,7 @@ impl Game {
             FrameChoice::Sacrifice { seat } => {
                 let id = selected.first().ok_or("必须选择角色牺牲")?;
                 if !self.board(id).is_some_and(|(_, c)| {
-                    c.controller == seat && !c.face_down && card(&c.definition).kind == "character"
+                    c.controller == seat && !c.face_down && c.is_character()
                 }) {
                     return Err("牺牲角色已不满足操控条件".into());
                 }
@@ -3722,7 +3736,7 @@ impl Game {
                     .filter(|(_, c)| {
                         c.controller == seat
                             && !c.face_down
-                            && card(&c.definition).kind == "character"
+                            && c.is_character()
                     })
                     .ok_or("牺牲角色已失效")?;
                 let amount = self.defense(c, region) as usize;

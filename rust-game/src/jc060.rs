@@ -56,7 +56,7 @@ impl Game {
             + self.jc060_friendly_sources(c) + u32::from(self.granted_domain(c).is_some())
     }
 
-    fn granted_domain(&self, c: &Card) -> Option<&'static str> {
+    pub(crate) fn granted_domain(&self, c: &Card) -> Option<&'static str> {
         crate::plan_continuous::grants(c).iter().find_map(|g| match g {
             crate::effect_plan::Grant::Domain { value, condition } if !c.face_down && !self.text_blanked(c)
                 && self.board(&c.id).is_some_and(|(r, _)| self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(r)), None)) => Some(value.as_str()),

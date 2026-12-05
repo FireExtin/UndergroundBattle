@@ -26,13 +26,13 @@ pub struct DamageBatch {
 impl Game {
     pub(crate) fn combat_damage_recipients(&self, region: usize) -> impl Iterator<Item = &Card> {
         self.regions[region].cards.iter().chain(self.region_attachment_cards(region)).filter(|c|
-            crate::catalog::card(&c.definition).kind == "character" || crate::plan_continuous::grants(c).iter()
+            c.is_character() || crate::plan_continuous::grants(c).iter()
                 .any(|g| matches!(g, Grant::CombatDamageable {}) && !self.text_blanked(c)))
     }
 
     fn redirects_damage(&self, source: &Card, recipient: &Card) -> bool {
         !source.face_down && !recipient.face_down && !self.text_blanked(source)
-            && crate::catalog::card(&recipient.definition).kind == "character"
+            && recipient.is_character()
             && crate::plan_continuous::grants(source).iter().any(|grant| match grant {
                 Grant::RedirectDamage { from: DamageSubject::Host } => self.attachments.iter()
                     .any(|a| a.card.id == source.id && a.host_id == recipient.id),

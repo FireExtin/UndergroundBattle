@@ -77,7 +77,7 @@ impl Game {
             let renown = self.board(&id).is_some_and(|(_, c)| self.has_renown(c));
             let black_death = self.capture_black_death(&id);
             let cq18=self.capture_cq18_departure(&id);
-            let character = !source.card.face_down && crate::catalog::card(&source.card.definition).kind == "character";
+            let character = !source.card.face_down && source.card.is_character();
             let replacements = if character {
                 self.plan_observers(crate::effect_plan::ObservedEvent::Death, &source.card, None, false)
             } else { vec![] };

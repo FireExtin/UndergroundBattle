@@ -1,6 +1,5 @@
 //! JZ35: actual departure receipts and a waited return for pending replacements.
 use crate::{
-    catalog,
     death_observers::CharacterDeathReceipt,
     engine::RuleResult,
     model::*,
@@ -62,7 +61,7 @@ impl Game {
             for c in &region.cards {
                 if c.controller == actor
                     && !c.face_down
-                    && catalog::card(&c.definition).kind == "character"
+                    && c.is_character()
                     && self.current_subtypes(c).iter().any(|s| s == "宿主")
                 {
                     locations.insert(
@@ -103,7 +102,7 @@ impl Game {
                     c.id == ret.death.grave_instance
                         && c.owner == ret.death.owner
                         && c.definition == ret.definition
-                        && catalog::card(&c.definition).kind == "character"
+                        && c.is_character()
                 })
             });
             // No other copy can substitute for a missing/redirected card or region.
