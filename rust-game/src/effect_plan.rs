@@ -518,7 +518,7 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { EvenTopAsset, WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { EvenTopAsset, WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, RemoveInfluence(usize), SacrificeDraw, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -573,10 +573,10 @@ pub enum PlanOp {
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
     Draw { condition: Option<PlanCondition>, until_hand: Option<usize>, #[serde(default, rename = "sourceBlades")] source_blades: bool, #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
     Discard { player: Option<usize>, count: usize },
-    Repress { player: Option<usize> },
+    Repress { player: Option<usize>, count: Option<usize>, local_characters: Option<PlanFilter> },
     DiscountNext { society: String, amount: u32 },
     ProhibitDraw {},
-    EachPlayer { choices: Vec<SeatAction>, player: Option<usize> },
+    EachPlayer { choices: Vec<SeatAction>, player: Option<usize>, #[serde(default)] choose_one: bool },
     DiscardRedraw {},
     Inspect { from: InspectZone },
     Shuffle { #[serde(default)] graveyard_and_self: bool },
@@ -854,10 +854,10 @@ impl PlanOp {
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
-            PlanOp::Repress { player } => player.is_none_or(|i| i < slots),
+            PlanOp::Repress { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Inspect { from: InspectZone::CrisisHandTop } => true,
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
-            PlanOp::EachPlayer { choices, player } => !choices.is_empty() && player.is_none_or(|i| i < slots),
+            PlanOp::EachPlayer { choices, player, .. } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
             PlanOp::NextInvestigationWin {} | PlanOp::PlayerGraveBarrier {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource { .. } | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
             PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,

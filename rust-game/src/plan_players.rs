@@ -13,6 +13,9 @@ impl SeatAction {
             Self::WoundCharacter => "选择本人操控的一个角色受到一点创伤",
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
+            Self::SacrificeCharacter => "牺牲一个角色",
+            Self::SacrificeAsset => "牺牲一个资产",
+            Self::RemoveInfluence(_) => "移除本队势力",
             Self::SacrificeAttachment => "牺牲一个附属",
             Self::SacrificeDraw => "牺牲一个附属，然后抓一张牌",
             Self::CharacterAsset => "将一个角色横置并置于本人资产区",
@@ -40,7 +43,11 @@ impl Game {
         if action == SeatAction::EvenTopAsset {
             return self.players[seat].deck.first().map(|c| self.option(c, seat, None, None)).into_iter().collect();
         }
-        if action == SeatAction::InfluenceRecover {
+        if action == SeatAction::SacrificeAsset {
+            return self.players[seat].assets.iter().map(|c| self.option(c, seat, None, None)).collect();
+        }
+        if let SeatAction::InfluenceRecover | SeatAction::RemoveInfluence(_) = action {
+            let count = match action { SeatAction::RemoveInfluence(n) => n as u32, _ => 2 };
             let team = self.team(seat);
             return self
                 .regions
@@ -48,7 +55,7 @@ impl Game {
                 .enumerate()
                 .filter(|(_, r)| !r.vacant)
                 .flat_map(|(i, r)| {
-                    (0..self.region_influence(r)[team].min(2)).map(move |n| ChoiceOption {
+                    (0..self.region_influence(r)[team].min(count)).map(move |n| ChoiceOption {
                         id: format!("{i}:{n}"),
                         label: format!("地区{}的第{}个势力", i + 1, n + 1),
                         card: None,
@@ -68,6 +75,7 @@ impl Game {
                     has_kind(d, "attachment") && (!c.face_down || crate::batch4_plans::secret(c));
                 match action {
                     SeatAction::WoundCharacter => character,
+                    SeatAction::SacrificeCharacter => character && region.is_some() && !self.text_rules(c).traits.eternal,
                     SeatAction::ReturnOtherCharacter => {
                         character && region.is_some() && *region != frame.source.region
                     }
@@ -76,7 +84,7 @@ impl Game {
                     }
                     SeatAction::SacrificeAttachment | SeatAction::SacrificeDraw => attachment && !self.text_rules(c).traits.eternal,
                     SeatAction::CharacterAsset => character,
-                    SeatAction::InfluenceRecover | SeatAction::EvenTopAsset => false,
+                    SeatAction::RemoveInfluence(_) | SeatAction::SacrificeAsset | SeatAction::InfluenceRecover | SeatAction::EvenTopAsset => false,
                 }
             })
             .map(|(r, c)| self.option(c, seat, r, None))
@@ -88,6 +96,7 @@ impl Game {
         frame: &ResolutionFrame,
         seat: usize,
         actions: &[SeatAction],
+        choose_one: bool,
     ) -> bool {
         if let [action] = actions {
             return self.seat_selection(frame, seat, *action, None);
@@ -102,8 +111,10 @@ impl Game {
                 let options = self.seat_options(frame, seat, **a);
                 if **a == SeatAction::InfluenceRecover {
                     options.len() >= 2 && !self.seat_grave_options(seat).is_empty()
+                } else if let SeatAction::RemoveInfluence(n) = a {
+                    options.len() >= *n
                 } else {
-                    !options.is_empty()
+                    (choose_one && **a == SeatAction::SacrificeCharacter) || !options.is_empty()
                 }
             })
             .map(|(i, a)| ChoiceOption {
@@ -115,11 +126,11 @@ impl Game {
         if options.is_empty() {
             return false;
         }
-        let max = options.len();
+        let max = if choose_one { 1 } else { options.len() };
         self.choice(
             seat,
             "seatModes",
-            "选择一项或多项，按印刷顺序执行".into(),
+            if choose_one { "选择一项" } else { "选择一项或多项，按印刷顺序执行" }.into(),
             options,
             1,
             max,
@@ -185,10 +196,10 @@ impl Game {
             }
         }
         let options = self.seat_options(frame, seat, action);
-        let count = if action == SeatAction::InfluenceRecover {
-            2
-        } else {
-            1
+        let count = match action {
+            SeatAction::InfluenceRecover => 2,
+            SeatAction::RemoveInfluence(n) => n,
+            _ => 1,
         };
         if options.len() < count {
             return false;
@@ -235,7 +246,12 @@ impl Game {
                 let (_, c) = self.leave_in_play(id).unwrap();
                 self.seal_card_on_valid_host(c, seat, &frame.source.card.id);
             }
-            SeatAction::SacrificeAttachment => { self.remove_dead(id, RemovalCause::Sacrifice); }
+            SeatAction::SacrificeAsset => {
+                let c = self.take_play_asset(seat, id);
+                let c = self.reset_zone_card(c);
+                self.commit_owner_grave(c, None);
+            }
+            SeatAction::SacrificeCharacter | SeatAction::SacrificeAttachment => { self.remove_dead(id, RemovalCause::Sacrifice); }
             SeatAction::SacrificeDraw => {
                 self.remove_dead(id, RemovalCause::Sacrifice);
                 frame.steps.insert(
@@ -260,12 +276,12 @@ impl Game {
                     self.players[seat].assets.push(c);
                 }
             }
-            SeatAction::InfluenceRecover => {
+            SeatAction::RemoveInfluence(_) | SeatAction::InfluenceRecover => {
                 for payment in selected {
                     let (region, _) = payment.split_once(':').unwrap();
                     self.remove_influence_recorded(region.parse().unwrap(), self.team(seat), 1, Some(seat));
                 }
-                let target = grave_target.unwrap();
+                let Some(target) = grave_target else { return Ok(()); };
                 let i = self.players[seat]
                     .graveyard
                     .iter()

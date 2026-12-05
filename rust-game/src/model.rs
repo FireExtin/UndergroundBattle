@@ -1027,7 +1027,7 @@ pub enum FrameChoice {
     XG21RenownSearch,
     HandSeal { seat: usize, host_id: String },
     JZ24Sacrifice { remaining_players: Vec<usize> },
-    RepressPlayer,
+    RepressPlayer { count: usize },
     RepressOne {
         seat: usize,
         regions: Vec<(usize, String)>,

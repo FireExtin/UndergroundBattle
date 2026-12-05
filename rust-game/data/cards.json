@@ -23792,6 +23792,120 @@
         "imageSha256": "e5624cdba473165368794e9446326ab91d014d03f0e7b394591a34798573d041"
       },
       "defense": 1
+    },
+    {
+      "id": "JC134",
+      "name": "审判",
+      "kind": "spell",
+      "subtypes": [
+        "灾难"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【标准行动】每位玩家牺牲一个资产。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC134",
+        "image": "resource/ymsj-fun.github.io/cards/JC134 审判.jpg",
+        "imageSha256": "ef088d73941dffb44aaa8e4f70b0bc96f54ae428bd5a6617f03925a08326dbb9"
+      }
+    },
+    {
+      "id": "JC128",
+      "name": "替罪羊",
+      "kind": "spell",
+      "subtypes": [
+        "策略"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【标准行动】选择目标敌方玩家，除非他选择并移除三个他所拥有的势力标志，否则该玩家牺牲一个角色。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC128",
+        "image": "resource/ymsj-fun.github.io/cards/JC128 替罪羊.jpg",
+        "imageSha256": "0c3fe0bf76cf463d47881161797a741a142dc6dd9a5e035a63b6bb01d55f4d1d"
+      }
+    },
+    {
+      "id": "JZ69",
+      "name": "失控的人潮",
+      "kind": "character",
+      "subtypes": [
+        "人类"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "公开；非资产\n进场触发 遏制X，X等于本地区人类角色数量之和。",
+      "keywords": [
+        "公开",
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ69",
+        "image": "resource/ymsj-fun.github.io/cards/JZ69 失控的人潮.jpg",
+        "imageSha256": "30bc81b32eacacc4cc7efb15e60ca4f2474a68af384f704c0ec0abefe6ec20c0"
+      },
+      "defense": 1
     }
   ],
   "decks": [

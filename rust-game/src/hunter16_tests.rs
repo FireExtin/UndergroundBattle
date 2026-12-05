@@ -101,3 +101,78 @@ fn wm012_barrier_uses_own_other_characters_at_resolution() {
         }
     }
 }
+
+#[test]
+fn jc128_selected_enemy_may_pay_across_regions_or_sacrifice_only_their_character() {
+    for mode in ["duel", "teams"] {
+        for (markers, pay, character) in [(3, true, true), (3, false, true), (2, false, true), (3, false, false)] {
+            let mut g = game(mode);
+            let enemy = g.capacity()-1;
+            let victim = character.then(|| field(&mut g, "JC125", enemy));
+            if mode == "teams" { field(&mut g, "JC125", 2); }
+            g.regions[0].influence[1] = 1;
+            g.regions[1].influence[1] = markers-1;
+            fund(&mut g, 0, "JC056", 3);
+            let spell = held(&mut g, "JC128", 0);
+            g.apply(0, Action { card_id: Some(spell), target_id: Some(player_id(enemy)), ..Action::new("play") }).unwrap();
+            finish(&mut g);
+            assert_eq!(g.pending.as_ref().unwrap().seat, enemy);
+            assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), if markers >= 3 { 2 } else { 1 });
+            choose(&mut g, &[if pay { "0" } else { "1" }]);
+            if pay { choose(&mut g, &["0:0", "1:0", "1:1"]); }
+            else if let Some(id) = &victim {
+                assert_eq!(g.pending.as_ref().unwrap().choice.options.len(), 1);
+                choose(&mut g, &[id]);
+            }
+            assert_eq!(g.regions[0].influence[1] + g.regions[1].influence[1], if pay { 0 } else { markers });
+            assert_eq!(victim.is_some_and(|id| g.board(&id).is_some()), pay && character);
+        }
+    }
+}
+
+#[test]
+fn jc134_sacrifices_personal_assets_in_seat_order_including_exhausted_assets() {
+    for mode in ["duel", "teams"] {
+        let mut g = game(mode);
+        fund(&mut g, 0, "JC125", 3);
+        let last = g.capacity()-1;
+        fund(&mut g, last, "JC125", 1);
+        let spell = held(&mut g, "JC134", 0);
+        g.apply(0, Action { card_id: Some(spell), ..Action::new("play") }).unwrap();
+        finish(&mut g);
+        for s in [0, last] {
+            let id = g.players[s].assets[0].id.clone();
+            assert_eq!(g.pending.as_ref().unwrap().seat, s);
+            assert_eq!(g.players[s].assets[0].exhausted, s == 0);
+            choose(&mut g, &[&id]);
+            assert!(g.players[s].graveyard.iter().any(|c| c.definition == "JC125"));
+        }
+        assert!(g.pending.is_none());
+    }
+}
+
+#[test]
+fn jz69_counts_local_humans_of_both_teams_and_the_chosen_seat_removes_influence() {
+    for mode in ["duel", "teams"] {
+        let mut g = game(mode);
+        let last = g.capacity()-1;
+        let crowd = field(&mut g, "JZ69", 0);
+        field(&mut g, "JC125", last);
+        field(&mut g, "TK006", 0);
+        let away = g.make_card("JC125", 0);
+        g.regions[1].cards.push(away);
+        g.regions[0].influence[1] = 1;
+        g.regions[1].influence[1] = 2;
+        g.enter_triggers(0, "JZ69", &crowd, false);
+        g.drive().unwrap();
+        choose(&mut g, &["accept"]);
+        finish(&mut g);
+        choose(&mut g, &[&player_id(last)]);
+        assert_eq!(g.pending.as_ref().unwrap().seat, last);
+        assert_eq!(g.pending.as_ref().unwrap().choice.min, Some(2));
+        choose(&mut g, &["0:0", "1:1"]);
+        assert_eq!((g.regions[0].influence[1], g.regions[1].influence[1]), (0, 1));
+        let traits = &rules::definition("JZ69").traits;
+        assert!(traits.public && traits.non_asset);
+    }
+}

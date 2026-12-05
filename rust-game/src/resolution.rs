@@ -2235,9 +2235,9 @@ impl Game {
                             }
                         }
                     }
-                    crate::effect_plan::PlanOp::EachPlayer { choices, player } => {
+                    crate::effect_plan::PlanOp::EachPlayer { choices, player, choose_one } => {
                         let seat = player.map_or(step.context, |i| self.frame_player(&frame, step.context, PlayerRef::Target(i)));
-                        if self.seat_modes(&frame, seat, choices) { return Ok(()); }
+                        if self.seat_modes(&frame, seat, choices, *choose_one) { return Ok(()); }
                     }
                     crate::effect_plan::PlanOp::ShuffleSeals { owners } => {
                         self.shuffle_host_seals(frame.source.observed_instance.as_deref().unwrap_or(&frame.source.card.id), frame.actor, *owners);
@@ -2338,14 +2338,19 @@ impl Game {
                     crate::effect_plan::PlanOp::PlayOneSealed {} => return self.offer_free_play(frame, false),
                     crate::effect_plan::PlanOp::Discard { player, count } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::Discard { player: player.map_or(PlayerRef::Actor, PlayerRef::Target), count: Some(*count), redraw: false, optional: false } }),
-                    crate::effect_plan::PlanOp::Repress { player: Some(player) } => frame.steps.insert(frame.cursor, Step { context: step.context,
+                    crate::effect_plan::PlanOp::Repress { player: Some(player), .. } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::RepressOpponentOne { slot: *player } }),
-                    crate::effect_plan::PlanOp::Repress { player: None } => {
+                    crate::effect_plan::PlanOp::Repress { player: None, count, local_characters } => {
+                        let count = local_characters.as_ref().map_or(count.unwrap_or(1), |filter| {
+                            self.original_region(&frame.source).map_or(0, |r| self.region_characters(r)
+                                .filter(|c| !c.face_down && filter.matches(self, &frame.source.card, c, false)).count())
+                        });
+                        if count == 0 { continue; }
                         let options = self.players.iter().filter(|p| !p.eliminated).map(|p| ChoiceOption {
                             id: player_id(p.seat), label: p.name.clone(), card: None
                         }).collect();
                         self.choice(frame.actor, "repressPlayer", "选择遏制的玩家".into(), options, 1, 1, None,
-                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RepressPlayer });
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RepressPlayer { count } });
                         return Ok(());
                     }
                     crate::effect_plan::PlanOp::Forecast { count, condition, divination_draw, add_investigation, .. } => {
@@ -3767,9 +3772,15 @@ impl Game {
                 self.remove_dead(id, RemovalCause::Sacrifice);
                 if self.draw_with_frame(seat, amount, false, &frame) { return Ok(()); }
             }
-            FrameChoice::RepressPlayer => {
+            FrameChoice::RepressPlayer { count } => {
                 let seat = selected[0][1..].parse().unwrap();
-                if self.offer_repress_one(&frame, seat) { return Ok(()); }
+                if count == 1 {
+                    if self.offer_repress_one(&frame, seat) { return Ok(()); }
+                } else {
+                    let available = self.regions.iter().map(|r| self.region_influence(r)[self.team(seat)] as usize).sum();
+                    let n = count.min(available);
+                    if n > 0 && self.seat_selection(&frame, seat, crate::effect_plan::SeatAction::RemoveInfluence(n), None) { return Ok(()); }
+                }
             }
             FrameChoice::RepressOne { seat, regions } => {
                 let region = selected

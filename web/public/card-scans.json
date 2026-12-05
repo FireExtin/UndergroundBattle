@@ -3163,5 +3163,20 @@
     "url": "/cards/WM011.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM011 亚太区投资部主管.jpg",
     "sha256": "d07274f073c06493e21474c84389a1833953afc1ddd6f0bdedee42bc54bed557"
+  },
+  "JC134": {
+    "url": "/cards/JC134.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC134 审判.jpg",
+    "sha256": "130d93101dd27c748c7b6675bba991a0f76980dd79da904b4ac27d1bbef1d654"
+  },
+  "JC128": {
+    "url": "/cards/JC128.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JC128 替罪羊.jpg",
+    "sha256": "041e0d605747d25323fbe556692c41108c7609168ad8e1820c1f067508047336"
+  },
+  "JZ69": {
+    "url": "/cards/JZ69.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ69 失控的人潮.jpg",
+    "sha256": "11f46bc17e91aba586342e2128d117c50043406d3910fa36c96614532ec4ffce"
   }
 }
