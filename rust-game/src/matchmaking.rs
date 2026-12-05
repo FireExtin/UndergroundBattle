@@ -56,7 +56,7 @@ impl MatchRequest {
         }
         let (deck_id, deck) = match self.deck {
             MatchDeck::Id(id) if id == "random" => {
-                ("custom".into(), deck::validate(bot::deck(seed))?)
+                ("custom".into(), bot::deck(seed))
             }
             MatchDeck::Id(id) => {
                 let draft = deck::preset(&id)?;
@@ -76,7 +76,7 @@ fn bot_player(seat: usize, seed: u64) -> RuleResult<Player> {
     let mut player = Player::new(seat, name.into(), "custom".into());
     player.seat_kind = SeatKind::Bot;
     player.ready = true;
-    player.deck_snapshot = Some(deck::validate(bot::deck(seed.wrapping_add(seat as u64)))?);
+    player.deck_snapshot = Some(bot::deck(seed.wrapping_add(seat as u64)));
     Ok(player)
 }
 fn vacant(seat: usize) -> Player {
