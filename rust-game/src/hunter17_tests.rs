@@ -84,7 +84,7 @@ fn xq10_hand_trigger_returns_only_the_enemy_discarded_instance_to_region_one() {
 #[test]
 fn xq09_waives_loyalty_and_tracks_only_the_revealed_incarnation() {
     for mode in ["duel", "teams"] {
-        for blink in [false, true] {
+        for end in ["inPlay", "blink", "locked"] {
             let mut g = game(mode);
             let hidden = field(&mut g, "BQ077", 0);
             g.board_mut(&hidden).unwrap().face_down = true;
@@ -95,14 +95,20 @@ fn xq09_waives_loyalty_and_tracks_only_the_revealed_incarnation() {
             finish(&mut g);
             let entered = g.regions[0].cards.iter().find(|c| c.definition == "BQ077").unwrap();
             assert!(!entered.face_down);
-            if blink {
-                let id = entered.id.clone();
+            let id = entered.id.clone();
+            if end == "locked" {
+                field(&mut g, "JC122", 0);
+                g.place_board_markers(&id, crate::batch4_markers::MarkerKind::Lock, 1);
+            }
+            if end == "blink" {
                 let next = g.hide_in_place_successor(&id).unwrap();
                 g.world_reveal(0, &next.id, false).unwrap();
             }
             g.begin_window(Window::End);
             g.close_window().unwrap();
-            assert_eq!(g.regions[0].cards.iter().find(|c| c.definition == "BQ077").unwrap().face_down, !blink);
+            let remaining = g.regions[0].cards.iter().find(|c| c.definition == "BQ077").unwrap();
+            assert_eq!(remaining.face_down, end == "inPlay");
+            assert!(!remaining.hide_at_end);
         }
     }
 }
@@ -113,7 +119,8 @@ fn wm015_counts_same_color_swords_only_in_region_contests_without_personal_expos
         let mut g = game(mode);
         let id = field(&mut g, "WM015", 0);
         g.turn_attribute_modifiers.push(TurnAttributeModifier {
-            target_instance: id.clone(), expires_turn: g.turn, white_combat: 2, ..Default::default()
+            target_instance: id.clone(), expires_turn: g.turn, white_combat: 2,
+            ordinary_icons: Icons { combat: 1, ..Default::default() }, ..Default::default()
         });
         assert_eq!(g.icons(g.board(&id).unwrap().1, 0).investigation, 0);
         g.begin_window(Window::Before(0, 0));
@@ -149,6 +156,9 @@ fn wm018_locks_every_physical_graveyard_but_preserves_hand_triggers() {
         let lock = attach(&mut g, "WM018", 0, "society:p0");
         for seat in 0..g.capacity() {
             assert!(g.bq095_self_grave_sources(seat).is_empty());
+            let grave = &g.players[seat].graveyard[0];
+            let slot = rules::target(rules::Zone::Graveyard, rules::EntityKind::Character, rules::Relation::Any, rules::Range::Anywhere);
+            assert!(!g.valid_binding(seat, &g.source_snapshot(grave, None), &slot, &grave.id));
             let id = held(&mut g, "XQ10", seat);
             let enemy = if g.team(seat) == 0 { g.capacity()-1 } else { 0 };
             discard_by(&mut g, seat, enemy, &id);
@@ -157,6 +167,16 @@ fn wm018_locks_every_physical_graveyard_but_preserves_hand_triggers() {
             assert!(g.players[seat].graveyard.iter().any(|c| c.definition == "XQ10"));
         }
         assert!(g.regions[0].cards.is_empty());
+        let task = g.make_card("CQ39", 0);
+        let task_id = task.id.clone();
+        g.players[0].graveyard.push(task);
+        let recover = held(&mut g, "BQ061", 0);
+        fund(&mut g, 0, "BQ061", 4);
+        g.begin_window(Window::Action(0));
+        g.apply(0, Action { card_id: Some(recover), ..Action::new("play") }).unwrap();
+        finish(&mut g);
+        choose(&mut g, &[&task_id]);
+        assert!(g.players[0].hand.iter().any(|c| c.definition == "CQ39"));
         g.remove_dead(&lock, RemovalCause::Destroy);
         assert!(!g.graveyard_locked());
     }
@@ -210,7 +230,10 @@ fn xq08_only_a_destroyed_vampire_can_reward_the_original_region() {
 #[test]
 fn wm019_compares_personal_swords_twice_and_keeps_the_declared_target() {
     for mode in ["duel", "teams"] {
-        for (lead, gain, use_target) in [(true,false,false),(false,true,true),(false,false,true),(false,false,false)] {
+        for (lead, gain, use_target, lost_target) in [
+            (true,false,false,false), (false,true,true,false), (false,false,true,false),
+            (false,false,false,false), (false,true,true,true),
+        ] {
             let mut g = game(mode);
             let enemy = g.capacity()-1;
             let own = field(&mut g, "TK006", 0);
@@ -226,12 +249,16 @@ fn wm019_compares_personal_swords_twice_and_keeps_the_declared_target() {
                 assert!(g.pending.as_ref().unwrap().choice.options.iter().any(|o| o.id == own));
                 if use_target { choose(&mut g, &[&own]); } else { choose(&mut g, &[]); }
             }
+            if lost_target { g.return_hand(&own); field(&mut g, "TK006", 0); }
             if gain { field(&mut g, "TK006", 0); }
             if lead { field(&mut g, "TK006", enemy); }
+            let hand_before = g.players[0].hand.len();
             finish(&mut g);
             if !lead && !gain && use_target { choose(&mut g, &["pay"]); }
-            assert_eq!(g.players[0].hand.len(), usize::from(gain));
-            assert_eq!(g.board(&own).unwrap().1.permanent_combat_markers, u32::from(!lead && !gain && use_target));
+            assert_eq!(g.players[0].hand.len(), hand_before + usize::from(gain && !lost_target));
+            if !lost_target {
+                assert_eq!(g.board(&own).unwrap().1.permanent_combat_markers, u32::from(!lead && !gain && use_target));
+            }
         }
     }
 }
@@ -244,6 +271,7 @@ fn xg08_runs_the_region_battle_before_rewarding_an_actual_participant() {
             let enemy = g.capacity()-1;
             let own = field(&mut g, "TK006", 0);
             field(&mut g, "TK006", enemy);
+            field(&mut g, "JC125", 0);
             let tapped = field(&mut g,"TK006",0);
             g.set_exhausted(&tapped,true);
             let spell = held(&mut g,"XG08",0);
@@ -288,7 +316,8 @@ fn wm017_announces_a_personal_nontarget_shooter_and_recounts_its_swords() {
             let item=g.stack.last().unwrap();
             assert!(item.label.contains(&shooter));
             assert_eq!(item.frame.as_ref().unwrap().targets.len(),1);
-            g.turn_attribute_modifiers.push(TurnAttributeModifier{target_instance:shooter.clone(),expires_turn:g.turn,white_combat:1,..Default::default()});
+            g.turn_attribute_modifiers.push(TurnAttributeModifier{target_instance:shooter.clone(),expires_turn:g.turn,white_combat:1,
+                ordinary_icons: Icons { combat: 1, ..Default::default() }, ..Default::default()});
             if moved { g.move_on_board_instance(&shooter,1); }
             finish(&mut g);
             assert_eq!(g.board(&victim).unwrap().1.damage,if moved {0} else {2});
@@ -323,6 +352,27 @@ fn xg07_entry_time_death_destination_and_local_enemy_draw() {
             assert_eq!(g.players[0].deck[0].definition=="XG07",accept);
             assert_eq!(g.players[0].graveyard.iter().any(|c|c.definition=="XG07"),!accept);
         }
+        let mut g = game(mode);
+        let owner = g.capacity()-1;
+        let blade = field(&mut g, "XG07", owner);
+        g.add_control(&blade, 0, ControlLifetime::TurnEnd { turn: g.turn }, SubtypeChange::None);
+        g.add_society_markers(0, 0, 1);
+        g.enter_triggers(0, "XG07", &blade, false);
+        let victim = field(&mut g, "TK006", owner);
+        let deaths = [&blade, &victim].into_iter().map(|id| {
+            let (r, c) = g.board(id).unwrap();
+            (id.clone(), RemovalCause::Destroy, g.source_snapshot(c, Some(r)))
+        }).collect();
+        g.remove_death_batch(deaths);
+        g.drive().unwrap();
+        while let Some(pending) = &g.pending {
+            let choice = pending.choice.options[0].id.clone();
+            choose(&mut g, &[&choice]);
+            finish(&mut g);
+        }
+        assert_eq!(g.players[0].hand.len(), 1);
+        assert!(g.players[0].deck.iter().chain(&g.players[0].hand).any(|c| c.definition == "XG07" && c.owner == owner));
+        assert!(!g.players[owner].graveyard.iter().any(|c| c.definition == "XG07"));
     }
 }
 
@@ -373,6 +423,149 @@ fn wm016_tracks_a_fairy_with_a_white_eye_and_removes_zero_to_two_moons() {
             assert!(!g.gained_keyword(&shown,crate::effect_plan::GrantedKeyword::Rumor));
             g.add_society_markers(0,0,1);
             assert!(g.gained_keyword(&shown,crate::effect_plan::GrantedKeyword::Rumor));
+        }
+    }
+}
+
+#[test]
+fn winter_court_waits_for_each_sacrifice_before_turning_the_same_society() {
+    for mode in ["duel","teams"] {
+        for survivor in [None,Some(1)] {
+            let mut g=game(mode);
+            let winter=g.make_card("ZHMSJZ02",0);
+            let society=winter.id.clone();
+            g.players[0].society_zone.card=Some(winter);
+            let seats=g.capacity();
+            let ids:Vec<_>=(0..seats).map(|s|field(&mut g,"JC125",s)).collect();
+            if let Some(s)=survivor {field(&mut g,"TK006",s);}
+            g.turn+=1;
+            g.begin_window(Window::Prepare);
+            g.drive().unwrap();
+            assert_eq!(g.pending.as_ref().unwrap().choice.min,Some(1));
+            choose(&mut g,&[&society]);
+            finish(&mut g);
+            for (s,id) in ids.iter().enumerate() {
+                assert_eq!(g.pending.as_ref().unwrap().seat,s);
+                choose(&mut g,&[id]);
+                assert!(g.players[s].graveyard.iter().any(|c|c.definition=="JC125"));
+            }
+            let face=g.players[0].society_zone.card.as_ref().unwrap();
+            assert_eq!(face.id,society);
+            assert_eq!(face.definition,if survivor.is_some() {"ZHMSJZ02"} else {"MSJZ02"});
+        }
+    }
+}
+
+#[test]
+fn jz68_the_enemy_that_inspected_or_destroyed_the_hidden_card_chooses() {
+    for mode in ["duel","teams"] {
+        for destroy in [false,true] {
+            let mut g=game(mode);
+            let by=g.capacity()-1;
+            let trap=held(&mut g,"JZ68",0);
+            fund(&mut g,0,"JZ68",3);
+            assert!(g.apply(0,Action {card_id:Some(trap.clone()),..Action::new("asset")}).is_err());
+            assert!(g.apply(0,Action {card_id:Some(trap.clone()),region:Some(0),..Action::new("deploy")}).is_err());
+            g.apply(0,Action {card_id:Some(trap),region:Some(0),..Action::new("conceal")}).unwrap();
+            finish(&mut g);
+            let hidden=g.regions[0].cards.iter().find(|c|c.face_down).unwrap().id.clone();
+            let recipient=field(&mut g,"CQ10",by);
+            let other=g.make_card("CQ10",by);
+            g.regions[1].cards.push(other);
+            if mode=="teams" {field(&mut g,"JC125",by-1);}
+            g.observe_hidden_inspection(0,&hidden);
+            g.drive().unwrap();
+            assert!(g.pending.is_none());
+            if destroy {g.destroy_as(by,&hidden);} else {g.observe_hidden_inspection(by,&hidden);}
+            g.drive().unwrap();
+            choose(&mut g,&["accept"]);
+            finish(&mut g);
+            let pending=g.pending.as_ref().unwrap();
+            assert_eq!(pending.seat,by);
+            assert_eq!(pending.choice.options.iter().map(|o|&o.id).collect::<Vec<_>>(),[&recipient]);
+            choose(&mut g,&[&recipient]);
+            assert_eq!(g.board(&recipient).unwrap().1.wounds,1);
+            assert_eq!(g.board(&hidden).is_none(),destroy);
+        }
+    }
+}
+
+#[test]
+fn xq11_uses_current_local_defense_and_must_actually_exhaust() {
+    for mode in ["duel","teams"] {
+        for outcome in ["exhaust","decline","alreadyTapped","defenseFalls"] {
+            let mut g=game(mode);
+            let enemy=g.capacity()-1;
+            let victim=g.make_card("JC125",enemy);
+            let id=victim.id.clone();
+            g.regions[1].cards.push(victim);
+            g.turn_attribute_modifiers.push(TurnAttributeModifier {
+                target_instance:id.clone(), expires_turn:g.turn,defense_bonus:2,..Default::default()
+            });
+            field(&mut g,"CQ10",enemy);
+            let hunter=field(&mut g,"XQ11",0);
+            assert!(g.move_on_board_instance(&hunter,1));
+            g.drive().unwrap();
+            assert_eq!(g.pending.as_ref().unwrap().choice.options.iter().map(|o|&o.id).collect::<Vec<_>>(),[&id]);
+            choose(&mut g,&[&id]);
+            if outcome=="alreadyTapped" {g.set_exhausted(&hunter,true);}
+            if outcome=="defenseFalls" {g.place_board_markers(&id,crate::batch4_markers::MarkerKind::Wound,1);}
+            finish(&mut g);
+            match outcome {
+                "exhaust" => choose(&mut g,&["exhaust"]),
+                "decline" => choose(&mut g,&[]),
+                _ => assert!(g.pending.is_none()),
+            }
+            let c=g.board(&hunter).unwrap().1;
+            assert_eq!(c.exhausted,matches!(outcome,"exhaust"|"alreadyTapped"));
+            assert_eq!(g.board(&id).is_none(),outcome=="exhaust");
+            assert!(g.has_retreat(c));
+            assert_eq!(g.effective_kill(c),1);
+            assert!(crate::catalog::card("XQ11").magic.is_empty());
+        }
+    }
+}
+
+#[test]
+fn wm014_scores_and_society_are_live_and_only_one_team_damage_can_be_replaced() {
+    for mode in ["duel","teams"] {
+        for outcome in ["replace","decline","lostTarget"] {
+            let mut g=game(mode);
+            let enemy=g.capacity()-1;
+            let unit=field(&mut g,"WM014",0);
+            let traits=|g:&Game| {let c=g.board(&unit).unwrap().1;(g.defense(c,0),g.effective_kill(c),g.has_retreat(c))};
+            assert_eq!(traits(&g),(1,0,false));
+            let region=g.make_card("DQJC115",enemy);
+            g.players[enemy].score_cards.push(region);
+            assert_eq!(traits(&g),(2,1,true));
+            let region=g.make_card("DQJC115",0);
+            g.players[if mode=="teams" {1} else {0}].score_cards.push(region);
+            assert_eq!(traits(&g),(1,0,false));
+            g.players[0].society_zone.card=Some(g.make_card("MSJC11",0));
+            assert_eq!(traits(&g),(2,1,true));
+            assert_eq!(g.card_view(g.board(&unit).unwrap().1, 0, Some(0), None).current_retreat, Some(true));
+            if mode=="teams" {field(&mut g,"WM014",1);}
+            let hidden=field(&mut g,"JC125",enemy);
+            g.board_mut(&hidden).unwrap().face_down=true;
+            field(&mut g,"CQ10",enemy);
+            g.begin_window(Window::After(0,1));
+            g.reward(0,0,1,2).unwrap();
+            g.drive().unwrap();
+            if outcome=="decline" {
+                choose(&mut g,&[]);
+                if mode=="teams" {assert_eq!(g.pending.as_ref().unwrap().seat,1);choose(&mut g,&[]);}
+            } else {
+                choose(&mut g,&[&hidden]);
+                if outcome=="lostTarget" {g.return_hand(&hidden);}
+                finish(&mut g);
+            }
+            if outcome=="replace" {
+                assert!(g.pending.is_none() && g.board(&hidden).is_none());
+            } else {
+                if mode=="teams" {choose(&mut g,&["p0"]);}
+                let reward=&g.pending.as_ref().unwrap().choice;
+                assert_eq!((&*reward.kind,reward.amount),("damage",Some(3)));
+            }
         }
     }
 }

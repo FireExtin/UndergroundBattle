@@ -188,7 +188,7 @@ impl Game {
         self.shuffle_player(f.actor); Ok(())
     }
     fn jz32_options(&self, f: &ResolutionFrame) -> Vec<ChoiceOption> {
-        if self.original_region(&f.source).is_none() { return vec![]; }
+        if self.original_region(&f.source).is_none() || self.locked_grave_reference(&f.source.card) { return vec![]; }
         self.bq095_reference_cards(&f.source.card).iter().filter(|c| c.definition == "JC048").map(|c| self.option(c, f.actor, None, None)).collect()
     }
     pub(crate) fn jz32_search(&mut self, f: ResolutionFrame) {

@@ -189,8 +189,8 @@ impl Game {
             for mode in modes {
                 let slots = mode.map_or_else(|| crate::plan_exec::active_targets(c,&ability.key,&ability.targets), |m| m.targets.as_slice());
                 if let Some(slot) = slots.first().filter(|s| s.range == Range::ShooterRegion) {
-                    for (r, shooter) in self.regions.iter().enumerate().flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
-                        .filter(|(_, c)| c.controller == actor && !c.face_down && c.is_character()) {
+                    for (r, shooter) in (0..self.regions.len()).flat_map(|r| self.region_characters(r).map(move |c| (r, c)))
+                        .filter(|(_, c)| c.controller == actor && !c.face_down) {
                         let mut source = source.clone();
                         source.observed_instance = Some(shooter.id.clone());
                         for victim in self.binding_options(actor, &source, slot) {
@@ -2181,9 +2181,12 @@ impl Game {
                             ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::GuessCost });
                         return Ok(());
                     }
+                    crate::effect_plan::PlanOp::WaiveBattleDamage {} => {
+                        self.effects.retain(|e| !matches!(e, Effect::BattleDamage { id, .. } if Some(id) == frame.source.observed_instance.as_ref()));
+                    }
                     crate::effect_plan::PlanOp::ShooterDamage { target } => {
                         let (r, shooter) = self.board(frame.source.observed_instance.as_ref().unwrap()).unwrap();
-                        let amount = self.combat_icons(shooter, r);
+                        let amount = self.colored_combat(shooter, r, true);
                         self.start_damage([(frame.targets[*target].id.clone(), amount)].into(), false, false, Some(shooter.id.clone()), None)?;
                     }
                     crate::effect_plan::PlanOp::RegionBattle { target } => {
@@ -2281,8 +2284,9 @@ impl Game {
                             }
                         }
                     }
-                    crate::effect_plan::PlanOp::EachPlayer { choices, player, choose_one } => {
-                        let seat = player.map_or(step.context, |i| self.frame_player(&frame, step.context, PlayerRef::Target(i)));
+                    crate::effect_plan::PlanOp::EachPlayer { choices, player, observed_player, choose_one } => {
+                        let seat = if *observed_player { frame.source.observed_instance.as_ref().unwrap()[1..].parse().unwrap() }
+                            else { player.map_or(step.context, |i| self.frame_player(&frame, step.context, PlayerRef::Target(i))) };
                         if self.seat_modes(&frame, seat, choices, *choose_one) { return Ok(()); }
                     }
                     crate::effect_plan::PlanOp::ShuffleSeals { owners } => {
@@ -2350,6 +2354,14 @@ impl Game {
                     }
                     crate::effect_plan::PlanOp::ExchangeDyingSeal { assets } => return self.exchange_dying_seal(frame, *assets),
                     crate::effect_plan::PlanOp::FreePlayByRevival {} => return self.offer_free_play(frame, true),
+                    crate::effect_plan::PlanOp::Apply { optional_exhaust_source: true, .. } => {
+                        if self.board(&frame.source.card.id).is_some_and(|(_, c)| !c.face_down && !c.exhausted) {
+                            self.choice(frame.actor, "exhaustSource", "可以横置来源以消灭目标".into(),
+                                vec![ChoiceOption { id: "exhaust".into(), label: "横置".into(), card: None }], 0, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::ExhaustSource { reference } });
+                            return Ok(());
+                        }
+                    }
                     crate::effect_plan::PlanOp::Apply { draw_instead_if: Some(condition), optional_assets: Some(assets), .. } => {
                         if self.plan_condition(condition, frame.actor, &frame.source, None) {
                             if self.draw_with_frame(frame.actor, 1, false, &frame) { return Ok(()); }
@@ -3359,7 +3371,7 @@ impl Game {
         self.bq041_choice_payload(&frame, chooser, &a)?;
         self.statue_choice_payload(&frame, &choice, chooser, &a)?;
         let after_seat = (frame.cursor < frame.steps.len() && matches!(choice,
-            FrameChoice::HandDestination { .. } | FrameChoice::SeatSelection { action: crate::effect_plan::SeatAction::SacrificeAttachment, .. }))
+            FrameChoice::HandDestination { .. } | FrameChoice::SeatSelection { action: crate::effect_plan::SeatAction::SacrificeAttachment | crate::effect_plan::SeatAction::SacrificeCharacter, .. }))
             .then(|| std::mem::take(&mut self.effects));
         match choice {
             FrameChoice::WM031Victims(v)=>return self.wm031_choose(*frame,v,chooser,&a,&selected),
@@ -3371,6 +3383,9 @@ impl Game {
                 crate::next20_blue_vampires::BlueChoice::SacrificeAttachment => self.bq034_counter_finish(&frame,chooser,&selected),
             },
             FrameChoice::CQ15Search { search } => return self.cq15_search_finish(&frame,&search,chooser,&a,&selected),
+            FrameChoice::ExhaustSource { reference } => {
+                if !selected.is_empty() && self.set_exhausted(&frame.source.card.id, true) { self.plan_effects(&frame, reference.effects())?; }
+            }
             FrameChoice::RemoveSecrecy { seat } => {
                 if let Some(n) = selected.first() { self.players[seat].society_zone.secrecy -= n.parse::<u32>().unwrap(); }
             }

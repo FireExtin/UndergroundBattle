@@ -130,7 +130,7 @@ export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckV
       if (!Number.isSafeInteger(society.startingHand) || society.startingHand < 0 || !Array.isArray(society.deckConstraints)) {
         issue('society-metadata', `「${society.name}」的起手或构筑要求尚未确认，暂不能用于开局。`);
       } else for (const constraint of society.deckConstraints) {
-        if(constraint.kind==='notStartingSociety'){issue('society-not-starting','末日钟不能作为初始秘社。');continue;}
+        if(constraint.kind==='notStartingSociety'){issue('society-not-starting',`${society.name}不能作为初始秘社。`);continue;}
         if (constraint.kind === 'minimumSubtitle') {
           const count = draft.cards.reduce((n, e) => n + (definitions.get(e.cardId)?.subtitle === constraint.subtitle ? e.count : 0), 0);
           if (count < constraint.count) issue('society-subtitle', `「${society.name}」要求至少 ${constraint.count} 张副名为${constraint.subtitle}的牌，当前 ${count} 张。`);

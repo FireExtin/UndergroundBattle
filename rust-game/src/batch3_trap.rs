@@ -14,7 +14,7 @@ pub struct HiddenObservation {pub event_id:String,pub turn:u32,pub by:usize,pub 
 #[serde(deny_unknown_fields)]
 pub struct InspectionReceipt {pub event_id:String,pub source:String,pub hidden:String,pub inspector:usize,pub region_instance:String}
 pub(crate) fn source_label(s:&SourceSnapshot)->&str {
-    if s.card.face_down && (s.card.definition == "JZ26" || crate::plan_exec::event_plan(&s.card.definition, crate::effect_plan::Activation::HiddenThreat).is_some()) {"暗藏者"}else{crate::batch4_plans::label(&s.card)}
+    if s.card.face_down && (s.card.definition == "JZ26" || crate::plan_exec::event_plan(&s.card.definition, crate::effect_plan::Activation::HiddenAffected).is_some() || crate::plan_exec::event_plan(&s.card.definition, crate::effect_plan::Activation::HiddenThreat).is_some()) {"暗藏者"}else{crate::batch4_plans::label(&s.card)}
 }
 pub(crate) fn definition()->Definition {
     let mut d=with_abilities(vec![ability(KEY,LABEL,Timing::Fast,vec![],vec![],vec![Op::JZ26Trap{observation:None}],Some(Event::JZ26HiddenObserved))]);
@@ -35,7 +35,13 @@ impl Game {
     fn secret_observed(&self, by: usize, c: &Card) -> bool {
         crate::batch4_plans::secret(c) && self.is_enemy(by, c)
     }
+    fn hidden_affected(&self, by: usize, card: &Card) -> bool {
+        card.face_down && self.is_enemy(by, card) && self.text_rules(card).abilities.iter().any(|a| a.event == Some(Event::HiddenAffected))
+    }
     pub(crate) fn observe_hidden_inspection(&mut self,by:usize,id:&str){
+        if let Some((r, c)) = self.board(id).filter(|(_, c)| self.hidden_affected(by, c)) {
+            self.queue_observed_plan(self.source_snapshot(c, Some(r)), Event::HiddenAffected, &player_id(by));
+        }
         if let Some((r, c)) = self.in_play(id).filter(|(_, c)| self.secret_observed(by, c)) {
             self.emit_event(c.controller, self.source_snapshot(c, r), Event::SecretAffected);
         }
@@ -54,6 +60,8 @@ impl Game {
     pub(crate) fn destroy_wave_as(&mut self,by:usize,deaths:Vec<(String,RemovalCause,SourceSnapshot)>){
         let observations=deaths.iter().filter(|(_,cause,_)|matches!(cause,RemovalCause::Destroy))
             .filter_map(|(id,_,_)|self.jz26_capture(by,id,HiddenEvent::Destruction)).collect::<Vec<_>>();
+        let traps = deaths.iter().filter(|(_, cause, s)| matches!(cause, RemovalCause::Destroy) && self.hidden_affected(by, &s.card))
+            .map(|(_, _, s)| s.clone()).collect::<Vec<_>>();
         let secrets = deaths.iter().filter(|(_, cause, s)| matches!(cause, RemovalCause::Destroy) && self.secret_observed(by, &s.card))
             .map(|(_, _, s)| s.clone()).collect::<Vec<_>>();
         let deaths = deaths.into_iter().map(|(id, cause, source)| {
@@ -63,6 +71,9 @@ impl Game {
             (id, cause, source)
         }).collect();
         self.remove_death_batch(deaths);
+        for s in traps {
+            if self.in_play(&s.card.id).is_none() { self.queue_observed_plan(s, Event::HiddenAffected, &player_id(by)); }
+        }
         for s in secrets {
             if self.in_play(&s.card.id).is_none() { self.emit_event(s.card.controller, s, Event::SecretAffected); }
         }

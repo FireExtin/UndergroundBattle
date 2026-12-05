@@ -10,6 +10,7 @@ impl SeatAction {
     fn label(self) -> &'static str {
         match self {
             Self::EvenTopAsset => "可将展示的偶数费用牌置入本人资产区",
+            Self::WoundLocalCharacter => "选择原地区中本人操控的一个角色受到一点创伤",
             Self::WoundCharacter => "选择本人操控的一个角色受到一点创伤",
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
@@ -76,6 +77,7 @@ impl Game {
                 let attachment =
                     has_kind(d, "attachment") && (!c.face_down || crate::batch4_plans::secret(c));
                 match action {
+                    SeatAction::WoundLocalCharacter => character && region.is_some() && *region == self.original_region(&frame.source),
                     SeatAction::WoundCharacter => character,
                     SeatAction::SacrificeCharacter => character && region.is_some() && !self.text_rules(c).traits.eternal,
                     SeatAction::ReturnOtherCharacter => {
@@ -242,7 +244,7 @@ impl Game {
                 c.controller = seat;
                 self.players[seat].assets.push(c);
             }
-            SeatAction::WoundCharacter => { self.place_wounds([(id.clone(), 1)].into())?; }
+            SeatAction::WoundLocalCharacter | SeatAction::WoundCharacter => { self.place_wounds([(id.clone(), 1)].into())?; }
             SeatAction::ReturnOtherCharacter => self.return_hand(id),
             SeatAction::SealPermanent => {
                 let (_, c) = self.leave_in_play(id).unwrap();

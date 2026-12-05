@@ -115,7 +115,7 @@ fn source(g: &Game, s: usize) -> String {
 }
 
 #[test]
-fn green_whole_printed_fields_and_closed_three_shapes() {
+fn green_whole_printed_fields() {
     let d = catalog::card("LC30");
     assert_eq!((&*d.name, &*d.color, d.cost), ("J·罗伯茨，“海雕”", "绿", 4));
     assert_eq!(d.subtitle.as_deref(), Some("“猛禽”战术小组"));
@@ -193,7 +193,7 @@ fn green_whole_printed_fields_and_closed_three_shapes() {
         Some(TargetPredicate::JC015NonHumanPrintedCostAtLeastThree)
     );
     assert!(crate::society::definition("MSJC03").is_ok());
-    assert!(!catalog::catalog().cards.iter().any(|c| c.id == "XQ11"));
+    assert!(catalog::card("XQ11").supported);
 }
 #[test]
 fn green_real_twentyfive_deck_constraint_and_six_cards_for_four_seats() {

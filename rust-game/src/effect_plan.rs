@@ -85,6 +85,7 @@ pub enum Keyword {
     Slow,
     Reincarnation,
     Guard(u32),
+    Kill(u32),
     Time(u32),
     Shield(u32),
     Wound(u32),
@@ -174,6 +175,7 @@ pub enum Grant {
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
     DefensePerSeal {},
+    Defense { condition: PlanCondition, amount: u32 },
     PerControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     PerExposure { combat: u32, defense: u32 },
     ExtraSideStory {},
@@ -215,7 +217,7 @@ pub enum DamageSubject { Host, Local(PlanFilter) }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Time(u32), Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
+pub enum GrantedKeyword { Time(u32), Kill(u32), Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -299,6 +301,7 @@ pub enum Activation {
     HostDeath,
     CombatWin,
     AfterBattle,
+    BeforeBattleDamage,
     TimedDeath,
     HostCombatWin,
     HostBlink,
@@ -311,6 +314,7 @@ pub enum Activation {
     ConditionMet,
     RaidKill,
     HiddenThreat,
+    HiddenAffected,
     OwnInvestigationWin,
     EnemyInvestigationWin,
     RegionWon,
@@ -439,6 +443,7 @@ pub enum PlanFilter {
     Society { value: String },
     Id { value: String },
     Domain { value: Domain, #[serde(default, skip_serializing_if = "crate::model::is_false")] current: bool },
+    DefenseAtLeast { value: u32 },
     CostAtLeast { value: u32 },
     CostAtMost { value: u32 },
     CostWithinSecrecy { extra: u32 },
@@ -519,6 +524,8 @@ pub enum PlanCondition {
     NoExposure {},
     Exposure {},
     MoreCombatIcons {},
+    NoCharacters {},
+    BehindInScore {},
 }
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -537,7 +544,7 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { EvenTopAsset, WoundCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, RemoveInfluence(usize), SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { EvenTopAsset, WoundCharacter, WoundLocalCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, RemoveInfluence(usize), SacrificeDraw, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -568,6 +575,7 @@ pub enum Entity {
 )]
 pub enum PlanOp {
     RegionBattle { target: usize },
+    WaiveBattleDamage {},
     ShooterDamage { target: usize },
     GuessCost {},
     AdjustExposure { target: usize },
@@ -598,7 +606,7 @@ pub enum PlanOp {
     Repress { player: Option<usize>, count: Option<usize>, local_characters: Option<PlanFilter> },
     DiscountNext { society: Option<String>, equipment_host_subtitle: Option<String>, amount: u32 },
     ProhibitDraw {},
-    EachPlayer { choices: Vec<SeatAction>, player: Option<usize>, #[serde(default)] choose_one: bool },
+    EachPlayer { choices: Vec<SeatAction>, player: Option<usize>, #[serde(default, rename = "observedPlayer")] observed_player: bool, #[serde(default)] choose_one: bool },
     DiscardRedraw {},
     Inspect { from: InspectZone },
     Shuffle { #[serde(default)] graveyard_and_self: bool },
@@ -614,7 +622,7 @@ pub enum PlanOp {
     FreePlayByRevival {},
     ExchangeDyingSeal { assets: u32 },
     ChooseRegion { choice_meta: ChoiceMeta, #[serde(default)] adjacent: bool, move_target: Option<usize>, #[serde(default)] with_source: bool, #[serde(default)] move_and_hide: bool },
-    Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, draw_instead_if: Option<PlanCondition>, continue_if_destroyed: Option<PlanFilter>, revival_if_exhausted: Option<PlanFilter> },
+    Apply { effects: Vec<Effect>, minimum_advancement: Option<u32>, #[serde(default)] if_exhausted_cost: bool, optional_assets: Option<u32>, #[serde(default)] optional_exhaust_source: bool, draw_instead_if: Option<PlanCondition>, continue_if_destroyed: Option<PlanFilter>, revival_if_exhausted: Option<PlanFilter> },
     Search { spec: SearchSpec },
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize)]
@@ -888,7 +896,7 @@ impl PlanOp {
             PlanOp::Shuffle { .. } | PlanOp::Inspect { .. } => slots >= 1,
             PlanOp::EachPlayer { choices, player, .. } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
-            PlanOp::NextInvestigationWin {} | PlanOp::PlayerGraveBarrier {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource { .. } | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
+            PlanOp::WaiveBattleDamage {} | PlanOp::NextInvestigationWin {} | PlanOp::PlayerGraveBarrier {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource { .. } | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
             PlanOp::ShooterDamage { target } | PlanOp::RegionBattle { target } | PlanOp::RemoveSecrecy { target, .. } | PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,

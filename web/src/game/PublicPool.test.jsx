@@ -53,6 +53,7 @@ it('shows the task region as a player card and reserves world, generated and rev
     check(deck(null, [[id, 1]]), status === 'buildable');
   }
   check(deck('MSJZ03', []), false);
+  check(deck('ZHMSJZ02', []), false);
 });
 
 it('lists the dual-type task in both catalog filters', () => {
@@ -91,6 +92,7 @@ it('selects and clears the independent core at the lobby before creating a real 
 
 it.each([
   [14, 'CQ06 BQ108 JC113 JC135 XQ50 JC017 CQ38 WM096 XG47 JC019 JC021 XG46 XG48 JC022 JC023 JC024'],
+  [17, 'WM014 WM015 JZ68 WM016 WM017 WM018 WM019 WM020 XG07 XG08 XG09 XQ08 XQ09 XQ10 XQ11 BQ058'],
   [16, 'JZ70 JZ76 JZ21 LC03 WM011 WM012 JC128 JC134 JZ69 WM013'],
   [15, 'JC025 JC026 JC027 JZ09 JZ10 JZ11 JZ12 JZ13 JZ14 JZ15 JZ16 JZ17 JZ18 WM082 JZ19 JZ20 LC02'],
 ])('admits the batch %i player prints and starts the selected lobby deck', (batch, prints) => {

@@ -22,6 +22,7 @@ pub enum ResponsePolicy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     AfterBattle,
+    BeforeBattleDamage,
     TimedDeath,
     BeforeCombat,
     GameStart,
@@ -30,6 +31,7 @@ pub enum Event {
     ConditionMet,
     RaidKill,
     HiddenThreat,
+    HiddenAffected,
     ReceiveDamage,
     BeforeDraw,
     HostMarker,
@@ -3231,7 +3233,6 @@ pub fn definitions() -> &'static BTreeMap<String, Definition> {
         for id in crate::black_next20::CARDS {
             register((*id).into(), crate::black_next20::definition(id).unwrap());
         }
-        register("ZHMSJZ02".into(), Definition::default());
         for (id, plan) in crate::effect_plan::register_plans(&m) {
             plan.add_to(m.entry(id.clone()).or_default());
         }

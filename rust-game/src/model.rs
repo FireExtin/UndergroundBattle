@@ -599,6 +599,7 @@ pub struct WinContext {
 pub struct ExtraBattle {
     pub source: SourceSnapshot,
     pub region: usize,
+    pub region_instance: String,
     pub resume: Window,
     pub participants: Vec<String>,
     pub lower_stack: Vec<String>,
@@ -606,6 +607,7 @@ pub struct ExtraBattle {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
+    BattleDamage { id: String, offers: VecDeque<Declaration>, reward: Box<Effect>, lower_stack: Vec<String> },
     ReturnCharacter { dead: crate::plan_seal::GraveReturn, exhausted: bool },
     PlaceMarker { target: String, kind: crate::batch4_markers::MarkerKind },
     StartReady { actor: usize, target: String },
@@ -913,6 +915,7 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    ExhaustSource { reference: crate::effect_plan::PlanRef },
     PlaceHidden,
     PlaceHand,
     ExhaustForInfluence,

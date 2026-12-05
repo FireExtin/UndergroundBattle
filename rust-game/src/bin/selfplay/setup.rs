@@ -96,11 +96,6 @@ pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
     for card in g.shown_aside() {
         visit(card);
     }
-    for effect in &g.effects {
-        if let Effect::FinishRumor { card: Some(card), .. } = effect {
-            visit(card);
-        }
-    }
     for p in &g.players {
         for c in p
             .hand
@@ -145,9 +140,9 @@ pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
     for c in g.death_replacements.iter().filter_map(|d| d.card.as_ref()) {
         visit(c);
     }
-    for e in &g.effects {
+    for e in g.effects.iter().chain(g.extra_battles.iter().flat_map(|battle| &battle.later)) {
         match e {
-            Effect::Bury { card } | Effect::GraveSeal { card } => visit(card),
+            Effect::Bury { card } | Effect::FinishPlayedSpell { card } | Effect::GraveSeal { card } | Effect::FinishRumor { card: Some(card), .. } => visit(card),
             Effect::CoreReturn { departure } => visit(&departure.card),
             _ => {}
         }

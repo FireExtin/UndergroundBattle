@@ -15,5 +15,5 @@ it('checks JC030 printed blue bat fields and pinned original',()=>{
  const hash=publishedScanHash('JC030');
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));expect(scans.JC030).toEqual({url:'/cards/JC030.jpg',source:'resource/ymsj-fun.github.io/cards/JC030 巨型蝙蝠.jpg',sha256:hash});
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC030.jpg'))).digest('hex')).toBe(hash);
- for(const id of ['XQ11'])expect(catalog.cards.some(c=>c.id===id)).toBe(false);expect(catalog.societies.some(c=>c.id==='MSJC03')).toBe(true);
+ expect(catalog.societies.some(c=>c.id==='MSJC03')).toBe(true);
 });

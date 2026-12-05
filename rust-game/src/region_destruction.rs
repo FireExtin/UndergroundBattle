@@ -19,6 +19,12 @@ impl Game {
         self.regions.iter().filter(|r| !r.vacant && r.destroyed).count() as u32
     }
 
+    pub(crate) fn team_scores(&self) -> [u32; 2] {
+        let mut scores = [0; 2];
+        for p in &self.players { scores[self.team(p.seat)] += self.player_score(p.seat); }
+        scores
+    }
+
     pub(crate) fn player_score(&self, seat: usize) -> u32 {
         let p = &self.players[seat];
         let zero=self.msjz03_zero_scores.iter().filter(|z|z.seat==seat).collect::<Vec<_>>();

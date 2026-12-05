@@ -3288,5 +3288,25 @@
     "url": "/cards/WM016.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM016 跟踪.jpg",
     "sha256": "51df97459f1fc76980740eb5018fc2f2e9b42c47c21564068d9822870847168b"
+  },
+  "ZHMSJZ02": {
+    "url": "/cards/ZHMSJZ02.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/ZHMSJZ02 凛冬王廷.jpg",
+    "sha256": "9c791fdc6a5654b598075e8e8b313e62f24885d0a0673d2778994a0ec4de67ca"
+  },
+  "JZ68": {
+    "url": "/cards/JZ68.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/JZ68 潜行伏击者.jpg",
+    "sha256": "63ece889391060eb02722a8121405c3b7a28d9183c7227f21c728daf6a83ae30"
+  },
+  "XQ11": {
+    "url": "/cards/XQ11.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XQ11 伊丽莎白，“知更鸟”.jpg",
+    "sha256": "734344541a6e7df66ce4d1b3aa07f81f95c41e5a948f83b0aaf38191e3c42589"
+  },
+  "WM014": {
+    "url": "/cards/WM014.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM014 执行部特遣组.jpg",
+    "sha256": "d6c6f3b8bad4b8f5710e7162ed917e78feb4e053f601f248a6640b2bd5b3309d"
   }
 }

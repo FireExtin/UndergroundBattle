@@ -19,7 +19,7 @@ it('checks the three blue printed definitions and their pinned original scans',(
   expect(scans[id].sha256).toBe(hash);expect(cardScanUrl(id)).toBe('/cards/'+id+'.jpg');
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/'+id+'.jpg'))).digest('hex')).toBe(hash);
  }
- expect(cardScanUrl('XQ11')).toBeUndefined();
+ expect(cardScanUrl('XQ11')).toBe('/cards/XQ11.jpg');
 });
 
 it('blue minimum draft enforces the 24/25/27 boundary and ordinary copy limit',()=>{

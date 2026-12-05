@@ -17,7 +17,7 @@ it('admits only the three reviewed green roles and exact MSJC02 fields and whole
  expect(exorcist).toMatchObject({name:'驱魔人',kind:'character',color:'绿',unique:false,cost:3,loyalty:['绿色'],magic:'神圣',subtypes:['人类','僧侣'],defense:1,permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:1,combat:1,influence:0}});
  expect(exorcist.abilities.map(a=>a.key)).toEqual(['exorcise']);expect(lc.abilities).toEqual([]);expect(mind.abilities).toEqual([]);
  expect(society).toMatchObject({name:'猎魔人',subtitle:'猎杀异种战团',kind:'society',color:'绿',subtypes:['群体'],unique:true,startingHand:6,printedCost:null,deckConstraints:[{kind:'minimumColor',color:'绿',count:25}]});expect(society.abilities.map(a=>a.key)).toEqual(['drawWithInitiative','search-green-unique']);
- expect(catalog.societies.some(c=>c.id==='MSJC03')).toBe(true);expect(catalog.cards.some(c=>c.id==='XQ11')).toBe(false);
+ expect(catalog.societies.some(c=>c.id==='MSJC03')).toBe(true);expect(catalog.cards.find(c=>c.id==='XQ11').supported).toBe(true);
  const scans=JSON.parse(readFileSync(resolve('public/card-scans.json'),'utf8'));
 
  for(const [id,hash]of Object.entries({LC30:publishedScanHash('LC30'),JC018:publishedScanHash('JC018'),JC015:publishedScanHash('JC015'),MSJC02:publishedScanHash('MSJC02')})){

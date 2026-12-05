@@ -486,8 +486,10 @@ impl Game {
             && crate::plan_continuous::grants(c).iter().any(|g| matches!(g,
                 crate::effect_plan::Grant::ContestCombatIcons { condition } if !self.text_blanked(c)
                     && self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(region)), None))) {
-            icons.investigation += icons.combat;
-            icons.influence += icons.combat;
+            let white_counts = self.team(c.controller) == self.first_team || self.region_converts_temporary(c, region);
+            let combat = self.colored_combat(c, region, white_counts);
+            icons.investigation += combat;
+            icons.influence += combat;
         }
         if c.face_down && self.region_characters(region).any(|source| !source.face_down && self.is_enemy(c.controller, source)
             && self.text_rules(source).modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(crate::effect_plan::Prohibition::LocalEnemyHiddenInfluence {})))) {
@@ -677,6 +679,10 @@ impl Game {
             self.turn_attribute_modifiers.push(TurnAttributeModifier { target_instance: source.into(), expires_turn: self.turn, black_influence: black, white_influence: white, ..Default::default() });
         }
     }
+    pub(crate) fn colored_combat(&self, c: &Card, region: usize, include_white: bool) -> u32 {
+        let (black, white, _) = self.character_icon_parts(c, region);
+        black.combat + if include_white { white.combat } else { 0 }
+    }
     pub(crate) fn combat_icons(&self, c: &Card, r: usize) -> u32 {
         let (black, white, ordinary) = self.character_icon_parts(c, r);
         black.combat + white.combat + ordinary.combat
@@ -746,6 +752,11 @@ impl Game {
             + bonus
             + self.per_controlled_bonus(c).1
             + self.character_attachment_bonus(c).1
+            + crate::plan_continuous::grants(c).iter().filter_map(|g| match g {
+                crate::effect_plan::Grant::Defense { condition, amount } if !c.face_down && !self.text_blanked(c)
+                    && self.plan_condition(condition, c.controller, &self.source_snapshot(c, Some(region)), None) => Some(*amount),
+                _ => None,
+            }).sum::<u32>()
             + self.local_plan_defense(c, region)
             + self.controlled_character_bonus(c, |defense, _, _| defense)
             + self.exposure_bonus(c).1
@@ -782,7 +793,7 @@ impl Game {
             if self.extra_battles.last().is_some_and(|b| b.region == r && self.window == Some(Window::Before(r, 1))) {
                 let actor = self.extra_battles.last().unwrap().source.card.controller;
                 let participants = self.region_characters(r).filter(|c| c.controller == actor && !self.regions[r].skip
-                    && !c.face_down && self.participates_in_contest(c))
+                    && !c.face_down && self.icons(c, r).combat > 0)
                     .map(|c| c.id.clone()).collect();
                 self.extra_battles.last_mut().unwrap().participants = participants;
             }
@@ -1794,21 +1805,33 @@ impl Game {
         });
         self.entry_order_groups.retain(|g|g.actor!=seat);
         self.attachment_declines.retain(|d|d.event.host.card.controller!=seat);
-        self.effects.retain(|e| match e {
-            Effect::Draw { seat: s, .. } | Effect::FinishDraw { seat: s, .. }
-            | Effect::Mulligan { seat: s }
-            | Effect::Discard { seat: s, .. }
-            | Effect::Forecast { seat: s, .. }
-            | Effect::Damage { seat: s, .. }
-            | Effect::Unique { seat: s } => *s != seat,
-            Effect::Declare { declaration } => declaration.actor != seat,
-            Effect::Frame { frame } => frame.actor != seat,
-            Effect::DeathCaller { caller } => caller.frame.actor != seat,
-            Effect::BQ044CoreResume { frame, .. } | Effect::BQ044CoreOpponent { frame, .. }
-            | Effect::MSWM03AfterDraw { frame } => frame.actor != seat,
-            Effect::Bury { card } | Effect::FinishPlayedSpell { card } => card.owner != seat,
-            _ => true,
-        });
+        for queue in std::iter::once(&mut self.effects).chain(self.extra_battles.iter_mut().map(|b| &mut b.later)) {
+            queue.retain_mut(|e| {
+                let reward = if let Effect::BattleDamage { offers, reward, .. } = e {
+                    offers.retain(|d| d.actor != seat);
+                    reward.as_mut()
+                } else { e };
+                match reward {
+                    Effect::Recipient { seats, .. } => {
+                        seats.retain(|s| *s != seat);
+                        !seats.is_empty()
+                    }
+                    Effect::Draw { seat: s, .. } | Effect::FinishDraw { seat: s, .. }
+                    | Effect::Mulligan { seat: s }
+                    | Effect::Discard { seat: s, .. }
+                    | Effect::Forecast { seat: s, .. }
+                    | Effect::Damage { seat: s, .. }
+                    | Effect::Unique { seat: s } => *s != seat,
+                    Effect::Declare { declaration } => declaration.actor != seat,
+                    Effect::Frame { frame } => frame.actor != seat,
+                    Effect::DeathCaller { caller } => caller.frame.actor != seat,
+                    Effect::BQ044CoreResume { frame, .. } | Effect::BQ044CoreOpponent { frame, .. }
+                    | Effect::MSWM03AfterDraw { frame } => frame.actor != seat,
+                    Effect::Bury { card } | Effect::FinishPlayedSpell { card } => card.owner != seat,
+                    _ => true,
+                }
+            });
+        }
         self.note(format!("{} 牌库耗尽，退出游戏", self.players[seat].name));
         self.settle_controls();
         let team = self.team(seat);
@@ -1842,10 +1865,7 @@ impl Game {
     }
     pub(crate) fn check_win(&mut self) {
         if let Some(seat)=(0..self.players.len()).find(|s|self.msjz03_active(*s)&&self.players[*s].destruction_markers>=3){self.finish(self.team(seat));return;}
-        let mut scores = [0; 2];
-        for p in &self.players {
-            scores[self.team(p.seat)] += self.player_score(p.seat);
-        }
+        let scores = self.team_scores();
         let thresholds = self.team_win_scores.unwrap_or([self.win_score(); 2]);
         match (scores[0] >= thresholds[0], scores[1] >= thresholds[1]) {
             (true, false) => self.finish(0),
@@ -2046,8 +2066,8 @@ impl Game {
                 }
             }
             Window::Mobility => self.begin_next_region(0),
-            Window::Before(region, 1) if self.extra_battles.last().is_some_and(|b| b.region == region)
-                && (!self.region_live(region) || self.skips_contest(region, 1)) => self.finish_extra_battle(),
+            Window::Before(region, 1) if self.extra_battles.last().is_some_and(|b| b.region == region
+                && (!self.region_live(region) || self.regions[region].card.id != b.region_instance || self.skips_contest(region, 1))) => self.finish_extra_battle(),
             Window::After(region, _) if self.extra_battles.last().is_some_and(|b| b.region == region) => self.finish_extra_battle(),
             Window::Before(region, contest) => {
                 if !self.region_live(region) {
@@ -2105,8 +2125,10 @@ impl Game {
                 self.begin_window(context.resume_window);
             }
             Window::End => {
-                let recruited: Vec<_> = self.regions.iter().flat_map(|r| &r.cards)
-                    .filter(|c| c.hide_at_end).map(|c| c.id.clone()).collect();
+                let recruited: Vec<_> = self.regions.iter_mut().flat_map(|r| &mut r.cards)
+                    .chain(self.attachments.iter_mut().map(|a| &mut a.card))
+                    .filter_map(|c| (std::mem::take(&mut c.hide_at_end) && !c.face_down && c.is_character()).then(|| c.id.clone()))
+                    .collect();
                 for id in recruited { self.hide_in_place(&id); }
                 for (actor, region) in std::mem::take(&mut self.return_regions) {
                     for (_, dead) in self.region_deaths.iter().flatten().filter(|(seat, d)| *seat == actor && d.region.as_ref() == Some(&region)) {
@@ -2120,7 +2142,7 @@ impl Game {
     }
     pub(crate) fn start_extra_battle(&mut self, source: SourceSnapshot, region: usize) {
         self.extra_battles.push(ExtraBattle {
-            source, region, resume: self.window.clone().unwrap(),
+            source, region, region_instance: self.regions[region].card.id.clone(), resume: self.window.clone().unwrap(),
             participants: vec![], lower_stack: self.stack.iter().map(|s| s.id.clone()).collect(),
             later: std::mem::take(&mut self.effects),
         });
@@ -2228,23 +2250,33 @@ impl Game {
                 .map(|c| self.effective_kill(c))
                 .sum::<u32>();
             let total = amount + kills;
-            let wound_sources = self.combat_wound_sources(region, team, None);
-            if seats.len() > 1 {
-                self.effects.push_back(Effect::Recipient {
+            let offers: std::collections::VecDeque<_> = self.region_characters(region)
+                .filter(|c| !c.face_down && seats.contains(&c.controller))
+                .filter_map(|c| {
+                    let ability = self.text_rules(c).abilities.iter().find(|a| a.event == Some(Event::BeforeBattleDamage))?;
+                    (self.icons(c, region).combat > 0).then(|| Declaration { actor: c.controller, source: self.source_snapshot(c, Some(region)), ability: ability.clone() })
+                }).collect();
+            let reward = if seats.len() > 1 {
+                Effect::Recipient {
                     team,
                     region,
                     contest,
                     amount: total,
                     seats,
-                    wound_sources,
-                });
+                    wound_sources: self.combat_wound_sources(region, team, None),
+                }
             } else {
-                self.effects.push_back(Effect::Damage {
+                Effect::Damage {
                     seat: seats[0],
                     region,
                     amount: total,
                     wound_sources: self.combat_wound_sources(region, team, Some(seats[0])),
-                });
+                }
+            };
+            if offers.is_empty() { self.effects.push_back(reward); } else {
+                let id = self.id();
+                let lower_stack = self.stack.iter().map(|s| s.id.clone()).collect();
+                self.effects.push_back(Effect::BattleDamage { id, offers, reward: Box::new(reward), lower_stack });
             }
             let eye_event = eye_triggers.first().and_then(|d| match d.ability.ops.as_slice() {
                 [crate::rules::Op::BQ039BattleDiscard { observation: Some(o) }] => Some(o.event_id.clone()),
@@ -2395,7 +2427,7 @@ impl Game {
             if matches!(self.effects.front(), Some(Effect::DeathFinish { death_instance }) if self.death_boundary_waits(death_instance)) { break; }
             if matches!(self.effects.front(), Some(Effect::MysticContinue { .. } | Effect::MysticFinish { .. })) && self.mystic_responses_pending() { break; }
             if self.effects.front().is_some_and(|e| match e {
-                Effect::ResumeHidden { lower_stack, .. } | Effect::NextPlayerStep { lower_stack, .. } => self.stack.iter().any(|s| !lower_stack.contains(&s.id)),
+                Effect::BattleDamage { lower_stack, .. } | Effect::ResumeHidden { lower_stack, .. } | Effect::NextPlayerStep { lower_stack, .. } => self.stack.iter().any(|s| !lower_stack.contains(&s.id)),
                 Effect::ReleaseHostSeals { host } => self.stack.iter().filter_map(|i| i.frame.as_ref()).any(|f|
                     f.source.card.id == *host || f.source.observed_instance.as_ref() == Some(host)),
                 Effect::FinishDraw { attempt, .. } | Effect::FinishReady { attempt, .. } => self.stack.iter().filter_map(|i| i.frame.as_ref())
@@ -2535,6 +2567,13 @@ impl Game {
                         ChoiceResolution::Forecast { draw },
                     );
                 }
+            }
+            Effect::BattleDamage { id, mut offers, reward, lower_stack } => {
+                if let Some(mut d) = offers.pop_front() {
+                    d.source.observed_instance = Some(id.clone());
+                    self.effects.push_front(Effect::BattleDamage { id, offers, reward, lower_stack });
+                    self.declare_trigger(d)?;
+                } else { self.effects.push_front(*reward); }
             }
             Effect::Damage {
                 seat,
@@ -3455,7 +3494,7 @@ impl Game {
             current_kill: (!asset
                 && !c.face_down
                 && region.is_some()
-                && (self.execution_turn_grants(c).0 > 0 || self.jz39_host_kill(c) > 0))
+                && (self.execution_turn_grants(c).0 > 0 || self.jz39_host_kill(c) > 0 || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Kill(1))))
                 .then(|| self.effective_kill(c)),
             current_guard: region.and_then(|_| self.active_form(c)).filter(|f| f.guard > 0).map(|f| f.guard)
                 .or_else(|| (!asset && !c.face_down && region.is_some() && std::iter::once(c).chain(self.attachments.iter().filter(|a| a.host_id == c.id).map(|a| &a.card))
@@ -3465,7 +3504,7 @@ impl Game {
             current_retreat: (!asset
                 && !c.face_down
                 && region.is_some()
-                && (self.execution_turn_grants(c).1 || self.cq24_retreat(c) || self.active_form(c).is_some_and(|f| f.retreat)))
+                && (self.execution_turn_grants(c).1 || self.cq24_retreat(c) || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Retreat)))
                 .then_some(true),
             converted_temporary_icons: if hidden || asset || c.face_down {
                 None

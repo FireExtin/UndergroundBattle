@@ -48,6 +48,7 @@ impl CardPlan {
                 Keyword::Wound(n) => d.traits.wound = *n,
                 Keyword::SecretPlan => crate::batch4_plans::add_advancement(d, self.advance_response),
                 Keyword::Guard(n) => d.traits.guard = *n,
+                Keyword::Kill(n) => d.traits.kill = *n,
                 Keyword::Time(n) => d.traits.entry_time = *n,
                 Keyword::Shield(n) => d.traits.shield = *n,
                 Keyword::Immobile => d.modifiers.push(StaticModifier::CannotMove),
@@ -111,12 +112,13 @@ impl CardPlan {
                 PlanOp::Draw { each_player: true, count, .. } => Op::ForEachLivingPlayer(vec![
                     Op::Draw { player: PlayerRef::Context, count: count.unwrap_or(1), end: DeckEnd::Top }]),
                 PlanOp::PlaceCharacter { from: PlaceFrom::EachHand, .. } => Op::ForEachLivingPlayerFromActor(vec![Op::Plan(reference(i, mode))]),
-                PlanOp::AddSecrecy { each_player: true } | PlanOp::Search { spec: SearchSpec { each_player: true, .. } } | PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, .. } | PlanOp::Seal { each_player: true, .. } =>
+                PlanOp::AddSecrecy { each_player: true } | PlanOp::Search { spec: SearchSpec { each_player: true, .. } } | PlanOp::DiscardRedraw {} | PlanOp::Forecast { actor_only: false, .. } | PlanOp::EachPlayer { player: None, observed_player: false, .. } | PlanOp::Seal { each_player: true, .. } =>
                     Op::ForEachLivingPlayer(vec![Op::Plan(reference(i, mode))]),
                 _ => Op::Plan(reference(i, mode)),
             }).collect();
             let event = match a.activation {
                 Activation::RaidKill => Some(Event::RaidKill),
+                Activation::HiddenAffected => Some(Event::HiddenAffected),
                 Activation::HiddenThreat => Some(Event::HiddenThreat),
                 Activation::ConditionMet => Some(Event::ConditionMet),
                 Activation::GameStart => Some(Event::GameStart),
@@ -133,6 +135,7 @@ impl CardPlan {
                 Activation::FirstMysticEnd => Some(Event::FirstMysticEnd),
                 Activation::HostBlink => Some(Event::HostBlink),
                 Activation::TimedDeath => Some(Event::TimedDeath),
+                Activation::BeforeBattleDamage => Some(Event::BeforeBattleDamage),
                 Activation::AfterBattle => Some(Event::AfterBattle),
                 Activation::CombatWin => Some(Event::CombatWin),
                 Activation::HostCombatWin => Some(Event::HostCombatWin),
@@ -312,6 +315,7 @@ impl PlanFilter {
                     && (d.magic.contains(name) || *current && game.granted_domain(subject) == Some(name))
             }
             Self::Color { value } => !hidden && d.color == *value,
+            Self::DefenseAtLeast { value } => !hidden && game.board(&subject.id).is_some_and(|(r,c)| game.defense(c,r) >= *value),
             Self::CostAtLeast { value } => !hidden && d.cost >= *value,
             Self::CostWithinSecrecy { extra } => !hidden && d.cost <= game.players[source.controller].society_zone.secrecy + extra,
             Self::CostAtMost { value } => !hidden && d.cost <= *value,
@@ -334,8 +338,7 @@ impl PlanFilter {
                 icons.investigation + icons.combat + icons.influence <= *value
             }),
             Self::CombatAtMostSource {} => game.board(&source.id).is_some_and(|(r, live)| {
-                let (black, white, _) = game.character_icon_parts(live, r);
-                d.permanent_icons.combat + d.temporary_icons.combat <= black.combat + white.combat
+                d.permanent_icons.combat + d.temporary_icons.combat <= game.colored_combat(live, r, true)
             }),
             Self::FewerPermanentCombat {} => !hidden && game.board(&source.id).is_some_and(|(_, live)| {
                 let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
@@ -814,20 +817,25 @@ impl Game {
             }
             PlanCondition::All { conditions } => conditions.iter().all(|c| self.plan_condition(c, actor, source, chosen)),
             PlanCondition::Initiative {} => self.team(actor) == self.first_team,
-            PlanCondition::Exposure {} => self.players[actor].society_zone.exposure > 0,
+            PlanCondition::Exposure {} => self.players.get(actor).is_some_and(|p| p.society_zone.exposure > 0),
+            PlanCondition::NoCharacters {} => !self.in_play_cards().iter().any(|(_, c)| !c.face_down && c.is_character()),
+            PlanCondition::BehindInScore {} => {
+                let scores = self.team_scores();
+                scores[self.team(actor)] < scores[1-self.team(actor)]
+            }
             PlanCondition::MoreCombatIcons {} => {
                 let mut own = 0;
                 let mut enemy = 0;
                 for (r, c) in self.in_play_cards() {
                     if let Some(region) = r.filter(|_| !c.face_down && c.is_character()) {
-                        if c.controller == actor { own += self.combat_icons(c, region); }
-                        else if self.is_enemy(actor, c) { enemy += self.combat_icons(c, region); }
+                        if c.controller == actor { own += self.colored_combat(c, region, true); }
+                        else if self.is_enemy(actor, c) { enemy += self.colored_combat(c, region, true); }
                     }
                 }
                 own > enemy
             }
             PlanCondition::NoExposure {} => self.players[actor].society_zone.exposure == 0,
-            PlanCondition::Secrecy {} => self.players[actor].society_zone.secrecy > 0,
+            PlanCondition::Secrecy {} => self.players.get(actor).is_some_and(|p| p.society_zone.secrecy > 0),
             PlanCondition::SocietySealedThisTurn {} => self.society_sealed_this_turn.as_ref().is_some_and(|s| s.contains(&actor)),
             PlanCondition::CharacterHost {} => source.attachment_host_instance.as_deref()
                 .and_then(|id| self.board(id)).is_some_and(|(_, c)| !c.face_down && c.is_character()),

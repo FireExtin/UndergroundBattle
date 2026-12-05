@@ -116,7 +116,7 @@ impl Game {
         if c.face_down || !c.is_character() {
             return 0;
         }
-        self.text_rules(c).traits.kill + self.execution_turn_grants(c).0 + self.jz39_host_kill(c)
+        self.text_rules(c).traits.kill.max(u32::from(self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Kill(1)))) + self.execution_turn_grants(c).0 + self.jz39_host_kill(c)
     }
     pub(crate) fn effective_wound(&self, c: &Card) -> u32 {
         if c.face_down || !c.is_character() { return 0; }
