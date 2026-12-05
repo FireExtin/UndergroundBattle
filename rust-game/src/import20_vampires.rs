@@ -96,6 +96,6 @@ impl Game {
     }
     pub(crate) fn wm024_raid_resolve(&mut self, f: &ResolutionFrame, o: &AssassinRaid) -> RuleResult<()> {
         let amount = self.wm024_enemy_exposure(f.actor).saturating_add(o.grants.len() as u32);
-        self.start_damage([(f.targets[0].id.clone(), amount)].into(), false, false, Some(crate::combat_wounds::AfterDamage::DrawOnRenownDeath(f.actor)))
+        self.start_damage([(f.targets[0].id.clone(), amount)].into(), false, false, None, Some(crate::combat_wounds::AfterDamage::DrawOnRenownDeath(f.actor)))
     }
 }

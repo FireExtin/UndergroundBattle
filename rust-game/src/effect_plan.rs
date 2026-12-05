@@ -215,7 +215,7 @@ pub enum DamageSubject { Host, Local(PlanFilter) }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
+pub enum GrantedKeyword { Time(u32), Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -298,6 +298,8 @@ pub enum Activation {
     HostLeave,
     HostDeath,
     CombatWin,
+    AfterBattle,
+    TimedDeath,
     HostCombatWin,
     HostBlink,
     PlanReached(u32),
@@ -565,8 +567,11 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    RegionBattle { target: usize },
+    ShooterDamage { target: usize },
     GuessCost {},
     AdjustExposure { target: usize },
+    RemoveSecrecy { target: usize, maximum: u32 },
     NextInvestigationWin {},
     GainResource { #[serde(default)] until_step_end: bool },
     GainHonor { amount: u32 },
@@ -629,6 +634,7 @@ pub enum Effect {
         entity: TurnRecipients,
         #[serde(default, rename = "blackCombat")] black_combat: u32,
         #[serde(default, rename = "whiteCombat")] white_combat: u32,
+        #[serde(default, rename = "whiteInvestigation")] white_investigation: u32,
         #[serde(default, rename = "protectIfAttached")] protect_if_attached: bool,
         death: Option<DeathBenefit>,
         #[serde(default, rename = "blankText")] blank_text: bool,
@@ -883,7 +889,7 @@ impl PlanOp {
             PlanOp::EachPlayer { choices, player, .. } => !choices.is_empty() && player.is_none_or(|i| i < slots),
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
             PlanOp::NextInvestigationWin {} | PlanOp::PlayerGraveBarrier {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource { .. } | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
-            PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
+            PlanOp::ShooterDamage { target } | PlanOp::RegionBattle { target } | PlanOp::RemoveSecrecy { target, .. } | PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
             PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
             PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,

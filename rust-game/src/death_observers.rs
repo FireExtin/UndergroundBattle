@@ -66,6 +66,9 @@ impl Game {
         }
         // Capture actual subtypes before host departure can remove conversion.
         let deaths = deaths.into_iter().map(|(id, cause, mut source)| {
+            if crate::plan_exec::event_plan(&source.card.definition, crate::effect_plan::Activation::TimedDeath).is_some() {
+                source.card.time_markers = self.effective_marker_count(&source.card, crate::batch4_markers::MarkerKind::Time);
+            }
             source.card.philosopher_stones = self.effective_marker_count(&source.card, crate::batch4_markers::MarkerKind::PhilosopherStone);
             if crate::plan_exec::event_plan(&source.card.definition, crate::effect_plan::Activation::Death)
                 .is_some_and(|a| a.ops.iter().any(|p| matches!(p, crate::effect_plan::PlanOp::Draw { source_blades: true, .. }))) {
@@ -135,7 +138,7 @@ impl Game {
         let mut simultaneous = self.effects.split_off(previous_effects).into_iter().collect::<Vec<_>>();
         simultaneous.sort_by_key(|e| match e {
             Effect::Declare { declaration } if matches!(declaration.ability.event,
-                Some(Event::MarkedDeath | Event::HostDeath | Event::PlanObserved | Event::BQ044Sacrifice | Event::BQ086Death | Event::Next20WraithDeath | Event::JZ38HostDied | Event::Death | Event::CharacterDeathObserved | Event::BlackCharacterDeathObserved | Event::JZ34OtherDeath | Event::WM035HostDeath | Event::BQ079CorpseGrave)) =>
+                Some(Event::TimedDeath | Event::MarkedDeath | Event::HostDeath | Event::PlanObserved | Event::BQ044Sacrifice | Event::BQ086Death | Event::Next20WraithDeath | Event::JZ38HostDied | Event::Death | Event::CharacterDeathObserved | Event::BlackCharacterDeathObserved | Event::JZ34OtherDeath | Event::WM035HostDeath | Event::BQ079CorpseGrave)) =>
                 (self.team(declaration.actor) != self.first_team, declaration.actor),
             _ => (true, usize::MAX),
         });

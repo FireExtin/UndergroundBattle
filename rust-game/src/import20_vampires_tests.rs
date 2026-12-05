@@ -203,7 +203,7 @@ fn import20_wm024_actual_dynamic_renown_grant_and_denial_determine_the_death_rew
 fn import20_vampire_damage_receipts_freeze_simultaneous_renown_before_aura_departure(){
     let mut g=game();let aura=field(&mut g,"WM041",2);let target=field(&mut g,"JC056",2);g.add_society_markers(2,1,0);
     assert!(g.has_renown(g.board(&aura).unwrap().1)&&g.has_renown(g.board(&target).unwrap().1));
-    let receipts=g.damage_with_receipts([(aura.clone(),2),(target.clone(),1)].into(),false,false).unwrap();
+    let receipts=g.damage_with_receipts([(aura.clone(),2),(target.clone(),1)].into(),false,false,None).unwrap();
     assert_eq!(receipts.len(),2);assert!(receipts.iter().all(|r|r.was_renown));
     assert!(receipts.iter().any(|r|r.old_instance==aura)&&receipts.iter().any(|r|r.old_instance==target));restore(&mut g);
 }

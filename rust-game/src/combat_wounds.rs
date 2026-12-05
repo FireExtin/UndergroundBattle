@@ -20,6 +20,7 @@ pub struct DamageBatch {
     combat: bool,
     #[serde(default, skip_serializing_if = "crate::model::is_false")]
     unpreventable: bool,
+    source: Option<String>,
     after: Option<AfterDamage>,
 }
 
@@ -42,7 +43,7 @@ impl Game {
             })
     }
 
-    pub(crate) fn start_damage(&mut self, allocations: BTreeMap<String, u32>, combat: bool, unpreventable: bool, after: Option<AfterDamage>) -> RuleResult<()> {
+    pub(crate) fn start_damage(&mut self, allocations: BTreeMap<String, u32>, combat: bool, unpreventable: bool, source: Option<String>, after: Option<AfterDamage>) -> RuleResult<()> {
         let mut offers = VecDeque::new();
         for (id, amount) in &allocations {
             if let Some((r, target)) = self.board(id).filter(|_| *amount > 0) {
@@ -54,7 +55,7 @@ impl Game {
                 offers.extend(seats.into_iter().map(|((_, seat), ids)| (id.clone(), seat, ids)));
             }
         }
-        self.continue_damage(DamageBatch { allocations, offers, redirects: BTreeMap::new(), combat, unpreventable, after })
+        self.continue_damage(DamageBatch { allocations, offers, redirects: BTreeMap::new(), combat, unpreventable, source, after })
     }
 
     pub(crate) fn continue_damage(&mut self, mut batch: DamageBatch) -> RuleResult<()> {
@@ -76,7 +77,7 @@ impl Game {
         for (id, amount) in batch.allocations {
             *hits.entry(batch.redirects.remove(&id).unwrap_or(id)).or_default() += amount;
         }
-        let deaths = self.damage_with_receipts(hits, batch.combat, batch.unpreventable)?;
+        let deaths = self.damage_with_receipts(hits, batch.combat, batch.unpreventable, batch.source.as_deref())?;
         match batch.after {
             Some(AfterDamage::DrawOnRenownDeath(seat)) if deaths.iter().any(|d| d.was_renown) => self.draw(seat, 1)?,
             Some(AfterDamage::Hourglass { region, source }) if self.region_time(region) >= 3 => {

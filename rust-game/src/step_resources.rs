@@ -83,8 +83,7 @@ impl ResolutionFrame {
 }
 impl Game {
     pub(crate) fn resource_step(&self) -> Option<ResourceStep> {
-        self.window
-            .as_ref()
+        self.extra_battles.first().map(|b| &b.resume).or(self.window.as_ref())
             .and_then(ResourceStep::window)
             .or_else(|| {
                 self.win_contexts

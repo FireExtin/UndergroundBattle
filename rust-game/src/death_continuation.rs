@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 pub enum DeathDestination {
     Grave { instance: String },
     Sealed { instance: String, host: String },
+    DeckTop,
     Removed,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]

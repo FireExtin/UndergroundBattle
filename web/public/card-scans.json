@@ -3268,5 +3268,25 @@
     "url": "/cards/WM019.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM019 火力压制.jpg",
     "sha256": "bcf855a8dfa824b2ef8657707e28f9d0bd839573ef2abc5afd36ab48407f002b"
+  },
+  "XG08": {
+    "url": "/cards/XG08.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG08 杀意浸染.jpg",
+    "sha256": "d8c994d788245a61ff6add733d82e0e4aa98a6ab0c275a29bbd13eb1088a63d2"
+  },
+  "WM017": {
+    "url": "/cards/WM017.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM017 砰！.jpg",
+    "sha256": "a7ba4e43906fd2511d338fe22b6ef92c885d7d5eab1512b7d663a3d08a71d19c"
+  },
+  "XG07": {
+    "url": "/cards/XG07.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG07 余弦切.jpg",
+    "sha256": "b091f07ad5f07679a782a28fb62ab4422b6d709a158fe4f86ea1e1425bd90636"
+  },
+  "WM016": {
+    "url": "/cards/WM016.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM016 跟踪.jpg",
+    "sha256": "51df97459f1fc76980740eb5018fc2f2e9b42c47c21564068d9822870847168b"
   }
 }

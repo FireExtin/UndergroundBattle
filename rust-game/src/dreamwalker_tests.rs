@@ -193,7 +193,7 @@ fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
     let source = g.source_snapshot(g.board(&id).unwrap().1, Some(0));
     let ability = &crate::rules::definition("JC108").abilities[0];
     let frame = g.make_frame(2, source, ability, vec![], vec![], None);
-    g.plan_effects(&frame, &[Effect::UntilTurnEnd { prevent_damage: false, renown: false, blank_text: false, lose_icons: false,
+    g.plan_effects(&frame, &[Effect::UntilTurnEnd { white_investigation: 0, prevent_damage: false, renown: false, blank_text: false, lose_icons: false,
         entity: crate::effect_plan::TurnRecipients::One(Entity::Source {}), black_combat: 0, white_combat: 0, death: None, protect_if_attached: false, spirit: true, mobility: false, influence_to_combat: true, barrier: false,
         defense: 0, icons: None,
     }]).unwrap();

@@ -235,3 +235,144 @@ fn wm019_compares_personal_swords_twice_and_keeps_the_declared_target() {
         }
     }
 }
+
+#[test]
+fn xg08_runs_the_region_battle_before_rewarding_an_actual_participant() {
+    for mode in ["duel","teams"] {
+        for exposed in [false,true] {
+            let mut g = game(mode);
+            let enemy = g.capacity()-1;
+            let own = field(&mut g, "TK006", 0);
+            field(&mut g, "TK006", enemy);
+            let tapped = field(&mut g,"TK006",0);
+            g.set_exhausted(&tapped,true);
+            let spell = held(&mut g,"XG08",0);
+            fund(&mut g,0,"XG08",4);
+            g.apply(0,Action {card_id:Some(spell),region:Some(0),..Action::new("play")}).unwrap();
+            finish(&mut g);
+            assert_eq!(g.window, Some(Window::Before(0,1)));
+            g.close_window().unwrap();
+            assert_eq!(g.window, Some(Window::After(0,1)));
+            g.players[0].society_zone.exposure=u32::from(exposed);
+            let late=field(&mut g,"TK006",0);
+            g.close_window().unwrap();
+            g.drive().unwrap();
+            assert_eq!(g.window, Some(Window::Action(0)));
+            if !exposed {
+                let options=&g.pending.as_ref().unwrap().choice.options;
+                assert_eq!(options.iter().map(|o|&o.id).collect::<Vec<_>>(),[&own]);
+                choose(&mut g,&[&own]);
+                finish(&mut g);
+            }
+            assert_eq!(g.combat_icons(g.board(&own).unwrap().1,0), if exposed {1} else {2});
+            assert_eq!(g.combat_icons(g.board(&late).unwrap().1,0),1);
+        }
+    }
+}
+
+#[test]
+fn wm017_announces_a_personal_nontarget_shooter_and_recounts_its_swords() {
+    for mode in ["duel","teams"] {
+        for moved in [false,true] {
+            let mut g=game(mode);
+            let enemy=g.capacity()-1;
+            let shooter=field(&mut g,"TK006",0);
+            let victim=field(&mut g,"CQ10",enemy);
+            let spell=held(&mut g,"WM017",0);
+            fund(&mut g,0,"WM017",5);
+            let shot=|s:&str,v:&str| Action{selected:Some(vec![s.into()]),..play(&spell,v)};
+            assert!(g.apply(0,shot(&victim,&shooter)).is_err());
+            assert!(g.apply(0,shot(&shooter,&shooter)).is_err());
+            assert!(g.legal_actions(0).iter().any(|l|l.action==shot(&shooter,&victim)));
+            g.apply(0,shot(&shooter,&victim)).unwrap();
+            let item=g.stack.last().unwrap();
+            assert!(item.label.contains(&shooter));
+            assert_eq!(item.frame.as_ref().unwrap().targets.len(),1);
+            g.turn_attribute_modifiers.push(TurnAttributeModifier{target_instance:shooter.clone(),expires_turn:g.turn,white_combat:1,..Default::default()});
+            if moved { g.move_on_board_instance(&shooter,1); }
+            finish(&mut g);
+            assert_eq!(g.board(&victim).unwrap().1.damage,if moved {0} else {2});
+            assert!(rules::definition("WM017").traits.rumor);
+        }
+    }
+}
+
+#[test]
+fn xg07_entry_time_death_destination_and_local_enemy_draw() {
+    for mode in ["duel","teams"] {
+        for (moon, accept) in [(false,false),(true,false),(true,true)] {
+            let mut g=game(mode);
+            let enemy=g.capacity()-1;
+            g.add_society_markers(0,0,u32::from(moon));
+            let blade=field(&mut g,"XG07",0);
+            g.enter_triggers(0,"XG07",&blade,false);
+            assert_eq!(g.board(&blade).unwrap().1.time_markers,u32::from(moon));
+            let victim=field(&mut g,"TK006",enemy);
+            g.remove_dead(&victim,RemovalCause::Destroy);
+            g.drive().unwrap();
+            choose(&mut g,&["accept"]);
+            finish(&mut g);
+            assert_eq!(g.players[0].hand.len(),1);
+            g.remove_dead(&blade,RemovalCause::Destroy);
+            g.drive().unwrap();
+            if moon {
+                assert!(!g.players[0].graveyard.iter().any(|c|c.definition=="XG07"));
+                if accept {choose(&mut g,&["accept"]);} else {choose(&mut g,&[]);}
+                finish(&mut g);
+            }
+            assert_eq!(g.players[0].deck[0].definition=="XG07",accept);
+            assert_eq!(g.players[0].graveyard.iter().any(|c|c.definition=="XG07"),!accept);
+        }
+    }
+}
+
+#[test]
+fn xg09_sets_aside_the_named_card_then_reveals_it_on_top() {
+    for mode in ["duel","teams"] {
+        let mut g=game(mode);
+        let blade=g.make_card("XG07",0);
+        let id=blade.id.clone();
+        g.players[0].deck.push(blade);
+        let shown=g.make_card("XG09",0);
+        g.emit_event(0,g.source_snapshot(&shown,None),rules::Event::ShownAfter);
+        g.drive().unwrap();
+        choose(&mut g,&["accept"]);
+        finish(&mut g);
+        let rng=g.random;
+        choose(&mut g,&[&id]);
+        assert_ne!(g.random,rng);
+        assert_eq!(g.players[0].deck[0].definition,"XG07");
+        assert!(g.log.iter().any(|l|l.text.contains("展示余弦切")));
+    }
+}
+
+#[test]
+fn wm016_tracks_a_fairy_with_a_white_eye_and_removes_zero_to_two_moons() {
+    for mode in ["duel","teams"] {
+        for n in [0,1,2] {
+            let mut g=game(mode);
+            let enemy=g.capacity()-1;
+            let fairy=field(&mut g,"TK006",0);
+            let shown=g.make_card("WM016",0);
+            g.emit_event(0,g.source_snapshot(&shown,None),rules::Event::ShownAfter);
+            g.drive().unwrap();
+            choose(&mut g,&[&fairy]);
+            finish(&mut g);
+            for team in [0,1] {
+                g.first_team=team;
+                assert_eq!(g.icons(g.board(&fairy).unwrap().1,0).investigation,u32::from(team==0));
+            }
+            g.first_team=0;
+            g.add_society_markers(enemy,0,3);
+            let spell=held(&mut g,"WM016",0);
+            fund(&mut g,0,"WM016",3);
+            g.apply(0,play(&spell,&format!("society:p{enemy}"))).unwrap();
+            finish(&mut g);
+            if n==0 {choose(&mut g,&[]);}else{choose(&mut g,&[&n.to_string()]);}
+            assert_eq!(g.players[enemy].society_zone.secrecy,3-n);
+            assert!(!g.gained_keyword(&shown,crate::effect_plan::GrantedKeyword::Rumor));
+            g.add_society_markers(0,0,1);
+            assert!(g.gained_keyword(&shown,crate::effect_plan::GrantedKeyword::Rumor));
+        }
+    }
+}

@@ -21,6 +21,8 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    AfterBattle,
+    TimedDeath,
     BeforeCombat,
     GameStart,
     EnemyDiscardedSelf,
@@ -188,6 +190,7 @@ pub enum Relation {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Range {
+    ShooterRegion,
     OtherThanTargets,
     Anywhere,
     SourceRegion,
@@ -200,6 +203,7 @@ pub enum AttachmentHostCondition {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetPredicate {
+    BattleParticipants(Vec<String>),
     PrintedCost(u32),
     OutsideRegionsOf(Vec<String>),
     BQ088Industry,

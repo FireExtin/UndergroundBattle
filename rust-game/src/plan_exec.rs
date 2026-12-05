@@ -132,6 +132,8 @@ impl CardPlan {
                 Activation::MysticEnd => Some(Event::MysticEnd),
                 Activation::FirstMysticEnd => Some(Event::FirstMysticEnd),
                 Activation::HostBlink => Some(Event::HostBlink),
+                Activation::TimedDeath => Some(Event::TimedDeath),
+                Activation::AfterBattle => Some(Event::AfterBattle),
                 Activation::CombatWin => Some(Event::CombatWin),
                 Activation::HostCombatWin => Some(Event::HostCombatWin),
                 Activation::HostLeave => Some(Event::HostLeave),
@@ -231,7 +233,7 @@ pub(crate) fn ability_input(c: &Card, action: &Action) -> RuleResult<()> {
                     let slots = &slots[..first_unmet_target(slots, c.advancement_markers).unwrap_or(slots.len())];
                     let multiple = slots.len() > 1;
                     if *action != (Action { card_id: action.card_id.clone(), ability_id: action.ability_id.clone(),
-                        selected: multiple.then(|| action.selected.clone()).flatten(),
+                        selected: (multiple || slots.iter().any(|t| t.range == Some(Range::ShooterRegion))).then(|| action.selected.clone()).flatten(),
                         target_id: (!multiple && slots.iter().any(|t| t.zone != Zone::Region)).then(|| action.target_id.clone()).flatten(),
                         region: (!multiple && slots.iter().any(|t| t.zone == Zone::Region)).then_some(action.region).flatten(),
                         amount: a.costs.iter().any(|c| matches!(c, PlanCost::AssetsX {} | PlanCost::ScoreSource { .. })).then_some(action.amount).flatten(),
@@ -1072,7 +1074,7 @@ impl Game {
                         p.society_zone.secrecy = 0;
                     }
                 }
-                Effect::Damage { entity, amount, unpreventable } => self.start_damage([(entity.id(f).into(), *amount)].into(), false, *unpreventable, None)?,
+                Effect::Damage { entity, amount, unpreventable } => self.start_damage([(entity.id(f).into(), *amount)].into(), false, *unpreventable, None, None)?,
                 Effect::HideUntilPrepare { entity } => {
                     if let Some(c) = self.hide_in_place_successor(entity.id(f)) { self.board_mut(&c.id).unwrap().reveal_at_prepare = true; }
                 }
@@ -1155,7 +1157,7 @@ impl Game {
                     }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, black_combat, white_combat, death, protect_if_attached, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
+                Effect::UntilTurnEnd { entity, black_combat, white_combat, white_investigation, death, protect_if_attached, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
                     let ids = match entity {
                         TurnRecipients::One(e) => self.in_play(e.id(f)).filter(|(_, c)| !c.face_down)
                             .map(|(_, c)| c.id.clone()).into_iter().collect::<Vec<_>>(),
@@ -1167,7 +1169,7 @@ impl Game {
                         let prevents_destruction = *protect_if_attached && self.attachments.iter().any(|a| a.host_id == id);
                         let grants_barrier = *barrier && !self.loses_keyword(self.in_play(&id).unwrap().1, GrantedKeyword::Barrier);
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
-                            prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, death_benefit: *death,
+                            prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, white_investigation: *white_investigation, death_benefit: *death,
                             target_instance: id, expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
                             blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier, prevents_damage: *prevent_damage, grants_renown: *renown,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()
@@ -1294,7 +1296,10 @@ impl Game {
                     if matches!(entity, Entity::Source {}) && matches!(to, Some(MoveDestination::OwnerHand {})) {
                         self.awaiting_collection.remove(id);
                     }
-                    let moved = if matches!(to, Some(MoveDestination::FirstRegion {})) {
+                    let moved = if ability_plan(&f.source.card.definition, &f.ability_key).is_some_and(|a| a.activation == Activation::TimedDeath) {
+                        let departure = self.death_replacements.iter_mut().find(|d| d.source.card.id == id).unwrap();
+                        departure.card.take().inspect(|_| departure.destination = Some(crate::death_continuation::DeathDestination::DeckTop))
+                    } else if matches!(to, Some(MoveDestination::FirstRegion {})) {
                         self.players[f.source.card.owner].graveyard.iter().position(|c| c.id == id)
                             .map(|i| self.take_grave_observed(f.source.card.owner, i))
                     } else if matches!(entity, Entity::Source {}) && ability_plan(&f.source.card.definition, &f.ability_key)

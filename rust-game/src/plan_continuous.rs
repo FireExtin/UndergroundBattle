@@ -278,7 +278,7 @@ impl Game {
                     Grant::Keyword { keyword: GrantedKeyword::Slow, to: Recipients::Local(filter), lose: false }
                         if !self.text_blanked(s) && filter.matches(self, s, c, false))))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
-            GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Time(_) | GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)

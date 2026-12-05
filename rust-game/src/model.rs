@@ -596,6 +596,15 @@ pub struct WinContext {
     pub resume_window: Window,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ExtraBattle {
+    pub source: SourceSnapshot,
+    pub region: usize,
+    pub resume: Window,
+    pub participants: Vec<String>,
+    pub lower_stack: Vec<String>,
+    pub later: VecDeque<Effect>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Effect {
     ReturnCharacter { dead: crate::plan_seal::GraveReturn, exhausted: bool },
     PlaceMarker { target: String, kind: crate::batch4_markers::MarkerKind },
@@ -972,6 +981,7 @@ pub enum FrameChoice {
     XG20Number,
     GuessCost,
     AdjustExposure { seat: usize },
+    RemoveSecrecy { seat: usize },
     PetePay,
     PeteDraw,
     BQ081GraveCharacter,
@@ -1149,6 +1159,8 @@ pub struct TurnAttributeModifier {
     pub black_combat: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub white_combat: u32,
+    #[serde(default, skip_serializing_if = "crate::model::is_zero")]
+    pub white_investigation: u32,
     #[serde(default, skip_serializing_if = "is_false")]
     pub prevents_destruction: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1381,6 +1393,8 @@ pub struct Game {
     pub window: Option<Window>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub win_contexts: Vec<WinContext>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_battles: Vec<ExtraBattle>,
     pub passed: BTreeSet<usize>,
     pub team_passed: [bool; 2],
     pub privilege_used: bool,

@@ -188,6 +188,19 @@ impl Game {
             };
             for mode in modes {
                 let slots = mode.map_or_else(|| crate::plan_exec::active_targets(c,&ability.key,&ability.targets), |m| m.targets.as_slice());
+                if let Some(slot) = slots.first().filter(|s| s.range == Range::ShooterRegion) {
+                    for (r, shooter) in self.regions.iter().enumerate().flat_map(|(r, region)| region.cards.iter().map(move |c| (r, c)))
+                        .filter(|(_, c)| c.controller == actor && !c.face_down && c.is_character()) {
+                        let mut source = source.clone();
+                        source.observed_instance = Some(shooter.id.clone());
+                        for victim in self.binding_options(actor, &source, slot) {
+                            result.push((Action { card_id: Some(c.id.clone()), target_id: Some(victim.id.clone()),
+                                selected: Some(vec![shooter.id.clone()]), ..Action::new(kind) },
+                                format!("{}：{} [{}]（地区{}） → {} [{}]", c.name(), shooter.name(), shooter.id, r+1, victim.label, victim.id)));
+                        }
+                    }
+                    continue;
+                }
                 let targets = slots
                     .first()
                     .map(|s| {
@@ -906,6 +919,7 @@ impl Game {
                             .predicate
                             .as_ref()
                             .is_none_or(|predicate| match predicate {
+                                TargetPredicate::BattleParticipants(ids) => ids.contains(&c.id),
                                 TargetPredicate::OutsideRegionsOf(_) => false,
                                 TargetPredicate::PrintedCost(cost) => d.cost == *cost,
                                 TargetPredicate::BQ050EnemySocietyAttachment => self.bq050_attachment(actor,source,&c.id),
@@ -966,6 +980,9 @@ impl Game {
                                     source.card.definition == "JZ45" && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0
                                 }
                             })
+                        && (spec.range != Range::ShooterRegion || source.observed_instance.as_deref().and_then(|id| self.board(id))
+                            .is_some_and(|(r, shooter)| Some(r) == region && !shooter.face_down && shooter.is_character()
+                                && shooter.controller == actor && shooter.id != c.id))
                         && (spec.range != Range::SourceRegion || region == source.region)
                         && (!(spec.range == Range::SourceRegion && source.source_region_instance.is_some()) && !matches!(source.card.definition.as_str(), "JZ43" | "JZ44" | "JZ45" | "WM059" | "JC061" | "JC087" | "JZ46" | "JC066" | "JC041" | "BQ054" | "CQ16") || spec.range != Range::SourceRegion
                             || source.region.and_then(|r| self.regions.get(r))
@@ -1882,7 +1899,9 @@ impl Game {
                     region: Some(self.regions[snapshot.region.unwrap()].card.id.clone()) });
                 self.emit_event(host.card.controller, host, Event::HostDeath);
             }
-            let observes_grave = replace_grave || self.grave_seal_subtype(&c).is_some();
+            let timed = character && snapshot.card.time_markers > 0 && self.text_rules(&snapshot.card).abilities.iter()
+                .any(|a| a.event == Some(Event::TimedDeath));
+            let observes_grave = timed || replace_grave || self.grave_seal_subtype(&c).is_some();
             let deferred = character && (snapshot.card.definition == "XG25" || observes_grave);
             let core_return=self.selected_core_card(&c);
             let grave_instance = if deferred||core_return||c.is_generated()||c.owner == crate::encounter::INDEPENDENT { String::new() } else { c.id.clone() };
@@ -1925,6 +1944,7 @@ impl Game {
                     ability.observed_subject = Some(format!("{}:{index}", snapshot.card.id));
                     self.effects.push_back(Effect::Declare { declaration: Declaration { actor: controller, source: snapshot.clone(), ability } });
                 }
+                if timed { self.emit_event(controller, snapshot.clone(), Event::TimedDeath); }
                 self.emit_event(controller, snapshot, Event::Death);
                 return Some(crate::death_observers::CharacterDeathReceipt {
                     old_instance: target.into(),
@@ -1958,7 +1978,7 @@ impl Game {
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
                 || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
                     .filter(|a| a.activation == Activation::HostDeath && matches!(a.condition, Some(PlanCondition::SourceReady {}))
-                        || matches!(a.activation, Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
+                        || matches!(a.activation, Activation::AfterBattle | Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
                         || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
                         || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {} | PlanCondition::NoExposure {}))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
@@ -2160,6 +2180,25 @@ impl Game {
                         self.choice(frame.actor, "guessCost", "猜一个非负印刷费用".into(), vec![], 0, 0, None,
                             ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::GuessCost });
                         return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::ShooterDamage { target } => {
+                        let (r, shooter) = self.board(frame.source.observed_instance.as_ref().unwrap()).unwrap();
+                        let amount = self.combat_icons(shooter, r);
+                        self.start_damage([(frame.targets[*target].id.clone(), amount)].into(), false, false, Some(shooter.id.clone()), None)?;
+                    }
+                    crate::effect_plan::PlanOp::RegionBattle { target } => {
+                        self.start_extra_battle(frame.source, frame.targets[*target].public.region.unwrap());
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::RemoveSecrecy { target, maximum } => {
+                        let seat = self.society_host_seat(&frame.targets[*target].id).unwrap();
+                        let count = self.players[seat].society_zone.secrecy.min(*maximum);
+                        if count > 0 {
+                            let options = (1..=count).map(|n| ChoiceOption { id: n.to_string(), label: format!("移除{n}枚隐秘标志"), card: None }).collect();
+                            self.choice(frame.actor, "secrecy", "可移除目标秘社上的隐秘标志".into(), options, 0, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::RemoveSecrecy { seat } });
+                            return Ok(());
+                        }
                     }
                     crate::effect_plan::PlanOp::AdjustExposure { target } => {
                         if let Some(seat) = self.society_host_seat(&frame.targets[*target].id) {
@@ -3332,6 +3371,9 @@ impl Game {
                 crate::next20_blue_vampires::BlueChoice::SacrificeAttachment => self.bq034_counter_finish(&frame,chooser,&selected),
             },
             FrameChoice::CQ15Search { search } => return self.cq15_search_finish(&frame,&search,chooser,&a,&selected),
+            FrameChoice::RemoveSecrecy { seat } => {
+                if let Some(n) = selected.first() { self.players[seat].society_zone.secrecy -= n.parse::<u32>().unwrap(); }
+            }
             FrameChoice::AdjustExposure { seat } => match selected.first().map(String::as_str) {
                 Some("add") => self.add_society_markers(seat, 1, 0),
                 Some("remove") => self.players[seat].society_zone.exposure -= 1,

@@ -121,6 +121,7 @@ impl Game {
             effects: Default::default(),
             window: None,
             win_contexts: vec![],
+            extra_battles: vec![],
             passed: Default::default(),
             team_passed: [false; 2],
             privilege_used: false,
@@ -473,8 +474,11 @@ impl Game {
     pub fn icons(&self, c: &Card, region: usize) -> Icons {
         self.controller_team(c.controller).map_or_else(Icons::default, |_| self.contest_icons(c, region))
     }
+    fn participates_in_contest(&self, c: &Card) -> bool {
+        !c.exhausted && !self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {}))
+    }
     fn contest_icons(&self, c: &Card, region: usize) -> Icons {
-        if c.exhausted || self.host_prohibited(&c.id, |p| matches!(p, crate::effect_plan::Prohibition::HostContests {})) {
+        if !self.participates_in_contest(c) {
             return Icons::default();
         }
         let mut icons = self.current_icons(c, region);
@@ -636,6 +640,7 @@ impl Game {
         for m in self.turn_attribute_modifiers.iter().filter(|m| m.target_instance == c.id && m.expires_turn == self.turn) {
             permanent_result.combat += m.black_combat;
             temporary_result.combat += m.white_combat;
+            temporary_result.investigation += m.white_investigation;
         }
         self.plan_icons(c, region, &mut permanent_result, &mut temporary_result);
         let (mut black, mut white, mut granted) =
@@ -773,6 +778,15 @@ impl Game {
         }
     }
     pub(crate) fn begin_window(&mut self, window: Window) {
+        if let Window::After(r, 1) = window {
+            if self.extra_battles.last().is_some_and(|b| b.region == r && self.window == Some(Window::Before(r, 1))) {
+                let actor = self.extra_battles.last().unwrap().source.card.controller;
+                let participants = self.region_characters(r).filter(|c| c.controller == actor && !self.regions[r].skip
+                    && !c.face_down && self.participates_in_contest(c))
+                    .map(|c| c.id.clone()).collect();
+                self.extra_battles.last_mut().unwrap().participants = participants;
+            }
+        }
         if let Window::Win(region, seat) = window {
             let region_instance = self.regions[region].card.id.clone();
             for p in self.influence_contests.iter_mut().filter(|p| p.region_instance == region_instance) { p.ended = true; }
@@ -1230,7 +1244,11 @@ impl Game {
                 }
                 let mut c = c;
                 self.plan_play_spec(seat, &mut c, &a, &mut spec)?;
-                let source = self.source_snapshot(&c, None);
+                let mut source = self.source_snapshot(&c, None);
+                if spec.targets.first().is_some_and(|t| t.range == rules::Range::ShooterRegion) {
+                    let Some([id]) = a.selected.as_deref() else { return Err("须公开选择一个本方射手".into()); };
+                    source.observed_instance = Some(id.clone());
+                }
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
                 if free_cost && a.amount.is_some_and(|n| n > 0) { return Err("免费打出时X为0".into()); }
                 if !free_cost && c.definition==crate::jz42::ID&&a.cost_selected.is_none(){return self.jz42_begin(seat,&c,&a);}
@@ -1323,7 +1341,10 @@ impl Game {
                 let mut c = c;
                 c.face_down = crate::batch4_plans::secret(&source.card);
                 let frame = self.make_frame(seat, source, &spec, targets, paid, a.region);
-                let label = if crate::batch4_plans::secret(&c) { "秘密计划".to_string() } else { d.name.clone() };
+                let label = if spec.targets.first().is_some_and(|t| t.range == rules::Range::ShooterRegion) {
+                    let shooter = self.board(frame.source.observed_instance.as_ref().unwrap()).unwrap().1;
+                    format!("{}（射手 {} [{}]）", d.name, shooter.name(), shooter.id)
+                } else if crate::batch4_plans::secret(&c) { "秘密计划".to_string() } else { d.name.clone() };
                 self.note(format!("{} 打出 {}", self.players[seat].name, label));
                 self.dispatch_played_card(frame, label, c, spec.response_policy, from_hand);
             }
@@ -1538,6 +1559,7 @@ impl Game {
         self.played_subtitles.clear();
         self.region_return = None;
         self.win_contexts.clear();
+        self.extra_battles.clear();
         self.world.clear();
         self.stack.clear();
         self.pending = None;
@@ -1843,7 +1865,8 @@ impl Game {
             self.priority_team = 1 - team;
             if self.team_passed == [true; 2] {
                 self.reset_passes();
-                if let Some(item) = self.stack.pop() {
+                if self.stack.last().is_some_and(|s| self.extra_battles.last().is_none_or(|b| !b.lower_stack.contains(&s.id))) {
+                    let item = self.stack.pop().unwrap();
                     self.resolve_stack(item)?;
                     self.priority_team = self.priority_default();
                 } else {
@@ -1948,7 +1971,9 @@ impl Game {
     pub(crate) fn enter_triggers_with_extra(&mut self,seat:usize,definition:&str,id:&str,reveal:bool,extra:Option<crate::batch3_blood::BQ029ExtraPayment>,carmen:Option<crate::import20_carmen::ExtraPayment>,final_region:bool) {
         let previous=self.effects.len();
         if !final_region { self.route_chaos_entry(id); }
-        let time = if definition == "XG14" { 1 } else { rules::definition(definition).traits.entry_time };
+        let time = if definition == "XG14" || self.in_play(id).is_some_and(|(_, c)| self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Time(1))) {
+            1
+        } else { rules::definition(definition).traits.entry_time };
         if time > 0 && self.in_play(id).is_some_and(|(_, c)| !c.face_down) {
             self.place_board_markers(id, crate::batch4_markers::MarkerKind::Time, time);
         }
@@ -2021,6 +2046,9 @@ impl Game {
                 }
             }
             Window::Mobility => self.begin_next_region(0),
+            Window::Before(region, 1) if self.extra_battles.last().is_some_and(|b| b.region == region)
+                && (!self.region_live(region) || self.skips_contest(region, 1)) => self.finish_extra_battle(),
+            Window::After(region, _) if self.extra_battles.last().is_some_and(|b| b.region == region) => self.finish_extra_battle(),
             Window::Before(region, contest) => {
                 if !self.region_live(region) {
                     self.begin_next_region(region + 1);
@@ -2090,6 +2118,32 @@ impl Game {
         }
         Ok(())
     }
+    pub(crate) fn start_extra_battle(&mut self, source: SourceSnapshot, region: usize) {
+        self.extra_battles.push(ExtraBattle {
+            source, region, resume: self.window.clone().unwrap(),
+            participants: vec![], lower_stack: self.stack.iter().map(|s| s.id.clone()).collect(),
+            later: std::mem::take(&mut self.effects),
+        });
+        self.begin_window(Window::Before(region, 1));
+        if !self.skips_contest(region, 1) { self.before_combat_terror(region); }
+    }
+
+    fn finish_extra_battle(&mut self) {
+        let battle = self.extra_battles.pop().unwrap();
+        self.window = Some(battle.resume);
+        self.priority_team = self.priority_default();
+        self.reset_passes();
+        let actor = battle.source.card.controller;
+        let plan = crate::plan_exec::event_plan(&battle.source.card.definition, crate::effect_plan::Activation::AfterBattle).unwrap();
+        if !self.players[actor].eliminated && !battle.participants.is_empty()
+            && plan.condition.as_ref().is_none_or(|c| self.plan_condition(c, actor, &battle.source, None)) {
+            let mut ability = rules::definition(&battle.source.card.definition).abilities.iter().find(|a| a.key == plan.key).unwrap().clone();
+            ability.targets[0].predicate = Some(rules::TargetPredicate::BattleParticipants(battle.participants));
+            self.effects.push_back(Effect::Declare { declaration: Declaration { actor, source: battle.source, ability } });
+        }
+        self.effects.extend(battle.later);
+    }
+
     fn begin_region_contest(&mut self, region: usize, mut contest: usize) {
         while self.skips_contest(region, contest) { contest += 1; }
         self.begin_window(Window::Before(region, contest));
@@ -2254,7 +2308,7 @@ impl Game {
         };
         if !self.region_live(region) { return Err("空位不能发动先手特权".into()); }
         let counts = self.contest_counts(region, contest);
-        if !self.stack.is_empty()
+        if self.stack.last().is_some_and(|s| self.extra_battles.last().is_none_or(|b| !b.lower_stack.contains(&s.id)))
             || self.skips_contest(region, contest)
             || self.privilege_used
             || self.team(seat) != self.first_team
@@ -2899,9 +2953,9 @@ impl Game {
         }
     }
     pub(crate) fn damage(&mut self, allocations: BTreeMap<String, u32>) -> RuleResult<()> {
-        self.start_damage(allocations, false, false, None)
+        self.start_damage(allocations, false, false, None, None)
     }
-    pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool, unpreventable: bool) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
+    pub(crate) fn damage_with_receipts(&mut self, allocations: BTreeMap<String, u32>, combat: bool, unpreventable: bool, dealer: Option<&str>) -> RuleResult<Vec<crate::death_observers::CharacterDeathReceipt>> {
         let mut battle_hits = BTreeSet::new();
         for (target, amount) in allocations {
             if !unpreventable && !combat && self.board(&target).is_some_and(|(_, c)| !c.face_down && self.text_rules(c).modifiers.iter().any(|m|
@@ -2939,6 +2993,7 @@ impl Game {
                 if let Some((r, c)) = self.board(&target).filter(|(_, c)| !c.face_down && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::ReceiveDamage).is_some()) {
                     let mut source = self.source_snapshot(c, Some(r));
                     source.event_amount = Some(amount);
+                    source.observed_instance = dealer.map(str::to_owned);
                     self.emit_event(c.controller, source, Event::ReceiveDamage);
                 }
             }
@@ -3296,7 +3351,7 @@ impl Game {
                 {
                     return Err("必须先向护卫分配护卫值".into());
                 }
-                if wound_sources.is_empty() { self.start_damage(allocations, true, false, None)?; }
+                if wound_sources.is_empty() { self.start_damage(allocations, true, false, None, None)?; }
                 else { self.place_wounds(allocations)?; self.settle_deaths(); }
             }
             ChoiceResolution::Recipient {
