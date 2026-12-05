@@ -73,8 +73,8 @@ impl Store {
                 .map_err(|e| problem(StatusCode::BAD_REQUEST, &e))?,
         )?;
         let db = self.inner.db.lock().unwrap();
-        let changed = db.execute("INSERT INTO match_tickets(ticket_hash,token_hash,mode,entrant,allow_bots,bot_after_seconds,created_ms) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ticket_hash) DO NOTHING",
-            params![hash,token_hash(&seat_token(&ticket)),mode,entrant,bots,delay,now])?;
+        let changed = db.execute("INSERT INTO match_tickets(ticket_hash,token_hash,mode,entrant,allow_bots,bot_after_seconds,created_ms,seen_ms) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ticket_hash) DO NOTHING",
+            params![hash,token_hash(&seat_token(&ticket)),mode,entrant,bots,delay,now,now])?;
         if changed == 0 {
             let original = Ticket::get(&db, &hash)?;
             if (
@@ -94,19 +94,30 @@ impl Store {
         let hash = token_hash(ticket);
         let mut db = self.inner.db.lock().unwrap();
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute(
+            "UPDATE match_tickets SET seen_ms=? WHERE ticket_hash=?",
+            params![now, hash],
+        )?;
         let mut mine = Ticket::get(&tx, &hash)?;
         let capacity = if mine.mode == "duel" { 2 } else { 4 };
         let waited = now.saturating_sub(mine.created);
         let mut count = 0;
         if mine.room_id.is_none() {
             if fill && waited < 15_000 {
+                tx.commit()?;
                 return Err(problem(StatusCode::BAD_REQUEST, "排队满15秒后可立即补位"));
             }
+            let active_since = now.saturating_sub(20_000);
+            tx.execute(
+                "DELETE FROM match_tickets WHERE room_id IS NULL AND seen_ms<?",
+                [now.saturating_sub(120_000)],
+            )?;
             let mut group = if mine.bots && mine.delay == 0 {
                 vec![Ticket::get(&tx, &hash)?]
             } else {
-                let mut stmt = tx.prepare("SELECT * FROM match_tickets WHERE mode=? AND room_id IS NULL AND (allow_bots=0 OR bot_after_seconds>0) ORDER BY rowid LIMIT ?")?;
-                let rows = stmt.query_map(params![mine.mode, capacity], Ticket::read)?;
+                let mut stmt = tx.prepare("SELECT * FROM match_tickets WHERE mode=? AND room_id IS NULL AND seen_ms>=? AND (allow_bots=0 OR bot_after_seconds>0) ORDER BY rowid LIMIT ?")?;
+                let rows =
+                    stmt.query_map(params![mine.mode, active_since, capacity], Ticket::read)?;
                 rows.collect::<Result<Vec<_>, _>>()?
             };
             count = group.len();
@@ -147,7 +158,7 @@ impl Store {
                         params![id, seat, t.hash],
                     )?;
                 }
-                count = tx.query_row("SELECT COUNT(*) FROM (SELECT 1 FROM match_tickets WHERE mode=? AND room_id IS NULL AND (allow_bots=0 OR bot_after_seconds>0) LIMIT ?)", params![mine.mode,capacity],|r|r.get(0))?;
+                count = tx.query_row("SELECT COUNT(*) FROM (SELECT 1 FROM match_tickets WHERE mode=? AND room_id IS NULL AND seen_ms>=? AND (allow_bots=0 OR bot_after_seconds>0) LIMIT ?)", params![mine.mode,active_since,capacity],|r|r.get(0))?;
                 mine = Ticket::get(&tx, &hash)?;
             }
         }
@@ -230,6 +241,33 @@ pub(super) fn routes() -> Router<Store> {
 #[cfg(all(test, not(feature = "society-fixtures")))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn poll_skips_a_stale_ticket_and_removes_it_after_120_seconds() {
+        let store = Store::open(":memory:").unwrap();
+        let join = |name: &str| {
+            let request = serde_json::from_value(json!({
+                "name": name, "mode": "duel", "deck": "watchers", "allowBots": false, "botAfterSeconds": 60
+            })).unwrap();
+            store.enqueue(request, 1000).unwrap()["ticket"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        };
+        let stale = join("离席");
+        let live = join("在线");
+        let poll = |now| {
+            let status = store.match_status(&live, now, false).unwrap();
+            assert_eq!(status["status"], "queued");
+            assert_eq!(status["count"], 1);
+        };
+        poll(31_000);
+        poll(121_000);
+        assert!(Ticket::get(&store.inner.db.lock().unwrap(), &token_hash(&stale)).is_ok());
+        poll(121_001);
+        let expired = store.match_status(&stale, 121_001, false).unwrap_err();
+        assert_eq!(expired.status, StatusCode::NOT_FOUND);
+    }
 
     #[tokio::test]
     async fn timed_match_survives_restart_and_replays_bot_commands() {

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { sqliteTable, text, integer, primaryKey, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 
 export const rooms = sqliteTable('rooms', {
@@ -43,6 +44,10 @@ export const matchTickets = sqliteTable('match_tickets', {
   allowBots: integer('allow_bots').notNull(),
   botAfterSeconds: integer('bot_after_seconds').notNull(),
   createdMs: integer('created_ms').notNull(),
+  seenMs: integer('seen_ms').notNull().default(0),
   roomId: text('room_id').references(() => rooms.id),
   seat: integer('seat'),
-}, table => [index('match_queue').on(table.mode, table.roomId)]);
+}, table => [
+  index('match_queue').on(table.mode, table.roomId),
+  index('match_expiry').on(table.seenMs).where(sql`${table.roomId} IS NULL`),
+]);

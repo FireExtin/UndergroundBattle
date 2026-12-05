@@ -198,7 +198,7 @@ fn room(game: RoomEnvelope) -> Arc<Room> {
 }
 impl Store {
     pub fn open(path: impl AsRef<FilePath>) -> Result<Self, ApiError> {
-        let connection = Connection::open(path)?;
+        let mut connection = Connection::open(path)?;
         connection.busy_timeout(Duration::from_secs(5))?;
         if connection.query_row(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='rooms'",
@@ -219,6 +219,14 @@ impl Store {
           CREATE TABLE IF NOT EXISTS journal(room_id TEXT NOT NULL REFERENCES rooms(id),version INTEGER NOT NULL,entry TEXT NOT NULL,PRIMARY KEY(room_id,version));")?;
         connection.execute_batch("CREATE TABLE IF NOT EXISTS match_tickets(ticket_hash TEXT PRIMARY KEY,token_hash TEXT NOT NULL,mode TEXT NOT NULL,entrant TEXT NOT NULL,allow_bots INTEGER NOT NULL,bot_after_seconds INTEGER NOT NULL,created_ms INTEGER NOT NULL,room_id TEXT REFERENCES rooms(id),seat INTEGER);
             CREATE INDEX IF NOT EXISTS match_queue ON match_tickets(mode,room_id);")?;
+        let tx = connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        if tx.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))? == 0 {
+            tx.execute_batch("ALTER TABLE match_tickets ADD COLUMN seen_ms INTEGER NOT NULL DEFAULT 0;
+                UPDATE match_tickets SET seen_ms=created_ms;
+                CREATE INDEX match_expiry ON match_tickets(seen_ms) WHERE room_id IS NULL;
+                PRAGMA user_version=1;")?;
+        }
+        tx.commit()?;
         let mut rooms = HashMap::new();
         {
             let mut statement = connection.prepare("SELECT id,state FROM rooms")?;

@@ -70,6 +70,9 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout>;
     const path = '/api/match/' + pending.ticket;
+    window.addEventListener('pagehide', () => {
+      void fetch(path, { method: 'DELETE', keepalive: true }).catch(() => {});
+    }, { signal });
     let posted = false;
     persist(queueKey, pending);
     const sync = async () => {
@@ -109,7 +112,7 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
       } catch (e) {
         if (signal.aborted) return;
         setError(e instanceof Error ? e.message : '暂时无法连接匹配服务。');
-        if (e instanceof ApiError && e.status === 400 && !posted) {
+        if (e instanceof ApiError && (e.status === 404 || (e.status === 400 && !posted))) {
           persist(queueKey, null); setPending(null); setWaiting(null);
         } else if (operation !== 'poll') setOperation('poll');
         else timer = setTimeout(sync, 2000);
