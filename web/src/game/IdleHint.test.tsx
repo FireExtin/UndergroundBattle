@@ -17,7 +17,7 @@ it('lists playable cards after 15 idle seconds, spells out steps at 30, and rese
   wait(14);
   expect(hint()).toBeNull();
   wait(2);
-  expect(hint()).toHaveTextContent(`可以：标准 ${testCard.name} · 让过`);
+  expect(hint()).toHaveTextContent(`可以：${testCard.name}（标准） · 让过`);
   expect(app.container.querySelector('.hg-table')).toHaveAttribute('data-idle', '1');
   wait(15);
   expect(hint()).toHaveTextContent('① 点发光的牌或地区');

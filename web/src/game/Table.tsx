@@ -490,7 +490,7 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
     : '当前时机不能打出';
   const handIds = new Set(view.hand.map(item => item.instanceId));
   const idleOptions = allCards.filter(item => hints.cards.has(item.instanceId)).sort((a, b) => Number(handIds.has(b.instanceId)) - Number(handIds.has(a.instanceId)))
-    .slice(0, 3).map(item => `${hints.cards.get(item.instanceId)!.replace('候选·', '')} ${visibleCard(item, view.you).name}`);
+    .slice(0, 3).map(item => `${visibleCard(item, view.you).name}（${hints.cards.get(item.instanceId)!.replace('候选·', '')}）`);
   const canPass = view.legalActions.some(action => action.kind === 'pass');
   const onlyPass = canPass && !idleOptions.length && !hints.types.length;
   const sideName = (team: number) => `${team === yourTeam ? '我方' : '对方'} · ${teamName(team, view)}`;
