@@ -1465,13 +1465,16 @@ impl Game {
                         self.choice(seat, "influenceCost", format!("选择本队的{n}枚势力"), options, n, n, None, ChoiceResolution::PlanCostSelection { action: a });
                         return Ok(());
                     }
-                    if let Some((cost, count)) = spec.costs.iter().find_map(|c| match c {
+                    if let Some((index, cost, count)) = spec.costs.iter().enumerate().find_map(|(i, c)| match c {
                         rules::Cost::Plan(r) => match r.cost() {
-                            cost @ crate::effect_plan::PlanCost::ExhaustCharacter { count: Some(n), .. } => Some((cost, *n)),
+                            cost @ crate::effect_plan::PlanCost::ExhaustCharacter { count: Some(n), .. } => Some((i, cost, *n)),
                             _ => None,
                         }, _ => None,
                     }) {
-                        let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, None)).collect();
+                        spec.costs.remove(index);
+                        let mut trial = self.clone();
+                        trial.pay_ability_costs(seat, &source, &spec, &a)?;
+                        let options: Vec<_> = trial.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, None)).collect();
                         if options.len() < count { return Err("可横置的角色不足".into()); }
                         self.choice(seat, "exhaustCost", format!("选择横置的{count}名本方角色"), options, count, count, None,
                             ChoiceResolution::PlanCostSelection { action: a });

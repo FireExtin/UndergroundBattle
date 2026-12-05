@@ -5,6 +5,35 @@ fn play(card: &str, target: &str) -> Action {
 }
 
 #[test]
+fn lc10_cannot_heal_twice_with_two_ready_monks() {
+    let mut g = game("duel");
+    g.begin_window(Window::Action(1));
+    let church = g.make_card("LC10", 1);
+    let id = church.id.clone();
+    g.attach_card(church, &g.regions[0].card.id.clone());
+    let first = field(&mut g, "XQ28", 1);
+    let second = field(&mut g, "XQ28", 1);
+    let heal = Action { card_id: Some(id.clone()), ability_id: Some("heal".into()),
+        target_id: Some(second.clone()), ..Action::new("activate") };
+
+    assert!(g.legal_actions(1).iter().any(|entry| entry.action == heal));
+    g.apply(1, heal.clone()).unwrap();
+    assert!(!g.in_play(&id).unwrap().1.exhausted);
+    choose(&mut g, &[&first]);
+    finish(&mut g);
+    let forecast = &g.pending.as_ref().unwrap().choice;
+    g.apply(1, Action { choice_id: Some(forecast.id.clone()), top: Some(vec![forecast.options[0].id.clone()]),
+        bottom: Some(vec![]), ..Action::new("choose") }).unwrap();
+
+    assert!(g.in_play(&id).unwrap().1.exhausted);
+    assert!(g.board(&first).unwrap().1.exhausted);
+    assert!(!g.board(&second).unwrap().1.exhausted);
+    assert!(!g.legal_actions(1).iter().any(|entry| entry.action == heal));
+    assert_eq!(g.apply(1, heal).unwrap_err(), "来源不可横置支付");
+    assert!(g.pending.is_none());
+}
+
+#[test]
 fn bq058_entry_reveals_a_task_from_the_controllers_deck_then_shuffles() {
     for mode in ["duel", "teams"] {
         let mut g = game(mode);
