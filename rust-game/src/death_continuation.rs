@@ -215,7 +215,11 @@ impl Game {
         if let Some(c) = self.death_replacements[index].card.take() {
             let owner = c.owner;
             let instance = c.id.clone();
-            let destination = if self.players[owner].eliminated {
+            // Independent encounter cards belong to no seat; they shuffle back into the world deck.
+            let destination = if owner == crate::encounter::INDEPENDENT {
+                self.recycle_encounter(&c);
+                DeathDestination::Removed
+            } else if self.players[owner].eliminated {
                 DeathDestination::Removed
             } else {
                 self.commit_grave_destination(c, None);
