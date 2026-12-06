@@ -14,6 +14,7 @@ import { SealedCards } from './SealedCards';
 import { ResponseWindow, StackTargets } from './ResponseWindow';
 import { LatestPass, TableRecords } from './PassHistory';
 import { TargetArrows } from './TargetArrows';
+import { ChronicleExport } from './Chronicle';
 import { ActionTicker, RecentLog, TurnDigest } from './ActionTicker';
 import { phaseLabel } from './phaseLabel';
 export { phaseLabel } from './phaseLabel';
@@ -634,7 +635,7 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
         <strong>{panelTitle}</strong><span>{expanded ? '收起' : '展开'} {expanded ? '−' : '+'}</span>
       </button>
       <div ref={commandBody} className="hg-command-body" id="hg-command-body" hidden={!expanded}>
-        {view.status === 'finished' && <section className="hg-victory" role="status"><span aria-hidden="true">✧</span><div><small>对局结束</small><h1>{view.winnerTeam === you?.team ? '你的秘社取得了霸权' : `${view.winnerTeam === undefined ? '本局' : teamName(view.winnerTeam, view)}赢得了霸权`}</h1><p>胜利目标 {view.teamWinScores?.[view.winnerTeam ?? yourTeam] ?? view.winScore} 分 · 可以回顾牌桌，或由房主发起新一局。</p></div>{onRematch && <button type="button" className="hg-button hg-button-primary" disabled={busy} onClick={onRematch}>再来一局</button>}<ActionButtons actions={view.legalActions.filter(action => action.kind === 'restart')} busy={busy} onAction={onAction} /></section>}
+        {view.status === 'finished' && <section className="hg-victory" role="status"><span aria-hidden="true">✧</span><div><small>对局结束</small><h1>{view.winnerTeam === you?.team ? '你的秘社取得了霸权' : `${view.winnerTeam === undefined ? '本局' : teamName(view.winnerTeam, view)}赢得了霸权`}</h1><p>胜利目标 {view.teamWinScores?.[view.winnerTeam ?? yourTeam] ?? view.winScore} 分 · 可以回顾牌桌，或由房主发起新一局。</p></div>{onRematch && <button type="button" className="hg-button hg-button-primary" disabled={busy} onClick={onRematch}>再来一局</button>}<ActionButtons actions={view.legalActions.filter(action => action.kind === 'restart')} busy={busy} onAction={onAction} />{view.chronicle && <ChronicleExport view={view} entries={view.chronicle} />}</section>}
         {view.pendingChoice && !view.pause && <div className="hg-table-choice-layer"><ChoicePanel boardPick={declaration ? boardPick : undefined} onBoardSelection={declaration ? setChoiceSelected : undefined} recoveryNotices={recoveryNotices} privateInspectionControls={privateInspectionControls} docked modalActive={expanded && !readingCard && !modalPaused} draftStore={choiceDraftStore} choice={view.pendingChoice} action={choiceAction} definitions={definitions} busy={busy} onSubmit={onAction} onPauseRoom={view.canPause ? () => onAction({ kind: 'pauseRoom' }) : undefined} onReadCard={readCard} viewerId={view.you} playerLabels={Object.fromEntries(view.players.map(player => [player.id, player.name]))} /></div>}
         <TargetArrows root={tableRoot} effect={view.status === 'playing' && !view.pendingChoice ? spotTop : undefined} spotlight={spotlight} version={view.version} />{responseLayer}
         {hover && !reading && !activeGroup && !card && !region && <aside className="hg-card-hover" aria-label={`悬停阅读${hover.name}`} data-hover-card={hover.instanceId}><CardContent card={hover} definition={definitions.get(hover.cardId || '')} viewerId={view.you} /></aside>}
