@@ -27,6 +27,16 @@ impl Policy<'_> {
             .count() as i32
     }
 
+    pub(super) fn asset_combo(&self, c: &CardView) -> i32 {
+        match (self.preset(), c.magic.as_deref()) {
+            ("yg-xeno-hunters", Some("心灵")) => 10,
+            ("wp-spirit-renown", Some("神圣")) => {
+                10 * i32::from(!self.assets.iter().any(|a| a.magic.as_deref() == Some("神圣")))
+            }
+            _ => 0,
+        }
+    }
+
     pub(super) fn keep_combo(&self, d: &CardDefinition) -> i32 {
         match (self.preset(), d.id.as_str()) {
             ("rb-sacrifice", "JC044" | "JC045" | "JC086" | "JZ54") => 15,
@@ -34,6 +44,8 @@ impl Policy<'_> {
             ("rb-sacrifice", "JC052") => 10 * i32::from(self.assets.len() >= 4),
             ("bg-suppression", "JC058" | "JC032" | "JC036" | "JC065") => 15,
             ("bg-suppression", "JC056" | "JZ25" | "JC035") => 9,
+            ("yg-xeno-hunters", "JC007" | "XG01" | "JC018" | "XQ03") => 15,
+            ("wp-spirit-renown", "LC05" | "JC076" | "JC105" | "JZ64") => 15,
             _ => 0,
         }
     }
@@ -125,6 +137,18 @@ impl Policy<'_> {
             }
             ("bg-suppression", "JC032") => 25,
             ("bg-suppression", "JZ25") => 16,
+            ("yg-xeno-hunters", "JC007" | "XG01") => 18,
+            ("yg-xeno-hunters", "JC018") => {
+                8 * self.assets.iter()
+                    .filter(|a| a.magic.as_deref() == Some("心灵"))
+                    .count() as i32
+            }
+            ("wp-spirit-renown", "JC105") => {
+                12 * self.field()
+                    .filter(|c| c.controller == self.v.you && c.current_spirit_protection.is_some())
+                    .count() as i32
+            }
+            ("wp-spirit-renown", "JC076") if reveal => 15,
             _ => 0,
         }
     }
@@ -255,6 +279,30 @@ impl Policy<'_> {
                 } else {
                     -20
                 }
+            }
+            ("yg-xeno-hunters", "XQ03" | "JC003") | ("wp-spirit-renown", "XG32") => {
+                let prey = t?;
+                if self.enemy(prey) && !prey.exhausted && (prey.region?, 2) >= self.next_contest {
+                    self.removal(prey)
+                } else {
+                    0
+                }
+            }
+            ("wp-spirit-renown", "XQ43") => region?
+                .characters.iter()
+                .filter(|c| c.current_spirit_protection.is_some() && c.converted_temporary_icons.is_none())
+                .filter_map(|c| {
+                    let team = self.team_of(&c.controller)?;
+                    let icons = print(c).unwrap().temporary_icons;
+                    let gain = (8 * icons.investigation + 6 * icons.combat + 12 * icons.influence) as i32;
+                    Some(if team == self.me.team { gain } else { -gain })
+                })
+                .sum(),
+            ("wp-spirit-renown", "WM072") => {
+                let r = region?;
+                let ours = r.influence[self.me.team] as i32;
+                let theirs = r.influence[1 - self.me.team] as i32;
+                self.claim_value(r, ours + theirs, 0) - self.claim_value(r, ours - theirs, 0)
             }
             _ => return None,
         };

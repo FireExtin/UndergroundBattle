@@ -157,3 +157,15 @@ fn builds_the_loyalty_source_that_unlocks_the_remaining_hand() {
         ("asset", Some(&asset))
     );
 }
+
+#[test]
+fn spirits_save_reversal_for_a_region_with_enemy_influence() {
+    let mut g = game();
+    g.players[0].deck_snapshot = Some(deck::preset("wp-spirit-renown").unwrap());
+    let reversal = held(&mut g, "WM072", 0);
+    fund(&mut g, 0, "JC099", 3);
+    assert_eq!(bot::action(&g, 0).unwrap().kind, "pass");
+    g.regions[1].influence[1] = 2;
+    let a = bot::action(&g, 0).unwrap();
+    assert_eq!((a.card_id, a.region), (Some(reversal), Some(1)));
+}

@@ -24390,6 +24390,186 @@
       ]
     },
     {
+      "id": "yg-xeno-hunters",
+      "name": "黄绿·异种猎人",
+      "description": "常春藤派学者找来力场束缚，银钥探求者借法术补牌。心灵资产强化魔刃传人，公路骑士机动支援，驱魔人和银弹爆头清除非人类角色。",
+      "cardCount": 50,
+      "cards": [
+        {
+          "cardId": "JC001",
+          "count": 3
+        },
+        {
+          "cardId": "JC002",
+          "count": 2
+        },
+        {
+          "cardId": "JC003",
+          "count": 2
+        },
+        {
+          "cardId": "XG01",
+          "count": 2
+        },
+        {
+          "cardId": "JC007",
+          "count": 3
+        },
+        {
+          "cardId": "JC004",
+          "count": 2
+        },
+        {
+          "cardId": "XQ03",
+          "count": 3
+        },
+        {
+          "cardId": "JC005",
+          "count": 2
+        },
+        {
+          "cardId": "JC006",
+          "count": 2
+        },
+        {
+          "cardId": "JC008",
+          "count": 2
+        },
+        {
+          "cardId": "WM007",
+          "count": 2
+        },
+        {
+          "cardId": "JZ08",
+          "count": 3
+        },
+        {
+          "cardId": "JC014",
+          "count": 3
+        },
+        {
+          "cardId": "JC015",
+          "count": 3
+        },
+        {
+          "cardId": "JC017",
+          "count": 2
+        },
+        {
+          "cardId": "JC018",
+          "count": 3
+        },
+        {
+          "cardId": "LC02",
+          "count": 2
+        },
+        {
+          "cardId": "XQ10",
+          "count": 2
+        },
+        {
+          "cardId": "BQ022",
+          "count": 2
+        },
+        {
+          "cardId": "JC019",
+          "count": 2
+        },
+        {
+          "cardId": "XQ08",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "wp-spirit-renown",
+      "name": "白紫·灵体声望",
+      "description": "教堂执事和悟道僧人靠声望推进地区。噩梦领主给其他本方灵体增加临时势力，具现化让这些图标在后手也能使用，虚实翻转夺取敌方势力标志。",
+      "cardCount": 50,
+      "cards": [
+        {
+          "cardId": "LC05",
+          "count": 3
+        },
+        {
+          "cardId": "XG22",
+          "count": 2
+        },
+        {
+          "cardId": "JC076",
+          "count": 3
+        },
+        {
+          "cardId": "JC072",
+          "count": 2
+        },
+        {
+          "cardId": "JC077",
+          "count": 3
+        },
+        {
+          "cardId": "LC07",
+          "count": 2
+        },
+        {
+          "cardId": "XQ31",
+          "count": 2
+        },
+        {
+          "cardId": "JC078",
+          "count": 3
+        },
+        {
+          "cardId": "JC074",
+          "count": 3
+        },
+        {
+          "cardId": "BQ073",
+          "count": 2
+        },
+        {
+          "cardId": "JZ58",
+          "count": 3
+        },
+        {
+          "cardId": "JC099",
+          "count": 3
+        },
+        {
+          "cardId": "JC104",
+          "count": 3
+        },
+        {
+          "cardId": "JZ61",
+          "count": 2
+        },
+        {
+          "cardId": "JC100",
+          "count": 3
+        },
+        {
+          "cardId": "JC105",
+          "count": 3
+        },
+        {
+          "cardId": "JZ64",
+          "count": 2
+        },
+        {
+          "cardId": "XQ43",
+          "count": 2
+        },
+        {
+          "cardId": "XG32",
+          "count": 2
+        },
+        {
+          "cardId": "WM072",
+          "count": 2
+        }
+      ]
+    },
+    {
       "id": "watchers",
       "name": "帷幕调查",
       "description": "以检视、横置与调查奖励掌控节奏。50张受限卡池自组预组，非官方预组。",

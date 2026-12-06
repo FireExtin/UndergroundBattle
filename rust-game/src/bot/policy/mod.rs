@@ -167,7 +167,8 @@ impl<'a> Policy<'a> {
             6..=7 => 64,
             _ => 30,
         };
-        economy + helps.min(40) - self.keep(c) - 42 * i32::from(self.v.hand.len() == 1 && n >= 2)
+        economy + helps.min(40) + self.asset_combo(c) - self.keep(c)
+            - 42 * i32::from(self.v.hand.len() == 1 && n >= 2)
     }
 
     fn deploy(&self, a: &Action, c: &CardView, d: &CardDefinition, r: &RegionView) -> i32 {

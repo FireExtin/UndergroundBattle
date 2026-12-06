@@ -33,13 +33,12 @@ impl Rng {
     }
 }
 
-/// Bot and "随机双色" decks: the curated two-colour presets where one exists, otherwise a random pair deck.
+/// The four curated presets used by bots and “随机双色”.
 pub fn deck(seed: u64) -> DeckDraft {
-    if let Some(id) = ["rb-sacrifice", "bg-suppression"].get((seed % 4) as usize) {
-        return deck::preset(id).unwrap();
-    }
-    let colors = [["红", "黑"], ["蓝", "灰"], ["黄", "绿"], ["白", "紫"]][(seed % 4) as usize];
-    pair_deck(seed, colors)
+    let presets = [
+        "rb-sacrifice", "bg-suppression", "yg-xeno-hunters", "wp-spirit-renown",
+    ];
+    deck::preset(presets[(seed % presets.len() as u64) as usize]).unwrap()
 }
 
 fn pair_deck(seed: u64, colors: [&str; 2]) -> DeckDraft {
@@ -178,7 +177,8 @@ mod tests {
                 pairs.insert(picked_colors);
             }
         }
-        assert!(presets.len() > 1 && pairs.len() > 4);
+        assert!(presets.contains("yg-xeno-hunters") && presets.contains("wp-spirit-renown"));
+        assert!(pairs.len() > 4);
     }
 
     #[test]
@@ -196,6 +196,28 @@ mod tests {
         assert_eq!(colors, seats(Some("random")));
         assert!(colors[1..].iter().all(|pair| pair != &colors[0]));
         assert!(colors[1..].iter().collect::<BTreeSet<_>>().len() > 1);
+    }
+
+    #[test]
+    fn hunters_and_spirits_finish_a_bot_duel() {
+        let seed = 2;
+        let request = serde_json::from_value::<crate::matchmaking::MatchRequest>(serde_json::json!({
+            "name": "猎人", "mode": "duel", "deck": "random", "allowBots": true, "botAfterSeconds": 30,
+        })).unwrap();
+        let mut game = crate::matchmaking::open(
+            "presets".into(), "LOCAL".into(), "duel".into(), vec![request.entrant(seed).unwrap()], seed,
+        ).unwrap().game;
+        assert_eq!(game.players[0].deck_snapshot.as_ref().unwrap().id, "yg-xeno-hunters");
+        assert_eq!(game.players[1].deck_snapshot.as_ref().unwrap().id, "wp-spirit-renown");
+        for _ in 0..2000 {
+            if game.status == "finished" {
+                break;
+            }
+            let seat = game.pending.as_ref().map_or(game.priority_team, |p| p.seat);
+            game.apply(seat, action(&game, seat).unwrap()).unwrap();
+        }
+        assert_eq!(game.status, "finished");
+        assert!(game.winner_team.is_some());
     }
 
     #[test]
