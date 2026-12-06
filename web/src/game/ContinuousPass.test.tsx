@@ -26,6 +26,25 @@ describe('pass until the selected phase, only in this turn', () => {
     expect(status()).toHaveTextContent('轮到你的行动步骤');
   });
 
+  it('跳过无关 passes responses to your own action, but not to the opponent\'s', () => {
+    const p = { ...props(), enabled: true };
+    const window = { id: 'w1', stackTopId: 'e1', holderTeam: 0, canBegin: true, members: [{ playerId: 'p0', status: 'undecided', deadlineMs: 15_000 }] };
+    const mine = { ...base, legalActions: [pass], responseWindow: window, stack: [{ id: 'e1', label: '派遣', controller: 'p0' }] } as View;
+    const app = render(<AutoPass {...p} view={mine} />);
+    advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith({ kind: 'passResponse', windowId: 'w1' });
+    app.rerender(<AutoPass {...p} view={{ ...mine, version: 2, responseWindow: { ...window, id: 'w2', stackTopId: 'e2' }, stack: [{ id: 'e2', label: '谋杀', controller: 'p1' }] } as View} />);
+    advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('跳过无关 passes quiet start/end windows even with a quick card in hand', () => {
+    const p = { ...props(), enabled: true };
+    const quick = { id: 'q', kind: 'play', label: '调查档案' };
+    const app = render(<AutoPass {...p} view={{ ...base, phase: 'start', step: 'draw', legalActions: [quick, pass] } as View} />);
+    advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
+    app.rerender(<AutoPass {...p} view={{ ...base, version: 2, phase: 'action', legalActions: [quick, pass] } as View} />);
+    advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
+  });
+
   it('auto-pass skips a response window only when you cannot chain', () => {
     const p = { ...props(), enabled: true };
     const window = { id: 'w1', stackTopId: 'e1', holderTeam: 0, canBegin: false, members: [{ playerId: 'p0', status: 'undecided', deadlineMs: 15_000 }] };

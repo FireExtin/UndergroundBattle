@@ -30,11 +30,16 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
     ? { remaining: member.deadlineMs - view.serverNowMs, at: performance.now() } : null,
   [view.responseWindow?.id, member?.deadlineMs, view.serverNowMs]);
   const remaining = () => clock ? Math.max(0, clock.remaining - (performance.now() - clock.at)) : null;
-  const idleResponse = view.responseWindow && member?.status === 'undecided' && !view.responseWindow.canBegin
+  // 跳过无关 also skips responding to what you just did yourself, and the quiet start/end windows.
+  const ownTop = view.stack.at(-1)?.controller === view.you;
+  const idleResponse = view.responseWindow && member?.status === 'undecided' && (!view.responseWindow.canBegin || ownTop)
     ? { kind: 'passResponse', windowId: view.responseWindow.id } as Action : null;
+  const passes = view.legalActions.filter(action => action.kind === 'pass');
+  const quietStep = (view.phase === 'start' || view.phase === 'end') && !view.stack.length && passes.length === 1;
   const legacyPass = !enabled || run ? null
     : view.responseWindow ? idleResponse
-    : view.legalActions.length === 1 && view.legalActions[0].kind === 'pass' ? view.legalActions[0] : null;
+    : view.legalActions.length === 1 && view.legalActions[0].kind === 'pass' ? view.legalActions[0]
+    : quietStep ? passes[0] : null;
   const pass = active ? continuousPassAction(view, remaining()) : legacyPass;
   const key = pass ? JSON.stringify([view.roomId, view.you, view.version, pass.kind, pass.windowId]) : '';
   const canPass = (active || enabled && !run) && !view.pause && view.status === 'playing' && !view.pendingChoice && !view.waitingChoice
@@ -82,7 +87,7 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
   return <div className={`hg-auto-pass ${enabled ? 'hg-auto-pass-enabled' : ''}`}>
     {active && <div className="hg-pass-banner" role="status" aria-label="连续让过横幅">{runLabel} · 进行中<button type="button" className="hg-button hg-button-primary" onClick={cancel}>点此取消</button></div>}
     <label><input type="checkbox" role="switch" aria-label="跳过无关" checked={enabled} onChange={event => { if (run) cancel(); onEnabledChange(event.target.checked); }} /><span>跳过无关</span></label>
-    <span role="status">{status}</span><small>只跳过你什么都做不了的窗口；你能做事时就停下。</small>
+    <span role="status">{status}</span><small>跳过你做不了事的窗口、对你自己动作的响应，以及开始/结束阶段；对手出牌时仍停下给你响应。</small>
     <section className="hg-continuous-pass" aria-label="连续让过" data-continuous-pass={active ? run?.mode : 'off'}>
       <div className="hg-pass-modes">{passModes.map(option => run?.mode === option.value
         ? <button key={option.value} type="button" className="hg-button hg-button-primary" aria-pressed="true" onClick={cancel}>取消{option.label}</button>
