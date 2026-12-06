@@ -122,14 +122,17 @@ impl Game {
             _ => None,
         });
         if barrier.is_none() && !self.players.iter().any(|p|p.society_zone.card.as_ref().is_some_and(|c|c.definition==crate::msbq01::ID)){return run(self);}
+        let battle_depth = self.extra_battles.len();
         let depth = self.effects.iter().filter(|e| matches!(e, Effect::MysticQueueFence { .. })).count();
         self.effects.push_back(Effect::MysticQueueFence { depth });
         let result = run(self);
-        if let Some(index) = self.effects.iter().position(|e| matches!(e, Effect::MysticQueueFence { depth:d } if *d == depth)) {
-            let mut appended = self.effects.split_off(index);
+        // Starting an extra battle moves the queue that owns this fence into the battle's `later` field.
+        let effects = self.extra_battles.get_mut(battle_depth).map_or(&mut self.effects, |battle| &mut battle.later);
+        if let Some(index) = effects.iter().position(|e| matches!(e, Effect::MysticQueueFence { depth:d } if *d == depth)) {
+            let mut appended = effects.split_off(index);
             appended.pop_front();
             let new_blood=self.death_replacements.iter().any(|d|d.blood.is_some()&&!before_blood.contains(&d.source.card.id));
-            let index = barrier.as_ref().and_then(|barrier|self.effects.iter().position(|e| match e {
+            let index = barrier.as_ref().and_then(|barrier| effects.iter().position(|e| match e {
                 Effect::MysticContinue { contest_id } => barrier.1 == 0 && *contest_id == barrier.0,
                 Effect::MysticFinish { contest_id } => barrier.1 == 1 && *contest_id == barrier.0,
                 Effect::DeathFinish { death_instance } => barrier.1 == 2 && *death_instance == barrier.0,
@@ -139,10 +142,11 @@ impl Game {
             }));
             let index=if new_blood&&barrier.is_none(){Some(0)}else{index};
             if let Some(index) = index {
-                let tail = self.effects.split_off(index);
-                self.effects.extend(appended);
-                self.effects.extend(tail);
-            } else if barrier.is_none(){self.effects.extend(appended);
+                let tail = effects.split_off(index);
+                effects.extend(appended);
+                effects.extend(tail);
+            } else if barrier.is_none() {
+                effects.extend(appended);
             }
         }
         result

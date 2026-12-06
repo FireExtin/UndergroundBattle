@@ -328,6 +328,29 @@ fn xg08_runs_the_region_battle_before_rewarding_an_actual_participant() {
 }
 
 #[test]
+fn xg08_resumes_its_extra_battle_after_saving_with_msbq01_in_play() {
+    use crate::unit_support::{pass, restore};
+
+    let mut g = crate::unit_support::game();
+    g.players[1].society_zone.card = Some(g.make_card(crate::msbq01::ID, 1));
+    let fighter = field(&mut g, "TK006", 0);
+    let spell = held(&mut g, "XG08", 0);
+    fund(&mut g, 0, "XG08", 2);
+    g.apply(0, Action { card_id: Some(spell), region: Some(0), ..Action::new("play") }).unwrap();
+    finish(&mut g);
+    assert_eq!(g.window, Some(Window::Before(0, 1)));
+    restore(&mut g);
+    assert!(g.players[0].graveyard.is_empty());
+
+    for _ in 0..2 * g.capacity() { pass(&mut g); }
+    choose(&mut g, &[&fighter]);
+    finish(&mut g);
+    assert_eq!(g.window, Some(Window::Action(0)));
+    assert_eq!(g.combat_icons(g.board(&fighter).unwrap().1, 0), 2);
+    assert_eq!(g.players[0].graveyard.iter().map(|c| c.definition.as_str()).collect::<Vec<_>>(), ["XG08"]);
+}
+
+#[test]
 fn wm017_announces_a_personal_nontarget_shooter_and_recounts_its_swords() {
     for mode in ["duel","teams"] {
         for moved in [false,true] {
