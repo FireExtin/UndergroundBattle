@@ -613,6 +613,7 @@ fn jz31_actual_composed_response_hides_another_instance_before_frozen_death_effe
         target: &str,
         mode: Option<&str>,
     ) -> Action {
+        if let Some(mode) = mode { return crate::unit_support::chase(source, target, mode); }
         room.game
             .legal_actions(seat)
             .into_iter()

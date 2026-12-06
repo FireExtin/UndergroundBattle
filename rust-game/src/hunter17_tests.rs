@@ -365,8 +365,8 @@ fn wm017_announces_a_personal_nontarget_shooter_and_recounts_its_swords() {
             let shot=|s:&str,v:&str| Action{selected:Some(vec![s.into()]),..play(&spell,v)};
             assert!(g.apply(0,shot(&victim,&shooter)).is_err());
             assert!(g.apply(0,shot(&shooter,&shooter)).is_err());
-            assert!(g.legal_actions(0).iter().any(|l|l.action==shot(&shooter,&victim)));
-            g.apply(0,shot(&shooter,&victim)).unwrap();
+            let a=g.legal_actions(0).into_iter().find(|l|l.action.kind=="play"&&l.action.card_id.as_ref()==Some(&spell)).unwrap().action;
+            g.apply(0,a).unwrap();choose(&mut g,&[&shooter]);choose(&mut g,&[&victim]);
             let item=g.stack.last().unwrap();
             assert!(item.label.contains(&shooter));
             assert_eq!(item.frame.as_ref().unwrap().targets.len(),1);

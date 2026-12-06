@@ -448,12 +448,12 @@ fn batch20_jc065_independent_targets_bind_before_payment_and_victim_chooses_hidd
     let h2 = field(&mut g, "JC125", enemy); g.board_mut(&h2).unwrap().face_down = true;
     let ally = field(&mut g, "JC125", other); g.board_mut(&ally).unwrap().face_down = true;
     let source = held(&mut g, "JC065", 0);
-    let action = g.legal_actions(0).into_iter().find(|a| a.action.kind == "play" && a.action.card_id.as_deref()==Some(&source)
-        && a.action.region==Some(0) && a.action.target_id.as_deref()==Some(&player_id(enemy))
-        && a.action.selected==Some(vec![player_id(other)])).unwrap().action;
+    let action = Action { card_id: Some(source.clone()), region: Some(0), target_id: Some(player_id(enemy)),
+        selected: Some(vec![player_id(other)]), ..Action::new("play") };
     let mut illegal = action.clone();illegal.target_id=Some(player_id(other));reject(&mut g,0,illegal);
     let mut illegal = action.clone();illegal.selected=None;reject(&mut g,0,illegal);
-    act(&mut g,0,action);assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().targets.len(),3);
+    crate::unit_support::declare_play(&mut g, 0, &source, &["region:0", &player_id(enemy), &player_id(other)]);
+    assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().targets.len(),3);
     while g.pending.is_none() { pass(&mut g); }
     let p=g.pending.as_ref().unwrap();assert_eq!(p.seat,enemy);assert_eq!(p.choice.options.len(),2);
     assert!(!p.choice.options.iter().any(|o|o.id==ally));

@@ -161,15 +161,7 @@ impl Game {
         kind: &str,
         free: bool,
     ) -> Vec<(Action, String)> {
-        if c.definition=="BQ088" && kind=="play"{return self.bq088_candidates(actor,c);}
-        if c.definition=="XG19" && kind=="play"{return self.xg19_candidates(actor,c);}
-        if c.definition=="BQ050" && kind=="play" {return self.bq050_candidates(actor,c);}
         if c.definition=="CQ28" && kind=="play" { return vec![(Action{card_id:Some(c.id.clone()),..Action::new("play")},"咒欲之门：先声明两次同项及目标".into())]; }
-        if c.definition == "MSJC14" && kind == "activate" { return self.sentinel_candidates(actor, c); }
-        if c.definition == "JC065" && kind == "play" { return self.jc065_action_candidates(actor, c); }
-        if c.definition == "BQ089" && kind == "play" { return self.bq089_action_candidates(actor, c); }
-        if c.definition == "JC062" && kind == "play" { return self.jc062_action_candidates(actor, c); }
-        if c.definition == "XQ20" && kind == "play" { return self.xq20_action_candidates(actor, c); }
         let source = self.source_snapshot(c, region);
         let waived = free || kind == "play" && self.free_printed_play(actor, c);
         let mut result = vec![];
@@ -183,26 +175,13 @@ impl Game {
                 !(kind == "play" && a.activation_only) && !(kind == "activate" && a.play_only)
             })
         {
-            let modes = if ability.modes.is_empty() {
-                vec![None]
-            } else {
-                ability.modes.iter().map(Some).collect()
-            };
-            for mode in modes {
-                let slots = mode.map_or_else(|| crate::plan_exec::active_targets(c,&ability.key,&ability.targets), |m| m.targets.as_slice());
-                if let Some(slot) = slots.first().filter(|s| s.range == Range::ShooterRegion) {
-                    for (r, shooter) in (0..self.regions.len()).flat_map(|r| self.region_characters(r).map(move |c| (r, c)))
-                        .filter(|(_, c)| c.controller == actor && !c.face_down) {
-                        let mut source = source.clone();
-                        source.observed_instance = Some(shooter.id.clone());
-                        for victim in self.binding_options(actor, &source, slot) {
-                            result.push((Action { card_id: Some(c.id.clone()), target_id: Some(victim.id.clone()),
-                                selected: Some(vec![shooter.id.clone()]), ..Action::new(kind) },
-                                format!("{}：{} [{}]（地区{}） → {} [{}]", c.name(), shooter.name(), shooter.id, r+1, victim.label, victim.id)));
-                        }
-                    }
-                    continue;
-                }
+            if crate::action_declaration::needs_declaration(c, ability) {
+                result.push((Action { card_id: Some(c.id.clone()), ability_id: Some(ability.key.clone()), ..Action::new(kind) },
+                    if kind == "play" { c.name().clone() } else { ability.label.clone() }));
+                continue;
+            }
+            {
+                let slots = crate::plan_exec::active_targets(c, &ability.key, &ability.targets);
                 let targets = slots
                     .first()
                     .map(|s| {
@@ -212,8 +191,7 @@ impl Game {
                             .collect::<Vec<_>>()
                     })
                     .unwrap_or_else(|| vec![None]);
-                let ops = mode.map_or(&ability.ops, |m| &m.ops);
-                let regions = if ops
+                let regions = if ability.ops
                     .iter()
                     .any(|op| matches!(op, Op::Move(_, Destination::HiddenInChosenRegion)|Op::MSJC16Revive))
                 {
@@ -231,10 +209,7 @@ impl Game {
                 });
                 let costs = if waived { vec![None] } else if let Some(cost) = select {
                     let cards = self.plan_cost_cards(cost, actor, &source);
-                    if matches!(cost, crate::effect_plan::PlanCost::SealCards { count: 2, .. } | crate::effect_plan::PlanCost::BottomSeals { count: 2, .. }) {
-                        cards.iter().enumerate().flat_map(|(i, c)| cards[i+1..].iter()
-                            .map(move |other| Some(vec![c.id.clone(), other.id.clone()]))).collect()
-                    } else { cards.iter().map(|c| Some(vec![c.id.clone()])).collect() }
+                    cards.iter().map(|c| Some(vec![c.id.clone()])).collect()
                 } else if ability
                     .costs
                     .iter()
@@ -250,22 +225,14 @@ impl Game {
                         })
                         .map(|(_, c)| Some(vec![c.id.clone()]))
                         .collect()
-                } else if ability.costs.iter().any(|c|matches!(c,Cost::MSWM03Payment)){
-                    self.mswm03_cost_candidates(actor).into_iter().map(Some).collect()
                 } else if ability.costs.iter().any(|c|matches!(c,Cost::WM063Discard)){
                     self.players[actor].hand.iter().filter(|c|crate::wm063::cost_card(&ability.key,c)).map(|c|Some(vec![c.id.clone()])).collect()
                 } else if ability.costs.iter().any(|c|matches!(c,Cost::MSWM02MediaDiscard)){
                     self.players[actor].hand.iter().filter(|c|self.mswm02_media(c)).map(|c|Some(vec![c.id.clone()])).collect()
                 } else if ability.costs.iter().any(|c|matches!(c,Cost::BQ045ExhaustTentacle)){
                     self.bq045_cost_candidates(actor).into_iter().map(|id|Some(vec![id])).collect()
-                } else if ability.costs.iter().any(|c|matches!(c,Cost::TK008SacrificeThree)){
-                    self.cq11_trios(actor).into_iter().map(Some).collect()
-                } else if ability.costs.iter().any(|c| matches!(c, Cost::BQ052SacrificeThree)) {
-                    self.bq052_trios(actor).into_iter().map(Some).collect()
                 } else if ability.costs.iter().any(|c| matches!(c, Cost::MSWM01ExhaustSpecter)) {
                     self.mswm01_candidates(actor).iter().map(|c|Some(vec![c.id.clone()])).collect()
-                } else if ability.costs.iter().any(|c| matches!(c, Cost::MSJC12ExhaustTrio)) {
-                    self.msjc12_trios(actor,&ability.key).into_iter().map(Some).collect()
                 } else if ability.costs.iter().any(|c| matches!(c, Cost::IndustryExhaustOther)) {
                     self.industry_cost_candidates(actor,&source.card.id).into_iter().map(|id|Some(vec![id])).collect()
                 } else if ability.costs.iter().any(|c| matches!(c, Cost::BQ036SacrificeAttachment)) {
@@ -299,7 +266,6 @@ impl Game {
                             let mut a = Action {
                                 card_id: Some(c.id.clone()),
                                 ability_id: Some(ability.key.clone()),
-                                option: mode.map(|m| m.key.clone()),
                                 region: *region,
                                 cost_selected: cost.clone(),
                                 ..Action::new(kind)
@@ -316,7 +282,7 @@ impl Game {
                             let label = format!(
                                 "{}：{}{}{}",
                                 card(&c.definition).name,
-                                mode.map_or(ability.label.as_str(), |m| m.label.as_str()),
+                                ability.label,
                                 target
                                     .as_ref()
                                     .map(|t| format!(
@@ -338,14 +304,7 @@ impl Game {
                                     .unwrap_or_default(),
                                 if select.is_some() && !waived {
                                     format!("（支付：{}）", cost.as_deref().unwrap().join("、"))
-                                } else if ability.costs.iter().any(|c|matches!(c,Cost::MSWM03Payment)) {
-                                    let ids=cost.as_ref().unwrap();
-                                    let hand=self.players[actor].hand.iter().find(|c|c.id==ids[0]).unwrap();
-                                    let (r,criminal)=self.board(&ids[1]).unwrap();
-                                    format!("（费用：弃{} [{}]；横置{}·地区{} [{}]）",card(&hand.definition).name,hand.id,card(&criminal.definition).name,r+1,criminal.id)
-                                } else if ability.costs.iter().any(|c|matches!(c,Cost::BQ052SacrificeThree|Cost::TK008SacrificeThree)) {
-                                    format!("（费用：牺牲{}）",cost.iter().flatten().filter_map(|id|self.board(id).map(|(r,c)|format!("{}·地区{} [{}]",card(&c.definition).name,r+1,id))).collect::<Vec<_>>().join("、"))
-                                } else if ability.costs.iter().any(|c|matches!(c,Cost::MSJC12ExhaustTrio|Cost::MSWM01ExhaustSpecter|Cost::BQ045ExhaustTentacle)) {
+                                } else if ability.costs.iter().any(|c|matches!(c,Cost::MSWM01ExhaustSpecter|Cost::BQ045ExhaustTentacle)) {
                                     format!("（费用：横置{}）",cost.iter().flatten().filter_map(|id|self.board(id).map(|(r,c)|format!("{}·地区{} [{}]",card(&c.definition).name,r+1,id))).collect::<Vec<_>>().join("、"))
                                 } else { cost.as_ref()
                                     .and_then(|ids| ids.first())
@@ -373,23 +332,7 @@ impl Game {
                                         )))))
                                     .unwrap_or_default() }
                             );
-                            if slots.len() > 1 && (slots[0].zone == Zone::SourceSeals || crate::plan_exec::ability_plan(&c.definition, &ability.key).is_some()) {
-                                a.selected = Some(vec![target.as_ref().unwrap().id.clone()]);
-                                a.region = None;
-                                a.target_id = None;
-                                let mut choices = vec![(a, label)];
-                                for slot in &slots[1..] {
-                                    let options = self.binding_options(actor, &source, slot);
-                                    choices = choices.into_iter().flat_map(|(action, label)| options.iter().map(move |o| {
-                                        let mut next = action.clone();
-                                        next.selected.as_mut().unwrap().push(o.id.clone());
-                                        (next, format!("{label} → {}", o.label))
-                                    })).collect();
-                                }
-                                result.extend(choices);
-                            } else {
-                                result.push((a, label));
-                            }
+                            result.push((a, label));
                         }
                     }
                 }
@@ -930,6 +873,7 @@ impl Game {
                                 TargetPredicate::Next20XG25AdjacentEnemy => self.xg25_adjacent_target(actor,source,&c.id),
                                 TargetPredicate::PackAOwnGraveCharacter => self.pack_a_grave_target( source, c),
                                 TargetPredicate::XQ21MarkedCarrier => self.xq21_target(source, c),
+                                TargetPredicate::OtherController => c.controller != actor,
                                 TargetPredicate::XQ20MarkerCarrier => self.xq20_target(source, c),
                                 TargetPredicate::XG17PersonalPlan => source.card.definition == "XG17" && crate::batch4_plans::is_plan(c) && self.attachments.iter().any(|a| a.card.id == c.id && a.host_id == format!("society:p{actor}") && self.attachment_host_valid(a)),
                                 TargetPredicate::MSJC16Death => self.bq095_reference_cards(&source.card).iter().any(|v|v.id==c.id)&&d.magic_icon==MagicIcon::Death,

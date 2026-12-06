@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { NumericChoicePanel } from './NumericChoicePanel';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { CardContent, instanceTag, visibleCard } from './CardTile';
 import { moveCardGridFocus } from './cardGridNavigation';
 import { choiceDraftFingerprint, initialChoiceDraft, readChoiceDraft, saveChoiceDraft } from './choiceDraftStorage';
@@ -28,6 +28,8 @@ type ChoicePanelProps = {
   modalActive?: boolean;
   onPauseRoom?: () => void;
   draftStore?: ChoiceDraftStore;
+  boardPick?: Ref<(id: string) => void>;
+  onBoardSelection?: (ids: string[]) => void;
   recoveryNotices?: ReactNode;
   privateInspectionControls?: ReactNode;
 };
@@ -35,7 +37,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
   if (props.choice.kind === 'guessCost' || props.choice.kind === 'import20-xg20-number') return <NumericChoicePanel key={props.choice.id} {...props} />;
   return <ChoicePanelContent key={JSON.stringify([props.draftStore?.key, props.viewerId, choiceDraftFingerprint(props.choice)])} {...props} />;
 }
-function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onReadCard, viewerId, playerLabels, docked = false, modalActive = true, onPauseRoom, draftStore, recoveryNotices, privateInspectionControls }: ChoicePanelProps) {
+function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onReadCard, viewerId, playerLabels, docked = false, modalActive = true, onPauseRoom, draftStore, boardPick, onBoardSelection, recoveryNotices, privateInspectionControls }: ChoicePanelProps) {
   const dialog = useRef<HTMLElement>(null);
   const optionsRegion = useRef<HTMLDivElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -90,8 +92,8 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
     || (choice.kind === 'xq48_passer_search' && max <= 3));
   const deckSealZero = ['xq44_dream_seal_search', 'jz02_space_seal_search'].includes(choice.kind)
     && !choice.allowDecline && min === 0 && max === 0 && choice.options.length === 0;
-  const privateInspectionZero = ['jz46-hidden-inspect', 'jc057-hand-inspect', 'wm057-inspection-confirm'].includes(choice.kind) && !choice.allowDecline && min === 0 && max === 0 && choice.options.length === 0;
-  const zeroConfirmation = (choice.kind === 'msjz04-opening' && min === 0) || (timePayment && min === 0) || (choice.kind === 'jc032_top_six' && min === 0 && max === 0 && choice.options.length === 0) || jz50Search || entrySearchZero || deckSealZero || privateInspectionZero;
+  const privateInspectionZero = ['jc062-inspection', 'jz46-hidden-inspect', 'jc057-hand-inspect', 'wm057-inspection-confirm'].includes(choice.kind) && !choice.allowDecline && min === 0 && max === 0 && choice.options.length === 0;
+  const zeroConfirmation = choice.kind === 'actionDeclaration' || (choice.kind === 'msjz04-opening' && min === 0) || (timePayment && min === 0) || (choice.kind === 'jc032_top_six' && min === 0 && max === 0 && choice.options.length === 0) || jz50Search || entrySearchZero || deckSealZero || privateInspectionZero;
   const distinctNames = choice.kind === 'msjz04-opening';
   const optionName = (id: string) => { const option = choice.options.find(o => o.id === id); return option?.card?.name || option?.label || id; };
   const complete = (current: ChoiceDraft) => damage ? Object.values(current.allocations).reduce((total, n) => total + n, 0) === amount
@@ -110,6 +112,8 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
       : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids);
     if (selectedOnly && wasSelected) searchBox.current?.focus();
   };
+  useImperativeHandle(boardPick, () => choose);
+  useLayoutEffect(() => { onBoardSelection?.(selected); }, [onBoardSelection, selected]);
   const resetFilters = () => {
     setSearch('');
     setSelectedOnly(false);

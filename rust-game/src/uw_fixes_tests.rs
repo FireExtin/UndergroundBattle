@@ -94,11 +94,11 @@ fn specter_declares_ordered_targets_and_resolves_only_the_available_prefix() {
 #[test]
 fn release_uses_free_play_when_listing_sealed_spells() {
     for mode in ["duel", "teams"] {
-        for id in ["JC049", "XQ50"] {
+        for id in ["JC049", "JC062", "XQ50"] {
             let mut g = game(mode);
             let keeper = field(&mut g, "JC119", 0);
-            if id == "JC049" {
-                fund(&mut g, 0, "JC049", 1);
+            if id != "XQ50" {
+                fund(&mut g, 0, id, 1);
                 g.players[0].assets[0].exhausted = true;
             } else {
                 let twilight = g.make_generated(crate::generated::GeneratedKind::Twilight, 0);
@@ -119,6 +119,11 @@ fn release_uses_free_play_when_listing_sealed_spells() {
             assert_eq!(p.kind, "freeSealedPlay");
             let action = p.options[0].id.clone();
             choose(&mut g, &[&action]);
+            if id == "JC062" {
+                assert_eq!(g.pending.as_ref().unwrap().choice.kind, "actionDeclaration");
+                assert!(g.sealed_cards.iter().any(|s|s.card.definition=="JC062"));
+                choose(&mut g, &[]);
+            }
             finish(&mut g);
             assert!(g.players[0].graveyard.iter().any(|c| c.definition == id));
             assert!(g.sealed_cards.is_empty());

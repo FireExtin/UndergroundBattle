@@ -338,6 +338,7 @@ pub struct WaitingChoice {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ChoiceContext {
+    ActionDeclaration { action: Action },
     Move { instance_id: String },
     Trigger { instance_id: String, ability_id: String },
 }
@@ -1260,6 +1261,7 @@ pub enum ChoiceResolution {
     MSBQ01Opening {seat:usize},
     MSJC16Payment { draft: Box<crate::msjc16::PaymentDraft> },
     CoreReturn {departure:Box<crate::core_zone::Departure>},
+    ActionDeclaration { draft: Box<crate::action_declaration::ActionDeclaration>, field: crate::action_declaration::ActionField },
     CQ28Draft { draft:Box<crate::import20_gate::GateDraft> },
     CQ24Reattach { draft: Box<crate::import20_carmen::CarmenDraft> },
     JZ51Payment { draft: Box<crate::batch4_wendigo::GraveDraft> },

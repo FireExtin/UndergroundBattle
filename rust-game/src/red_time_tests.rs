@@ -197,9 +197,7 @@ fn red_time_all_marked_characters_and_attachments_reset_on_leave_and_hide() {
         g.board_mut(&c).unwrap().time_markers = 2; g.board_mut(&a).unwrap().time_markers = 3;
         match mode { 0 => g.return_hand(&c), 1 => g.to_bottom(&c), _ => {
             fund(&mut g, 0, "JC056", 2); let h = held(&mut g, "JC063", 0);
-            let action = g.legal_actions(0).into_iter().find(|x| x.action.kind == "play"
-                && x.action.card_id.as_deref() == Some(&h) && x.action.target_id.as_deref() == Some(&c)
-                && x.action.option.as_deref() == Some("hide")).unwrap().action;
+            let action = crate::unit_support::chase(&h, &c, "hide");
             apply(&mut g, 0, action); pass_top(&mut g);
         }}
         assert!(g.players.iter().flat_map(|p| p.hand.iter().chain(&p.deck).chain(&p.graveyard)).all(|c| c.time_markers == 0));

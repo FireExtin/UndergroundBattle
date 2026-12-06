@@ -433,7 +433,7 @@ fn jc046_real_response_hide_excludes_the_new_hidden_instance_but_keeps_trigger()
     let mut t = Trace::new("response-source-hide", g);
     let source = t.reveal(0, &old);
     t.response_priority(2);
-    t.action(2, t.legal(2, "play", &spell, Some(&source), None));
+    t.action(2, crate::unit_support::chase(&spell, &source, "hide"));
     t.pass_top();
     assert!(t.room.game.board(&source).is_none());
     let hidden = t.room.game.regions[2]
@@ -1094,7 +1094,7 @@ fn jc046_real_hide_and_second_reveal_keep_two_independent_mandatory_frames() {
     let first_source = t.reveal(0, &old);
     let first_frame = t.room.game.stack.last().unwrap().id.clone();
     t.response_priority(2);
-    t.action(2, t.legal(2, "play", &spell, Some(&first_source), None));
+    t.action(2, crate::unit_support::chase(&spell, &first_source, "hide"));
     t.pass_top();
     let hidden = t.room.game.regions[2]
         .cards

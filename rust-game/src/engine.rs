@@ -1230,6 +1230,9 @@ impl Game {
                     .ok_or("手牌引用已失效")?;
                 if c.definition=="CQ14" {return self.cq14_begin(seat,c,false,free.is_some(),&a);}
                 if c.definition=="CQ28" && a.option.is_none() { return self.cq28_begin(seat,&c,&a,free.is_some()); }
+                if let Some(spec) = crate::action_declaration::opening(&c, &a) {
+                    return self.begin_action_declaration(seat, self.source_snapshot(&c, None), a, spec, free.is_some());
+                }
                 let waived = self.free_printed_play(seat, &c);
                 let free_cost = free.is_some() || waived;
                 let d = card(&c.definition);
@@ -1425,6 +1428,9 @@ impl Game {
                     retained = Card { definition: original.clone(), ..c.clone() };
                     &retained
                 } else { c };
+                if let Some(spec) = crate::action_declaration::opening(c, &a) {
+                    return self.begin_action_declaration(seat, self.source_snapshot(c, region), a, spec, false);
+                }
                 crate::next20_red::validate_action(&c.definition, &a)?;
                 crate::batch3::validate_action(&c.definition, &a)?;
                 crate::batch4::validate_action(&c.definition, &a)?;
@@ -2414,7 +2420,7 @@ impl Game {
                 min: Some(min),
                 max: Some(max),
                 amount,
-                allow_decline: Some(min == 0 && kind != "damage"),
+                allow_decline: Some(min == 0 && kind != "damage" && kind != "actionDeclaration"),
             },
         });
     }
@@ -3126,6 +3132,7 @@ impl Game {
         let (fields, error) = match resolution {
             ChoiceResolution::InfluenceCarriers { .. } => (Selected, "请选择要移除的势力标志"),
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
+            ChoiceResolution::ActionDeclaration { .. } => (Selected, "声明只能提交当前模式或目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
             ChoiceResolution::Frame { choice: FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::ReplaceCore | FrameChoice::MoveCore { .. } | FrameChoice::DeployCore { .. } | FrameChoice::PayHonorDraw { .. } | FrameChoice::ExhaustForTokens { .. } | FrameChoice::ChooseMarker { .. } | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
@@ -3275,6 +3282,7 @@ impl Game {
         match p.resolution {
             ChoiceResolution::CoreEntryRegion{frame_id,regions}=>self.finish_core_entry_region(&frame_id,&regions,&a,&selected)?,
             ChoiceResolution::CoreReturn{departure}=>self.finish_core_departure(*departure,&a,&selected)?,
+            ChoiceResolution::ActionDeclaration { draft, field } => self.choose_action_declaration(seat, *draft, field, selected)?,
             ChoiceResolution::CQ28Draft {draft} => self.cq28_choose(*draft,seat,&a,&selected)?,
             ChoiceResolution::JZ51Payment { draft } => self.jz51_finish_payment(*draft,&selected)?,
             ChoiceResolution::JZ36Payment { draft } => self.jz36_finish_cost(*draft,selected)?,
@@ -3734,6 +3742,7 @@ impl Game {
             .collect();
         View {
             choice_context: self.pending.as_ref().filter(|p| p.seat == seat).and_then(|p| match &p.resolution {
+                ChoiceResolution::ActionDeclaration { draft, .. } => Some(ChoiceContext::ActionDeclaration { action: draft.action.clone() }),
                 ChoiceResolution::Declare { declaration, .. } => {
                     let (_, c) = self.in_play(&declaration.source.card.id)?;
                     if declaration.ability.key == "mobility" {
@@ -4226,7 +4235,7 @@ mod tests {
         for (kind, expected) in [
             ("deploy", "热夜额外费用或角色行动含无关载荷"),
             ("reveal", "热夜额外费用或角色行动含无关载荷"),
-            ("play", "BQ048模式或目标载荷无效"),
+            ("play", "BQ048须明确选择模式"),
             ("activate", "BQ046普通行动须使用印刷行动键；不能直接免费发动核心"),
         ] {
             let mut g = u::game();

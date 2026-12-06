@@ -81,7 +81,7 @@ fn jc041_normal_deploy_has_no_reveal_trigger_and_normal_reveal_still_costs_four_
 #[test]
 fn jc041_real_police_pursuit_response_returns_original_hidden_without_refunding_or_revealing_replacement() {
     let (mut g,id)=started();u::fund(&mut g,1,"JC063",3);let spell=u::held(&mut g,"JC063",1);
-    let a=g.legal_actions(1).into_iter().find(|a|a.action.kind=="play"&&a.action.card_id.as_deref()==Some(spell.as_str())&&a.action.target_id.as_deref()==Some(id.as_str())).unwrap().action;
+    let a=u::chase(&spell,&id,"return");
     u::act(&mut g,1,a);resolve_top(&mut g);assert!(g.board(&id).is_none());
     assert!(g.players[0].hand.iter().any(|c|c.definition=="JC041"&&c.id!=id));
     resolve_top(&mut g);assert!(g.stack.is_empty()&&g.pending.is_none());assert_eq!(u::resources(&g,0),0);

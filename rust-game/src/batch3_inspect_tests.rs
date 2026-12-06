@@ -7,10 +7,10 @@ fn pending(g:&mut Game) { for _ in 0..32 { if g.pending.is_some(){restore(g);ret
 #[test]
 fn batch3_jc062_faq_zero_target_draw_works_with_or_without_hidden_cards_and_at_fast_timing() {
     for have_hidden in [false,true] {
-        let mut g=game();let id=file(&mut g);if have_hidden {hidden(&mut g,"JC029",2);}
+        let mut g=game();let id=file(&mut g);if have_hidden {hidden(&mut g,"JC029",0);}
         let hand=g.players[0].hand.len();let deck=g.players[0].deck.len();
         g.begin_window(Window::Before(0,1));
-        act(&mut g,0,play(&id,vec![]));top(&mut g);
+        declare_play(&mut g,0,&id,&[]);assert!(g.pending.as_ref().unwrap().choice.options.is_empty());choose(&mut g,vec![]);top(&mut g);
         assert_eq!(g.players[0].hand.len(),hand);assert_eq!(g.players[0].deck.len(),deck-1);
         assert!(g.players[0].assets[0].exhausted && g.pending.is_none());
         assert!(g.players[0].graveyard.iter().any(|c|c.definition=="JC062"));restore(&mut g);
@@ -66,9 +66,29 @@ fn batch3_jc062_missing_target_is_not_replaced_by_same_print_and_actor_stays_fro
 }
 
 #[test]
-fn batch3_jc062_legal_candidate_sets_cover_zero_singles_and_pairs_without_permutations() {
-    let mut g=game();let id=file(&mut g);for seat in 0..4{hidden(&mut g,"JC125",seat);}
-    let c=g.players[0].hand.iter().find(|c|c.id==id).unwrap();let options=g.jc062_action_candidates(0,c);
-    assert_eq!(options.len(),11);assert_eq!(options.iter().filter(|(a,_)|a.selected.as_ref().unwrap().len()==2).count(),6);
-    act(&mut g,0,play(&id,vec![]));
+fn batch3_jc062_one_declaration_selects_zero_to_two_other_players_hidden_cards_before_payment() {
+    for n in 0..=2 {
+        let mut g = game();
+        let id = file(&mut g);
+        let own = hidden(&mut g, "JC125", 0);
+        let others: Vec<_> = (1..4).map(|s| hidden(&mut g, "JC029", s)).collect();
+        let actions: Vec<_> = g.legal_actions(0).into_iter()
+            .filter(|a| a.action.kind == "play" && a.action.card_id.as_ref() == Some(&id)).collect();
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].label, "调查档案");
+        act(&mut g, 0, actions[0].action.clone());
+        restore(&mut g);
+        let p = g.view(0).pending_choice.unwrap();
+        assert_eq!((p.min, p.max), (Some(0), Some(2)));
+        assert_eq!(p.options.iter().map(|o| &o.id).collect::<Vec<_>>(), others.iter().collect::<Vec<_>>());
+        assert!(p.options.iter().all(|o| o.card.as_ref().unwrap().card_id.is_none()));
+        assert!(g.stack.is_empty() && !g.players[0].assets[0].exhausted);
+        for ids in [vec![own], vec![others[0].clone(); 2], others.clone()] {
+            reject(&mut g, 0, Action { choice_id: Some(p.id.clone()), selected: Some(ids), ..Action::new("choose") });
+        }
+        choose(&mut g, others[..n].to_vec());
+        assert!(g.players[0].assets[0].exhausted);
+        assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().targets.iter()
+            .map(|t| &t.id).collect::<Vec<_>>(), others[..n].iter().collect::<Vec<_>>());
+    }
 }

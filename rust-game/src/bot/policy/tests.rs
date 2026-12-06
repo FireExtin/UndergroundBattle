@@ -13,7 +13,7 @@ fn anchored(g: &mut Game, r: usize, id: &str, seat: usize) {
 
 #[test]
 fn identical_observations_give_the_same_hidden_removal_and_repression() {
-    fn decide(hidden: &str, unknown: &str) -> Action {
+    fn decide(hidden: &str, unknown: &str) -> Vec<String> {
         let mut g = game();
         g.players[0].deck_snapshot = Some(deck::preset("bg-suppression").unwrap());
         let spell = held(&mut g, "JC065", 0);
@@ -37,15 +37,16 @@ fn identical_observations_give_the_same_hidden_removal_and_repression() {
         g.begin_window(Window::Before(0, 2));
         let a = bot::action(&g, 0).unwrap();
         assert_eq!(a.card_id, Some(spell));
-        assert_eq!((a.region, a.target_id.as_deref()), (Some(0), Some("p2")));
-        assert!(a
-            .selected
-            .as_ref()
-            .unwrap()
-            .iter()
-            .all(|s| s == "p2" || s == "p3"));
-        g.apply(0, a.clone()).unwrap();
-        a
+        g.apply(0, a).unwrap();
+        let mut picks = vec![];
+        for _ in 0..3 {
+            let choice = bot::action(&g, 0).unwrap();
+            picks.extend(choice.selected.clone().unwrap());
+            g.apply(0, choice).unwrap();
+        }
+        assert_eq!(&picks[..2], ["region:0", "p2"]);
+        assert!(matches!(picks[2].as_str(), "p2" | "p3"));
+        picks
     }
     assert_eq!(decide("JC042", "JC052"), decide("JC052", "JC042"));
 }

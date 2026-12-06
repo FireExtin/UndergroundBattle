@@ -53,6 +53,14 @@ impl Policy<'_> {
 
     fn option(&self, ch: &Choice, o: &ChoiceOption) -> i32 {
         let c = o.card.as_ref().or_else(|| self.find(&o.id));
+        if let Some(ChoiceContext::ActionDeclaration { action }) = &self.v.choice_context {
+            if action.ability_id.as_deref() == Some("batch20-jc065-interrogate") {
+                if let Some(r) = region_id(&o.id) { return self.interrogate_region(&self.v.regions[r], None); }
+                if action.target_id.is_none() {
+                    return self.interrogate_region(&self.v.regions[action.region.unwrap()], Some(&o.id));
+                }
+            }
+        }
         if let Some(r) = region_id(&o.id).map(|r| &self.v.regions[r]) {
             if let Some(ChoiceContext::Move { instance_id }) = &self.v.choice_context {
                 let mover = self.find(instance_id).unwrap();
@@ -205,7 +213,7 @@ impl Policy<'_> {
                         options.len()
                     }
                     "jc055-time-payment" => self.disaster_discount(max),
-                    "trigger" | "target" | "search" | "graveTarget" | "freeReveal"
+                    "actionDeclaration" | "trigger" | "target" | "search" | "graveTarget" | "freeReveal"
                     | "mystic-reward" | "jz50_death_search" | "jc053-draw" | "payment" => options
                         .iter()
                         .take_while(|o| self.option(ch, o) > 0)

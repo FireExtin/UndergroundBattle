@@ -407,6 +407,7 @@ mod protection_tests;
 mod renown;
 #[cfg(test)]
 mod renown_tests;
+mod action_declaration;
 mod resolution;
 mod sealing;
 #[cfg(test)]

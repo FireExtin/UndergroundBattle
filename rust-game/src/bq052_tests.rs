@@ -86,6 +86,8 @@ fn natural() {
         if let Some(p)=t.room.game.pending.clone(){
             if let ChoiceResolution::JC035PreparationOrder{declarations}=&p.resolution {
                 let source=declarations.iter().find(|d|d.source.card.definition==b::ID).expect("dictionary preparation").source.card.id.clone();t.choose(vec![source]);
+            }else if p.choice.kind=="actionDeclaration" {
+                assert_eq!((p.choice.min,p.choice.max),(Some(3),Some(3)));t.choose(p.choice.options.iter().take(3).map(|o|o.id.clone()).collect());
             }else if p.choice.kind=="investigation" {
                 let ids=p.choice.options.iter().map(|o|o.id.clone()).collect();t.action(p.seat,Action{choice_id:Some(p.choice.id),top:Some(ids),bottom:Some(vec![]),..Action::new("choose")});
             }else{t.choose(p.choice.options.iter().take(p.choice.min.unwrap_or(0)).map(|o|o.id.clone()).collect());}
@@ -98,7 +100,7 @@ fn natural() {
         }else if !g.attachments.iter().any(|a|a.card.definition==b::ID){
             legal.iter().find(|a|a.action.kind=="play"&&a.action.card_id.as_ref().is_some_and(|id|g.players[0].hand.iter().any(|c|&c.id==id&&c.definition==b::ID)))
         }else{legal.iter().find(|a|a.action.ability_id.as_deref()==Some(b::PLACE))};
-        if let Some(a)=a {if a.action.ability_id.as_deref()==Some(b::PLACE){assert_eq!(a.action.cost_selected.as_ref().unwrap().len(),3);paid=true;}t.action(0,a.action.clone());}else{t.pass();}
+        if let Some(a)=a {if a.action.ability_id.as_deref()==Some(b::PLACE){paid=true;}t.action(0,a.action.clone());}else{t.pass();}
     }
     assert!(done,"bounded natural chain unfinished at turn {}",t.room.game.turn);assert_eq!(generated,3);assert_eq!(count(&t.room.game),0);
     assert!(t.room.game.core_zones[0].card.is_none());assert_eq!(t.room.game.regions.iter().flat_map(|r|&r.cards).filter(|c|c.definition=="BQ046").count(),1);

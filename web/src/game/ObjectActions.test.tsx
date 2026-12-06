@@ -252,27 +252,29 @@ describe('object actions on a synthetic table', () => {
   });
 });
 
-it('keeps Interrogate repression independent from its sacrifice opponent and region before submission', () => {
-  const spell = { ...funeral, instanceId: 'interrogate', cardId: 'JC065', name: '审问嫌疑人' };
-  const region = { id: 'original-region', index: 0, cardId: 'DQJC109', name: '纽约', threshold: 3, points: 3, influence: [1, 0], characters: [] };
-  const legal: LegalAction = { id: 'interrogate-own-repress', kind: 'play', cardId: spell.instanceId, abilityId: 'batch20-jc065-interrogate',
-    targetId: 'p1', region: 0, selected: ['p0'], label: '审问嫌疑人：遏制 甲 → 纽约；牺牲方 乙' };
-  const enemyRepress = { ...legal, id: 'interrogate-enemy-repress', selected: ['p1'], label: '审问嫌疑人：遏制 乙 → 纽约；牺牲方 乙' };
+it.each([0, 2])('confirms %i hidden targets using the table and the same choice panel', count => {
+  const cards = ['own', 'a', 'b', 'c'].map(instanceId => ({ ...testCard, instanceId, name: '暗藏者', cardId: undefined,
+    faceDown: true, owner: instanceId === 'own' ? 'p0' : 'p1', controller: instanceId === 'own' ? 'p0' : 'p1' }));
+  const region = { id: 'r0', index: 0, cardId: 'world', name: '纽约', threshold: 3, points: 3, influence: [0, 0], characters: cards };
+  const choice = { id: 'inspect', kind: 'actionDeclaration', title: '调查档案：选择零至两个暗藏者', description: '', playerId: 'p0',
+    min: 0, max: 2, options: cards.slice(1).map(c => ({ id: c.instanceId, label: c.instanceId })) };
+  const confirm = { id: 'choose', kind: 'choose', label: '确认选择', choiceId: choice.id };
   const submit = vi.fn();
-  const { container } = render(<Table {...props} view={{ ...view, hand: [spell], regions: [region], legalActions: [legal, enemyRepress] }} onAction={submit} />);
-  fireEvent.click(screen.getByRole('button', { name: '查看审问嫌疑人' }));
-  fireEvent.click(screen.getByRole('button', { name: '审问嫌疑人 · 遏制对象：甲' }));
-  expect(submit).not.toHaveBeenCalled();
-  expect(screen.getByText('遏制对象：甲（已由候选选定）')).toBeInTheDocument();
-  expect(screen.getByText('牺牲暗藏者的对手：尚未选择')).toBeInTheDocument();
-  expect(screen.getByText('地区：尚未选择')).toBeInTheDocument();
-  expect(screen.queryByText('目标：尚未选择')).not.toBeInTheDocument();
-  fireEvent.click(container.querySelector('[data-player-target="p1"]')!);
-  fireEvent.click(container.querySelector('[data-region-available="true"] .hg-region-center')!);
-  expect(screen.getByText('牺牲暗藏者的对手：乙')).toBeInTheDocument();
-  expect(screen.getByText('遏制对象：甲（已由候选选定）')).toBeInTheDocument();
-  const confirm = screen.getByRole('button', { name: '确认 · 审问嫌疑人 · 牺牲暗藏者的对手：乙 · 遏制对象：甲 · 地区：地区 1 · 纽约' });
-  fireEvent.click(confirm);fireEvent.click(confirm);
-  expect(submit).toHaveBeenCalledExactlyOnceWith(legal);
-  expect(actionForRoom(view, legal)).toMatchObject({ targetId: 'p1', region: 0, selected: ['p0'] });
+  const { container } = render(<Table {...props} view={{ ...view, regions: [region], pendingChoice: choice, legalActions: [confirm] }} onAction={submit} />);
+  const piece = (id: string) => container.querySelector(`[data-card-instance="${id}"]`)!;
+  expect(piece('own')).toHaveAttribute('data-card-targeted', 'false');
+  for (const id of ['a', 'b', 'c']) expect(piece(id)).toHaveAttribute('data-card-targeted', 'true');
+  const panel = within(screen.getByRole('dialog', { name: '待完成的选择' }));
+  if (count) {
+    fireEvent.click(piece('a'));
+    fireEvent.click(panel.getByRole('button', { name: 'b' }));
+    fireEvent.click(piece('c'));
+    expect(piece('a')).toHaveAttribute('aria-pressed', 'true');
+    expect(piece('b')).toHaveAttribute('aria-pressed', 'true');
+    expect(piece('c')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(piece('a'));
+    fireEvent.click(piece('c'));
+  }
+  fireEvent.click(panel.getByRole('button', { name: '确认选择' }));
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ ...confirm, selected: count ? ['b', 'c'] : [] });
 });

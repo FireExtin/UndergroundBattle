@@ -57,8 +57,10 @@ fn ready_natural(){
  use crate::abi112_review_play_tests::Trace;
  let g=(1..1025).find_map(|seed|{let(g,_)=constructed(seed);(g.players[0].hand.iter().filter(|c|c.definition==b::ID).count()>=2).then_some(g)}).expect("bounded legal initial hand");
  let mut t=Trace::new_preserving_rng(g,"bq048-natural-fifty-plus-core-ready".into(),4801);let mut played=false;
- for _ in 0..400 {if let Some(p)=t.room.game.pending.clone(){t.choose(p.choice.options.iter().take(p.choice.min.unwrap_or(0)).map(|o|o.id.clone()).collect());continue;}if played&&t.room.game.stack.is_empty()&&t.room.game.effects.is_empty(){break;}
- let g=&t.room.game;let legal=g.legal_actions(0);let a=if g.players[0].assets.is_empty(){legal.iter().find(|a|a.action.kind=="asset"&&a.action.card_id.as_ref().is_some_and(|id|g.players[0].hand.iter().any(|c|&c.id==id&&c.definition==b::ID)))}else{legal.iter().find(|a|a.action.kind=="play"&&a.action.option.as_deref()==Some("ready")&&a.action.ability_id.as_deref()==Some(b::KEY))};if let Some(a)=a{if a.action.kind=="play"{played=true;}t.action(0,a.action.clone());}else{t.pass();}}
+ for _ in 0..400 {
+  if t.pick_declared("ready") { continue; }
+  if let Some(p)=t.room.game.pending.clone(){t.choose(p.choice.options.iter().take(p.choice.min.unwrap_or(0)).map(|o|o.id.clone()).collect());continue;}if played&&t.room.game.stack.is_empty()&&t.room.game.effects.is_empty(){break;}
+ let g=&t.room.game;let legal=g.legal_actions(0);let a=if g.players[0].assets.is_empty(){legal.iter().find(|a|a.action.kind=="asset"&&a.action.card_id.as_ref().is_some_and(|id|g.players[0].hand.iter().any(|c|&c.id==id&&c.definition==b::ID)))}else{legal.iter().find(|a|a.action.kind=="play"&&a.action.ability_id.as_deref()==Some(b::KEY))};if let Some(a)=a{if a.action.kind=="play"{played=true;}t.action(0,a.action.clone());}else{t.pass();}}
  assert!(played&&t.room.game.stack.is_empty()&&t.room.game.pending.is_none());assert_eq!(t.room.game.core_zones[0].card.as_ref().unwrap().permanent_combat_markers,1);
 }
 #[test]

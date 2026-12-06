@@ -253,17 +253,7 @@ fn next20_blue_core_effect_entry_has_no_play_fee_and_runs_random_discard() {
     let heat = grave(&mut g, "BQ033", 0);
     held(&mut g, "JC125", 2);
     held(&mut g, "JC125", 2);
-    let a = g
-        .legal_actions(0)
-        .into_iter()
-        .find(|a| {
-            a.action.kind == "play"
-                && a.action.card_id.as_ref() == Some(&source)
-                && serde_json::to_string(&a.action).unwrap().contains(&heat)
-        })
-        .unwrap()
-        .action;
-    act(&mut g, 0, a);
+    crate::unit_support::declare_play(&mut g, 0, &source, &[&heat, "region:0"]);
     until_choice(&mut g);
     assert!(
         matches!(&g.pending.as_ref().unwrap().resolution, ChoiceResolution::Declare { declaration, .. } if declaration.ability.key == blue::DISCARD)

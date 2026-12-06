@@ -310,18 +310,7 @@ fn mill_public_corpse_effect_hide_and_asset_are_allowed_by_public() {
         .id
         .clone();
     let hide = held(&mut g, "JC063", 0);
-    let a = g
-        .legal_actions(0)
-        .into_iter()
-        .find(|a| {
-            a.action.kind == "play"
-                && a.action.card_id.as_deref() == Some(&hide)
-                && a.action.option.as_deref() == Some("hide")
-                && a.action.target_id.as_deref() == Some(&live)
-        })
-        .unwrap()
-        .action;
-    apply(&mut g, 0, a);
+    crate::unit_support::declare_play(&mut g, 0, &hide, &["hide", &live]);
     pass_top(&mut g);
     let back = g.regions[2]
         .cards

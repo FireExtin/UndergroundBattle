@@ -23,19 +23,6 @@ impl Game {
     pub(crate) fn xq20_target(&self, source: &SourceSnapshot, c: &Card) -> bool {
         source.card.definition == "XQ20" && self.marker_move_carrier(&c.id)
     }
-    pub(crate) fn xq20_action_candidates(&self, actor: usize, c: &Card) -> Vec<(Action, String)> {
-        let source = self.source_snapshot(c, None);
-        let d = definition(); let options = self.binding_options(actor, &source, &d.abilities[0].targets[0]);
-        let mut out = vec![];
-        for from in &options { for to in &options {
-            if self.prepare_marker_move(&from.id, &to.id).is_ok() {
-                out.push((Action { card_id: Some(c.id.clone()), ability_id: Some(KEY.into()),
-                    selected: Some(vec![from.id.clone(), to.id.clone()]), ..Action::new("play") },
-                    format!("灵魂通道：{} [{}] → {} [{}]", from.label, from.id, to.label, to.id)));
-            }
-        } }
-        out
-    }
     pub(crate) fn xq20_bind(&self, actor: usize, source: &SourceSnapshot, a: &AbilitySpec, action: &Action) -> RuleResult<Vec<BoundTarget>> {
         validate_action(action)?;
         let ids = action.selected.as_ref().unwrap();

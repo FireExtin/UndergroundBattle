@@ -190,6 +190,16 @@ pub(crate) fn resolve_choice(g: &mut Game) {
         choose(g, ids);
     }
 }
+pub(crate) fn declare_play(g: &mut Game, seat: usize, source: &str, picks: &[&str]) {
+    let a = g.legal_actions(seat).into_iter().find(|l| l.action.kind == "play" && l.action.card_id.as_deref() == Some(source)).unwrap();
+    act(g, seat, a.action);
+    for &id in picks { choose(g, vec![id.into()]); }
+}
+
+pub(crate) fn chase(source: &str, target: &str, mode: &str) -> Action {
+    Action { card_id: Some(source.into()), option: Some(mode.into()), target_id: Some(target.into()), ..Action::new("play") }
+}
+
 pub(crate) fn play(g: &mut Game, source: &str, s: usize, target: &str) {
     act(
         g,

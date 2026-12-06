@@ -129,6 +129,12 @@ impl Policy<'_> {
         }
     }
 
+    pub(super) fn interrogate_region(&self, region: &RegionView, victim: Option<&str>) -> i32 {
+        self.v.players.iter().filter(|p| p.team != self.me.team && !p.eliminated && victim.is_none_or(|id| p.id == id))
+            .map(|p| region.characters.iter().filter(|c| c.face_down && c.controller == p.id)
+                .map(|c| self.removal(c)).min().unwrap_or(0)).max().unwrap_or(0)
+    }
+
     pub(super) fn tactical_combo(
         &self,
         a: &Action,
@@ -222,30 +228,9 @@ impl Policy<'_> {
                     + self.change(r, None, Some(field::Piece::hidden(self.me.team))) / 3
             }
             ("bg-suppression", "JC065") => {
-                let r = region?;
-                let prey = r
-                    .characters
-                    .iter()
-                    .filter(|c| c.face_down && Some(c.controller.as_str()) == target)
-                    .map(|c| self.removal(c))
-                    .min()
-                    .unwrap_or(0);
-                let repress = a
-                    .selected
-                    .iter()
-                    .flatten()
-                    .next()
-                    .and_then(|p| self.team_of(p));
-                let marks = self
-                    .v
-                    .regions
-                    .iter()
-                    .any(|r| r.influence[1 - self.me.team] > 0);
-                prey + if repress == Some(1 - self.me.team) && marks {
-                    14
-                } else {
-                    -10
-                }
+                let prey = self.v.regions.iter().map(|r| self.interrogate_region(r, None)).max().unwrap_or(0);
+                let marks = self.v.regions.iter().any(|r| r.influence[1 - self.me.team] > 0);
+                prey + if marks { 14 } else { -10 }
             }
             ("bg-suppression", "XQ27") => {
                 self.field()

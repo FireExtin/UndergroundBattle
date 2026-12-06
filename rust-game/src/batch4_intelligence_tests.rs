@@ -84,9 +84,7 @@ fn wm044_hidden_slow_hidden_grave_entry_uses_resolution_and_no_printed_trigger()
     fund(&mut g, 0, "JC084", 2);
     let c = g.make_card("JZ49", 0); let id = c.id.clone(); g.players[0].graveyard.push(c);
     let spell = held(&mut g, "JC092", 0);
-    let a = g.legal_actions(0).into_iter().find(|a| a.action.kind == "play" && a.action.card_id.as_deref()==Some(&spell)
-        && a.action.target_id.as_deref()==Some(&id) && a.action.region==Some(0)).unwrap().action;
-    act(&mut g, 0, a); top(&mut g);
+    declare_play(&mut g, 0, &spell, &[&id, "region:0"]); top(&mut g);
     let c = g.regions[0].cards.last().unwrap(); assert!(c.face_down && c.exhausted);
     assert!(g.pending.is_none()); restore(&mut g);
 }
@@ -172,9 +170,7 @@ fn wm044_hidden_slow_reads_live_source_after_response_before_grave_entry() {
     fund(&mut g,0,"JC084",2);
     let c=g.make_card("JC125",0);let target=c.id.clone();g.players[0].graveyard.push(c);
     let spell=held(&mut g,"JC092",0);
-    let a=g.legal_actions(0).into_iter().find(|a|a.action.kind=="play" && a.action.card_id.as_deref()==Some(&spell)
-        && a.action.target_id.as_deref()==Some(&target) && a.action.region==Some(0)).unwrap().action;
-    act(&mut g,0,a);
+    declare_play(&mut g, 0, &spell, &[&target, "region:0"]);
     // Explicit responding-removal primitive; not a claim of a second paid spell.
     g.remove_dead(&source,RemovalCause::Destroy);g.drive().unwrap();restore(&mut g);
     top(&mut g);
@@ -356,9 +352,7 @@ fn independent_wm044_paid_response_destruction_changes_later_hidden_entry() {
     fund(&mut g,0,"JC084",2); fund(&mut g,2,"JC005",2);
     let dead=g.make_card("JC125",0); let target=dead.id.clone(); g.players[0].graveyard.push(dead);
     let summon=held(&mut g,"JC092",0); let destroy=held(&mut g,"JC005",2);
-    let a=g.legal_actions(0).into_iter().find(|a|a.action.kind=="play" && a.action.card_id.as_deref()==Some(&summon)
-        && a.action.target_id.as_deref()==Some(&target) && a.action.region==Some(0)).unwrap().action;
-    act(&mut g,0,a);
+    declare_play(&mut g, 0, &summon, &[&target, "region:0"]);
     // A declaration retains priority; pass the acting team before its opponent responds.
     for _ in 0..4 {if g.can_fast(2){break;} pass(&mut g);}
     let a=g.legal_actions(2).into_iter().find(|a|a.action.kind=="play" && a.action.card_id.as_deref()==Some(&destroy)

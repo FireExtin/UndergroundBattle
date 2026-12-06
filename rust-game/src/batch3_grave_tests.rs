@@ -146,8 +146,7 @@ fn batch3_bq089_real_two_target_play_uses_printed_cost_and_current_personal_secr
     reject(&mut g, 0, Action { card_id: Some(spell.clone()), ..Action::new("asset") });
     g.players[1].society_zone.secrecy = 1; reject(&mut g, 0, action.clone());
     g.players[0].society_zone.secrecy = 1;
-    assert!(g.legal_actions(0).iter().any(|a| a.action.card_id.as_deref() == Some(&spell) && a.action.target_id.as_deref() == Some(&target) && a.action.region == Some(1)));
-    act(&mut g, 0, action); let uid = g.regions[1].card.id.clone();
+    declare_play(&mut g, 0, &spell, &[&target, "region:1"]); let uid = g.regions[1].card.id.clone();
     assert_eq!(g.stack.last().unwrap().frame.as_ref().unwrap().targets[1].region_instance.as_deref(), Some(uid.as_str()));
     top(&mut g); let c = g.regions[1].cards.iter().find(|c| c.definition == "WM035").unwrap();
     assert_ne!(c.id, target); assert_eq!((c.owner, c.controller, c.face_down, c.exhausted), (0,0,false,false));

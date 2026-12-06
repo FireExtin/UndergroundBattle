@@ -252,18 +252,7 @@ fn jz49_free_reveal_and_face_up_grave_entry_share_slow_but_hidden_grave_entry_do
     let id = c.id.clone();
     g.players[0].graveyard.push(c);
     let spell = held(&mut g, "JC092", 0);
-    let action = g
-        .legal_actions(0)
-        .into_iter()
-        .find(|a| {
-            a.action.kind == "play"
-                && a.action.card_id.as_deref() == Some(&spell)
-                && a.action.target_id.as_deref() == Some(&id)
-                && a.action.region == Some(2)
-        })
-        .unwrap()
-        .action;
-    apply(&mut g, 0, action);
+    crate::unit_support::declare_play(&mut g, 0, &spell, &[&id, "region:2"]);
     pass_top(&mut g);
     assert!(fresh_board(&g, 0).face_down && !fresh_board(&g, 0).exhausted);
     assert!(g.pending.is_none());

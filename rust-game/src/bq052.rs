@@ -32,9 +32,9 @@ impl Game {
         self.regions[region].cards.push(c);
         self.enter_triggers(actor,crate::tentacle::ID,&id,false);
     }
-    pub(crate) fn bq052_trios(&self,actor:usize)->Vec<Vec<String>> {
-        let ids=self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|c.controller==actor&&crate::tentacle::character(c)).map(|c|c.id.clone()).collect::<Vec<_>>();
-        let mut out=vec![];for i in 0..ids.len(){for j in i+1..ids.len(){for k in j+1..ids.len(){out.push(vec![ids[i].clone(),ids[j].clone(),ids[k].clone()]);}}}out
+    pub(crate) fn bq052_tentacles(&self, actor: usize) -> Vec<&Card> {
+        self.regions.iter().filter(|r| !r.vacant).flat_map(|r| &r.cards)
+            .filter(|c| c.controller == actor && crate::tentacle::character(c)).collect()
     }
     pub(crate) fn bq052_pay(&mut self,actor:usize,source:&SourceSnapshot,spec:&AbilitySpec,a:&Action)->RuleResult<PaidCost> {
         if spec.key!=PLACE||!self.attachments.iter().any(|v|v.card.id==source.card.id&&v.card.controller==actor&&v.host_id==format!("society:p{actor}")&&self.attachment_host_valid(v))

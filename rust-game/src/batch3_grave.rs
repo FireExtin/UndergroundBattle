@@ -26,19 +26,6 @@ impl Game {
             && (source.card.definition != "BQ089" || catalog::card(&c.definition).cost <=
                 if self.players[actor].society_zone.secrecy > 0 { 5 } else { 3 })
     }
-    pub(crate) fn bq089_action_candidates(&self, actor: usize, c: &Card) -> Vec<(Action, String)> {
-        let d = crate::batch3::definition("BQ089").unwrap(); let a = &d.abilities[0];
-        let source = self.source_snapshot(c, None);
-        let mut out = vec![];
-        for target in self.binding_options(actor, &source, &a.targets[0]) {
-            for region in self.binding_options(actor, &source, &a.targets[1]) {
-                out.push((Action { card_id: Some(c.id.clone()), ability_id: Some(a.key.clone()),
-                    target_id: Some(target.id.clone()), region: region.id.strip_prefix("region:").and_then(|r| r.parse().ok()),
-                    ..Action::new("play") }, format!("生化改造手术：{} → {}", target.label, region.label)));
-            }
-        }
-        out
-    }
     pub(crate) fn jz25_seal_random_hand(&mut self, f: &ResolutionFrame) -> RuleResult<()> {
         let seat = f.targets[0].id.strip_prefix('p').and_then(|s| s.parse::<usize>().ok()).ok_or("封印目标玩家无效")?;
         if !self.seal_host_valid(&f.source.card.id) || self.players[seat].eliminated || self.players[seat].hand.is_empty() { return Ok(()); }

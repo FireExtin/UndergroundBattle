@@ -306,7 +306,8 @@ fn bq095_cq27_intrinsic_headquarters_action_pays_and_restores_without_duplicate(
  use crate::{model::*,unit_support::*};
  let mut g=game();let c=g.make_card("CQ27",0);g.players[0].graveyard.push(c);let h=source(&mut g,0,0);g.bq095_create_or_reuse(&h);let id=g.bq095_headquarters[0].cards[0].id.clone();
  let ids=(0..3).map(|_|field(&mut g,"JC125",0)).collect::<Vec<_>>();let a=Action{card_id:Some(id.clone()),ability_id:Some(crate::cq27::GRAVE.into()),cost_selected:Some(ids.clone()),..Action::new("activate")};
- assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(&mut g,0,a.clone());restore(&mut g);reject(&mut g,0,a);crate::jc029_tests::pass_top(&mut g);
+ let opening = g.legal_actions(0).into_iter().find(|v| v.action.ability_id == a.ability_id && v.action.card_id == a.card_id).unwrap();
+ act(&mut g,0,opening.action);choose(&mut g,ids);restore(&mut g);reject(&mut g,0,a);crate::jc029_tests::pass_top(&mut g);
  assert!(g.regions.iter().flat_map(|r|&r.cards).any(|c|c.definition=="CQ27"&&c.id!=id));assert_eq!(g.bq095_headquarters[0].cards.len(),3);assert!(g.players[0].graveyard.is_empty());restore(&mut g);
 }
 

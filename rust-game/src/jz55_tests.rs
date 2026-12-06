@@ -11,6 +11,7 @@ use crate::{
 
 use crate::unit_support::held;
 fn play(g: &Game, actor: usize, source: &str, target: &str, mode: Option<&str>) -> Action {
+        if let Some(mode) = mode { return crate::unit_support::chase(source, target, mode); }
     g.legal_actions(actor)
         .into_iter()
         .find(|a| {

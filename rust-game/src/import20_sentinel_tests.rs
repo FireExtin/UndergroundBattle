@@ -718,19 +718,7 @@ fn import20_sentinel_charge_transfer_then_jc054_normal_hide_primitive_clears_new
     fund(&mut g, 0, "XQ20", 2);
     g.begin_window(Window::Action(0));
     let hand = held(&mut g, "XQ20", 0);
-    let action = g
-        .legal_actions(0)
-        .into_iter()
-        .find(|a| {
-            a.action.card_id.as_deref() == Some(&hand)
-                && a.action
-                    .selected
-                    .as_ref()
-                    .is_some_and(|v| v == &vec![weapon.clone(), host.clone()])
-        })
-        .expect("actual charge transfer command")
-        .action;
-    act(&mut g, 0, action);
+    crate::unit_support::declare_play(&mut g, 0, &hand, &[&weapon, &host]);
     pass_top(&mut g);
     assert_eq!(g.in_play(&weapon).unwrap().1.charge_markers, 0);
     assert_eq!(g.board(&host).unwrap().1.charge_markers, 1);

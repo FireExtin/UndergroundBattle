@@ -37,7 +37,6 @@ fn batch4_soul_channel_paid_move_preserves_seven_categories_and_both_physical_ui
     let (mut g, card, from, to) = layout();
     { let c = g.board_mut(&from).unwrap(); for k in MarkerKind::ALL { *k.field(c) = 1; } }
     let resources = g.resources(0); let a = command(&card, &from, &to);
-    assert!(g.legal_actions(0).iter().any(|v| v.action == a));
     act(&mut g, 0, a.clone()); assert_eq!(g.resources(0), resources-2); reject(&mut g, 0, a);
     resolve_spell(&mut g, &card);
     for k in MarkerKind::ALL { assert_eq!(k.count(g.in_play(&from).unwrap().1), 0); assert_eq!(k.count(g.in_play(&to).unwrap().1), 1); }
@@ -49,10 +48,15 @@ fn batch4_soul_channel_paid_move_preserves_seven_categories_and_both_physical_ui
 fn batch4_soul_channel_pair_order_candidates_include_enemy_controller_but_not_teammate_relation() {
     let (mut g, card, from, to) = layout(); let ally = field(&mut g, "JC125", 1);
     let a = field(&mut g, "JC125", 2); let b = field(&mut g, "JC125", 2); g.board_mut(&a).unwrap().time_markers = 2;
-    let c = g.players[0].hand.iter().find(|c| c.id == card).unwrap(); let options = g.xq20_action_candidates(0, c);
-    for pair in [(&from,&to),(&to,&from),(&a,&b),(&b,&a)] { assert!(options.iter().any(|(v,_)| *v == command(&card,pair.0,pair.1))); }
-    assert!(!options.iter().any(|(v,_)| *v == command(&card,&from,&ally)));
-    act(&mut g, 0, command(&card,&a,&b)); resolve_spell(&mut g,&card);
+    let opening = g.legal_actions(0).into_iter().find(|v| v.action.kind == "play" && v.action.card_id.as_ref() == Some(&card)).unwrap();
+    act(&mut g, 0, opening.action);
+    for id in [&from, &to, &a, &b] {
+        assert!(g.pending.as_ref().unwrap().choice.options.iter().any(|o| &o.id == id));
+    }
+    assert!(!g.pending.as_ref().unwrap().choice.options.iter().any(|o| o.id == ally));
+    choose(&mut g, vec![a.clone()]);
+    assert_eq!(g.pending.as_ref().unwrap().choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(), [&b]);
+    choose(&mut g, vec![b.clone()]); resolve_spell(&mut g,&card);
     assert_eq!(g.board(&a).unwrap().1.time_markers,0); assert_eq!(g.board(&b).unwrap().1.time_markers,2);
 }
 #[test]

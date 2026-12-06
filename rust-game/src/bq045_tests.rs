@@ -23,6 +23,8 @@ fn natural(){
  let(_,g,_)=(1..4097).map(|seed|seed*1_000_003).find_map(|seed|{let(g,d)=construct(seed);let h=&g.players[0].hand;(h.iter().filter(|c|c.definition=="BQ052").count()>=2&&h.iter().any(|c|c.definition=="BQ048")&&h.iter().any(|c|catalog::card(&c.definition).color=="灰")).then_some((seed,g,d))}).expect("bounded real shuffled opening");
  let mut t=Trace::new_preserving_rng(g,"bq045-natural-generation-core-lock-paid-hunt".into(),694);let mut hunted=false;let mut done=false;
  for _ in 0..2400{
+  if t.pick_declared("core") { continue; }
+
   if hunted&&t.room.game.pending.is_none()&&t.room.game.stack.is_empty()&&t.room.game.effects.is_empty(){done=true;break;}
   if let Some(p)=t.room.game.pending.clone(){
    if p.choice.kind=="investigation"{let ids=p.choice.options.iter().map(|o|o.id.clone()).collect();t.action(p.seat,Action{choice_id:Some(p.choice.id),top:Some(ids),bottom:Some(vec![]),..Action::new("choose")});}
@@ -35,7 +37,7 @@ fn natural(){
   let assets=legal.iter().find(|a|a.action.kind=="asset"&&g.players[0].hand.iter().find(|c|a.action.card_id.as_deref()==Some(&c.id)).is_some_and(|c|{let col=&catalog::card(&c.definition).color;let spare=!matches!(c.definition.as_str(),"BQ052"|"BQ048")||g.players[0].hand.iter().filter(|h|h.definition==c.definition).count()>1;spare&&if !g.loyalty(0,"BQ052"){col=="红"}else if !g.loyalty(0,b::ID){col=="灰"}else{g.players[0].assets.len()<5}}));
   let book=legal.iter().find(|a|a.action.kind=="play"&&!g.attachments.iter().any(|a|a.card.definition=="BQ052")&&a.action.card_id.as_ref().is_some_and(|id|g.players[0].hand.iter().any(|c|&c.id==id&&c.definition=="BQ052")));
   let deploy=legal.iter().find(|a|a.action.kind=="deploy"&&g.core_zones[0].card.as_ref().is_some_and(|c|a.action.card_id.as_deref()==Some(&c.id)));
-  let command=legal.iter().find(|a|a.action.kind=="play"&&a.action.option.as_deref()==Some("core")&&enemy.is_some_and(|c|c.lock_markers==0)&&a.action.card_id.as_ref().is_some_and(|id|g.players[0].hand.iter().any(|c|&c.id==id&&c.definition=="BQ048")));
+  let command=legal.iter().find(|a|a.action.kind=="play"&&enemy.is_some_and(|c|c.lock_markers==0)&&a.action.card_id.as_ref().is_some_and(|id|g.players[0].hand.iter().any(|c|&c.id==id&&c.definition=="BQ048")));
   if let Some(a)=hunt.or(assets).or(book).or(deploy).or(command){let a=a.action.clone();if a.ability_id.as_deref()==Some(b::HUNT){hunted=true;}eprintln!("natural turn {} actor0 {:?}",g.turn,a);t.action(0,a);}
   else if enemy.is_none(){let other=g.legal_actions(2).into_iter().find(|a|a.action.kind=="deploy");if let Some(a)=other{eprintln!("natural turn {} actor2 {:?}",g.turn,a.action);t.action(2,a.action);}else{t.pass();}}
   else{t.pass();}

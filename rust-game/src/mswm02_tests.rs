@@ -23,12 +23,13 @@ fn mswm02_natural_construct_asset_discard_contest_reward_then_once_clear_room_ch
  let mut selected=None;for seed in 1..65{let mut g=Game::new("psc-natural".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}g.start_validated_decks(vec![d.clone(),other.clone(),other.clone(),other.clone()]).unwrap();g.drive().unwrap();if g.players[0].hand.iter().any(|c|c.definition=="WM041"){selected=Some((seed,g));break;}}
  let(_,g)=selected.expect("bounded real seed for media in initial six");let mut t=Trace::new_preserving_rng(g,"mswm02-natural-contest-then-clear".into(),640);let mut invoked=false;let mut cleared=false;let mut completed=false;
  for _ in 0..700{
+ if t.pick_declared("secrecy") || t.pick_declared("society:p0") { continue; }
   if let Some(p)=t.room.game.pending.clone(){let ids=if p.choice.kind==crate::mystic_contest::REWARD_KIND{vec!["secrecy".into()]}else{let mut ids=p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>();ids.sort_by_key(|id|t.room.game.players[p.seat].hand.iter().find(|c|c.id==*id).map_or(false,|c|c.definition=="WM041"));ids.truncate(p.choice.min.unwrap_or(0));ids};t.choose(ids);continue;}
   if cleared&&t.room.game.stack.is_empty(){assert_eq!(t.room.game.players[0].society_zone.secrecy,0);completed=true;break;}
   let g=&t.room.game;let legal=g.legal_actions(0);let mut a=None;
   if g.players[0].assets.len()<2{a=legal.iter().find(|a|a.action.kind=="asset"&&g.players[0].hand.iter().any(|c|c.definition=="JC125"&&Some(&c.id)==a.action.card_id.as_ref())).map(|a|a.action.clone());}
   if a.is_none()&&!invoked{a=legal.iter().find(|a|a.action.ability_id.as_deref()==Some(m::CONTEST)).map(|a|a.action.clone());if a.is_some(){invoked=true;}}
-  if a.is_none()&&invoked&&g.mystic_contest.is_none()&&g.stack.is_empty()&&g.players[0].society_zone.secrecy>0{a=legal.iter().find(|a|a.action.ability_id.as_deref()==Some(m::CLEAR)&&a.action.option.as_deref()==Some("secrecy")&&a.action.target_id.as_deref()==Some("society:p0")).map(|a|a.action.clone());if a.is_some(){cleared=true;}}
+  if a.is_none()&&invoked&&g.mystic_contest.is_none()&&g.stack.is_empty()&&g.players[0].society_zone.secrecy>0{a=legal.iter().find(|a|a.action.ability_id.as_deref()==Some(m::CLEAR)).map(|a|a.action.clone());if a.is_some(){cleared=true;}}
   if let Some(a)=a{t.action(0,a);}else{t.pass();}
  }
  assert!(invoked&&cleared&&completed,"natural chain at turn {}",t.room.game.turn);assert!(t.room.game.players[0].society_zone.used_once_per_game.contains(m::CLEAR));

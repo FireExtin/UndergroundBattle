@@ -1,6 +1,6 @@
 //! Interrogate binds three independent targets before payment. The existing
 //! selected field carries the one repression player; it is not a paid cost.
-use crate::{batch20, engine::RuleResult, model::*, rules::*};
+use crate::{engine::RuleResult, model::*, rules::*};
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     if a.kind != "play" || a.region.is_none() || a.target_id.is_none()
         || a.selected.as_ref().is_none_or(|s| s.len() != 1)
@@ -11,21 +11,6 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn jc065_action_candidates(&self, actor: usize, c: &Card) -> Vec<(Action,String)> {
-        let source = self.source_snapshot(c, None);
-        let ability = batch20::definition("JC065").unwrap().abilities.remove(0);
-        let regions = self.binding_options(actor, &source, &ability.targets[0]);
-        let opponents = self.binding_options(actor, &source, &ability.targets[1]);
-        let players = self.binding_options(actor, &source, &ability.targets[2]);
-        let mut out = vec![];
-        for r in &regions { for opponent in &opponents { for player in &players {
-            out.push((Action { card_id: Some(c.id.clone()), ability_id: Some(ability.key.clone()),
-                region: r.id.strip_prefix("region:").and_then(|s| s.parse().ok()), target_id: Some(opponent.id.clone()),
-                selected: Some(vec![player.id.clone()]), ..Action::new("play") },
-                format!("审问嫌疑人：遏制 {} → {}；牺牲方 {}", player.label, r.label, opponent.label)));
-        } } }
-        out
-    }
     pub(crate) fn jc065_bind_action(&self, actor: usize, source: &SourceSnapshot, spec: &AbilitySpec, a: &Action) -> RuleResult<Vec<BoundTarget>> {
         validate_action(a)?;
         let ids = [format!("region:{}", a.region.unwrap()), a.target_id.clone().unwrap(), a.selected.as_ref().unwrap()[0].clone()];

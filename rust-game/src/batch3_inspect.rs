@@ -7,6 +7,7 @@ const TITLE: &str = "调查档案：检视所选暗藏者";
 const KIND: &str = "jc062-inspection";
 pub(crate) fn definition() -> Definition {
     let mut t = target(Zone::Board, EntityKind::Hidden, Relation::Any, Range::Anywhere); t.min=0; t.max=2;
+    t.predicate = Some(TargetPredicate::OtherController);
     let mut a = ability(KEY, "快速行动：检视至多两个暗藏者，然后抓一张牌", Timing::Fast, vec![], vec![t],
         vec![Op::JC062Inspect, Op::Draw { player: PlayerRef::Actor, count: 1, end: DeckEnd::Top }], None);
     a.play_only = true; crate::rules::with_abilities(vec![a])
@@ -20,18 +21,7 @@ pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     Ok(())
 }
 impl Game {
-    pub(crate) fn jc062_action_candidates(&self, actor: usize, c: &Card) -> Vec<(Action,String)> {
-        let source=self.source_snapshot(c,None); let d=definition(); let options=self.binding_options(actor,&source,&d.abilities[0].targets[0]);
-        let mut sets=vec![vec![]];
-        for (i,a) in options.iter().enumerate() {
-            sets.push(vec![a.id.clone()]);
-            for b in options.iter().skip(i+1) { sets.push(vec![a.id.clone(),b.id.clone()]); }
-        }
-        sets.into_iter().map(|ids| (Action { card_id:Some(c.id.clone()),ability_id:Some(KEY.into()),selected:Some(ids.clone()),..Action::new("play") },
-            if ids.is_empty() { "调查档案：不指定目标，抓一张牌".into() } else { format!("调查档案：检视 {}",ids.iter().map(|id| options.iter().find(|o| o.id==*id).unwrap().label.clone()+" ["+id+"]").collect::<Vec<_>>().join("、")) })).collect()
-    }
     pub(crate) fn jc062_bind(&self, actor:usize,source:&SourceSnapshot,a:&AbilitySpec,action:&Action)->RuleResult<Vec<BoundTarget>> {
-        validate_action(action)?;
         let ids=action.selected.clone().unwrap_or_default();
         if ids.iter().collect::<BTreeSet<_>>().len()!=ids.len() { return Err("调查档案不能重复指定同一暗藏者".into()); }
         let spec=&a.targets[0];

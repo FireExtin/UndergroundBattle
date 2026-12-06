@@ -42,9 +42,8 @@ fn wm043_source_fields_registry_and_wip_admission() {
 fn wm043_lock_any_controller_character_or_hidden_and_public_marker() {
     for seat in 0..4 { for concealed in [false,true] {
         let mut g=game();let t=if concealed {hidden(&mut g,seat)} else {field(&mut g,"JC125",seat)};
-        let s=spell(&mut g,0);let a=action(&s,"lock",&t);
-        assert!(g.legal_actions(0).iter().any(|x|x.action==a));let before=g.resources(0);
-        act(&mut g,0,a);assert_eq!(g.resources(0),before-1);pass_top(&mut g);
+        let s=spell(&mut g,0);let before=g.resources(0);
+        declare_play(&mut g,0,&s,&["lock",&t]);assert_eq!(g.resources(0),before-1);pass_top(&mut g);
         let c=g.board(&t).unwrap().1;assert_eq!(c.lock_markers,1);
         for viewer in 0..4 {let v=g.card_view(c,viewer,Some(0),None);assert_eq!(v.lock_markers,Some(1));if concealed&&viewer!=seat {assert!(v.card_id.is_none());}}
     }}
@@ -63,7 +62,7 @@ fn wm043_lock_stacks_and_destroy_works_without_sentinel() {
 fn wm043_modes_multiple_targets_and_reject_unlocked_or_extra_input_before_payment() {
     let mut g=game();let t=field(&mut g,"JC125",2);let h=hidden(&mut g,1);g.board_mut(&h).unwrap().lock_markers=1;
     let s=spell(&mut g,0);let options=g.legal_actions(0).into_iter().filter(|a|a.action.card_id.as_deref()==Some(&s)&&a.action.kind=="play").collect::<Vec<_>>();
-    assert_eq!(options.len(),3);reject(&mut g,0,action(&s,"destroy",&t));
+    assert_eq!(options.len(),1);let mut draft=g.clone();act(&mut draft,0,options[0].action.clone());choose(&mut draft,vec!["destroy".into()]);assert_eq!(draft.pending.unwrap().choice.options.iter().map(|o|&o.id).collect::<Vec<_>>(),[&h]);reject(&mut g,0,action(&s,"destroy",&t));
     for mode in ["", "both", "other"] {reject(&mut g,0,action(&s,mode,&h));}
     let mut a=action(&s,"lock",&t);a.selected=Some(vec![t.clone(),h.clone()]);reject(&mut g,0,a);
     for t in [g.regions[0].card.id.clone(),"society:p0".into(),g.players[0].assets[0].id.clone()] {reject(&mut g,0,action(&s,"lock",&t));}
@@ -97,8 +96,7 @@ fn wm043_inherited_lock_is_legal_and_response_removal_cancels_destroy() {
     for remove in [false,true] {
         let mut g=game();let host=field(&mut g,"JC029",0);let mut bat=g.make_card("BQ026",0);bat.lock_markers=1;
         let bat_id=bat.id.clone();g.attachments.push(Attachment{card:bat,host_id:host.clone()});
-        let s=spell(&mut g,0);let response=spell(&mut g,2);let a=action(&s,"destroy",&host);
-        assert!(g.legal_actions(0).iter().any(|x|x.action==a));act(&mut g,0,a);
+        let s=spell(&mut g,0);let response=spell(&mut g,2);declare_play(&mut g,0,&s,&["destroy",&host]);
         if remove {response_priority(&mut g,2);act(&mut g,2,action(&response,"destroy",&bat_id));pass_top(&mut g);}
         pass_top(&mut g);assert_eq!(g.board(&host).is_some(),remove);assert_eq!(g.resources(0),1);
     }

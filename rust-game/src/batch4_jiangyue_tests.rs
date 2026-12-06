@@ -227,10 +227,7 @@ mod independent_normal_review {
         advance_until(&mut g, "next-natural-action-before-xq20", |g|
             g.turn==turn+1 && g.window==Some(Window::Action(0)) && g.pending.is_none() && g.stack.is_empty());
         assert_eq!(g.board(&carrier).unwrap().1.wounds, 3);
-        let a = Action {card_id:Some(spell),ability_id:Some(crate::batch4_soul_channel::KEY.into()),
-            selected:Some(vec![carrier.clone(),fragile.clone()]),..Action::new("play")};
-        assert!(g.legal_actions(0).iter().any(|v|v.action==a));
-        act(&mut g, 0, a); pass_top(&mut g);
+        crate::unit_support::declare_play(&mut g, 0, &spell, &[&carrier, &fragile]); pass_top(&mut g);
         assert_eq!((g.board(&carrier).unwrap().1.damage,g.board(&carrier).unwrap().1.wounds),(0,0));
         assert!(g.in_play(&fragile).is_none());
         assert_eq!(g.players[2].graveyard.iter().filter(|c|c.definition=="JC125").count(), 1);

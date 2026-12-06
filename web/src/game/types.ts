@@ -129,7 +129,7 @@ export type View = {
   societyZones?: { sideStory?: string; extraSideStory?: string; id: string; playerId: string; card: Card | null; exposure?: number; secrecy?: number; handLimit?: number }[];
   stack: StackEffect[];
   pendingChoice: Choice | null;
-  choiceContext?: { kind: 'move'; instanceId: string } | { kind: 'trigger'; instanceId: string; abilityId: string };
+  choiceContext?: { kind: 'actionDeclaration'; action: Action } | { kind: 'move'; instanceId: string } | { kind: 'trigger'; instanceId: string; abilityId: string };
   waitingChoice?: { playerId: string; title: string; kind: string } | null;
   legalActions: LegalAction[]; log: { version: number; text: string }[];
   passHistory?: PassRecord[];

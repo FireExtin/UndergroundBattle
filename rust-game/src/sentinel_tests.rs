@@ -15,9 +15,13 @@ fn hidden(g:&mut Game,s:usize,r:usize)->String {
     let mut c=g.make_card("JC125",s);c.face_down=true;let id=c.id.clone();g.regions[r].cards.push(c);id
 }
 fn action(g:&Game,seat:usize,key:&str,target:&str,anchor:Option<&str>)->Action {
-    g.legal_actions(seat).into_iter().find(|a|a.action.ability_id.as_deref()==Some(key)
-        && a.action.target_id.as_deref()==Some(target)
-        && a.action.selected.as_ref().map(|v|v[0].as_str())==anchor).expect("real legal society action").action
+    let mut a = g.legal_actions(seat).into_iter().find(|a| a.action.ability_id.as_deref() == Some(key)
+        && (anchor.is_some() || a.action.target_id.as_deref() == Some(target))).unwrap().action;
+    if let Some(anchor) = anchor {
+        a.target_id = Some(target.into());
+        a.selected = Some(vec![anchor.into()]);
+    }
+    a
 }
 #[test]
 fn sentinel_original_fields_and_full_registry() {
@@ -49,7 +53,7 @@ fn sentinel_move_independent_targets_any_controller_anchor() {
     for owner in 0..4 { for concealed in [false,true] {
         let mut g=sentinel_game();fund(&mut g,0,"JC125",3);let mover=field(&mut g,"JC125",0);
         let mut c=g.make_card("JC125",owner);c.face_down=concealed;c.lock_markers=1;let anchor=c.id.clone();g.regions[1].cards.push(c);
-        let a=action(&g,0,"sentinel-move",&mover,Some(&anchor));act(&mut g,0,a);assert_eq!(g.resources(0),0);top(&mut g);
+        let a=g.legal_actions(0).into_iter().find(|l|l.action.ability_id.as_deref()==Some("sentinel-move")).unwrap().action;act(&mut g,0,a);choose(&mut g,vec![mover.clone()]);choose(&mut g,vec![anchor.clone()]);assert_eq!(g.resources(0),0);top(&mut g);
         assert_eq!(g.board(&mover).unwrap().0,1);assert_eq!(g.board(&anchor).unwrap().1.lock_markers,1);restore(&mut g);
     }}
 }
@@ -133,10 +137,10 @@ fn independent_sentinel_attachment_lock_is_inherited_by_anchor_host() {
     let a=action(&g,0,"sentinel-move",&mover_id,Some(&bat));
     let mut direct=g.clone(); act(&mut direct,0,a.clone()); top(&mut direct);
     assert_eq!(direct.board(&mover_id).unwrap().0,0); // positive physical-lock control
-    let host_action=Action{selected:Some(vec![host.clone()]),..a};
-    let listed=g.legal_actions(0).iter().any(|a|a.action==host_action);
-    let result=g.apply(0,host_action.clone());
-    assert!(listed && result.is_ok(),"Original manual p11: an attachment's marker is also on its host; listed={listed}, command={result:?}");
+    let opening=g.legal_actions(0).into_iter().find(|l|l.action.ability_id.as_deref()==Some("sentinel-move")).unwrap().action;
+    act(&mut g,0,opening);choose(&mut g,vec![mover_id.clone()]);
+    assert!(g.pending.as_ref().unwrap().choice.options.iter().any(|o|o.id==host));
+    choose(&mut g,vec![host]);
     top(&mut g); assert_eq!(g.board(&mover_id).unwrap().0,0);
 }
 

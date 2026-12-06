@@ -30,6 +30,13 @@ impl Trace {
         let p=self.room.game.pending.as_ref().unwrap();
         self.action(p.seat,Action{choice_id:Some(p.choice.id.clone()),selected:Some(ids),..Action::new("choose")});
     }
+    pub(super) fn pick_declared(&mut self, id: &str) -> bool {
+        if self.room.game.pending.as_ref().is_some_and(|p| p.choice.kind == "actionDeclaration" && p.choice.options.iter().any(|o| o.id == id)) {
+            self.choose(vec![id.into()]);
+            return true;
+        }
+        false
+    }
     pub(super) fn pass(&mut self) {
         if let Some(w)=&self.room.pacing.window {
             let seat=*w.members.iter().find(|(_,d)|matches!(d,Decision::Undecided{..})).unwrap().0;

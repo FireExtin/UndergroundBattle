@@ -24,6 +24,8 @@ fn shoggoth_natural_registry_50plus1_room_commands(){
  let mut t=Trace::new_preserving_rng(g,"shoggoth-closed-registry-50plus1".into(),510);
  let mut deployed=false;let mut returned=false;let mut invoked=false;let mut completed=false;
  for _ in 0..900 {
+  let core=t.room.game.regions.iter().flat_map(|r|&r.cards).find(|c|c.definition=="BQ046"&&c.owner==0).map(|c|c.id.clone());
+  if t.pick_declared(if returned {"core"} else {"damage"}) || core.as_deref().is_some_and(|id|t.pick_declared(id)) {continue;}
   if let Some(p)=t.room.game.pending.clone(){
    if p.choice.kind == "investigation" {let ids=p.choice.options.iter().map(|o|o.id.clone()).collect();t.action(p.seat,Action{choice_id:Some(p.choice.id),top:Some(ids),bottom:Some(vec![]),..Action::new("choose")});if invoked{completed=true;break;}continue;}
    if matches!(p.resolution,ChoiceResolution::CoreReturn{..}){t.choose(vec!["core".into()]);returned=true;continue;}
@@ -37,8 +39,8 @@ fn shoggoth_natural_registry_50plus1_room_commands(){
    wanted=legal.iter().find(|a|a.action.kind=="asset"&&g.players[0].hand.iter().find(|c|Some(&c.id)==a.action.card_id.as_ref()).is_some_and(|c|(!gray&&c.definition=="BQ064")||(reds<2&&(c.definition=="BQ051"||c.definition=="BQ048"&&g.players[0].hand.iter().filter(|h|h.definition=="BQ048").count()>1)))).map(|a|a.action.clone());
   }
   if wanted.is_none()&&!deployed {wanted=legal.iter().find(|a|a.action.kind=="deploy"&&g.core_zones[0].card.as_ref().is_some_and(|c|Some(&c.id)==a.action.card_id.as_ref())).map(|a|a.action.clone());if wanted.is_some(){deployed=true;}}
-  if wanted.is_none()&&deployed&&!returned&&g.stack.is_empty(){wanted=legal.iter().find(|a|a.action.kind=="play"&&a.action.option.as_deref()==Some("damage")&&g.players[0].hand.iter().any(|c|c.definition=="BQ050"&&Some(&c.id)==a.action.card_id.as_ref())&&a.action.target_id.as_ref().is_some_and(|id|g.board(id).is_some_and(|(_,c)|c.definition=="BQ046"&&c.owner==0))).map(|a|a.action.clone());}
-  if wanted.is_none()&&returned&&!invoked&&g.stack.is_empty(){wanted=legal.iter().find(|a|a.action.kind=="play"&&a.action.option.as_deref()==Some("core")&&g.players[0].hand.iter().any(|c|c.definition=="BQ048"&&Some(&c.id)==a.action.card_id.as_ref())).map(|a|a.action.clone());if wanted.is_some(){invoked=true;}}
+  if wanted.is_none()&&deployed&&!returned&&g.stack.is_empty(){wanted=legal.iter().find(|a|a.action.kind=="play"&&g.players[0].hand.iter().any(|c|c.definition=="BQ050"&&Some(&c.id)==a.action.card_id.as_ref())&&core.is_some()).map(|a|a.action.clone());}
+  if wanted.is_none()&&returned&&!invoked&&g.stack.is_empty(){wanted=legal.iter().find(|a|a.action.kind=="play"&&g.players[0].hand.iter().any(|c|c.definition=="BQ048"&&Some(&c.id)==a.action.card_id.as_ref())).map(|a|a.action.clone());if wanted.is_some(){invoked=true;}}
   if let Some(a)=wanted{t.action(0,a);}else{t.pass();}
  }
  eprintln!("natural progress deployed={deployed} returned={returned} invoked={invoked} completed={completed} turn={} window={:?} hand={:?} assets={:?}",t.room.game.turn,t.room.game.window,t.room.game.players[0].hand.iter().map(|c|&c.definition).collect::<Vec<_>>(),t.room.game.players[0].assets.iter().map(|c|(&c.definition,c.exhausted)).collect::<Vec<_>>());

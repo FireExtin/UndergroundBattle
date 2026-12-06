@@ -46,26 +46,6 @@ impl Game {
         false
     }
 
-    pub(crate) fn sentinel_candidates(&self, actor: usize, c: &Card) -> Vec<(Action,String)> {
-        let source = self.source_snapshot(c,None);
-        let mut result = vec![];
-        for ability in definition().abilities {
-            for first in self.binding_options(actor,&source,&ability.targets[0]) {
-                let choices = if ability.targets.len() == 1 { vec![None] } else {
-                    self.binding_options(actor,&source,&ability.targets[1]).into_iter().map(Some).collect()
-                };
-                for second in choices {
-                    let a = Action { card_id:Some(c.id.clone()), ability_id:Some(ability.key.clone()),
-                        target_id:Some(first.id.clone()), selected:second.as_ref().map(|t| vec![t.id.clone()]), ..Action::new("activate") };
-                    if self.sentinel_bind(actor,&source,&ability,&a).is_ok() {
-                        result.push((a,format!("{} → {} [{}]{}",ability.label,first.label,first.id,
-                            second.map(|t|format!("；锁定锚点 {} [{}]",t.label,t.id)).unwrap_or_default())));
-                    }
-                }
-            }
-        }
-        result
-    }
     pub(crate) fn sentinel_bind(&self, actor: usize, source: &SourceSnapshot, spec: &AbilitySpec, a: &Action) -> RuleResult<Vec<BoundTarget>> {
         if a.kind != "activate" || *a != (Action { card_id:a.card_id.clone(), ability_id:a.ability_id.clone(), target_id:a.target_id.clone(), selected:a.selected.clone(), ..Action::new("activate") }) {
             return Err("哨兵仅声明原来源、行动与印刷目标".into());

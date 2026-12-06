@@ -25,13 +25,9 @@ impl Game {
    &&self.regions.iter().any(|r|!r.vacant&&r.cards.iter().any(|live|live.id==c.id))
    &&self.players.get(c.controller).is_some_and(|p|!p.eliminated&&p.society_zone.card.as_ref().is_some_and(|s|s.definition==ID&&!s.face_down))
  }
- fn msjc12_candidates(&self,actor:usize,key:&str)->Vec<&Card> {
+ pub(crate) fn msjc12_candidates(&self,actor:usize,key:&str)->Vec<&Card> {
   let Some(subtype)=required(key)else{return vec![];};
   self.regions.iter().filter(|r|!r.vacant).flat_map(|r|&r.cards).filter(|c|!c.face_down&&!c.exhausted&&c.controller==actor&&catalog::card(&c.definition).kind=="character"&&self.current_subtypes(c).iter().any(|s|s==subtype)).collect()
- }
- pub(crate) fn msjc12_trios(&self,actor:usize,key:&str)->Vec<Vec<String>> {
-  let cards=self.msjc12_candidates(actor,key);let mut out=vec![];
-  for i in 0..cards.len(){for j in i+1..cards.len(){for k in j+1..cards.len(){out.push(vec![cards[i].id.clone(),cards[j].id.clone(),cards[k].id.clone()]);}}}out
  }
  pub(crate) fn msjc12_pay_trio(&mut self,actor:usize,s:&SourceSnapshot,spec:&AbilitySpec,a:&Action)->RuleResult<PaidCost> {
   if self.players.get(actor).and_then(|p|p.society_zone.card.as_ref()).is_none_or(|c|c.id!=s.card.id){return Err("爱弗罗德费用须来自本方真实秘社".into());}

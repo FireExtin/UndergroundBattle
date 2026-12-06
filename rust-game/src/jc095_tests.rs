@@ -654,7 +654,7 @@ fn jc095_room_source_hide_response_preserves_declared_actor_and_conversion() {
     let source = t.source(0);
     t.choose(vec!["accept".into()]);
     t.response_priority(0);
-    t.action(0, t.legal(0, "play", &chase, Some(&source), None));
+    t.action(0, crate::unit_support::chase(&chase, &source, "hide"));
     t.finish();
     assert!(t.room.game.board(&source).is_none());
     let hidden = t.room.game.regions[2]

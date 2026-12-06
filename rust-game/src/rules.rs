@@ -220,6 +220,7 @@ pub enum TargetPredicate {
     WM044HiddenOrSecretPlan,
     PackAOwnGraveCharacter,
     XQ21MarkedCarrier,
+    OtherController,
     XQ20MarkerCarrier,
     XG16CharacterOrAttachment,
     JZ36CharacterOrAttachment,

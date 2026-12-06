@@ -297,18 +297,7 @@ fn wm062_real_police_response_retires_target_and_cancels_whole_paid_transaction(
     let police = u::held(&mut g, "JC063", 1);
     let mut t = Trace::new("target-concealed-response", g);
     play(&mut t, 0, &held, &target);
-    let a = t
-        .room
-        .game
-        .legal_actions(1)
-        .into_iter()
-        .find(|a| {
-            a.action.card_id.as_deref() == Some(&police)
-                && a.action.option.as_deref() == Some("hide")
-                && a.action.target_id.as_deref() == Some(&target)
-        })
-        .unwrap()
-        .action;
+    let a = crate::unit_support::chase(&police, &target, "hide");
     t.action(1, a);
     t.finish();
     assert!(t.room.game.pending.is_none());
