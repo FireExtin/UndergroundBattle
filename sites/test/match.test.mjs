@@ -43,9 +43,12 @@ async function contract(fetchApi) {
   assert.deepEqual((await call(duels[3])).body.view.players.map(p => p.name), ['丙','丁']);
   const human = await join('只等真人');
   const timed = await join('愿意补位', { allowBots: true, botAfterSeconds: 1, deck: 'random' });
-  const practice = await join('独自陪练', { allowBots: true, botAfterSeconds: 0 });
+  const practice = await join('独自陪练', { allowBots: true, botAfterSeconds: 0, botDeck: 'hunters' });
   const solo = (await call(practice)).body;
   assert.deepEqual(solo.view.players.map(p => !!p.isBot), [false,true,true,true]);
+  assert.deepEqual(solo.view.players.map(p => p.deckId), ['watchers','hunters','hunters','hunters']);
+  const random = await join('随机陪练', { mode: 'duel', allowBots: true, botAfterSeconds: 0 });
+  assert.notEqual((await call(random)).body.view.players[1].deckId, 'watchers');
   assert.equal((await call(human + '/fill', 'POST')).status, 400);
   await delay(1100);
   const s = (await call(timed)).body;

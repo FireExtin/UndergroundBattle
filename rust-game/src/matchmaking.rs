@@ -1,6 +1,6 @@
 //! Lobby seating and quick-match admission shared by SQLite and D1.
 use crate::{
-    bot,
+    bot, catalog,
     deck::{self, DeckDraft},
     engine::RuleResult,
     model::{Game, Player},
@@ -33,6 +33,7 @@ pub enum MatchDeck {
 pub struct MatchRequest {
     pub mode: String,
     pub deck: MatchDeck,
+    pub bot_deck: Option<String>,
     pub name: String,
     pub allow_bots: bool,
     pub bot_after_seconds: u32,
@@ -44,6 +45,8 @@ pub struct Entrant {
     name: String,
     deck_id: String,
     deck: DeckDraft,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bot_deck: Option<String>,
 }
 impl MatchRequest {
     pub fn entrant(self, seed: u64) -> RuleResult<Entrant> {
@@ -64,20 +67,26 @@ impl MatchRequest {
             }
             MatchDeck::Draft(draft) => ("custom".into(), deck::validate(draft)?),
         };
+        let bot_deck = (self.allow_bots && self.bot_after_seconds == 0)
+            .then(|| self.bot_deck.unwrap_or_else(|| "random".into()));
+        if bot_deck.as_deref().is_some_and(|id| id != "random" && catalog::deck(id).is_none()) {
+            return Err("未知人机预组".into());
+        }
         Ok(Entrant {
             name,
             deck_id,
             deck,
+            bot_deck,
         })
     }
 }
-fn bot_player(seat: usize, seed: u64) -> RuleResult<Player> {
+fn bot_player(seat: usize, deck_id: &str, deck: DeckDraft) -> Player {
     let name = ["抄录员·甲", "档案员·乙", "守夜人·丙", "译码员·丁"][seat];
-    let mut player = Player::new(seat, name.into(), "custom".into());
+    let mut player = Player::new(seat, name.into(), deck_id.into());
     player.seat_kind = SeatKind::Bot;
     player.ready = true;
-    player.deck_snapshot = Some(bot::deck(seed.wrapping_add(seat as u64)));
-    Ok(player)
+    player.deck_snapshot = Some(deck);
+    player
 }
 fn vacant(seat: usize) -> Player {
     let mut p = Player::new(seat, String::new(), String::new());
@@ -119,7 +128,7 @@ impl Game {
             .get(seat)
             .map_or(SeatKind::Vacant, |p| p.seat_kind);
         let player = match (occupied, kind) {
-            (true, SeatKind::Vacant) => bot_player(seat, self.seed)?,
+            (true, SeatKind::Vacant) => bot_player(seat, "custom", bot::deck(self.seed.wrapping_add(seat as u64))),
             (false, SeatKind::Bot) => vacant(seat),
             _ => return Err("请选择空席邀请人机，或选择人机席位请离".into()),
         };
@@ -140,6 +149,7 @@ pub fn open(
     entrants: Vec<Entrant>,
     seed: u64,
 ) -> RuleResult<RoomEnvelope> {
+    let practice = entrants[0].bot_deck.clone();
     let mut seats = entrants.into_iter().enumerate().map(|(seat, e)| {
         let mut p = Player::new(seat, e.name, e.deck_id);
         p.ready = true;
@@ -148,8 +158,18 @@ pub fn open(
     });
     let mut g = Game::new_lobby(id, invite, mode, seats.next().unwrap(), seed)?;
     g.players.extend(seats);
+    let mut rng = bot::Rng(seed);
     for seat in g.players.len()..g.capacity() {
-        g.players.push(bot_player(seat, seed)?);
+        let player = match practice.as_deref() {
+            Some("random") => {
+                let deck = bot::practice_deck(g.players[0].deck_snapshot.as_ref().unwrap(), &mut rng);
+                let id = catalog::deck(&deck.id).map_or("custom", |d| d.id.as_str());
+                bot_player(seat, id, deck)
+            }
+            Some(id) => bot_player(seat, id, deck::preset(id)?),
+            None => bot_player(seat, "custom", bot::deck(seed.wrapping_add(seat as u64))),
+        };
+        g.players.push(player);
     }
     let decks = g
         .players

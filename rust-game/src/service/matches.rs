@@ -269,6 +269,21 @@ mod tests {
         assert_eq!(expired.status, StatusCode::NOT_FOUND);
     }
 
+    #[test]
+    fn practice_assigns_the_requested_preset_to_each_bot_and_rejects_unknown_ids() {
+        let store = Store::open(":memory:").unwrap();
+        let join = |bot| store.enqueue(serde_json::from_value(json!({
+            "name": "陪练", "mode": "teams", "deck": "watchers", "botDeck": bot,
+            "allowBots": true, "botAfterSeconds": 0,
+        })).unwrap(), 1000);
+        assert_eq!(join("unknown").unwrap_err().status, StatusCode::BAD_REQUEST);
+        let ticket = join("watchers").unwrap();
+        let matched = store.match_status(ticket["ticket"].as_str().unwrap(), 1000, false).unwrap();
+        let seats = matched["view"]["players"].as_array().unwrap();
+        assert_eq!(seats.len(), 4);
+        assert!(seats[1..].iter().all(|p| p["isBot"] == true && p["deckId"] == "watchers"));
+    }
+
     #[tokio::test]
     async fn timed_match_survives_restart_and_replays_bot_commands() {
         let file = tempfile::NamedTempFile::new().unwrap();

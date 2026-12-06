@@ -39,6 +39,10 @@ pub fn deck(seed: u64) -> DeckDraft {
         return deck::preset(id).unwrap();
     }
     let colors = [["红", "黑"], ["蓝", "灰"], ["黄", "绿"], ["白", "紫"]][(seed % 4) as usize];
+    pair_deck(seed, colors)
+}
+
+fn pair_deck(seed: u64, colors: [&str; 2]) -> DeckDraft {
     let mut rng = Rng(seed);
     let all = &catalog::catalog().cards;
     let mut names = BTreeSet::new();
@@ -80,6 +84,27 @@ pub fn deck(seed: u64) -> DeckDraft {
         rules_version: catalog::RULES_VERSION.into(),
         card_pool_version: catalog::POOL_VERSION.into(),
         engine_version: catalog::ENGINE_VERSION.into(),
+    }
+}
+
+fn deck_colors(cards: &[DeckEntry]) -> BTreeSet<&'static str> {
+    cards.iter().map(|e| catalog::card(&e.card_id).color.as_str())
+        .filter(|&color| color != "中立").collect()
+}
+
+pub(crate) fn practice_deck(human: &DeckDraft, rng: &mut Rng) -> DeckDraft {
+    const COLORS: [&str; 8] = ["红", "黑", "蓝", "灰", "黄", "绿", "白", "紫"];
+    let human = deck_colors(&human.cards);
+    let presets: Vec<_> = catalog::catalog().decks.iter()
+        .filter(|d| deck_colors(&d.cards) != human).collect();
+    let pairs: Vec<_> = COLORS.iter().enumerate().flat_map(|(i, &first)|
+        COLORS[i+1..].iter().map(move |&second| [first, second]))
+        .filter(|&pair| BTreeSet::from(pair) != human).collect();
+    let pick = rng.index(presets.len() + pairs.len());
+    if let Some(preset) = presets.get(pick) {
+        deck::preset(&preset.id).unwrap()
+    } else {
+        pair_deck(rng.next(), pairs[pick - presets.len()])
     }
 }
 
@@ -131,6 +156,30 @@ pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn practice_picks_presets_and_pairs_with_different_non_neutral_colors() {
+        let mut human = deck::preset("responders").unwrap();
+        human.id = "custom-red-black".into();
+        let colors = deck_colors(&human.cards);
+        assert_eq!(colors, BTreeSet::from(["红", "黑"]));
+        let mut presets = BTreeSet::new();
+        let mut pairs = BTreeSet::new();
+        let mut rng = Rng(37);
+        for _ in 0..128 {
+            let pick = practice_deck(&human, &mut rng);
+            let picked_colors = deck_colors(&pick.cards);
+            assert_ne!(picked_colors, colors);
+            if catalog::deck(&pick.id).is_some() {
+                presets.insert(pick.id);
+            } else {
+                assert_eq!(picked_colors.len(), 2);
+                deck::validate(pick).unwrap();
+                pairs.insert(picked_colors);
+            }
+        }
+        assert!(presets.len() > 1 && pairs.len() > 4);
+    }
 
     #[test]
     fn seeded_seats_submit_deterministic_legal_room_commands() {

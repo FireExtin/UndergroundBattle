@@ -8,7 +8,7 @@ import type { Catalog, Session, View } from './types';
 import { useDialogFocus } from './useDialogFocus';
 import './match.css';
 
-type Settings = { mode: 'duel' | 'teams'; deck: string | DeckDraft; name: string; allowBots: boolean; botAfterSeconds: number };
+type Settings = { mode: 'duel' | 'teams'; deck: string | DeckDraft; name: string; botDeck?: string; allowBots: boolean; botAfterSeconds: number };
 type Pending = { ticket: string; settings: Settings };
 type Waiting = { status: 'queued'; count: number; capacity: number; waitedSeconds: number };
 export type MatchLaunch = { practice: boolean; replay?: Settings };
@@ -54,6 +54,7 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
   const [mode, setMode] = useState<Settings['mode']>('duel');
   const [name, setName] = useState(readPlayerName);
   const [deck, setDeck] = useState<Settings['deck']>(last?.kind === 'draft' ? last.draft : last?.deckId || catalog?.decks[0]?.id || '');
+  const [botDeck, setBotDeck] = useState('random');
   const [bots, setBots] = useState(true);
   const [seconds, setSeconds] = useState(60);
   const [pending, setPending] = useState<Pending | null>(() => read<Pending>(queueKey) || (launch.replay ? issue(launch.replay) : null));
@@ -136,7 +137,7 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
         {elapsed >= 15 && <button className="hg-button hg-button-primary" disabled={operation !== 'poll'} onClick={() => setOperation('fill')}>不等了，用人机补上</button>}</footer>
     </div> : <form onSubmit={e => {
       e.preventDefault(); if (!selected) return;
-      setError(''); setOperation('poll'); setPending(issue({mode, deck:selected, name:rememberPlayerName(name), allowBots:launch.practice || bots, botAfterSeconds:launch.practice ? 0 : seconds}));
+      setError(''); setOperation('poll'); setPending(issue({mode, deck:selected, botDeck:launch.practice ? botDeck : undefined, name:rememberPlayerName(name), allowBots:launch.practice || bots, botAfterSeconds:launch.practice ? 0 : seconds}));
     }}>
       <fieldset><legend>人数</legend><div className="hg-mode-select">{(['duel','teams'] as const).map(value =>
         <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'hg-selected' : ''} onClick={() => setMode(value)}><strong>{value === 'duel' ? '双人' : '四人'} <span>{value === 'duel' ? '1v1' : '2v2'}</span></strong></button>)}</div></fieldset>
@@ -149,6 +150,10 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
         {!!drafts.length && <optgroup label="已保存的套牌">{drafts.map(d => <option key={d.id} value={'draft:' + d.id}>{d.name}</option>)}</optgroup>}
         <option value="random">随机双色</option>
       </select></label>
+      {launch.practice && <label className="hg-field">人机套牌<select value={botDeck} onChange={e => setBotDeck(e.target.value)}>
+        <option value="random">随机（与你不同）</option>
+        {catalog?.decks.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+      </select></label>}
       <label className="hg-field">你的称呼<input value={name} onChange={e => setName(e.target.value)} maxLength={24} placeholder="留空自动生成称呼" autoComplete="nickname" /></label>
       {!launch.practice && <div className="hg-match-fill"><label><input type="checkbox" checked={bots} onChange={e => setBots(e.target.checked)} /> 人机补位</label>
         <label className="hg-field">等待时间<select disabled={!bots} value={seconds} onChange={e => setSeconds(Number(e.target.value))}>{[30,60,120].map(n => <option key={n} value={n}>{n} 秒</option>)}</select></label></div>}
