@@ -103,12 +103,15 @@ impl CardPlan {
                     PlanCost::DiscardHand { filter: None } => Cost::DiscardSelectedHandCard,
                     PlanCost::RemoveTime { source: true } => Cost::RemoveOneTimeFromSource,
                     PlanCost::Assets { count } => Cost::Assets(*count),
+                    PlanCost::Honor { count } => Cost::Honor(*count),
                     PlanCost::ExhaustSource {} => Cost::ExhaustSource,
                     PlanCost::SacrificeSource {} => Cost::SacrificeSource,
                 })
                 .collect();
             let ops = |printed: &[PlanOp], mode| printed.iter().enumerate().map(|(i, op)| match op {
                 PlanOp::Shuffle { graveyard_and_self: true } => Op::ShuffleGraveyard { source: None },
+                PlanOp::Discard { each_player: true, count, .. } => Op::ForEachLivingPlayer(vec![
+                    Op::Discard { player: PlayerRef::Context, count: Some(*count), redraw: false, optional: false }]),
                 PlanOp::Draw { each_player: true, count, .. } => Op::ForEachLivingPlayer(vec![
                     Op::Draw { player: PlayerRef::Context, count: count.unwrap_or(1), end: DeckEnd::Top }]),
                 PlanOp::PlaceCharacter { from: PlaceFrom::EachHand, .. } => Op::ForEachLivingPlayerFromActor(vec![Op::Plan(reference(i, mode))]),
@@ -333,6 +336,7 @@ impl PlanFilter {
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
             Self::FitsSourceHost {} => game.attachment_fits(subject, &source.id),
+            Self::NoMagic {} => !hidden && game.current_magic_count(subject) == 0,
             Self::IconsAtMost { value } => game.board(&subject.id).is_some_and(|(r, c)| {
                 let icons = game.current_icons(c, r);
                 icons.investigation + icons.combat + icons.influence <= *value
@@ -840,7 +844,7 @@ impl Game {
                 .and_then(|id| self.board(id)).is_some_and(|(_, c)| !c.face_down && c.is_character()),
             PlanCondition::AssetColor { value, minimum } => self.players[actor].assets.iter().filter(|c| card(&c.definition).color == *value).count() >= minimum.unwrap_or(1),
             PlanCondition::AssetDomain { value, minimum } => self.actor_has_asset_domain(actor, value, *minimum),
-            PlanCondition::AttachedSubtype { value } => self.attachments.iter().any(|a| a.host_id == source.card.id && !a.card.face_down && self.current_subtypes(&a.card).contains(value)),
+            PlanCondition::AttachedSubtype { value } => self.attachments.iter().any(|a| a.host_id == source.card.id && !a.card.face_down && value.as_ref().is_none_or(|s| self.current_subtypes(&a.card).contains(s))),
             PlanCondition::ResourcesAtLeast { count } => self.resources(actor) >= *count,
             PlanCondition::SourceReady {} => self
                 .ability_source(&source.card.id)
@@ -1163,8 +1167,12 @@ impl Game {
                         RegionCharacterEffect::Exhaust => for id in ids { self.set_exhausted(&id, true); },
                     }
                 }
+                Effect::MoveMarkers { from, to, marker } => self.transfer_printed_markers(f, *from, to.id(f), *marker),
+                Effect::DestroyRegion { region } => {
+                    if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) { self.regions[r].destroyed = true; }
+                }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, black_combat, white_combat, white_investigation, death, protect_if_attached, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
+                Effect::UntilTurnEnd { entity, black_combat, white_combat, white_investigation, death, protect_if_attached, prevent_destruction, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
                     let ids = match entity {
                         TurnRecipients::One(e) => self.in_play(e.id(f)).filter(|(_, c)| !c.face_down)
                             .map(|(_, c)| c.id.clone()).into_iter().collect::<Vec<_>>(),
@@ -1173,7 +1181,7 @@ impl Game {
                                 && controlled.matches(self, &f.source.card, c, false)).map(|(_, c)| c.id.clone()).collect(),
                     };
                     for id in ids {
-                        let prevents_destruction = *protect_if_attached && self.attachments.iter().any(|a| a.host_id == id);
+                        let prevents_destruction = *prevent_destruction || *protect_if_attached && self.attachments.iter().any(|a| a.host_id == id);
                         let grants_barrier = *barrier && !self.loses_keyword(self.in_play(&id).unwrap().1, GrantedKeyword::Barrier);
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
                             prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, white_investigation: *white_investigation, death_benefit: *death,
@@ -1192,12 +1200,13 @@ impl Game {
                         self.destroy_as(f.actor, &id);
                     }
                 }
-                Effect::Generate { token, region } => {
+                Effect::Generate { token, region, unless_own_character } => {
                     let destination = match region {
                         GenerateRegion::Context(r) => self.plan_region(*r, &f.source, f.chosen_region),
                         GenerateRegion::Target { target } => Some(f.targets[*target].id["region:".len()..].parse().unwrap()),
                     };
                     if let Some(r) = destination {
+                        if *unless_own_character && self.region_characters(r).any(|c| !c.face_down && c.controller == f.actor) { continue; }
                         let c = self.make_generated(*token, f.actor);
                         let id = c.id.clone();
                         if rules::definition(token.definition()).attachment.is_some() {

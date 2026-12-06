@@ -289,6 +289,10 @@ impl Game {
                     .chain(self.players[shown.seat].society_zone.card.iter())
                     .filter(|c| c.controller == shown.seat && !c.face_down && !self.text_blanked(c))
                     .flat_map(|c| crate::plan_continuous::grants(c).iter().map(move |g| (c, g))).filter_map(|(c, g)| match g {
+                        crate::effect_plan::Grant::ShownPerControlledSeal { name } => Some(self.sealed_cards.iter()
+                            .filter(|s| !s.card.face_down && s.card.name() == name && self.in_play(&s.host_id).is_some_and(|(_, host)|
+                                !host.face_down && host.controller == c.controller && (host.is_character() || catalog::has_kind(catalog::card(&host.definition), "attachment"))))
+                            .count() as i64),
                         crate::effect_plan::Grant::ShownPrintedCombat { filter } if filter.matches(self, c, &shown.card, false) =>
                             Some(i64::from(printed.permanent_icons.combat + printed.temporary_icons.combat)),
                         crate::effect_plan::Grant::DefenseAndShownPerOther { .. } => Some(i64::from(self.defense_and_shown_bonus(c))),

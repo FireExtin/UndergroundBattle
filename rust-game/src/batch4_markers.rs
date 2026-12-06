@@ -22,7 +22,7 @@ impl MarkerKind {
         Self::PermanentDefense => &mut c.permanent_defense_markers, Self::Time => &mut c.time_markers,
         Self::Wound => &mut c.wounds, Self::Shield => &mut c.shield, Self::Lock => &mut c.lock_markers, Self::Charge => &mut c.charge_markers, Self::Meditation => &mut c.meditation_markers,
     } }
-    fn id(self) -> &'static str { match self {
+    pub(crate) fn id(self) -> &'static str { match self {
         Self::PermanentInfluence => "permanent-influence-markers", Self::PhilosopherStone => "philosopher-stones", Self::Advancement => "advancement", Self::PermanentInvestigation => "permanent-investigation", Self::PermanentCombat => "permanent-combat", Self::PermanentDefense => "permanent-defense",
         Self::Time => "time", Self::Wound => "wound", Self::Shield => "shield", Self::Lock => "lock", Self::Charge => "charge", Self::Meditation => "meditation",
     } }
@@ -31,7 +31,7 @@ impl MarkerKind {
         Self::Time => "时间标志", Self::Wound => "伤口标志", Self::Shield => "护盾标志", Self::Lock => "锁定标志", Self::Charge => "充能标志", Self::Meditation => "冥想标志",
     } }
 }
-fn options(kinds: &[MarkerKind]) -> Vec<ChoiceOption> {
+pub(crate) fn options(kinds: &[MarkerKind]) -> Vec<ChoiceOption> {
     kinds.iter().map(|k| ChoiceOption { id: k.id().into(), label: k.label().into(), card: None }).collect()
 }
 pub(crate) fn definition() -> Definition {

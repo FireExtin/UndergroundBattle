@@ -922,6 +922,7 @@ pub enum FrameChoice {
     PlaceHidden,
     PlaceHand,
     ExhaustForInfluence,
+    ChooseMarker { target: usize },
     SealResolving { host: String },
     Domain,
     DrawSeal { attempt: String },
@@ -1340,6 +1341,8 @@ pub struct Game {
     pub influence_removals: Vec<crate::jc053::InfluenceRemoval>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub death_replacements: Vec<crate::death_continuation::PendingDeath>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) departed_markers: BTreeMap<String, Vec<(crate::batch4_markers::MarkerKind, u32)>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub step_resources: Vec<crate::step_resources::StepCredit>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

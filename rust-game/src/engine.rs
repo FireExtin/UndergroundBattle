@@ -67,6 +67,7 @@ impl Game {
             core_zones: vec![],
             state_schema: 2,
             death_replacements: vec![],
+            departed_markers: BTreeMap::new(),
             region_deaths: None,
             all_character_deaths: false,
             return_regions: vec![],
@@ -1276,13 +1277,15 @@ impl Game {
                 }
                 if a.option.as_deref()!=Some("secret-plan") { self.xg20_check_play(seat,&c)?; }
                 if !free_cost && a.cost_selected.is_none() {
-                    if let Some(cost) = spec.costs.iter().find_map(|c| match c {
+                    if let Some(cost @ crate::effect_plan::PlanCost::SacrificeCharacters { count, .. }) = spec.costs.iter().find_map(|c| match c {
                         rules::Cost::Plan(r) if matches!(r.cost(), crate::effect_plan::PlanCost::SacrificeCharacters { .. }) => Some(r.cost()), _ => None,
                     }) {
                         if self.resources(seat) < self.effective_cost(seat, &c) { return Err("可用费用不足".into()); }
                         let options: Vec<_> = self.plan_cost_cards(cost, seat, &source).into_iter().map(|c| self.option(c, seat, None, None)).collect();
-                        let max = options.len();
-                        self.choice(seat, "sacrificeCharacters", "可选择要牺牲的本方角色".into(), options, 0, max, None,
+                        let min = count.unwrap_or(0);
+                        if options.len() < min { return Err("可牺牲的本方角色不足".into()); }
+                        let max = count.unwrap_or(options.len());
+                        self.choice(seat, "sacrificeCharacters", "选择要牺牲的本方角色".into(), options, min, max, None,
                             ChoiceResolution::PlanCostSelection { action: a });
                         return Ok(());
                     }
@@ -1438,19 +1441,14 @@ impl Game {
                     Some(Activation::HostAction) => return Err("该行动由受结附角色发动".into()),
                     _ => {}
                 }
-                if crate::plan_exec::ability_plan(&c.definition, &spec.key).is_some_and(|p|
-                    p.activation == Activation::Activate && matches!(p.condition, Some(crate::effect_plan::PlanCondition::OwnSocietyHost {}))
-                    && self.society_host_seat(source.attachment_host_instance.as_deref().unwrap()) != Some(seat)) {
-                    return Err("该能力需要结附于本方秘社".into());
-                }
                 if from_hand != crate::plan_exec::hand_ability(&c.definition, &spec.key)
                     || grave.is_some() != crate::plan_exec::ability_plan(&c.definition, &spec.key)
                         .is_some_and(|a| a.activation == Activation::GraveAction) {
                     return Err("能力来源不在发动区域".into());
                 }
-                if from_hand && crate::plan_exec::ability_plan(&c.definition, &spec.key).and_then(|p| p.condition.as_ref())
+                if crate::plan_exec::ability_plan(&c.definition, &spec.key).filter(|p| matches!(p.activation, Activation::Hand | Activation::Activate)).and_then(|p| p.condition.as_ref())
                     .is_some_and(|cond| !self.plan_condition(cond, seat, &source, None)) {
-                    return Err("当前步骤不能发动该手牌行动".into());
+                    return Err("当前不满足该能力的发动条件".into());
                 }
                 self.check_timing(seat, &spec)?;
                 let targets = self.bind_action(seat, &source, &spec, &a)?;
@@ -2192,19 +2190,28 @@ impl Game {
         }
         counts
     }
+    fn contest_cards(&self, region: usize, contest: usize) -> impl Iterator<Item = (usize, &Card)> {
+        let local = self.regions[region].cards.iter().chain(self.region_attachment_cards(region)).map(move |c| (region, c));
+        let remote = self.regions.iter().enumerate().filter(move |(r, d)| contest == 2 && *r != region && !d.vacant)
+            .flat_map(|(r, d)| d.cards.iter().map(move |c| (r, c)))
+            .filter(move |(_, c)| !c.face_down && crate::plan_continuous::grants(c).iter().any(|g| matches!(g,
+                crate::effect_plan::Grant::InfluenceWithCharacter { name } if !self.text_blanked(c)
+                    && self.region_characters(region).any(|p| !p.face_down && p.controller == c.controller && p.name() == name))));
+        local.chain(remote)
+    }
     pub(crate) fn contest_counts(&self, region: usize, contest: usize) -> [u32; 2] {
         if !self.region_live(region) { return [0, 0]; }
-        self.region_team_totals(region, |c| self.contest_icons(c, region).at(contest))
+        let mut totals = [0; 2];
+        for (r, c) in self.contest_cards(region, contest) {
+            if let Some(team) = self.controller_team(c.controller) { totals[team] += self.contest_icons(c, r).at(contest); }
+        }
+        totals
     }
     pub(crate) fn contributors(&self, team: usize, region: usize, contest: usize) -> Vec<usize> {
         self.living(team)
             .into_iter()
             .filter(|s| {
-                self.regions[region]
-                    .cards
-                    .iter()
-                    .chain(self.region_attachment_cards(region))
-                    .any(|c| c.controller == *s && self.icons(c, region).at(contest) > 0)
+                self.contest_cards(region, contest).any(|(r, c)| c.controller == *s && self.icons(c, r).at(contest) > 0)
             })
             .collect()
     }
@@ -2901,6 +2908,7 @@ impl Game {
                     if a.card.form.as_ref().is_some_and(|f| f.character.is_some()) { a.card.form = None; }
                 }
                 self.first_marker_placements.clear();
+                self.departed_markers.clear();
                 if let Some(deaths) = &mut self.region_deaths { deaths.clear(); }
                 self.played_subtypes.values_mut().chain(self.played_subtitles.values_mut()).for_each(|seats| *seats = [false; 4]);
                 if let Some(costs) = &mut self.highest_played_cost { *costs = [0; 4]; }
@@ -3106,7 +3114,7 @@ impl Game {
             ChoiceResolution::InfluenceCarriers { .. } => (Selected, "请选择要移除的势力标志"),
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
-            ChoiceResolution::Frame { choice: FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::ChooseMarker { .. } | FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),

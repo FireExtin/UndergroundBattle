@@ -171,6 +171,8 @@ pub enum Grant {
     SealShownWin {},
     SealShownOnSociety { condition: PlanCondition },
     ShownPerSeal { name: String },
+    ShownPerControlledSeal { name: String },
+    InfluenceWithCharacter { name: String },
     ShownPrintedCombat { filter: PlanFilter },
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
@@ -277,6 +279,13 @@ pub struct AbilityPlan {
     #[serde(default)]
     pub modes: Vec<PlanMode>,
 }
+impl AbilityPlan {
+    pub(crate) fn moves_departed_markers(&self, source: MarkerSource) -> bool {
+        self.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. }
+            if effects.iter().any(|e| matches!(e, Effect::MoveMarkers { from, .. } if *from == source))))
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlanMode {
@@ -386,6 +395,7 @@ pub enum InputShape {
 pub enum PlanCost {
     Assets { count: u32 },
     AssetsX {},
+    Honor { count: u32 },
     Influence { count: usize },
     ScoreSource { remove: crate::batch4_markers::MarkerKind, minimum: u32 },
     ExhaustSource {},
@@ -449,6 +459,7 @@ pub enum PlanFilter {
     CostWithinSecrecy { extra: u32 },
     CostEquals { value: u32 },
     IconsAtMost { value: u32 },
+    NoMagic {},
     Unique {},
     Color { value: String },
     Hidden {},
@@ -502,7 +513,7 @@ pub enum PlanCondition {
     SocietySealedThisTurn {},
     AssetColor { value: String, minimum: Option<usize> },
     AssetDomain { value: crate::rules::MagicIcon, minimum: usize },
-    AttachedSubtype { value: String },
+    AttachedSubtype { value: Option<String> },
     ResourcesAtLeast { count: u32 },
     SourceReady {},
     RegionHasInfluence { region: Region, minimum: u32 },
@@ -577,12 +588,13 @@ pub enum PlanOp {
     RegionBattle { target: usize },
     WaiveBattleDamage {},
     ShooterDamage { target: usize },
+    ChooseMarker { target: usize, markers: Vec<crate::batch4_markers::MarkerKind> },
     GuessCost {},
     AdjustExposure { target: usize },
     RemoveSecrecy { target: usize, maximum: u32 },
     NextInvestigationWin {},
     GainResource {},
-    GainHonor { amount: u32, society: String },
+    GainHonor { amount: u32, #[serde(default)] society: Option<String> },
     PlayerGraveBarrier {},
     ReduceWinScore { amount: u32 },
     ReduceThreat {},
@@ -602,7 +614,7 @@ pub enum PlanOp {
     MysticContest { #[serde(default, rename = "divinationBonus")] divination_bonus: bool, shown_bonus: Option<ShownBonus>, #[serde(default)] optional: bool,
         #[serde(default)] enemy_penalty: u32, #[serde(default)] paid_time_bonus: bool },
     Draw { condition: Option<PlanCondition>, until_hand: Option<usize>, #[serde(default, rename = "sourceBlades")] source_blades: bool, #[serde(default, rename = "observedCount")] observed_count: bool, #[serde(default)] each_player: bool, count: Option<usize>, minimum_advancement: Option<u32> },
-    Discard { player: Option<usize>, count: usize },
+    Discard { player: Option<usize>, count: usize, #[serde(default)] each_player: bool },
     Repress { player: Option<usize>, count: Option<usize>, local_characters: Option<PlanFilter> },
     DiscountNext { society: Option<String>, equipment_host_subtitle: Option<String>, amount: u32 },
     ProhibitDraw {},
@@ -644,6 +656,7 @@ pub enum Effect {
         #[serde(default, rename = "whiteCombat")] white_combat: u32,
         #[serde(default, rename = "whiteInvestigation")] white_investigation: u32,
         #[serde(default, rename = "protectIfAttached")] protect_if_attached: bool,
+        #[serde(default, rename = "preventDestruction")] prevent_destruction: bool,
         death: Option<DeathBenefit>,
         #[serde(default, rename = "blankText")] blank_text: bool,
         #[serde(default, rename = "loseIcons")] lose_icons: bool,
@@ -664,6 +677,7 @@ pub enum Effect {
     Sacrifice { entity: Entity },
     AddMarker { entity: Entity, count: Option<u32>, marker: crate::batch4_markers::MarkerKind, #[serde(default, rename = "paidX")] paid_x: bool },
     TransferInfluenceIcons { entity: Entity },
+    MoveMarkers { from: MarkerSource, to: Entity, marker: Option<crate::batch4_markers::MarkerKind> },
     AddExposure { target: Option<usize> },
     AddDivination {},
     AddRevival {},
@@ -679,6 +693,7 @@ pub enum Effect {
     RevealUntilEnd { entity: Entity },
     HideUntilPrepare { entity: Entity },
     Destroy { entity: Entity },
+    DestroyRegion { region: Region },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
     RegionCharacters { region: Option<usize>, #[serde(rename="minimumTime")] minimum_time: Option<u32>, #[serde(default, rename = "currentSource")] current_source: bool, exhausted: Option<bool>, filter: Option<PlanFilter>, effect: RegionCharacterEffect },
     Damage { entity: Entity, amount: u32, #[serde(default)] unpreventable: bool },
@@ -687,6 +702,7 @@ pub enum Effect {
     Generate {
         token: crate::generated::GeneratedKind,
         region: GenerateRegion,
+        #[serde(default, rename = "unlessOwnCharacter")] unless_own_character: bool,
     },
     BottomToHand { count: Option<usize> },
     If {
@@ -714,6 +730,10 @@ pub enum Effect {
         journal: Option<String>,
     },
 }
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MarkerSource { Dead, Sacrificed, Source }
+
 #[derive(Debug, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum GenerateRegion { Context(Region), Target { target: usize } }
@@ -890,6 +910,7 @@ impl PlanOp {
                     }
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
+            PlanOp::ChooseMarker { target, markers } => *target < slots && !markers.is_empty(),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Repress { player, count, local_characters } => player.is_none_or(|i| i < slots) && [player.is_some(), count.is_some(), local_characters.is_some()].into_iter().filter(|used| *used).count() <= 1,
             PlanOp::Inspect { from: InspectZone::CrisisHandTop } => true,
@@ -929,6 +950,7 @@ impl Effect {
             Self::GiveControl { player } => player.is_none_or(|i| i < slots),
             Self::ClearInfluence { target: player } => *player < slots,
             Self::RevealUntilEnd { entity } | Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::MoveMarkers { to, .. } => to.fits(slots),
             Self::UntilTurnEnd { entity, .. } => match entity {
                 TurnRecipients::One(e) => e.fits(slots),
                 TurnRecipients::Controlled { .. } => true,
@@ -946,7 +968,7 @@ impl Effect {
                 },
             Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::DestroyRegion { .. } | Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

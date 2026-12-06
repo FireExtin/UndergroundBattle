@@ -224,7 +224,7 @@ impl Game {
                 let select = ability.costs.iter().find_map(|cost| match cost {
                     Cost::Plan(reference) => match reference.cost() {
                         crate::effect_plan::PlanCost::ExhaustCharacter { count: Some(_), .. } | crate::effect_plan::PlanCost::ExhaustCharacter { discount_each: true, .. } | crate::effect_plan::PlanCost::ExhaustCharacter { optional: true, .. } => None,
-                        c @ (crate::effect_plan::PlanCost::SacrificeCharacters { count: Some(_), .. } | crate::effect_plan::PlanCost::SacrificeAsset {} | crate::effect_plan::PlanCost::DiscardHand { .. } | crate::effect_plan::PlanCost::BottomGrave { .. } | crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
+                        c @ (crate::effect_plan::PlanCost::SacrificeCharacters { count: Some(1), .. } | crate::effect_plan::PlanCost::SacrificeAsset {} | crate::effect_plan::PlanCost::DiscardHand { .. } | crate::effect_plan::PlanCost::BottomGrave { .. } | crate::effect_plan::PlanCost::BottomSeals { .. } | crate::effect_plan::PlanCost::SealCards { .. } | crate::effect_plan::PlanCost::ExhaustAttachment { .. } | crate::effect_plan::PlanCost::ExhaustCharacter { .. }) => Some(c),
                         _ => None,
                     },
                     _ => None,
@@ -1236,7 +1236,11 @@ impl Game {
                 Cost::MSBQ02Honor => paid.push(self.msbq02_pay_honor(actor,source,spec)?),
                 Cost::BQ067Honor => paid.push(self.bq067_pay(actor,source,spec)?),
                 Cost::BQ046Honor => paid.push(self.bq046_pay_honor(actor,source,1)?),
-                Cost::Honor(n) => paid.push(self.pete_pay_honor(actor,source,spec,*n)?),
+                Cost::Honor(n) => {
+                    let before = self.players[actor].honor;
+                    self.players[actor].honor = before.checked_sub(*n).ok_or("名誉点不足")?;
+                    paid.push(PaidCost::Honor { before, amount: *n });
+                }
                 Cost::RemoveChargeX => paid.push(self.cq19_pay_charge(source,a)?),
                 Cost::IndustryExhaustOther => paid.push(self.industry_pay_other(actor,source,a)?),
                 Cost::BQ036SacrificeAttachment => paid.push(self.bq036_pay_attachment(actor, a)?),
@@ -1297,6 +1301,11 @@ impl Game {
                         controller: c.controller,
                         owner: c.owner,
                     });
+                    if crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
+                        .is_some_and(|a| a.moves_departed_markers(crate::effect_plan::MarkerSource::Sacrificed)) {
+                        let markers = self.carried_markers(c);
+                        self.departed_markers.insert(id.clone(), markers);
+                    }
                     self.remove_dead(&id, RemovalCause::Sacrifice);
                 }
             }
@@ -1642,7 +1651,7 @@ impl Game {
         {
             return Ok(());
         }
-        if !self.bq086_entry_available(&declaration) { return Ok(()); }
+        if crate::bq086::seals_grave_target(spec) && self.binding_options(actor, &declaration.source, &spec.targets[1]).is_empty() { return Ok(()); }
         if (!self.wm044_trigger_available(&declaration) || !self.sentinel_pair_trigger_available(&declaration)) || !self.black_next20_trigger_available(&declaration) || !self.vampire_trigger_available(&declaration) { return Ok(()); }
         let raid_limit = if let [Op::XG11RevealRaid { grants, tiers }] = declaration.ability.ops.as_mut_slice() {
             *tiers = self.players[actor].society_zone.secrecy.min(3);
@@ -1716,7 +1725,7 @@ impl Game {
             (DeclareChoice::AttachmentOrder, _) => return self.bq030_choose(declaration, selected),
             (DeclareChoice::Accept, _) if crate::bq030::is_attachment_declaration(&declaration) => return self.bq030_choose(declaration, selected),
             (DeclareChoice::BQ086Host { corpse }, _) => return self.bq086_choose_entry(declaration, Some(corpse), selected),
-            (DeclareChoice::Target, _) if declaration.source.card.definition == crate::bq086::ID && declaration.ability.key == crate::bq086::ENTRY => return self.bq086_choose_entry(declaration, None, selected),
+            (DeclareChoice::Target, _) if crate::bq086::seals_grave_target(&declaration.ability) => return self.bq086_choose_entry(declaration, None, selected),
             (DeclareChoice::RaidTargets { mut chosen, limit }, pick) => {
                 if let Some(id) = pick {
                     let slot = &declaration.ability.targets[0];
@@ -2190,8 +2199,13 @@ impl Game {
                         self.check_win();
                     }
                     crate::effect_plan::PlanOp::PlayerGraveBarrier {} => self.players[frame.actor].grave_barrier = true,
+                    crate::effect_plan::PlanOp::ChooseMarker { target, markers } => {
+                        self.choice(frame.actor, "marker", "选择要放置的标志".into(), crate::batch4_markers::options(markers),
+                            1, 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::ChooseMarker { target: *target } });
+                        return Ok(());
+                    }
                     crate::effect_plan::PlanOp::GainHonor { amount, society } => {
-                        if self.players[frame.actor].society_zone.card.as_ref().is_some_and(|c| &c.definition == society) {
+                        if society.as_ref().is_none_or(|s| self.players[frame.actor].society_zone.card.as_ref().is_some_and(|c| &c.definition == s)) {
                             self.players[frame.actor].honor += amount;
                         }
                     }
@@ -2430,7 +2444,7 @@ impl Game {
                     }
                     crate::effect_plan::PlanOp::DestroyLowest {} => return self.destroy_lowest(frame),
                     crate::effect_plan::PlanOp::PlayOneSealed {} => return self.offer_free_play(frame, false),
-                    crate::effect_plan::PlanOp::Discard { player, count } => frame.steps.insert(frame.cursor, Step { context: step.context,
+                    crate::effect_plan::PlanOp::Discard { player, count, .. } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::Discard { player: player.map_or(PlayerRef::Actor, PlayerRef::Target), count: Some(*count), redraw: false, optional: false } }),
                     crate::effect_plan::PlanOp::Repress { player: Some(player), .. } => frame.steps.insert(frame.cursor, Step { context: step.context,
                         op: Op::RepressOpponentOne { slot: *player } }),
@@ -3747,6 +3761,10 @@ impl Game {
             FrameChoice::ShownWeights { committed, reads, mut bonus } => {
                 bonus[chooser] += selected.len() as u32;
                 return self.weigh_shown(committed, reads, bonus);
+            }
+            FrameChoice::ChooseMarker { target } => {
+                let marker = crate::batch4_markers::MarkerKind::ALL.into_iter().find(|m| m.id() == selected[0]).unwrap();
+                self.place_board_markers(&frame.targets[target].id, marker, 1);
             }
             FrameChoice::ExhaustForInfluence => {
                 let id = &selected[0];

@@ -436,6 +436,8 @@ pub mod effect_plan;
 mod hunter16_tests;
 #[cfg(test)]
 mod hunter17_tests;
+#[cfg(test)]
+mod final_tests;
 mod plan_exec;
 mod plan_players;
 mod plan_seal;

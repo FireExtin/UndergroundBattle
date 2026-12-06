@@ -3308,5 +3308,60 @@
     "url": "/cards/WM014.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM014 执行部特遣组.jpg",
     "sha256": "d6c6f3b8bad4b8f5710e7162ed917e78feb4e053f601f248a6640b2bd5b3309d"
+  },
+  "TEST015": {
+    "url": "/cards/TEST015.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TEST015 鼠群密探.jpg",
+    "sha256": "7def703fcc6aba96330d03eefb7da17db2536e166aa513566622313030ca242b"
+  },
+  "TEST033": {
+    "url": "/cards/TEST033.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TEST033 无形的星野.jpg",
+    "sha256": "1adf8f174babaf16a2741cb69b3616a061e482a2cb12671bb56b1e6d9699436d"
+  },
+  "TEST052": {
+    "url": "/cards/TEST052.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/TEST052 实验体管理员.jpg",
+    "sha256": "f1b926838dc02a4a6ef1e52987f8b42032b1baab1101a1920808402086f4c051"
+  },
+  "BQ105": {
+    "url": "/cards/BQ105.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ105 精算师爱娃.jpg",
+    "sha256": "99174c1a07242c190ce29ca8b99454354d06a0649434e31c9a6f3570b901f3c6"
+  },
+  "WM079": {
+    "url": "/cards/WM079.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM079 张角.jpg",
+    "sha256": "7b6fddd1376a05e69e558ffe78006a14a49bd2d539f29dacaa829d5be6d5abf8"
+  },
+  "WM085": {
+    "url": "/cards/WM085.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM085 冒失的召唤.jpg",
+    "sha256": "9db2b992e092bca8956e6be1237f9e609f23cafe3394f37505f9cf79b98c0856"
+  },
+  "XG40": {
+    "url": "/cards/XG40.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/XG40 海啸.jpg",
+    "sha256": "274f716c9f303e4487640f65bb38b15968015275ed329e7500abca2f80e9c989"
+  },
+  "MSLC03": {
+    "url": "/cards/MSLC03.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSLC03 洛杉矶警察局.jpg",
+    "sha256": "1fabb928f5906b4d4251c29b7fb5071351875f9ec4b356262e0b0f21922e6ca1"
+  },
+  "MSLC06": {
+    "url": "/cards/MSLC06.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/MSLC06 居民武装.jpg",
+    "sha256": "9592727a9454355c6fe9a295584287a7358ae0d265aeb11aabbb74c93826c509"
+  },
+  "WM091": {
+    "url": "/cards/WM091.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM091 灌顶宝瓶.jpg",
+    "sha256": "6060fe06c42f15fdf6de3ca962e900e73e1b59ae0762ca908275d58ec5cbaf5b"
+  },
+  "WM097": {
+    "url": "/cards/WM097.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/WM097 衰变计时器.jpg",
+    "sha256": "20cb41f99b2dab0b9afc0dfacfcb1bf5c93582801adff61ff9c74974c29513ea"
   }
 }

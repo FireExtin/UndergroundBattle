@@ -85,15 +85,11 @@ pub(crate) fn related(id: &str, a: &AbilitySpec) -> bool {
         || [NUMBER, TAX, ASSET].contains(&a.key.as_str())
         || owns(&a.ops)
         || a.modes.iter().any(|m| owns(&m.ops))
-        || a.costs.iter().any(|c| matches!(c, Cost::Honor(_)))
 }
 pub(crate) fn frame_related(f: &ResolutionFrame) -> bool {
     CARDS.contains(&f.source.card.definition.as_str())
         || [NUMBER, TAX, ASSET].contains(&f.ability_key.as_str())
         || f.steps.iter().any(|s| owns(std::slice::from_ref(&s.op)))
-        || f.already_paid
-            .iter()
-            .any(|p| matches!(p, PaidCost::Honor { .. }))
 }
 pub(crate) fn validate_action(id: &str, a: &Action) -> RuleResult<()> {
     if !CARDS.contains(&id) {
@@ -371,27 +367,6 @@ impl Game {
             self.draw(actor, 1)?;
         }
         Ok(())
-    }
-    pub(crate) fn pete_pay_honor(
-        &mut self,
-        actor: usize,
-        s: &SourceSnapshot,
-        a: &AbilitySpec,
-        n: u32,
-    ) -> RuleResult<PaidCost> {
-        if s.card.definition != "BQ057"
-            || a.key != ASSET
-            || n != 3
-            || actor != s.card.controller
-            || !self.players[actor].assets.iter().any(|c| *c == s.card)
-        {
-            return Err("名誉3只用于皮特原资产区行动".into());
-        }
-        let before = self.players[actor].honor;
-        self.players[actor].honor = before
-            .checked_sub(n)
-            .ok_or("名誉点不足3；地区分数和货币不能代替")?;
-        Ok(PaidCost::Honor { before, amount: n })
     }
     pub(crate) fn pete_begin_asset(&mut self, actor: usize, a: &Action) -> RuleResult<()> {
         if *a

@@ -14801,11 +14801,10 @@
         "influenceThreshold": null,
         "points": null,
         "printedKeywords": [
-          "非资产",
-          "公开"
+          "非资产"
         ],
         "printedRuleTextLines": [
-          "非资产；公开",
+          "非资产",
           "持续 你所打出的设施附属牌或副名为圣甲虫产业的附属牌，其所需费用减少①。"
         ],
         "additionalPrintedSymbols": []
@@ -14814,7 +14813,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "非资产；公开",
+          "printedText": "非资产",
           "notExecutable": true
         },
         {
@@ -57885,7 +57884,7 @@
         "printedRuleTextLines": [
           "【持续】构筑时你的牌组中只能包含【中立】派系的牌。",
           "【行动】1，【横置】：自你的牌库中寻找一张名为无知路人的牌，将该牌放置进场且位于目标城市地区，然后将你的牌库洗牌。",
-          "【行动】2，【横置】：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个【临时战斗】或【防御+1】能力图标标志。"
+          "【行动】2，【横置】：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个【永久战斗】或【防御+1】能力图标标志。"
         ],
         "additionalPrintedSymbols": []
       },
@@ -57905,7 +57904,7 @@
         {
           "id": "printed-3",
           "kind": "sourceTextOnly",
-          "printedText": "【行动】2，【横置】：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个【临时战斗】或【防御+1】能力图标标志。",
+          "printedText": "【行动】2，【横置】：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个【永久战斗】或【防御+1】能力图标标志。",
           "notExecutable": true
         }
       ],
@@ -58987,7 +58986,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "灵体",
+          "【隐秘标志】灵体",
           "持续 若有附属结附于其上，无形的星野获得屏障。",
           "快速行动②：横置无形的星野。本回合中其不能被消灭（该角色不会因致命伤害或其他消灭效应而死亡）。"
         ],
@@ -58997,7 +58996,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "灵体",
+          "printedText": "【隐秘标志】灵体",
           "notExecutable": true
         },
         {
@@ -59468,7 +59467,7 @@
         "name": "实验体管理员",
         "subtitle": null,
         "nameInk": "white",
-        "colorKey": "灰",
+        "colorKey": "黑",
         "basicType": "角色",
         "subtypes": [
           "人类",
@@ -59480,7 +59479,7 @@
         "loyalty": [
           {
             "kind": "color",
-            "value": "灰",
+            "value": "黑",
             "count": 1
           }
         ],
@@ -59501,7 +59500,7 @@
         "points": null,
         "printedKeywords": [],
         "printedRuleTextLines": [
-          "持续 在进行隐秘对抗时，你所展示的牌获得地区势力+X，X等于封印在本方角色或附属上名为无名尸体的牌的数量之和。",
+          "持续 在进行隐秘对抗时，你所展示的牌获得【隐秘对抗+X】，X等于封印在本方角色或附属上名为无名尸体的牌的数量之和。",
           "进场触发 将你墓地中名为无名尸体的目标牌封印在目标副名为圣甲虫产业的本方附属上。"
         ],
         "additionalPrintedSymbols": []
@@ -59510,7 +59509,7 @@
         {
           "id": "printed-1",
           "kind": "sourceTextOnly",
-          "printedText": "持续 在进行隐秘对抗时，你所展示的牌获得地区势力+X，X等于封印在本方角色或附属上名为无名尸体的牌的数量之和。",
+          "printedText": "持续 在进行隐秘对抗时，你所展示的牌获得【隐秘对抗+X】，X等于封印在本方角色或附属上名为无名尸体的牌的数量之和。",
           "notExecutable": true
         },
         {

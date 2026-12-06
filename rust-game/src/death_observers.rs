@@ -84,6 +84,11 @@ impl Game {
             let replacements = if character {
                 self.plan_observers(crate::effect_plan::ObservedEvent::Death, &source.card, None, false)
             } else { vec![] };
+            if replacements.iter().any(|d| crate::plan_exec::ability_plan(&d.source.card.definition, &d.ability.key)
+                .is_some_and(|a| a.moves_departed_markers(crate::effect_plan::MarkerSource::Dead))) {
+                let markers = self.carried_markers(self.in_play(&id).unwrap().1);
+                self.departed_markers.insert(id.clone(), markers);
+            }
             let hosts = self.attachments.iter().filter(|a| character && a.host_id == id && !a.card.face_down
                 && crate::plan_exec::event_plan(&a.card.definition, crate::effect_plan::Activation::HostDeath).is_some())
                 .map(|a| self.source_snapshot(&a.card, source.region)).collect::<Vec<_>>();

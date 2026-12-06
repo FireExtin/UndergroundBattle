@@ -113,3 +113,37 @@ impl Game {
         Ok(())
     }
 }
+
+impl Game {
+    pub(crate) fn carried_markers(&self, card: &Card) -> Vec<(MarkerKind, u32)> {
+        MarkerKind::ALL.into_iter().filter_map(|kind| {
+            let count = self.effective_marker_count(card, kind);
+            (count > 0).then_some((kind, count))
+        }).collect()
+    }
+
+    pub(crate) fn transfer_printed_markers(&mut self, frame: &ResolutionFrame,
+        from: crate::effect_plan::MarkerSource, to: &str, marker: Option<MarkerKind>) {
+        use crate::effect_plan::MarkerSource;
+        if self.in_play(to).is_none() { return; }
+        let markers = match from {
+            MarkerSource::Dead => self.departed_markers.remove(frame.source.observed_instance.as_ref().unwrap()).unwrap_or_default(),
+            MarkerSource::Sacrificed => self.departed_markers.remove(&frame.source.card.id).unwrap(),
+            MarkerSource::Source => {
+                let Some((_, source)) = self.in_play(&frame.source.card.id) else { return; };
+                if source.id == to { return; }
+                let kind = marker.unwrap();
+                let carriers = self.marker_carriers(source);
+                let total = carriers.iter().filter(|id| id.as_str() != to)
+                    .map(|id| std::mem::take(kind.field(self.board_mut(id).unwrap())))
+                    .fold(0u32, u32::saturating_add);
+                vec![(kind, total)]
+            }
+        };
+        for (kind, n) in markers {
+            if let Some((event, _)) = self.place_board_markers(to, kind, n) {
+                if kind == MarkerKind::Advancement { self.observe_plan_advancement(to, event.before); }
+            }
+        }
+    }
+}

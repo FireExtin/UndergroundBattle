@@ -64,7 +64,7 @@ fn generating_twilight_adds_two_types_until_the_last_source_leaves() {
     let printed = catalog::card(&g.regions[0].card.definition).subtypes.clone();
     g.plan_effects(
         &frame,
-        &[Effect::Generate { token: GeneratedKind::Twilight, region: GenerateRegion::Context(Region::CurrentSource) }],
+        &[Effect::Generate { token: GeneratedKind::Twilight, region: GenerateRegion::Context(Region::CurrentSource), unless_own_character: false }],
     ).unwrap();
     let first = g.attachments.last().unwrap().card.id.clone();
     let second = g.make_generated(GeneratedKind::Twilight, 2);
@@ -194,7 +194,7 @@ fn granted_spirit_and_conversion_include_inactive_white_stars_until_turn_end() {
     let ability = &crate::rules::definition("JC108").abilities[0];
     let frame = g.make_frame(2, source, ability, vec![], vec![], None);
     g.plan_effects(&frame, &[Effect::UntilTurnEnd { white_investigation: 0, prevent_damage: false, renown: false, blank_text: false, lose_icons: false,
-        entity: crate::effect_plan::TurnRecipients::One(Entity::Source {}), black_combat: 0, white_combat: 0, death: None, protect_if_attached: false, spirit: true, mobility: false, influence_to_combat: true, barrier: false,
+        entity: crate::effect_plan::TurnRecipients::One(Entity::Source {}), black_combat: 0, white_combat: 0, death: None, protect_if_attached: false, prevent_destruction: false, spirit: true, mobility: false, influence_to_combat: true, barrier: false,
         defense: 0, icons: None,
     }]).unwrap();
     let c = g.board(&id).unwrap().1;
