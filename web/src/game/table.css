@@ -421,3 +421,7 @@
 .hg-field-heading { display: none; }
 .hg-world-deck-count { color: var(--muted); font-size: 12px; } .hg-world-deck-count b { color: var(--brass); }
 .hg-command-dock { background: none; border: 0; box-shadow: none; }
+/* A pending choice owns the floating column: hide the card inspector and the last-pass note while it is open. */
+.hg-table-choice-layer ~ .hg-inspector, .hg-table-choice-layer ~ .hg-card-hover { display: none; }
+.hg-command-body > .hg-latest-pass { display: none; }
+.hg-command-body > .hg-table-choice-layer { flex: 1 1 auto; }
