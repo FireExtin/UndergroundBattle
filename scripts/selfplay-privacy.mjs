@@ -11,7 +11,7 @@ const playerFields = new Set('id seat name team deckId deckName ready eliminated
 const viewFields = new Set(('roomId inviteCode version mode status you players firstTeam activeTeam priorityTeam turn phase step winScore teamWinScores ' +
   'winnerTeam regions societyZones coreZones headquarters attachments sealedCards hand revealedHands privateDeckTop privateInspections ' +
   'assets graveyard scoreCards stack pendingChoice choiceContext waitingChoice legalActions log versions yourDeck worldDeckCount ' +
-  'serverNowMs responseWindow pause canPause passHistory').split(' '));
+  'serverNowMs responseWindow pause canPause passHistory chronicle').split(' '));
 
 const printed = ['cardId','definition','costAppearance','icons','defense','effectiveCost',
   'currentSubtypes','currentDomains','currentPrintedDefense','namedCharacter','chosenNumber','chosenSubtype'];
@@ -20,6 +20,8 @@ export function checkPrivacy(g, seat, view) {
   const me = g.players[seat], who = `p${seat}`;
   const fail = (field, card) => { throw Error(`privacy p${seat} ${field}${card ? ' '+card : ''}`); };
   if (view.you !== who) fail('you');
+  // The chronicle is the whole public log, the same for every seat, and only once the game is over.
+  if (view.chronicle && (view.status !== 'finished' || !isDeepStrictEqual(view.chronicle, g.chronicle))) fail('chronicle');
   for (const key of Object.keys(view)) if (!viewFields.has(key)) fail(key);
   for (const p of view.players) for (const key of Object.keys(p)) if (!playerFields.has(key)) fail('players.'+key);
   if (view.hand.length !== me.hand.length || view.hand.some((c,i) => c.instanceId !== me.hand[i].id || c.cardId !== me.hand[i].definition)) fail('hand');
