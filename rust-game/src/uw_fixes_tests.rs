@@ -1,4 +1,4 @@
-use crate::{hunter16_tests::{choose, finish, game}, model::*, unit_support::{field, fund, held}};
+use crate::{hunter16_tests::{choose, finish, game}, model::*, unit_support::{field, field_core, fund, held}};
 
 #[test]
 fn conceal_uses_the_printed_sun_condition() {
@@ -585,7 +585,7 @@ fn blood_path_and_black_market_grant_permanent_swords() {
 fn only_the_controllers_shown_card_gains_both_contest_bonuses() {
     for mode in ["duel", "teams"] {
         let mut g = game(mode);
-        field(&mut g, "BQ046", 0);
+        field_core(&mut g, "BQ046", 0);
         g.core_zones.push(crate::core_zone::CoreZone { owner: 0, definition: "BQ046".into(), card: None, rest: 0 });
         field(&mut g, "BQ055", 0);
         let shown: Vec<_> = (0..g.capacity()).map(|seat| held(&mut g, if seat == 0 { "BQ047" } else { "JC125" }, seat)).collect();
