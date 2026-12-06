@@ -464,3 +464,5 @@
 .hg-recent-log li:first-child { opacity: 1; }
 .hg-recent-log li[data-fresh] { color: #ffe3a6; opacity: 1; }
 .hg-recent-log { margin-right: 84px; }
+.hg-command-body > .hg-inspector { max-height: 52vh; }
+.hg-recent-log li { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

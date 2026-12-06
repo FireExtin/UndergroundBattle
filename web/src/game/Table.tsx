@@ -464,6 +464,11 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
     && (actionSource(action) ? !allCards.some(card => card.instanceId === actionSource(action)) && !activeRegions.some(region => region.id === actionSource(action))
       : !activeRegions.some(region => region.index === action.region)));
   const cardActions = sourceActions;
+  // A card picked only to read closes itself once the table moves on, so it never parks over a region.
+  const readOnlyPick = !!card && !cardActions.length && !activeGroup;
+  const wasReadOnlyPick = useRef(false);
+  useEffect(() => { if (wasReadOnlyPick.current && readOnlyPick) clearSelection(); }, [view.version]);
+  useEffect(() => { wasReadOnlyPick.current = readOnlyPick; });
   const lastHandCharacterToAsset = card?.kind === 'character' && view.hand.some(item => item.instanceId === selectedCard) && view.hand.filter(item => item.kind === 'character').length === 1 && cardActions.some(action => action.kind === 'asset' && action.cardId === selectedCard);
   const regionActions = view.legalActions.filter(action => action.kind !== 'choose' && (actionSource(action) === region?.id || (!actionSource(action) && action.region === selectedRegion)));
   const needsTarget = !!activeGroup?.actions.some(action => action.targetId);
