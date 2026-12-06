@@ -56,7 +56,8 @@ fn jc035_temporary_investigation_is_local_ready_and_supports_real_rewards_and_pr
     g.first_team = 0; g.attachments[0].card.exhausted = true;
     assert_eq!(g.contest_counts(0, 0), [0, 0]); assert!(g.contributors(0, 0, 0).is_empty());
     g.attachments[0].card.exhausted = false;
-    let hand = g.players[0].hand.len(); g.reward(0, 0, 0, 1).unwrap(); g.drive().unwrap();
+    let hand = g.players[0].hand.len();
+    g.begin_window(Window::Before(0, 0)); g.close_window().unwrap(); g.drive().unwrap();
     assert_eq!(g.pending.as_ref().unwrap().seat, 0); u::resolve_choice(&mut g);
     assert_eq!(g.players[0].hand.len(), hand + 1);
     u::field(&mut g, "JC003", 2); u::fund(&mut g, 0, "JC029", 1);

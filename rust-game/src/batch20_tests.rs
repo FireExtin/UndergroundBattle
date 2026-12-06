@@ -384,13 +384,15 @@ fn batch20_jc067_runs_a_second_full_influence_contest_then_one_renown() {
     // Equal influence totals avoid an Award; renown waits for both comparisons.
     field(&mut g, "JC038", 2);
     assert!(!g.board(&mayor).unwrap().1.exhausted);
-    g.begin_window(Window::Before(0,2));
+    g.open_region_contest(0, 2);
     g.close_window().unwrap(); g.drive().unwrap(); restore(&mut g);
     assert_eq!(g.influence_contests[0].completed, 1); assert!(!g.influence_contests[0].ended);
     assert!(g.pending.is_none());
     g.close_window().unwrap(); assert_eq!(g.window, Some(Window::Before(0,2)));
     g.close_window().unwrap(); g.drive().unwrap(); restore(&mut g);
     assert_eq!(g.influence_contests[0].completed, 2); assert!(g.influence_contests[0].ended);
+    let start = format!("{} · 势力对抗开始", g.regions[0].card.name());
+    assert_eq!(g.log.iter().filter(|entry| entry.text == start).count(), 2);
     assert!(matches!(&g.pending.as_ref().unwrap().resolution, ChoiceResolution::Declare { declaration, .. } if declaration.ability.key == "renown"));
     choose(&mut g, vec!["accept".into()]); top(&mut g);
     assert_eq!(g.regions[0].influence, [1,0]);

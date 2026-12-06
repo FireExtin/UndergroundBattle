@@ -89,11 +89,15 @@ impl Game {
             if let Some(i) = attachment { self.attachments[i].card.team_influence.get_or_insert([0; 2])[team] += amount - removed; }
             else { self.regions[region].influence[team] += amount - removed; }
         }
-        if self.region_influence(&self.regions[region])[team]
-            >= card(&self.regions[region].card.definition)
-                .threshold
-                .unwrap_or(3)
-        {
+        let district = card(&self.regions[region].card.definition);
+        let threshold = district.threshold.unwrap_or(3);
+        let progress = self.region_influence(&self.regions[region])[team];
+        let cancellation = if removed == 0 { String::new() } else {
+            format!("，其中 {removed} 个与团队{} 的标志抵消", enemy + 1)
+        };
+        self.note(format!("{} · 势力：团队{} 放置 {amount} 个势力标志{cancellation}（{progress}/{threshold}）",
+            district.name, team + 1));
+        if progress >= threshold {
             self.effects.push_back(Effect::Award {
                 seat, region, region_instance: self.regions[region].card.id.clone(),
             });

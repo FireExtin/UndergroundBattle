@@ -28,7 +28,11 @@ impl Game {
     fn move_group(&mut self, ids: &[&str], region: usize) {
         let mut entered = Vec::new();
         for &id in ids {
-            let (_, c) = self.remove_board(id).unwrap();
+            let (from, c) = self.remove_board(id).unwrap();
+            if self.window == Some(Window::Mobility) {
+                let name = if c.face_down { "暗藏者" } else { c.name() };
+                self.note(format!("{} · 机动：{name} 移至{}", self.regions[from].card.name(), self.regions[region].card.name()));
+            }
             if !c.face_down {
                 entered.push(c.id.clone());
                 entered.extend(self.attachments.iter().filter(|a| a.card.definition == "BQ026" && a.host_id == id && !a.card.face_down)
@@ -488,6 +492,7 @@ impl Game {
     pub(crate) fn frame_view(
         &self,
         frame: &ResolutionFrame,
+        deploy_region: Option<usize>,
         label: String,
         state: &str,
     ) -> StackView {
@@ -498,6 +503,11 @@ impl Game {
             id: frame.frame_id.clone(),
             label,
             controller: player_id(frame.actor),
+            region: deploy_region.or(frame.chosen_region).or(frame.source.region)
+                .or_else(|| match frame.targets.as_slice() {
+                    [target] if target.spec.zone == Zone::Region => target.public.region,
+                    _ => None,
+                }),
             card_id: (!hidden_trap).then(||frame.source.card.definition.clone()),
             target_id: frame.targets.first().map(|t| t.id.clone()),
             ability_id: (!hidden_trap).then(||frame.ability_key.clone()),
@@ -1645,6 +1655,9 @@ impl Game {
             )
         };
         if !options.is_empty() {
+            if spec.event == Some(Event::ConfrontationStart) {
+                self.note(format!("{} · 机动对抗开始", self.regions[declaration.source.region.unwrap()].card.name()));
+            }
             self.choice(
                 actor,
                 "trigger",
@@ -1691,6 +1704,10 @@ impl Game {
                 chosen
             }
             (_, None) => {
+                if declaration.ability.event == Some(Event::ConfrontationStart) {
+                    self.note(format!("{} · 机动：{} 放弃移动", self.regions[declaration.source.region.unwrap()].card.name(),
+                        self.players[declaration.actor].name));
+                }
                 self.decline_pregrave_declaration(&declaration);
                 self.wm058_decline(&declaration);
                 return Ok(());

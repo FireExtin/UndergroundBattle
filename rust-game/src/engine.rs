@@ -1074,9 +1074,9 @@ impl Game {
                     self.regions[r].cards.push(c);
                     self.players[seat].conceal_used = true;
                     self.note(format!(
-                        "{} 秘密派遣至地区 {}",
+                        "{} 秘密派遣至{}",
                         self.players[seat].name,
-                        r + 1
+                        self.regions[r].card.name()
                     ));
                     self.reset_passes();
                 } else {
@@ -2075,6 +2075,7 @@ impl Game {
             }
             Window::Action(_) => {
                 self.begin_window(Window::Mobility);
+                self.note("全场 · 机动对抗开始".into());
                 // Capture every grant before processing the first declaration.
                 let mut sources = Vec::new();
                 for (r, region) in self.regions.iter().enumerate() {
@@ -2089,9 +2090,13 @@ impl Game {
                     self.emit_event(seat, source, Event::ConfrontationStart);
                 }
             }
-            Window::Mobility => self.begin_next_region(0),
+            Window::Mobility => {
+                let offered = self.turn_ability_usage.iter().any(|u| u.turn == self.turn && u.ability_key == "mobility");
+                self.note(if offered { "全场 · 机动结束" } else { "全场 · 机动：无人参与，跳过" }.into());
+                self.begin_next_region(0);
+            }
             Window::Before(region, 1) if self.extra_battles.last().is_some_and(|b| b.region == region
-                && (!self.region_live(region) || self.regions[region].card.id != b.region_instance || self.skips_contest(region, 1))) => self.finish_extra_battle(),
+                && (!self.region_live(region) || self.regions[region].card.id != b.region_instance)) => self.finish_extra_battle(),
             Window::After(region, _) if self.extra_battles.last().is_some_and(|b| b.region == region) => self.finish_extra_battle(),
             Window::Before(region, contest) => {
                 if !self.region_live(region) {
@@ -2099,21 +2104,20 @@ impl Game {
                     return Ok(());
                 }
                 if self.skips_contest(region, contest) {
-                    self.begin_region_contest(region, contest + 1);
+                    self.note(format!("{}：因牌效跳过", self.contest_label(region, contest)));
+                    if contest == 1 && self.extra_battles.last().is_some_and(|b| b.region == region) {
+                        self.finish_extra_battle();
+                    } else {
+                        self.begin_region_contest(region, contest + 1);
+                    }
                     return Ok(());
                 }
                 self.begin_window(Window::After(region, contest));
-                if !self.regions[region].skip {
+                if self.regions[region].skip {
+                    self.note(format!("{}：因牌效跳过", self.contest_label(region, contest)));
+                } else {
                     let counts = self.contest_counts(region, contest);
-                    if counts[0] != counts[1] {
-                        let high = usize::from(counts[1] > counts[0]);
-                        let (winner, amount) = if contest == 0 && self.region_turn_rule(region, crate::effect_plan::RegionContestRule::ReverseInvestigation) {
-                            (1 - high, counts[1 - high])
-                        } else {
-                            (high, counts[0].abs_diff(counts[1]))
-                        };
-                        self.reward(winner, region, contest, amount)?;
-                    }
+                    self.resolve_contest(region, contest, counts, false);
                     if contest == 2 { self.complete_influence_contest(region); }
                 }
             }
@@ -2174,8 +2178,7 @@ impl Game {
             participants: vec![], lower_stack: self.stack.iter().map(|s| s.id.clone()).collect(),
             later: std::mem::take(&mut self.effects),
         });
-        self.begin_window(Window::Before(region, 1));
-        self.before_combat_terror(region);
+        self.open_region_contest(region, 1);
     }
 
     fn finish_extra_battle(&mut self) {
@@ -2195,7 +2198,17 @@ impl Game {
     }
 
     fn begin_region_contest(&mut self, region: usize, mut contest: usize) {
-        while self.skips_contest(region, contest) { contest += 1; }
+        while self.skips_contest(region, contest) {
+            self.note(format!("{}：因牌效跳过", self.contest_label(region, contest)));
+            contest += 1;
+        }
+        self.open_region_contest(region, contest);
+    }
+    fn contest_label(&self, region: usize, contest: usize) -> String {
+        format!("{} · {}", self.regions[region].card.name(), ["调查", "战斗", "势力"][contest])
+    }
+    pub(crate) fn open_region_contest(&mut self, region: usize, contest: usize) {
+        self.note(format!("{}对抗开始", self.contest_label(region, contest)));
         self.begin_window(Window::Before(region, contest));
         if contest == 1 { self.before_combat_terror(region); }
     }
@@ -2240,27 +2253,39 @@ impl Game {
             })
             .collect()
     }
-    pub(crate) fn reward(
+    fn resolve_contest(
         &mut self,
-        team: usize,
         region: usize,
         contest: usize,
-        amount: u32,
-    ) -> RuleResult<()> {
-        if !self.region_live(region) { return Ok(()); }
-        self.note(format!(
-            "地区 {} {}：团队 {} 差值 {}",
-            region + 1,
-            ["调查", "战斗", "势力"][contest],
-            team + 1,
-            amount
-        ));
+        counts: [u32; 2],
+        privilege: bool,
+    ) {
+        let step = self.contest_label(region, contest);
+        let [first, second] = counts;
+        if counts == [0, 0] {
+            self.note(format!("{step}：无人参与，跳过"));
+            return;
+        }
+        let comparison = format!("{step}：团队1 {first} 对 团队2 {second}");
+        let high = usize::from(second > first);
+        let (team, amount, outcome) = if privilege {
+            (self.first_team, 1, "凭先手特权获胜")
+        } else if first == second {
+            self.note(format!("{comparison}，平局"));
+            return;
+        } else if contest == 0 && self.region_turn_rule(region, crate::effect_plan::RegionContestRule::ReverseInvestigation) {
+            (1 - high, counts[1 - high], "依逆转规则获胜")
+        } else {
+            (high, first.abs_diff(second), "胜")
+        };
+        let result = format!("{comparison}，团队{} {outcome}", team + 1);
         let mut seats = self.contributors(team, region, contest);
         if contest == 2 && seats.is_empty() {
             seats = self.living(team);
         }
         if seats.is_empty() {
-            return Ok(());
+            self.note(format!("{result}（无人可领取奖励）"));
+            return;
         }
         if contest == 1 {
             // Freeze the participating host/controller and real region before
@@ -2287,6 +2312,7 @@ impl Game {
                 .map(|c| self.effective_kill(c))
                 .sum::<u32>();
             let total = amount + kills;
+            self.note(format!("{result}（待分配战斗伤害 {total} 点）"));
             let offers: std::collections::VecDeque<_> = self.region_characters(region)
                 .filter(|c| !c.face_down && seats.contains(&c.controller))
                 .filter_map(|c| {
@@ -2334,6 +2360,7 @@ impl Game {
                 self.batch3_register_entry_order(&event, trigger_start);
             }
         } else if contest == 0 {
+            self.note(format!("{result}（预测至多 {amount} 张，抽 1 张）"));
             let scholars = self.region_characters(region)
                 .filter(|c| !c.face_down && if self.team(c.controller) == team {
                     !c.exhausted && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::InvestigationWin).is_some()
@@ -2367,9 +2394,9 @@ impl Game {
                 });
             }
         } else {
+            self.note(format!("{result}（放置 {amount} 个势力标志）"));
             self.place_influence(seats[0], region, amount);
         }
-        Ok(())
     }
     pub(crate) fn privilege(&mut self, seat: usize) -> RuleResult<()> {
         let Some(Window::Before(region, contest)) = self.window else {
@@ -2390,7 +2417,7 @@ impl Game {
         self.pay(seat, 1)?;
         self.privilege_used = true;
         self.begin_window(Window::After(region, contest));
-        self.reward(self.first_team, region, contest, 1)?;
+        self.resolve_contest(region, contest, counts, true);
         if contest == 2 { self.complete_influence_contest(region); }
         Ok(())
     }
@@ -2623,7 +2650,9 @@ impl Game {
                     .filter(|c| !c.face_down && self.is_enemy(seat, c))
                     .map(|c| self.option(c, seat, Some(region), None))
                     .collect();
-                if !options.is_empty() && amount > 0 {
+                if options.is_empty() {
+                    self.note(format!("{} · 战斗：没有可分配伤害的目标", self.regions[region].card.name()));
+                } else if amount > 0 {
                     let target_count = options.len();
                     self.choice(
                         seat,
@@ -2678,8 +2707,8 @@ impl Game {
                     return Ok(());
                 }
                 self.note(format!(
-                    "团队 {} 达到地区阈值，赢区前快速行动窗口",
-                    self.team(seat) + 1
+                    "{} · 控制：团队{} 取得控制，计分前可进行快速行动",
+                    self.regions[region].card.name(), self.team(seat) + 1
                 ));
                 self.begin_window(Window::Win(region, seat));
                 let observers = self.regions[region].cards.iter().chain(self.region_attachment_cards(region)).filter(|c| c.controller == seat && !c.face_down
@@ -2756,6 +2785,8 @@ impl Game {
             }
             Effect::Score { seat, region } => {
                 if !self.region_live(region) { return Ok(()); }
+                let team = self.team(seat);
+                let previous_score = self.team_scores()[team];
                 for team in 0..2 { self.remove_influence_recorded(region,team,u32::MAX,None); }
                 let definition = self.regions[region].card.definition.clone();
                 let mut scored = self.regions[region].card.clone();
@@ -2774,11 +2805,10 @@ impl Game {
                 self.society_observes_progress(seat, crate::effect_plan::ObservedEvent::RegionWon);
                 let destroyed = self.regions[region].destroyed;
                 if destroyed { self.players[seat].destruction_markers += 1; }
+                let score = self.team_scores()[team];
                 self.note(format!(
-                    "{} 赢得 {}（{}分）",
-                    self.players[seat].name,
-                    card(&definition).name,
-                    card(&definition).points.unwrap_or(0).saturating_sub(u32::from(destroyed))
+                    "{} · 计分：{} 将地区收入计分区，团队{} {:+} 分（共 {score} 分）",
+                    card(&definition).name, self.players[seat].name, team + 1, i64::from(score) - i64::from(previous_score)
                 ));
                 let mut aside = Vec::new();
                 let replacement = (!task).then(|| self.draw_district(&mut aside)).flatten();
@@ -3431,7 +3461,11 @@ impl Game {
                     return Err("必须先向护卫分配护卫值".into());
                 }
                 if wound_sources.is_empty() { self.start_damage(allocations, true, false, None, None)?; }
-                else { self.place_wounds(allocations)?; self.settle_deaths(); }
+                else {
+                    self.place_wounds(allocations)?;
+                    self.note(format!("{} · 战斗：将 {total} 点战斗伤害改为创伤标志", self.regions[region].card.name()));
+                    self.settle_deaths();
+                }
             }
             ChoiceResolution::Recipient {
                 region,
@@ -3888,12 +3922,13 @@ impl Game {
                 .iter()
                 .map(|s| {
                     if let Some(frame) = &s.frame {
-                        self.frame_view(frame, s.label.clone(), "awaitingResponses")
+                        self.frame_view(frame, s.deploy_region, s.label.clone(), "awaitingResponses")
                     } else {
                         StackView {
                             id: s.id.clone(),
                             label: s.label.clone(),
                             controller: player_id(s.controller),
+                            region: s.deploy_region,
                             card_id: s.card.as_ref().map(|c| c.definition.clone()),
                             target_id: s.target.clone(),
                             ability_id: None,
@@ -3907,6 +3942,7 @@ impl Game {
                     if let ChoiceResolution::Frame { frame, .. } = &p.resolution {
                         Some(self.frame_view(
                             frame,
+                            None,
                             format!("{}：结算中", card(&frame.source.card.definition).name),
                             "resolving",
                         ))
@@ -4608,6 +4644,7 @@ mod tests {
         .unwrap();
         assert_eq!(g.resources(0), 0);
         assert!(g.board(&source).is_none());
+        assert_eq!(g.view(3).stack.last().unwrap().region, Some(2));
         pass_stack(&mut g);
         let new_source = g.regions[2]
             .cards
@@ -5298,6 +5335,11 @@ mod tests {
         pass_stack(&mut g);
         assert!(g.pending.is_none());
         assert_eq!(g.resources(0), 2);
+        let opponent = g.view(1);
+        assert!(opponent.stack.is_empty());
+        assert_eq!(opponent.log.last().unwrap().text, format!("A 秘密派遣至{}", opponent.regions[0].name));
+        let concealed = opponent.regions[0].characters.last().unwrap();
+        assert_eq!((concealed.region, concealed.card_id.as_deref()), (Some(0), None));
         let hidden = g.regions[0]
             .cards
             .iter()
@@ -5314,8 +5356,11 @@ mod tests {
         )
         .unwrap();
         assert_eq!(g.resources(0), 0);
+        assert_eq!(g.view(1).stack.last().unwrap().region, Some(0));
         pass_stack(&mut g);
         accept(&mut g);
+        let resolving = g.view(1).stack.pop().unwrap();
+        assert_eq!((resolving.resolution_state.as_str(), resolving.region), ("resolving", Some(0)));
         let pending = g.pending.clone().unwrap();
         assert_eq!(pending.choice.options.len(), 3);
         let top = pending
@@ -6781,6 +6826,45 @@ mod tests {
         assert_eq!(serde_json::to_string(&g).unwrap(), before);
     }
     #[test]
+    fn regional_contest_log_follows_play_order() {
+        let mut g = game("duel");
+        let district = card(&g.regions[0].card.definition);
+        let name = &district.name;
+        let threshold = district.threshold.unwrap();
+        let points = district.points.unwrap();
+        let next = g.regions[1].card.name();
+        board(&mut g, "LC23", 0, 0);
+        board(&mut g, "LC22", 1, 0);
+        g.place_influence(0, 0, threshold - 1);
+        for _ in 0..64 {
+            if g.window == Some(Window::After(1, 0)) { break; }
+            let (seat, action) = if g.pending.is_some() {
+                bot_choice(&g)
+            } else {
+                (g.priority_team, Action::new("pass"))
+            };
+            g.apply(seat, action).unwrap();
+        }
+        let view = g.view(1);
+        let mut notes = view.log.iter().map(|entry| entry.text.as_str());
+        println!("{}", notes.clone().collect::<Vec<_>>().join("\n"));
+        for expected in [
+            "全场 · 机动：无人参与，跳过".into(),
+            format!("{name} · 调查对抗开始"),
+            format!("{name} · 调查：团队1 1 对 团队2 0，团队1 胜（预测至多 1 张，抽 1 张）"),
+            format!("{name} · 战斗对抗开始"),
+            format!("{name} · 战斗：团队1 1 对 团队2 1，平局"),
+            format!("{name} · 势力对抗开始"),
+            format!("{name} · 势力：团队1 1 对 团队2 0，团队1 胜（放置 1 个势力标志）"),
+            format!("{name} · 势力：团队1 放置 1 个势力标志（{threshold}/{threshold}）"),
+            format!("{name} · 控制：团队1 取得控制，计分前可进行快速行动"),
+            format!("{name} · 计分：A 将地区收入计分区，团队1 +{points} 分（共 {points} 分）"),
+            format!("{next} · 调查：无人参与，跳过"),
+        ] {
+            assert!(notes.any(|note| note == expected), "缺少或顺序有误：{expected}");
+        }
+    }
+    #[test]
     fn icon_difference_investigation_sorts_then_draws_one() {
         let mut g = game("duel");
         board(&mut g, "LC24", 0, 0);
@@ -6827,6 +6911,7 @@ mod tests {
         g.drive().unwrap();
         let p = g.pending.clone().unwrap();
         assert_eq!(p.choice.amount, Some(2));
+        assert!(g.log.iter().any(|entry| entry.text.ends_with("团队1 胜（待分配战斗伤害 2 点）")));
         let before = serde_json::to_string(&g).unwrap();
         assert!(g
             .apply(
@@ -6861,12 +6946,14 @@ mod tests {
         g.close_window().unwrap();
         g.drive().unwrap();
         assert_eq!(g.regions[0].influence, [1, 0]);
+        assert!(g.log.iter().any(|entry| entry.text.contains("放置 2 个势力标志，其中 1 个与团队2 的标志抵消（1/")));
         g.begin_window(Window::Before(1, 0));
         resource(&mut g, 0, "JC125", 2);
         assert!(g.apply(0, Action::new("privilege")).is_err());
         board(&mut g, "LC20", 0, 1);
         board(&mut g, "JC003", 1, 1);
         g.apply(0, Action::new("privilege")).unwrap();
+        assert!(g.log.iter().any(|entry| entry.text.contains("团队1 1 对 团队2 1，团队1 凭先手特权获胜")));
         assert!(g.privilege_used);
         assert_eq!(g.pending.as_ref().unwrap().choice.amount, Some(1));
     }
@@ -7065,8 +7152,11 @@ mod tests {
             vec!["region:1", "region:3"]
         );
         select(&mut g, vec!["region:3".into()]);
+        assert_eq!(g.view(2).stack.last().unwrap().region, Some(2));
         pass_stack(&mut g);
         assert_eq!(g.board(&id).unwrap().0, 3);
+        assert!(g.log.iter().any(|entry| entry.text == format!("{} · 机动：{} 移至{}",
+            g.regions[2].card.name(), card("JC014").name, g.regions[3].card.name())));
         assert_eq!(g.board(&id).unwrap().1.damage, 1);
     }
     #[test]
@@ -7477,6 +7567,8 @@ mod tests {
             },
         )
         .unwrap();
+        let item = serde_json::to_value(g.view(1).stack.last().unwrap()).unwrap();
+        assert!(item.get("region").is_none());
         assert_eq!(g.resources(0), 1);
         g.apply(0, Action::new("pass")).unwrap();
         g.apply(

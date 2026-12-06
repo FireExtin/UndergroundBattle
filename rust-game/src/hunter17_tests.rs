@@ -602,8 +602,9 @@ fn wm014_scores_and_society_are_live_and_only_one_team_damage_can_be_replaced() 
             let hidden=field(&mut g,"JC125",enemy);
             g.board_mut(&hidden).unwrap().face_down=true;
             field(&mut g,"CQ10",enemy);
-            g.begin_window(Window::After(0,1));
-            g.reward(0,0,1,2).unwrap();
+            g.begin_window(Window::Before(0,1));
+            let [first, second] = g.contest_counts(0, 1);
+            g.close_window().unwrap();
             g.drive().unwrap();
             if outcome=="decline" {
                 choose(&mut g,&[]);
@@ -618,7 +619,7 @@ fn wm014_scores_and_society_are_live_and_only_one_team_damage_can_be_replaced() 
             } else {
                 if mode=="teams" {choose(&mut g,&["p0"]);}
                 let reward=&g.pending.as_ref().unwrap().choice;
-                assert_eq!((&*reward.kind,reward.amount),("damage",Some(3)));
+                assert_eq!((&*reward.kind,reward.amount),("damage",Some(first - second + 1)));
             }
         }
     }

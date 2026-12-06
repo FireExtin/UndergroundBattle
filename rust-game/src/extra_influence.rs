@@ -39,7 +39,7 @@ impl Game {
         let Some(index) = self.influence_contests.iter().position(|p| p.turn == self.turn && &p.region_instance == uid) else { return false; };
         if self.influence_contests[index].ended { return false; }
         if self.influence_contests[index].completed < self.allowed_influence_contests(region) {
-            self.begin_window(Window::Before(region, 2));
+            self.open_region_contest(region, 2);
         } else {
             // A granting mayor left during the after-window. Finish the region
             // now; do not advance while its final responsive reward is queued.

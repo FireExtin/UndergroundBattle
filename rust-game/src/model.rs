@@ -290,6 +290,8 @@ pub struct StackView {
     pub label: String,
     pub controller: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub card_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_id: Option<String>,

@@ -301,15 +301,17 @@ fn msjc11_kill_stacks_and_only_actual_ready_combat_participants_contribute() {
     g.grant_execution_traits(zero, 2, false);
     assert_eq!(g.effective_kill(g.board(&target).unwrap().1), 3);
     g.effects.clear();
-    g.reward(1, 2, 1, 1).unwrap();
+    g.begin_window(Window::Before(2, 1));
+    g.close_window().unwrap();
     assert!(matches!(
         g.effects.back(),
-        Some(Effect::Damage { amount: 4, .. })
+        Some(Effect::Damage { amount: 5, .. })
     ));
     g.effects.clear();
     g.board_mut(&target).unwrap().exhausted = true;
     board(&mut g, "LC22", 2, 2, 2);
-    g.reward(1, 2, 1, 1).unwrap();
+    g.begin_window(Window::Before(2, 1));
+    g.close_window().unwrap();
     assert!(matches!(
         g.effects.back(),
         Some(Effect::Damage { amount: 1, .. })
