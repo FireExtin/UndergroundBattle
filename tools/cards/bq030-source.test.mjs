@@ -53,6 +53,7 @@ test('BQ030 registry exactly normalizes every approved printed gameplay field an
     loyalty: ['蓝色'],
     loyaltyText: '蓝色',
     color: colorKey,
+    society: '王座会',
     magic: '鲜血',
     icons: { permanent: permanentIcons, temporary: temporaryIcons },
     defense,

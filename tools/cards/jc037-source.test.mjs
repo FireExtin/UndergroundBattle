@@ -13,7 +13,7 @@ test('JC037 complete gold-name Leader and continuous text match the pinned037/13
  assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);
  const f=spec.fields,s=spec.sourceVerification;
  assert.deepEqual(pool.cards.find(c=>c.id==='JC037'),{id:'JC037',name:f.name,subtitle:f.subtitle,kind:'character',subtypes:['吸血鬼'],cost:6,
- loyalty:['蓝色','蓝色','蓝色'],loyaltyText:'蓝色 蓝色 蓝色',color:'蓝',magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:3,
+ loyalty:['蓝色','蓝色','蓝色'],loyaltyText:'蓝色 蓝色 蓝色',color:'蓝',society:'王座会',magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:3,
  text:f.printedRuleTextLines.join('\n'),keywords:['领袖'],unique:true,source:{file:'docs/factions/card-specifications.json',record:'JC037',image:s.imagePath,sha256:s.imageSha256}});
 });
 test('JC037 public image retains original bytes and all admitted scans validate',()=>{

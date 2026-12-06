@@ -31,7 +31,7 @@ test('JC046 complete nonunique face, kill 2 and mandatory reveal match pinned046
   assert.ok(card);
   assert.deepEqual({...card, unique: card.unique ?? false}, {
     id: 'JC046', name: fields.name, kind: 'character', subtypes: ['恶魔', '异界'], cost: 5,
-    loyalty: ['红色'], loyaltyText: '红色', color: '红', magic: '鲜血',
+    loyalty: ['红色'], loyaltyText: '红色', color: '红', society: '鸣钟教派', magic: '鲜血',
     icons: {permanent: fields.permanentIcons, temporary: fields.temporaryIcons}, defense: 3,
     text: fields.printedRuleTextLines.join('\n'), keywords: ['杀伤2'], unique: false,
     source: {file: 'docs/factions/card-specifications.json', record: 'JC046', image: source.imagePath, sha256: source.imageSha256},

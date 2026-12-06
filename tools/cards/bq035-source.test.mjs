@@ -16,7 +16,7 @@ test('BQ035 retains its pinned blue loyalty and keeps source verification distin
 test('BQ035 runtime fields include the entire print rather than only its two keywords',()=>{
   const f=spec.fields,s=spec.sourceVerification;
   assert.deepEqual(pool.cards.find(c=>c.id==='BQ035'),{id:'BQ035',name:f.name,kind:'character',subtypes:['吸血鬼','猎手'],cost:5,
-    loyalty:['蓝色'],loyaltyText:'蓝色',color:'蓝',magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:3,
+    loyalty:['蓝色'],loyaltyText:'蓝色',color:'蓝',society:'王座会',magic:'鲜血',icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:3,
     text:f.printedRuleTextLines.join('\n'),keywords:['机动','威名'],source:{file:'docs/factions/card-specifications.json',record:'BQ035',image:s.imagePath,sha256:s.imageSha256}});
 });
 test('BQ035 original art and all existing public scans match their published digests',()=>{

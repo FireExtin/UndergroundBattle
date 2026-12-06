@@ -12,7 +12,7 @@ const pool=json('rust-game/data/cards.json'),spec=json('docs/factions/card-speci
 test('JC054 complete printed fields stay pinned without promoting source-only acceptance or admitting neutral/dual cards',()=>{
   const f=spec.fields,s=spec.sourceVerification;
   assert.deepEqual(pool.cards.find(c=>c.id==='JC054'),{id:'JC054',name:'蒙古死亡蠕虫',kind:'character',subtypes:['蠕虫'],cost:4,
-    loyalty:[],loyaltyText:'无',color:'红',magic:'',icons:{permanent:{investigation:0,combat:1,influence:0},temporary:{investigation:0,combat:1,influence:0}},
+    loyalty:[],loyaltyText:'无',color:'红',society:'鸣钟教派',magic:'',icons:{permanent:{investigation:0,combat:1,influence:0},temporary:{investigation:0,combat:1,influence:0}},
     defense:1,text:f.printedRuleTextLines.join('\n'),keywords:[],unique:false,supported:true,
     source:{file:'docs/factions/card-specifications.json',record:'JC054',image:s.imagePath,sha256:s.imageSha256}});
   assert.equal(f.printedRuleTextLines.length,2);assert.equal(spec.selectionEnabled,false);assert.equal(spec.gameAcceptance,'notAccepted');assert.equal(spec.strategyUiPlaytest,'notRun');

@@ -13,7 +13,7 @@ test('JC052 full gold-name Leader and entry text match its pinned original',()=>
   assert.deepEqual(spec.openQuestionIds,[]);assert.deepEqual(spec.sourceVerification.blockingFields,[]);
   const f=spec.fields,s=spec.sourceVerification;
   assert.deepEqual(pool.cards.find(c=>c.id==='JC052'),{id:'JC052',name:f.name,subtitle:f.subtitle,kind:'character',subtypes:f.subtypes,cost:7,
-    loyalty:['红色','红色','红色','红色'],loyaltyText:'红色 红色 红色 红色',color:'红',magic:'星辰',
+    loyalty:['红色','红色','红色','红色'],loyaltyText:'红色 红色 红色 红色',color:'红',society:'鸣钟教派',magic:'星辰',
     icons:{permanent:f.permanentIcons,temporary:f.temporaryIcons},defense:1,text:f.printedRuleTextLines.join('\n'),keywords:['领袖'],unique:true,
     source:{file:'docs/factions/card-specifications.json',record:'JC052',image:s.imagePath,sha256:s.imageSha256}});
 });

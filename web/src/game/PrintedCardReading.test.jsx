@@ -58,10 +58,10 @@ it("pins the blue TEST image without granting formal admission", () => {
   expect(cardScanUrl('TEST034')).toBe('/cards/TEST034.jpg');
 });
 
-it("reads the complete pinned public/slow unique WM023 face and paid exhaustion ability", () => {
+it("reads the complete pinned exposure-dependent public and slow WM023 face and paid exhaustion ability", () => {
   const definition = catalog.cards.find(card => card.id === 'WM023');
   expect(definition).toMatchObject({name:'尽职的珍珠',subtitle:'庄园仆役',color:'蓝',cost:4,loyalty:['蓝色'],unique:true,defense:1,
-    subtypes:['人类','奴仆'],magic:'',keywords:['公开','迟缓'],permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0}});
+    subtypes:['人类','奴仆'],magic:'',keywords:['【暴露】公开','迟缓'],permanentIcons:{investigation:0,combat:0,influence:1},temporaryIcons:{investigation:0,combat:0,influence:0}});
   expect(definition.abilities).toMatchObject([{key:'wm023-unique-hand-entry',timing:'standard',triggered:false}]);
   const original=readFileSync(resolve('../resource/ymsj-fun.github.io/cards/WM023 尽职的珍珠.jpg'));
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('WM023'));
@@ -72,7 +72,7 @@ it("reads the complete pinned public/slow unique WM023 face and paid exhaustion 
   expect(screen.getByRole('img',{name:'尽职的珍珠原始牌面'})).toHaveAttribute('src','/cards/WM023.jpg');
 });
 
-it("reads all four rules of the complete pinned WM038 face and its Blood identity", () => {
+it("reads all four rules of the complete pinned WM038 face and its cult discount", () => {
   const definition = catalog.cards.find(card => card.id === 'WM038');
   expect(definition).toMatchObject({name:'信徒烙印',kind:'attachment',color:'红',cost:1,loyalty:['红色'],unique:false,subtypes:['纹身'],magic:'鲜血',keywords:[],permanentIcons:{investigation:0,combat:0,influence:0},temporaryIcons:{investigation:0,combat:0,influence:0}});
   expect(definition.defense).toBeNull();
@@ -83,7 +83,7 @@ it("reads all four rules of the complete pinned WM038 face and its Blood identit
   expect(cardScanUrl('WM038')).toBe('/cards/WM038.jpg');
   render(<ReadModal card={{...definition,cardId:'WM038',instanceId:'read-wm038',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   expect(screen.getByRole('dialog')).toHaveTextContent('邪教徒');
-  expect(screen.getByRole('dialog')).toHaveTextContent('血脉领域');
+  expect(screen.getByRole('dialog')).toHaveTextContent('下一张鸣钟教派牌');
   expect(screen.getByRole('dialog')).toHaveTextContent('时间标志');
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
   expect(screen.getByRole('img',{name:'信徒烙印原始牌面'})).toHaveAttribute('src','/cards/WM038.jpg');
