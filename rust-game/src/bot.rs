@@ -1,11 +1,13 @@
 //! Deterministic seat policy shared by both room hosts and native selfplay.
+mod policy;
+#[cfg(feature = "bot-eval")]
 mod legacy;
-pub use legacy::action;
 #[cfg(feature = "bot-eval")]
 pub use legacy::action as legacy_action;
 use crate::{
     catalog::{self, DeckEntry},
     deck::{self, DeckDraft},
+    model::{Action, Game},
     room::{Decision, RoomCommand, RoomEnvelope, SessionAction},
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -81,6 +83,17 @@ pub fn deck(seed: u64) -> DeckDraft {
     }
 }
 
+pub fn action(g: &Game, seat: usize) -> Option<Action> {
+    let acting = g.pending.as_ref().map_or_else(
+        || g.can_fast(seat) && !g.passed.contains(&seat),
+        |p| p.seat == seat,
+    );
+    if !acting {
+        return None;
+    }
+    policy::choose(&g.view(seat))
+}
+
 pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
     if room.pacing.pause.is_some() {
         return None;
@@ -118,7 +131,6 @@ pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Action, Game};
 
     #[test]
     fn seeded_seats_submit_deterministic_legal_room_commands() {

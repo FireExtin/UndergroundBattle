@@ -3522,9 +3522,8 @@ impl Game {
                 && region.is_some()
                 && (self.execution_turn_grants(c).0 > 0 || self.jz39_host_kill(c) > 0 || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Kill(1))))
                 .then(|| self.effective_kill(c)),
-            current_guard: region.and_then(|_| self.active_form(c)).filter(|f| f.guard > 0).map(|f| f.guard)
-                .or_else(|| (!asset && !c.face_down && region.is_some() && std::iter::once(c).chain(self.attachments.iter().filter(|a| a.host_id == c.id).map(|a| &a.card))
-                    .flat_map(crate::plan_continuous::grants).any(|g| matches!(g, crate::effect_plan::Grant::Keyword { keyword: crate::effect_plan::GrantedKeyword::Guard(_), .. }))).then(|| self.current_guard(c))),
+            current_guard: (!asset && !c.face_down && region.is_some())
+                .then(|| self.current_guard(c)).filter(|n| *n > 0 || d.rule_traits.guard > 0),
             current_wound: (!asset && !c.face_down && region.is_some() && self.effective_wound(c) > 0)
                 .then(|| self.effective_wound(c)),
             current_retreat: (!asset
@@ -3734,6 +3733,23 @@ impl Game {
             })
             .collect();
         View {
+            choice_context: self.pending.as_ref().filter(|p| p.seat == seat).and_then(|p| match &p.resolution {
+                ChoiceResolution::Declare { declaration, .. } => {
+                    let (_, c) = self.in_play(&declaration.source.card.id)?;
+                    if declaration.ability.key == "mobility" {
+                        Some(ChoiceContext::Move { instance_id: c.id.clone() })
+                    } else {
+                        (!c.face_down || c.controller == seat).then(|| ChoiceContext::Trigger {
+                            instance_id: c.id.clone(), ability_id: declaration.ability.key.clone(),
+                        })
+                    }
+                }
+                ChoiceResolution::Frame { frame, choice: FrameChoice::MoveTarget { slot, .. } } =>
+                    Some(ChoiceContext::Move { instance_id: frame.targets[*slot].id.clone() }),
+                ChoiceResolution::Frame { frame, choice: FrameChoice::MoveSource | FrameChoice::MoveAndHide } =>
+                    Some(ChoiceContext::Move { instance_id: frame.source.card.id.clone() }),
+                _ => None,
+            }),
             headquarters: self.bq095_views(seat),
             core_zones: self.core_zone_views(seat),
             room_id: self.room_id.clone(),

@@ -1,8 +1,5 @@
 use super::setup::Rng;
-use hegemony_server::{
-    catalog,
-    model::{Action, Choice, View},
-};
+use hegemony_server::model::{Action, Choice, View};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
@@ -11,7 +8,7 @@ use std::{
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
 };
 
-fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
+fn choice_menu(choice: &Choice, rng: &mut Rng) -> Vec<Action> {
     let base = Action {
         choice_id: Some(choice.id.clone()),
         ..Action::new("choose")
@@ -64,16 +61,7 @@ fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
                 let mut amounts = BTreeMap::new();
                 for o in &options {
                     let c = o.card.as_ref().unwrap();
-                    let guard = match c.card_id.as_deref() {
-                        Some(_) if c.face_down || c.text.as_deref() == Some("") => 0,
-                        Some("XG26") => u32::from(
-                            view.society_zones
-                                .iter()
-                                .any(|z| z.player_id == c.controller && z.secrecy > 0),
-                        ),
-                        Some(id) => c.current_guard.unwrap_or_else(|| catalog::card(id).rule_traits.guard),
-                        None => 0,
-                    };
+                    let guard = c.current_guard.unwrap_or(0);
                     let paid = left.min(guard);
                     if paid > 0 {
                         amounts.insert(o.id.clone(), paid);
@@ -106,7 +94,7 @@ fn choice_menu(view: &View, choice: &Choice, rng: &mut Rng) -> Vec<Action> {
 
 pub fn menu(view: &View, rng: &mut Rng) -> Vec<Action> {
     if let Some(c) = &view.pending_choice {
-        return choice_menu(view, c, rng);
+        return choice_menu(c, rng);
     }
     view.legal_actions
         .iter()
@@ -194,14 +182,13 @@ mod tests {
 
     #[test]
     fn hand_reveal_for_payment_includes_every_offered_card() {
-        let view = crate::setup::opening("duel", 0).unwrap().view(0);
         for ids in [vec!["first"], vec!["first", "second"]] {
             let options: Vec<_> = ids.iter().map(|id| json!({"id": id, "label": id})).collect();
             let choice: Choice = serde_json::from_value(json!({
                 "id": "pay", "kind": "showHand", "playerId": "p0", "title": "展示手牌",
                 "description": "", "options": options, "min": 0, "max": ids.len()
             })).unwrap();
-            let menu = choice_menu(&view, &choice, &mut Rng(0));
+            let menu = choice_menu(&choice, &mut Rng(0));
             assert_eq!(menu.len(), 1);
             assert_eq!(menu[0].selected.as_ref().unwrap(), &ids);
         }

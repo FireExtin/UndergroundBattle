@@ -336,8 +336,16 @@ pub struct WaitingChoice {
     pub title: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum ChoiceContext {
+    Move { instance_id: String },
+    Trigger { instance_id: String, ability_id: String },
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct View {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub choice_context: Option<ChoiceContext>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub headquarters: Vec<crate::bq095::HeadquartersView>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
