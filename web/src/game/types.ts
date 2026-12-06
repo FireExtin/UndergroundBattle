@@ -132,6 +132,7 @@ export type View = {
   choiceContext?: { kind: 'actionDeclaration'; action: Action } | { kind: 'move'; instanceId: string } | { kind: 'trigger'; instanceId: string; abilityId: string };
   waitingChoice?: { playerId: string; title: string; kind: string } | null;
   legalActions: LegalAction[]; log: { version: number; text: string }[];
+  chronicle?: { turn: number; version: number; text: string }[];
   passHistory?: PassRecord[];
   versions: { rules: string; cardPool: string; engine: string };
   worldDeckCount?: number;

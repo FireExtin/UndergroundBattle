@@ -324,6 +324,12 @@ pub struct LogEntry {
     pub text: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ChronicleEntry {
+    pub turn: u32,
+    pub version: u64,
+    pub text: String,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Versions {
     pub rules: String,
@@ -392,6 +398,8 @@ pub struct View {
     pub pending_choice: Option<Choice>,
     pub legal_actions: Vec<LegalAction>,
     pub log: Vec<LogEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chronicle: Option<Vec<ChronicleEntry>>,
     pub versions: Versions,
     pub waiting_choice: Option<WaitingChoice>,
     #[serde(default)]
@@ -1425,6 +1433,7 @@ pub struct Game {
     pub team_passed: [bool; 2],
     pub privilege_used: bool,
     pub log: Vec<LogEntry>,
+    pub chronicle: Vec<ChronicleEntry>,
     pub versions: Versions,
     pub modifiers: Vec<CostModifier>,
     #[serde(default)]

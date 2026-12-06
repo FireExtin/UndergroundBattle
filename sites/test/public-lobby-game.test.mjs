@@ -32,10 +32,14 @@ test('current normal legal HTTP game reaches terminal from a fresh lobby',async 
  await h.db().prepare('UPDATE rooms SET version=? WHERE id=?').bind(joined.version,id).run();
  await h.db().prepare('INSERT INTO seats(room_id,seat,token_hash) VALUES(?,1,?)').bind(id,await digest(sessions[1].token)).run();
  const api=(op,seat,body)=>h.api(`/api/rooms/${id}/${op}`,body,sessions[seat]);
+ const publicLog = [];
  let views,ended=false;
  for(let i=0;i<2500;i++){
   views=await Promise.all([0,1].map(async s=>{const r=await api('state',s);assert.equal(r.status,200);return r.body;}));
+  const lastVersion = publicLog.at(-1)?.version ?? -1;
+  publicLog.push(...views[0].log.filter(entry => entry.version > lastVersion));
   if(views[0].status==='finished'){ended=true;break;}
+  for (const view of views) assert(!Object.hasOwn(view, 'chronicle'));
   let seat=views.findIndex(v=>v.pendingChoice),action;
   if(seat>=0)action={kind:'game',action:choiceAction(views[seat].pendingChoice)};
   else{
@@ -52,9 +56,23 @@ test('current normal legal HTTP game reaches terminal from a fresh lobby',async 
   if(i&&i%200===0)t.diagnostic(JSON.stringify({normalCommands:i+1,turn:result.body.turn,phase:result.body.phase}));
  }
  assert(ended,'Normal legal-input game must reach a terminal state within the explicit smoke budget');assert([0,1].includes(views[0].winnerTeam));assert.equal(views[1].winnerTeam,views[0].winnerTeam);
+ const { chronicle, log, turn } = views[0];
+ assert.equal(log.length, 150);
+ assert(chronicle.length > log.length);
+ assert(chronicle.some(entry => entry.turn === 1));
+ assert.equal(chronicle.at(-1).turn, turn);
+ assert.deepEqual(chronicle.map(({ turn, ...line }) => line), publicLog);
+ await h.reopen();
+ assert.deepEqual((await api('state', 1)).body.chronicle, chronicle);
+ t.diagnostic(JSON.stringify({ turn, chronicleEntries: chronicle.length, logEntries: log.length,
+   snapshotBytesAdded: Buffer.byteLength(',"chronicle":' + JSON.stringify(chronicle)), firstFive: chronicle.slice(0, 5) }));
  const restart={commandId:'restart',expectedVersion:views[0].version,action:{kind:'game',action:{kind:'restart'}}};
  const fresh=await api('commands',0,restart);
  assert.equal(fresh.status,200);assert.equal(fresh.body.status,'playing');
+ const openingVersion = await h.db().prepare(
+   "SELECT json_extract(state, '$.game.chronicle[0].version') AS version FROM rooms WHERE id=?"
+ ).bind(id).first('version');
+ assert.equal(openingVersion, fresh.body.version);
  await h.reopen();
  assert.deepEqual(await api('commands',0,restart),fresh);
  const seat=fresh.body.players.find(p=>p.id===(fresh.body.pendingChoice||fresh.body.waitingChoice).playerId).seat;

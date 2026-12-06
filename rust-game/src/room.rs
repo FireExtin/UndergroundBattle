@@ -209,7 +209,7 @@ fn failure(code: &str, message: impl Into<String>) -> (String, String) {
 impl RoomEnvelope {
     pub fn from_game(game: Game) -> Self {
         Self {
-            state_schema: 3,
+            state_schema: 4,
             revision: game.version,
             versions: game.versions.clone(),
             game,
@@ -223,7 +223,7 @@ impl RoomEnvelope {
             versions: Versions,
         }
         let header: Header = serde_json::from_str(state).map_err(|_| UNSUPPORTED_ROOM_VERSION)?;
-        if header.state_schema != Some(3)
+        if header.state_schema != Some(4)
             || header.versions.rules != catalog::RULES_VERSION
             || header.versions.card_pool != catalog::POOL_VERSION
             || header.versions.engine != catalog::ENGINE_VERSION

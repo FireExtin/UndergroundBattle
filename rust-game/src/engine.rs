@@ -127,6 +127,7 @@ impl Game {
             team_passed: [false; 2],
             privilege_used: false,
             log: vec![],
+            chronicle: vec![],
             versions: Versions {
                 rules: catalog::RULES_VERSION.into(),
                 card_pool: catalog::POOL_VERSION.into(),
@@ -279,6 +280,11 @@ impl Game {
         }
     }
     pub(crate) fn note(&mut self, text: String) {
+        self.chronicle.push(ChronicleEntry {
+            turn: self.turn,
+            version: self.version,
+            text: text.clone(),
+        });
         self.log.push(LogEntry {
             version: self.version,
             text,
@@ -1562,6 +1568,9 @@ impl Game {
     }
     // Every production caller validates against the public admission registry above.
     pub(crate) fn start_validated_decks(&mut self,decks:Vec<crate::deck::DeckDraft>)->RuleResult<()> {
+        if self.status == "finished" {
+            self.chronicle.clear();
+        }
         self.core_zones.clear();
         self.bq095_headquarters.clear();
         self.wm026_pending.clear();
@@ -3982,6 +3991,7 @@ impl Game {
             }),
             legal_actions: self.legal_actions(seat),
             log: self.log.clone(),
+            chronicle: (self.status == "finished").then(|| self.chronicle.clone()),
             versions: self.versions.clone(),
             your_deck: self.players[seat]
                 .deck_snapshot
