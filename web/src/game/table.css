@@ -55,7 +55,7 @@
 .hg-world-deck, .hg-hand-label b { color: var(--brass); font-size: 12px; }
 .hg-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-height: 0; }
 .hg-board-teams { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.hg-region { display: grid; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr); min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, #2a241c, #1f1b15 70%); box-shadow: inset 0 0 0 1px #dbbb800d, 0 6px 18px #0000004d; }
+.hg-region { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr); min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, #2a241c, #1f1b15 70%); box-shadow: inset 0 0 0 1px #dbbb800d, 0 6px 18px #0000004d; }
 .hg-region-center { grid-row: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 8px; align-items: center; position: relative; padding: 6px 10px; min-height: 54px; width: 100%; color: var(--ink); background: radial-gradient(ellipse at 85% 0%, #fff8e633, transparent 60%), linear-gradient(180deg, #eee2c8, #dfd0b0); text-align: left; border: 0; border-bottom: 1px solid #8a6f4a; border-radius: 3px 3px 0 0; box-shadow: inset 0 -6px 10px -8px #6b532f66; }
 .hg-region-center .hg-archive-art { grid-area: 1 / 1 / 3; width: clamp(32px, 3.6vw, 64px); height: 35px; border: 1px solid #75654b; border-radius: 1px; }
 .hg-region-center img { object-position: center 31%; }
@@ -74,7 +74,7 @@
 .hg-region-empty { display: grid; place-items: center; color: var(--muted); border-style: dashed; }
 .hg-region-attachments { grid-row: 2; }
 .hg-region-side { grid-row: 3; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; padding: 4px 3px; }
-.hg-region-side[data-side="mine"] { grid-row: 4; background: linear-gradient(155deg, #b1946814, transparent 60%); border-top: 1px dashed #6b5a40; }
+.hg-region-side[data-side="mine"] { grid-row: 5; background: linear-gradient(155deg, #b1946814, transparent 60%); border-top: 1px dashed #6b5a40; }
 .hg-region-side-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 5px; padding: 0 1px 4px; color: var(--muted); font-size: 11px; }
 .hg-region-side-label > span:first-child { color: var(--team); }
 .hg-region-contest-icons { display: inline-flex; align-items: center; gap: 3px; }
@@ -310,3 +310,20 @@
 
 .hg-pass-banner { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem .6rem; margin-bottom: .4rem; border: 1px solid #b0412e; background: rgba(176, 65, 46, .16); color: #f1e3c4; font-weight: 600; }
 .hg-pass-modes { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+/* Region scoreboard between the two sides: icon totals (leaders lit) and influence markers toward the control threshold. */
+.hg-region-score { grid-row: 4; display: grid; gap: 2px; margin: 2px 6px; padding: 4px 8px; border: 1px solid #b89a5e55; border-radius: 3px; background: #0e0c0add; font-size: 12px; color: var(--muted); }
+.hg-score-row { display: grid; grid-template-columns: auto repeat(3, 2.6em) minmax(30px, 1fr) auto; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.hg-score-who { font-size: 11px; }
+.hg-score-row[data-side="theirs"] .hg-score-who { color: #e39b8c; }
+.hg-score-row[data-side="mine"] .hg-score-who { color: #9cc3e0; }
+.hg-score-icon { white-space: nowrap; color: #8c836f; }
+.hg-score-icon b { margin-left: 2px; color: var(--paper); font-weight: 500; }
+.hg-score-icon[data-lead="true"], .hg-score-icon[data-lead="true"] b { color: #f4e2b0; font-weight: 700; text-shadow: 0 0 8px #e0b25a88; }
+.hg-score-track { position: relative; height: 7px; border-radius: 4px; background: #ffffff14; overflow: hidden; box-shadow: inset -2px 0 0 #f4e2b0aa; }
+.hg-score-track b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width .4s ease; }
+.hg-score-row[data-side="theirs"] .hg-score-track b { background: #b0574a; }
+.hg-score-row[data-side="mine"] .hg-score-track b { background: #5f86a6; }
+.hg-score-row em { font: 11px var(--number); font-style: normal; color: var(--paper); }
+/* The scoreboard carries the icon totals now; the side labels keep only the character count. */
+.hg-region-side-label .hg-region-contest-icons, .hg-region-side-label > span:last-child:not(:first-child) { display: none; }

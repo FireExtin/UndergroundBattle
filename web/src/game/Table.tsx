@@ -168,6 +168,24 @@ function PlayerMat({ player, view, catalog, definitions, candidateHints, selecte
   </section>;
 }
 
+/** Marvel-Snap-style contest strip: each side's icon totals (leaders lit) and influence markers against the control threshold. */
+function RegionScore({ region, yourTeam }: { region: Region; yourTeam: number }) {
+  const theirTeam = 1 - yourTeam;
+  const icons = (team: number) => region.iconsByTeam?.[team];
+  const keys = [['investigation', '◈', '调查'], ['combat', '⚔', '战斗'], ['influence', '⚑', '势力']] as const;
+  const markers = (team: number) => region.influence[team] || 0;
+  const row = (team: number, side: 'mine' | 'theirs') => {
+    const own = icons(team); const other = icons(team === yourTeam ? theirTeam : yourTeam);
+    return <div className="hg-score-row" data-side={side}>
+      <span className="hg-score-who">{side === 'mine' ? '我方' : '对方'}</span>
+      {keys.map(([key, glyph, label]) => <span key={key} className="hg-score-icon" title={label} data-lead={!!own && !!other && own[key] > other[key]}>{glyph}<b>{own?.[key] ?? 0}</b></span>)}
+      <span className="hg-score-track" title="势力标志 / 控制阈值"><b style={{ width: `${Math.min(100, markers(team) / Math.max(1, region.threshold) * 100)}%` }} /></span>
+      <em>{markers(team)}/{region.threshold}</em>
+    </div>;
+  };
+  return <div className="hg-region-score" aria-label={`${region.name}记分板`}>{row(theirTeam, 'theirs')}{row(yourTeam, 'mine')}</div>;
+}
+
 function RegionTile({ region, view, definitions, candidateHints, selected, targeted, available, onRegion, onCard, onPreview, onRead, selectedIds, targetIds, tagFor }: {
   region: Region; view: View; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>; selected: boolean; targeted: boolean; available: boolean;
   onRead: (card: Card) => void; onRegion: () => void; onCard: (id: string) => void; onPreview: (id: string | null) => void; selectedIds: Set<string>; targetIds: Set<string>;
@@ -205,6 +223,7 @@ function RegionTile({ region, view, definitions, candidateHints, selected, targe
     {!!view.attachments?.some(item => item.hostId === region.id) && <div className="hg-region-attachments" aria-label={`${region.name}的地区附属`}>{view.attachments.filter(item => item.hostId === region.id).map(item => <button type="button" key={item.instanceId} className="hg-mounted-object" data-attachment-instance={item.instanceId} data-attachment-host={region.id} data-card-actionable={candidateHints.has(item.instanceId)} data-card-targeted={targetIds.has(item.instanceId)} aria-pressed={selectedIds.has(item.instanceId)} onClick={() => onCard(item.instanceId)} onMouseEnter={() => onPreview(item.instanceId)} onMouseLeave={() => onPreview(null)} aria-label={`查看地区附属${visibleCard(item, view.you).name}`} aria-description={mountedDescription(item)} data-control-differs={item.controller !== item.owner || undefined}>{mountedSeat(item)}{visibleCard(item, view.you).name}{mountedTag(item)}{candidateHints.get(item.instanceId) && <small className="hg-mounted-action-hint">◇ {candidateHints.get(item.instanceId)}</small>}</button>)}</div>}
     {independent.length > 0 && <div className="hg-region-side"><div className="hg-region-side-label">独立遭遇</div><div className="hg-region-characters">{independent.map(renderPiece)}</div></div>}
     {renderSide(1 - yourTeam)}
+    <RegionScore region={region} yourTeam={yourTeam} />
     {renderSide(yourTeam)}
   </article>;
 }
