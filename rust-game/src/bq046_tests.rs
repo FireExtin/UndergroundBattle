@@ -82,7 +82,11 @@ fn bq046_bq055_native_component_witness(){
 }
 
 fn funded_core(rest:u32)->Game {let mut g=core_layout(true);g.core_zones[0].rest=rest;fund(&mut g,0,"JC042",1);fund(&mut g,0,"JC056",6);g}
-fn deploy_core(g:&mut Game){let id=g.core_zones[0].card.as_ref().unwrap().id.clone();let a=Action{card_id:Some(id),region:Some(0),..Action::new("deploy")};assert!(g.legal_actions(0).iter().any(|v|v.action==a));act(g,0,a);pass_top(g);}
+fn deploy_core(g:&mut Game) {
+ let id=g.core_zones[0].card.as_ref().unwrap().id.clone();let rest=g.core_zones[0].rest;
+ let a=g.legal_actions(0).into_iter().find(|l|l.action.kind=="deploy"&&l.action.card_id.as_ref()==Some(&id)&&(rest>0||l.action.region==Some(0))).unwrap().action;
+ act(g,0,a);if rest>0 {choose(g,vec!["region:0".into()]);choose(g,vec!["normal".into()]);}pass_top(g);
+}
 #[test]
 fn bq046_real_core_deploy_pays_printed_plus_rest_not_honor(){
  let mut g=funded_core(1);let before=g.resources(0);let honor=g.players[0].honor;deploy_core(&mut g);assert_eq!(g.resources(0),before-5);assert_eq!(g.players[0].honor,honor);assert!(g.core_zones[0].card.is_none());assert!(g.regions[0].cards.iter().any(|c|c.definition==b::ID));restore(&mut g);

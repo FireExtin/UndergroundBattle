@@ -182,6 +182,23 @@ mod tests {
     }
 
     #[test]
+    fn practice_room_uses_a_separate_draw_for_every_bot_seat() {
+        let seats = |choice: Option<&str>| {
+            let request = serde_json::from_value::<crate::matchmaking::MatchRequest>(serde_json::json!({
+                "name": "陪练", "mode": "teams", "deck": "responders",
+                "botDeck": choice, "allowBots": true, "botAfterSeconds": 0,
+            })).unwrap();
+            let room = crate::matchmaking::open("practice".into(), "LOCAL".into(), "teams".into(),
+                vec![request.entrant(37).unwrap()], 37).unwrap();
+            room.players.iter().map(|p| deck_colors(&p.deck_snapshot.as_ref().unwrap().cards)).collect::<Vec<_>>()
+        };
+        let colors = seats(None);
+        assert_eq!(colors, seats(Some("random")));
+        assert!(colors[1..].iter().all(|pair| pair != &colors[0]));
+        assert!(colors[1..].iter().collect::<BTreeSet<_>>().len() > 1);
+    }
+
+    #[test]
     fn seeded_seats_submit_deterministic_legal_room_commands() {
         let mut game = Game::new_with_deck(
             "bot".into(),

@@ -513,13 +513,15 @@ fn bq001_candidate_natural_supply_anchor_forecast_contest_and_dream_payment() {
             if let Some(a) = t.room.game.legal_actions(0).into_iter().find(|a| {
                 a.action.kind == "deploy"
                     && a.action.card_id.as_ref() == Some(&heat)
-                    && a.action.region == Some(t.region)
-                    && a.action.cost_selected.as_deref() == Some(&[sealed_id.clone()])
             }) {
                 let money = t.room.game.resources(0);
                 let enemy = t.room.game.players[1].hand.len();
                 assert!(enemy > 0);
                 t.action(0, a.action);
+                for id in [format!("region:{}", t.region), sealed_id.clone()] {
+                    let choice_id=t.room.game.pending.as_ref().unwrap().choice.id.clone();
+                    t.action(0,Action {choice_id:Some(choice_id),selected:Some(vec![id]),..Action::new("choose")});
+                }
                 assert_eq!(t.room.game.resources(0), money - 3);
                 assert!(t
                     .room

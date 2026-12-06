@@ -2,6 +2,8 @@
 use crate::{effect_plan::PlanCost, engine::RuleResult, model::*, rules::*};
 use serde::{Deserialize, Serialize};
 
+pub(crate) const ENTRY: &str = "declare-entry";
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ActionDeclaration {
     source: SourceSnapshot,
@@ -58,7 +60,8 @@ fn group_cost(cost: &Cost) -> bool {
 
 pub(crate) fn needs_declaration(c: &Card, spec: &AbilitySpec) -> bool {
     let slots = crate::plan_exec::active_targets(c, &spec.key, &spec.targets);
-    !spec.modes.is_empty()
+    (spec.key == "attach" && crate::batch4_plans::is_plan(c))
+        || !spec.modes.is_empty()
         || slots.len() > 1
         || slots.first().is_some_and(|s| s.max > 1 || s.range == Range::ShooterRegion)
         || !slots.is_empty() && destination(&spec.ops)
@@ -78,7 +81,93 @@ pub(crate) fn opening(c: &Card, a: &Action) -> Option<&'static AbilitySpec> {
     (abilities.next().is_none() && needs_declaration(c, spec)).then_some(spec)
 }
 
+fn mode_pick(title: &str, modes: &[(&str, &str)]) -> Pick {
+    Pick {
+        field: ActionField::Mode,
+        title: title.into(),
+        min: 1,
+        max: 1,
+        options: modes
+            .iter()
+            .map(|&(id, label)| ChoiceOption { id: id.into(), label: label.into(), card: None })
+            .collect(),
+    }
+}
+
 impl Game {
+    pub(crate) fn entry_action(&self, c: &Card, kind: &str) -> Option<(Action, String)> {
+        let staged = match kind {
+            "deploy" => {
+                matches!(c.definition.as_str(), "BQ029" | "CQ24" | "BQ033")
+                    || self.core_zones.iter().any(|z| z.rest > 0 && z.card.as_ref().is_some_and(|core| core.id == c.id))
+            }
+            "reveal" => c.definition == "BQ033",
+            _ => false,
+        };
+        staged.then(|| {
+            (
+                Action { card_id: Some(c.id.clone()), ability_id: Some(ENTRY.into()), ..Action::new(kind) },
+                format!("{} {}", if kind == "deploy" { "派遣" } else { "现身" }, c.name()),
+            )
+        })
+    }
+
+    pub(crate) fn begin_entry(&mut self, seat: usize, source: SourceSnapshot, action: Action) -> RuleResult<()> {
+        if self.entry_action(&source.card, &action.kind).is_none_or(|(entry, _)| entry != action) {
+            return Err("请选择当前派遣或现身行动".into());
+        }
+        self.advance_action_declaration(seat, ActionDeclaration { source, action, free: false })
+    }
+
+    fn next_entry_pick(&self, seat: usize, d: &ActionDeclaration) -> Option<Pick> {
+        let c = &d.source.card;
+        if d.action.kind == "deploy" && !self.enters_with_chaos(c) && d.action.region.is_none() {
+            let options = self
+                .regions
+                .iter()
+                .enumerate()
+                .map(|(r, tile)| ChoiceOption {
+                    id: format!("region:{r}"),
+                    label: format!("地区{} · {}", r + 1, tile.card.name()),
+                    card: None,
+                })
+                .collect();
+            return Some(Pick {
+                field: ActionField::Region, title: "选择派遣地区".into(), options, min: 1, max: 1
+            });
+        }
+        if c.definition == "BQ033" {
+            return d.action.cost_selected.is_none().then(|| {
+                let options = self.anchor_payment_options(seat);
+                Pick {
+                    field: ActionField::Payment, title: "选择要洗回的精神锚点".into(), min: 1, max: 1, options
+                }
+            });
+        }
+        d.action.option.is_none().then(|| {
+            let extra = match c.definition.as_str() {
+                "BQ029" => ("pay-extra-1", "额外支付1"),
+                "CQ24" => ("pay-extra-3", "额外支付3"),
+                _ => ("honor-rest", "以名誉支付全部休整"),
+            };
+            mode_pick("选择支付方式", &[("normal", "正常支付"), extra])
+        })
+    }
+
+    fn commit_declaration(&mut self, seat: usize, d: ActionDeclaration) -> RuleResult<()> {
+        let mut a = d.action;
+        if a.ability_id.as_deref() == Some(ENTRY) {
+            a.ability_id = None;
+        }
+        if a.kind == "play" && crate::batch4_plans::is_plan(&d.source.card) {
+            a.target_id = Some(format!("society:p{seat}"));
+        }
+        if a.option.as_deref() == Some("normal") {
+            a.option = None;
+        }
+        self.apply_command(seat, a, d.free.then_some(&d.source.card), None, None)
+    }
+
     pub(crate) fn begin_action_declaration(
         &mut self,
         seat: usize,
@@ -95,6 +184,15 @@ impl Game {
         use ActionField::*;
         let a = &d.action;
         let c = &d.source.card;
+        if a.ability_id.as_deref() == Some(ENTRY) {
+            return self.next_entry_pick(seat, d);
+        }
+        if a.kind == "play" && crate::batch4_plans::is_plan(c) {
+            return a
+                .option
+                .is_none()
+                .then(|| mode_pick("选择计划的打出方式", &[("normal", "正面打出"), ("secret-plan", "秘密打出")]));
+        }
         let spec = crate::rules::definition(&c.definition)
             .abilities
             .iter()
@@ -202,10 +300,7 @@ impl Game {
     // Check for one payable completion, so a choice never strands the player partway through a declaration.
     fn can_finish_declaration(&self, seat: usize, d: &ActionDeclaration) -> bool {
         let Some(pick) = self.next_action_pick(seat, d) else {
-            return self
-                .clone()
-                .apply_command(seat, d.action.clone(), d.free.then_some(&d.source.card), None, None)
-                .is_ok();
+            return self.clone().commit_declaration(seat, d.clone()).is_ok();
         };
         let finish = |ids| {
             let mut next = d.clone();
@@ -221,7 +316,7 @@ impl Game {
 
     fn advance_action_declaration(&mut self, seat: usize, d: ActionDeclaration) -> RuleResult<()> {
         let Some(mut pick) = self.next_action_pick(seat, &d) else {
-            return self.apply_command(seat, d.action, d.free.then_some(&d.source.card), None, None);
+            return self.commit_declaration(seat, d);
         };
         if pick.min == 1 && pick.max == 1 {
             pick.options.retain(|o| {

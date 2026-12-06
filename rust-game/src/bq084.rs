@@ -20,11 +20,11 @@ impl Game{
  pub(crate) fn bq084_grave_target(&self,source:&SourceSnapshot,c:&Card)->bool{
   source.card.definition==ID&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)&&c.owner==self.bq095_reference_seat(&source.card)&&!c.face_down&&catalog::card(&c.definition).kind=="character"
  }
- fn bq084_options(&self,actor:usize)->Vec<ChoiceOption>{
+ pub(crate) fn anchor_payment_options(&self,actor:usize)->Vec<ChoiceOption>{
   self.bq033_anchor_options(actor).iter().filter_map(|id|self.sealed_cards.iter().find(|s|s.card.id==*id)).map(|s|self.option(&s.card,actor,None,None)).collect()
  }
  pub(crate) fn bq084_start(&mut self,f:ResolutionFrame)->RuleResult<()>{
-let options=self.bq084_options(f.actor);
+let options=self.anchor_payment_options(f.actor);
   if options.is_empty(){return self.resolve_frame(f);}
   self.choice(f.actor,CHOICE,TITLE.into(),options,0,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ084Anchor});Ok(())
  }

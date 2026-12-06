@@ -545,35 +545,6 @@ impl Game {
 
 impl Game {
     /// Expand the ordinary engine candidates; no independent play/fee path.
-    pub(crate) fn bq033_payment_candidates(
-        &self,
-        actor: usize,
-        candidates: Vec<(Action, String)>,
-    ) -> Vec<(Action, String)> {
-        let anchors = self.bq033_anchor_options(actor);
-        candidates
-            .into_iter()
-            .flat_map(|(a, label)| {
-                let heat = matches!(a.kind.as_str(), "deploy" | "reveal")
-                    && a.card_id.as_ref().is_some_and(|id| {
-                        self.batch3_physical_cards()
-                            .any(|c| c.id == *id && c.definition == "BQ033")
-                    });
-                if !heat {
-                    return vec![(a, label)];
-                }
-                anchors
-                    .iter()
-                    .map(|anchor| {
-                        let mut a = a.clone();
-                        a.cost_selected = Some(vec![anchor.clone()]);
-                        (a, format!("{label}（洗回本人秘社封印的精神锚点）"))
-                    })
-                    .collect()
-            })
-            .collect()
-    }
-
     pub(crate) fn pay_bq033_extra(&mut self, actor: usize, a: &Action) -> RuleResult<PaidCost> {
         let selected = a
             .cost_selected

@@ -92,3 +92,29 @@ fn batch3_jc062_one_declaration_selects_zero_to_two_other_players_hidden_cards_b
             .map(|t| &t.id).collect::<Vec<_>>(), others[..n].iter().collect::<Vec<_>>());
     }
 }
+
+#[test]
+fn jc062_response_waits_for_the_responders_choice_before_paying_and_opening_priority() {
+    use crate::{abi112_review_play_tests::Trace, room::SessionAction};
+    let mut g = game();
+    let lower = file(&mut g);
+    fund(&mut g, 2, "JC057", 1);
+    let upper = held(&mut g, "JC062", 2);
+    let target = hidden(&mut g, "JC029", 0);
+    let mut t = Trace::new(g, "jc062-response-declaration".into(), 6250);
+    t.action(0, play(&lower, vec![]));
+    while !t.room.pacing.window.as_ref().unwrap().members.contains_key(&2) { t.pass(); }
+    let window = t.room.pacing.window.as_ref().unwrap().id.clone();
+    t.step(2, SessionAction::BeginResponse { window_id: window.clone(), intent_id: "file".into() });
+    let entry = t.room.game.legal_actions(2).into_iter().find(|l| l.action.kind == "play" && l.action.card_id.as_ref() == Some(&upper)).unwrap();
+    t.step(2, SessionAction::SubmitResponse { window_id: window, intent_id: "file".into(), action: entry.action });
+    assert_eq!(t.room.game.stack.len(), 1);
+    assert_eq!(t.room.game.resources(2), 1);
+    assert!(t.room.pacing.window.is_none() && t.room.game.view(0).pending_choice.is_none());
+    t.choose(vec![target.clone()]);
+    assert_eq!(t.room.game.stack.len(), 2);
+    assert_eq!(t.room.game.resources(2), 0);
+    let effect = t.room.game.stack.last().unwrap();
+    assert_eq!(effect.frame.as_ref().unwrap().targets[0].id, target);
+    assert_eq!(t.room.pacing.window.as_ref().unwrap().stack_top_id, effect.id);
+}

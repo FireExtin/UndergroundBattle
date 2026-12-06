@@ -205,9 +205,13 @@ fn batch4_plans_advance_requires_available_resource_and_never_taps_the_plan(){
 
 #[test]
 fn batch4_plans_normal_and_secret_plays_have_executable_published_legal_actions(){
-    let mut g=layout(true);let id=held(&mut g,"WM046",0);let actions=g.legal_actions(0).into_iter().filter(|a|a.action.kind=="play"&&a.action.card_id.as_ref()==Some(&id)).collect::<Vec<_>>();
-    assert_eq!(actions.len(),2);assert!(actions.iter().any(|a|a.action.option.as_deref()==Some("secret-plan")));
-    let faceup=actions.iter().find(|a|a.action.option.is_none()).unwrap().action.clone();assert_eq!(faceup.ability_id.as_deref(),Some("attach"));act(&mut g,0,faceup);top(&mut g);assert!(!g.attachments[0].card.face_down);restore(&mut g);
+    for mode in ["normal","secret-plan"] {
+        let mut g=layout(true);let id=held(&mut g,"WM046",0);
+        let actions:Vec<_>=g.legal_actions(0).into_iter().filter(|a|a.action.kind=="play"&&a.action.card_id.as_ref()==Some(&id)).collect();
+        assert_eq!(actions.len(),1);act(&mut g,0,actions[0].action.clone());
+        assert_eq!(g.view(2).waiting_choice.unwrap().title,"正在声明行动");
+        choose(&mut g,vec![mode.into()]);top(&mut g);assert_eq!(g.attachments[0].card.face_down,mode=="secret-plan");restore(&mut g);
+    }
 }
 
 #[test]

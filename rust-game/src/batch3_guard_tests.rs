@@ -8,8 +8,18 @@ fn settle(g:&mut Game){for _ in 0..128{if let Some(p)=&g.pending{let ids=match &
     let mut g=game();fund(&mut g,0,"JC029",2);fund(&mut g,0,"JC125",1);let blood=grave(&mut g,"XQ14",0);let old=deploy(&mut g,true);let f=g.stack.last().unwrap().frame.as_ref().unwrap();assert!(matches!(f.already_paid.as_slice(),[PaidCost::Assets(base),PaidCost::BQ029ExtraAssets(extra)] if base.len()==2 && extra.len()==1 && !base.contains(&extra[0])));feed(&mut g,&blood);assert_eq!(g.resources(0),0);let c=&g.regions[0].cards[0];assert_ne!(c.id,old);assert_eq!(g.current_icons(c,0),Icons{combat:2,..Icons::default()});assert_eq!(g.defense(c,0),2);restore(&mut g);
 }
 #[test]fn batch3_bq029_unaffordable_extra_or_polluted_declaration_rejects_atomically_and_candidates_offer_both_prices(){
-    let mut g=game();fund(&mut g,0,"JC029",2);let id=held(&mut g,"BQ029",0);let action=Action{card_id:Some(id.clone()),region:Some(0),option:Some("pay-extra-1".into()),..Action::new("deploy")};reject(&mut g,0,action.clone());assert!(g.players[0].assets.iter().all(|a|!a.exhausted));assert!(g.legal_actions(0).iter().any(|a|a.action.card_id.as_deref()==Some(&id) && a.action.kind=="deploy" && a.action.option.is_none()));assert!(!g.legal_actions(0).iter().any(|a|a.action.card_id.as_deref()==Some(&id) && a.action.option.is_some()));fund(&mut g,0,"JC125",1);
-    assert!(g.legal_actions(0).iter().any(|a|a.action==action));reject(&mut g,0,Action{selected:Some(vec!["unrelated".into()]),..action});
+    for extra in [false, true] {
+        let mut g=game();fund(&mut g,0,"JC029",2);let id=held(&mut g,"BQ029",0);
+        let paid=Action{card_id:Some(id.clone()),region:Some(0),option:Some("pay-extra-1".into()),..Action::new("deploy")};
+        if extra {fund(&mut g,0,"JC125",1);} else {reject(&mut g,0,paid.clone());}
+        reject(&mut g,0,Action{selected:Some(vec!["unrelated".into()]),..paid});
+        let entries:Vec<_>=g.legal_actions(0).into_iter().filter(|a|a.action.kind=="deploy"&&a.action.card_id.as_ref()==Some(&id)).collect();
+        assert_eq!(entries.len(),1);act(&mut g,0,entries[0].action.clone());choose(&mut g,vec!["region:0".into()]);
+        let options=&g.pending.as_ref().unwrap().choice.options;
+        assert!(options.iter().any(|o|o.id=="normal"));assert_eq!(options.iter().any(|o|o.id=="pay-extra-1"),extra);
+        assert!(g.players[0].assets.iter().all(|c|!c.exhausted));
+        choose(&mut g,vec![if extra {"pay-extra-1"} else {"normal"}.into()]);assert_eq!(g.resources(0),0);
+    }
 }
 #[test]fn batch3_bq029_no_extra_or_personal_moon_has_no_entry_feed_and_allied_moon_does_not_substitute(){
     let mut g=game();fund(&mut g,0,"JC029",2);g.players[1].society_zone.secrecy=1;let blood=grave(&mut g,"XQ14",0);deploy(&mut g,false);top(&mut g);assert!(g.pending.is_none());assert!(g.players[0].graveyard.iter().any(|c|c.id==blood));assert!(g.attachments.is_empty());g.players[0].society_zone.secrecy=1;assert!(g.effects.is_empty());restore(&mut g);

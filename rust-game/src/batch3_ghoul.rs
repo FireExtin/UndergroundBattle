@@ -42,6 +42,7 @@ impl Game {
             self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source,ability:a}});
         }
     }
+    #[cfg(test)]
     pub(crate) fn batch3_physical_cards(&self)->impl Iterator<Item=&Card>{
         self.regions.iter().flat_map(|r|std::iter::once(&r.card).chain(&r.cards))
             .chain(self.bq095_headquarters.iter().flat_map(|z|z.cards.iter()))

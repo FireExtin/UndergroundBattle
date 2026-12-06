@@ -74,8 +74,10 @@ fn next20_anchor_core_deploy_and_paid_reveal_consume_actual_anchor_receipt_once(
                 cost_selected: Some(vec![paid_anchor.clone()]),
                 ..Action::new(if reveal { "reveal" } else { "deploy" })
             };
-            assert!(g.legal_actions(0).iter().any(|a| a.action == action));
-            act(&mut g, 0, action.clone());
+            let entries:Vec<_>=g.legal_actions(0).into_iter().filter(|a|a.action.kind==action.kind&&a.action.card_id.as_ref()==Some(&source)).collect();
+            assert_eq!(entries.len(),1);act(&mut g,0,entries[0].action.clone());
+            if !reveal {choose(&mut g,vec!["region:0".into()]);}
+            choose(&mut g,vec![paid_anchor.clone()]);
             assert_eq!(g.resources(0), 0);
             assert!(!g.sealed_cards.iter().any(|s| s.card.id == paid_anchor));
             for (seat, p) in g.players.iter().enumerate() {

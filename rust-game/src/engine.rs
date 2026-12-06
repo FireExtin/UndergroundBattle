@@ -1024,6 +1024,9 @@ impl Game {
                     Some(c) => (c.clone(), PlaySource::FreeSealed),
                     None => self.character_play_source(seat, id, a.kind == "conceal")?,
                 };
+                if a.ability_id.as_deref() == Some(crate::action_declaration::ENTRY) {
+                    return self.begin_entry(seat, self.source_snapshot(&c, None), a);
+                }
                 self.msjz03_allow_play(seat,&c)?;
                 if c.definition=="XQ35" && a.kind=="deploy" {return Err("白骨仆人不能正面打出".into());}
                 if c.definition=="XQ19"&&a.kind=="deploy"{return Err("熵力化身不能正面打出".into())}
@@ -1186,6 +1189,9 @@ impl Game {
                 }
                 if free.is_none() {
                     if let Some(reason) = self.paid_reveal_restriction(c) { return Err(reason.into()); }
+                }
+                if a.ability_id.as_deref() == Some(crate::action_declaration::ENTRY) {
+                    return self.begin_entry(seat, self.source_snapshot(&c, Some(r)), a);
                 }
                 self.validate_core_action_fields(seat, &c, &a)?;
                 Self::validate_play_action_fields(&c.definition, &a)?;
@@ -3936,7 +3942,7 @@ impl Game {
             waiting_choice: self.pending.as_ref().map(|p| WaitingChoice {
                 player_id: player_id(p.seat),
                 kind: p.choice.kind.clone(),
-                title: p.choice.title.clone(),
+                title: if p.seat != seat && p.choice.kind == "actionDeclaration" { "正在声明行动".into() } else { p.choice.title.clone() },
             }),
             legal_actions: self.legal_actions(seat),
             log: self.log.clone(),
@@ -4032,13 +4038,17 @@ impl Game {
                     ));
                 }
                 if d.kind == "character" {
-                    if rules::definition(&d.id).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {
+                    let entry = self.entry_action(c, "deploy");
+                    let staged = entry.is_some();
+                    if let Some(entry) = entry {
+                        candidates.push(entry);
+                    } else if self.enters_with_chaos(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), ..Action::new("deploy") }, format!("派遣 {}（混乱：随机地区）", d.name)));
                     }
                     for r in 0..self.regions.len() {
                         if !self.region_live(r) { continue; }
                         for kind in ["deploy", "conceal"] {
-                            if kind == "deploy" && (rules::definition(&d.id).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c)) { continue; }
+                            if kind == "deploy" && (staged || self.enters_with_chaos(c)) { continue; }
                             candidates.push((
                                 Action {
                                     card_id: Some(c.id.clone()),
@@ -4063,9 +4073,6 @@ impl Game {
                     }
                 } else if d.kind == "spell" || d.kind == "attachment" || crate::catalog::has_kind(d,"task") {
                     candidates.extend(self.rule_action_candidates(seat, c, None, "play", false));
-                    if crate::batch4_plans::is_plan(c) {
-                        candidates.push((Action { card_id: Some(c.id.clone()), target_id: Some(format!("society:p{seat}")), option: Some("secret-plan".into()), ..Action::new("play") }, format!("秘密打出 {}", d.name)));
-                    }
                 }
             }
             if self.can_standard(seat) {
@@ -4079,6 +4086,7 @@ impl Game {
                 }
                 if self.omega_can_play_assets(seat) { for c in &self.players[seat].assets {
                     if self.omega_asset_play(seat, c).is_none() { continue; }
+                    if let Some(entry) = self.entry_action(c, "deploy") { candidates.push(entry); continue; }
                     if rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), ..Action::new("deploy") }, format!("资产正面打出 {}（混乱）", card(&c.definition).name)));
                     } else { for r in 0..self.regions.len() { if self.region_live(r) {
@@ -4089,6 +4097,7 @@ impl Game {
                 for s in &self.sealed_cards {
                     if self.sealed_play_source(seat, s).is_none() { continue; }
                     let c = &s.card;
+                    if let Some(entry) = self.entry_action(c, "deploy") { candidates.push(entry); continue; }
                     let chaos = rules::definition(&c.definition).traits.chaos || self.msbq02_chaos(c) || self.wm031_chaos(c);
                     let regions = if chaos { vec![None] } else { (0..self.regions.len()).map(Some).collect() };
                     for region in regions {
@@ -4103,6 +4112,7 @@ impl Game {
                     {
                         continue;
                     }
+                    if let Some(entry) = self.entry_action(c, "deploy") { candidates.push(entry); continue; }
                     if rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(c)||self.wm031_chaos(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), ..Action::new("deploy") }, format!("墓地正面打出 {}（混乱：随机地区）", card(&c.definition).name)));
                         continue;
@@ -4157,13 +4167,10 @@ impl Game {
                 }
                 if c.face_down {
                     if crate::tentacle::generated(c) { continue; }
-                    candidates.push((
-                        Action {
-                            card_id: Some(c.id.clone()),
-                            ..Action::new("reveal")
-                        },
-                        format!("现身 {}", card(&c.definition).name),
-                    ));
+                    candidates.push(self.entry_action(c, "reveal").unwrap_or_else(|| (
+                        Action { card_id: Some(c.id.clone()), ..Action::new("reveal") },
+                        format!("现身 {}", c.name()),
+                    )));
                     if c.definition == "JC041" {
                         candidates.extend(self.rule_action_candidates(seat, c, Some(*r), "activate", false));
                     }
@@ -4196,16 +4203,22 @@ impl Game {
                 candidates.extend(self.rule_action_candidates(seat, c, None, "activate", false));
             }
         }
-        for z in self.core_zones.iter().filter(|z|z.owner==seat) {if let Some(c)=&z.card {
-            let regions=if self.msbq02_chaos(c){vec![None]}else{(0..self.regions.len()).map(Some).collect::<Vec<_>>()};
-            for region in regions{let label=format!("派遣核心 {} → {}",card(&c.definition).name,region.map_or("随机地区".into(),|r|format!("地区{}",r+1)));let a=Action{card_id:Some(c.id.clone()),region,..Action::new("deploy")};candidates.push((a.clone(),label.clone()));if z.rest>0{let mut a=a;a.option=Some("honor-rest".into());candidates.push((a,format!("{label}（以名誉支付全部休整）")));}}
-        }}
-        let extra=candidates.iter().filter(|(a,_)|a.kind=="deploy" && a.card_id.as_ref().is_some_and(|id|self.players[seat].hand.iter().chain(self.grave_character_candidates(seat)).any(|c|c.id==*id && c.definition=="BQ029"))).map(|(a,label)|{let mut a=a.clone();a.option=Some("pay-extra-1".into());(a,format!("{label}（额外支付1）"))}).collect::<Vec<_>>();candidates.extend(extra);
+        for c in self.core_zones.iter().filter(|z| z.owner == seat).filter_map(|z| z.card.as_ref()) {
+            if let Some(entry) = self.entry_action(c, "deploy") {
+                candidates.push(entry);
+            } else {
+                let regions = if self.msbq02_chaos(c) { vec![None] } else { (0..self.regions.len()).map(Some).collect() };
+                for region in regions {
+                    let dest = region.map_or_else(|| "随机地区".into(), |r| format!("地区{}", r + 1));
+                    candidates.push((Action { card_id: Some(c.id.clone()), region, ..Action::new("deploy") },
+                        format!("派遣核心 {} → {dest}", c.name())));
+                }
+            }
+        }
         candidates.extend(self.cq27_actions(seat));
         candidates.extend(self.xq35_actions(seat));
         candidates.extend(self.xg25_sealed_actions(seat));
-        self.bq033_payment_candidates(seat, candidates)
-            .into_iter()
+        candidates.into_iter()
             .filter_map(|(action, label)| {
                 let mut trial = self.clone();
                 if trial.apply_inner(seat, action.clone()).is_ok() {
