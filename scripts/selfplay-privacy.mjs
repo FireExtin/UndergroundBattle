@@ -42,9 +42,11 @@ export function checkPrivacy(g, seat, view) {
     if (c.face_down && c.controller !== seat) masked.set(c.id,c.definition);
   if (view.choiceContext) {
     const { kind, instanceId, abilityId } = view.choiceContext;
-    const fields = kind === 'move' ? ['kind', 'instanceId'] : ['kind', 'instanceId', 'abilityId'];
+    // An action declaration echoes the chooser's own pending action back to that seat only.
+    const declaration = kind === 'actionDeclaration';
+    const fields = declaration ? ['kind', 'action'] : kind === 'move' ? ['kind', 'instanceId'] : ['kind', 'instanceId', 'abilityId'];
     const publicTrigger = kind === 'trigger' && !masked.has(instanceId) && typeof abilityId === 'string';
-    if (!view.pendingChoice || !inPlay.some(c => c.id === instanceId) || !(kind === 'move' || publicTrigger) ||
+    if (!view.pendingChoice || !(declaration || inPlay.some(c => c.id === instanceId)) || !(declaration || kind === 'move' || publicTrigger) ||
         Object.keys(view.choiceContext).some(k => !fields.includes(k))) fail('choiceContext');
   }
 
