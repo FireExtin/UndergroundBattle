@@ -28,7 +28,7 @@
 .hg-table-records ol { position: absolute; top: 100%; right: 0; margin: 4px 0; width: min(430px, 88vw); max-height: 45dvh; overflow: auto; padding: 14px 14px 14px 34px; color: var(--text); background: var(--panel); box-shadow: var(--shadow); border: 1px solid var(--line); }
 .hg-table-records li { margin-bottom: 5px; }
 .hg-table-records > small { display: block; max-width: 230px; overflow-wrap: anywhere; font-size: 10px; }
-.hg-play-area { grid-area: play; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; min-height: 0; min-width: 0; }
+.hg-play-area { grid-area: play; position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; min-height: 0; min-width: 0; }
 .hg-team-edge { display: grid; gap: 2px; min-width: 0; max-height: 22dvh; overflow: auto; }
 .hg-player-mat { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding: 4px 10px; border: 1px solid var(--line); border-left: 3px solid var(--team); background: linear-gradient(90deg, color-mix(in srgb, var(--team) 9%, transparent), transparent 40%), var(--well); overflow-x: auto; font-size: 13px; }
 .hg-player-mat > *, .hg-player-strip > *, .hg-seat-zones > *, .hg-personal-piles > * { flex: none; white-space: nowrap; }
@@ -327,3 +327,98 @@
 .hg-score-row em { font: 11px var(--number); font-style: normal; color: var(--paper); }
 /* The scoreboard carries the icon totals now; the side labels keep only the character count. */
 .hg-region-side-label .hg-region-contest-icons, .hg-region-side-label > span:last-child:not(:first-child) { display: none; }
+
+/* Turn ladder in the status bar. */
+.hg-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hg-turn-ladder { display: flex; align-items: center; gap: 0; margin: 0 0 0 6px; padding: 0; list-style: none; font-size: 13px; }
+.hg-turn-ladder li { padding: 3px 10px; border: 1px solid #ffffff14; color: #8c836f; background: #ffffff06; white-space: nowrap; }
+.hg-turn-ladder li + li { margin-left: 14px; position: relative; }
+.hg-turn-ladder li + li::before { content: '›'; position: absolute; left: -11px; color: #6b604c; }
+.hg-turn-ladder li[data-current="true"] { color: #1b160f; background: var(--brass); border-color: var(--brass); font-weight: 700; box-shadow: 0 0 10px #e0b25a55; }
+.hg-turn-ladder li[data-current="true"][data-mine="true"] { background: #9cc3e0; border-color: #9cc3e0; box-shadow: 0 0 10px #9cc3e077; }
+
+/* Opponent-play spotlight: the response panel lifts to the centre of the screen with the opponent's card scan beside it. */
+@keyframes hg-spot-in { from { opacity: 0; transform: translate(-50%, -46%) scale(.94); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.hg-command-body > .hg-response-layer.hg-spotlight { position: fixed; left: 50%; top: 46%; z-index: 60; transform: translate(-50%, -50%); width: auto; max-height: none; overflow: visible; display: grid; grid-template-columns: auto minmax(280px, 360px); grid-auto-rows: auto; gap: 10px 18px; padding: 12px 18px 18px; box-shadow: 0 0 0 100vmax #00000061, 0 18px 50px #000c, 0 0 30px #e0b25a33; animation: hg-spot-in .28s ease-out; }
+.hg-spotlight-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; color: var(--brass); font: 600 13px var(--serif); letter-spacing: .4em; }
+.hg-spotlight-card { grid-column: 1; grid-row: 2 / span 2; margin: 0; }
+.hg-spotlight-card img { display: block; width: clamp(190px, 15vw, 260px); border-radius: 8px; box-shadow: 0 8px 26px #000a; }
+.hg-spotlight > :not(.hg-spotlight-heading, .hg-spotlight-card) { grid-column: 2; align-self: start; }
+.hg-spotlight .hg-response-effect strong { font-size: 24px; color: #f4e2b0; }
+.hg-spotlight .hg-response-intent-actions .hg-button { font-size: 15px; padding: 8px 16px; }
+
+/* ---- Snap-style layout: the board takes the full width; the command column only exists at the bottom right. ---- */
+.hg-table, .hg-table-teams { grid-template-columns: minmax(0, 1fr) clamp(300px, 21vw, 380px); grid-template-areas: "status status" "play play" "hand commands"; }
+/* Command dock: the primary button and pass tiers sit at the bottom right; panels (choice, card actions, responses) float up over the board only while they have content. */
+.hg-command-dock { position: relative; overflow: visible; }
+.hg-drawer-toggle { display: none; }
+.hg-command-body, .hg-command-body[hidden] { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; position: absolute; right: 0; bottom: 0; width: clamp(340px, 26vw, 450px); max-height: calc(100dvh - 130px); overflow: visible; pointer-events: none; scrollbar-gutter: auto; }
+.hg-command-body > * { pointer-events: auto; }
+.hg-command-body > :empty, .hg-command-body > .hg-response-layer:not(.hg-response-layer-active) { display: none; }
+.hg-command-body > :not(.hg-dock-action):not(:empty) { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 12px; border: 1px solid var(--brass); border-radius: 6px; background: #1a1612f4; box-shadow: 0 12px 40px #000b; }
+.hg-command-body > .hg-dock-action { order: 10; flex: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--well); }
+.hg-command-body > .hg-latest-pass { order: 11; padding: 0 4px; border: 0; background: none; box-shadow: none; }
+/* Keep only the essentials in the dock: what to do next, the buttons, the pass tiers. */
+.hg-dock-action .hg-action-availability, .hg-dock-action > div > small, .hg-idle-toggle, .hg-dock-action .hg-auto-pass-hint, .hg-dock-action .hg-auto-pass > p { display: none; }
+.hg-dock-action > div > strong { display: block; font: 600 16px/1.35 var(--serif); color: #f4e2b0; margin-bottom: 6px; }
+.hg-dock-action .hg-button-primary { width: 100%; min-height: 46px; font: 700 17px var(--serif); }
+.hg-idle-hint { margin-bottom: 8px; }
+
+/* Board: no section heading; each region reads top to bottom as opponent → location tile → you. */
+.hg-field-heading { position: absolute; top: 0; right: 0; z-index: 2; pointer-events: none; }
+.hg-field-heading h2 { display: none; }
+.hg-battlefield { grid-template-rows: minmax(0, 1fr); }
+.hg-region { grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr); }
+.hg-region-side { grid-row: 1; }
+.hg-region-side[data-side="mine"] { grid-row: 5; }
+.hg-region-center { grid-row: 2; min-height: 0; padding: 4px 10px; border-block: 1px solid #b89a5e66; }
+.hg-region-center .hg-archive-art { height: 28px; }
+.hg-region-attachments { grid-row: 3; }
+.hg-region-score { grid-row: 4; }
+.hg-region-side-label { padding-bottom: 2px; font-size: 10px; }
+.hg-region-vacant { font-size: 11px; padding: 2px 8px; opacity: .7; }
+.hg-region > .hg-region-side:not([data-side]) { grid-row: 1; }
+
+/* Hand: portrait card scans, overlapping like a held fan; hover lifts a card. */
+.hg-hand-dock { padding: 4px 12px 6px; }
+.hg-hand-label { font-size: 13px; }
+.hg-hand { gap: 0; overflow: visible; padding: 6px 0 0 4px; align-items: flex-end; }
+.hg-hand .hg-card { --thumb: clamp(130px, 17dvh, 176px); flex: 0 0 calc(var(--thumb) * .72); display: block; min-height: 0; padding: 0; margin-left: -10px; border: 0; border-radius: 7px; background: none; box-shadow: 0 4px 14px #0009; transition: transform .15s ease, box-shadow .15s ease; }
+.hg-hand .hg-card:first-child { margin-left: 0; }
+.hg-hand .hg-card > :not(.hg-archive-art) { display: none; }
+.hg-hand .hg-card .hg-archive-art { display: block; width: 100%; height: var(--thumb); border-radius: 7px; overflow: hidden; }
+.hg-hand .hg-archive-art img { width: 100%; height: 100%; object-fit: cover; }
+.hg-hand .hg-card:hover, .hg-hand .hg-card:focus-visible, .hg-hand .hg-card.hg-selected { z-index: 5; transform: translateY(-16px) scale(1.06); box-shadow: 0 12px 30px #000c; }
+.hg-hand .hg-card[data-card-actionable="true"] { box-shadow: 0 0 0 2px #7fd07f, 0 0 14px #7fd07f88, 0 4px 14px #0009; }
+.hg-hand .hg-card[data-card-actionable="true"]::after { content: ''; position: absolute; top: 6px; left: 6px; width: 11px; height: 11px; border-radius: 50%; background: #7fd07f; box-shadow: 0 0 8px #7fd07f; }
+.hg-hand .hg-card[data-card-blocked] { filter: saturate(.55) brightness(.8); }
+/* Pass tiers as one compact segmented row under the primary button. */
+.hg-dock-action .hg-auto-pass { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 8px; margin-top: 8px; }
+.hg-dock-action .hg-auto-pass > label { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--paper); white-space: nowrap; }
+.hg-dock-action .hg-auto-pass > small, .hg-dock-action .hg-auto-pass > span[role="status"], .hg-dock-action .hg-continuous-pass > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hg-dock-action .hg-continuous-pass { display: contents; }
+.hg-dock-action .hg-pass-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.hg-dock-action .hg-pass-modes .hg-button { padding: 4px 6px; font-size: 13px; }
+.hg-dock-action .hg-continuous-pass > span[role="status"] { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.hg-dock-action .hg-continuous-pass > span[role="status"]:empty { display: none; }
+.hg-dock-action .hg-pass-banner { grid-column: 1 / -1; }
+/* Characters on the board: the card scan is the tile; live stats ride in a slim strip underneath. */
+.hg-region-characters { gap: 8px; padding: 2px 4px; }
+.hg-region-piece { flex: 0 0 auto; }
+.hg-region-piece .hg-card { --thumb: clamp(80px, 100cqh - 44px, 230px); width: calc(var(--thumb) * .72); padding: 0; gap: 0; border-top: 0; border-radius: 6px; overflow: hidden; color: var(--paper); background: #15120f; box-shadow: 0 4px 12px #0008; }
+.hg-region-piece .hg-card .hg-archive-art { order: -2; width: 100%; height: var(--thumb); border-radius: 0; }
+.hg-region-piece .hg-card .hg-archive-art img { width: 100%; height: 100%; object-fit: cover; }
+.hg-region-piece .hg-card :is(.hg-card-name, .hg-card-top) { display: none; }
+.hg-region-piece .hg-card .hg-card-action-hint { position: absolute; top: 0; left: 0; right: 0; font-size: 10px; }
+.hg-region-piece .hg-card :is(.hg-icons, .hg-card-footer) { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; padding: 1px 5px; font-size: 11px; line-height: 1.35; color: var(--paper); }
+.hg-region-piece .hg-card .hg-card-footer { font-size: 10px; color: #c9bb9b; }
+.hg-region-piece .hg-card .hg-card-owner { position: absolute; top: 3px; right: 3px; padding: 0; }
+.hg-region-piece .hg-card .hg-card-owner > :not(.hg-piece-avatar) { display: none; }
+.hg-region-piece .hg-card.hg-exhausted .hg-archive-art { filter: grayscale(.6) brightness(.7); }
+.hg-region-piece .hg-card[data-card-actionable="true"] { box-shadow: 0 0 0 2px #7fd07f, 0 0 14px #7fd07f88; }
+/* Dock: one line of guidance, then the buttons. */
+.hg-dock-action > div > strong { font-size: 14px; margin-bottom: 4px; }
+.hg-dock-action > .hg-button, .hg-dock-action > div > .hg-button, .hg-dock-action .hg-action-buttons .hg-button { min-height: 40px; }
+.hg-continuous-pass[data-continuous-pass="off"] > span[role="status"] { display: none; }
+.hg-field-heading { display: none; }
+.hg-world-deck-count { color: var(--muted); font-size: 12px; } .hg-world-deck-count b { color: var(--brass); }
