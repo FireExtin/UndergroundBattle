@@ -6,6 +6,7 @@ rust-version = "1.90"
 default-run = "hegemony-server"
 
 [features]
+bot-eval = []
 default = ["native"]
 native = ["dep:axum", "dep:tokio", "dep:rusqlite", "dep:sha2", "dep:getrandom", "dep:async-stream", "dep:tower-http", "dep:tracing", "dep:tracing-subscriber"]
 

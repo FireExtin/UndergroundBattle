@@ -1,6 +1,9 @@
 //! Seeded, offline acceptance driver for the current kernel.
 #[path = "selfplay/audit.rs"]
 mod audit;
+#[cfg(feature = "bot-eval")]
+#[path = "selfplay/compare.rs"]
+mod compare;
 #[path = "selfplay/player.rs"]
 mod player;
 #[path = "selfplay/setup.rs"]
@@ -389,6 +392,8 @@ fn main() -> std::process::ExitCode {
             .next()
             .ok_or("missing replay file".into())
             .and_then(|f| replay_file(Path::new(&f), op == "case")),
+        #[cfg(feature = "bot-eval")]
+        Some("compare") => compare::run(args),
         Some("audit") => caught(audit::replay),
         Some("decks") => caught(|| {
             let seed: u64 = args.next().ok_or("missing seed")?.parse().map_err(|_| "invalid seed")?;
