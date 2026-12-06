@@ -36,9 +36,19 @@ describe('pass until the selected phase, only in this turn', () => {
     advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
   });
 
+  it('waits through another player\'s choice and keeps running afterwards', () => {
+    const p = props(); const app = render(<AutoPass {...p} view={base} />);
+    start(); advance(); expect(p.onAction).toHaveBeenCalledTimes(1);
+    app.rerender(<AutoPass {...p} view={{ ...base, version: 2, legalActions: [], waitingChoice: { playerId: 'p1', kind: 'payment', title: '必须支付' } }} />);
+    advance(2000); expect(p.onAction).toHaveBeenCalledTimes(1);
+    app.rerender(<AutoPass {...p} view={{ ...base, version: 3 }} />);
+    advance(); expect(p.onAction).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: '取消这回合不打了' })).toBeInTheDocument();
+  });
+
   it('盯着点 passes opponent windows but stops at your own action step', () => {
     const p = props(); const app = render(<AutoPass {...p} view={base} />);
-    fireEvent.click(screen.getByRole('button', { name: '盯着点' })); expect(p.onEnabledChange).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole('button', { name: '盯着点' })); expect(p.onEnabledChange).not.toHaveBeenCalled();
     advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
     app.rerender(<AutoPass {...p} view={{ ...base, version: 2, activeTeam: 0 }} />);
     advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(1);
@@ -81,7 +91,6 @@ describe('pass until the selected phase, only in this turn', () => {
 
   it.each([
     { label: 'own mandatory payment/selection', view: { ...base, pendingChoice: testChoice } },
-    { label: 'another player’s selection', view: { ...base, waitingChoice: { playerId: 'p1', kind: 'payment', title: '必须支付' } } },
     { label: 'paused table', view: { ...base, pause: { pausedAtMs: 1000, pausedBy: 0 } } },
     { label: 'finished game', view: { ...base, status: 'finished' as const } },
     { label: 'different room', view: { ...base, roomId: 'other-room' } },
@@ -123,7 +132,6 @@ describe('pass until the selected phase, only in this turn', () => {
 
   it.each([
     { label: 'own choice', blocker: { pendingChoice: testChoice } },
-    { label: 'another player choice', blocker: { waitingChoice: { playerId: 'p1', kind: 'order', title: '选择置底顺序' } } },
   ])('replaces a stopped $label notice with the authoritative terminal status without refresh', ({ blocker }) => {
     const p = props(); const app = render(<AutoPass {...p} view={base} />);
     start(); advance(300);

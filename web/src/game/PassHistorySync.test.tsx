@@ -31,10 +31,10 @@ describe('pass history follows the authenticated acknowledgement and refresh pip
       }
       return json({ ...server, you: `p${seat}` });
     }));
+    localStorage.setItem('hegemony.autoPass.v2', String(mode === 'auto-empty'));
     saveSession(sessions[0]); let app = render(<GameApp />); await advance(0);
     expect(screen.queryByLabelText('最近让过')).not.toBeInTheDocument();
     if (mode === 'manual') fireEvent.click(screen.getByRole('button', { name: /^让过$/ }));
-    else if (mode === 'auto-empty') fireEvent.click(screen.getByRole('switch', { name: '跳过无关' }));
     else fireEvent.click(screen.getByRole('button', { name: '这回合不打了' }));
     await advance(600);
     expect(commands).toHaveLength(1);

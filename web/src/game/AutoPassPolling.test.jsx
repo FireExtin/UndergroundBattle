@@ -34,7 +34,7 @@ describe('approved background AutoPass acceptance (former four red tests)', () =
     const h = await mountSynthetic();
     expect(screen.getByRole('switch')).not.toBeChecked();
     await advance(1_000); toggle();
-    expect(localStorage.getItem('hegemony.autoPass.v1')).toBe('true');
+    expect(localStorage.getItem('hegemony.autoPass.v2')).toBe('true');
     await advance(3_000);
     expect(h.polls().map(event => event.timeMs)).toEqual([4_000]);
     expect(h.initialReads()).toHaveLength(1); expect(h.commands()).toHaveLength(0);
@@ -50,11 +50,11 @@ describe('approved background AutoPass acceptance (former four red tests)', () =
   it('uses the in-memory opt-in when preference persistence fails instead of rereading storage to choose 12s', async () => {
     const h = await mountSynthetic(); const original = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
-      if (key === 'hegemony.autoPass.v1') throw new Error('synthetic preference storage failure');
+      if (key === 'hegemony.autoPass.v2') throw new Error('synthetic preference storage failure');
       return original.call(this, key, value);
     });
     toggle(); expect(screen.getByRole('switch')).toBeChecked();
-    expect(localStorage.getItem('hegemony.autoPass.v1')).toBe('false');
+    expect(localStorage.getItem('hegemony.autoPass.v2')).toBe('false');
     await advance(3_000);
     expect(h.polls().map(event => event.timeMs)).toEqual([3_000]);
     record(h, 'storage write failure retains live opt-in');
@@ -78,7 +78,7 @@ describe('fast polling policy and lifecycle', () => {
   it('stops a queued 550ms pass and returns to 12s when switched off', async () => {
     const h = await mountSynthetic({ enabled: true, view: { ...playing, legalActions: [pass] } });
     await advance(300); toggle();
-    expect(localStorage.getItem('hegemony.autoPass.v1')).toBe('false');
+    expect(localStorage.getItem('hegemony.autoPass.v2')).toBe('false');
     await advance(11_999); expect(h.polls()).toHaveLength(0); expect(h.commands()).toHaveLength(0);
     await advance(1); expect(h.polls().map(e => e.timeMs)).toEqual([12_300]);
     expect(h.commands()).toHaveLength(0); record(h, 'off at 300ms cancels pass, next poll 12300ms');
@@ -172,13 +172,13 @@ describe('fast polling identity, commands and chooser boundaries', () => {
       if (new Headers(init.headers).get('Authorization') === `Bearer ${other.token}`) return json({ ...playing, you: 'p1' });
     } });
     await act(async () => { h.current().startIndependentSession(); });
-    expect(h.current().session).toBeNull(); expect(h.current().autoPassEnabled).toBe(false);
+    expect(h.current().session).toBeNull(); expect(h.current().autoPassEnabled).toBe(true);
     const scope = playerStorage().scope;
     await act(async () => { h.current().resume(other); });
-    expect(screen.getByRole('switch')).not.toBeChecked(); toggle();
-    expect(sessionStorage.getItem(`hegemony.player.${scope}.hegemony.autoPass.v1`)).toBe('true');
-    toggle(); expect(playerStorage().getItem('hegemony.autoPass.v1')).toBe('false');
-    expect(localStorage.getItem('hegemony.autoPass.v1')).toBe('true');
+    expect(screen.getByRole('switch')).toBeChecked(); toggle();
+    expect(sessionStorage.getItem(`hegemony.player.${scope}.hegemony.autoPass.v2`)).toBe('false');
+    toggle(); toggle(); expect(playerStorage().getItem('hegemony.autoPass.v2')).toBe('false');
+    expect(localStorage.getItem('hegemony.autoPass.v2')).toBe('true');
     await h.remount(); expect(h.current().session.seat).toBe(1); expect(h.current().autoPassEnabled).toBe(false);
     await advance(12_000); expect(h.polls().at(-1).timeMs).toBe(12_000);
     await act(async () => { h.current().useOrdinarySession(); });
@@ -189,8 +189,8 @@ describe('fast polling identity, commands and chooser boundaries', () => {
   });
   it('ignores other-tab storage changes until a reload instead of using storage as a second live preference', async () => {
     const h = await mountSynthetic({ enabled: true });
-    localStorage.setItem('hegemony.autoPass.v1', 'false');
-    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'hegemony.autoPass.v1', newValue: 'false', storageArea: localStorage })));
+    localStorage.setItem('hegemony.autoPass.v2', 'false');
+    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'hegemony.autoPass.v2', newValue: 'false', storageArea: localStorage })));
     await advance(3_000); expect(h.current().autoPassEnabled).toBe(true); expect(screen.getByRole('switch')).toBeChecked();
     await h.remount(); expect(h.current().autoPassEnabled).toBe(false);
     await advance(12_000);
@@ -240,7 +240,7 @@ describe('fast polling identity, commands and chooser boundaries', () => {
     } });
     expect(h.current().view).toBeNull();
     await advance(1_000); await act(async () => { h.current().startIndependentSession(); });
-    expect(h.current().autoPassEnabled).toBe(false); expect(h.current().session).toBeNull();
+    expect(h.current().autoPassEnabled).toBe(true); expect(h.current().session).toBeNull();
     await advance(1_000); h.server.view = { ...playing, version: 3, status: 'lobby' };
     await act(async () => { h.current().useOrdinarySession(); });
     await act(async () => { release(json({ ...playing, version: 99, legalActions: [pass] })); });

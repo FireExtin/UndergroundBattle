@@ -25,7 +25,7 @@ export function passRunStop(view: View, run: PassRun, context: Context): string 
   if (view.turn !== run.turn) return '本回合已结束，连续让过已停止';
   if (view.status !== 'playing') return '对局已结束，连续让过已停止';
   if (view.pause) return '牌桌已暂停，连续让过已停止';
-  if (view.pendingChoice || view.waitingChoice) return '遇到选择，连续让过已停止，请先完成选择';
+  if (view.pendingChoice) return '轮到你选择，连续让过已停止，请先完成选择';
   if (view.responseWindow?.members.some(member => member.playerId === view.you && member.status === 'composing')) return '正在编写响应，连续让过已停止';
   if (context.interacting || context.manualEpoch !== run.manualEpoch) return '已开始手动操作，连续让过已停止';
   if (context.connection !== 'online') return '连接中断，连续让过已停止';

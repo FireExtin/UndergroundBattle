@@ -207,17 +207,17 @@ describe('explicit independent player sessions through normal UI', () => {
     fireEvent.change(screen.getByLabelText('你的称呼'), { target: { value: '测试玩家' } });
     fireEvent.click(screen.getByRole('button', { name: '创建牌桌 →' }));
     const ordinarySwitch = await screen.findByRole('switch', { name: '跳过无关' });
-    fireEvent.click(ordinarySwitch); expect(ordinarySwitch).toBeChecked();
+    expect(ordinarySwitch).toBeChecked(); fireEvent.click(ordinarySwitch); expect(ordinarySwitch).not.toBeChecked();
     await lobby(); await independent();
     fireEvent.click(screen.getByRole('button', { name: '邀请码加入' }));
     fireEvent.change(screen.getByLabelText('你的称呼'), { target: { value: '测试玩家' } });
     fireEvent.change(screen.getByLabelText('邀请码'), { target: { value: 'INVITE' } });
     await waitFor(() => expect(screen.getByRole('button', { name: '加入牌桌 →' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: '加入牌桌 →' }));
-    expect(await screen.findByRole('switch', { name: '跳过无关' })).not.toBeChecked();
+    expect(await screen.findByRole('switch', { name: '跳过无关' })).toBeChecked();
     await lobby(); fireEvent.click(screen.getByRole('button', { name: '切回普通玩家会话' }));
     fireEvent.click(await screen.findByRole('button', { name: '回到牌桌 INVITE · 席位 1' }));
-    expect(await screen.findByRole('switch', { name: '跳过无关' })).toBeChecked();
+    expect(await screen.findByRole('switch', { name: '跳过无关' })).not.toBeChecked();
     expect(posts.filter(p => p.url.endsWith('/commands'))).toHaveLength(0);
   });
   it('isolates same-invite seats, refreshes the current identity and returns to the ordinary saved seat', async () => {

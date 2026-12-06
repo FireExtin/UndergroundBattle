@@ -16,10 +16,10 @@ const loginMessage = '访问牌桌需要重新登录。座位和未确认行动�
 const unboundMessage = '旧行动缺少原座位记录，无法安全自动恢复。原记录已保留，当前仅同步牌桌状态。';
 const retirementMessage = '未能保存行动清理结果。原席位和行动已保留，请检查浏览器存储空间后回到该席位重试。';
 const unbound = (command: PendingCommand | null) => !!command && command.seat === undefined;
-const AUTO_PASS_KEY = 'hegemony.autoPass.v1';
+const AUTO_PASS_KEY = 'hegemony.autoPass.v2';
 const readAutoPassPreference = () => {
-  try { return playerStorage().getItem(AUTO_PASS_KEY) === 'true'; }
-  catch { return false; }
+  try { return playerStorage().getItem(AUTO_PASS_KEY) !== 'false'; }
+  catch { return true; }
 };
 
 export function useGame() {

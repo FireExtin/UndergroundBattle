@@ -20,7 +20,7 @@ export const changeVisibility = (h, visible) => act(() => {
 export async function mountSynthetic({ view = playing, enabled = false, hidden = true, active = true, command, read, ready = true } = {}) {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(hidden ? 'hidden' : 'visible');
   if (active) saveSession(session);
-  playerStorage().setItem('hegemony.autoPass.v1', String(enabled));
+  playerStorage().setItem('hegemony.autoPass.v2', String(enabled));
   const trace = []; const requests = []; const server = { view };
   vi.stubGlobal('fetch', vi.fn(async (url, init) => {
     requests.push({ url, init });

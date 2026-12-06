@@ -14,7 +14,10 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
 }) {
   // Deliberately local: refresh, navigation and a changed table/seat never re-arm a run.
   const [run, setRun] = useState<PassRun | null>(null);
-  const [notice, setNotice] = useState('');
+  const [noticeState, setNoticeState] = useState({ text: '', turn: view.turn });
+  const setNotice = (text: string) => setNoticeState({ text, turn: view.turn });
+  // A stop notice stays readable through the end of its turn, then clears once the next turn reaches its action phase.
+  const notice = noticeState.turn === view.turn || view.phase !== 'action' ? noticeState.text : '';
   const [lastAutoKey, setLastAutoKey] = useState('');
   const sent = useRef('');
   const submit = useRef(onAction);
@@ -71,7 +74,7 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
 
   const proposed = (mode: PassMode): PassRun => ({ roomId: view.roomId, you: view.you, turn: view.turn, mode, manualEpoch });
   const startBlocked = passRunStop(view, proposed('turn'), context);
-  const start = (mode: PassMode) => { if (busy || startBlocked) return; onEnabledChange(false); setNotice(''); setRun(proposed(mode)); };
+  const start = (mode: PassMode) => { if (busy || startBlocked) return; setNotice(''); setRun(proposed(mode)); };
   const runLabel = passModes.find(option => option.value === run?.mode)?.label;
   const continuousNotice = view.status !== 'playing' ? startBlocked : notice || startBlocked || '未开启';
   const cancel = () => { setRun(null); setNotice('已取消连续让过'); onActivityChange(false); };

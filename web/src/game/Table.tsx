@@ -420,6 +420,8 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
     setSelectedRegion(index); setSelectedTarget(null);
   };
   const clearSelection = () => { setSelectedCard(null); setSelectedTarget(null); setSelectedRegion(null); setDraft(null); setTargetNotice(''); };
+  // A card picked last turn is not what you are looking at now.
+  useEffect(() => { setSelectedCard(null); setSelectedTarget(null); setSelectedRegion(null); setDraft(null); }, [view.turn]);
   const globalActions = view.legalActions.filter(action => !['choose', 'deck', 'ready', 'start', 'restart'].includes(action.kind)
     && (actionSource(action) ? !allCards.some(card => card.instanceId === actionSource(action)) && !activeRegions.some(region => region.id === actionSource(action))
       : !activeRegions.some(region => region.index === action.region)));
@@ -505,8 +507,11 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
   const idle = idleKey ? Math.floor((clock - idleSince) / 1000) : 0;
   const idleStage = idle >= 30 ? 2 : idle >= 15 ? 1 : 0;
   const [sealCount, setSealCount] = useState(0);
-  const wasMyTurn = useRef(myTurn);
-  useEffect(() => { if (myTurn && !wasMyTurn.current) setSealCount(count => count + 1); wasMyTurn.current = myTurn; }, [myTurn]);
+  const wasMyTurn = useRef('');
+  // Stamp the seal once when your team's action step begins, not after every action inside it.
+  const myTeam = view.players.find(player => player.id === view.you)?.team;
+  const myStep = view.status === 'playing' && view.phase === 'action' && view.activeTeam === myTeam ? `${view.turn}:${view.step}` : '';
+  useEffect(() => { if (myStep && myStep !== wasMyTurn.current) setSealCount(count => count + 1); wasMyTurn.current = myStep; }, [myStep]);
   const handResources = (you ? view.assets.filter(card => card.controller === you.id && !card.exhausted).length + (you.stepResources ?? 0) : 0);
   const blockedReason = (card: Card) => hints.cards.has(card.instanceId) || view.status !== 'playing' ? undefined
     : !myTurn ? '未轮到你行动'
