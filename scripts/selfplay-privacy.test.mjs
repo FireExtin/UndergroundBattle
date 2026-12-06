@@ -8,6 +8,14 @@ const view = (seat, fields) => ({ you: `p${seat}`, players: [], hand: [], assets
 const card = (id, definition, controller, face_down = true) => ({ id, definition, controller, face_down });
 const front = c => ({ instanceId: c.id, cardId: c.definition, faceDown: false });
 
+test('a mobility prompt identifies its public mover for the choosing seat', () => {
+  const source = card('i101', 'JC061', 0, false);
+  const pending = { seat: 0, choice: { options: [] }, resolution: { Declare: {} } };
+  const g = { ...game, pending, regions: [{ cards: [source] }] };
+  checkPrivacy(g, 0, view(0, { pendingChoice: { playerId: 'p0' }, choiceContext: { kind: 'move', instanceId: source.id } }));
+  checkPrivacy(g, 1, view(1, { waitingChoice: { playerId: 'p0', kind: 'trigger' } }));
+});
+
 test('a continuous inspection grants enemy seats the local hidden cards and the controller’s secret plans', () => {
   const source = card('i425', 'WM076', 0, false);
   const local = card('i422', 'LC17', 1), remote = card('i430', 'JC105', 1);

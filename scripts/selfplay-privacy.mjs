@@ -10,7 +10,7 @@ const secretPlans = new Set(catalog.cards.filter(c => c.keywords?.some(k => k.in
 const playerFields = new Set('id seat name team deckId deckName ready eliminated handCount deckCount score honor stepResources destructionMarkers graveBarrier'.split(' '));
 const viewFields = new Set(('roomId inviteCode version mode status you players firstTeam activeTeam priorityTeam turn phase step winScore teamWinScores ' +
   'winnerTeam regions societyZones coreZones headquarters attachments sealedCards hand revealedHands privateDeckTop privateInspections ' +
-  'assets graveyard scoreCards stack pendingChoice waitingChoice legalActions log versions yourDeck worldDeckCount ' +
+  'assets graveyard scoreCards stack pendingChoice choiceContext waitingChoice legalActions log versions yourDeck worldDeckCount ' +
   'serverNowMs responseWindow pause canPause passHistory').split(' '));
 
 const printed = ['cardId','definition','costAppearance','icons','defense','effectiveCost',
@@ -40,6 +40,13 @@ export function checkPrivacy(g, seat, view) {
   const inPlay = [...g.regions.flatMap(r=>r.cards), ...g.attachments.map(a=>a.card)];
   for (const c of [...inPlay, ...(g.sealed_cards??[]).map(s=>s.card)])
     if (c.face_down && c.controller !== seat) masked.set(c.id,c.definition);
+  if (view.choiceContext) {
+    const { kind, instanceId, abilityId } = view.choiceContext;
+    const fields = kind === 'move' ? ['kind', 'instanceId'] : ['kind', 'instanceId', 'abilityId'];
+    const publicTrigger = kind === 'trigger' && !masked.has(instanceId) && typeof abilityId === 'string';
+    if (!view.pendingChoice || !inPlay.some(c => c.id === instanceId) || !(kind === 'move' || publicTrigger) ||
+        Object.keys(view.choiceContext).some(k => !fields.includes(k))) fail('choiceContext');
+  }
 
   const frameChoice = g.pending?.resolution.Frame?.choice;
   const ownChoice = new Set(), inspectChoice = new Set();

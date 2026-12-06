@@ -298,6 +298,7 @@ fn xg08_runs_the_region_battle_before_rewarding_an_actual_participant() {
         for exposed in [false,true] {
             let mut g = game(mode);
             let enemy = g.capacity()-1;
+            g.players[enemy].society_zone.card = Some(g.make_card(crate::msbq01::ID, enemy));
             let own = field(&mut g, "TK006", 0);
             field(&mut g, "TK006", enemy);
             field(&mut g, "JC125", 0);
@@ -308,6 +309,7 @@ fn xg08_runs_the_region_battle_before_rewarding_an_actual_participant() {
             g.apply(0,Action {card_id:Some(spell),region:Some(0),..Action::new("play")}).unwrap();
             finish(&mut g);
             assert_eq!(g.window, Some(Window::Before(0,1)));
+            g = Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
             g.close_window().unwrap();
             assert_eq!(g.window, Some(Window::After(0,1)));
             g.players[0].society_zone.exposure=u32::from(exposed);
