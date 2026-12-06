@@ -94,7 +94,7 @@ export type Region = {
 };
 export type StackEffect = {
   id: string; label: string; controller: string; cardId?: string; targetId?: string;
-  abilityId?: string; targets?: string[];
+  abilityId?: string; targets?: string[]; region?: number;
   resolutionState?: 'awaitingResponses' | 'resolving';
   targetSummaries?: {
     instanceId: string; label: string; kind: string; owner?: string; controller?: string; region?: number;

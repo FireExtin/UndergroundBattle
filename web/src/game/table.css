@@ -425,3 +425,42 @@
 .hg-table-choice-layer ~ .hg-inspector, .hg-table-choice-layer ~ .hg-card-hover { display: none; }
 .hg-command-body > .hg-latest-pass { display: none; }
 .hg-command-body > .hg-table-choice-layer { flex: 1 1 auto; }
+
+/* Target arrows: the top stack effect points at what it hits; the spotlight dims everything else. */
+.hg-command-body > .hg-response-layer.hg-spotlight { box-shadow: 0 18px 48px #000c, 0 0 0 1px var(--brass); }
+.hg-command-body > svg.hg-target-arrows[aria-hidden] { position: fixed; inset: 0; z-index: 59; width: 100vw; height: 100vh; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; pointer-events: none; }
+.hg-spot-dim { fill: #0b0806; opacity: .62; animation: hg-dim-in .25s ease-out; }
+.hg-target-frame { fill: none; stroke: #ff7a4d; stroke-width: 2.5; filter: drop-shadow(0 0 8px #ff5a2e); animation: hg-target-pulse 1.4s ease-in-out infinite; }
+.hg-target-arrow { fill: none; stroke: #ff8a5c; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 7; filter: drop-shadow(0 0 4px #000); animation: hg-arrow-march .6s linear infinite; }
+#hg-arrow-head path { fill: #ff8a5c; }
+@keyframes hg-dim-in { from { opacity: 0; } }
+@keyframes hg-target-pulse { 50% { stroke-opacity: .45; } }
+@keyframes hg-arrow-march { to { stroke-dashoffset: -16; } }
+
+/* Cards that leave the board burn away where they stood. */
+.hg-card-ghost { position: fixed; z-index: 70; pointer-events: none; border-radius: 6px; background: #2a211a center / cover no-repeat; box-shadow: 0 0 18px #ff5a2e99; }
+
+/* Fresh public log lines float in under the turn ladder. */
+.hg-ticker { position: fixed; top: 156px; left: 50%; z-index: 58; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.hg-ticker li { padding: 5px 14px; border: 1px solid var(--brass); border-radius: 999px; background: #17120ee8; color: var(--parchment, #efe2c4); font-size: 13px; box-shadow: 0 6px 18px #0009; animation: hg-tick 5.2s ease forwards; }
+@keyframes hg-tick { 0% { opacity: 0; transform: translateY(-8px); } 6%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hg-target-arrow, .hg-target-frame, .hg-ticker li { animation: none; } }
+
+/* Region flags: which contest is being compared here, and what is on its way in. */
+.hg-region { position: relative; }
+.hg-region-flags { position: absolute; top: 4px; left: 50%; z-index: 3; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; pointer-events: none; }
+.hg-confront-badge, .hg-incoming-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; box-shadow: 0 3px 10px #000a; }
+.hg-confront-badge { border: 1px solid #f2c172; background: #3a2a12f0; color: #ffe3a6; animation: hg-target-pulse 1.4s ease-in-out infinite; }
+.hg-incoming-badge { border: 1px solid #ff7a4d; background: #3a1a12f0; color: #ffd0bd; }
+.hg-incoming-badge[data-mine] { border-color: #7fb7a0; background: #12302af0; color: #cdeee0; }
+.hg-region[data-confronting] { outline: 2px solid #f2c172; outline-offset: -2px; box-shadow: inset 0 0 40px #f2b55a33, 0 0 22px #f2b55a44; }
+.hg-region[data-incoming] { outline: 2px dashed #ff7a4d; outline-offset: -2px; }
+
+/* Recent public log beside the hand. */
+.hg-hand-dock { display: flex; gap: 12px; align-items: stretch; }
+.hg-hand-dock > .hg-hand-section { flex: 1 1 auto; min-width: 0; }
+.hg-recent-log { flex: 0 0 clamp(220px, 17vw, 320px); margin: 0; padding: 6px 10px; list-style: none; overflow: hidden; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.45; color: #cbbd9f; display: flex; flex-direction: column; gap: 2px; }
+.hg-recent-log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
+.hg-recent-log li:first-child { opacity: 1; }
+.hg-recent-log li[data-fresh] { color: #ffe3a6; opacity: 1; }
+.hg-recent-log { margin-right: 84px; }
