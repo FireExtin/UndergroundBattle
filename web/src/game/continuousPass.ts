@@ -1,16 +1,25 @@
 import type { Action, View } from './types';
 
-export const passTargets = [
-  { value: 'action', label: '行动阶段' },
-  { value: 'confrontation', label: '对抗阶段' },
-  { value: 'end', label: '结束（本回合结束）' },
+/** watch = 盯着点: skip everything until your own action step or an effect aimed at your side.
+ *  turn = 这回合不打了: also pass your own action steps until the turn ends. */
+export const passModes = [
+  { value: 'watch', label: '盯着点', hint: '跳过对方的行动和响应窗口，轮到你行动或对方指定你的牌时停下' },
+  { value: 'turn', label: '这回合不打了', hint: '本回合连你的行动步骤也让过；对方指定你的牌或需要你选择时停下' },
 ] as const;
-export type PassTarget = typeof passTargets[number]['value'];
-export type PassRun = { roomId: string; you: string; turn: number; target: PassTarget; manualEpoch: number };
+export type PassMode = typeof passModes[number]['value'];
+export type PassRun = { roomId: string; you: string; turn: number; mode: PassMode; manualEpoch: number };
 type Context = { uncertain: boolean; connection: 'connecting' | 'online' | 'offline'; interacting: boolean; manualEpoch: number };
-const phaseOrder: Record<string, number> = { start: 0, action: 1, confrontation: 2, end: 3 };
 
-/** These phases are projected directly from Rust Window; end includes cleanup. */
+const myTeam = (view: View) => view.players.find(player => player.id === view.you)?.team;
+
+/** The stack top names something on your side (your team's cards, players or their zones). */
+export function topTargetsMe(view: View): boolean {
+  const team = myTeam(view);
+  const ours = (id?: string) => !!id && view.players.some(player => player.id === id && player.team === team);
+  const top = view.stack.at(-1);
+  return !!top?.targetSummaries?.some(target => ours(target.controller) || ours(target.owner) || ours(target.instanceId));
+}
+
 export function passRunStop(view: View, run: PassRun, context: Context): string {
   if (view.roomId !== run.roomId || view.you !== run.you) return '牌桌或席位已改变，连续让过已停止';
   if (view.turn !== run.turn) return '本回合已结束，连续让过已停止';
@@ -22,17 +31,15 @@ export function passRunStop(view: View, run: PassRun, context: Context): string 
   if (context.connection !== 'online') return '连接中断，连续让过已停止';
   if (context.uncertain) return '上一行动尚未确认，连续让过已停止';
   if (view.players.find(player => player.id === view.you)?.eliminated) return '你已出局，连续让过已停止';
-  const me = view.players.find(player => player.id === view.you);
-  if (!view.responseWindow && view.phase === 'action' && me && view.activeTeam === me.team
+  if (run.mode === 'watch' && !view.responseWindow && view.phase === 'action' && view.activeTeam === myTeam(view)
     && view.legalActions.some(action => action.kind !== 'pass' && action.kind !== 'inspect-hidden')) return '轮到你的行动步骤，连续让过已停止';
-  const phase = phaseOrder[view.phase];
-  if (phase === undefined) return '当前阶段尚未确定，连续让过已停止';
-  if (run.target !== 'end' && phase >= phaseOrder[run.target]) return `已到达${passTargets.find(target => target.value === run.target)?.label}，连续让过已停止`;
   return '';
 }
 
-/** Never begin/cancel a response, select cards, or pay a cost on the player's behalf. */
+/** Never begin/cancel a response, select cards, or pay a cost on the player's behalf.
+ *  An effect aimed at your side is left for you to decide (its window still times out normally). */
 export function continuousPassAction(view: View, responseRemainingMs: number | null): Action | null {
+  if (topTargetsMe(view)) return null;
   const window = view.responseWindow;
   if (window) {
     const member = window.members.find(item => item.playerId === view.you);

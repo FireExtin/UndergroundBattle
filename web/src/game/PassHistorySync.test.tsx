@@ -34,8 +34,8 @@ describe('pass history follows the authenticated acknowledgement and refresh pip
     saveSession(sessions[0]); let app = render(<GameApp />); await advance(0);
     expect(screen.queryByLabelText('最近让过')).not.toBeInTheDocument();
     if (mode === 'manual') fireEvent.click(screen.getByRole('button', { name: /^让过$/ }));
-    else if (mode === 'auto-empty') fireEvent.click(screen.getByRole('switch', { name: '无可用行动时自动让过' }));
-    else fireEvent.click(screen.getByRole('button', { name: '一键连续让过' }));
+    else if (mode === 'auto-empty') fireEvent.click(screen.getByRole('switch', { name: '跳过无关' }));
+    else fireEvent.click(screen.getByRole('button', { name: '这回合不打了' }));
     await advance(600);
     expect(commands).toHaveLength(1);
     expect(commands[0].action).toEqual(mode === 'auto-response' ? { kind: 'passResponse', windowId: 'response:1' } : { kind: 'game', action: { kind: 'pass' } });

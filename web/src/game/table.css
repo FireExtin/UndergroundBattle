@@ -307,3 +307,6 @@
 /* The region's own scene (the art band of its landscape scan, not the rules text) sits faded behind the top of the region. */
 .hg-region { position: relative; isolation: isolate; container-type: inline-size; }
 .hg-region::before { content: ''; position: absolute; inset: 0 0 auto; height: 56cqw; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--region-art) 50% 18% / 140% auto no-repeat; opacity: .26; filter: sepia(.45) saturate(.8) contrast(1.05); -webkit-mask: linear-gradient(180deg, transparent 12%, #000 30%, #000 60%, transparent); mask: linear-gradient(180deg, transparent 12%, #000 30%, #000 60%, transparent); }
+
+.hg-pass-banner { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem .6rem; margin-bottom: .4rem; border: 1px solid #b0412e; background: rgba(176, 65, 46, .16); color: #f1e3c4; font-weight: 600; }
+.hg-pass-modes { display: flex; gap: .4rem; flex-wrap: wrap; }

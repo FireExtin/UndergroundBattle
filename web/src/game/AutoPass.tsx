@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, View } from './types';
-import { continuousPassAction, passRunStop, passTargets } from './continuousPass';
-import type { PassRun, PassTarget } from './continuousPass';
+import { continuousPassAction, passModes, passRunStop, topTargetsMe } from './continuousPass';
+import type { PassMode, PassRun } from './continuousPass';
 
 const noop = () => {};
 
@@ -12,7 +12,6 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
   enabled: boolean; onEnabledChange: (enabled: boolean) => void;
   interacting?: boolean; manualEpoch?: number; onActivityChange?: (active: boolean) => void;
 }) {
-  const [target, setTarget] = useState<PassTarget>('end');
   // Deliberately local: refresh, navigation and a changed table/seat never re-arm a run.
   const [run, setRun] = useState<PassRun | null>(null);
   const [notice, setNotice] = useState('');
@@ -70,20 +69,23 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
     : lastAutoKey === key ? '已自动让过，等待牌桌同步'
     : '当前仅能让过，将自动继续';
 
-  const proposed: PassRun = { roomId: view.roomId, you: view.you, turn: view.turn, target, manualEpoch };
-  const startBlocked = passRunStop(view, proposed, context);
-  const continuousNotice = view.status !== 'playing' ? startBlocked : notice || startBlocked || '连续让过已关闭';
+  const proposed = (mode: PassMode): PassRun => ({ roomId: view.roomId, you: view.you, turn: view.turn, mode, manualEpoch });
+  const startBlocked = passRunStop(view, proposed('turn'), context);
+  const start = (mode: PassMode) => { if (busy || startBlocked) return; onEnabledChange(false); setNotice(''); setRun(proposed(mode)); };
+  const runLabel = passModes.find(option => option.value === run?.mode)?.label;
+  const continuousNotice = view.status !== 'playing' ? startBlocked : notice || startBlocked || '未开启';
   const cancel = () => { setRun(null); setNotice('已取消连续让过'); onActivityChange(false); };
 
   return <div className={`hg-auto-pass ${enabled ? 'hg-auto-pass-enabled' : ''}`}>
-    <label><input type="checkbox" role="switch" aria-label="无可用行动时自动让过" checked={enabled} onChange={event => { if (run) cancel(); onEnabledChange(event.target.checked); }} /><span>无可用行动时自动让过</span></label>
-    <span role="status">{status}</span><small>仅当唯一可用动作是“让过”时生效，可随时关闭。</small>
-    <section className="hg-continuous-pass" aria-label="让过到指定阶段" data-continuous-pass={active ? 'active' : 'off'}>
-      <label>让过到<select aria-label="连续让过的目标阶段" value={target} disabled={!!run || busy} onChange={event => setTarget(event.target.value as PassTarget)}>{passTargets.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-      {run ? <button type="button" className="hg-button hg-button-primary" onClick={cancel}>取消连续让过</button>
-        : <button type="button" className="hg-button hg-button-quiet" disabled={busy || !!startBlocked} onClick={() => { if (busy || startBlocked) return; onEnabledChange(false); setNotice(''); setRun(proposed); }}>一键连续让过</button>}
-      <span role="status" aria-label="连续让过状态">{active ? `连续让过已开启 · 至${passTargets.find(option => option.value === run?.target)?.label}${busy || uncertain ? ' · 等待上一行动确认' : !pass ? ' · 等待你的合法窗口' : lastAutoKey === key ? ' · 已提交让过，等待同步' : ''}` : continuousNotice}</span>
-      <small>仅让过你的合法窗口；遇到选择、暂停或断线停止，刷新后关闭。“结束”处理本回合结束窗口，不自动让过下一回合。</small>
+    {active && <div className="hg-pass-banner" role="status" aria-label="连续让过横幅">{runLabel} · 进行中<button type="button" className="hg-button hg-button-primary" onClick={cancel}>点此取消</button></div>}
+    <label><input type="checkbox" role="switch" aria-label="跳过无关" checked={enabled} onChange={event => { if (run) cancel(); onEnabledChange(event.target.checked); }} /><span>跳过无关</span></label>
+    <span role="status">{status}</span><small>只跳过你什么都做不了的窗口；你能做事时就停下。</small>
+    <section className="hg-continuous-pass" aria-label="连续让过" data-continuous-pass={active ? run?.mode : 'off'}>
+      <div className="hg-pass-modes">{passModes.map(option => run?.mode === option.value
+        ? <button key={option.value} type="button" className="hg-button hg-button-primary" aria-pressed="true" onClick={cancel}>取消{option.label}</button>
+        : <button key={option.value} type="button" className="hg-button hg-button-quiet" title={option.hint} disabled={busy || !!startBlocked || !!run} onClick={() => start(option.value)}>{option.label}</button>)}</div>
+      <span role="status" aria-label="连续让过状态">{active ? `${runLabel}已开启${busy || uncertain ? ' · 等待上一行动确认' : topTargetsMe(view) ? ' · 对方指定了你的牌，请你决定' : !pass ? ' · 等待你的合法窗口' : lastAutoKey === key ? ' · 已提交让过，等待同步' : ''}` : continuousNotice}</span>
+      <small>只管本回合；遇到选择、暂停、断线或你手动操作时停止。</small>
     </section>
   </div>;
 }

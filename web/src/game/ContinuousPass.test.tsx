@@ -9,8 +9,8 @@ const pass = { id: 'pass', kind: 'pass', label: '让过' };
 const optional = { id: 'asset', kind: 'asset', cardId: 'instance-a', label: '建立资产' };
 // Opponent's action step: optional fast opportunities are skippable; your own action step is not.
 const base: View = { ...testView, status: 'playing', activeTeam: 1, legalActions: [pass, optional] };
-const start = () => fireEvent.click(screen.getByRole('button', { name: '一键连续让过' }));
-const cancel = () => fireEvent.click(screen.getByRole('button', { name: '取消连续让过' }));
+const start = () => fireEvent.click(screen.getByRole('button', { name: '这回合不打了' }));
+const cancel = () => fireEvent.click(screen.getByRole('button', { name: '取消这回合不打了' }));
 const advance = (ms = 550) => act(() => vi.advanceTimersByTime(ms));
 const status = () => screen.getByLabelText('连续让过状态');
 const props = () => ({ enabled: false, onEnabledChange: vi.fn(), busy: false, uncertain: false, connection: 'online' as const, onAction: vi.fn(), onActivityChange: vi.fn() });
@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe('pass until the selected phase, only in this turn', () => {
   it('stops at your own action step when you still have something to play', () => {
     const p = props(); const app = render(<AutoPass {...p} view={base} />);
-    start(); advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
+    fireEvent.click(screen.getByRole('button', { name: '盯着点' })); advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
     app.rerender(<AutoPass {...p} view={{ ...base, version: 2, activeTeam: 0 }} />);
     advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(1);
     expect(status()).toHaveTextContent('轮到你的行动步骤');
@@ -36,29 +36,23 @@ describe('pass until the selected phase, only in this turn', () => {
     advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
   });
 
-  it('passes optional opportunities but stops before the selected action phase', () => {
-    const p = props(); const view = { ...base, phase: 'start', step: 'prepare' };
-    const app = render(<AutoPass {...p} view={view} />);
-    fireEvent.change(screen.getByLabelText('连续让过的目标阶段'), { target: { value: 'action' } });
-    start(); expect(p.onEnabledChange).toHaveBeenCalledWith(false);
+  it('盯着点 passes opponent windows but stops at your own action step', () => {
+    const p = props(); const app = render(<AutoPass {...p} view={base} />);
+    fireEvent.click(screen.getByRole('button', { name: '盯着点' })); expect(p.onEnabledChange).toHaveBeenCalledWith(false);
     advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
-    app.rerender(<AutoPass {...p} view={{ ...view, version: 2, step: 'draw' }} />);
-    advance(); expect(p.onAction).toHaveBeenCalledTimes(2);
-    app.rerender(<AutoPass {...p} view={{ ...base, version: 3 }} />);
-    advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(2);
-    expect(status()).toHaveTextContent('已到达行动阶段');
-    expect(screen.getByRole('button', { name: '一键连续让过' })).toBeDisabled();
+    app.rerender(<AutoPass {...p} view={{ ...base, version: 2, activeTeam: 0 }} />);
+    advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(1);
+    expect(status()).toHaveTextContent('轮到你的行动步骤');
   });
 
-  it('stops before confrontation and does not rearm at later phases of the same turn', () => {
-    const p = props(); const app = render(<AutoPass {...p} view={base} />);
-    fireEvent.change(screen.getByLabelText('连续让过的目标阶段'), { target: { value: 'confrontation' } });
-    start(); advance(); expect(p.onAction).toHaveBeenCalledTimes(1);
-    app.rerender(<AutoPass {...p} view={{ ...base, version: 2, phase: 'confrontation', step: 'mobility' }} />);
-    advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
-    expect(status()).toHaveTextContent('已到达对抗阶段');
-    app.rerender(<AutoPass {...p} view={{ ...base, version: 3, phase: 'end', step: 'end' }} />);
-    advance(5000); expect(p.onAction).toHaveBeenCalledTimes(1);
+  it('这回合不打了 also passes your own action step, but leaves an effect aimed at you to you', () => {
+    const p = props(); const app = render(<AutoPass {...p} view={{ ...base, activeTeam: 0 }} />);
+    start(); advance(); expect(p.onAction).toHaveBeenCalledExactlyOnceWith(pass);
+    const aimed = { ...base, version: 2, stack: [{ id: 'e1', label: '谋杀', controller: 'p1', targetSummaries: [{ instanceId: 'c1', label: '大哥', kind: 'character', controller: 'p0', valid: true, status: 'valid' as const }] }] };
+    app.rerender(<AutoPass {...p} view={aimed} />);
+    advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(1);
+    expect(status()).toHaveTextContent('对方指定了你的牌');
+    expect(screen.getByLabelText('连续让过横幅')).toHaveTextContent('这回合不打了');
   });
 
   it('includes end windows and cleanup, then sends nothing in the new turn', () => {
@@ -66,7 +60,7 @@ describe('pass until the selected phase, only in this turn', () => {
     start(); advance();
     app.rerender(<AutoPass {...p} view={{ ...base, version: 2, phase: 'end', step: 'end' }} />);
     advance(); expect(p.onAction).toHaveBeenCalledTimes(2);
-    expect(status()).toHaveTextContent('连续让过已开启');
+    expect(status()).toHaveTextContent('这回合不打了已开启');
     app.rerender(<AutoPass {...p} view={{ ...base, version: 3, turn: base.turn + 1, phase: 'start', step: 'prepare' }} />);
     advance(10_000); expect(p.onAction).toHaveBeenCalledTimes(2);
     expect(status()).toHaveTextContent('本回合已结束');
@@ -80,7 +74,7 @@ describe('pass until the selected phase, only in this turn', () => {
     app.rerender(<AutoPass {...p} view={{ ...base }} />); advance(2000);
     expect(p.onAction).toHaveBeenCalledTimes(1);
     app.rerender(<AutoPass {...p} busy view={{ ...base, version: 2 }} />);
-    expect(screen.getByRole('button', { name: '取消连续让过' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '取消这回合不打了' })).toBeEnabled();
     cancel(); app.rerender(<AutoPass {...p} view={{ ...base, version: 2 }} />);
     advance(2000); expect(p.onAction).toHaveBeenCalledTimes(1);
   });
@@ -103,14 +97,14 @@ describe('pass until the selected phase, only in this turn', () => {
     expect(p.onAction).not.toHaveBeenCalled();
     app.rerender(<AutoPass {...p} view={{ ...base, version: 2 }} />); advance(2000);
     expect(p.onAction).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: '取消连续让过' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '取消这回合不打了' })).not.toBeInTheDocument();
   });
 
   it('does not stop during a normal in-flight acknowledgement, but stops if it remains uncertain afterwards', () => {
     const p = props(); const app = render(<AutoPass {...p} view={base} />);
     start(); advance();
     app.rerender(<AutoPass {...p} busy view={base} />); advance(2000);
-    expect(screen.getByRole('button', { name: '取消连续让过' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '取消这回合不打了' })).toBeInTheDocument();
     app.rerender(<AutoPass {...p} view={{ ...base, version: 2 }} />); advance();
     expect(p.onAction).toHaveBeenCalledTimes(2);
     app.rerender(<AutoPass {...p} uncertain view={{ ...base, version: 2 }} />);
@@ -124,7 +118,7 @@ describe('pass until the selected phase, only in this turn', () => {
     start(); advance(300); expect(p.onActivityChange).toHaveBeenLastCalledWith(true);
     app.unmount(); expect(p.onActivityChange).toHaveBeenLastCalledWith(false);
     render(<AutoPass {...p} view={base} />); advance(2000);
-    expect(p.onAction).not.toHaveBeenCalled(); expect(status()).toHaveTextContent('已关闭');
+    expect(p.onAction).not.toHaveBeenCalled(); expect(status()).toHaveTextContent('未开启');
   });
 
   it.each([
@@ -135,12 +129,12 @@ describe('pass until the selected phase, only in this turn', () => {
     start(); advance(300);
     app.rerender(<AutoPass {...p} view={{ ...base, version: 2, ...blocker }} />);
     expect(status()).toHaveTextContent('请先完成选择');
-    expect(screen.queryByRole('button', { name: '取消连续让过' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '取消这回合不打了' })).not.toBeInTheDocument();
     const finished: View = { ...base, version: 3, status: 'finished', legalActions: [] };
     app.rerender(<AutoPass {...p} view={finished} />);
     expect(status()).toHaveTextContent('对局已结束，连续让过已停止');
     expect(status()).not.toHaveTextContent('请先完成选择');
-    expect(screen.getByRole('button', { name: '一键连续让过' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '这回合不打了' })).toBeDisabled();
     advance(10_000); expect(p.onAction).not.toHaveBeenCalled();
     expect(p.onActivityChange).toHaveBeenLastCalledWith(false);
     const beforeRefresh = status().textContent;
@@ -159,14 +153,14 @@ describe('pass until the selected phase, only in this turn', () => {
     else fireEvent.click(screen.getByRole('button', { name: location === 'board' ? '查看场上角色' : '查看地区1 纽约' }));
     advance(1000); expect(submit).not.toHaveBeenCalled();
     expect(status()).toHaveTextContent('手动操作');
-    expect(screen.queryByRole('button', { name: '取消连续让过' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '取消这回合不打了' })).not.toBeInTheDocument();
   });
 
   it('hovering a hand card in the real Table keeps the explicitly armed run active', () => {
     const submit = vi.fn(); const app = render(<Table view={base} catalog={null} busy={false} connection="online" onAction={submit} />);
     start(); advance(300); fireEvent.mouseEnter(app.container.querySelector('.hg-hand .hg-card')!);
     advance(250); expect(submit).toHaveBeenCalledExactlyOnceWith(pass);
-    expect(screen.getByRole('button', { name: '取消连续让过' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '取消这回合不打了' })).toBeInTheDocument();
   });
 });
 

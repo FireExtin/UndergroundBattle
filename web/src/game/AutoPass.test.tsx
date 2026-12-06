@@ -40,7 +40,7 @@ describe('opt-in automatic pass', () => {
     const submit = vi.fn(); const change = vi.fn();
     const props = { view: emptyWindow, busy: false, uncertain: false, connection: 'online' as const, onAction: submit, onEnabledChange: change };
     const { rerender } = render(<AutoPass {...props} enabled={false} />);
-    expect(screen.getByRole('switch', { name: '无可用行动时自动让过' })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: '跳过无关' })).not.toBeChecked();
     advance(1000); expect(submit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('switch'));
     expect(change).toHaveBeenCalledExactlyOnceWith(true);

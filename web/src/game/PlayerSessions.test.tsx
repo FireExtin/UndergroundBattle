@@ -47,7 +47,7 @@ async function lobbyReady() {
 async function create() {
   await lobbyReady(); fireEvent.change(screen.getByLabelText('你的称呼'), { target: { value: '测试玩家' } });
   fireEvent.click(screen.getByRole('button', { name: '创建牌桌 →' }));
-  if (playing) await screen.findByRole('switch', { name: '无可用行动时自动让过' });
+  if (playing) await screen.findByRole('switch', { name: '跳过无关' });
   else await screen.findByText('等待秘社集结');
 }
 async function lobby() { fireEvent.click(screen.getByRole('button', { name: '返回大厅 / 新建牌桌' })); await lobbyReady(); }
@@ -58,7 +58,7 @@ async function join(code = 'INVITE') {
   fireEvent.change(screen.getByLabelText('邀请码'), { target: { value: code } });
   await waitFor(() => expect(screen.getByRole('button', { name: '加入牌桌 →' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: '加入牌桌 →' }));
-  if (playing) await screen.findByRole('switch', { name: '无可用行动时自动让过' });
+  if (playing) await screen.findByRole('switch', { name: '跳过无关' });
   else await screen.findByText('等待秘社集结');
 }
 const entries = () => posts.filter(p => !p.url.endsWith('/commands'));
@@ -159,7 +159,7 @@ describe('explicit independent player sessions through normal UI', () => {
     expect(localStorage.getItem('hegemony.screen.v1')).toBe('table');
     app.unmount();
     // A fresh second tab sees the same ordinary localStorage and its own empty page session.
-    app = render(<GameApp />); await screen.findByRole('switch', { name: '无可用行动时自动让过' });
+    app = render(<GameApp />); await screen.findByRole('switch', { name: '跳过无关' });
     expect(screen.getByRole('button', { name: '开始新的独立玩家会话' })).toBeEnabled();
     expect(screen.getByText('只切换当前标签；普通玩家的座位和牌桌恢复方式保留。')).toBeInTheDocument();
     await independent(); await lobbyReady();
@@ -171,7 +171,7 @@ describe('explicit independent player sessions through normal UI', () => {
     expect(localStorage.getItem('hegemony.screen.v1')).toBe('table');
     expect(posts.filter(p => p.url.endsWith('/commands'))).toHaveLength(0);
     app.unmount(); sessionStorage.clear(); // Model returning to the ordinary tab’s page session.
-    app = render(<GameApp />); await screen.findByRole('switch', { name: '无可用行动时自动让过' });
+    app = render(<GameApp />); await screen.findByRole('switch', { name: '跳过无关' });
     await waitFor(() => expect(reads.at(-1)?.authorization).toBe(`Bearer ${seats[0].token}`));
     expect(screen.queryByRole('button', { name: '创建牌桌 →' })).not.toBeInTheDocument();
     expect(entries()).toHaveLength(2);
@@ -206,7 +206,7 @@ describe('explicit independent player sessions through normal UI', () => {
     playing = true; render(<GameApp />); await lobbyReady();
     fireEvent.change(screen.getByLabelText('你的称呼'), { target: { value: '测试玩家' } });
     fireEvent.click(screen.getByRole('button', { name: '创建牌桌 →' }));
-    const ordinarySwitch = await screen.findByRole('switch', { name: '无可用行动时自动让过' });
+    const ordinarySwitch = await screen.findByRole('switch', { name: '跳过无关' });
     fireEvent.click(ordinarySwitch); expect(ordinarySwitch).toBeChecked();
     await lobby(); await independent();
     fireEvent.click(screen.getByRole('button', { name: '邀请码加入' }));
@@ -214,10 +214,10 @@ describe('explicit independent player sessions through normal UI', () => {
     fireEvent.change(screen.getByLabelText('邀请码'), { target: { value: 'INVITE' } });
     await waitFor(() => expect(screen.getByRole('button', { name: '加入牌桌 →' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: '加入牌桌 →' }));
-    expect(await screen.findByRole('switch', { name: '无可用行动时自动让过' })).not.toBeChecked();
+    expect(await screen.findByRole('switch', { name: '跳过无关' })).not.toBeChecked();
     await lobby(); fireEvent.click(screen.getByRole('button', { name: '切回普通玩家会话' }));
     fireEvent.click(await screen.findByRole('button', { name: '回到牌桌 INVITE · 席位 1' }));
-    expect(await screen.findByRole('switch', { name: '无可用行动时自动让过' })).toBeChecked();
+    expect(await screen.findByRole('switch', { name: '跳过无关' })).toBeChecked();
     expect(posts.filter(p => p.url.endsWith('/commands'))).toHaveLength(0);
   });
   it('isolates same-invite seats, refreshes the current identity and returns to the ordinary saved seat', async () => {

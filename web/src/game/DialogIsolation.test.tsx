@@ -119,7 +119,7 @@ describe('docked choices and modal reader focus', () => {
 
   it('leaves normal browsing accessible when another seat is making a choice', () => {
     render(<Table view={{ ...playing, waitingChoice: { playerId: 'p1', kind: 'mulligan', title: '起手再调度' } }} catalog={testCatalog} busy={false} onAction={vi.fn()} />);
-    expect(screen.getByRole('switch', { name: '无可用行动时自动让过' }).closest('[inert]')).toBeNull();
+    expect(screen.getByRole('switch', { name: '跳过无关' }).closest('[inert]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '查看无知路人' }));
     expect(screen.getByRole('complementary', { name: '选牌行动' })).toBeInTheDocument();
   });
