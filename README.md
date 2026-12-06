@@ -23,7 +23,7 @@ npm --prefix web run build
 cargo run --locked -j 12 -p hegemony-server
 ```
 
-打开 `http://127.0.0.1:8090`。可用 `HEGEMONY_DB`、`PORT`、`WEB_DIST` 指定数据库、端口及静态目录。开发时另开终端执行 `npm --prefix web run dev`，Vite 将 API 请求转给本地 Native 服务。
+打开 `http://127.0.0.1:8091`。可用 `HEGEMONY_DB`、`PORT`、`WEB_DIST` 指定数据库、端口及静态目录。开发时另开终端执行 `npm --prefix web run dev`，Vite 将 API 请求转给本地 Native 服务。
 
 ## 构建与测试
 
