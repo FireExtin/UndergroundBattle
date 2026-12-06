@@ -63,6 +63,12 @@ pub(crate) fn field(g: &mut Game, id: &str, seat: usize) -> String {
     g.regions[0].cards.push(c);
     id
 }
+pub(crate) fn field_core(g: &mut Game, definition: &str, seat: usize) -> String {
+    let c = g.make_core(definition, seat);
+    let id = c.id.clone();
+    g.regions[0].cards.push(c);
+    id
+}
 pub(crate) fn held(g: &mut Game, id: &str, seat: usize) -> String {
     let c = g.make_card(id, seat);
     let id = c.id.clone();

@@ -8,7 +8,7 @@ pub(crate) fn definition() -> Definition {
     a.modes = vec![
         Mode { key: "hide".into(), label: "核心或触手所在地区角色翻暗，然后遏制1".into(), targets: vec![], ops: vec![Op::BQ063Sweep { hide: true }, Op::BQ063Repress] },
         Mode { key: "return".into(), label: "核心或触手所在地区暗藏者回手，然后遏制1".into(), targets: vec![], ops: vec![Op::BQ063Sweep { hide: false }, Op::BQ063Repress] },
-        Mode { key: "core".into(), label: "发动两次核心能力，然后遏制1".into(), targets: vec![], ops: vec![Op::BQ063InvokeCore, Op::BQ063InvokeCore, Op::BQ063Repress] },
+        Mode { key: "core".into(), label: "发动两次核心能力，然后遏制1".into(), targets: vec![], ops: vec![Op::InvokeCore, Op::InvokeCore, Op::BQ063Repress] },
     ];
     with_abilities(vec![a])
 }
@@ -26,28 +26,11 @@ impl Game {
         // Snapshot eligible regions before the sweep hides its own core. Read the actual board after responses.
         let regions=(0..self.regions.len()).filter(|&r|self.region_live(r)&&self.region_characters(r).any(|c|
             !c.face_down&&c.controller==f.actor&&(crate::tentacle::character(c)
-                || self.core_zones.iter().any(|z|z.owner==f.actor&&z.card.is_none()&&z.definition==c.definition&&c.owner==f.actor)))).collect::<Vec<_>>();
+                || (c.owner == f.actor && self.selected_core_card(c))))).collect::<Vec<_>>();
         let ids=self.in_play_cards().into_iter().filter(|(r,c)|r.is_some_and(|r|regions.contains(&r))
             && if hide { !c.face_down&&c.is_character() } else { c.face_down&&!crate::batch4_plans::is_plan(c) })
             .map(|(_,c)|c.id.clone()).collect::<Vec<_>>();
         for id in ids { if hide { self.hide_in_place(&id); } else { self.return_hand(&id); } }
-    }
-    pub(crate) fn bq063_invoke(&mut self, f:ResolutionFrame) -> RuleResult<()> {
-        if self.selected_core_source(f.actor).is_ok_and(|s|s.card.definition==crate::bq044::ID){return self.bq044_core_start(f);}
-        let actor=f.actor;
-        if self.selected_core_source(actor).is_ok_and(|s|s.card.definition==crate::bq045::ID){return self.bq045_core_start(f);}
-        // Keep the original paid frame in the forecast continuation, never a detached cursor beside it.
-        if self.selected_core_source(actor).is_ok() {
-            let (core,amount)=self.selected_bq046_core_program(actor)?;
-            let options=self.players[actor].deck.iter().take(amount).map(|c|self.option(c,actor,None,None)).collect::<Vec<_>>();
-            if !options.is_empty() {
-                let n=options.len();let invocation=f.cursor;
-                self.choice(actor,"investigation",format!("预测 {n}"),options,n,n,Some(n as u32),ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ063Forecast{seat:actor,invocation,core:Box::new(core)}});
-                return Ok(());
-            }
-        }
-        self.effects.push_front(Effect::Frame{frame:Box::new(f)});
-        Ok(())
     }
     fn bq063_opponents(&self,actor:usize)->Vec<ChoiceOption> {
         self.players.iter().filter(|p|!p.eliminated&&self.team(p.seat)!=self.team(actor)).map(|p|ChoiceOption{id:player_id(p.seat),label:p.name.clone(),card:None}).collect()

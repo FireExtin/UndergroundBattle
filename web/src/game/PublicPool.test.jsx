@@ -46,6 +46,28 @@ it('agrees with the kernel on printed faction exceptions, quantities and society
   for (const entry of commands) check(deck('MSJC09', [entry]), false);
 });
 
+it('opens the final societies and offers the newly released personal core and mission cards', () => {
+  const commands = ['BQ048', 'BQ049', 'BQ060', 'BQ109'].map(id => [id, 3]);
+  const missions = ['BQ066', 'BQ107', 'BQ112', 'BQ113', 'BQ114', 'BQ115', 'BQ116'].map(id => [id, 1]);
+  const draft = deck('MSBQ02', [...commands, ...missions], 'BQ043');
+  expect(validateDeckDraft(draft, catalog).valid).toBe(true);
+  expect(validateDeckDraft(deck(null, [['BQ112', 1]]), catalog).valid).toBe(false);
+  for (const [society, legalCard, illegalCard] of [['MSLC03', 'JC056', 'TEST015'], ['MSLC06', 'BQ117', 'JC056']]) {
+    const legal = deck(society, [[legalCard, 1]]);
+    expect(validateDeckDraft(legal, catalog).valid).toBe(true);
+    expect(validateDeckDraft(deck(society, [[illegalCard, 1]]), catalog).valid).toBe(false);
+    let room = JSON.parse(kernel.newGameWithDeck('final-pool', 'PUBLIC', 'duel', 'P0', JSON.stringify(legal), '17'));
+    room = JSON.parse(kernel.joinGameWithDeck(room.state, 'P1', JSON.stringify(draft)));
+    for (const [seat, kind] of [[0, 'ready'], [1, 'ready'], [0, 'start']]) {
+      room = JSON.parse(kernel.applyRoom(room.state, seat, JSON.stringify({
+        commandId: kind + seat, expectedVersion: room.version, action: { kind: 'game', action: { kind } },
+      }), '0'));
+    }
+    expect(room.view.hand).toHaveLength(6);
+    expect(room.view.coreZones[0].definition).toBe('BQ043');
+  }
+});
+
 it('shows the task region as a player card and reserves world, generated and reverse prints for play', () => {
   for (const [id, status] of [['CQ39', 'buildable'], ['DQWM004', 'view-only'], ['TK008', 'view-only'],
     ['ZHWM048', 'view-only'], ['BQ058', 'buildable']]) {

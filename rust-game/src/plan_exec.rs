@@ -152,7 +152,10 @@ impl CardPlan {
                 Activation::Sealed => Some(Event::Sealed),
                 Activation::HostAction | Activation::RegionCharacterAction | Activation::PublicAction | Activation::GraveAction | Activation::Hand => None,
                 Activation::Terror => Some(Event::BeforeCombat),
-                Activation::Enter => Some(Event::Enter),
+                Activation::Enter | Activation::CoreInZoneEnter => Some(Event::Enter),
+                Activation::TaskWon => Some(Event::TaskWon),
+                Activation::CoreInvoked | Activation::ScoredCoreInvoked => Some(Event::CoreInvoked),
+                Activation::ScoredMysticWin => Some(Event::MysticContestWon),
                 Activation::Observed(_) => Some(Event::PlanObserved),
                 Activation::Death => Some(Event::Death),
                 Activation::Reveal => Some(Event::Reveal),
@@ -333,6 +336,9 @@ impl PlanFilter {
             Self::Wounded {} => !hidden && game.effective_marker_count(subject, crate::batch4_markers::MarkerKind::Wound) > 0,
             Self::Controlled {} => source.controller == subject.controller,
             Self::This {} => source.id == subject.id,
+            Self::OwnCore { in_task } => !hidden && !subject.face_down && subject.controller == source.controller
+                && subject.owner == source.controller && game.selected_core_card(subject) && (!in_task
+                    || game.board(&subject.id).is_some_and(|(r, _)| crate::catalog::has_kind(card(&game.regions[r].card.definition), "task"))),
             Self::Other {} => source.id != subject.id,
             Self::Spirit {} => game.current_spirit(subject),
             Self::FitsSourceHost {} => game.attachment_fits(subject, &source.id),
@@ -596,6 +602,7 @@ impl Game {
                     && e.subject.matches(self, observer, subject, false)
                     && (!e.own_society_host || host_id.and_then(|id| self.society_host_seat(id)) == Some(observer.controller))
                     && e.host.as_ref().is_none_or(|f| host.is_some_and(|h| f.matches(self, observer, h, false)))) { continue; }
+                let region = if event == ObservedEvent::EnterRegion && plan.capture_region { self.board(&subject.id).map(|(r, _)| r) } else { region };
                 let mut source = self.source_snapshot(observer, region);
                 if self.turn_limit_reached(&source, ability, &ability.key) { continue; }
                 if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {}, .. }))))) {
@@ -634,6 +641,17 @@ impl Game {
             })
             .map(|(region, c)| self.source_snapshot(c, region))
             .collect::<Vec<_>>();
+        let scored = match activation {
+            Activation::MysticWin => Some(Activation::ScoredMysticWin),
+            Activation::CoreInvoked => Some(Activation::ScoredCoreInvoked),
+            _ => None,
+        };
+        if let Some(scored) = scored {
+            for player in self.players.iter().filter(|p| included(p.seat)) {
+                sources.extend(player.score_cards.iter().filter(|c| plans().get(&c.definition)
+                    .is_some_and(|p| p.abilities.iter().any(|a| a.activation == scored))).map(|c| self.source_snapshot(c, None)));
+            }
+        }
         if activation == Activation::MysticWin {
             for seat in (0..self.players.len()).filter(|s| included(*s)) {
                 sources.extend(
@@ -769,6 +787,12 @@ impl Game {
         self.board(&source.card.id)
             .filter(|(_, c)| !c.face_down && c.definition == source.card.definition)
             .map(|(r, _)| r)
+    }
+    fn effect_region(&self, region: EffectRegion, frame: &ResolutionFrame) -> Option<usize> {
+        match region {
+            EffectRegion::Context(r) => self.plan_region(r, &frame.source, frame.chosen_region),
+            EffectRegion::Target { target } => frame.targets[target].public.region,
+        }
     }
     pub(crate) fn plan_region(
         &self,
@@ -1201,21 +1225,10 @@ impl Game {
                     }
                 }
                 Effect::Generate { token, region, unless_own_character } => {
-                    let destination = match region {
-                        GenerateRegion::Context(r) => self.plan_region(*r, &f.source, f.chosen_region),
-                        GenerateRegion::Target { target } => Some(f.targets[*target].id["region:".len()..].parse().unwrap()),
-                    };
+                    let destination = self.effect_region(*region, f);
                     if let Some(r) = destination {
                         if *unless_own_character && self.region_characters(r).any(|c| !c.face_down && c.controller == f.actor) { continue; }
-                        let c = self.make_generated(*token, f.actor);
-                        let id = c.id.clone();
-                        if rules::definition(token.definition()).attachment.is_some() {
-                            let host = self.regions[r].card.id.clone();
-                            self.attach_card(c, &host);
-                        } else {
-                            self.regions[r].cards.push(c);
-                            self.enter_triggers(f.actor, token.definition(), &id, false);
-                        }
+                        self.generate_in_region(*token, f.actor, r);
                     }
                 }
                 Effect::BottomToHand { count } => self.move_bottom_to_hand(f.actor, count.unwrap_or(1)),
@@ -1225,9 +1238,11 @@ impl Game {
                     }
                 }
                 Effect::PlaceInfluence { region, amount, on_source, if_empty } => {
-                    if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) {
+                    if let Some(r) = self.effect_region(*region, f) {
                         if *if_empty && self.region_influence(&self.regions[r])[self.team(f.actor)] > 0 { continue; }
                         let count = match amount {
+                            PlanQuantity::OwnCharacters { subtype } => self.region_characters(r).filter(|c| !c.face_down
+                                && c.controller == f.actor && self.current_subtypes(c).contains(subtype)).count() as u32,
                             PlanQuantity::EventAmount {} => f.source.event_amount.unwrap(),
                             PlanQuantity::Const { value } => *value,
                             PlanQuantity::RemovedEnemyInfluence {} => {

@@ -241,6 +241,7 @@ impl Game {
         // Only active definitions may be instantiated, before allocating an identity.
         card(definition);
         Card {
+            chosen_core: false,
             text_was_blank: false,
             generated: None,
             blood_origin: None,
@@ -570,6 +571,7 @@ impl Game {
         let (sealed_permanent, sealed_temporary) = self.jc066_sealed_printed_icons(c, region);
         let mut permanent_result = d.permanent_icons.add(sealed_permanent);
         permanent_result = permanent_result.add(self.wm030_cultist_icons(c, region));
+        permanent_result = permanent_result.add(self.scored_core_stats(c).0);
         let core_support = self.bq058_bonus(c, region);
         permanent_result.combat += self.sealed_combat(c);
         permanent_result.influence += self.effective_marker_count(c, crate::batch4_markers::MarkerKind::PermanentInfluence);
@@ -769,6 +771,7 @@ impl Game {
             + attachment_bonus)
             .saturating_add(self.xg17_defense_bonus(c))
             .saturating_add(self.bq067_defense(c))
+            .saturating_add(self.scored_core_stats(c).1)
             .saturating_add(self.jz56_aura(c).0)
             .saturating_add(time_bonus)
             .saturating_add(self.effective_marker_count(c, crate::batch4_markers::MarkerKind::PermanentDefense))
@@ -1166,6 +1169,7 @@ impl Game {
                     self.pete_observe_attachment(&paid_play);
                     self.observe_batch4_disaster(&paid_play);
                     self.batch3_register_entry_order(&paid_play.frame_id, play_observers);
+                    self.resolve_unanswerable_core(seat, &paid_play.source.card)?;
                 }
             }
             "reveal" => {
@@ -1213,6 +1217,7 @@ impl Game {
                 self.push_observed_reveal(snapshot, c, seat, r, paid, observers, None);
                 let paid = self.stack.last().unwrap().frame.as_ref().unwrap().clone();
                 self.msbq02_observe_play(&paid);
+                if free.is_none() { self.resolve_unanswerable_core(seat, &paid.source.card)?; }
             }
             "play" => {
                 let id = a.card_id.as_deref().ok_or("请选择事务或附属")?;
@@ -1602,7 +1607,7 @@ impl Game {
                 entity.face_down = true;
                 self.players[seat].society_zone.card = Some(entity);
             }
-            if let Some(id)=&snapshot.core_card_id {let core=self.make_card(id,seat);self.core_zones.push(crate::core_zone::CoreZone{owner:seat,definition:id.clone(),card:Some(core),rest:0});}
+            if let Some(id)=&snapshot.core_card_id {let core=self.make_core(id,seat);self.core_zones.push(crate::core_zone::CoreZone{owner:seat,definition:id.clone(),card:Some(core),rest:0});}
             self.players[seat].deck_snapshot = Some(snapshot);
             let mut pile = vec![];
             for entry in entries {
@@ -1952,10 +1957,8 @@ impl Game {
                     return Ok(());
                 }
             } else if crate::catalog::has_kind(card(&c.definition), "task") {
-                let card = self.fresh(c);
-                self.regions.push(Region { card, vacant: false, destroyed: false, influence: [0; 2], cards: vec![], skip: false });
-                self.region_entry_event(self.regions.len()-1);
-            } else if card(&c.definition).kind == "attachment" {
+                self.place_task_region(c, item.controller);
+            } else if card(&c.definition).kind == "attachment" && rules::definition(&c.definition).attachment.is_some() {
                 if self.accept_frame_guard(&mut frame) {
                     let target = frame.targets.first().ok_or("附属缺少宿主目标")?;
                     let host_id = target.region_instance.as_ref().unwrap_or(&target.id);
@@ -1982,10 +1985,17 @@ impl Game {
         });
         Ok(())
     }
+    pub(crate) fn place_task_region(&mut self, card: Card, actor: usize) {
+        let mut card = self.fresh(card);
+        card.controller = actor;
+        self.regions.push(Region { card, vacant: false, destroyed: false, influence: [0; 2], cards: vec![], skip: false });
+        self.region_entry_event(self.regions.len() - 1);
+    }
     fn region_entry_event(&mut self, region: usize) {
         let c = &self.regions[region].card;
         if crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::Enter).is_some() {
-            self.emit_event(self.living(self.first_team)[0], self.source_snapshot(c, Some(region)), Event::Enter);
+            let actor = if crate::catalog::has_kind(card(&c.definition), "task") { c.controller } else { self.living(self.first_team)[0] };
+            self.emit_event(actor, self.source_snapshot(c, Some(region)), Event::Enter);
         }
     }
 
@@ -2111,6 +2121,9 @@ impl Game {
                     || !self.region_live(region)
                     || self.regions[region].card.id != context.region_instance {
                     return Err("赢区恢复上下文已失效".into());
+                }
+                if crate::catalog::has_kind(card(&self.regions[region].card.definition), "task") {
+                    self.emit_plan_step(crate::effect_plan::Activation::TaskWon, Event::TaskWon, None, |s| s == seat);
                 }
                 self.observe_bq058_win(seat, region);
                 self.effects
@@ -3114,7 +3127,7 @@ impl Game {
             ChoiceResolution::InfluenceCarriers { .. } => (Selected, "请选择要移除的势力标志"),
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
-            ChoiceResolution::Frame { choice: FrameChoice::ChooseMarker { .. } | FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::ReplaceCore | FrameChoice::MoveCore { .. } | FrameChoice::DeployCore { .. } | FrameChoice::PayHonorDraw { .. } | FrameChoice::ExhaustForTokens { .. } | FrameChoice::ChooseMarker { .. } | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -3247,7 +3260,7 @@ impl Game {
                 | ChoiceResolution::Bottom { .. }
                 | ChoiceResolution::Damage { .. }
                 | ChoiceResolution::Frame {
-                    choice: FrameChoice::Forecast { .. } | FrameChoice::BQ063Forecast { .. },
+                    choice: FrameChoice::Forecast { .. },
                     ..
                 }
         ) && (selected.len() < p.choice.min.unwrap_or(0)
@@ -4210,7 +4223,7 @@ mod tests {
                     id
                 }
                 "play" => {
-                    let core = g.make_card("BQ046", 0);
+                    let core = g.make_core("BQ046", 0);
                     g.core_zones.push(crate::core_zone::CoreZone { owner: 0, definition: "BQ046".into(), rest: 0, card: Some(core) });
                     u::fund(&mut g, 0, "JC042", 2);
                     u::held(&mut g, "BQ048", 0)
@@ -7269,7 +7282,7 @@ mod tests {
         match p.resolution {
             ChoiceResolution::Forecast { .. }
             | ChoiceResolution::Frame {
-                choice: FrameChoice::Forecast { .. } | FrameChoice::BQ063Forecast { .. },
+                choice: FrameChoice::Forecast { .. },
                 ..
             } => {
                 a.top = Some(p.choice.options.iter().map(|o| o.id.clone()).collect());

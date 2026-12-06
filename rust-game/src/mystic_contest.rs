@@ -261,6 +261,9 @@ impl Game {
         printed.cost.checked_add(if shown.boxes_blank { 0 } else { Self::mystic_printed_bonus(shown) + self.mystic_extra_shown_bonus(shown) })
             .and_then(|n| n.checked_add(self.bq055_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(u32::from(shown.mswm01.is_some())))
+            .and_then(|n| n.checked_add(self.scored_grants(shown.seat).map(|g| match g {
+                crate::effect_plan::Grant::ScoredShownBonus { amount } => *amount, _ => 0,
+            }).sum()))
             .and_then(|n| n.checked_add(added))
             .and_then(|n| n.checked_add(if shown.seat == actor {
                 crate::plan_exec::ability_plan(&origin.card.definition, key).into_iter().flat_map(|a| &a.ops).find_map(|op| match op {

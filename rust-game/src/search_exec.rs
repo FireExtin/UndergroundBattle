@@ -261,6 +261,10 @@ impl Game {
                 .position(|c| c.id == *id)
                 .unwrap();
             match &spec.destination {
+                SearchDestination::TaskRegion {} => {
+                    let card = self.players[actor].deck.remove(i);
+                    self.place_task_region(card, actor);
+                }
                 SearchDestination::MostEnemies {} => {
                     let counts: Vec<_> = self.regions.iter().enumerate().filter(|(_, r)| !r.vacant).map(|(r, _)|
                         (r, self.region_characters(r).filter(|c| !c.face_down && self.is_enemy(actor, c)).count())).collect();

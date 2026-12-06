@@ -71,7 +71,7 @@ fn tentacle_ruling_does_not_change_ordinary_cards() {
 fn tentacle_original_icons_follow_live_core_controller_and_hide() {
     let mut g = game();
     g.players[0].society_zone.card = Some(g.make_card("MSBQ02", 0));
-    let core = field(&mut g, "BQ046", 0);
+    let core = crate::unit_support::field_core(&mut g,"BQ046",0);
     g.core_zones.push(crate::core_zone::CoreZone { owner:0, definition:"BQ046".into(), card:None, rest:0 });
     let first = field(&mut g, "TK010", 0);
     let second = field(&mut g, "TK010", 0);
@@ -121,7 +121,7 @@ fn tentacle_prepared_room_hide_core_deploy_return_and_duplicate() {
     g.players[0].society_zone.card = Some(g.make_card("MSBQ02", 0));
     fund(&mut g, 0, "JC069", 6);
     fund(&mut g, 0, "JC042", 3);
-    let core = g.make_card("BQ046",0); let core_id=core.id.clone();
+    let core = g.make_core("BQ046",0); let core_id=core.id.clone();
     g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),card:Some(core),rest:0});
     field(&mut g, "TK010", 0);
     field(&mut g, "TK010", 0);
@@ -173,7 +173,7 @@ fn tentacle_hide_performs_normal_host_cleanup_without_destroying_token() {
 fn tentacle_sealing_suspends_core_aura_and_death_receipt_has_no_phantom_grave() {
     let mut g = game();
     g.players[0].society_zone.card = Some(g.make_card("MSBQ02", 0));
-    let core = field(&mut g, "BQ046", 0);
+    let core = crate::unit_support::field_core(&mut g,"BQ046",0);
     g.core_zones.push(crate::core_zone::CoreZone { owner:0, definition:"BQ046".into(), card:None, rest:0 });
     let id = field(&mut g, "TK010", 0);
     let second = field(&mut g, "TK010", 0);

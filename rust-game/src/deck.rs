@@ -81,7 +81,7 @@ pub fn validate(mut draft: DeckDraft) -> Result<DeckDraft, String> {
     if society.is_some_and(|s| !s.card.supported) { return Err("该秘社尚未开放构筑".into()); }
     if draft.society_id.as_deref()==Some("MSBQ02") {
         let id=draft.core_card_id.as_deref().ok_or("修格斯构筑须另选一张核心（当前支持50+1路径）")?;
-        let core=cards.iter().find(|c|c.id==id&&c.supported&&c.kind=="character"&&c.subtitle.as_deref()==Some("修格斯")&&crate::core_zone::is_core(id)).ok_or("核心必须是已开放的修格斯副名角色")?;
+        let core=cards.iter().find(|c|c.id==id&&crate::core_zone::eligible_core(c)).ok_or("核心必须是已开放的修格斯副名角色")?;
         if draft.cards.iter().any(|e|cards.iter().any(|c|c.id==e.card_id&&c.name==core.name)){return Err("当前50+1路径的核心独立设置，不得同时加入普通牌堆；49+1尚未支持，未裁定非法".into());}
     } else if draft.core_card_id.is_some(){return Err("该秘社不能指定修格斯核心".into());}
     draft.id = draft.id.trim().into();

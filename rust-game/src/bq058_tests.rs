@@ -4,7 +4,7 @@ use crate::{bq058 as b, rules::*};
 fn setup() -> (Game, String, String) {
     let mut g = game();
     let observer = field(&mut g, b::ID, 0);
-    let core = field(&mut g, "BQ046", 0);
+    let core = crate::unit_support::field_core(&mut g,"BQ046",0);
     g.core_zones.push(crate::core_zone::CoreZone {
         owner: 0,
         definition: "BQ046".into(),

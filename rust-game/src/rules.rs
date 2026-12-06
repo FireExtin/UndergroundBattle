@@ -21,6 +21,8 @@ pub enum ResponsePolicy {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    TaskWon,
+    CoreInvoked,
     AfterBattle,
     BeforeBattleDamage,
     TimedDeath,
@@ -403,10 +405,9 @@ pub enum Op {
     BQ058Evacuate { win: Option<Box<crate::bq058::Win>> },
     BQ058Move { proof: Box<crate::bq058::Grant> },
     BQ056Repress,
-    BQ048InvokeCore,
+    InvokeCore,
     BQ048ReadyCore,
     BQ063Sweep { hide: bool },
-    BQ063InvokeCore,
     BQ063Repress,
     MSJC16Prepare { event_id: Option<String> },
     MSJC16Mill,

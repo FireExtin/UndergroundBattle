@@ -42,7 +42,7 @@ export function isPlayerCard(card: CardDefinition) {
   return card.supported === true && !card.id.startsWith('TK') && !card.id.startsWith('ZH') && playerKind(card);
 }
 export function isCoreCard(card: CardDefinition) {
-  return card.supported === true && card.kind === 'character' && card.subtitle === '修格斯';
+  return isPlayerCard(card) && card.kind === 'character' && card.subtitle === '修格斯';
 }
 export function deckCopyLimit(card: DeckCardDefinition, societyId: string | null) {
   return card.unlimitedCopiesWith === societyId ? null : card.deckCopyLimit;

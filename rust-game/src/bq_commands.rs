@@ -17,10 +17,9 @@ impl Game{
  pub(crate) fn bq050_candidates(&self,actor:usize,c:&Card)->Vec<(Action,String)>{let source=self.source_snapshot(c,None);let mut out=vec![];for m in definition("BQ050").abilities.remove(0).modes{let first=self.binding_options(actor,&source,&m.targets[0]);for a in first{let seconds=if m.targets.len()==2{self.binding_options(actor,&source,&m.targets[1]).into_iter().map(|b|Some(b.id)).collect()}else{vec![None]};for b in seconds{out.push((Action{card_id:Some(c.id.clone()),ability_id:Some("bq050-command".into()),option:Some(m.key.clone()),target_id:if b.is_none(){Some(a.id.clone())}else{None},selected:b.map(|b|vec![a.id.clone(),b]),..Action::new("play")},format!("破坏欲：{} → {}",m.label,a.label)));}}}out}
  pub(crate) fn bq051_region(&self, actor: usize, r: usize) -> bool {
      self.region_live(r) && self.region_characters(r).any(|c| !c.face_down && c.controller == actor
-         && (self.current_subtypes(c).iter().any(|s| s == "触手") || self.core_zones.iter().any(|z|
-             z.owner == actor && z.definition == c.definition && z.card.is_none() && c.owner == actor)))
+         && (self.current_subtypes(c).iter().any(|s| s == "触手") || (c.owner == actor && self.selected_core_card(c))))
  }
  pub(crate) fn bq051_sweep(&mut self,f:&ResolutionFrame) {
  let regions=(0..self.regions.len()).filter(|&r| self.bq051_region(f.actor, r)).collect::<Vec<_>>();
- let mut deaths=vec![];for r in regions{for (_,c) in self.in_play_cards().into_iter().filter(|(region,_)|*region==Some(r)){if (c.face_down&&!crate::batch4_plans::is_plan(c))||(!c.face_down&&!self.core_zones.iter().any(|z|z.owner==c.owner&&z.definition==c.definition&&z.card.is_none())&&c.is_character()){deaths.push((c.id.clone(),RemovalCause::Destroy,self.source_snapshot(c,Some(r))));}}}self.destroy_wave_as(f.actor,deaths);self.players[f.actor].society_zone.loss_control=3;}
+ let mut deaths=vec![];for r in regions{for (_,c) in self.in_play_cards().into_iter().filter(|(region,_)|*region==Some(r)){if (c.face_down&&!crate::batch4_plans::is_plan(c))||(!c.face_down&&!self.selected_core_card(c)&&c.is_character()){deaths.push((c.id.clone(),RemovalCause::Destroy,self.source_snapshot(c,Some(r))));}}}self.destroy_wave_as(f.actor,deaths);self.players[f.actor].society_zone.loss_control=3;}
 }

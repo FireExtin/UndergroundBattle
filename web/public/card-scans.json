@@ -3363,5 +3363,55 @@
     "url": "/cards/WM097.jpg",
     "source": "resource/ymsj-fun.github.io/cards/WM097 衰变计时器.jpg",
     "sha256": "20cb41f99b2dab0b9afc0dfacfcb1bf5c93582801adff61ff9c74974c29513ea"
+  },
+  "BQ043": {
+    "url": "/cards/BQ043.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ043 繁荣者伊森哈德.jpg",
+    "sha256": "5308800ffcfaa250b7c06cacc70ff4b11561220817f89446c51219ee93826438"
+  },
+  "BQ066": {
+    "url": "/cards/BQ066.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ066 接头线人.jpg",
+    "sha256": "1a5862aa33b68bc5bdea7958530750f4bb55e03f4b7f7430126894e15b29b16d"
+  },
+  "BQ107": {
+    "url": "/cards/BQ107.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ107 古语专家佩德罗.jpg",
+    "sha256": "e7edd363b27943d9eb47c15a69c489c215d41bee31dc91ed4fdbd24c8f151056"
+  },
+  "BQ109": {
+    "url": "/cards/BQ109.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ109 基础测试.jpg",
+    "sha256": "602482c2f6ca8b6f3a4ab29c176b13c9622fb67938228d70a1bc4ba31c90228f"
+  },
+  "BQ112": {
+    "url": "/cards/BQ112.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ112 冰封古陵寝.jpg",
+    "sha256": "a983556a9080044e396bbf2d2f6cc7c10bb9bb70747bcaa2d44bfe3a1c635b68"
+  },
+  "BQ113": {
+    "url": "/cards/BQ113.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ113 蝉屋.jpg",
+    "sha256": "140cc21414b3d416a268a85aa9b55b0f0814a2a589caae44cfe274761fa5e20c"
+  },
+  "BQ114": {
+    "url": "/cards/BQ114.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ114 冻原哨所.jpg",
+    "sha256": "9a58c1e1e77b4c5bf8353ed7bcd6ecc00c3337a9d7dbdaf6087620986e9ca5da"
+  },
+  "BQ115": {
+    "url": "/cards/BQ115.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ115 水没镇区.jpg",
+    "sha256": "7038821013db15e177608293bba190e34110a8ea0a5ba33730cb8a72066d6c98"
+  },
+  "BQ116": {
+    "url": "/cards/BQ116.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ116 流浪者聚居地.jpg",
+    "sha256": "037f0b3c487fe2a0a3e4ef9ce2a5b1d452a2e79cb2d739c83192f0c198c632e2"
+  },
+  "BQ117": {
+    "url": "/cards/BQ117.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BQ117 失控的小镇.jpg",
+    "sha256": "3cf2148cb1b236af1ddcc4f0051156ed0cbd24d79764dad3bd3682e961bba7c9"
   }
 }

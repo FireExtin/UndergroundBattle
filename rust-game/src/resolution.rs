@@ -631,7 +631,7 @@ impl Game {
         }
     }
     fn play_discount(&self, actor: usize, c: &Card, reveal: bool) -> u32 {
-        self.regions.iter().flat_map(|r| &r.cards)
+        self.scored_core_discount(actor, c) + self.regions.iter().flat_map(|r| &r.cards)
             .filter(|s| s.controller == actor && !s.face_down && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
                 crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least, first_subtype, first_subtitle, condition }
@@ -641,7 +641,7 @@ impl Game {
                         && condition.as_ref().is_none_or(|p| self.plan_condition(p, actor, &self.source_snapshot(s, None), None))
                         && filter.as_ref().is_none_or(|f| f.matches(self, s, c, false)) => Some(*amount),
                 _ => None,
-            })).sum()
+            })).sum::<u32>()
     }
     pub(crate) fn effective_cost(&self, actor: usize, c: &Card) -> u32 {
         let play_discount = self.play_discount(actor, c, false);
@@ -856,6 +856,7 @@ impl Game {
                 .and_then(|s| s.parse::<usize>().ok())
                 .is_some_and(|r| {
                     self.region_live(r)
+                        && !matches!(&spec.predicate, Some(TargetPredicate::Plan(p)) if !p.filter().matches(self, &source.card, &self.regions[r].card, false))
                         && spec.subtype.as_ref().is_none_or(|s| self.current_subtypes(&self.regions[r].card).contains(s))
                         && (spec.predicate != Some(TargetPredicate::BQ077WaterRegion)
                             || (source.card.definition == "BQ077" && card(&self.regions[r].card.definition).subtypes.iter().any(|s| s == "水域")))
@@ -1577,6 +1578,11 @@ impl Game {
         let specs = self.text_rules(&source.card).abilities.iter()
             .filter(|s| (s.event == Some(event) || event == Event::Enter && s.event == Some(Event::ConditionMet)) && !(granted_raid && s.key.starts_with("raid-"))).cloned().collect::<Vec<_>>();
         for mut spec in specs {
+            let mut source = source.clone();
+            if crate::plan_exec::ability_plan(&source.card.definition, &spec.key).is_some_and(|p| p.activation == crate::effect_plan::Activation::CoreInZoneEnter) {
+                let Some(c) = self.parked_core(actor) else { continue; };
+                source.observed_instance = Some(c.id.clone());
+            }
             if source.card.definition==crate::jc097::ID && spec.key==crate::jc097::KEY { spec=self.jc097_reveal_ability(&source.card); }
             if source.card.definition == "WM024" && spec.key == crate::import20_vampires::RAID {
                 spec = self.wm024_reveal_ability(&source);
@@ -2089,7 +2095,7 @@ impl Game {
         false
     }
 
-    fn forecast_frame(&mut self, frame: ResolutionFrame, seat: usize, count: usize) -> RuleResult<()> {
+    pub(crate) fn forecast_frame(&mut self, frame: ResolutionFrame, seat: usize, count: usize) -> RuleResult<()> {
         let options: Vec<_> = self.players[seat]
             .deck
             .iter()
@@ -2199,6 +2205,17 @@ impl Game {
                         self.check_win();
                     }
                     crate::effect_plan::PlanOp::PlayerGraveBarrier {} => self.players[frame.actor].grave_barrier = true,
+                    crate::effect_plan::PlanOp::InvokeCore {} => return self.invoke_core(frame),
+                    crate::effect_plan::PlanOp::MoveCore { target, ready } => return self.move_mission_core(frame, *target, *ready),
+                    crate::effect_plan::PlanOp::DeployCore { region } => return self.offer_core_entry(frame, *region),
+                    crate::effect_plan::PlanOp::ShieldCore {} => self.shield_core(frame.actor),
+                    crate::effect_plan::PlanOp::ReplaceCore {} => return self.offer_core_replacement(frame),
+                    crate::effect_plan::PlanOp::PayHonorDraw { honor } => {
+                        if self.players[frame.actor].honor >= *honor {
+                            return self.core_option(frame, "payHonor", "支付名誉并抓一张牌", FrameChoice::PayHonorDraw { honor: *honor });
+                        }
+                    }
+                    crate::effect_plan::PlanOp::ExhaustForTokens { subtype, target, token } => return self.exhaust_for_tokens(frame, subtype, *target, *token),
                     crate::effect_plan::PlanOp::ChooseMarker { target, markers } => {
                         self.choice(frame.actor, "marker", "选择要放置的标志".into(), crate::batch4_markers::options(markers),
                             1, 1, None, ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::ChooseMarker { target: *target } });
@@ -2519,17 +2536,14 @@ impl Game {
                 Op::MSBQ02Loss{..}=>self.msbq02_loss(&frame),
                 Op::BQ051Sweep=>self.bq051_sweep(&frame),
                 Op::BQ045Shield|Op::BQ045Honor=>self.bq045_step(&frame)?,
-                Op::BQ048InvokeCore if self.selected_core_source(frame.actor).is_ok_and(|s|s.card.definition==crate::bq044::ID)=>return self.bq044_core_start(frame),
-                Op::BQ048InvokeCore if self.selected_core_source(frame.actor).is_ok_and(|s|s.card.definition==crate::bq045::ID)=>return self.bq045_core_start(frame),
+                Op::InvokeCore => return self.invoke_core(frame),
                 Op::BQ048ReadyCore=>self.bq048_ready(&frame),
-                Op::BQ048InvokeCore=>self.bq048_invoke(&frame)?,
                 Op::MSJZ04Release{..}=>{ self.msjz04_release(frame); return Ok(()); },
                 Op::BQ049Sacrifice=>{ self.bq049_sacrifice(frame); return Ok(()); },
                 Op::BQ049Grant=>self.bq049_grant(&frame)?,
                 Op::BQ049Generate=>self.bq049_generate(&frame),
                 Op::BQ061Recover=>{ self.bq061_start(frame); return Ok(()); },
                 Op::BQ063Sweep{hide}=>self.bq063_sweep(&frame,hide),
-                Op::BQ063InvokeCore=>return self.bq063_invoke(frame),
                 Op::MSJC16Prepare { .. } | Op::BQ052Prepare { .. } => self.jc035_resolve(&frame)?,
                 Op::BQ062Investigation=>{ self.bq062_start(frame); return Ok(()); },
                 Op::BQ062Lock=>self.bq062_lock(&frame)?,
@@ -3762,6 +3776,32 @@ impl Game {
                 bonus[chooser] += selected.len() as u32;
                 return self.weigh_shown(committed, reads, bonus);
             }
+            FrameChoice::ReplaceCore => {
+                let new = self.make_core(&selected[0], frame.actor);
+                let zone = self.core_zones.iter_mut().find(|z| z.owner == frame.actor).unwrap();
+                zone.definition.clone_from(&new.definition);
+                zone.card = Some(new);
+            }
+            FrameChoice::MoveCore { region } => {
+                if let Some(id) = selected.first() { self.move_on_board_instance(id, region); }
+            }
+            FrameChoice::DeployCore { region } => {
+                if !selected.is_empty() {
+                    let zone = self.core_zones.iter_mut().find(|z| z.owner == frame.actor).unwrap();
+                    let card = zone.card.take().unwrap();
+                    self.place_character(card, frame.actor, region, false, false);
+                }
+            }
+            FrameChoice::PayHonorDraw { honor } => {
+                if !selected.is_empty() {
+                    self.players[frame.actor].honor -= honor;
+                    if self.draw_with_frame(frame.actor, 1, false, &frame) { return Ok(()); }
+                }
+            }
+            FrameChoice::ExhaustForTokens { region, token } => {
+                for id in &selected { self.orient_card(frame.actor, id, true); }
+                for _ in &selected { self.generate_in_region(token, frame.actor, region); }
+            }
             FrameChoice::ChooseMarker { target } => {
                 let marker = crate::batch4_markers::MarkerKind::ALL.into_iter().find(|m| m.id() == selected[0]).unwrap();
                 self.place_board_markers(&frame.targets[target].id, marker, 1);
@@ -3817,7 +3857,7 @@ impl Game {
             FrameChoice::JZ24Sacrifice { remaining_players } => {
                 return self.jz24_complete(*frame, chooser, remaining_players, &selected);
             }
-            FrameChoice::Forecast { seat } | FrameChoice::BQ063Forecast { seat, .. } => {
+            FrameChoice::Forecast { seat } => {
                 if matches!(frame.source.card.definition.as_str(),"BQ062"|"BQ063") && (chooser!=frame.actor || a!=(Action{choice_id:a.choice_id.clone(),top:a.top.clone(),bottom:a.bottom.clone(),..Action::new("choose")})) {return Err("神话威严预测只接受原玩家完整顶底排列".into());}
                 let top = a.top.unwrap_or_default();
                 let bottom = a.bottom.unwrap_or_default();

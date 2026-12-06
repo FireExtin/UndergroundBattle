@@ -47,10 +47,8 @@ impl Game {
         }
     }
 
-    pub(crate) fn bq044_core_start(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
-        let core = Box::new(self.selected_core_source(frame.actor)?);
+    pub(crate) fn bq044_core_start(&mut self, frame: ResolutionFrame, core: Box<SourceSnapshot>) {
         self.bq044_core_offer(frame, State { core, phase: Phase::Sacrifice });
-        Ok(())
     }
 
     pub(crate) fn bq044_core_after(&mut self, frame: ResolutionFrame, state: State<AfterSacrifice>) -> RuleResult<()> {

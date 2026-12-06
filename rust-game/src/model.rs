@@ -404,6 +404,8 @@ pub struct PrivateInspectionView {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub chosen_core: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_original: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -922,6 +924,11 @@ pub enum FrameChoice {
     PlaceHidden,
     PlaceHand,
     ExhaustForInfluence,
+    MoveCore { region: usize },
+    DeployCore { region: usize },
+    ReplaceCore,
+    PayHonorDraw { honor: u32 },
+    ExhaustForTokens { region: usize, token: crate::generated::GeneratedKind },
     ChooseMarker { target: usize },
     SealResolving { host: String },
     Domain,
@@ -963,7 +970,6 @@ pub enum FrameChoice {
     BQ058Destination,
     BQ056Opponent,
     BQ056Repress {seat:usize,regions:Vec<(usize,String,u32)>},
-    BQ063Forecast {seat:usize, invocation:usize, core:Box<SourceSnapshot>},
     BQ049Sacrifice,
     BQ062Investigation,
     BQ061Recover,

@@ -22,9 +22,21 @@ impl Game{
  pub(crate) fn bq086_observe(&mut self,sources:&[SourceSnapshot],o:&BlackDeathObservation){for source in sources{if source.card.controller!=o.dead.controller{continue;}let mut a=definition().abilities.remove(0);a.ops=vec![Op::BQ086Death{observation:Some(o.clone())}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor:source.card.controller,source:source.clone(),ability:a}});}}
  pub(crate) fn bq086_corpse(&self,source:&SourceSnapshot,c:&Card)->bool{source.card.definition==ID&&!c.face_down&&c.owner==self.bq095_reference_seat(&source.card)&&catalog::card(&c.definition).name=="无名尸体"&&self.bq095_reference_cards(&source.card).iter().any(|v|v==c)}
  fn bq086_enemy(&self,f:&ResolutionFrame) -> usize { f.targets[0].id.strip_prefix('p').unwrap().parse().unwrap() }
- pub(crate) fn bq086_choose_entry(&mut self,d:Declaration,corpse:Option<Box<BoundTarget>>,selected:Vec<String>)->RuleResult<()>{let Some(id)=selected.first()else{return Ok(());};match corpse{
-  None=>{let slot=&d.ability.targets[0];if !self.valid_binding(d.actor,&d.source,slot,id){return Err("BQ086原本人墓地尸体失效".into());}let corpse=BoundTarget{id:id.clone(),spec:slot.clone(),public:self.public_target(d.actor,&d.source,slot,id),region_instance:None};let options=self.binding_options(d.actor,&d.source,&d.ability.targets[1]);if !options.is_empty(){self.choice(d.actor,"bq086-host","选择承载封印的本方附属".into(),options,0,1,None,ChoiceResolution::Declare{declaration:d,stage:DeclareChoice::BQ086Host{corpse:Box::new(corpse)}});}Ok(())},
-  Some(corpse)=>{let slot=&d.ability.targets[1];if !self.valid_binding(d.actor,&d.source,slot,id){return Err("BQ086双目标声明已失效".into());}let host=BoundTarget{id:id.clone(),spec:slot.clone(),public:self.public_target(d.actor,&d.source,slot,id),region_instance:None};let label=format!("{}：{}",d.source.card.name(),d.ability.label);let f=self.make_frame(d.actor,d.source,&d.ability,vec![*corpse,host],vec![],None);self.dispatch_frame(f,label,None,d.ability.response_policy);Ok(())}}}
+ pub(crate) fn bq086_choose_entry(&mut self, d: Declaration, corpse: Option<Box<BoundTarget>>, selected: Vec<String>) -> RuleResult<()> {
+     let Some(id) = selected.first() else { return Ok(()); };
+     let slot = &d.ability.targets[usize::from(corpse.is_some())];
+     let bound = BoundTarget { id: id.clone(), spec: slot.clone(), public: self.public_target(d.actor, &d.source, slot, id), region_instance: None };
+     if let Some(corpse) = corpse {
+         let label = format!("{}：{}", d.source.card.name(), d.ability.label);
+         let f = self.make_frame(d.actor, d.source, &d.ability, vec![*corpse, bound], vec![], None);
+         self.dispatch_frame(f, label, None, d.ability.response_policy);
+     } else {
+         let options = self.binding_options(d.actor, &d.source, &d.ability.targets[1]);
+         self.choice(d.actor, "bq086-host", "选择承载封印的本方附属".into(), options, 0, 1, None,
+             ChoiceResolution::Declare { declaration: d, stage: DeclareChoice::BQ086Host { corpse: Box::new(bound) } });
+     }
+     Ok(())
+ }
  fn bq086_sacrifice_options(&self,seat:usize)->Vec<ChoiceOption>{if self.players[seat].eliminated{return vec![];}self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,_)|self.region_occupants(r).map(move|c|(r,c))).filter(|(_,c)|c.controller==seat&&(c.face_down||c.is_character())).map(|(r,c)|self.option(c,seat,Some(r),None)).collect()}
  pub(crate) fn bq086_sacrifice(&mut self,f:ResolutionFrame) {let seat=self.bq086_enemy(&f);let options=self.bq086_sacrifice_options(seat);if !options.is_empty(){self.choice(seat,SACRIFICE,"选择自己操控的一个角色或暗藏者牺牲".into(),options,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::BQ086Sacrifice});}}
  pub(crate) fn bq086_finish_sacrifice(&mut self,f:ResolutionFrame,seat:usize,ids:&[String])->RuleResult<()>{if seat!=self.bq086_enemy(&f)||ids.len()!=1||!self.bq086_sacrifice_options(seat).iter().any(|o|o.id==ids[0]){return Err("BQ086只能由原敌方玩家牺牲自己的实际角色或暗藏者".into());}self.remove_dead(&ids[0],RemovalCause::Sacrifice);Ok(())}

@@ -38,7 +38,7 @@ fn bq046_core_zone_cannot_asset_or_conceal_but_hand_has_ordinary_permissions(){
  assert!(crate::catalog::card(b::ID).supported);
 }
 fn core_layout(parked:bool)->Game {
- let mut g=game();let c=if parked {Some(g.make_card(b::ID,0))} else {field(&mut g,b::ID,0);None};
+ let mut g=game();let c=if parked {Some(g.make_core(b::ID,0))} else {crate::unit_support::field_core(&mut g,b::ID,0);None};
  g.core_zones.push(crate::core_zone::CoreZone{rest:0,owner:0,definition:b::ID.into(),card:c});restore(&mut g);g
 }
 #[test]

@@ -3,7 +3,7 @@
 use crate::{engine::RuleResult,model::*};
 impl Game {
  pub(crate) fn core_entry_needs_region(&self,item:&StackItem)->bool {
-  !item.reveal&&item.deploy_region.is_none()&&item.card.as_ref().is_some_and(|c|crate::core_zone::is_core(&c.definition)&&self.msbq02_core(item.controller,c)&&!self.msbq02_chaos(c))
+  !item.reveal&&item.deploy_region.is_none()&&item.card.as_ref().is_some_and(|c|self.msbq02_core(item.controller,c)&&!self.msbq02_chaos(c))
  }
  fn core_entry_regions(&self,item:&StackItem)->Vec<(usize,String)> {
   let Some(c)=&item.card else{return vec![]};(0..self.regions.len()).filter(|r|self.region_live(*r)&&!self.jc064_blocks_character(c,*r)).map(|r|(r,self.regions[r].card.id.clone())).collect()

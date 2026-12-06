@@ -1,7 +1,7 @@
 use crate::{bq052 as b, model::*, unit_support::*};
 fn setup()->(Game,String) {
     let mut g=game();g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));
-    let core=g.make_card("BQ046",0);g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),card:Some(core),rest:2});
+    let core=g.make_core("BQ046",0);g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),card:Some(core),rest:2});
     let c=g.make_card(b::ID,0);let id=c.id.clone();g.attachments.push(Attachment{card:c,host_id:"society:p0".into()});(g,id)
 }
 fn prepare(g:&mut Game,source:&str) {

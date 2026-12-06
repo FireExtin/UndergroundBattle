@@ -6,7 +6,7 @@ pub(crate) const KEY:&str="bq048-command";
 fn damage_target()->TargetSlotSpec {let mut t=target(Zone::Board,EntityKind::Character,Relation::Any,Range::Anywhere);t.predicate=Some(TargetPredicate::BQ048CoreOrTentacleRegion);t}
 pub(crate) fn definition()->Definition {
  let mut a=ability(KEY,"位格压迫：选择模式",Timing::Fast,vec![],vec![],vec![],None);
- a.play_only=true;a.modes=vec![Mode{key:"core".into(),label:"发动一次核心能力".into(),targets:vec![],ops:vec![Op::BQ048InvokeCore]},Mode{key:"damage".into(),label:"对本方核心或触手角色所在地的目标角色造成1点伤害".into(),targets:vec![damage_target()],ops:vec![Op::DamageTarget{slot:0,amount:1}]},Mode{key:"ready".into(),label:"重置本方核心并放置一个战斗能力图标标志".into(),targets:vec![],ops:vec![Op::BQ048ReadyCore]}];with_abilities(vec![a])
+ a.play_only=true;a.modes=vec![Mode{key:"core".into(),label:"发动一次核心能力".into(),targets:vec![],ops:vec![Op::InvokeCore]},Mode{key:"damage".into(),label:"对本方核心或触手角色所在地的目标角色造成1点伤害".into(),targets:vec![damage_target()],ops:vec![Op::DamageTarget{slot:0,amount:1}]},Mode{key:"ready".into(),label:"重置本方核心并放置一个战斗能力图标标志".into(),targets:vec![],ops:vec![Op::BQ048ReadyCore]}];with_abilities(vec![a])
 }
 pub(crate) fn validate_action(id:&str,a:&Action)->RuleResult<()>{if id!=ID{return Ok(());}
  if a.kind=="asset"&&*a==(Action{card_id:a.card_id.clone(),..Action::new("asset")}){return Ok(());}
@@ -17,7 +17,7 @@ impl Game {
  pub(crate) fn bq048_region_target(&self,actor:usize,source:&SourceSnapshot,target_id:&str)->bool {
   if source.card.definition!=ID{return false;}
   let Some((Some(region),_))=self.in_play(target_id) else{return false;};
-  self.region_characters(region).any(|c| !c.face_down&&c.controller==actor&&(crate::tentacle::character(c)||self.core_zones.iter().any(|z|z.owner==actor&&z.card.is_none()&&z.definition==c.definition&&c.owner==actor)))
+  self.region_characters(region).any(|c| !c.face_down&&c.controller==actor&&(crate::tentacle::character(c)||(c.owner == actor && self.selected_core_card(c))))
  }
  pub(crate) fn bq048_ready(&mut self,f:&ResolutionFrame) {
   let Ok(source)=self.selected_core_source(f.actor) else{return;};
@@ -29,9 +29,5 @@ impl Game {
    let c=self.core_zones.iter_mut().find(|z|z.owner==f.actor).and_then(|z|z.card.as_mut()).unwrap();
    c.exhausted=false;c.permanent_combat_markers=c.permanent_combat_markers.saturating_add(1);
   }
- }
- pub(crate) fn bq048_invoke(&mut self,f:&ResolutionFrame)->RuleResult<()> {
-  if self.selected_core_source(f.actor).is_ok(){self.resolve_selected_bq046_core(f.actor)?;}
-  Ok(())
  }
 }

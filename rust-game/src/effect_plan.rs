@@ -173,6 +173,10 @@ pub enum Grant {
     ShownPerSeal { name: String },
     ShownPerControlledSeal { name: String },
     InfluenceWithCharacter { name: String },
+    RandomCoreToken { token: crate::generated::GeneratedKind },
+    ScoredShownBonus { amount: u32 },
+    ScoredCoreStats { permanent: PlanIcons, defense: u32, #[serde(rename = "combatPerLoss")] combat_per_loss: u32 },
+    ScoredCorePlay { discount: u32 },
     ShownPrintedCombat { filter: PlanFilter },
     DoubleSealCount { name: String },
     DiscountPerSecrecy {},
@@ -299,6 +303,11 @@ pub struct PlanMode {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Activation {
     GameStart,
+    CoreInZoneEnter,
+    TaskWon,
+    CoreInvoked,
+    ScoredCoreInvoked,
+    ScoredMysticWin,
     Play,
     Activate,
     PublicAction,
@@ -479,6 +488,7 @@ pub enum PlanFilter {
     Controlled {},
     #[serde(rename = "self")]
     This {},
+    OwnCore { #[serde(default, rename = "inTask")] in_task: bool },
     Other {},
     Spirit {},
 }
@@ -541,6 +551,7 @@ pub enum PlanCondition {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanQuantity {
+    OwnCharacters { subtype: String },
     EventAmount {},
     RemovedEnemyInfluence {},
     Const { value: u32 },
@@ -585,6 +596,13 @@ pub enum Entity {
     deny_unknown_fields
 )]
 pub enum PlanOp {
+    InvokeCore {},
+    MoveCore { target: Option<usize>, #[serde(default)] ready: bool },
+    DeployCore { region: usize },
+    ShieldCore {},
+    ReplaceCore {},
+    PayHonorDraw { honor: u32 },
+    ExhaustForTokens { subtype: String, target: usize, token: crate::generated::GeneratedKind },
     RegionBattle { target: usize },
     WaiveBattleDamage {},
     ShooterDamage { target: usize },
@@ -701,7 +719,7 @@ pub enum Effect {
     HostDefenseUntilTurnEnd { amount: i32 },
     Generate {
         token: crate::generated::GeneratedKind,
-        region: GenerateRegion,
+        region: EffectRegion,
         #[serde(default, rename = "unlessOwnCharacter")] unless_own_character: bool,
     },
     BottomToHand { count: Option<usize> },
@@ -719,7 +737,7 @@ pub enum Effect {
     PlaceInfluence {
         #[serde(default, rename="ifEmpty")] if_empty: bool,
         #[serde(default, rename = "onSource")] on_source: bool,
-        region: Region,
+        region: EffectRegion,
         amount: PlanQuantity,
     },
     Move {
@@ -734,9 +752,9 @@ pub enum Effect {
 #[serde(rename_all = "camelCase")]
 pub enum MarkerSource { Dead, Sacrificed, Source }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
-pub enum GenerateRegion { Context(Region), Target { target: usize } }
+pub enum EffectRegion { Context(Region), Target { target: usize } }
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -846,6 +864,7 @@ pub struct SearchSpec {
     deny_unknown_fields
 )]
 pub enum SearchDestination {
+    TaskRegion {},
     MostEnemies {},
     DeckTop { reveal: String, #[serde(default, rename="afterShuffle")] after_shuffle: bool },
     OwnSociety {},
@@ -898,7 +917,7 @@ impl PlanOp {
             PlanOp::Search { spec, .. } => {
                 spec.min <= spec.max
                     && match spec.destination {
-                        SearchDestination::MostEnemies {} => true,
+                        SearchDestination::MostEnemies {} | SearchDestination::TaskRegion {} => true,
                         SearchDestination::Sealed { host, .. } => host.fits(slots),
                         SearchDestination::Attach { target } => target.is_none_or(|slot| slot < slots),
                         SearchDestination::ChoosePlacement { host } => host.is_none_or(|i| i < slots),
@@ -910,6 +929,9 @@ impl PlanOp {
                     }
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
+            PlanOp::MoveCore { target, .. } => target.is_none_or(|i| i < slots),
+            PlanOp::ExhaustForTokens { target, .. } => *target < slots,
+            PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
             PlanOp::ChooseMarker { target, markers } => *target < slots && !markers.is_empty(),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Repress { player, count, local_characters } => player.is_none_or(|i| i < slots) && [player.is_some(), count.is_some(), local_characters.is_some()].into_iter().filter(|used| *used).count() <= 1,
@@ -950,6 +972,7 @@ impl Effect {
             Self::GiveControl { player } => player.is_none_or(|i| i < slots),
             Self::ClearInfluence { target: player } => *player < slots,
             Self::RevealUntilEnd { entity } | Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::Generate { region, .. } | Self::PlaceInfluence { region, .. } => !matches!(region, EffectRegion::Target { target } if *target >= slots),
             Self::MoveMarkers { to, .. } => to.fits(slots),
             Self::UntilTurnEnd { entity, .. } => match entity {
                 TurnRecipients::One(e) => e.fits(slots),
@@ -966,9 +989,8 @@ impl Effect {
                     MoveGroup::Graveyard { .. } => matches!(to, Some(MoveDestination::ActorHand {})),
                     _ => matches!(to, Some(MoveDestination::OwnerHand {})),
                 },
-            Self::Generate { region: GenerateRegion::Target { target }, .. } => *target < slots,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::DestroyRegion { .. } | Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::PlaceInfluence { .. } | Self::Generate { .. } | Self::BottomToHand { .. } => true,
+            Self::DestroyRegion { .. } | Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }

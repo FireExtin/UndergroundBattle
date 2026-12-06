@@ -37,6 +37,17 @@ impl Game {
         c.generated = Some(GeneratedOrigin { kind, birth_instance: c.id.clone(), owner });
         c
     }
+    pub(crate) fn generate_in_region(&mut self, kind: GeneratedKind, actor: usize, region: usize) {
+        let c = self.make_generated(kind, actor);
+        if crate::rules::definition(kind.definition()).attachment.is_some() {
+            let host = self.regions[region].card.id.clone();
+            self.attach_card(c, &host);
+        } else {
+            let id = c.id.clone();
+            self.regions[region].cards.push(c);
+            self.enter_triggers(actor, kind.definition(), &id, false);
+        }
+    }
     /// Called after ordinary departure cleanup, before any physical-zone arrival.
     pub(crate) fn generated_disappears(&mut self,c:&Card)->bool{
         if c.owner == crate::encounter::INDEPENDENT { self.recycle_encounter(c); return true; }

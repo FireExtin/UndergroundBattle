@@ -25,5 +25,38 @@
     {"key":"pour","label":"牺牲宝瓶，将其指示物移到目标角色上","activation":"activate","timing":"Standard","input":{"op":"printed"},"costs":[{"op":"sacrificeSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"moveMarkers","from":"sacrificed","to":{"op":"target","slot":0}}]}]}]},
   {"id":"WM097","attachTo":"ownSociety","abilities":[
     {"key":"time","label":"在计时器上放置时间标志","activation":"activate","timing":"Fast","input":{"op":"printed"},"costs":[{"op":"exhaustSource"}],"ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"source"},"marker":"Time"}]}]},
-    {"key":"transfer","label":"将计时器上的所有时间移到目标角色或附属","activation":"activate","timing":"Fast","input":{"op":"printed"},"condition":{"op":"secrecy"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Any","relation":"Any","filter":{"op":"any","items":[{"op":"kind","value":"character"},{"op":"kind","value":"attachment"}]}}],"ops":[{"op":"apply","effects":[{"op":"moveMarkers","from":"source","to":{"op":"target","slot":0},"marker":"Time"}]}]}]}
+    {"key":"transfer","label":"将计时器上的所有时间移到目标角色或附属","activation":"activate","timing":"Fast","input":{"op":"printed"},"condition":{"op":"secrecy"},"costs":[{"op":"exhaustSource"}],"targets":[{"zone":"Board","kind":"Any","relation":"Any","filter":{"op":"any","items":[{"op":"kind","value":"character"},{"op":"kind","value":"attachment"}]}}],"ops":[{"op":"apply","effects":[{"op":"moveMarkers","from":"source","to":{"op":"target","slot":0},"marker":"Time"}]}]}]},
+  {"id":"BQ043","grants":[{"op":"randomCoreToken","token":"Tentacle"}],"abilities":[
+    {"key":"seek","label":"洗牌后将任务展示并置于库顶","activation":"enter","timing":"Fast","ops":[{"op":"search","spec":{"filter":{"op":"kind","value":"task"},"min":1,"max":1,"destination":{"op":"deckTop","afterShuffle":true,"reveal":"展示任务{card}并置于库顶"},"choiceMeta":{"kind":"search","title":"寻找任务牌"}}}]},
+    {"key":"task-won","label":"赢取任务地区，抓一张牌并获得一点名誉","activation":"taskWon","timing":"Fast","ops":[{"op":"draw","count":1},{"op":"gainHonor","amount":1}]}]},
+  {"id":"BQ066","attachTo":"ownSociety","captureRegion":true,"grants":[{"op":"requiresSociety","faction":"修格斯"}],"abilities":[
+    {"key":"find-task","label":"将牌库中的任务放置进场并洗牌","activation":"enter","timing":"Fast","ops":[{"op":"search","spec":{"filter":{"op":"kind","value":"task"},"min":1,"max":1,"destination":{"op":"taskRegion"},"choiceMeta":{"kind":"search","title":"寻找任务牌"}}}]},
+    {"key":"contact","label":"牺牲线人，在核心进入的任务地区放置一个势力标志","activation":{"observed":[{"event":"enterRegion","subject":{"op":"ownCore","inTask":true}}]},"timing":"Fast","mandatory":true,"ops":[{"op":"apply","effects":[{"op":"sacrifice","entity":{"op":"source"}},{"op":"placeInfluence","region":"original","amount":{"op":"const","value":1}}]}]}]},
+  {"id":"BQ107","grants":[{"op":"requiresSociety","faction":"修格斯"}],"abilities":[
+    {"key":"replace","label":"从游戏外选择另一张修格斯替换核心","activation":"coreInZoneEnter","timing":"Fast","ops":[{"op":"replaceCore"}]},
+    {"key":"translate","label":"发动核心能力后，可以支付一点名誉抓一张牌","activation":"coreInvoked","timing":"Fast","ops":[{"op":"payHonorDraw","honor":1}]}]},
+  {"id":"BQ109","abilities":[
+    {"key":"command","label":"选择本次基础测试的模式","activation":"play","timing":"Standard","input":{"op":"printed"},"modes":[{"key":"move","label":"重置核心并移动至目标地区","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[{"op":"moveCore","target":0,"ready":true}]},{"key":"defense","label":"本回合核心防御加一，抓一张牌","ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"controlled":{"op":"ownCore"}},"defense":1}]},{"op":"draw","count":1}]},{"key":"influence","label":"在目标任务地区放置一个本方势力标志","targets":[{"zone":"Region","kind":"Any","relation":"Any","filter":{"op":"kind","value":"task"}}],"ops":[{"op":"apply","effects":[{"op":"placeInfluence","region":{"target":0},"amount":{"op":"const","value":1}}]}]}],"ops":[]}]},
+  {"id":"BQ112","captureRegion":true,"traits":["nonAsset"],"grants":[{"op":"requiresSociety","faction":"修格斯"}],"abilities":[
+    {"key":"task","label":"打出任务地区","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"arrival","label":"结算任务进场能力","activation":"enter","timing":"Fast","ops":[{"op":"draw","count":1},{"op":"moveCore"}]},
+    {"key":"won","label":"获得两点名誉，可将核心放入地区一，给本方核心一枚护盾","activation":"regionWon","timing":"Fast","ops":[{"op":"gainHonor","amount":2},{"op":"deployCore","region":0},{"op":"shieldCore"}]}]},
+  {"id":"BQ113","captureRegion":true,"traits":["nonAsset"],"grants":[{"op":"requiresSociety","faction":"修格斯"},{"op":"scoredShownBonus","amount":1}],"abilities":[
+    {"key":"task","label":"打出任务地区","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"arrival","label":"结算任务进场能力","activation":"enter","timing":"Fast","ops":[{"op":"mysticContest"},{"op":"moveCore"}]},
+    {"key":"victory","label":"赢得隐秘对抗，可以发动一次核心能力","activation":"scoredMysticWin","timing":"Fast","ops":[{"op":"invokeCore"}]}]},
+  {"id":"BQ114","captureRegion":true,"traits":["nonAsset"],"grants":[{"op":"requiresSociety","faction":"修格斯"},{"op":"scoredCoreStats","permanent":{"investigation":1,"influence":1},"defense":1,"combatPerLoss":1}],"abilities":[
+    {"key":"task","label":"打出任务地区","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"arrival","label":"结算任务进场能力","activation":"enter","timing":"Fast","ops":[{"op":"gainHonor","amount":1},{"op":"moveCore"}]}]},
+  {"id":"BQ115","captureRegion":true,"traits":["nonAsset"],"grants":[{"op":"requiresSociety","faction":"修格斯"}],"abilities":[
+    {"key":"task","label":"打出任务地区","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"arrival","label":"结算任务进场能力","activation":"enter","timing":"Fast","ops":[{"op":"invokeCore"},{"op":"moveCore"}]},
+    {"key":"reward","label":"发动核心能力后可以抓一张牌","activation":"scoredCoreInvoked","timing":"Fast","ops":[{"op":"draw","count":1}]}]},
+  {"id":"BQ116","captureRegion":true,"traits":["nonAsset"],"grants":[{"op":"scoredCorePlay","discount":1}],"abilities":[
+    {"key":"task","label":"打出任务地区","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"arrival","label":"结算任务进场能力","activation":"enter","timing":"Fast","ops":[{"op":"invokeCore"},{"op":"moveCore"}]}]},
+  {"id":"BQ117","abilities":[
+    {"key":"task","label":"打出任务地区","activation":"play","timing":"Standard","input":{"op":"printed"},"ops":[]},
+    {"key":"walkers","label":"横置任意数量的本方研究附属，生成等量行尸","activation":"enter","timing":"Fast","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[{"op":"exhaustForTokens","target":0,"subtype":"研究","token":"Walker"}]},
+    {"key":"won","label":"按目标地区的本方不死生物数放置势力","activation":"regionWon","timing":"Fast","targets":[{"zone":"Region","kind":"Any","relation":"Any"}],"ops":[{"op":"apply","effects":[{"op":"placeInfluence","region":{"target":0},"amount":{"op":"ownCharacters","subtype":"不死生物"}}]}]}]}
 ]

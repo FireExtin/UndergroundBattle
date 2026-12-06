@@ -9,7 +9,7 @@ pub(crate) fn definition()->Definition {let mut d=with_abilities(vec![]);d.trait
 impl Game {
  fn bq055_observers(&self,seat:usize)->Vec<SourceSnapshot>{self.regions.iter().enumerate().filter(|(_,r)|!r.vacant).flat_map(|(r,v)|v.cards.iter().map(move|c|(r,c))).filter(|(_,c)|self.printed_as(c, ID)&&c.controller==seat&&!c.face_down).map(|(r,c)|self.source_snapshot(c,Some(r))).collect()}
  pub(crate) fn bq055_reduction(&self,seat:usize,c:&Card)->u32 {
-  if c.owner!=seat||!crate::core_zone::is_core(&c.definition)||!self.core_zones.iter().any(|z|z.owner==seat&&z.definition==c.definition){return 0;}
+  if !self.msbq02_core(seat,c){return 0;}
   self.bq055_observers(seat).len() as u32
  }
  pub(crate) fn bq055_shown_witness(&self,seat:usize)->Option<ShownWitness>{

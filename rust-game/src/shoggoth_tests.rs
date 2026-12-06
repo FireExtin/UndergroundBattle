@@ -1,6 +1,6 @@
 use crate::{catalog,deck::{self,DeckDraft},model::*,unit_support::*};
 fn society(g:&mut Game){g.players[0].society_zone.card=Some(g.make_card("MSBQ02",0));}
-fn setup()->Game{let mut g=game();society(&mut g);let c=g.make_card("BQ046",0);g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:Some(c)});g}
+fn setup()->Game{let mut g=game();society(&mut g);let c=g.make_core("BQ046",0);g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:Some(c)});g}
 fn settle(g:&mut Game){for _ in 0..40{if g.pending.is_some()||g.stack.is_empty()&&g.effects.is_empty(){return;}crate::jc029_tests::pass_top(g);}panic!("unsettled");}
 fn draft()->DeckDraft{let mut d=deck::preset("watchers").unwrap();d.id="closed-shoggoth50".into();d.name="封闭候选50+1".into();d.description="50张普通牌加独立核心；封闭测试注册表，非官方预组牌表".into();d.updated_at="2026-10-27T00:00:00Z".into();d.society_id=Some("MSBQ02".into());d.core_card_id=Some("BQ046".into());d.cards=[("BQ064",3),("BQ048",3),("BQ050",3),("BQ051",3),("JC125",38)].into_iter().map(|(id,count)|catalog::DeckEntry{card_id:id.into(),count}).collect();d}
 fn natural(seed:u64)->Game{let mut g=Game::new("natural-shoggoth".into(),"LOCAL".into(),"teams".into(),"P0".into(),"watchers".into(),seed).unwrap();for seat in 1..4{g.join(format!("P{seat}"),"watchers".into()).unwrap();}let first=deck::validate(draft()).unwrap();let mut ds=vec![first];for _ in 1..4{ds.push(deck::preset("watchers").unwrap());}g.start_validated_decks(ds).unwrap();g.drive().unwrap();g}
@@ -25,7 +25,7 @@ fn shoggoth_natural_registry_50plus1_room_commands(){
  let mut deployed=false;let mut returned=false;let mut invoked=false;let mut completed=false;
  for _ in 0..900 {
   if let Some(p)=t.room.game.pending.clone(){
-   if matches!(p.resolution,ChoiceResolution::Forecast{..}) {let ids=p.choice.options.iter().map(|o|o.id.clone()).collect();t.action(p.seat,Action{choice_id:Some(p.choice.id),top:Some(ids),bottom:Some(vec![]),..Action::new("choose")});if invoked{completed=true;break;}continue;}
+   if p.choice.kind == "investigation" {let ids=p.choice.options.iter().map(|o|o.id.clone()).collect();t.action(p.seat,Action{choice_id:Some(p.choice.id),top:Some(ids),bottom:Some(vec![]),..Action::new("choose")});if invoked{completed=true;break;}continue;}
    if matches!(p.resolution,ChoiceResolution::CoreReturn{..}){t.choose(vec!["core".into()]);returned=true;continue;}
    let mut ids=p.choice.options.iter().map(|o|o.id.clone()).collect::<Vec<_>>();if p.seat==0{ids.sort_by_key(|id|t.room.game.players[0].hand.iter().find(|c|c.id==*id).map_or(0,|c|usize::from(["BQ048","BQ050","BQ064","BQ051"].contains(&c.definition.as_str()))));}
    ids.truncate(p.choice.min.unwrap_or(0));t.choose(ids);continue;

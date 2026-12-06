@@ -1,6 +1,6 @@
 use crate::{
     catalog, deck,
-    effect_plan::{Effect, GenerateRegion, Region},
+    effect_plan::{Effect, EffectRegion, Region},
     generated::GeneratedKind,
     model::{Action, RemovalCause},
     unit_support::*,
@@ -64,7 +64,7 @@ fn generating_twilight_adds_two_types_until_the_last_source_leaves() {
     let printed = catalog::card(&g.regions[0].card.definition).subtypes.clone();
     g.plan_effects(
         &frame,
-        &[Effect::Generate { token: GeneratedKind::Twilight, region: GenerateRegion::Context(Region::CurrentSource), unless_own_character: false }],
+        &[Effect::Generate { token: GeneratedKind::Twilight, region: EffectRegion::Context(Region::CurrentSource), unless_own_character: false }],
     ).unwrap();
     let first = g.attachments.last().unwrap().card.id.clone();
     let second = g.make_generated(GeneratedKind::Twilight, 2);

@@ -1,6 +1,6 @@
 use crate::{model::*,unit_support::*,bq048 as b};
 use crate::jc029_tests::pass_top;
-fn setup(parked:bool)->(Game,String){let mut g=game();let core=if parked{Some(g.make_card("BQ046",0))}else{field(&mut g,"BQ046",0);None};g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:core});fund(&mut g,0,"JC042",2);let id=held(&mut g,b::ID,0);(g,id)}
+fn setup(parked:bool)->(Game,String){let mut g=game();let core=if parked{Some(g.make_core("BQ046",0))}else{crate::unit_support::field_core(&mut g,"BQ046",0);None};g.core_zones.push(crate::core_zone::CoreZone{owner:0,definition:"BQ046".into(),rest:0,card:core});fund(&mut g,0,"JC042",2);let id=held(&mut g,b::ID,0);(g,id)}
 fn play(id:&str)->Action{Action{card_id:Some(id.into()),ability_id:Some(b::KEY.into()),option:Some("core".into()),..Action::new("play")}}
 #[test]
 fn bq048_paid_command_invokes_printed_core_from_field_and_core_zone_without_honor(){
