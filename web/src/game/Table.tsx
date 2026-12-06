@@ -172,7 +172,7 @@ function PlayerMat({ player, view, catalog, definitions, candidateHints, selecte
 function TurnLadder({ view, yourTeam }: { view: View; yourTeam: number }) {
   const phase = view.phase === 'beginning' ? 'start' : view.phase === 'conflict' ? 'confrontation' : view.phase;
   const region = /^region:(\d+):([^:]+)/.exec(view.step || '');
-  const contest = region ? `${view.regions[Number(region[1])]?.name || `地区 ${Number(region[1]) + 1}`} · ${({ investigation: '调查', combat: '战斗', influence: '势力', mobility: '机动' } as Record<string, string>)[region[2]] || '对抗'}` : '各地区';
+  const contest = region ? `${view.regions[Number(region[1])].name} · ${({ investigation: '调查', combat: '战斗', influence: '势力', mobility: '机动' } as Record<string, string>)[region[2]] || '对抗'}` : '各地区';
   const steps: [string, string][] = [['start', '开始'], ['action', view.activeTeam === yourTeam ? '你的行动' : '对手行动'], ['confrontation', `对抗：${contest}`], ['end', '结束']];
   if (!steps.some(([key]) => key === phase)) return null;
   return <ol className="hg-turn-ladder" aria-label="回合流程">{steps.map(([key, label]) => <li key={key} data-current={key === phase} data-mine={key === 'action' && view.activeTeam === yourTeam}>{label}</li>)}</ol>;

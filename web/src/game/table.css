@@ -359,25 +359,23 @@
 .hg-command-body > .hg-dock-action { order: 10; flex: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--well); }
 .hg-command-body > .hg-latest-pass { order: 11; padding: 0 4px; border: 0; background: none; box-shadow: none; }
 /* Keep only the essentials in the dock: what to do next, the buttons, the pass tiers. */
-.hg-dock-action .hg-action-availability, .hg-dock-action > div > small, .hg-idle-toggle, .hg-dock-action .hg-auto-pass-hint, .hg-dock-action .hg-auto-pass > p { display: none; }
+.hg-dock-action .hg-action-availability, .hg-dock-action > div > small, .hg-idle-toggle { display: none; }
 .hg-dock-action > div > strong { display: block; font: 600 16px/1.35 var(--serif); color: #f4e2b0; margin-bottom: 6px; }
 .hg-dock-action .hg-button-primary { width: 100%; min-height: 46px; font: 700 17px var(--serif); }
 .hg-idle-hint { margin-bottom: 8px; }
 
 /* Board: no section heading; each region reads top to bottom as opponent → location tile → you. */
-.hg-field-heading { position: absolute; top: 0; right: 0; z-index: 2; pointer-events: none; }
-.hg-field-heading h2 { display: none; }
 .hg-battlefield { grid-template-rows: minmax(0, 1fr); }
 .hg-region { grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr); }
 .hg-region-side { grid-row: 1; }
 .hg-region-side[data-side="mine"] { grid-row: 5; }
+.hg-region > .hg-region-side:not([data-side]) { grid-row: 1; }
 .hg-region-center { grid-row: 2; min-height: 0; padding: 4px 10px; border-block: 1px solid #b89a5e66; }
 .hg-region-center .hg-archive-art { height: 28px; }
 .hg-region-attachments { grid-row: 3; }
 .hg-region-score { grid-row: 4; }
 .hg-region-side-label { padding-bottom: 2px; font-size: 10px; }
 .hg-region-vacant { font-size: 11px; padding: 2px 8px; opacity: .7; }
-.hg-region > .hg-region-side:not([data-side]) { grid-row: 1; }
 
 /* Hand: portrait card scans, overlapping like a held fan; hover lifts a card. */
 .hg-hand-dock { padding: 4px 12px 6px; }
