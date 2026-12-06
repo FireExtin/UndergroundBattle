@@ -154,7 +154,7 @@ export async function game({mode,seed,limit,out}) {
 
 export async function run(args) {
   const {values:o}=parseArgs({args,options:{mode:{type:'string',default:'duel'},seed:{type:'string',default:'1'},
-    games:{type:'string',default:'1'},'max-steps':{type:'string',default:'5000'},out:{type:'string',default:'selfplay-out'}}});
+    games:{type:'string',default:'1'},'max-steps':{type:'string',default:'10000'},out:{type:'string',default:'selfplay-out'}}});
   const games=Number(o.games),limit=Number(o['max-steps']),first=BigInt(o.seed);
   if (!['duel','teams'].includes(o.mode) || !Number.isSafeInteger(games) || games<1 || !Number.isSafeInteger(limit) || limit<1 ||
       first<0n || first>2n**64n-1n) throw Error('invalid mode, seed, games or max-steps');

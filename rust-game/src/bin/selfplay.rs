@@ -57,7 +57,7 @@ impl Options {
             games: 1,
             seed: 1,
             mode: "duel".into(),
-            limit: 5000,
+            limit: 10000,
             command: None,
             players: vec![],
             out: "selfplay-out".into(),
