@@ -477,3 +477,7 @@
 /* Chronicle export on the victory panel. */
 .hg-chronicle-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .hg-chronicle-export small { flex-basis: 100%; color: #b9ab8c; }
+
+.hg-sound-toggle { font: inherit; font-size: 12px; letter-spacing: .08em; color: var(--hg-ink-dim, #b9a98a); background: transparent; border: 1px solid rgba(201, 168, 106, .35); border-radius: 3px; padding: 3px 9px; cursor: pointer; }
+.hg-sound-toggle[aria-pressed="false"] { opacity: .55; }
+.hg-sound-toggle:hover { border-color: rgba(201, 168, 106, .75); }

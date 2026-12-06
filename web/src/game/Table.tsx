@@ -15,6 +15,7 @@ import { ResponseWindow, StackTargets } from './ResponseWindow';
 import { LatestPass, TableRecords } from './PassHistory';
 import { TargetArrows } from './TargetArrows';
 import { ChronicleExport } from './Chronicle';
+import { cue, setSoundOn, soundOn, unlockSound } from './sound';
 import { ActionTicker, RecentLog, TurnDigest } from './ActionTicker';
 import { phaseLabel } from './phaseLabel';
 export { phaseLabel } from './phaseLabel';
@@ -516,6 +517,23 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => { setWaitSince(Date.now()); }, [waitKey]);
   // Cards that changed zone since the last version glide from where they were and flash where they land.
+  // Table sounds: a region scored, and your action phase opening.
+  const [sound, setSound] = useState(soundOn);
+  useEffect(unlockSound, []);
+  const scoreTotal = view.players.reduce((sum, player) => sum + player.score, 0);
+  const lastScore = useRef(scoreTotal);
+  useEffect(() => { if (scoreTotal > lastScore.current) cue('score'); lastScore.current = scoreTotal; }, [scoreTotal]);
+  const myActionTurn = view.status === 'playing' && view.phase === 'action' && view.activeTeam === view.players.find(player => player.id === view.you)?.team ? view.turn : 0;
+  const lastActionTurn = useRef(myActionTurn);
+  useEffect(() => { if (myActionTurn && myActionTurn !== lastActionTurn.current) cue('turn'); lastActionTurn.current = myActionTurn; }, [myActionTurn]);
+  // Warm the browser cache with every face in your own deck, so a freshly drawn card shows its art at once.
+  const deckFaces = view.yourDeck?.cards.map(item => item.cardId).join(',');
+  useEffect(() => {
+    for (const cardId of new Set(deckFaces?.split(',') || [])) {
+      const url = cardScanUrl(cardId);
+      if (url) new Image().src = url;
+    }
+  }, [deckFaces]);
   // New arrivals drop in from their side, reveals flip over, and cards that leave the board burn away where they stood.
   const cardSpots = useRef(new Map<string, { zone: string; rect: DOMRect; down?: boolean; art?: string | null }>());
   useLayoutEffect(() => {
@@ -524,6 +542,7 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
     for (const [zone, list] of [['hand', view.hand], ['asset', view.assets], ['grave', view.graveyard], ['score', view.scoreCards], ['hq', headquartersCards]] as const) for (const item of list) zones.set(item.instanceId, `${zone}-${item.exhausted}`);
     const previous = cardSpots.current, next = new Map<string, { zone: string; rect: DOMRect; down?: boolean; art?: string | null }>();
     const calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    let played = false, flipped = false;
     for (const element of tableRoot.current!.querySelectorAll<HTMLElement>('[data-card-instance]')) {
       const id = element.dataset.cardInstance!, zone = zones.get(id);
       if (!zone || next.has(id)) continue;
@@ -531,6 +550,8 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
       next.set(id, { zone, rect, down, art: element.querySelector('img')?.getAttribute('src') });
       if (!previous.size || before?.zone === zone) continue;
       element.classList.remove('hg-fresh'); void element.offsetWidth; element.classList.add('hg-fresh');
+      if (zone.startsWith('region-') && !before) played = true;
+      if (before?.down !== undefined && before.down !== down) flipped = true;
       if (calm) continue;
       const dx = before ? before.rect.left - rect.left : 0, dy = before ? before.rect.top - rect.top : 0;
       if (before && Math.hypot(dx, dy) > 8) element.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)' });
@@ -541,6 +562,7 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
       }
     }
     const gone = previous.size ? [...previous].filter(([id, spot]) => !next.has(id) && spot.zone.startsWith('region-')) : [];
+    if (gone.length && gone.length <= 6) cue('burn'); else if (played) cue('play'); else if (flipped) cue('flip');
     if (!calm && gone.length <= 6) for (const [, spot] of gone) {
       const ghost = document.createElement('div');
       ghost.className = 'hg-card-ghost';
@@ -620,7 +642,7 @@ function TableSurface({ onRematch, recoveryNotices, view, catalog, busy, uncerta
     <header className="hg-spotlight-heading"><span>对手打出</span><button type="button" className="hg-link-button" onClick={() => setDismissedSpot(spotTop.id)}>收起到右下 ›</button></header>
     {spotTop.cardId && cardScanUrl(spotTop.cardId) && <figure className="hg-spotlight-card"><img src={cardScanUrl(spotTop.cardId)} alt={spotTop.label} /></figure>}</>}<ResponseWindow view={view} busy={busy} uncertain={uncertain} connection={connection} onAction={onAction} onSelectCard={id => { setFoldedPanel(null); setManualEpoch(value => value + 1); clearSelection(); setSelectedCard(id); }} />{view.stack.length > 1 && <details className="hg-stack"><summary>其余待结算效果 · {view.stack.length - 1}</summary><ol>{[...view.stack].reverse().slice(1).map(effect => <li key={effect.id}><strong>{effect.label}</strong><small>{view.players.find(player => player.id === effect.controller)?.name}</small><StackTargets effect={effect} view={view} /></li>)}</ol></details>}</div>;
   return <main ref={tableRoot} className={`hg-table hg-table-${view.mode}`} data-panel-open={expanded} data-my-turn={myTurn} data-idle={idleStage || undefined} style={{ '--mine-a': `var(--cloth-${cloth.mine[0]})`, '--mine-b': `var(--cloth-${cloth.mine[1]})`, '--mine-tint': `var(--tint-${cloth.mine[0]})`, '--mine-tint-b': `var(--tint-${cloth.mine[1]})`, '--theirs-a': `var(--cloth-${cloth.theirs[0]})`, '--theirs-b': `var(--cloth-${cloth.theirs[1]})`, '--theirs-tint': `var(--tint-${cloth.theirs[0]})`, '--theirs-tint-b': `var(--tint-${cloth.theirs[1]})` } as CSSProperties} data-cloth={`${cloth.mine.join('-')}/${cloth.theirs.join('-')}`}>{sealCount > 0 && <div key={sealCount} className="hg-turn-seal" aria-hidden="true"><span>轮到你</span></div>}
-    <div className="hg-table-status"><div className="hg-round"><b>第 {view.turn} 回合</b><span className="hg-sr-only">{phaseLabel(view.phase)} · {phaseLabel(view.step)}</span><TurnLadder view={view} yourTeam={yourTeam} /></div><ActionTicker log={view.log} /><TurnDigest log={view.log} selfName={you?.name} turnKey={view.status === 'playing' && view.phase === 'action' && view.activeTeam === myTeam ? String(view.turn) : ''} /><div className="hg-table-tallies">{[yourTeam, 1 - yourTeam].map(team => <span key={team} className={`hg-team-tally hg-team-${team}`}>{team === yourTeam ? '我方' : '对方'} <b>{view.players.filter(player => player.team === team).reduce((total, player) => total + player.score, 0)}</b> / {view.teamWinScores?.[team] ?? view.winScore}</span>)}</div><div className="hg-phase-line"><span>先手 <b>{sideName(view.firstTeam)}</b></span><span>行动方 <b>{sideName(view.activeTeam)}</b></span>{view.priorityTeam !== view.activeTeam && <span>优先权 <b>{sideName(view.priorityTeam)}</b></span>}<strong data-active={!!view.legalActions.length}>{status}{waitKey && <small className="hg-wait-clock"> · 已等 {Math.floor(waited / 60)}:{String(waited % 60).padStart(2, '0')}</small>}</strong></div>{!!sealedCards.length && <details className="hg-sealed-cards-menu"><summary>封印牌 · {sealedCards.length}</summary><SealedCards view={view} onRead={readCard} /></details>}{view.worldDeckCount !== undefined && <span className="hg-world-deck-count">世界牌库 <b>{view.worldDeckCount}</b></span>}<TableRecords view={view} /></div>
+    <div className="hg-table-status"><div className="hg-round"><b>第 {view.turn} 回合</b><span className="hg-sr-only">{phaseLabel(view.phase)} · {phaseLabel(view.step)}</span><TurnLadder view={view} yourTeam={yourTeam} /></div><ActionTicker log={view.log} /><TurnDigest log={view.log} selfName={you?.name} turnKey={view.status === 'playing' && view.phase === 'action' && view.activeTeam === myTeam ? String(view.turn) : ''} /><div className="hg-table-tallies">{[yourTeam, 1 - yourTeam].map(team => <span key={team} className={`hg-team-tally hg-team-${team}`}>{team === yourTeam ? '我方' : '对方'} <b>{view.players.filter(player => player.team === team).reduce((total, player) => total + player.score, 0)}</b> / {view.teamWinScores?.[team] ?? view.winScore}</span>)}</div><div className="hg-phase-line"><span>先手 <b>{sideName(view.firstTeam)}</b></span><span>行动方 <b>{sideName(view.activeTeam)}</b></span>{view.priorityTeam !== view.activeTeam && <span>优先权 <b>{sideName(view.priorityTeam)}</b></span>}<strong data-active={!!view.legalActions.length}>{status}{waitKey && <small className="hg-wait-clock"> · 已等 {Math.floor(waited / 60)}:{String(waited % 60).padStart(2, '0')}</small>}</strong></div>{!!sealedCards.length && <details className="hg-sealed-cards-menu"><summary>封印牌 · {sealedCards.length}</summary><SealedCards view={view} onRead={readCard} /></details>}{view.worldDeckCount !== undefined && <span className="hg-world-deck-count">世界牌库 <b>{view.worldDeckCount}</b></span>}<button type="button" className="hg-sound-toggle" aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); }}>{sound ? '♪ 声音开' : '♪ 声音关'}</button><TableRecords view={view} /></div>
     <div className="hg-play-area">
       <section className="hg-team-edge hg-opponent-edge" aria-label="对方玩家区" data-side="opponent">{opponents.map(renderMat)}</section>
       <section className="hg-battlefield" aria-label="中央世界与争夺区，可上下滚动查看双方角色" tabIndex={0}><div className="hg-field-heading"><h2>争夺地区</h2><small className="hg-swipe-hint">左右滑动地区 ↔</small><span className="hg-world-deck" aria-label="世界牌库">世界牌库 {view.worldDeckCount !== undefined && <b>{view.worldDeckCount}</b>}</span></div><div tabIndex={0} className={`hg-board hg-board-${view.mode}`}>{view.regions.map(item => <RegionTile key={item.id} region={item} view={view} definitions={definitions} candidateHints={hints.cards} selected={declaration ? selectedIds.has(`region:${item.index}`) : selectedRegion === item.index} targeted={declaration ? targetIds.has(`region:${item.index}`) : previewRegion === item.index || (!!activeGroup && regionIds.has(item.index))} selectedIds={selectedIds} targetIds={targetIds} available={activeGroup ? regionIds.has(item.index) : view.legalActions.some(action => action.region === item.index && (!selectedCard || action.cardId === selectedCard))} onRead={readCard} onRegion={() => selectRegion(item.index)} onCard={selectCard} onPreview={setHoveredCard} tagFor={tagFor} />)}</div></section>
