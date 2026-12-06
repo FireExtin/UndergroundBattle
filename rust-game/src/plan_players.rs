@@ -15,6 +15,7 @@ impl SeatAction {
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
             Self::SacrificeCharacter => "牺牲一个角色",
+            Self::SacrificeHidden => "牺牲一个暗藏者",
             Self::SacrificeAsset => "牺牲一个资产",
             Self::RemoveInfluence(_) => "移除本队势力",
             Self::SacrificeAttachment => "牺牲一个附属",
@@ -79,6 +80,7 @@ impl Game {
                 match action {
                     SeatAction::WoundLocalCharacter => character && region.is_some() && *region == self.original_region(&frame.source),
                     SeatAction::WoundCharacter => character,
+                    SeatAction::SacrificeHidden => c.face_down && self.board(&c.id).is_some(),
                     SeatAction::SacrificeCharacter => character && region.is_some() && !self.text_rules(c).traits.eternal,
                     SeatAction::ReturnOtherCharacter => {
                         character && region.is_some() && *region != frame.source.region
@@ -248,14 +250,16 @@ impl Game {
             SeatAction::ReturnOtherCharacter => self.return_hand(id),
             SeatAction::SealPermanent => {
                 let (_, c) = self.leave_in_play(id).unwrap();
-                self.seal_card_on_valid_host(c, seat, &frame.source.card.id);
+                if frame.source.card.definition != "CQ33" || !c.is_character() || !self.generated_disappears(&c) {
+                    self.seal_card_on_valid_host(c, seat, &frame.source.card.id);
+                }
             }
             SeatAction::SacrificeAsset => {
                 let c = self.take_play_asset(seat, id);
                 let c = self.reset_zone_card(c);
                 self.commit_owner_grave(c, None);
             }
-            SeatAction::SacrificeCharacter | SeatAction::SacrificeAttachment => { self.remove_dead(id, RemovalCause::Sacrifice); }
+            SeatAction::SacrificeCharacter | SeatAction::SacrificeHidden | SeatAction::SacrificeAttachment => { self.remove_dead(id, RemovalCause::Sacrifice); }
             SeatAction::SacrificeDraw => {
                 self.remove_dead(id, RemovalCause::Sacrifice);
                 frame.steps.insert(

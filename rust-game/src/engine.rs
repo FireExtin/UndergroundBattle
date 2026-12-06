@@ -1024,10 +1024,10 @@ impl Game {
                 if c.definition=="XQ35" && a.kind=="deploy" {return Err("白骨仆人不能正面打出".into());}
                 if c.definition=="XQ19"&&a.kind=="deploy"{return Err("熵力化身不能正面打出".into())}
                 if a.kind=="deploy" {self.msbq02_allow_play(seat,&c)?;}
-                let chaos_play = a.kind == "deploy" && (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(&c)||self.wm031_chaos(&c));
+                let chaos_play = a.kind == "deploy" && self.enters_with_chaos(&c);
                 let r = if chaos_play {
                     if a.region.is_some() { return Err("混乱进场不能指定地区".into()); }
-                    if !(0..self.regions.len()).any(|r| self.region_live(r)) { return Err("没有可进场的地区".into()); }
+                    if self.chaos_regions().next().is_none() { return Err("没有可进场的地区".into()); }
                     None
                 } else {
                     let r = a.region.ok_or("请选择地区")?;
@@ -1256,6 +1256,7 @@ impl Game {
                 let mut c = c;
                 self.plan_play_spec(seat, &mut c, &a, &mut spec)?;
                 let mut source = self.source_snapshot(&c, None);
+                if free.is_some() && !from_hand { source.play_source = Some(PlaySource::FreeSealed); }
                 if spec.targets.first().is_some_and(|t| t.range == rules::Range::ShooterRegion) {
                     let Some([id]) = a.selected.as_deref() else { return Err("须公开选择一个本方射手".into()); };
                     source.observed_instance = Some(id.clone());
@@ -1923,12 +1924,12 @@ impl Game {
         self.note(format!("结算：{}", item.label));
         let mut frame = item.frame.take().ok_or("v2堆叠对象缺少已支付的通用frame")?;
         if let Some(c) = item.card.take() {
-            let chaos = c.is_character() && (rules::definition(&c.definition).traits.chaos||self.msbq02_chaos(&c)||self.wm031_chaos(&c));
+            let chaos = c.is_character() && self.enters_with_chaos(&c);
             let destination = if chaos { self.chaos_region() } else { core_region.or(item.deploy_region) };
             if chaos && destination.is_none() { self.effects.push_front(Effect::Bury { card: c }); return Ok(()); }
             if let Some(region) = destination {
                 if !self.region_live(region)
-                    || (!item.reveal && self.jc064_blocks_character(&c, region))
+                    || (!chaos && !item.reveal && self.jc064_blocks_character(&c, region))
                     || (crate::next20_blue_gray::CARDS.contains(&c.definition.as_str())
                         && self.original_region(&frame.source) != Some(region))
                     || (rules::definition(&c.definition).attachment.as_ref().is_some_and(|a| a.host.zone == rules::Zone::Region)
@@ -1993,7 +1994,7 @@ impl Game {
     pub(crate) fn enter_triggers(&mut self, seat: usize, definition: &str, id: &str, reveal: bool) { self.enter_triggers_with_extra(seat,definition,id,reveal,None,None,false); }
     pub(crate) fn enter_triggers_with_extra(&mut self,seat:usize,definition:&str,id:&str,reveal:bool,extra:Option<crate::batch3_blood::BQ029ExtraPayment>,carmen:Option<crate::import20_carmen::ExtraPayment>,final_region:bool) {
         let previous=self.effects.len();
-        if !final_region { self.route_chaos_entry(id); }
+        if !final_region && !self.route_chaos_entry(id) { return; }
         let time = if definition == "XG14" || self.in_play(id).is_some_and(|(_, c)| self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Time(1))) {
             1
         } else { rules::definition(definition).traits.entry_time };
@@ -2144,13 +2145,14 @@ impl Game {
         Ok(())
     }
     pub(crate) fn start_extra_battle(&mut self, source: SourceSnapshot, region: usize) {
+        if self.skips_contest(region, 1) { return; }
         self.extra_battles.push(ExtraBattle {
             source, region, region_instance: self.regions[region].card.id.clone(), resume: self.window.clone().unwrap(),
             participants: vec![], lower_stack: self.stack.iter().map(|s| s.id.clone()).collect(),
             later: std::mem::take(&mut self.effects),
         });
         self.begin_window(Window::Before(region, 1));
-        if !self.skips_contest(region, 1) { self.before_combat_terror(region); }
+        self.before_combat_terror(region);
     }
 
     fn finish_extra_battle(&mut self) {
@@ -3104,7 +3106,7 @@ impl Game {
             ChoiceResolution::InfluenceCarriers { .. } => (Selected, "请选择要移除的势力标志"),
             ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
-            ChoiceResolution::Frame { choice: FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
+            ChoiceResolution::Frame { choice: FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
                 (Selected, "该效果只接受当前选项"),
             ChoiceResolution::Declare { declaration: d, .. } if crate::import20_tax_ban::related(&d.source.card.definition, &d.ability) =>
                 (Selected, "禁令/皮特待选只能提交原选择，不能夹带其他命令"),
@@ -3132,9 +3134,9 @@ impl Game {
                 (Selected, "黑色新卡待选只能提交原选项"),
             ChoiceResolution::Frame { frame: f, choice } if matches!(choice, FrameChoice::Next20Wraith(_)) || crate::next20_black_wraiths::frame_related(f) =>
                 (Selected, "黑色新卡待选只能提交原选项"),
-            ChoiceResolution::Declare { declaration: d, .. } if crate::bq044::related(&d.ability) =>
+            ChoiceResolution::Declare { declaration: d, .. } if d.ability.key == crate::bq044::KEY =>
                 (Selected, "BQ044选择不能夹带额外载荷"),
-            ChoiceResolution::Frame { frame: f, choice } if crate::bq044::frame_related(f) || matches!(choice, FrameChoice::BQ044Enemy | FrameChoice::BQ044Sacrifice { .. }) =>
+            ChoiceResolution::Frame { frame: f, choice } if f.ability_key == crate::bq044::KEY || matches!(choice, FrameChoice::BQ044Enemy | FrameChoice::BQ044Sacrifice { .. }) =>
                 (Selected, "BQ044选择不能夹带额外载荷"),
             ChoiceResolution::Declare { declaration: d, stage } if crate::bq086::related(&d.ability) || matches!(stage, DeclareChoice::BQ086Host { .. }) =>
                 (Selected, "BQ086选择只能提交原选项"),
@@ -4014,7 +4016,7 @@ impl Game {
                         }
                     }
                 } else if d.kind == "spell" || d.kind == "attachment" || crate::catalog::has_kind(d,"task") {
-                    candidates.extend(self.rule_action_candidates(seat, c, None, "play"));
+                    candidates.extend(self.rule_action_candidates(seat, c, None, "play", false));
                     if crate::batch4_plans::is_plan(c) {
                         candidates.push((Action { card_id: Some(c.id.clone()), target_id: Some(format!("society:p{seat}")), option: Some("secret-plan".into()), ..Action::new("play") }, format!("秘密打出 {}", d.name)));
                     }
@@ -4027,7 +4029,7 @@ impl Game {
                     }}
                 }}
                 for c in self.players[seat].assets.iter().filter(|c| self.plays_from_assets(seat, c)) {
-                    candidates.extend(self.rule_action_candidates(seat, c, None, "play"));
+                    candidates.extend(self.rule_action_candidates(seat, c, None, "play", false));
                 }
                 if self.omega_can_play_assets(seat) { for c in &self.players[seat].assets {
                     if self.omega_asset_play(seat, c).is_none() { continue; }
@@ -4078,17 +4080,17 @@ impl Game {
             }
             for c in &self.players[seat].hand {
                 if crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::Hand).is_some() {
-                    candidates.extend(self.rule_action_candidates(seat, c, None, "activate"));
+                    candidates.extend(self.rule_action_candidates(seat, c, None, "activate", false));
                 }
             }
             for c in self.bq095_self_grave_sources(seat) {
                 if crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::GraveAction).is_some() {
-                    candidates.extend(self.rule_action_candidates(seat, c, None, "activate"));
+                    candidates.extend(self.rule_action_candidates(seat, c, None, "activate", false));
                 }
             }
             for (r, district) in self.regions.iter().enumerate().filter(|(_, r)| !r.vacant) {
                 if crate::plan_exec::event_plan(&district.card.definition, crate::effect_plan::Activation::PublicAction).is_some() {
-                    candidates.extend(self.rule_action_candidates(seat, &district.card, Some(r), "activate"));
+                    candidates.extend(self.rule_action_candidates(seat, &district.card, Some(r), "activate", false));
                 }
             }
             candidates.extend(self.cq15_actions(seat));
@@ -4117,12 +4119,12 @@ impl Game {
                         format!("现身 {}", card(&c.definition).name),
                     ));
                     if c.definition == "JC041" {
-                        candidates.extend(self.rule_action_candidates(seat, c, Some(*r), "activate"));
+                        candidates.extend(self.rule_action_candidates(seat, c, Some(*r), "activate", false));
                     }
                 } else if c.controller != seat && c.definition=="WM057" {
                     candidates.push((Action {card_id:Some(c.id.clone()),ability_id:Some(crate::import20_broker::ACT.into()),..Action::new("activate")},"借用信息掮客：本人隐秘，支付2并横置原牌进行隐秘对抗".into()));
                 } else {
-                    candidates.extend(self.rule_action_candidates(seat, c, Some(*r), "activate"));
+                    candidates.extend(self.rule_action_candidates(seat, c, Some(*r), "activate", false));
                 }
             }
             for attachment in &self.attachments {
@@ -4140,12 +4142,12 @@ impl Game {
                         seat,
                         c,
                         self.attachment_region(attachment),
-                        "activate",
+                        "activate", false,
                     ));
                 }
             }
             if let Some(c) = &self.players[seat].society_zone.card {
-                candidates.extend(self.rule_action_candidates(seat, c, None, "activate"));
+                candidates.extend(self.rule_action_candidates(seat, c, None, "activate", false));
             }
         }
         for z in self.core_zones.iter().filter(|z|z.owner==seat) {if let Some(c)=&z.card {

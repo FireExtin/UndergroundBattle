@@ -133,8 +133,8 @@ impl Game {
     }
     pub(crate) fn wm039_analysis(&mut self, f: &ResolutionFrame) {
         let z = &mut self.players[f.actor].society_zone;
-        z.exposure = z.exposure.saturating_sub(1);
-        // Removal is an effect, not a cost or an "if you do" condition.
+        if z.exposure == 0 { return; }
+        z.exposure -= 1;
         if self
             .board(&f.source.card.id)
             .is_some_and(|(_, c)| !c.face_down)

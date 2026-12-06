@@ -10,11 +10,11 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         "JC061" => {
             let entry = ability(
                 "enter-region-paid-hidden-destroy",
-                "进入地区触发：支付1，消灭本地区目标暗藏者",
+                "进入地区触发：可支付1，消灭本地区目标暗藏者",
                 Timing::Fast,
-                vec![Cost::Assets(1)],
+                vec![],
                 vec![target(Zone::Board, EntityKind::Hidden, Relation::Any, Range::SourceRegion)],
-                vec![Op::Destroy(EntityRef::Target(0))],
+                vec![Op::PayToContinue { assets: 1, loss_control_discount: false }, Op::Destroy(EntityRef::Target(0))],
                 Some(Event::EnterRegion),
             );
             let mut mobility = ability(
@@ -148,7 +148,9 @@ impl Game {
         }).map(|c| c.id.clone()).collect::<Vec<_>>();
         let mut ids=ids; ids.sort_by_key(|id| !self.attached_character(id));
         for id in ids {
-            self.hide_in_place(&id);
+            if let Some(hidden) = self.hide_in_place_successor(&id) {
+                if hidden.is_generated() { self.remove_dead(&hidden.id, RemovalCause::Lethal); }
+            }
         }
     }
     pub(crate) fn jz45_lock_local_target(&mut self, frame: &ResolutionFrame) -> RuleResult<()> {

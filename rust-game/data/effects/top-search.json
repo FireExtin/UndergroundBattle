@@ -6,7 +6,7 @@
       "activation": "action", "timing": "Standard", "perTurnLimit": 1, "costs": [{"op": "assets", "count": 2}],
       "ops": [{"op": "search", "spec": {
         "top": 6, "skipEmptyDeck": true, "min": 1, "max": 1,
-        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼"}]},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼", "current": true}]},
         "destination": {"op": "originalRegion", "hidden": true, "slow": true, "reveal": true,
           "missing": {"op": "skip", "journal": "血族长老：原地区已替换，局部效果不执行；费用与次数保留", "error": "原地区实例已失效"}},
         "choiceMeta": {"kind": "jc032_top_six", "title": "查看顶六张并选择吸血鬼暗藏"},

@@ -103,11 +103,11 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         "XG27" => {
             let mut d = rules::with_abilities(vec![rules::ability(
                 "black20-xg27-return",
-                "墓地触发：支付1，以暗藏者放置进场于死者原地区",
+                "墓地触发：可支付1，以暗藏者放置进场于死者原地区",
                 Timing::Fast,
-                vec![Cost::Assets(1)],
                 vec![],
-                vec![Op::BlackDeathRecovery { observation: None }],
+                vec![],
+                vec![Op::PayToContinue { assets: 1, loss_control_discount: false }, Op::BlackDeathRecovery { observation: None }],
                 Some(Event::BlackCharacterDeathObserved),
             )]);
             d.traits.spirit = true;
@@ -308,7 +308,7 @@ impl Game {
                 .into_iter()
                 .find(|a| a.event == Some(Event::BlackCharacterDeathObserved))
                 .unwrap();
-            ability.ops[0] = Op::BlackDeathRecovery {
+            *ability.ops.last_mut().unwrap() = Op::BlackDeathRecovery {
                 observation: Some(observation.clone()),
             };
             self.effects.push_back(Effect::Declare {

@@ -1,28 +1,17 @@
-//! LC04: printed red/Throne identity; mandatory entry discard then collective sacrifice.
-//! Seat-order choices reuse the original frame; no removal until all sacrifice choices finish.
-use crate::{catalog,engine::RuleResult,model::*,rules::*};
-use serde::{Serialize,Deserialize};
-use std::collections::BTreeSet;
-pub(crate) const ID:&str="LC04";
-pub(crate) const KEY:&str="lc04-entry-tribute";
-#[derive(Clone,Debug,Serialize,Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Picks{pub chosen:Vec<Option<String>>}
-pub(crate) fn definition()->Definition{let mut d=with_abilities(vec![ability(KEY,"进场强制：每位玩家弃一手牌，然后各牺牲角色、附属、暗藏者、资产",Timing::Fast,vec![],vec![],vec![Op::ForEachLivingPlayer(vec![Op::Discard{player:PlayerRef::Context,count:Some(1),redraw:false,optional:false}]),Op::LC04Sacrifices],Some(Event::Enter))]);d.traits.chaos=true;d}
-fn uses(v:&[Op])->bool{v.iter().any(|o|match o{Op::LC04Sacrifices=>true,Op::ForEachLivingPlayer(b)|Op::ForEachLivingPlayerFromActor(b)=>uses(b),Op::IfTargetExhausted{exhausted,ready,..}=>uses(std::slice::from_ref(exhausted))||uses(std::slice::from_ref(ready)),_=>false})}
-pub(crate) fn related(a:&AbilitySpec)->bool{a.key.starts_with("lc04-")||uses(&a.ops)||a.modes.iter().any(|m|uses(&m.ops))}
-impl Game{
- pub(crate) fn lc04_forced(&mut self,d:&Declaration) -> bool {if !related(&d.ability){return false}if !self.players[d.actor].eliminated{let f=self.make_frame(d.actor,d.source.clone(),&d.ability,vec![],vec![],None);self.dispatch_frame(f,d.ability.label.clone(),None,ResponsePolicy::Respondable);}true}
- fn lc04_options(&self,slot:usize,prior:&[Option<String>])->Vec<ChoiceOption>{let seat=slot/4;let kind=slot%4;if seat>=self.players.len()||self.players[seat].eliminated{return vec![]}let chosen=prior.iter().flatten().collect::<BTreeSet<_>>();if kind==3{return self.players[seat].assets.iter().filter(|c|!chosen.contains(&c.id)).map(|c|self.option(c,seat,None,Some("asset"))).collect()}
- self.in_play_cards().into_iter().filter(|(r,c)|c.controller==seat&&!self.text_rules(c).traits.eternal&&!chosen.contains(&c.id)&&match kind{0=>r.is_some()&&!c.face_down&&c.is_character(),1=>!c.face_down&&self.attachments.iter().any(|a|a.card.id==c.id&&self.attachment_host_valid(a)),2=>r.is_some()&&c.face_down,_=>false}).map(|(r,c)|self.option(c,seat,r,None)).collect()}
- fn lc04_title(slot:usize)->String{format!("卡德兰大王：选择牺牲一个{}",["角色","附属","暗藏者","资产"][slot%4])}
- pub(crate) fn lc04_offer(&mut self,f:ResolutionFrame,mut p:Picks) {while p.chosen.len()<self.players.len()*4{let slot=p.chosen.len();let opts=self.lc04_options(slot,&p.chosen);if opts.is_empty(){p.chosen.push(None);continue}self.choice(slot/4,"lc04-sacrifice",Self::lc04_title(slot),opts,1,1,None,ChoiceResolution::Frame{frame:Box::new(f),choice:FrameChoice::LC04(p)});return}
- // Freeze every selected source before any host/control grant leaves. Remove
- // selected attached children before their hosts; one physical object once.
- let mut ids=p.chosen.iter().flatten().filter(|id|self.in_play(id).is_some()).cloned().collect::<Vec<_>>();
- let depth=|id:&str|{let mut current=id.to_string();let mut seen=BTreeSet::new();while seen.insert(current.clone()){let Some(a)=self.attachments.iter().find(|a|a.card.id==current)else{break};current=a.host_id.clone();}seen.len()};
- ids.sort_by_key(|id|std::cmp::Reverse(depth(id)));
- let wave=ids.into_iter().map(|id|{let(r,c)=self.in_play(&id).unwrap();let s=self.source_snapshot(c,r);(id,RemovalCause::Sacrifice,s)}).collect();self.destroy_wave_as(f.actor,wave);
- for(slot,id)in p.chosen.into_iter().enumerate(){if slot%4!=3{continue}if let Some(id)=id{let seat=slot/4;let i=self.players[seat].assets.iter().position(|c|c.id==id).unwrap();let c=self.players[seat].assets.remove(i);self.note(format!("{}牺牲资产{}",player_id(seat),catalog::card(&c.definition).name));let c=self.reset_zone_card(c);self.commit_owner_grave(c,None);}}}
- pub(crate) fn lc04_choose(&mut self,f:ResolutionFrame,mut p:Picks,seat:usize,a:&Action,ids:&[String])->RuleResult<()>{let slot=p.chosen.len();if seat!=slot/4||ids.len()!=1||*a!=(Action{choice_id:a.choice_id.clone(),selected:Some(ids.to_vec()),..Action::new("choose")})||!self.lc04_options(slot,&p.chosen).iter().any(|o|o.id==ids[0]){return Err("卡德兰须由当前玩家选择实际合格对象".into())}p.chosen.push(Some(ids[0].clone()));self.lc04_offer(f,p); Ok(())}
+use crate::{effect_plan::SeatAction, rules::*};
+
+pub(crate) const ID: &str = "LC04";
+pub(crate) const KEY: &str = "lc04-entry-tribute";
+
+pub(crate) fn definition() -> Definition {
+    let discard = Op::Discard { player: PlayerRef::Context, count: Some(1), redraw: false, optional: false };
+    let mut ops = vec![Op::ForEachLivingPlayer(vec![discard])];
+    for action in [SeatAction::SacrificeCharacter, SeatAction::SacrificeAttachment,
+                   SeatAction::SacrificeHidden, SeatAction::SacrificeAsset] {
+        ops.push(Op::ForEachLivingPlayer(vec![Op::SeatAction { action, grave_target: None }]));
+    }
+    let mut d = with_abilities(vec![ability(KEY, "进场强制：每位玩家弃一手牌，然后依次牺牲角色、附属、暗藏者、资产",
+        Timing::Fast, vec![], vec![], ops, Some(Event::Enter))]);
+    d.traits.chaos = true;
+    d
 }

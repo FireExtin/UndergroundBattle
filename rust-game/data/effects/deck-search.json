@@ -7,7 +7,7 @@
       "costs": [{"op": "assets", "count": 1}, {"op": "sacrificeSource"}],
       "targets": [{"zone": "Region", "kind": "Any", "relation": "Any"}],
       "ops": [{"op": "search", "spec": {
-        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼"}]},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "吸血鬼", "current": true}]},
         "min": 1, "max": 1,
         "destination": {"op": "originalRegion", "target": 0, "hidden": true, "reveal": true, "missing": {"op": "keepInDeck"}},
         "choiceMeta": {"kind": "batch20_search", "title": "检索一张吸血鬼角色，展示后暗藏进场并洗牌"}
@@ -47,7 +47,7 @@
         {"op": "kind", "value": "character"}, {"op": "name", "value": "诡异三姐妹"}
       ]}},
       "ops": [{"op": "search", "spec": {
-        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "unique"}, {"op": "subtype", "value": "吸血鬼"}]},
+        "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "unique"}, {"op": "subtype", "value": "吸血鬼", "current": true}]},
         "min": 1, "max": 1,
         "destination": {"op": "originalRegion", "target": 0, "hidden": false, "reveal": true, "missing": {"op": "keepUnrevealed"}},
         "choiceMeta": {"kind": "next-blue-gray-search", "title": "诡异三姐妹：检索独有吸血鬼置入目标地区，然后洗牌"},

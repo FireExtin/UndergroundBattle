@@ -5,8 +5,8 @@ fn setup(seat: usize) -> (Game, String, String) {
     let card=held(&mut g,"XG12",0);play(&mut g,&card,0,&host);
     let source=g.attachments.iter().find(|a|a.card.definition=="XG12").unwrap().card.id.clone(); (g,host,source)
 }
-fn transfer(g:&mut Game,source:&str,host:&str) {
-    act(g,0,Action {card_id:Some(source.into()),ability_id:Some(shape::KEY.into()),target_id:Some(host.into()),..Action::new("activate")});
+fn transfer(g:&mut Game,source:&str) {
+    act(g,0,Action {card_id:Some(source.into()),ability_id:Some(shape::KEY.into()),..Action::new("activate")});
 }
 fn mobility(g:&mut Game,host:&str) {
     g.begin_window(Window::Mobility); let (r,c)=g.board(host).unwrap();let actor=c.controller;let s=g.mobility_source(c,r);
@@ -45,11 +45,13 @@ fn batch4_shape_moon_and_four_seat_projection_follow_recipient_controller_not_at
 
 #[test]
 fn batch4_shape_real_transfer_pays_two_without_tapping_and_keeps_the_attachment_uid() {
-    let (mut g,old,source)=setup(0);let next=field(&mut g,"JC029",2);g.players[2].society_zone.secrecy=1;
-    transfer(&mut g,&source,&next);assert_eq!(g.resources(0),2);top(&mut g);
+    let (mut g,old,source)=setup(0);g.players[2].society_zone.secrecy=1;
+    transfer(&mut g,&source);assert_eq!(g.resources(0),2);
+    let next=field(&mut g,"JC029",2);crate::jc029_tests::pass_top(&mut g);
+    assert_eq!(g.pending.as_ref().unwrap().choice.options.len(),1);choose(&mut g,vec![next.clone()]);
     let a=g.attachments.iter().find(|a|a.card.id==source).unwrap();assert_eq!(a.host_id,next);assert!(!a.card.exhausted);
     assert!(!g.current_subtypes(g.board(&old).unwrap().1).iter().any(|s|s=="蝙蝠"));assert!(g.has_mobility(g.board(&next).unwrap().1));
-    transfer(&mut g,&source,&old);top(&mut g);assert_eq!(g.resources(0),0);assert_eq!(g.attachments.iter().find(|a|a.card.id==source).unwrap().host_id,old);restore(&mut g);
+    transfer(&mut g,&source);crate::jc029_tests::pass_top(&mut g);choose(&mut g,vec![old.clone()]);assert_eq!(g.resources(0),0);assert_eq!(g.attachments.iter().find(|a|a.card.id==source).unwrap().host_id,old);restore(&mut g);
 }
 
 #[test]
@@ -63,7 +65,7 @@ fn batch4_shape_transfer_rejects_same_host_non_vampire_and_polluted_action_atomi
 #[test]
 fn batch4_shape_transfer_target_hide_or_original_source_leave_never_retargets_or_refunds() {
     for source_left in [false,true] {
-        let (mut g,old,source)=setup(0);let next=field(&mut g,"JC029",0);transfer(&mut g,&source,&next);
+        let (mut g,old,source)=setup(0);let next=field(&mut g,"JC029",0);transfer(&mut g,&source);
         let replacement=if source_left {g.remove_dead(&source,RemovalCause::Destroy);let c=g.make_card("XG12",0);let id=c.id.clone();g.attachments.push(Attachment {card:c,host_id:old.clone()});Some(id)} else {g.hide_in_place(&next);None};
         g.drive().unwrap();restore(&mut g);top(&mut g);assert_eq!(g.resources(0),2);
         let id=replacement.as_deref().unwrap_or(&source);assert_eq!(g.attachments.iter().find(|a|a.card.id==id).unwrap().host_id,old);restore(&mut g);

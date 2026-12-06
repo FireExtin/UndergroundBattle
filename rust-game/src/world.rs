@@ -202,14 +202,17 @@ impl Game {
             .iter()
             .position(|c| c.id == id && c.is_character())
             .ok_or("墓地角色已失效")?;
+        let destination = if self.enters_with_chaos(&self.players[seat].graveyard[index]) {
+            let Some(r) = self.chaos_region() else { return Ok(()); };
+            r
+        } else { region };
         let c = self.take_grave_observed(seat,index);
         let c = self.reset_zone_card(c);
         let id = c.id.clone();
         let definition = c.definition.clone();
-        self.regions[region].cards.push(c);
-        self.enter_triggers(seat, &definition, &id, false);
-        let actual = self.board(&id).map_or(region, |(r, _)| r);
-        self.note(format!("{} 的 {} 从墓地进入地区{}", self.players[seat].name, card(&definition).name, actual + 1));
+        self.regions[destination].cards.push(c);
+        self.enter_triggers_with_extra(seat, &definition, &id, false, None, None, true);
+        self.note(format!("{} 的 {} 从墓地进入地区{}", self.players[seat].name, card(&definition).name, destination + 1));
         Ok(())
     }
     pub(crate) fn world_hide(&mut self, except_subtype: Option<&str>, mix_hidden: bool) {

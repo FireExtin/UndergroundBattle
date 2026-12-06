@@ -91,7 +91,7 @@ fn wm044_hidden_slow_hidden_grave_entry_uses_resolution_and_no_printed_trigger()
     assert!(g.pending.is_none()); restore(&mut g);
 }
 #[test]
-fn wm044_hidden_slow_movement_and_hide_preserve_orientation() {
+fn wm044_preserves_orientation_on_movement_and_exhausts_on_hiding() {
     let mut g = game(); center(&mut g, 0);
     let id = conceal(&mut g, 0, "JC125", 0);
     g.board_mut(&id).unwrap().exhausted = false;
@@ -99,7 +99,7 @@ fn wm044_hidden_slow_movement_and_hide_preserve_orientation() {
     assert!(!g.board(&id).unwrap().1.exhausted);
     let face = field(&mut g, "JC125", 0);
     let hidden = g.hide_in_place_successor(&face).unwrap();
-    assert!(!hidden.exhausted && hidden.face_down);
+    assert!(hidden.exhausted && hidden.face_down);
     restore(&mut g);
 }
 #[test]
@@ -162,7 +162,7 @@ fn wm044_hidden_slow_xg27_paid_death_reentry() {
     // Production death primitive from an explicit layout, followed by actual
     // optional declaration, fee, response window and hidden-entry resolution.
     g.remove_dead(&victim,RemovalCause::Destroy);g.drive().unwrap();
-    choose(&mut g,vec!["accept".into()]);top(&mut g);
+    choose(&mut g,vec!["accept".into()]);crate::jc029_tests::pass_top(&mut g);choose(&mut g,vec!["1".into()]);
     let c=g.regions[0].cards.iter().find(|c|c.definition=="XG27").unwrap();
     assert!(c.face_down && c.exhausted);restore(&mut g);
 }

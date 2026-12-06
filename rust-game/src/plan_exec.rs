@@ -340,9 +340,8 @@ impl PlanFilter {
             Self::CombatAtMostSource {} => game.board(&source.id).is_some_and(|(r, live)| {
                 d.permanent_icons.combat + d.temporary_icons.combat <= game.colored_combat(live, r, true)
             }),
-            Self::FewerPermanentCombat {} => !hidden && game.board(&source.id).is_some_and(|(_, live)| {
-                let combat = |c: &Card| card(&c.definition).permanent_icons.combat + c.permanent_combat_markers;
-                combat(subject) < combat(live)
+            Self::FewerPermanentCombat {} => !hidden && game.board(&source.id).is_some_and(|(r, live)| {
+                game.current_permanent_combat(subject, r) < game.current_permanent_combat(live, r)
             }),
             Self::Renown {} => game.has_renown(subject),
             Self::CombatIcon { black_or_white } => !hidden && game.board(&subject.id).is_some_and(|(r,c)| {

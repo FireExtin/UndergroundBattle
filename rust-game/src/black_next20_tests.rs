@@ -507,7 +507,7 @@ fn black_next20_xg27_enemy_death_pays_once_hidden_entry_at_victims_region_not_ob
     assert_eq!(g.pending.as_ref().unwrap().seat, 0);
     let pending_id = g.pending.as_ref().unwrap().choice.id.clone();
     choose(&mut g, vec!["accept".into()]);
-    assert_eq!(g.resources(0), 0);
+    assert_eq!(g.resources(0), 1);
     assert_eq!(
         g.stack
             .last()
@@ -520,6 +520,7 @@ fn black_next20_xg27_enemy_death_pays_once_hidden_entry_at_victims_region_not_ob
         None
     );
     resolve(&mut g);
+    choose(&mut g, vec!["1".into()]);
     let entered = g.regions[2]
         .cards
         .iter()
@@ -561,6 +562,7 @@ fn black_next20_xg27_requires_prior_grave_enemy_team_and_available_one_asset() {
         let victim = field(&mut g, "JC125", enemy);
         butcher(&mut g, &sacrifice, &victim);
         resolve(&mut g);
+        if money == 0 { choose(&mut g, vec!["accept".into()]); resolve(&mut g); }
         no_black_trigger(&g);
     }
 }
@@ -578,6 +580,7 @@ fn black_next20_xg27_frozen_victim_region_replacement_cannot_receive_hidden_reco
     g.regions[0].card = g.make_card("DQJC112", 0);
     restore(&mut g);
     resolve(&mut g);
+    choose(&mut g, vec!["1".into()]);
     assert!(g.players[0]
         .graveyard
         .iter()

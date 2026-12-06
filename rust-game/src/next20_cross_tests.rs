@@ -126,6 +126,8 @@ fn next20_cross_jz23_rumor_receipt_cannot_replay_paid_reward_or_discard() {
         );
         until_choice(&mut g, "trigger");
         choose(&mut g, vec!["p2".into()]);
+        until_choice(&mut g, "payment");
+        choose(&mut g, vec!["1".into()]);
         let paid = resources(&g, 0);
         until_choice(&mut g, "discard");
         let vampire = g.regions[0]

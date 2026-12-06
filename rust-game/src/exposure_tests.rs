@@ -128,7 +128,7 @@ fn exposure_analyst_removal_is_effect_once_per_turn_and_bonus_expires() {
     assert!(g.has_mobility(g.board(&id).unwrap().1));
     activate(&mut g, 0, &id, "wm039-analysis");
     pass_top(&mut g);
-    assert_eq!(g.icons(g.board(&id).unwrap().1, 2).investigation, 1);
+    assert_eq!(g.icons(g.board(&id).unwrap().1, 2).investigation, 0);
     assert_eq!(g.resources(0), 2);
     g.begin_window(Window::Action(0));
     reject(
@@ -148,6 +148,7 @@ fn exposure_analyst_removal_is_effect_once_per_turn_and_bonus_expires() {
     activate(&mut g, 0, &id, "wm039-analysis");
     pass_top(&mut g);
     assert_eq!(g.society_exposure(0), 1);
+    assert_eq!(g.icons(g.board(&id).unwrap().1, 2).investigation, 1);
 }
 #[test]
 fn exposure_commissioner_conditions_follow_controller_and_change_immediately() {

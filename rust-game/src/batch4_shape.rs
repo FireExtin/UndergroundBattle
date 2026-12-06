@@ -14,18 +14,18 @@ pub struct ShapeMobility {
 pub(crate) fn definition() -> Definition {
     let mut host = target(Zone::Board, EntityKind::Character, Relation::Any, Range::Anywhere);
     host.subtype = Some("吸血鬼".into());
-    let mut d = crate::rules::attachment_definition(host.clone());
+    let mut d = crate::rules::attachment_definition(host);
     let spec = d.attachment.as_mut().unwrap(); spec.host_icons = Icons { combat: 1, ..Icons::default() };
     spec.host_temporary_icons = Some(Icons { combat: 1, ..Icons::default() });
     d.modifiers.push(StaticModifier::XG12BatAndConditionalMobility);
-    host.exclude_attachment_host = true;
     let mut a = ability(KEY, "行动2：转移至另一个吸血鬼角色", Timing::Standard, vec![Cost::Assets(2)],
-        vec![host], vec![Op::XG12Reattach], None);
+        vec![], vec![Op::XG12Reattach], None);
     a.activation_only = true; d.abilities.push(a); d
 }
 pub(crate) fn validate_action(a: &Action) -> RuleResult<()> {
     let expected = match a.kind.as_str() {
-        "play" | "activate" => Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), target_id: a.target_id.clone(), ..Action::new(&a.kind) },
+        "activate" => Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), ..Action::new("activate") },
+        "play" => Action { card_id: a.card_id.clone(), ability_id: a.ability_id.clone(), target_id: a.target_id.clone(), ..Action::new(&a.kind) },
         _ => return Err("兽形变化只能结附或发动转移".into()),
     };
     let key = if a.kind == "play" { "attach" } else { KEY };

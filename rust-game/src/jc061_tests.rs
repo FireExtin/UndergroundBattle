@@ -61,8 +61,8 @@ fn jc061_original_fields_and_closed_programs() {
     assert!(!d.traits.public && !d.traits.city_play_only);
     let a = &d.abilities[0];
     assert_eq!(a.event, Some(Event::EnterRegion));
-    assert_eq!(a.costs.len(), 1);
-    assert!(matches!(a.costs[0], Cost::Assets(1)));
+    assert!(a.costs.is_empty());
+    assert!(matches!(a.ops[0], Op::PayToContinue { assets: 1, .. }));
     assert_eq!(a.targets[0].kind, EntityKind::Hidden);
     assert_eq!(a.targets[0].relation, Relation::Any);
     assert_eq!(a.targets[0].range, Range::SourceRegion);
@@ -110,9 +110,10 @@ fn jc061_paid_entry_all_seats_hidden_only_and_optional_decline() {
                 },
             );
             choose(&mut g, if accept { vec![target.clone()] } else { vec![] });
-            assert_eq!(g.resources(actor), if accept { 0 } else { 1 });
+            assert_eq!(g.resources(actor), 1);
             if accept {
                 pass_top(&mut g);
+                choose(&mut g, vec!["1".into()]);
             }
             assert_eq!(g.board(&target).is_none(), accept);
             assert!(g.board(&source).is_some());
@@ -123,10 +124,12 @@ fn jc061_paid_entry_all_seats_hidden_only_and_optional_decline() {
 }
 
 #[test]
-fn jc061_offers_no_target_when_deployment_spends_the_last_resource() {
+fn jc061_can_declare_but_cannot_pay_after_spending_its_last_resource() {
     let mut g = game(0);
     let target = hidden(&mut g, 1, 2);
     deploy(&mut g, 0, 5);
+    choose(&mut g, vec![target.clone()]);
+    pass_top(&mut g);
     assert_eq!(g.resources(0), 0);
     assert!(g.pending.is_none());
     assert!(g.board(&target).is_some());
@@ -196,6 +199,7 @@ fn jc061_secret_deploy_does_not_trigger_but_paid_reveal_does() {
         assert_eq!(g.pending.as_ref().unwrap().seat, actor);
         choose(&mut g, vec![target.clone()]);
         pass_top(&mut g);
+        choose(&mut g, vec!["1".into()]);
         assert!(g.board(&target).is_none());
     }
 }
@@ -220,6 +224,7 @@ fn jc061_natural_mobility_retriggers_in_destination_and_ready_required() {
         assert_eq!(g.pending.as_ref().unwrap().choice.options[0].id, target);
         choose(&mut g, vec![target.clone()]);
         pass_top(&mut g);
+        choose(&mut g, vec!["1".into()]);
         assert!(g.board(&target).is_none());
     }
     let mut g = game(0);
@@ -239,7 +244,7 @@ fn jc061_response_guards_target_identity_region_and_hidden_status_without_refund
         let target = hidden(&mut g, 1, 2);
         deploy(&mut g, 0, 6);
         choose(&mut g, vec![target.clone()]);
-        assert_eq!(g.resources(0), 0);
+        assert_eq!(g.resources(0), 1);
         match change {
             0 => g.board_mut(&target).unwrap().face_down = false,
             1 => {
@@ -257,7 +262,8 @@ fn jc061_response_guards_target_identity_region_and_hidden_status_without_refund
             _ => g.board_mut(&target).unwrap().controller = 2,
         }
         pass_top(&mut g);
-        assert_eq!(g.resources(0), 0);
+        if change == 4 { choose(&mut g, vec!["1".into()]); }
+        assert_eq!(g.resources(0), u32::from(change != 4));
         assert_eq!(
             g.board(&target).is_none(),
             change == 3 || change == 4,
@@ -286,6 +292,7 @@ fn jc061_declared_source_departure_control_or_movement_preserves_frozen_actor() 
             }
         }
         pass_top(&mut g);
+        choose(&mut g, vec!["1".into()]);
         assert!(g.board(&target).is_none());
         assert_eq!(g.resources(0), 0);
         checkpoint(&g);

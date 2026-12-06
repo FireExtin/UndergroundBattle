@@ -67,8 +67,8 @@ impl Game {
 
     // The selection and source-zone checks stay with each closed producer.
     // This primitive only performs a successful, already validated sealing.
-    pub(crate) fn seal_card_on_valid_host(&mut self, c: Card, actor: usize, host_id: &str) {
-        if c.owner == crate::encounter::INDEPENDENT { self.recycle_encounter(&c); return; }
+    pub(crate) fn seal_card_on_valid_host(&mut self, c: Card, actor: usize, host_id: &str) -> bool {
+        if c.owner == crate::encounter::INDEPENDENT { self.recycle_encounter(&c); return false; }
         // Capture the source and its holder before the zone transition. The
         // sealed card is blank; an already produced explicit trigger survives it.
         let source = self.source_snapshot(&c, None);
@@ -83,6 +83,7 @@ impl Game {
         self.emit_card_sealed(source, actor, host_id);
         self.batch3_register_entry_order(host_id,previous);
         self.queue_seal_reincarnation();
+        true
     }
 
     fn observe_seal_count(&mut self, host_id: &str) {

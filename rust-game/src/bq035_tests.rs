@@ -963,6 +963,7 @@ fn bq035_room_continuous_paid_grants_responses_duel_and_round_boundary() {
     );
     t.choose(vec![hidden.clone()]);
     t.finish();
+    t.choose(vec!["1".into()]);
     assert!(t.room.game.board(&hidden).is_none());
     assert_eq!(t.room.game.board(&pilot).unwrap().0, 1);
 

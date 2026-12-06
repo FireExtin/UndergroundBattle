@@ -125,8 +125,7 @@ fn batch4_xg14_paid_deploy_cannot_forge_a_region_or_repeat_frame_and_existing_la
     let mut expected = g.clone(); let r = expected.chaos_region().unwrap(); let law = g.make_card("JC064", 2);
     g.attachments.push(Attachment { card: law, host_id: g.regions[r].card.id.clone() });
     top(&mut g); assert_eq!(g.random, expected.random); assert_eq!(g.resources(0), 0);
-    assert!(g.regions.iter().all(|r| r.cards.iter().all(|c| c.definition != "XG14")));
-    assert!(g.players[0].graveyard.iter().any(|c| c.definition == "XG14")); restore(&mut g);
+    assert!(g.regions.iter().enumerate().any(|(i, region)| i != r && region.cards.iter().any(|c| c.definition == "XG14"))); restore(&mut g);
 }
 
 #[test]

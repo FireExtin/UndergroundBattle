@@ -11,12 +11,15 @@ fn printed_amount(c: &Card) -> u32 {
         .filter_map(|a| match a.ops.as_slice() { [Op::DamageTarget { slot: 0, amount }] => Some(*amount), _ => None }).sum()
 }
 impl Game {
+    pub(crate) fn jc038_raid_sources<'a>(&'a self, c: &'a Card) -> impl Iterator<Item = &'a Card> {
+        self.regions.iter().flat_map(|r| &r.cards).filter(move |g| self.printed_as(g, "JC038")
+            && !g.face_down && g.id != c.id && self.team(g.controller) == self.team(c.controller))
+    }
     pub(crate) fn emit_jc038_raid(&mut self, source: &SourceSnapshot) -> bool {
         let c = &source.card;
         if !c.text_was_blank && matches!(c.definition.as_str(), "XG11" | "WM024") { return false; }
         if c.face_down || catalog::card(&c.definition).kind != "character" || catalog::card(&c.definition).society != "王座会" { return false; }
-        let grants = self.regions.iter().flat_map(|r| &r.cards).filter(|g| self.printed_as(g, "JC038")
-            && !g.face_down && g.id != c.id && self.team(g.controller) == self.team(c.controller)).cloned().collect::<Vec<_>>();
+        let grants = self.jc038_raid_sources(c).cloned().collect::<Vec<_>>();
         if grants.is_empty() { return false; }
         let mut source = source.clone();
         source.source_region_instance = source.region.map(|r| self.regions[r].card.id.clone());

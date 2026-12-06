@@ -159,35 +159,34 @@ fn hand_interactions_inspiration_forced_discard_holder_owner_accept_skip_and_no_
             .graveyard
             .iter()
             .any(|c| c.definition == "XQ34" && c.id != id && c.controller == 3));
-        if n == 0 {
-            assert!(g.pending.is_none());
-            assert!(g.stack.is_empty());
-        } else {
-            assert_eq!(g.pending.as_ref().unwrap().seat, 2);
-            let ChoiceResolution::Declare { declaration, .. } =
-                &g.pending.as_ref().unwrap().resolution
-            else {
-                panic!()
-            };
-            assert_eq!(
-                (
-                    declaration.actor,
-                    declaration.source.card.controller,
-                    declaration.source.card.owner
-                ),
-                (2, 2, 3)
-            );
-            assert_eq!(declaration.source.card.id, id);
-            choose(
-                &mut g,
-                if accept {
-                    vec!["accept".into()]
-                } else {
-                    vec![]
-                },
-            );
-            drain(&mut g);
+        assert_eq!(g.pending.as_ref().unwrap().seat, 2);
+        let ChoiceResolution::Declare { declaration, .. } =
+            &g.pending.as_ref().unwrap().resolution
+        else {
+            panic!()
+        };
+        assert_eq!(
+            (
+                declaration.actor,
+                declaration.source.card.controller,
+                declaration.source.card.owner
+            ),
+            (2, 2, 3)
+        );
+        assert_eq!(declaration.source.card.id, id);
+        choose(
+            &mut g,
+            if accept {
+                vec!["accept".into()]
+            } else {
+                vec![]
+            },
+        );
+        if accept && n > 0 {
+            until_choice(&mut g, "payment");
+            choose(&mut g, vec!["1".into()]);
         }
+        drain(&mut g);
         assert_eq!(g.players[2].hand.len(), usize::from(accept && n > 0));
         assert_eq!(resources(&g, 2), if accept { 0 } else { n });
         for s in [0, 1, 3] {
@@ -225,6 +224,8 @@ fn hand_interactions_inspiration_normal_play_and_end_limit_discard() {
     choose(&mut g, vec![id]);
     assert_eq!(g.pending.as_ref().unwrap().seat, 2);
     choose(&mut g, vec!["accept".into()]);
+    until_choice(&mut g, "payment");
+    choose(&mut g, vec!["1".into()]);
     drain(&mut g);
     assert_eq!(g.players[2].hand.len(), 1);
 }
@@ -307,9 +308,11 @@ fn hand_interactions_recover_cost_inspiration_draw_resolves_before_recovery_and_
             restore(&mut g);
         }
         choose(&mut g, vec!["accept".into()]);
-        assert_eq!(resources(&g, 0), 0);
+        assert_eq!(resources(&g, 0), 1);
         assert_eq!(g.stack.len(), 2);
-        top(&mut g);
+        until_choice(&mut g, "payment");
+        choose(&mut g, vec!["1".into()]);
+        assert_eq!(resources(&g, 0), 0);
         assert_eq!(
             g.players[0]
                 .hand

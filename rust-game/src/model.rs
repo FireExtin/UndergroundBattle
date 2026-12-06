@@ -907,6 +907,7 @@ pub struct Declaration {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum DeclareChoice {
+    RaidTargets { chosen: Vec<BoundTarget>, limit: usize },
     BQ086Host { corpse: Box<BoundTarget> },
     AttachmentOrder,
     Accept,
@@ -915,6 +916,8 @@ pub enum DeclareChoice {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
+    PayToContinue,
+    XG12Host,
     ExhaustSource { reference: crate::effect_plan::PlanRef },
     PlaceHidden,
     PlaceHand,
@@ -949,7 +952,6 @@ pub enum FrameChoice {
     PlanPayment { assets: u32, reference: crate::effect_plan::PlanRef },
     PlanGraveSeal { host: String, control_subtype: Option<String> },
     HostReadiness,
-    LC04(crate::lc04::Picks),
     BQ047Assets {chosen:Vec<Vec<String>>},
     WM031Victims(crate::wm031::Victims),
     MSJZ04Pay,

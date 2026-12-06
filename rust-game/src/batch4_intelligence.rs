@@ -19,9 +19,7 @@ pub(crate) fn definition() -> Definition {
 }
 
 impl Game {
-    /// Call only when a concealed character actually enters the board. This
-    /// requirement does not reveal its print, emit printed entry triggers, or
-    /// repeatedly exhaust an existing hidden card on movement/ready/hide.
+    /// Apply entry effects when a card becomes hidden, including during a blink.
     pub(crate) fn apply_hidden_entry_slow(&self, entrant: &mut Card, region: usize) {
         let local = self.regions[region].cards.iter().any(|s| !s.face_down && !self.text_blanked(s)
             && crate::plan_continuous::grants(s).iter().any(|g| matches!(g, crate::effect_plan::Grant::Keyword {

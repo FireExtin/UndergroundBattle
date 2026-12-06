@@ -389,6 +389,9 @@ fn next20_blue_gray_jz23_observes_reveal_pays_once_marker_persists_and_discard_i
     );
     let before = resources(&g, 0);
     choose(&mut g, vec!["p1".into()]);
+    assert_eq!(resources(&g, 0), before);
+    until_choice(&mut g, "payment");
+    choose(&mut g, vec!["1".into()]);
     assert_eq!(resources(&g, 0), before - 1);
     until_choice(&mut g, "discard");
     let c = g.regions[0]

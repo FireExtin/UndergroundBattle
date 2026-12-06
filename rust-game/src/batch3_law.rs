@@ -11,7 +11,10 @@ fn options()->Vec<ChoiceOption>{vec![ChoiceOption{id:"pay".into(),label:"支付1
 impl Game{
     pub(crate) fn jc064_blocks_character(&self,c:&Card,region:usize)->bool{
         !c.face_down && catalog::card(&c.definition).kind=="character" && catalog::card(&c.definition).color!="灰"
-            && self.regions.get(region).is_some_and(|r|!r.vacant && self.attachments.iter().any(|a|a.card.definition=="JC064" && !a.card.face_down && a.host_id==r.card.id && self.attachment_host_valid(a)))
+            && self.has_martial_law(region)
+    }
+    pub(crate) fn has_martial_law(&self, region: usize) -> bool {
+        self.regions.get(region).is_some_and(|r|!r.vacant && self.attachments.iter().any(|a|a.card.definition=="JC064" && !a.card.face_down && a.host_id==r.card.id && self.attachment_host_valid(a)))
     }
     pub(crate) fn jc064_upkeep_start(&mut self,f:&ResolutionFrame) {
         if self.resources(f.actor)==0{self.remove_dead(&f.source.card.id,RemovalCause::Sacrifice);}

@@ -75,6 +75,7 @@ impl Game {
             let mut c = self.fresh(c);
             if let Some(controller) = controller { c.controller = controller; }
             c.face_down = true;
+            self.apply_hidden_entry_slow(&mut c, r);
             c.damage = 0;
             c.wounds = 0;
             c.shield = 0;
@@ -158,6 +159,7 @@ impl Game {
         c: &Card,
         region: Option<usize>,
         kind: &str,
+        free: bool,
     ) -> Vec<(Action, String)> {
         if c.definition=="BQ088" && kind=="play"{return self.bq088_candidates(actor,c);}
         if c.definition=="XG19" && kind=="play"{return self.xg19_candidates(actor,c);}
@@ -169,7 +171,7 @@ impl Game {
         if c.definition == "JC062" && kind == "play" { return self.jc062_action_candidates(actor, c); }
         if c.definition == "XQ20" && kind == "play" { return self.xq20_action_candidates(actor, c); }
         let source = self.source_snapshot(c, region);
-        let waived = kind == "play" && self.free_printed_play(actor, c);
+        let waived = free || kind == "play" && self.free_printed_play(actor, c);
         let mut result = vec![];
         let retained = c.copy_original.iter().filter(|id| *id != &c.definition)
             .flat_map(|id| &rules::definition(id).abilities).filter(|a| a.key == "copy-character");
@@ -1570,9 +1572,10 @@ impl Game {
             if source.card.definition == "WM024" && spec.key == crate::import20_vampires::RAID {
                 spec = self.wm024_reveal_ability(&source);
             }
-            if source.card.definition == "XG11" && spec.key == crate::batch4_spectral::KEY {
-                let Some(captured) = self.xg11_reveal_ability(&source) else { continue; };
-                spec = captured;
+            if spec.key == crate::batch4_spectral::KEY {
+                let grants = self.jc038_raid_sources(&source.card).count() as u32;
+                if source.card.face_down || self.players[actor].society_zone.secrecy == 0 && grants == 0 { continue; }
+                spec.ops = vec![Op::XG11RevealRaid { grants, tiers: 0 }];
             }
             if spec.key == "batch3-bq026-attach" { spec.ops = vec![Op::BQ026Attach { observation: Some(crate::batch3_bats::RegionEntry { event_id: self.id(), turn: self.turn }) }]; }
             if crate::plan_exec::ability_plan(&source.card.definition, &spec.key)
@@ -1598,8 +1601,7 @@ impl Game {
             return Ok(());
         }
         if self.local_abilities_silenced(&declaration.source.card.id) { return Ok(()); }
-        self.bq044_prepare(&mut declaration);
-        if self.lc04_forced(&declaration) || self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration) || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration) || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
+        if self.cq13_declare(&declaration) || self.bq047_forced(&declaration) || self.wm026_forced(&declaration) || self.wm031_forced(&declaration) || self.bq045_forced(&declaration) || self.msbq02_forced(&declaration) || self.pack_a_forced_declare(&declaration)? || self.omega_forced_declare(&declaration) || self.plan_forced_declare(&declaration)? || self.batch3_forced_declare(&declaration)? || self.batch20_declare_forced(&declaration) || self.next_blue_gray_declare_forced(&declaration)? { return Ok(()); }
         if self.jc054_declare(declaration.clone()) { return Ok(()); }
         if self.jc041_declare(declaration.clone()) { return Ok(()); }
         if self.jc035_declare(declaration.clone()) { return Ok(()); }
@@ -1615,7 +1617,7 @@ impl Game {
             self.decline_pregrave_declaration(&declaration);
             return Ok(());
         }
-        let mandatory = spec.event == Some(Event::MarkedDeath) || crate::plan_exec::ability_plan(&declaration.source.card.definition, &spec.key).is_some_and(|a| a.mandatory);
+        let mandatory = spec.key == crate::lc04::KEY || spec.event == Some(Event::MarkedDeath) || crate::plan_exec::ability_plan(&declaration.source.card.definition, &spec.key).is_some_and(|a| a.mandatory);
         if mandatory && spec.targets.is_empty() && spec.modes.is_empty() {
             let frame = self.make_frame(actor, declaration.source.clone(), spec, vec![], vec![], None);
             self.dispatch_frame(frame, spec.label.clone(), None, spec.response_policy);
@@ -1642,6 +1644,13 @@ impl Game {
         }
         if !self.bq086_entry_available(&declaration) { return Ok(()); }
         if (!self.wm044_trigger_available(&declaration) || !self.sentinel_pair_trigger_available(&declaration)) || !self.black_next20_trigger_available(&declaration) || !self.vampire_trigger_available(&declaration) { return Ok(()); }
+        let raid_limit = if let [Op::XG11RevealRaid { grants, tiers }] = declaration.ability.ops.as_mut_slice() {
+            *tiers = self.players[actor].society_zone.secrecy.min(3);
+            if *tiers == 0 && *grants == 0 { return Ok(()); }
+            declaration.ability.label = format!("袭击{}", *tiers + *grants);
+            Some((*tiers).max(1) as usize)
+        } else { None };
+        let spec = &declaration.ability;
         let title = format!(
             "{}：{}",
             crate::batch3_trap::source_label(&declaration.source),
@@ -1664,7 +1673,7 @@ impl Game {
         } else if let Some(slot) = spec.targets.first() {
             (
                 self.binding_options(actor, &declaration.source, slot),
-                DeclareChoice::Target,
+                raid_limit.map_or(DeclareChoice::Target, |limit| DeclareChoice::RaidTargets { chosen: vec![], limit }),
             )
         } else {
             (
@@ -1708,6 +1717,20 @@ impl Game {
             (DeclareChoice::Accept, _) if crate::bq030::is_attachment_declaration(&declaration) => return self.bq030_choose(declaration, selected),
             (DeclareChoice::BQ086Host { corpse }, _) => return self.bq086_choose_entry(declaration, Some(corpse), selected),
             (DeclareChoice::Target, _) if declaration.source.card.definition == crate::bq086::ID && declaration.ability.key == crate::bq086::ENTRY => return self.bq086_choose_entry(declaration, None, selected),
+            (DeclareChoice::RaidTargets { mut chosen, limit }, pick) => {
+                if let Some(id) = pick {
+                    let slot = &declaration.ability.targets[0];
+                    let public = self.public_target(declaration.actor, &declaration.source, slot, id);
+                    chosen.push(BoundTarget { id: id.clone(), public, spec: slot.clone(), region_instance: None });
+                    if chosen.len() < limit {
+                        let options = self.binding_options(declaration.actor, &declaration.source, slot);
+                        self.choice(declaration.actor, "trigger", "继续选择袭击目标，或结束选择".into(), options, 0, 1, None,
+                            ChoiceResolution::Declare { declaration, stage: DeclareChoice::RaidTargets { chosen, limit } });
+                        return Ok(());
+                    }
+                } else if chosen.is_empty() { return Ok(()); }
+                chosen
+            }
             (_, None) => {
                 self.decline_pregrave_declaration(&declaration);
                 self.wm058_decline(&declaration);
@@ -2105,7 +2128,7 @@ impl Game {
                     crate::effect_plan::PlanOp::Apply { minimum_advancement: Some(n), .. } | crate::effect_plan::PlanOp::Draw { minimum_advancement: Some(n), .. }
                         if frame.source.card.advancement_markers < *n => true,
                     crate::effect_plan::PlanOp::Apply { if_exhausted_cost: true, .. } =>
-                        !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())),
+                        frame.source.play_source != Some(PlaySource::FreeSealed) && !frame.already_paid.iter().any(|p| matches!(p, PaidCost::ExhaustedCharacters(ids) if !ids.is_empty())),
                     _ => false,
                 },
                 _ => false,
@@ -2167,7 +2190,11 @@ impl Game {
                         self.check_win();
                     }
                     crate::effect_plan::PlanOp::PlayerGraveBarrier {} => self.players[frame.actor].grave_barrier = true,
-                    crate::effect_plan::PlanOp::GainHonor { amount } => self.players[frame.actor].honor += amount,
+                    crate::effect_plan::PlanOp::GainHonor { amount, society } => {
+                        if self.players[frame.actor].society_zone.card.as_ref().is_some_and(|c| &c.definition == society) {
+                            self.players[frame.actor].honor += amount;
+                        }
+                    }
                     crate::effect_plan::PlanOp::ReduceThreat {} => {
                         if let Some(threat) = &mut self.campaign_threat { *threat = threat.saturating_sub(1); }
                     }
@@ -2214,7 +2241,7 @@ impl Game {
                             return Ok(());
                         }
                     }
-                    crate::effect_plan::PlanOp::GainResource { until_step_end } => self.gain_step_resource(&frame, !until_step_end),
+                    crate::effect_plan::PlanOp::GainResource {} => self.gain_step_resource(&frame, true),
                     crate::effect_plan::PlanOp::AddSecrecy { .. } => self.add_society_markers(step.context, 0, 1),
                     crate::effect_plan::PlanOp::CopySpell {} => {
                         self.copy_spell_targets(frame, 0, false);
@@ -2523,7 +2550,13 @@ impl Game {
                 Op::IndustryInvestigation { observation } => self.industry_resolve_bonus(&frame, observation.unwrap().host.unwrap().card.id),
                 Op::XG13EntryTime { observation } => self.xg13_add_time(&observation.unwrap().entered.card.id),
                 Op::BQ064TakeSamples => self.import20_take_samples(frame.actor)?,
-                Op::XG11RevealRaid { observation } => self.xg11_raid_resolve(&frame, &observation.unwrap())?,
+                Op::XG11RevealRaid { grants, tiers } => {
+                    let moons = tiers.min(self.players[frame.actor].society_zone.secrecy);
+                    let count = (moons as usize).max(usize::from(grants > 0)).min(frame.targets.len());
+                    let strikes = (0..count).map(|slot| Step { context: frame.actor,
+                        op: Op::DamageTarget { slot, amount: u32::from(moons > 0) + if slot == 0 { grants } else { 0 } } });
+                    frame.steps.splice(frame.cursor..frame.cursor, strikes);
+                }
                 Op::BQ053RemoveLossControl => {
                     let n = &mut self.players[frame.actor].society_zone.loss_control;
                     *n = n.saturating_sub(1);
@@ -2566,7 +2599,20 @@ impl Game {
                 Op::XQ21CopyMarker => return self.xq21_marker_start(frame),
                 Op::XQ20MoveMarkers => self.xq20_resolve(&frame)?,
                 Op::LC16PrepareSearch { .. } => self.jc035_resolve(&frame)?,
-                Op::BQ044Sacrifice { .. } => { self.bq044_sacrifice(frame); return Ok(()); },
+                Op::PayToContinue { assets, loss_control_discount } => {
+                    let minimum = if loss_control_discount {
+                        assets.saturating_sub(self.players[frame.actor].society_zone.loss_control)
+                    } else { assets };
+                    let options = (minimum..=assets.min(self.resources(frame.actor)))
+                        .map(|n| ChoiceOption { id: n.to_string(), label: format!("支付{n}"), card: None })
+                        .collect::<Vec<_>>();
+                    if !options.is_empty() {
+                        self.choice(frame.actor, "payment", "可以支付费用以继续结算".into(), options, 0, 1, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::PayToContinue });
+                    }
+                    return Ok(());
+                }
+                Op::BQ044Sacrifice => { self.bq044_sacrifice(frame); return Ok(()); },
                 Op::BQ086Death { .. } => { self.bq086_sacrifice(frame); return Ok(()); },
                 Op::BQ086Seal => self.bq086_seal(&frame)?,
                 Op::MSBQ01Seal{..}=>self.resolve_msbq01_seal(&frame),
@@ -2636,7 +2682,6 @@ impl Game {
                 Op::WM060RevealInfluence => self.wm060_reveal_influence(&frame),
                 Op::WM060CriminalObservation { .. } => {},
                 Op::CQ13Entry{influence} => self.cq13_step(&frame,influence),
-                Op::LC04Sacrifices => { self.lc04_offer(frame,crate::lc04::Picks{chosen:vec![]}); return Ok(()); },
                 Op::CQ14Summon{counts,..} => self.cq14_step(&frame, &counts),
                 Op::CQ12Omen{witness} => self.cq12_step(&frame, witness.unwrap()),
                 Op::MSJZ03Time | Op::MSJZ03Generate => self.msjz03_step(&frame)?,
@@ -2645,7 +2690,18 @@ impl Game {
                 Op::MSWM03Resolve => return self.mswm03_resolve(frame),
                 Op::WM063Resolve => return self.wm063_resolve(frame),
                 Op::WM060RepressTwo => { self.wm060_repress_start(frame); return Ok(()); },
-                Op::XG12Reattach => self.reattach_source(&frame.source.card.id, &frame.targets[0].id),
+                Op::XG12Reattach => {
+                    if let Some(a) = self.attachments.iter().find(|a| a.card.id == frame.source.card.id) {
+                        let options = self.in_play_cards().into_iter()
+                            .filter(|(_, c)| c.id != a.host_id && self.attachment_fits(&a.card, &c.id))
+                            .map(|(r, c)| self.option(c, frame.actor, r, None)).collect::<Vec<_>>();
+                        if !options.is_empty() {
+                            self.choice(frame.actor, "transferHost", "选择另一个吸血鬼宿主".into(), options, 1, 1, None,
+                                ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::XG12Host });
+                            return Ok(());
+                        }
+                    }
+                }
                 Op::XG12GrantedMobility { .. } | Op::BQ049Move { .. } | Op::BQ058Move { .. } => {
                     if let Some(region) = self.frame_region(&frame, RegionRef::Target(0)) {
                         self.move_on_board_instance(&frame.source.card.id, region);
@@ -3617,6 +3673,11 @@ impl Game {
                     self.bury_stack_card(i);
                 } else { self.pay(chooser, count)?; }
             }
+            FrameChoice::PayToContinue => {
+                let Some(amount) = selected.first() else { return Ok(()); };
+                self.pay(chooser, amount.parse().unwrap())?;
+            }
+            FrameChoice::XG12Host => self.reattach_source(&frame.source.card.id, &selected[0]),
             FrameChoice::PlanPayment { assets, reference } => {
                 if !selected.is_empty() {
                     self.pay(frame.actor, assets)?;
@@ -3652,7 +3713,7 @@ impl Game {
                 let i = self.players[chooser].deck.iter().position(|c| c.id == card).unwrap();
                 let c = self.players[chooser].deck.remove(i);
                 match selected[0].as_str() {
-                    "seal" => self.seal_card_on_valid_host(c, chooser, host.as_deref().unwrap()),
+                    "seal" => { self.seal_card_on_valid_host(c, chooser, host.as_deref().unwrap()); }
                     "hidden" => {
                         let r = self.original_region(&frame.source).unwrap();
                         let mut c = self.reset_zone_card(c);
@@ -3671,7 +3732,6 @@ impl Game {
                 return Ok(());
             }
             FrameChoice::BQ044Core(s)=>return self.bq044_core_choose(*frame,s,&a,&selected),
-            FrameChoice::LC04(p)=>return self.lc04_choose(*frame,p,chooser,&a,&selected),
             FrameChoice::BQ047Assets{chosen}=>return self.bq047_choose(*frame,chosen,chooser,&a,&selected),
             FrameChoice::BQ044Enemy => return self.bq044_enemy_choose(*frame,chooser,&selected),
             FrameChoice::BQ044Sacrifice { seat } => return self.bq044_finish(seat,chooser,&selected),

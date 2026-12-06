@@ -210,7 +210,7 @@ fn batch4_vampires_bq031_real_reattachment_orders_with_arbiters_and_keeps_uid() 
     let mut g=game();field(&mut g,"BQ031",0);field(&mut g,"BQ030",0);field(&mut g,"BQ030",0);
     let first=field(&mut g,"JC029",0);let second=field(&mut g,"JC029",0);let shape=attachment(&mut g,"XG12",0,&first);skip_declarations(&mut g);
     fund(&mut g,0,"XG12",2);let key=definition("XG12").abilities[1].key.clone();
-    act(&mut g,0,Action{card_id:Some(shape.clone()),ability_id:Some(key),target_id:Some(second.clone()),..Action::new("activate")});pass_top(&mut g);
+    act(&mut g,0,Action{card_id:Some(shape.clone()),ability_id:Some(key),..Action::new("activate")});pass_top(&mut g);choose(&mut g,vec![second.clone()]);
     assert_eq!(g.pending.as_ref().unwrap().choice.kind,"batch3-entry-order");assert!(g.attachments.iter().any(|a|a.card.id==shape&&a.host_id==second));
     accept(&mut g,v::ATTACH_DISCARD,"p2");skip_declarations(&mut g);pass_top(&mut g);assert!(g.pending.is_none());
 }

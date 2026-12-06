@@ -69,9 +69,9 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
         }
         "JZ23" => rules::with_abilities(vec![rules::ability(
             "next-bg-jz23-reveal",
-            "其他本方吸血鬼在原地区现身：支付1，永久战斗标志，然后目标玩家弃1",
+            "其他本方吸血鬼在原地区现身：可支付1，永久战斗标志，然后目标玩家弃1",
             Timing::Fast,
-            vec![Cost::Assets(1)],
+            vec![],
             vec![rules::target(
                 Zone::Player,
                 EntityKind::Any,
@@ -79,6 +79,7 @@ pub(crate) fn definition(id: &str) -> Option<Definition> {
                 Range::Anywhere,
             )],
             vec![
+                Op::PayToContinue { assets: 1, loss_control_discount: false },
                 Op::JZ23RevealReward { observation: None },
                 Op::Discard {
                     player: PlayerRef::Target(0),
@@ -230,7 +231,7 @@ impl Game {
         };
         for source in sources {
             let mut ability = definition("JZ23").unwrap().abilities[0].clone();
-            ability.ops[0] = Op::JZ23RevealReward {
+            ability.ops[1] = Op::JZ23RevealReward {
                 observation: Some(observation.clone()),
             };
             self.effects.push_back(Effect::Declare {

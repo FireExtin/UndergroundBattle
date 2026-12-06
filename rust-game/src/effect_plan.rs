@@ -544,7 +544,7 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { EvenTopAsset, WoundCharacter, WoundLocalCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, RemoveInfluence(usize), SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { EvenTopAsset, WoundCharacter, WoundLocalCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, SacrificeHidden, RemoveInfluence(usize), SacrificeDraw, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -581,8 +581,8 @@ pub enum PlanOp {
     AdjustExposure { target: usize },
     RemoveSecrecy { target: usize, maximum: u32 },
     NextInvestigationWin {},
-    GainResource { #[serde(default)] until_step_end: bool },
-    GainHonor { amount: u32 },
+    GainResource {},
+    GainHonor { amount: u32, society: String },
     PlayerGraveBarrier {},
     ReduceWinScore { amount: u32 },
     ReduceThreat {},

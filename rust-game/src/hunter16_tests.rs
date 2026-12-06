@@ -63,7 +63,7 @@ fn tk006_has_its_printed_attributes_and_disappears_on_departure() {
 }
 
 #[test]
-fn wm011_step_credit_outlives_its_response_stack() {
+fn wm011_response_credit_expires_when_the_responded_item_leaves() {
     for mode in ["duel", "teams"] {
         let mut g = game(mode);
         let source = field(&mut g, "WM011", 0);
@@ -74,8 +74,9 @@ fn wm011_step_credit_outlives_its_response_stack() {
         g.apply(0, Action { card_id: Some(passerby), region: Some(0), ..Action::new("deploy") }).unwrap();
         g.apply(0, activate(&source, "fund", None)).unwrap();
         assert_eq!(g.stack.len(), 1);
-        finish(&mut g);
         assert_eq!(g.resources(0), 1);
+        finish(&mut g);
+        assert_eq!(g.resources(0), 0);
         g.begin_window(Window::Mobility);
         assert_eq!(g.resources(0), 0);
     }

@@ -180,12 +180,12 @@ impl Game {
             }
         };
         if let Some(c) = card {
-            self.seal_card_on_valid_host(c, actor, &host);
+            if !self.seal_card_on_valid_host(c, actor, &host) && required_for_next { return Ok(()); }
             // A character can seal itself on itself. Its departure releases those seals.
             if matches!(from, SealFrom::Source) && !from_hand && !self.seal_host_valid(&host) {
                 self.return_sealed_cards(&host);
             }
-        }
+        } else if required_for_next { return Ok(()); }
         self.resolve_frame(frame)
     }
 
@@ -393,7 +393,7 @@ impl Game {
     }
 
     pub(crate) fn offer_free_play(&mut self, frame: ResolutionFrame, revival: bool) -> RuleResult<()> {
-        use crate::{catalog::card, model::Action, rules};
+        use crate::{catalog::card, model::Action};
         let actor = frame.actor;
         let host = &frame.source.card.id;
         let mut revealed = Vec::new();
@@ -411,10 +411,7 @@ impl Game {
             if !revival { self.note(format!("展示封印牌 {}", card(&c.definition).name)); }
             c.controller = actor;
             let actions = if c.face_down { vec![(Action { card_id: Some(c.id.clone()), ..Action::new("reveal") }, "现身".into())] } else if card(&c.definition).kind == "character" {
-                let chaos = rules::definition(&c.definition).traits.chaos
-                    || self.msbq02_chaos(&c)
-                    || self.wm031_chaos(&c);
-                let regions = if chaos {
+                let regions = if self.enters_with_chaos(&c) {
                     vec![None]
                 } else {
                     (0..self.regions.len()).map(Some).collect()
@@ -433,7 +430,7 @@ impl Game {
                     })
                     .collect()
             } else {
-                self.rule_action_candidates(actor, &c, None, "play")
+                self.rule_action_candidates(actor, &c, None, "play", true)
             };
             for (action, label) in actions {
                 if self
