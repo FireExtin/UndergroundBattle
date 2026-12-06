@@ -230,7 +230,7 @@ function RegionTile({ region, view, definitions, candidateHints, selected, targe
   };
   // The region whose contest is being compared right now, and stack effects heading here, are marked on the tile itself.
   const step = /^region:(\d+):([^:]+)/.exec(view.step || '');
-  const confronting = view.phase === 'conflict' && step && Number(step[1]) === region.index ? CONTEST_NAMES[step[2]] || '对抗' : undefined;
+  const confronting = step && Number(step[1]) === region.index ? CONTEST_NAMES[step[2]] || '对抗' : undefined;
   const incoming = view.stack.filter(effect => effect.region === region.index);
   return <article id={`hg-region-${region.index}`} aria-label={regionLabel(region.index, view.regions)} style={{ '--region-art': `url("${cardScanUrl(region.cardId)}")` } as CSSProperties} data-confronting={confronting} data-incoming={incoming.length || undefined} data-region-targeted={targeted} data-region-available={available} className={`hg-region ${selected ? 'hg-selected-region' : ''} ${targeted ? 'hg-targeted' : ''} ${available ? 'hg-region-available' : ''}`}>
     {(confronting || incoming.length > 0) && <div className="hg-region-flags">{confronting && <span className="hg-confront-badge">对抗中 · {confronting}</span>}{incoming.map(effect => <span key={effect.id} className="hg-incoming-badge" data-mine={view.players.find(player => player.id === effect.controller)?.team === view.players.find(player => player.id === view.you)?.team || undefined}>待响应 · {effect.label}</span>)}</div>}
