@@ -422,3 +422,4 @@
 .hg-continuous-pass[data-continuous-pass="off"] > span[role="status"] { display: none; }
 .hg-field-heading { display: none; }
 .hg-world-deck-count { color: var(--muted); font-size: 12px; } .hg-world-deck-count b { color: var(--brass); }
+.hg-command-dock { background: none; border: 0; box-shadow: none; }
