@@ -25,3 +25,21 @@ export function RecentLog({ log }: { log: View['log'] }) {
   const latest = log.at(-1)?.version;
   return <ol className="hg-recent-log" aria-label="最近战报">{log.filter(entry => !noise(entry.text)).slice(-8).reverse().map((entry, index) => <li key={`${entry.version}:${index}`} title={entry.text} data-fresh={entry.version === latest || undefined}>{entry.text}</li>)}</ol>;
 }
+
+// When your action phase opens, sum up what everyone else did since your last one; dismiss by click or after a while.
+export function TurnDigest({ log, turnKey, selfName }: { log: View['log']; turnKey: string; selfName?: string }) {
+  const mark = useRef<number | null>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  useEffect(() => {
+    if (!turnKey) return;
+    const since = mark.current;
+    mark.current = log.at(-1)?.version ?? 0;
+    if (since === null) return;
+    const recap = log.filter(entry => entry.version > since && !noise(entry.text) && !(selfName && entry.text.startsWith(selfName))).map(entry => entry.text).slice(-7);
+    setLines(recap);
+    if (!recap.length) return;
+    const timer = setTimeout(() => setLines([]), 12000);
+    return () => clearTimeout(timer);
+  }, [turnKey]);
+  return lines.length ? <aside className="hg-digest" aria-label="上次行动以来"><header><b>你上次行动以来</b><button type="button" className="hg-link-button" onClick={() => setLines([])}>知道了</button></header><ol>{lines.map((line, index) => <li key={index}>{line}</li>)}</ol></aside> : null;
+}
