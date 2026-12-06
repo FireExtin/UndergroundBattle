@@ -8,7 +8,7 @@
 | --- | --- |
 | rulesVersion | `hegemony-pdf-v1` |
 | cardPoolVersion | `limited-v2.129-final` |
-| engineVersion | `rust-v0.2.139-final` |
+| engineVersion | `rust-v0.2.140-final` |
 
 普通卡目录共 645 张，其中 645 张公开支持。秘社单列，共 38 张，其中 38 张公开支持。
 

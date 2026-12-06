@@ -445,7 +445,7 @@ fn renown_project_team_totals_merge_two_seats_and_decline_is_final() {
         for _ in 0..4 {
             pass(&mut g);
         }
-        assert_eq!(g.window, Some(Window::Before(1, 0)));
+        assert_eq!(g.window, Some(Window::End));
         assert_eq!(g.regions[0].influence, [u32::from(!decline), 0]);
     }
 }
@@ -558,7 +558,7 @@ fn renown_normal_influence_win_skips_old_and_replacement_renown() {
     for _ in 0..4 {
         pass(&mut g);
     }
-    assert_eq!(g.window, Some(Window::Before(1, 0)));
+    assert_eq!(g.window, Some(Window::End));
     assert_eq!(g.regions[0].influence, [0, 0]);
     assert!(g.board(&replacement).is_some());
 }

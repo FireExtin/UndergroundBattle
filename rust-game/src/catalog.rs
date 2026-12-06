@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
 pub const POOL_VERSION: &str = "limited-v2.129-final";
-pub const ENGINE_VERSION: &str = "rust-v0.2.139-final";
+pub const ENGINE_VERSION: &str = "rust-v0.2.140-final";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]

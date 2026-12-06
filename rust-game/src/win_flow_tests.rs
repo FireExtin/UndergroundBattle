@@ -361,6 +361,9 @@ fn empty_win_case(name: &str, index: usize, original: Window) -> Case {
     jc029_tests::fund(&mut g, 0, "JZ22", 2);
     let id = jc029_tests::board(&mut g, "JZ22", 0, index);
     g.board_mut(&id).unwrap().face_down = true;
+    if index + 1 < g.regions.len() {
+        jc029_tests::board(&mut g, "JC125", 0, index + 1);
+    }
     g.begin_window(original);
     let mut case = Case::new(name, g);
     case.game(
@@ -477,11 +480,10 @@ fn world_empty_nested_wins_preserve_contexts_and_owner_return_positions() {
                 assert_eq!((returned.owner, returned.controller), (seat, seat));
             }
         }
-        let expected = (inner + 1..5)
-            .find(|&r| !case.room.game.regions[r].vacant)
-            .map_or(Window::End, |r| Window::Before(r, 0));
+        let remaining: Vec<_> = (inner + 1..5).filter(|&r| r != outer).collect();
         case.until(|g| g.window != Some(Window::After(inner, 2)));
-        assert_eq!(case.room.game.window, Some(expected));
+        assert_eq!(case.room.game.window, Some(Window::End));
+        assert_eq!(case.room.game.influence_contests.iter().map(|p| p.region).collect::<Vec<_>>(), remaining);
     }
 }
 
@@ -1276,7 +1278,7 @@ fn win_flow_privilege_offers_renown_once_and_acceptance_can_win() {
             case.finish_win(1);
             assert_eq!(case.room.game.regions[2].influence, [0, 0]);
         } else {
-            case.until(|g| g.window == Some(Window::Before(3, 0)));
+            case.until(|g| g.window == Some(Window::End));
             assert!(case.room.game.pending.is_none());
             assert_eq!(case.room.game.regions[2].influence, [3, 0]);
         }

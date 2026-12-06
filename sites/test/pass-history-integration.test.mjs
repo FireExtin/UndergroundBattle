@@ -48,10 +48,17 @@ test('real HTTP manual passes traverse a complete duel turn; both clients and a 
       if (candidate.legalActions.some(action => action.kind === 'pass')) { view = candidate; seat = session.seat; break; }
     }
     assert.notEqual(seat, undefined);
+    const deploy = view.legalActions.find(action => action.kind === 'deploy' && action.region === 0);
+    if (deploy && !view.regions[0].characters.length) {
+      await send(seat, { kind: 'game', action: JSON.parse(deploy.id) });
+      continue;
+    }
     const before = view;
     seen.add(before.phase + '/' + before.step);
-    const command = await send(seat, { kind: 'game', action: { kind: 'pass' } });
-    expected.push(passRecord(before, seat, view.version, 0, 'pass'));
+    const command = await send(seat, before.responseWindow
+      ? { kind: 'passResponse', windowId: before.responseWindow.id }
+      : { kind: 'game', action: { kind: 'pass' } });
+    expected.push(passRecord(before, seat, view.version, 0, before.responseWindow ? 'response' : 'pass'));
     assert.deepEqual(view.passHistory, expected.slice(-50));
     if (!firstPass) { firstPass = { seat, command }; firstReceipt = structuredClone(view); }
     for (const session of sessions) assert.deepEqual((await api(pathFor('state'), null, session)).body.passHistory, expected.slice(-50));
@@ -59,6 +66,7 @@ test('real HTTP manual passes traverse a complete duel turn; both clients and a 
   assert(view.turn > 1, 'complete first turn');
   for (const prefix of ['start/prepare','start/draw','action/team:','confrontation/mobility','confrontation/region:','end/end']) assert([...seen].some(step => step.startsWith(prefix)), prefix);
   assert(expected.some(record => record.region)); assert(expected.some(record => record.region === null));
+  assert(expected.every(record => !record.region || record.region.index === 0));
   const raw = await h.db().prepare('SELECT state FROM rooms WHERE id=?').bind(id).first();
   assert(!raw.state.includes('passHistory')); assert(!raw.state.includes('publicPasses'));
   const original = await api(pathFor('commands'), firstPass.command, sessions[firstPass.seat]);

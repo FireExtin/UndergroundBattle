@@ -197,12 +197,6 @@ pub struct Quote {
     pub error: Option<String>,
 }
 
-fn response_action(action: &Action) -> bool {
-    matches!(
-        action.kind.as_str(),
-        "play" | "activate" | "reveal" | "privilege"
-    )
-}
 fn failure(code: &str, message: impl Into<String>) -> (String, String) {
     (code.into(), message.into())
 }
@@ -289,7 +283,7 @@ impl RoomEnvelope {
         self.game
             .legal_actions(seat)
             .into_iter()
-            .filter(|a| response_action(&a.action))
+            .filter(|a| a.action.is_response())
             .collect()
     }
     pub fn view(&self, seat: usize, server_now_ms: u64) -> RoomView {
@@ -302,13 +296,13 @@ impl RoomEnvelope {
                 && view
                     .legal_actions
                     .iter()
-                    .any(|a| response_action(&a.action));
+                    .any(|a| a.action.is_response());
             // Reuse the caller's already-computed engine candidates. No trial,
             // intent, ID allocation, target disclosure or mutable session call.
             let mut seen = BTreeSet::new();
             let preview_sources = if can_begin && matches!(mine, Some(Decision::Undecided { deadline_ms })
                 if *deadline_ms > server_now_ms.max(self.pacing.last_server_now_ms)) {
-                view.legal_actions.iter().filter(|a| response_action(&a.action))
+                view.legal_actions.iter().filter(|a| a.action.is_response())
                     .filter_map(|a| {
                         let key=(a.action.kind.clone(),a.action.card_id.clone(),a.action.ability_id.clone());
                         seen.insert(key.clone()).then_some(ResponseSourceHint {kind:key.0,card_id:key.1,ability_id:key.2})
@@ -586,7 +580,7 @@ impl RoomEnvelope {
                 {
                     return Err(failure("window_expired", "请在当前窗口开始连锁并重新确认"));
                 }
-                if !response_action(action) {
+                if !action.is_response() {
                     return Err(failure("invalid_action", "该动作不是可提交的普通响应"));
                 }
                 self.game
@@ -715,7 +709,7 @@ impl RoomEnvelope {
         let mut error = None;
         if let Some(draft) = &request.draft {
             actions.retain(|offer| partial_matches(&offer.action, draft));
-            if response_action(draft) {
+            if draft.is_response() {
                 let mut trial = self.game.clone();
                 match trial.apply_at_revision(seat, draft.clone(), self.revision) {
                     Ok(()) => {

@@ -396,7 +396,7 @@ fn batch20_jc067_runs_a_second_full_influence_contest_then_one_renown() {
     assert!(matches!(&g.pending.as_ref().unwrap().resolution, ChoiceResolution::Declare { declaration, .. } if declaration.ability.key == "renown"));
     choose(&mut g, vec!["accept".into()]); top(&mut g);
     assert_eq!(g.regions[0].influence, [1,0]);
-    g.close_window().unwrap(); assert_eq!(g.window, Some(Window::Before(1,0)));
+    g.close_window().unwrap(); g.drive().unwrap(); assert_eq!(g.window, Some(Window::End));
 }
 
 #[test]
@@ -407,7 +407,7 @@ fn batch20_jc067_leaving_and_returning_does_not_reset_completed_contests() {
     g.regions[0].cards.iter_mut().for_each(|c| c.exhausted = true);
     g.close_window().unwrap(); g.close_window().unwrap(); g.drive().unwrap(); restore(&mut g);
     assert_eq!(g.influence_contests[0].completed, 2);
-    g.close_window().unwrap(); assert_eq!(g.window, Some(Window::Before(1,0)));
+    g.close_window().unwrap(); g.drive().unwrap(); assert_eq!(g.window, Some(Window::End));
 }
 
 #[test]
@@ -419,7 +419,7 @@ fn batch20_jc067_loss_of_grant_ends_region_without_skipping_final_responses() {
     assert_eq!(g.window, Some(Window::After(0,2)));
     assert!(g.influence_contests[0].ended); assert_eq!(g.effects.len(), 1);
     g.drive().unwrap(); restore(&mut g);
-    g.close_window().unwrap(); assert_eq!(g.window, Some(Window::Before(1,0)));
+    g.close_window().unwrap(); g.drive().unwrap(); assert_eq!(g.window, Some(Window::End));
 }
 
 #[test]

@@ -58,6 +58,10 @@ pub struct Action {
     pub deck_draft: Option<crate::deck::DeckDraft>,
 }
 impl Action {
+    pub(crate) fn is_response(&self) -> bool {
+        matches!(self.kind.as_str(), "play" | "activate" | "reveal" | "privilege")
+    }
+
     pub fn new(kind: &str) -> Self {
         Self {
             kind: kind.into(),
@@ -659,6 +663,7 @@ pub enum Effect {
     MysticQueueFence { depth: usize },
     MysticContinue { contest_id: String },
     MysticFinish { contest_id: String },
+    AdvanceEmptyContest,
     JZ57AfterMill { frame: Box<ResolutionFrame> },
     RegionConfrontationsEnded {
         region: usize,

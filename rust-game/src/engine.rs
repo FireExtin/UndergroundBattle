@@ -2216,10 +2216,32 @@ impl Game {
     fn contest_label(&self, region: usize, contest: usize) -> String {
         format!("{} · {}", self.regions[region].card.name(), ["调查", "战斗", "势力"][contest])
     }
+    fn note_empty_contest(&mut self, region: usize, contest: usize) {
+        self.note(format!("{}：无人参与，跳过", self.contest_label(region, contest)));
+    }
     pub(crate) fn open_region_contest(&mut self, region: usize, contest: usize) {
-        self.note(format!("{}对抗开始", self.contest_label(region, contest)));
         self.begin_window(Window::Before(region, contest));
+        if !self.region_characters(region).any(|c| self.controller_team(c.controller).is_some())
+            && self.contest_counts(region, contest) == [0, 0]
+            && !self.any_contest_response()
+        {
+            self.begin_window(Window::After(region, contest));
+            self.note_empty_contest(region, contest);
+            if contest == 2 && !self.regions[region].skip { self.complete_influence_contest(region); }
+            // Finish this contest's effects before advancing to the next window.
+            self.effects.push_back(Effect::AdvanceEmptyContest);
+            return;
+        }
+        self.note(format!("{}对抗开始", self.contest_label(region, contest)));
         if contest == 1 { self.before_combat_terror(region); }
+    }
+    fn any_contest_response(&self) -> bool {
+        let mut probe = self.clone();
+        self.players.iter().any(|p| {
+            // Each seat's legal actions are visible only with its team's priority.
+            probe.priority_team = self.team(p.seat);
+            probe.legal_actions_matching(p.seat, Action::is_response).next().is_some()
+        })
     }
     fn begin_next_region(&mut self, start: usize) {
         if let Some(region) = (start..self.regions.len()).find(|&r| self.region_live(r)) {
@@ -2269,12 +2291,12 @@ impl Game {
         counts: [u32; 2],
         privilege: bool,
     ) {
-        let step = self.contest_label(region, contest);
-        let [first, second] = counts;
         if counts == [0, 0] {
-            self.note(format!("{step}：无人参与，跳过"));
+            self.note_empty_contest(region, contest);
             return;
         }
+        let step = self.contest_label(region, contest);
+        let [first, second] = counts;
         let comparison = format!("{step}：团队1 {first} 对 团队2 {second}");
         let high = usize::from(second > first);
         let (team, amount, outcome) = if privilege {
@@ -2553,6 +2575,7 @@ impl Game {
             Effect::GraveSeal { card } => self.offer_grave_seal(card),
             Effect::MysticContinue { .. } => self.mystic_contest_resume()?,
             Effect::MysticFinish { .. } => self.mystic_finish_nested(),
+            Effect::AdvanceEmptyContest => self.close_window()?,
             Effect::RegionConfrontationsEnded {
                 region,
                 region_instance,
@@ -4001,7 +4024,6 @@ impl Game {
         }
     }
     pub fn legal_actions(&self, seat: usize) -> Vec<LegalAction> {
-        let inspections=self.jc057_inspection_actions(seat);
         if let Some(p) = &self.pending {
             let mut actions=if p.seat == seat {
                 vec![LegalAction { amount_range: if matches!(p.resolution,ChoiceResolution::Frame {choice:FrameChoice::XG20Number,..}) {Some(AmountRange{min:0,max:u32::MAX})} else {None},
@@ -4020,10 +4042,13 @@ impl Game {
             } else {
                 vec![]
             };
-            actions.extend(inspections.into_iter().map(|(action,label)|LegalAction{amount_range:None,id:serde_json::to_string(&action).unwrap(),source_zone_id:None,action,label,description:None}));
+            actions.extend(self.jc057_inspection_actions(seat).into_iter().map(|(action,label)|LegalAction{amount_range:None,id:serde_json::to_string(&action).unwrap(),source_zone_id:None,action,label,description:None}));
             return actions;
         }
-        let mut candidates: Vec<(Action, String)> = inspections;
+        self.legal_actions_matching(seat, |_| true).collect()
+    }
+    fn legal_actions_matching(&self, seat: usize, include: fn(&Action) -> bool) -> impl Iterator<Item = LegalAction> + '_ {
+        let mut candidates = self.jc057_inspection_actions(seat);
         if self.status == "lobby" {
             candidates.push((
                 Action::new("ready"),
@@ -4265,7 +4290,8 @@ impl Game {
         candidates.extend(self.xq35_actions(seat));
         candidates.extend(self.xg25_sealed_actions(seat));
         candidates.into_iter()
-            .filter_map(|(action, label)| {
+            .filter(move |(action, _)| include(action))
+            .filter_map(move |(action, label)| {
                 let mut trial = self.clone();
                 if trial.apply_inner(seat, action.clone()).is_ok() {
                     let id = serde_json::to_string(&action).unwrap();
@@ -4281,7 +4307,6 @@ impl Game {
                     None
                 }
             })
-            .collect()
     }
 }
 
@@ -6835,6 +6860,27 @@ mod tests {
             )
             .is_err());
         assert_eq!(serde_json::to_string(&g).unwrap(), before);
+    }
+    #[test]
+    fn empty_district_with_extra_influence_completes_both_contests() {
+        let mut g = crate::unit_support::game();
+        g.regions[0].card = g.make_card("DQWM005", 0);
+        board(&mut g, "JC125", 0, 1);
+        g.open_region_contest(0, 2);
+        g.drive().unwrap();
+        assert_eq!(g.window, Some(Window::Before(1, 0)));
+        let progress = &g.influence_contests[0];
+        assert_eq!((progress.completed, progress.ended), (2, true));
+    }
+    #[test]
+    fn region_attachment_alone_keeps_its_investigation_window() {
+        let mut g = crate::unit_support::game();
+        let card = g.make_card("JC120", 0);
+        g.attachments.push(Attachment { card, host_id: g.regions[0].card.id.clone() });
+        g.open_region_contest(0, 0);
+        g.drive().unwrap();
+        assert_eq!(g.window, Some(Window::Before(0, 0)));
+        assert_eq!(g.contest_counts(0, 0), [1, 0]);
     }
     #[test]
     fn regional_contest_log_follows_play_order() {

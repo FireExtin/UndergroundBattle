@@ -435,6 +435,7 @@ fn import20_industry_step_end_expires_credit_by_actual_action_step_passes() {
 #[test]
 fn import20_industry_before_and_after_same_confrontation_preserve_then_next_type_expires() {
     let mut g = game();
+    field(&mut g, "JC125", 0);
     g.begin_window(Window::Before(0, 0));
     credit(&mut g, 0);
     for _ in 0..32 {

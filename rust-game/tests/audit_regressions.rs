@@ -512,7 +512,7 @@ mod glory {
             }
             let mut success = false;
             for _ in 0..80 {
-                if fail.is_some() {
+                if fail.is_some() || g.turn != base.turn {
                     break;
                 }
                 if let Some(p) = g.pending.clone() {

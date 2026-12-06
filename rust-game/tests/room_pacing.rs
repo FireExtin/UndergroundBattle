@@ -1,11 +1,12 @@
 use hegemony_server::{
+    matchmaking::SeatKind,
     model::{Action, Game, Window},
     room::{Decision, QuoteRequest, RoomCommand, RoomEnvelope, RoomTransition, SessionAction, INTENT_DURATION_MS},
 };
 
 const FIRST_DEADLINE: u64 = 1_000 + INTENT_DURATION_MS;
 
-fn fixture(mode: &str) -> RoomEnvelope {
+fn game_at(mode: &str, window: Window) -> Game {
     let mut game = Game::new(
         "clock".into(),
         "CLOCK".into(),
@@ -34,7 +35,7 @@ fn fixture(mode: &str) -> RoomEnvelope {
         .unwrap();
     }
     // Explicit initial layout; every subsequent transition goes through the room protocol.
-    game.window = Some(Window::Action(0));
+    game.window = Some(window);
     game.priority_team = 0;
     game.active_team = 0;
     game.first_team = 0;
@@ -42,6 +43,10 @@ fn fixture(mode: &str) -> RoomEnvelope {
         p.hand.clear();
         p.assets.clear();
     }
+    game
+}
+fn fixture(mode: &str) -> RoomEnvelope {
+    let mut game = game_at(mode, Window::Action(0));
     for seat in 0..game.capacity() {
         let source = game.make_card("JC042", seat);
         game.regions[0].cards.push(source);
@@ -101,6 +106,75 @@ fn play_murder(room: &mut RoomEnvelope) -> RoomTransition {
 }
 fn window(room: &RoomEnvelope) -> String {
     room.pacing.window.as_ref().unwrap().id.clone()
+}
+
+#[test]
+fn empty_region_contests_finish_on_the_last_mobility_pass() {
+    let mut game = game_at("duel", Window::Mobility);
+    let mut hidden = game.make_card("JC032", 1);
+    hidden.face_down = true;
+    game.regions[1].cards.push(hidden);
+    let unaffordable = game.make_card("BQ049", 0);
+    game.players[0].hand.push(unaffordable);
+    let name = hegemony_server::catalog::card(&game.regions[0].card.definition).name.clone();
+    let start = game.chronicle.len();
+    let mut room = RoomEnvelope::from_game(game);
+    for seat in 0..2 {
+        apply(&mut room, seat, Action::new("pass").into(), 1_000);
+    }
+    assert_eq!(room.game.window, Some(Window::Before(1, 0)));
+    assert_eq!(room.pacing.window_seq, 0);
+    assert!(room.pacing.window.is_none());
+    let notes: Vec<_> = room.game.chronicle[start..].iter()
+        .filter(|e| e.text.starts_with(&name)).map(|e| e.text.as_str()).collect();
+    assert_eq!(notes, ["调查", "战斗", "势力"].map(|step| format!("{name} · {step}：无人参与，跳过")));
+    assert_eq!(room.game.influence_contests[0].completed, 1);
+}
+
+#[test]
+fn empty_region_contest_waits_for_every_seat_when_only_the_last_can_act() {
+    for kind in [SeatKind::Human, SeatKind::Bot] {
+        let mut game = game_at("teams", Window::Mobility);
+        game.players[3].seat_kind = kind;
+        for _ in 0..2 {
+            let asset = game.make_card("JC042", 3);
+            game.players[3].assets.push(asset);
+        }
+        let spell = game.make_card("BQ049", 3);
+        let id = spell.id.clone();
+        game.players[3].hand.push(spell);
+        let mut room = RoomEnvelope::from_game(game);
+        for seat in 0..4 {
+            apply(&mut room, seat, Action::new("pass").into(), 1_000);
+        }
+        for seat in 0..3 {
+            assert_eq!(room.game.window, Some(Window::Before(0, 0)));
+            let view = room.view(seat, 1_000);
+            assert_eq!(view.legal_actions.len(), 1);
+            assert_eq!(view.legal_actions[0].action.kind, "pass");
+            apply(&mut room, seat, Action::new("pass").into(), 1_000);
+        }
+        assert_eq!(room.game.window, Some(Window::Before(0, 0)));
+        apply(&mut room, 3, Action {
+            card_id: Some(id), option: Some("generate".into()), region: Some(0), ..Action::new("play")
+        }.into(), 1_000);
+        for seats in [[2, 3], [0, 1]] {
+            let w = room.pacing.window.as_ref().unwrap();
+            let id = w.id.clone();
+            for seat in seats {
+                assert!(matches!(w.members[&seat], Decision::Undecided { deadline_ms: FIRST_DEADLINE }));
+            }
+            for seat in seats {
+                apply(&mut room, seat, SessionAction::PassResponse { window_id: id.clone() }, 1_000);
+            }
+        }
+        assert_eq!(room.game.window, Some(Window::Before(0, 0)));
+        assert!(room.game.regions[0].cards.iter().any(|c| c.definition == "TK010" && c.controller == 3));
+        for seat in 0..4 {
+            apply(&mut room, seat, Action::new("pass").into(), 1_000);
+        }
+        assert_eq!(room.game.window, Some(Window::After(0, 0)));
+    }
 }
 
 #[test]
