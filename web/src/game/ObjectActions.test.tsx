@@ -278,3 +278,20 @@ it.each([0, 2])('confirms %i hidden targets using the table and the same choice 
   fireEvent.click(panel.getByRole('button', { name: '确认选择' }));
   expect(submit).toHaveBeenCalledExactlyOnceWith({ ...confirm, selected: count ? ['b', 'c'] : [] });
 });
+
+it('offers JZ54 player targets beside the ritual and waits for explicit confirmation', () => {
+  const submit = vi.fn();
+  const ritual = {...funeral, cardId:'JZ54', name:'阿塔玛斯奉献仪式'};
+  const legalActions = view.players.map(player => ({
+    ...actions[0], id:'ritual-'+player.id, targetId:player.id, abilityId:'sacrifice-player',
+    label:ritual.name+'：快速行动 → '+player.name,
+  }));
+  render(<Table {...props} view={{...view, hand:[ritual], legalActions}} onAction={submit}/>);
+  fireEvent.click(screen.getByRole('button',{name:'查看'+ritual.name}));
+  expect(screen.getByText(/由该玩家从自己操控的正面角色/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'对方 · 乙'}));
+  expect(screen.getByRole('button',{name:'对方 · 乙'})).toHaveAttribute('aria-pressed','true');
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'确认 · '+legalActions[1].label}));
+  expect(submit).toHaveBeenCalledExactlyOnceWith(legalActions[1]);
+});

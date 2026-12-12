@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { Card, Icons, LegalAction, View } from './types';
+import { trail } from './cardMotion';
 import { cue } from './sound';
 import { cardScanUrl } from './cardScans';
 
-export type Drop = { kind: 'deploy' | 'conceal' | 'asset'; region?: number };
+export type Drop = { kind: 'deploy' | 'conceal' | 'asset' | 'play'; region?: number };
 export type Drag = { card: Card; actions: LegalAction[]; drop?: Drop };
 
 export function regionModes(actions: LegalAction[], index: number) {
-  return (['deploy', 'conceal'] as const).filter(kind => actions.some(a => a.region === index && a.kind === kind));
+  return (['deploy', 'conceal', 'play'] as const).filter(kind => actions.some(a => a.region === index && a.kind === kind));
 }
 
 export function DropZones({ drag, index, icons }: { drag: Drag; index: number; icons?: Icons }) {
@@ -17,7 +18,7 @@ export function DropZones({ drag, index, icons }: { drag: Drag; index: number; i
   const preview = drag.drop?.region === index && drag.drop.kind === 'deploy' && icons;
   return <div className="veil-zones" aria-hidden="true">
     {modes.map(kind => <span key={kind} data-hot={drag.drop?.region === index && drag.drop.kind === kind}>
-      {kind === 'deploy' ? '正面' : '秘密'}
+      {kind === 'deploy' ? '正面' : kind === 'play' ? '施放' : '秘密'}
     </span>)}
     {preview && <small>牌面增量　◈ +{preview.investigation}　⚔ +{preview.combat}　⚑ +{preview.influence}</small>}
   </div>;
@@ -25,6 +26,7 @@ export function DropZones({ drag, index, icons }: { drag: Drag; index: number; i
 
 export function FloatingCard({ drag }: { drag: Drag }) {
   return <div aria-hidden="true" className="veil-flying" data-secret={drag.drop?.kind === 'conceal'}>
+    <i className="st-float-ring" />
     <div><img alt="" src={cardScanUrl(drag.card.cardId)} /><span>✧</span></div>
   </div>;
 }
@@ -39,13 +41,14 @@ function destination(container: HTMLElement, actions: LegalAction[], x: number, 
   const modes = regionModes(actions, region);
   if (!modes.length) return;
   const box = tile.getBoundingClientRect();
-  return { region, kind: modes.length > 1 && x >= box.left + box.width / 2 ? modes[1] : modes[0] };
+  return { region, kind: modes[Math.min(modes.length - 1,Math.max(0,Math.floor((x-box.left)/box.width*modes.length)))] };
 }
 
 // Dragging composes a local selection. Only an explicit action button may submit it.
 export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, drop: Drop) => void, read: (card: Card) => void) {
   const [drag, setDrag] = useState<Drag>();
   const start = useRef<{ pointer: number; x: number; y: number; card: Card; actions: LegalAction[]; moving: boolean } | null>(null);
+  const last = useRef({x:0,y:0,time:0});
   const suppressClick = useRef(false);
   const timer = useRef<number>(undefined);
   const cancel = () => {
@@ -65,7 +68,7 @@ export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, dr
       const node = (event.target as Element).closest<HTMLElement>('[data-card-instance]');
       const card = view.hand.find(item => item.instanceId === node?.dataset.cardInstance);
       if (!node || !card || disabled) return;
-      const actions = view.legalActions.filter(action => action.cardId === card.instanceId && !action.targetId && ['asset', 'deploy', 'conceal'].includes(action.kind));
+      const actions = view.legalActions.filter(action => action.cardId === card.instanceId && !action.targetId && (['asset', 'deploy', 'conceal'].includes(action.kind) || action.kind === 'play' && action.region !== undefined));
       node.setPointerCapture?.(event.pointerId);
       start.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, card, actions, moving: false };
       if (event.pointerType === 'touch') timer.current = window.setTimeout(() => {
@@ -75,6 +78,14 @@ export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, dr
     },
     onPointerMove(event: PointerEvent<HTMLDivElement>) {
       const from = start.current;
+      if (!from && event.pointerType==='mouse') {
+        const card=(event.target as Element).closest<HTMLElement>('.hg-card');
+        if (card) {
+          const b=card.getBoundingClientRect();
+          card.style.setProperty('--lean',String((event.clientX-b.left)/b.width-.5));
+          card.style.setProperty('--lift',String((event.clientY-b.top)/b.height-.5));
+        }
+      }
       if (!from || event.pointerId !== from.pointer) return;
       const { clientX: x, clientY: y } = event;
       if (!from.moving && Math.hypot(x - from.x, y - from.y) < 9) return;
@@ -90,6 +101,12 @@ export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, dr
       if (y > rect.top && y < rect.bottom && field.scrollWidth > rect.width) {
         if (x < rect.left + 22) field.scrollLeft -= 16;
         else if (x > rect.right - 22) field.scrollLeft += 16;
+      }
+      const bank=last.current.time && event.timeStamp-last.current.time<100 ? Math.max(-22,Math.min(22,(x-last.current.x)*.67)) : 0;
+      table.style.setProperty('--bank',bank+'deg');
+      if(event.timeStamp-last.current.time>18) {
+        trail(x,y,drop?.kind==='conceal');
+        last.current={x,y,time:event.timeStamp};
       }
       table.style.setProperty('--fly-x', x + 'px');
       table.style.setProperty('--fly-y', y + 'px');

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { cities, isCity, paint, type City } from './cityPaint';
 import './city.css';
+import { Theatre } from './Theatre';
 
 function Plane({ city, layer, mini = false }: { city: City; layer: number; mini?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -62,7 +63,7 @@ const accents: Record<City,string> = {
 };
 const states = ['常态','争夺中','我方领先','对方领先'];
 const sequence = [0, 3, 1, 2];
-export function CityGallery({ initial }: { initial: string }) {
+export function CityGallery({ initial, theatre }: { initial: string; theatre?:boolean }) {
   const [city, setCity] = useState<City>(isCity(initial) ? initial : cities[0]);
   const [mode, setMode] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -76,10 +77,10 @@ export function CityGallery({ initial }: { initial: string }) {
     return () => window.clearTimeout(timer);
   }, [playing, mode]);
   const leader = mode === 2 ? 'mine' : mode === 3 ? 'theirs' : undefined;
-  return <main className="city-gallery">
-    <header><span>✧　隐秘世界　／　帷幕之下</span><a href="/">返回游戏</a></header>
+  return <main className={theatre?'city-gallery st-gallery':'city-gallery'}>
+    <header><span>✧　隐秘世界　／　帷幕之下</span><a href={theatre?'?cities='+city:'?theatre='+city}>{theatre?'城市巡览':'星仪剧场 3D'}</a><a href="/">返回游戏</a></header>
     <section aria-label="城市战场预览">
-      <div className="city-heading">
+      {theatre ? <Theatre key={city} city={city}/> : <><div className="city-heading">
         <h1>{city}<small>{accents[city]}</small></h1>
         <button className="city-play" onClick={() => {
           if (!playing) setMode(0);
@@ -91,10 +92,11 @@ export function CityGallery({ initial }: { initial: string }) {
         <CityAir name={city} awakened={mode===1}/>
         {mode>0 && <span className="city-badge" role="status" key={mode}>{states[mode]}</span>}
       </div>
+      </>}
       <nav aria-label="选择城市">{cities.map(name => <button key={name} aria-pressed={city===name} onClick={() => setCity(name)}>
         <span aria-hidden="true" className="city-mini"><Plane city={name} layer={0} mini/><Plane city={name} layer={1} mini/></span>{name}
       </button>)}</nav>
-      <p>滑动画面可改变视角。巡览中的争夺仅作演示，不影响牌局。</p>
+      <p>{theatre?'选择地区，再点选调查、战斗或秘密等效果进行预演。':'滑动画面可改变视角。巡览中的争夺仅作演示，不影响牌局。'}</p>
     </section>
   </main>;
 }

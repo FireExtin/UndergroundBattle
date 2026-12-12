@@ -112,3 +112,46 @@ describe('opt-in automatic pass', () => {
     advance(1000); expect(submit).not.toHaveBeenCalled();
   });
 });
+
+describe('single-turn senator shortcut', () => {
+  const senator = {kind:'activate',id:'act',cardId:'senator',abilityId:'batch3-xq22-orient',label:'横置或重置'};
+  const other = {...senator,id:'other',abilityId:'different'};
+  const turn: View = {...emptyWindow,phase:'confrontation',legalActions:[pass,senator],regions:[{
+    id:'r',name:'伦敦',index:0,cardId:'world',threshold:4,points:2,influence:[0,0],
+    characters:[{...testView.hand[0],cardId:'XQ22',instanceId:'senator'}],
+  }]};
+  const props = {enabled:false,onEnabledChange:vi.fn(),busy:false,uncertain:false,connection:'online' as const};
+  const toggle = () => screen.getByRole('switch',{name:'本回合忽略议员'});
+  it('opts in for one seat and turn, never activates the card, and cancels for other choices', () => {
+    const submit=vi.fn();
+    const ui=(view:View)=><AutoPass {...props} view={view} onAction={submit}/>;
+    const {rerender}=render(ui(turn));
+    advance();expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(toggle());
+    advance(300);
+    rerender(ui({...turn,legalActions:[pass,senator,other]}));
+    advance();expect(submit).not.toHaveBeenCalled();
+    rerender(ui(turn));advance();
+    expect(submit).toHaveBeenCalledExactlyOnceWith(pass);
+    rerender(ui({...turn,turn:2,version:2}));advance();
+    expect(toggle()).not.toBeChecked();expect(submit).toHaveBeenCalledTimes(1);
+  });
+  it('only passes an untargeted live response if all sources are the senator', () => {
+    const submit=vi.fn();
+    const top={id:'event',controller:'p1',label:'事件'};
+    const win:NonNullable<View['responseWindow']>={id:'w',stackTopId:'event',holderTeam:0,canBegin:true,
+      members:[{playerId:'p0',status:'undecided',deadlineMs:90000}],previewSources:[senator]};
+    const ui=(patch:Partial<View>)=><AutoPass {...props} onAction={submit} view={{...turn,legalActions:[pass],stack:[top],responseWindow:win,serverNowMs:0,...patch}}/>;
+    const {rerender}=render(ui({}));
+    fireEvent.click(toggle());
+    for(const state of [
+      {responseWindow:{...win,previewSources:[senator,other]}},
+      {responseWindow:{...win,previewSources:[]}},
+      {pendingChoice:testChoice},
+      {stack:[{...top,targetSummaries:[{kind:'player',instanceId:'p0',label:'甲',valid:true,status:'valid' as const}]}]},
+    ]) {rerender(ui(state));advance();}
+    expect(submit).not.toHaveBeenCalled();
+    rerender(ui({}));advance();
+    expect(submit).toHaveBeenCalledExactlyOnceWith({kind:'passResponse',windowId:'w'});
+  });
+});

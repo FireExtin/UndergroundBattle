@@ -1,0 +1,112 @@
+.st-stage,.st-mini {
+  position:relative;isolation:isolate;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 83%,#b5824545 0%,transparent 44%),
+    radial-gradient(ellipse at 48% 52%,#30666d 0%,#103545 35%,transparent 72%),
+    linear-gradient(120deg,#081729,#111833 67%,#0a1321);
+}
+.st-stage::before,.st-mini::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 40% 50%,#fff4c7 0, transparent 1px) 11px 21px / 73px 73px,
+   radial-gradient(circle at 10% 50%,#a9e5ff 0,transparent 1.4px) 0 0 / 97px 65px,
+   radial-gradient(circle at 10% 50%,#ffcf704d,transparent 2px) 12px 31px / 48px 51px;
+  mask-image:linear-gradient(black,transparent 92%);opacity:.75;
+}
+.st-stage::after {content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -60px 70px -42px #000a,inset 0 0 0 4px #091122,inset 0 0 0 5px #ba935663;border-radius:inherit}
+.st-stage {border:1px solid #ac8653;border-radius:10px;width:100%;height:clamp(340px,54dvh,680px)}
+.orrery-canvas {display:block;height:100%;width:100%;position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none}
+.orrery-canvas:active {cursor:grabbing}
+.st-mini {position:absolute;inset:0;z-index:-1}
+.city-inspect:has(.st-mini) {aspect-ratio:1.68}
+.st-mini .orrery-canvas {height:94%}
+.city-inspect .st-toggle {position:absolute;right:5px;top:5px;border-radius:4px;background:#051019db;border:1px solid #e3bf84aa;color:#ffe4bb;padding:6px 9px;cursor:pointer;font-size:13px}
+.city-inspect:has(.st-mini) strong {font-size:14px}
+.st-deck {position:absolute;inset:0;pointer-events:none;opacity:.76;overflow:hidden}
+.st-deck canvas {pointer-events:none}
+.st-deck::after {position:absolute;inset:0;content:"";background:linear-gradient(90deg,#04101266,transparent,#04101266)}
+.st-caption {position:absolute;top:9%;left:5%;pointer-events:none}
+.st-caption small {font-size:14px;color:#ffcd83;letter-spacing:.38em}
+.st-caption h1 {font-size:clamp(24px,3vw,46px);font-weight:500;letter-spacing:.12em;margin:10px 0;color:#fff4cd;text-shadow:0 3px 5px #030b16}
+.city-gallery .st-caption p {font-size:13px;letter-spacing:.06em;text-align:left;color:#b2c7d6;margin:0}
+.st-moves {position:absolute;right:4%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+.st-moves button {min-height:43px;display:flex;align-items:center;gap:12px;padding:7px 17px;border:1px solid #d9ad675c;border-radius:4px;background:#06101dd9;color:#f4e5c8;letter-spacing:.13em}
+.st-moves button[aria-pressed=true],.st-moves button:hover {border-color:#ffdb8a;background:#463924}
+.st-moves button span {font-size:20px}
+.st-show,.st-sigil {position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+.st-show {animation:st-end 1.65s both}
+@keyframes st-end {0%,100%{opacity:0}8%,75%{opacity:1}}
+.st-sigil svg {height:88%;max-width:100%;position:absolute;filter:drop-shadow(0 0 6px currentColor);animation:st-summon 1.36s both}
+.st-sigil i {height:43%;width:2px;position:absolute;bottom:50%;transform-origin:bottom;animation:st-spark 1s both;background:linear-gradient(currentColor 0%,transparent 21%)}
+.st-sigil[data-ritual="战斗"] svg {animation-delay:.23s}
+.st-sigil[data-ritual="响应"] svg,.st-sigil[data-ritual="势力"] svg {animation-name:st-orbit}
+@keyframes st-summon {0%{opacity:0;transform:scale(.2) rotate(-45deg)}35%{opacity:1;transform:scale(1.07)}72%{transform:scale(.98)}100%{opacity:0;transform:scale(1.37)}}
+@keyframes st-orbit {0%{opacity:0;transform:perspective(420px) rotateX(68deg) scale(.3)}40%{opacity:1}100%{transform:perspective(420px) rotateX(68deg) rotateZ(120deg) scale(1.4);opacity:0}}
+@keyframes st-spark {0%{opacity:0;scale:.2}40%{opacity:1}100%{opacity:0;scale:1.7}}
+.st-show>img,.st-stealth {position:absolute;height:36%;aspect-ratio:5/7;box-shadow:0 1px 0 2px #fdd181,2px 8px 20px #000b;border-radius:6%;animation:st-clash 1.4s both}
+.st-show>img+img {--dir:-1}
+@keyframes st-clash {
+  0%,100% {transform:perspective(800px) translateX(calc(-168% * var(--dir,1))) rotateY(calc(65deg * var(--dir,1)));opacity:0}
+  24%,66% {transform:perspective(800px) translateX(calc(-117% * var(--dir,1))) rotateY(calc(18deg * var(--dir,1)));opacity:1}
+  41% {transform:translateX(calc(-48% * var(--dir,1))) rotate(calc(6deg * var(--dir,1)));filter:brightness(1.8)}
+}
+.st-stealth {transform-style:preserve-3d;animation:st-cover 1.55s both}
+.st-stealth>* {width:100%;height:100%;position:absolute;inset:0;border-radius:6%;backface-visibility:hidden}
+.st-stealth span,.st-card-back {display:grid;place-items:center;background:repeating-conic-gradient(#162337 0 10deg,#231b3b 10deg 20deg);box-shadow:inset 0 0 0 5px #17192d,inset 0 0 0 7px #e6bb7a;color:#ffcb69;font-size:42px;transform:rotateY(180deg)}
+@keyframes st-cover {0%{transform:perspective(800px) translateY(130%) rotateZ(8deg)}34%{transform:perspective(800px) translateY(-15%) rotateY(0deg) scale(1.45)}72%,85%{transform:perspective(800px) rotateY(180deg)}100%{transform:perspective(800px) translateY(50%) rotateY(180deg) scale(.35);opacity:0}}
+.city-gallery.st-gallery {background:radial-gradient(ellipse at 50% 50%,#182d3e,#08131c 75%)}
+.st-gallery section {width:min(100%,1440px,161dvh)}
+.st-gallery header a + a,.city-gallery header a+a {margin-left:18px}
+.city-gallery header span {margin-right:auto}
+@media(max-width:780px){
+  .st-stage {height:clamp(370px,57dvh,600px)}
+  .st-caption {top:6%;left:6%}
+  .st-caption h1 {margin:4px 0}
+  .st-moves {top:auto;bottom:4%;right:4%;left:4%;flex-direction:row;gap:4px;transform:none}
+  .st-moves button {flex:1;flex-direction:column;gap:2px;min-width:0;font-size:13px;padding:5px;letter-spacing:0}
+  .st-stage .orrery-canvas {height:86%;top:4%}
+  .city-gallery header {flex-wrap:wrap;gap:6px;padding:8px 0}
+  .city-gallery header a {font-size:14px}
+  .city-gallery header a+a {margin-left:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .st-show>* , .st-sigil * {animation:none!important}
+  .st-show>img {display:none}
+}
+.st-player-picker {display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.st-player-picker small {flex-basis:100%;font-size:14px;line-height:1.6;color:#eee1c3}
+.st-player-picker .hg-button {flex:1 1 108px;min-height:44px;background:#163631;border-color:#69c2a7;color:#cbffec;overflow-wrap:anywhere}
+.st-player-picker .hg-button[data-opponent=true] {background:#402623;color:#ffd4bb;border-color:#df8f73}
+.st-player-picker .hg-button[aria-pressed=true] {box-shadow:inset 0 0 0 2px #ffdd8a;color:#ffdd8a}
+.st-deal,.st-impact,.st-trail {position:fixed;z-index:82;pointer-events:none}
+.st-deal {transform-style:preserve-3d;border-radius:6%;box-shadow:2px 3px #ac8243,5px 15px 24px #0009}
+.st-deal>* {position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;border-radius:6%}
+.st-trail,.st-impact i {width:5px;height:5px;background:currentColor;box-shadow:0 0 7px 2px currentColor;rotate:45deg}
+.st-impact i,.st-impact b {position:absolute}
+.st-impact b {width:136px;aspect-ratio:1;border-radius:50%;border:5px double currentColor;box-shadow:0 0 12px currentColor}
+.veil .veil-flying div {transform:rotateX(18deg) rotateY(var(--bank,0deg)) rotateZ(calc(var(--bank,0deg) * .48 - 4deg));transition:transform .16s}
+.veil .veil-flying[data-secret=true] div {transform:rotateY(calc(180deg + var(--bank,0deg))) rotateX(8deg)}
+.st-float-ring {pointer-events:none;position:absolute;bottom:-49%;left:-10%;width:120%;aspect-ratio:1;border-radius:50%;color:#ffcf69;border:5px double;box-shadow:0 0 12px currentColor,inset 0 0 12px currentColor;animation:st-loop 5s linear infinite}
+.st-float-ring::after {content:"";position:absolute;inset:8%;border-radius:50%;border:4px dotted}
+[data-secret=true] .st-float-ring {color:#c68aff}
+@keyframes st-loop {from{transform:rotateX(67deg)}to{transform:rotateX(67deg) rotateZ(360deg)}}
+@media (prefers-reduced-motion:no-preference){
+ .hg-table.veil .hg-hand-section .hg-card:hover {transform:perspective(630px) translateY(-12px) rotateX(calc(-19deg * var(--lift,0))) rotateY(calc(26deg * var(--lean,0))) scale(1.055);box-shadow:0 1px 0 1px #ffe191,0 4px #80542e,0 6px #392419,0 12px 25px #020407;transition:transform .12s,box-shadow .15s}
+ .hg-table.veil .hg-hand-section .hg-card:hover::after {background:radial-gradient(circle at calc(50% + var(--lean,0)*100%) calc(50% + var(--lift,0)*100%),#fffad89c,transparent 52%);mix-blend-mode:screen}
+ .veil .hg-region[data-confronting="战斗"] .hg-region-piece {animation:st-charge .61s ease-out}
+ .veil .hg-region[data-confronting="调查"] .hg-region-piece {animation:st-trace .68s ease-out}
+ .veil .hg-region[data-confronting="势力"] .hg-score-track {animation:st-shine .82s ease-out}
+}
+@keyframes st-charge {45%{transform:perspective(620px) translateY(calc(2 * var(--step-in,-6px))) rotateX(18deg) scale(1.06);filter:brightness(1.7) drop-shadow(0 0 6px #ff7553)}}
+@keyframes st-trace {48%{filter:drop-shadow(0 0 8px #6fdfff) brightness(1.35)}}
+@keyframes st-shine {50%{box-shadow:0 0 14px #ffce5e;filter:brightness(2)}}
+@media(prefers-reduced-motion:reduce) {
+ .st-float-ring,.st-sigil {display:none}
+ .veil .veil-flying div {transition:none}
+}
+/* The model's aspect ratio must contribute to the scroll height above the rules. */
+.hg-command-body .hg-inspector:has(.city-inspect),.hg-command-body .hg-inspector:has(.st-player-picker) {grid-auto-rows:max-content}
+.city-inspect:has(.st-mini) .veil-air {display:none}
+.st-stage .st-moves {z-index:1}
+.hg-dock-action .hg-auto-pass > .st-senator {grid-column:1/-1;grid-row:2;min-height:34px;flex-wrap:wrap;cursor:pointer}
+.st-senator:has(:checked) span {color:#84edca}
+.st-senator small {margin-left:auto;color:#d3bb88;font-size:12px}
