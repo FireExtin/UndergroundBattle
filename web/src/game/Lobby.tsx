@@ -1,3 +1,4 @@
+import { Dial } from './Veil';
 import { useEffect, useRef, useState } from 'react';
 import { cardScanUrl } from './cardScans';
 import { FactionCoverage } from './FactionCoverage';
@@ -95,10 +96,10 @@ export function Lobby({ independent = false, catalog, busy, onMatch, onCreate, o
     </nav>
     {selectionWarning && <p className="hg-library-warning" role="status">浏览器无法保留本次牌组选择，刷新后请重新选择。</p>}
     {page === 'home' && <><section className="hg-hero">
-      <div className="hg-hero-art" aria-hidden="true"><div className="hg-orbit" />
-        {['JC030', 'JC052', 'JC094'].map(id => <img key={id} src={cardScanUrl(id)} alt="" draggable={false} />)}
+      <div className="hg-hero-art" aria-hidden="true"><Dial />
+        {['JZ31', 'JC042', 'BQ046'].map(id => <img key={id} src={cardScanUrl(id)} alt="" draggable={false} />)}
       </div>
-      <div className="hg-eyebrow">THE SECRET WORLD · 霸权</div>
+      <div className="hg-eyebrow">帷幕之下　·　霸权</div>
       <h1 ref={heading} tabIndex={-1}>世界的背面，<br /><em>等你落子。</em></h1>
       <p>派遣角色，争夺城市的隐秘权柄。<br />与一位对手交锋，或和伙伴并肩加入四人牌桌。</p>
       <div className="hg-match-entry"><button className="hg-button hg-button-primary" disabled={!onMatch || !catalog} onClick={() => onMatch?.(false)}>寻找对手</button><button className="hg-button hg-button-quiet" disabled={!onMatch || !catalog} onClick={() => onMatch?.(true)}>人机陪练</button></div>

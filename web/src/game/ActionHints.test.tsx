@@ -124,3 +124,28 @@ it('separates candidate sources from target selection and preserves one confirme
   fireEvent.click(confirm); fireEvent.click(confirm);
   expect(submit).toHaveBeenCalledExactlyOnceWith(deploy);
 });
+
+it('previews the printed icons, turns the card over on the secret half, then requires confirmation', () => {
+  const submit = vi.fn();
+  const conceal = { ...deploy, id: 'secret', kind: 'conceal', label: '秘密派遣 → 地区' };
+  const app = render(<Table view={{ ...view, legalActions: [deploy, conceal] }} catalog={catalog} busy={false} connection="online" onAction={submit} />);
+  const source = tile(app.container);
+  const region = screen.getByRole('button', { name: '查看地区1 地区' });
+  source.setPointerCapture = vi.fn();
+  vi.spyOn(region.closest('article')!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => region });
+  try {
+    fireEvent.pointerDown(source, { isPrimary: true, button: 0, pointerId: 1, clientX: 100, clientY: 300 });
+    fireEvent.pointerMove(source, { pointerId: 1, clientX: 40, clientY: 60 });
+    expect(screen.getByText(/牌面增量/)).toBeVisible();
+    expect(app.container.querySelector('.veil-flying')).toHaveAttribute('data-secret', 'false');
+    fireEvent.pointerMove(source, { pointerId: 1, clientX: 160, clientY: 60 });
+    expect(screen.queryByText(/牌面增量/)).toBeNull();
+    expect(app.container.querySelector('.veil-flying')).toHaveAttribute('data-secret', 'true');
+    fireEvent.pointerUp(source, { pointerId: 1, clientX: 160, clientY: 60 });
+    fireEvent.click(source, { detail: 1 });
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByLabelText('确认目标行动')).getByRole('button'));
+    expect(submit).toHaveBeenCalledWith(conceal);
+  } finally { Reflect.deleteProperty(document, 'elementFromPoint'); }
+});

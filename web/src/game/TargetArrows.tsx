@@ -34,16 +34,16 @@ const curve = (source: Box, target: Box) => {
 
 // The top stack effect points at its targets: a dashed arrow from the spotlight (or the response panel)
 // to every live target, and while the spotlight is up the board dims except for those targets.
-export function TargetArrows({ root, effect, spotlight, version }: { root: RefObject<HTMLElement | null>; effect?: StackEffect; spotlight: boolean; version: number }) {
+export function TargetArrows({ root, effect, spotlight, version, route, side }: { route?: { from: string; to: string }; side?: string; root: RefObject<HTMLElement | null>; effect?: StackEffect; spotlight: boolean; version: number }) {
   const [geometry, setGeometry] = useState<Geometry | null>(null);
   useLayoutEffect(() => {
-    if (!effect) { setGeometry(null); return; }
+    if (!effect && !route) { setGeometry(null); return; }
     const measure = () => {
       const host = root.current;
       if (!host) return;
       setGeometry({
-        source: boxOf(host.querySelector(spotlight ? '.hg-spotlight-card, .hg-response-layer.hg-spotlight' : '.hg-response-layer-active')),
-        targets: [...(effect.targetSummaries || []).filter(target => target.status !== 'missing').map(target => target.instanceId), ...(effect.region === undefined ? [] : [`region:${effect.region}`])]
+        source: boxOf(route ? targetElement(host, route.from) : host.querySelector(spotlight ? '.hg-spotlight-card, .hg-response-layer.hg-spotlight' : '.hg-response-layer-active')),
+        targets: (route ? [route.to] : [...(effect?.targetSummaries || []).filter(target => target.status !== 'missing').map(target => target.instanceId), ...(effect?.region === undefined ? [] : [`region:${effect.region}`])])
           .filter((id, index, ids) => ids.indexOf(id) === index).map(id => boxOf(targetElement(host, id))).filter(box => box !== null),
         width: window.innerWidth, height: window.innerHeight,
       });
@@ -53,11 +53,11 @@ export function TargetArrows({ root, effect, spotlight, version }: { root: RefOb
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => { clearTimeout(settled); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
-  }, [effect?.id, spotlight, version]);
-  if (!effect || !geometry || (!spotlight && !geometry.targets.length)) return null;
+  }, [effect?.id, spotlight, version, route?.from, route?.to]);
+  if ((!effect && !route) || !geometry || (!spotlight && !geometry.targets.length)) return null;
   const { source, targets, width, height } = geometry;
   const pad = 6;
-  return <svg className="hg-target-arrows" data-spotlight={spotlight || undefined} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+  return <svg className="hg-target-arrows" data-side={route ? "route" : side} data-spotlight={spotlight || undefined} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
     <defs>
       <mask id="hg-spot-mask"><rect width={width} height={height} fill="white" />{targets.map((box, index) => <rect key={index} x={box.x - pad} y={box.y - pad} width={box.w + pad * 2} height={box.h + pad * 2} rx={10} fill="black" />)}</mask>
       <marker id="hg-arrow-head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" /></marker>

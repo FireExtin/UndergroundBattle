@@ -45,6 +45,7 @@ function hiss(ctx: AudioContext, at: number, length: number, peak: number, from:
 }
 
 const cues = {
+  lift: (ctx: AudioContext, t: number) => hiss(ctx, t, .15, .095, 600, 2500),
   // A card slapped onto the table.
   play: (ctx: AudioContext, t: number) => { hiss(ctx, t, 0.12, 0.25, 1800, 600); tone(ctx, t, 140, 0.14, 'sine', 0.18, 70); },
   // A card turned over.
