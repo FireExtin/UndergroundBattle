@@ -20,24 +20,27 @@ export function lookAround(event: PointerEvent<HTMLElement>) {
 
 const Panorama = memo(function Panorama({name}: {name: string}) {
   if (!isCity(name)) return <span className="veil-sky" />;
-  return <span className="city-camera">
+  return <span className="city-camera" data-city={name}>
     <Plane city={name} layer={0} />
     <span className="city-stars" />
     <span className="city-cloud" />
     <Plane city={name} layer={1} />
     <span className="city-mist" />
-    {name === '上海' || name === '香港' ? <span className="city-boat">
+    {name === '沉没的废墟' ? <svg className="city-fish" viewBox="0 0 200 90" fill="#021b30">
+      {[[0,40,1],[38,18,.6],[72,52,1.1],[93,23,.75],[140,40,.83],[31,72,.48],[120,72,.53]].map(([x,y,s]) =>
+        <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0 -9L11 -1Q31 -16 48 0Q33 13 11 1L0 9L3 0Z" />)}
+    </svg> : name === '上海' || name === '香港' ? <span className="city-boat">
       <svg viewBox="0 0 140 60"><path fill="#091524" d="M3 43H134L119 56H19ZM30 41V29H44V19H90V29H112V41Z"/><path stroke="#ffe6b6" strokeWidth="5" strokeDasharray="6 3" d="M34 35h72M47 24h40"/><path stroke="#091524" strokeWidth="2" d="M70 19V4"/><circle cx="70" cy="5" r="3" fill="#ff846c"/></svg>
     </span> : <span className="city-birds"><i/><i/><i/><i/><i/></span>}
     <Plane city={name} layer={2} />
-    <span className="city-beacon" />
+    {name === '纽约' ? <span className="city-traffic" /> : <span className="city-beacon" />}
   </span>;
 });
 
 export function CityAir({ name, awakened }: { name: string; awakened: boolean }) {
-  const air = /莫斯科|雪|冰|冻原|亚伯拉罕湖/.test(name) ? 'snow'
+  const air = name === '沉没的废墟' ? 'bubbles' : /莫斯科|雪|冰|冻原|亚伯拉罕湖/.test(name) ? 'snow'
     : /佛罗伦萨|巴塞罗那|沙漠|死者之城|开罗|劣地/.test(name) ? 'sun'
-    : /伦敦|雾|武陵源|海|遗迹|神庙/.test(name) && name !== '上海' ? 'mist'
+    : /伦敦|切尔诺贝利|雾|武陵源|海|遗迹|神庙/.test(name) && name !== '上海' ? 'mist'
     : /京都|杭州/.test(name) ? 'petals' : /香港|上海|纽约|巴黎|洛杉矶/.test(name) ? 'rain' : 'night';
   return <span aria-hidden="true" className="veil-air" data-weather={air} data-awake={awakened}>
     <Panorama name={name} />
@@ -55,27 +58,43 @@ export function CityAir({ name, awakened }: { name: string; awakened: boolean })
 
 const accents: Record<City,string> = {
   伦敦:'雾渡泰晤士河', 佛罗伦萨:'穹顶上的余晖', 莫斯科:'雪落金顶', 京都:'暮樱与塔影', 上海:'浦江夜航', 香港:'维港雨幕',
+  纽约:'不眠之桥', 切尔诺贝利:'寂静游乐园', 死者之城:'黑日之下', 沉没的废墟:'深海回廊',
 };
 const states = ['常态','争夺中','我方领先','对方领先'];
+const sequence = [0, 3, 1, 2];
 export function CityGallery({ initial }: { initial: string }) {
   const [city, setCity] = useState<City>(isCity(initial) ? initial : cities[0]);
   const [mode, setMode] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => {
+      const next = sequence[sequence.indexOf(mode) + 1];
+      setMode(next);
+      if (next === 2) setPlaying(false);
+    }, mode === 0 ? 1200 : 2400);
+    return () => window.clearTimeout(timer);
+  }, [playing, mode]);
   const leader = mode === 2 ? 'mine' : mode === 3 ? 'theirs' : undefined;
   return <main className="city-gallery">
     <header><span>✧　隐秘世界　／　帷幕之下</span><a href="/">返回游戏</a></header>
     <section aria-label="城市战场预览">
       <div className="city-heading">
         <h1>{city}<small>{accents[city]}</small></h1>
-        <div className="city-switch">{states.map((label, i) => <button key={label} aria-pressed={i===mode} onClick={() => setMode(i)}>{label}</button>)}</div>
+        <button className="city-play" onClick={() => {
+          if (!playing) setMode(0);
+          setPlaying(!playing);
+        }}><span aria-hidden="true">{playing ? 'Ⅱ' : '▶'}</span> {playing ? '停止演示' : '播放争夺'}</button>
+        <div className="city-switch">{states.map((label, i) => <button key={label} aria-pressed={i===mode} onClick={() => { setPlaying(false); setMode(i); }}>{label}</button>)}</div>
       </div>
       <div className="city-window" key={city} onPointerMove={lookAround} data-leader={leader}>
         <CityAir name={city} awakened={mode===1}/>
-        {mode>0 && <span className="city-badge" key={mode}>{states[mode]}</span>}
+        {mode>0 && <span className="city-badge" role="status" key={mode}>{states[mode]}</span>}
       </div>
       <nav aria-label="选择城市">{cities.map(name => <button key={name} aria-pressed={city===name} onClick={() => setCity(name)}>
         <span aria-hidden="true" className="city-mini"><Plane city={name} layer={0} mini/><Plane city={name} layer={1} mini/></span>{name}
       </button>)}</nav>
-      <p>在画面上滑动，感受远近景变化。这里的局势只作演示，不影响牌桌。</p>
+      <p>滑动画面可改变视角。巡览中的争夺仅作演示，不影响牌局。</p>
     </section>
   </main>;
 }

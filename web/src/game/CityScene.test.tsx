@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { CityAir, CityGallery } from './CityScene';
 import { Table } from './Table';
@@ -21,7 +21,7 @@ it('previews the city and contest independently of any game', () => {
 });
 
 it('keeps the printed art and weather in regions without a painted panorama', () => {
-  const { container } = render(<CityAir name="纽约" awakened={false} />);
+  const { container } = render(<CityAir name="巴黎" awakened={false} />);
   expect(container.querySelector('.veil-sky')).toBeInTheDocument();
   expect(container.querySelector('.veil-air')).toHaveAttribute('data-weather', 'rain');
   expect(container.querySelector('canvas')).toBeNull();
@@ -34,10 +34,39 @@ it('reflects actual influence and control threshold in both views of a region', 
   }] };
   const { container } = render(<Table view={view} catalog={testCatalog} busy={false} connection="online" onAction={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: '查看地区1 京都' }));
+  expect(container.querySelector(".city-lead")).toHaveTextContent("对方领先");
+  expect(container.querySelector(".city-tally")).toHaveTextContent("我方 1 · 对方 3");
   for (const selector of ['.hg-region', '.city-inspect']) {
     const host = container.querySelector(selector)!;
     expect(host).toHaveAttribute('data-leader', 'theirs');
     expect(host.querySelector('.veil-air')).toHaveAttribute('data-weather', 'petals');
     expect(host.querySelector('.veil-eye')).toBeInTheDocument();
+  }
+});
+
+it('plays the reversal once and lets manual input interrupt it', () => {
+  vi.useFakeTimers();
+  try {
+    const { container } = render(<CityGallery initial="沉没的废墟" />);
+    expect(container.querySelector('.city-fish')).toBeInTheDocument();
+    const play = () => fireEvent.click(screen.getByRole('button', { name: '播放争夺' }));
+    const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+    play();
+    advance(1200);
+    expect(screen.getByRole('status')).toHaveTextContent('对方领先');
+    advance(2400);
+    expect(screen.getByRole('status')).toHaveTextContent('争夺中');
+    advance(2400);
+    expect(screen.getByRole('status')).toHaveTextContent('我方领先');
+    play();
+    fireEvent.click(screen.getByRole('button', { name: '常态' }));
+    advance(8000);
+    expect(screen.queryByRole('status')).toBeNull();
+    for (const name of ['纽约', '切尔诺贝利', '死者之城', '沉没的废墟']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(container.querySelector('.city-camera')).toHaveAttribute('data-city', name);
+    }
+  } finally {
+    vi.useRealTimers();
   }
 });

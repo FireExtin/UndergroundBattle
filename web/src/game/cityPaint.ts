@@ -1,5 +1,5 @@
 // Paint each plane once. Only its transform changes when the camera moves.
-export const cities = ['伦敦','佛罗伦萨','莫斯科','京都','上海','香港'] as const;
+export const cities = ['伦敦','佛罗伦萨','莫斯科','京都','上海','香港','纽约','切尔诺贝利','死者之城','沉没的废墟'] as const;
 export type City = typeof cities[number];
 export const isCity = (name: string): name is City => cities.some(city => city === name);
 const palettes: Record<City, string[]> = {
@@ -9,11 +9,15 @@ const palettes: Record<City, string[]> = {
   京都: ['#251143','#ac557f','#fca477','#673557','#241a39','#ffb064'],
   上海: ['#0e1043','#5e4b98','#ec81a5','#493874','#1a1945','#62ebff'],
   香港: ['#081535','#006886','#ff9a82','#254769','#0f1930','#ff737f'],
+  纽约: ['#130f37','#424872','#ff9251','#4d345e','#1c1733','#ffc86e'],
+  切尔诺贝利: ['#0c1e29','#628479','#efe8a2','#466254','#142426','#ff8f43'],
+  死者之城: ['#200e2e','#b03f38','#ffb63c','#962e36','#341329','#ffdc81'],
+  沉没的废墟: ['#2bbcc8','#055778','#061537','#184266','#081b37','#61fbe7'],
 };
 export function paint(canvas: HTMLCanvasElement, city: City, layer: number) {
   const g = canvas.getContext('2d')!;
   const [night, sky, horizon, haze, ink, light] = palettes[city];
-  const modern = city === '上海' || city === '香港';
+  const modern = city === '上海' || city === '香港' || city === '纽约';
   const frost = city === '莫斯科';
   let seed = 919 + city.charCodeAt(0) + layer;
   const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
@@ -29,7 +33,7 @@ export function paint(canvas: HTMLCanvasElement, city: City, layer: number) {
     const fade=g.createLinearGradient(0,y,0,end);
     colors.forEach((c,i)=>fade.addColorStop(i/(colors.length-1),c));return fade;
   }
-  function path(d:string,fill:string,stroke?:string,width=1) {
+  function path(d:string,fill:string | CanvasGradient,stroke?:string,width=1) {
     const p=new Path2D(d);g.fillStyle=fill;g.fill(p);
     if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.stroke(p)}
   }
@@ -56,6 +60,128 @@ export function paint(canvas: HTMLCanvasElement, city: City, layer: number) {
   }
   g.setTransform(canvas.width / 1200, 0, 0, canvas.height / 480, 0, 0);
   g.clearRect(0,0,1200,480);
+  if (city === '沉没的废墟') {
+    if (layer === 0) {
+      rect(0,0,1200,480,gradient(0,460,night,sky,horizon));
+      glow(620,-30,360,light);
+      for(let i=0;i<320;i++) rect(random()*1200,random()**2*64,4+random()*84,random()*2,'#a3fff65e');
+      for(let x=0;x<1200;x+=35+random()*68){
+        const y=138+random()*195;
+        rect(x,y,24,390,ink+'55');rect(x-6,y,36,8,ink+'55');
+      }
+      for(let i=0;i<62;i++){
+        const x=random()*1320-50;
+        path(`M${x} 0l${random()*70} 0L${x-154} 426Z`,gradient(0,426,'#a0fffa22','#a0fffa00'));
+      }
+    } else if(layer === 1) {
+      const stone=gradient(70,420,'#478995','#083951',ink);
+      for (const [x,y,scale] of [[245,180,.8],[965,214,.8],[625,80,1.2]]) {
+        g.save();g.translate(x,y);g.scale(scale,scale);
+        path('M-121 330V114A121 112 0 0 1 121 114V330H81V114A81 76 0 0 0 -81 114V330Z',stone,'#8accbf',2);
+        for(let i=0;i<13;i++){
+          const a=Math.PI*i/12;
+          path(`M${81*Math.cos(a)} ${114-76*Math.sin(a)}L${121*Math.cos(a)} ${114-112*Math.sin(a)}`,'transparent',ink,2);
+        }
+        for(const p of [-101,101]){
+          for(const v of [114,128,272]) rect(p-26,v,52,9,haze);
+          for(let v=-12;v<=12;v+=8)rect(p+v,138,4,134,'#050d2452');
+          for(let j=0;j<12;j++){
+            const u=p-34+random()*68;
+            path(`M${u} 115q-6 12 0 ${random()*90}`,'transparent','#135658',3);
+          }
+        }
+        path('M0 -6L18 18 0 47 -18 18Z',ink,light,2);
+        path('M0 7L7 18 0 30 -7 18Z',light);glow(0,18,44,light);
+        g.restore();
+      }
+      path('M0 320Q256 455 523 409T1200 304V490H0Z',ink);
+      for(let j=0;j<4;j++)rect(467-j*24,384+j*18,310+j*48,16,'#15354d');
+    } else {
+      for(let i=0;i<290;i++){
+        const x=random()*1200, h=random()*(20+Math.abs(600-x)*.52);
+        path(`M${x} 490q-30 ${-h*.4} 2 ${-h}q-10 ${h*.46} 17 ${h}`,i%3?'#041029':'#074151');
+        if(i%9===0)glow(x,480-h,9,light);
+      }
+    }
+    return;
+  }
+  if (city === '死者之城') {
+    if(layer===0) {
+      rect(0,0,1200,480,gradient(0,350,night,sky,horizon));
+      glow(514,157,230,horizon);orb(514,157,82,'#ffefa6');orb(510,152,79,night);
+      for(let i=0;i<110;i++)orb(random()*1200,random()*232,random()*1.6,'#ffda9388');
+      path('M0 295Q240 145 552 307T1200 196V480H0Z',haze);
+    } else if(layer===1) {
+      for(const [x,y,r] of [[900,209,169],[355,220,136],[696,106,247]]) {
+        path(`M${x-r} 356L${x} ${y}L${x+r} 356Z`,gradient(y,345,'#ef9862','#9c3632'),light);
+        path(`M${x} ${y}L${x+r} 356H${x-44}Z`,ink);
+        path(`M${x-22} ${y+23}l22 -23 22 23Z`,light);glow(x,y,26,light);
+      }
+      path('M0 285Q300 390 590 330T1200 320V480H0Z',gradient(300,480,haze,night));
+      for(let i=0;i<44;i++){
+        const x=random()*1200,y=330+random()*33;
+        rect(x,y,28,39,ink);orb(x+14,y,14,ink);rect(x+12,y+5,4,10,light);
+      }
+      path('M0 329Q239 432 594 379T1200 376V480H0Z',ink);
+      path('M465 480Q745 410 622 376Q817 410 654 480Z',sky);
+    } else {
+      for(const x of [130,392,887,1060]){
+        const y=x<250||x>950?68:203;
+        path(`M${x-30} 480L${x-16} ${y}l16 -38 16 38L${x+30} 480Z`,night,'#c5804d');
+        for(let k=y+25;k<395;k+=28)path(`M${x} ${k}l6 8 -6 8 -6 -8Z`, 'transparent',light,2);
+        glow(x,y,27,horizon);
+      }
+    }
+    return;
+  }
+  if(city==='切尔诺贝利') {
+    if(layer===0){
+      rect(0,0,1200,480,gradient(0,304,night,sky,horizon));
+      glow(585,157,219,horizon);orb(585,157,65,'#fffbc1');
+      for(let i=0;i<100;i++){
+        const x=random()*1200, y=random()*211;
+        g.save();g.translate(x,y);g.scale(1,.096);
+        orb(0,0,30+random()*164,'#182f3738');g.restore();
+      }
+      for(let x=0;x<1200;x+=62){
+        const y=246+random()*80;
+        rect(x,y,58,157,haze);windows(x,y,54,133,13,'#556452');
+      }
+    } else if(layer===1){
+      for(const x of [285,386,917]){
+        rect(x,122,17,255,ink);
+        for(let i=0;i<4;i++)rect(x,124+i*27,17,14,'#934338');
+        glow(x+8,122,16,light);
+        path(`M${x-47} 342V246L${x+51} 216V372H${x-47}Z`,ink);
+      }
+      g.save();g.translate(673,213);
+      for(const radius of [152,136,41,17]){
+        g.beginPath();g.arc(0,0,radius,0,2*Math.PI);g.strokeStyle=ink;g.lineWidth=4;g.stroke();
+      }
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12,x=152*Math.cos(a),y=152*Math.sin(a);
+        path(`M0 0L${x} ${y}L${136*Math.cos(a+.26)} ${136*Math.sin(a+.26)}`,'transparent',ink,2);
+        rect(x-11,y+9,22,12,'#73482a');rect(x-12,y+1,24,3,ink);
+        rect(x-9,y,2,11,ink);rect(x+7,y,2,11,ink);
+      }
+      path('M-76 183L0 0 76 183M-55 135H55','transparent',ink,11);
+      orb(0,0,24,ink);orb(0,0,8,light);glow(0,0,40,light);g.restore();
+      rect(0,368,1200,112,gradient(368,480,haze,night));
+    } else {
+      for(let i=0;i<136;i++){
+        const x=random()*1200,y=409-random()*(40+Math.abs(648-x)*.54);
+        const tree=i%4?'#0b1c21':ink;
+        rect(x,y,4,480-y,tree);
+        for(let j=0;j<6;j++){
+          const w=8+j*6;
+          path(`M${x} ${y+j*20}l${w} 56 -${w} -10 -${w} 10Z`,tree);
+        }
+      }
+      for(let x=20;x<1200;x+=164)rect(x,368,6,112,night);
+      for(let i=0;i<3;i++)rect(0,375+i*21,1200,2,night);
+    }
+    return;
+  }
   if(layer===0) {
     rect(0,0,1200,420,gradient(0,360,night,sky,horizon));
     for(let i=0;i<260;i++)orb(random()*1200,random()*256,random()*1.25,'#fff6db98');
@@ -139,6 +265,13 @@ export function paint(canvas: HTMLCanvasElement, city: City, layer: number) {
       for(let i=0;i<30;i++)rect(22,-282+i*9,35,3,'#739ded');
       path('M106 0V-199L152 -218V0Z',ink,'#fda3e8',3);
       rect(115,-195,29,25,sky);windows(107,-170,46,168,9);
+    } else if(city==='纽约') {
+      for(const [x,h,w] of [[-205,227,64],[128,192,82],[-82,129,154],[-60,217,110],[-40,260,70],[-25,289,40]]){
+        rect(x,-h,w,h,ink);windows(x,-h,w,h,9);
+        rect(x,-h,w,3,light);rect(x,-h,3,h,'#bf734f');
+      }
+      rect(-13,-308,16,47,light);rect(-7,-350,4,58,light);glow(-5,-347,17,'#ff4c50');
+      for(let k=0;k<5;k++)rect(-32+k*13,-248,4,93,light);
     } else {
       for(const [x,h] of [[-190,212],[-80,300],[13,210],[125,249]]){
         rect(x,-h,69,h,ink);windows(x,-h,69,h,10);
@@ -155,6 +288,19 @@ export function paint(canvas: HTMLCanvasElement, city: City, layer: number) {
   }
   // Near silhouettes frame the scene. The streetlights are separate from the skyline.
   const dark='#080f1e';
+  if(city==='纽约'){
+    for (const x of [321,927]) {
+      for(const u of [x-35,x+35])rect(u,221,16,259,dark);
+      rect(x-43,214,102,24,dark);
+      for(const u of [x-26,x+12])path(`M${u} 411V278l16 -40 16 40V411`,'transparent',dark,7);
+    }
+    path('M0 368Q160 350 329 209Q620 501 935 209Q1090 352 1200 368','transparent',dark,6);
+    for(let i=0;i<=40;i++){
+      const t=i/40,x=329+582*t+24*t*t,y=209+584*t*(1-t);
+      rect(x,y,2,406-y,dark);orb(x,y,2.4,light);
+    }
+    rect(0,401,1200,19,dark);rect(0,403,1200,2,light);
+  }
   if(city==='京都'){
     for(const x of [175,343])rect(x,182,19,298,'#681d30');
     rect(132,248,286,14,'#ae3526');rect(112,185,319,22,'#8c2426');
