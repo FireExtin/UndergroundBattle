@@ -17,7 +17,12 @@ export function topTargetsMe(view: View): boolean {
   const team = myTeam(view);
   const ours = (id?: string) => !!id && view.players.some(player => player.id === id && player.team === team);
   const top = view.stack.at(-1);
-  return !!top?.targetSummaries?.some(target => ours(target.controller) || ours(target.owner) || ours(target.instanceId));
+  if (!top) return false;
+  if (top.targetSummaries?.some(target => ours(target.controller) || ours(target.owner) || ours(target.instanceId))) return true;
+  const targets = new Set([top.targetId, ...(top.targets ?? [])]);
+  if ([...targets].some(ours)) return true;
+  return [...view.assets, ...view.hand, ...view.regions.flatMap(r => r.characters), ...(view.attachments ?? [])]
+    .some(card => targets.has(card.instanceId) && (ours(card.owner) || ours(card.controller)));
 }
 
 export function passRunStop(view: View, run: PassRun, context: Context): string {

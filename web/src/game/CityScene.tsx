@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { cities, isCity, paint, type City } from './cityPaint';
 import './city.css';
-import { Theatre } from './Theatre';
+import { Globe, Theatre } from './Theatre';
 
 function Plane({ city, layer, mini = false }: { city: City; layer: number; mini?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -38,13 +38,16 @@ const Panorama = memo(function Panorama({name}: {name: string}) {
   </span>;
 });
 
-export function CityAir({ name, awakened }: { name: string; awakened: boolean }) {
+export function CityAir({ name, awakened, model }: { name: string; awakened: boolean; model?: {kind?:string;leader?:string;still:boolean} }) {
   const air = name === '沉没的废墟' ? 'bubbles' : /莫斯科|雪|冰|冻原|亚伯拉罕湖/.test(name) ? 'snow'
     : /佛罗伦萨|巴塞罗那|沙漠|死者之城|开罗|劣地/.test(name) ? 'sun'
     : /伦敦|切尔诺贝利|雾|武陵源|海|遗迹|神庙/.test(name) && name !== '上海' ? 'mist'
     : /京都|杭州/.test(name) ? 'petals' : /香港|上海|纽约|巴黎|洛杉矶/.test(name) ? 'rain' : 'night';
   return <span aria-hidden="true" className="veil-air" data-weather={air} data-awake={awakened}>
-    <Panorama name={name} />
+    {model && isCity(name) ? <span className="world-miniature" data-city={name}>
+      <span className="world-sky"><Plane city={name} layer={0} mini/></span>
+      <Globe tile name={name} {...model}/>
+    </span> : <Panorama name={name} />}
     <span className="veil-haze" />
     {Array.from({ length: air === 'snow' || air === 'rain' ? 34 : 17 }, (_, i) => <i key={i} style={{
       left: `${(i * 47 + 3) % 100}%`, animationDelay: `-${i * 1.71}s`, animationDuration: `${air === 'rain' ? .75 + i%8/10 : 4 + i % 6}s`,

@@ -36,14 +36,21 @@ function sparkMap() {
   ctx.fillStyle=g;ctx.fillRect(0,0,32,32);return new CanvasTexture(c);
 }
 
-export default function Orrery({city, tone, active=false}: {city?:City; tone:string; active?:boolean}) {
+// Small districts share one depth buffer. Copy their rendered frames into the actual buttons.
+function createRenderer(node:HTMLCanvasElement) {
+  const context=node.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  return context ? new WebGLRenderer({canvas:node,context,alpha:true,antialias:true}) : null;
+}
+let boardRenderer:WebGLRenderer|null=null, tiles=0;
+export default function Orrery({city, tone, active=false, tile=false, still=false}: {city?:City; tone:string; active?:boolean;tile?:boolean;still?:boolean}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const params=useRef({tone,active});
   useEffect(()=>{params.current={tone,active}},[tone,active]);
   useEffect(()=>{
     const node=canvas.current!, calm=matchMedia('(prefers-reduced-motion: reduce)');
-    const context=node.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
-    const renderer=context ? new WebGLRenderer({canvas:node,context,alpha:true,antialias:true}) : null;
+    if(tile && tiles++===0) boardRenderer=createRenderer(document.createElement('canvas'));
+    const renderer=tile?boardRenderer:createRenderer(node);
+    const copy=tile&&renderer?node.getContext('2d'):null;
     const ctx=renderer?null:node.getContext('2d')!;
     node.dataset.renderer=renderer?'webgl':'canvas';
     const camera=new PerspectiveCamera(34,1,.1,100), scene=new Scene();
@@ -56,11 +63,26 @@ export default function Orrery({city, tone, active=false}: {city?:City; tone:str
     const sprite=sparkMap(), lights=new PointsMaterial({size:.17,map:sprite,transparent:true,depthWrite:false,blending:AdditiveBlending});
     const stars=new Points(dust,lights);stars.frustumCulled=false;scene.add(stars);
     const point=new Vector3();
-    let resizePending=true;
+    const parent=node.closest('button');
+    let resizePending=true, hovered=false, stopped=false;
+    const over=()=>{hovered=true};
+    const out=()=>{hovered=false;target=0;dirty=true};
+    const tileMove=(e:PointerEvent)=>{
+      if(still||calm.matches)return;
+      const rect=node.getBoundingClientRect();
+      target=(e.clientX-rect.left)/rect.width*1.7-.85;
+      dirty=true;
+    };
+    if(tile){
+      parent?.addEventListener('pointerenter',over);
+      parent?.addEventListener('pointermove',tileMove);
+      parent?.addEventListener('pointerleave',out);
+    }
     let yaw=0,target=0,pitch=.43,tilt=.43,tracking:number|undefined,px=0,py=0;
     let distance=14, auto=true, frame=0,last=-200,clock=0,visible=true,dirty=true;
     const move=(e:PointerEvent)=>{
       if(!city){
+        if(still||calm.matches)return;
         target=(e.clientX/innerWidth-.5)*.22;
         tilt=.71+(e.clientY/innerHeight-.5)*.14;
       } else if(e.pointerId===tracking){
@@ -79,22 +101,25 @@ export default function Orrery({city, tone, active=false}: {city?:City; tone:str
     function render(time:number){
       frame=requestAnimationFrame(render);
       const {active,tone}=params.current;
-      if(!visible||document.hidden||time-last<(renderer?(city?32:42):(city?65:100)))return;
+      if(!visible||document.hidden||time-last<(tile?(renderer?48:115):renderer?(city?32:42):(city?65:100)))return;
       if(resizePending)resize();
-      if(calm.matches&&!dirty&&lights.color.getHexString()===tone.slice(1))return;
+      const reduced=calm.matches||still;
+      const settled=tile&&!active&&!hovered&&Math.abs(target-yaw)<.01&&time-start>800;
+      if(!dirty && (reduced||settled&&stopped) && lights.color.getHexString()===tone.slice(1))return;
+      stopped=settled;
       dirty=false;last=time;
-      if(!calm.matches)clock=(time-start)/1000;
-      const k=calm.matches?1:.18;
+      if(!reduced)clock=(time-start)/1000;
+      const k=reduced?1:tile?.34:.18;
       yaw+=(target-yaw)*k;pitch+=(tilt-pitch)*k;
       const elev=city?pitch:calm.matches?.72:pitch;
       const range=distance+(city?Math.max(0,elev-.43)*6:0);
       camera.position.set(0,Math.sin(elev)*range+(city?1.13:0),Math.cos(elev)*range);
       camera.lookAt(0,city?1.13:0,0);camera.updateMatrixWorld();
-      const angle=city?yaw+(auto?.25+Math.sin(clock*.39)*.45:0):clock*.042+(calm.matches?0:yaw);
+      const angle=tile?.36+yaw+(active?.36*Math.sin(clock*1.2):0):city?yaw+(auto?.25+Math.sin(clock*.39)*.45:0):clock*.042+(calm.matches?0:yaw);
       base.rotation.y=angle;
       if(model){
         model.rotation.y=angle;
-        model.scale.y=calm.matches?1:1-Math.pow(Math.max(0,1-clock/.72),3);
+        model.scale.y=reduced?1:1-Math.pow(Math.max(0,1-clock/.72),3);
       }
       lights.color.set(tone);lights.size=active?.3:.19;
       const positions=dust.attributes.position;
@@ -107,7 +132,15 @@ export default function Orrery({city, tone, active=false}: {city?:City; tone:str
         } else positions.setXYZ(i,r*Math.sin(a),.13+u*u*(active?4.1:1.8),r*Math.cos(a));
       }
       positions.needsUpdate=true;
-      if(renderer)renderer.render(scene,camera);
+      if(renderer){
+        if(copy && (renderer.domElement.width!==node.width||renderer.domElement.height!==node.height))
+          renderer.setSize(node.width,node.height,false);
+        renderer.render(scene,camera);
+        if(copy){
+          copy.globalCompositeOperation='copy';
+          copy.drawImage(renderer.domElement,0,0);
+        }
+      }
       else {
         scene.updateMatrixWorld();ctx!.clearRect(0,0,node.width,node.height);
         project.forEach(draw=>draw());
@@ -123,11 +156,11 @@ export default function Orrery({city, tone, active=false}: {city?:City; tone:str
       resizePending=false;
       const w=node.clientWidth,h=node.clientHeight;
       if(!w||!h)return;
-      const dpi=Math.min(devicePixelRatio,city?1.75:1.22);
-      if(renderer)renderer.setSize(Math.round(w*dpi),Math.round(h*dpi),false);
+      const dpi=tile?Math.min(2,Math.max(devicePixelRatio,1.5)):Math.min(devicePixelRatio,city?1.75:1.22);
+      if(renderer&&!tile)renderer.setSize(Math.round(w*dpi),Math.round(h*dpi),false);
       else {node.width=w*dpi;node.height=h*dpi}
       camera.aspect=w/h;camera.updateProjectionMatrix();
-      distance=city?Math.max(14,15.6/camera.aspect):Math.max(5.95,9.6/camera.aspect);dirty=true;
+      distance=city?Math.max(tile?13.6:14,15.6/camera.aspect):Math.max(5.95,9.6/camera.aspect);dirty=true;
     }
     const observer=new ResizeObserver(()=>{resizePending=true});
     const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting});
@@ -142,8 +175,14 @@ export default function Orrery({city, tone, active=false}: {city?:City; tone:str
       surface.removeEventListener('pointermove',move as EventListener);
       node.removeEventListener('pointerdown',down);node.removeEventListener('lostpointercapture',release);
       node.removeEventListener('dblclick',reset);calm.removeEventListener('change',reset);
-      material.dispose();base.geometry.dispose();model?.geometry.dispose();dust.dispose();sprite.dispose();lights.dispose();renderer?.dispose();
+      if(tile){
+        parent?.removeEventListener('pointerenter',over);
+        parent?.removeEventListener('pointermove',tileMove);
+        parent?.removeEventListener('pointerleave',out);
+        if(--tiles===0){boardRenderer?.dispose();boardRenderer=null}
+      } else renderer?.dispose();
+      material.dispose();base.geometry.dispose();model?.geometry.dispose();dust.dispose();sprite.dispose();lights.dispose();
     };
-  },[city]);
+  },[city,tile,still]);
   return <canvas ref={canvas} className="orrery-canvas" aria-hidden="true" />;
 }

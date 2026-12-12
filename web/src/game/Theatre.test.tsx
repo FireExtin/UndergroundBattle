@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { CityGallery } from './CityScene';
 import { cities } from './cityPaint';
 import { dialGeometry, modelGeometry } from './miniature';
-import { regionModes } from './HandDrag';
+import { BattleForecast, regionModes } from './HandDrag';
 import { Table } from './Table';
 import { testCard, testView, testCatalog } from './testFixtures';
 import type { View } from './types';
@@ -44,4 +44,41 @@ it('keeps the region action, its explicit confirmation and the panorama toggle s
   fireEvent.click(screen.getByRole('button',{name:'全景图'}));
   expect(screen.getByRole('button',{name:'立体模型'})).toBeInTheDocument();
   expect(submit).not.toHaveBeenCalled();
+});
+
+it('mounts one city per district and remembers the flat and motion settings', () => {
+  const regions = ['京都','伦敦','纽约'].map((name,index)=>({
+    name,index,id:'r'+index,cardId:'city',points:2,threshold:3,influence:[0,0],characters:[],
+  }));
+  const props = {view:{...testView,status:'playing' as const,regions},catalog:testCatalog,busy:false,connection:'online' as const,onAction:vi.fn()};
+  const app = render(<Table {...props}/>);
+  expect(app.container.querySelectorAll('.hg-board .world-miniature')).toHaveLength(3);
+  fireEvent.click(screen.getByRole('button',{name:'立体城市'}));
+  fireEvent.click(screen.getByRole('button',{name:'动效·标准'}));
+  fireEvent.click(screen.getByRole('button',{name:'动效·快速'}));
+  app.unmount();
+  const second = render(<Table {...props}/>);
+  expect(second.container.querySelector('.world-miniature')).toBeNull();
+  expect(screen.getByRole('button',{name:'动效·关闭'})).toBeInTheDocument();
+  expect(props.onAction).not.toHaveBeenCalled();
+  localStorage.removeItem('hegemony.world');
+  localStorage.removeItem('hegemony.motion');
+});
+
+it('compares team totals in viewer order and omits uncertain spending or concealed icons', () => {
+  const totals = {investigation:2,combat:1,influence:3};
+  const view:View = {...testView,regions:[{name:'纽约',index:0,id:'r',cardId:'world',points:1,threshold:3,
+    influence:[0,0],characters:[],iconsByTeam:[totals,{...totals,combat:2}]}]};
+  const action = {id:'a',kind:'deploy',region:0,label:'派遣'};
+  const show = (kind:'deploy'|'conceal',option?:string) => <BattleForecast view={view} team={1} resources={5}
+    drag={{card:{...testCard,effectiveCost:2},actions:[{...action,kind,option}],drop:{kind,region:0}}}/>;
+  const {rerender} = render(show('deploy'));
+  const forecast = screen.getByLabelText('拖牌预演');
+  expect(forecast).toHaveTextContent('势力 3:3 → 4:3');
+  expect(forecast).toHaveTextContent('战斗 2:1 → 2:1');
+  expect(forecast).toHaveTextContent('预计耗费 2 · 剩余 3');
+  rerender(show('deploy','pay-extra-1'));
+  expect(forecast).not.toHaveTextContent('剩余');
+  rerender(show('conceal'));
+  expect(forecast).not.toHaveTextContent(/剩余|势力|无知路人/);
 });

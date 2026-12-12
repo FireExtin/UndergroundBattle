@@ -1,0 +1,110 @@
+/* The model stays inside the city button. The land, characters and score keep their own hit areas. */
+.veil[data-world=true] .st-deck {opacity:.16}
+.veil .hg-region-center:has(.world-miniature) {height:clamp(88px,34cqh,230px);max-height:106cqw}
+.world-miniature,.world-sky {display:block;position:absolute;inset:0;overflow:hidden}
+.world-sky .city-plane {width:100%;height:100%;object-fit:cover;object-position:center 26%}
+.world-sky::after {content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,#08131a66,#040f1b99),linear-gradient(transparent 40%,#021419)}
+.world-miniature .orrery-canvas {pointer-events:none;touch-action:auto;height:96%;filter:drop-shadow(0 7px 4px #071116c9);transition:scale .38s,filter .35s}
+.veil-air:has(.world-miniature)::after {background:linear-gradient(transparent 68%,#041316b8 94%),linear-gradient(50deg,#07101766,transparent 39%)}
+.world-miniature ~ .veil-haze {opacity:.21}
+.world-miniature ~ .veil-eye {opacity:.17}
+.veil .hg-region:has(.world-miniature) {transition:filter .28s,border-color .24s}
+.veil[data-dragging=false] .hg-board:has(.hg-selected-region) .hg-region:not(.hg-selected-region,:hover,:focus-within,[data-confronting]) {filter:brightness(.74) saturate(.72)}
+.veil :is(.hg-selected-region,[data-dropping=true],[data-confronting]) .world-miniature canvas.orrery-canvas,
+.veil .hg-region-center:hover .world-miniature canvas.orrery-canvas {scale:1.14;filter:drop-shadow(0 1px 7px #ffe3a251) brightness(1.1)}
+.veil .hg-region-flags {width:100%;top:2px;max-height:32%;overflow:hidden}
+.veil .hg-region-flags .hg-incoming-badge {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.veil .hg-stack li {border-left:2px solid #ae9061;padding-left:8px}
+.veil .hg-stack li + li {margin:4px 0 0 6px;border-color:#6b776a}
+.world-controls {display:inline-flex;gap:1px;border:1px solid #98805d78;border-radius:5px;overflow:hidden}
+.world-controls button {cursor:pointer;background:#112322;color:#e8ce98;font:12px var(--sans);padding:5px 8px;white-space:nowrap;border:0}
+.world-controls button[aria-pressed=true],.world-controls button:hover {background:#275044;color:#c0ffe2}
+.veil .hg-table-status {column-gap:10px}
+.veil[data-winner="0"] .hg-player-mat.hg-team-0,.veil[data-winner="1"] .hg-player-mat.hg-team-1,.veil[data-winner] .hg-victory {
+  border-color:#ffe795;box-shadow:inset 0 0 28px #ffcd6150,0 0 19px #ffb4464d
+}
+[data-card-color="红"],[data-faction="红"] {--faction:#ff7156}
+[data-card-color="蓝"],[data-faction="蓝"] {--faction:#60bbff}
+[data-card-color="绿"],[data-faction="绿"] {--faction:#84f6ae}
+[data-card-color="紫"],[data-faction="紫"] {--faction:#c792ff}
+[data-card-color="黑"],[data-faction="黑"] {--faction:#a69ccf}
+[data-card-color="白"],[data-faction="白"] {--faction:#fff9eb}
+[data-card-color="黄"],[data-faction="黄"] {--faction:#ffd554}
+.veil-flying[data-secret=false] .st-float-ring {color:var(--faction,#ffcf69)}
+.veil .hg-hand .hg-card[data-card-color]:is(:hover,:focus-visible,.hg-selected) {box-shadow:0 0 0 2px var(--faction,#f1d695),0 0 16px var(--faction,#edc27a)}
+.veil[data-dragging=true] .hg-region:has(.hg-region-piece [data-card-targeted=true]) {opacity:1}
+.veil[data-dragging=true] :is(.hg-player-mat:has([data-player-target]),.hg-region-piece [data-card-targeted=true]) {outline:2px solid #ffdc82;outline-offset:-3px;box-shadow:inset 0 0 22px #ffdf7f42}
+.veil .hg-hand-section {position:relative}
+.world-forecast {pointer-events:none;position:absolute;z-index:9;left:50%;transform:translateX(-50%);top:50%;translate:0 -50%;
+  display:flex;align-items:center;justify-content:center;gap:5px 14px;flex-wrap:wrap;width:min(570px,99%);padding:9px 4px;
+  color:#fff4dc;background:linear-gradient(115deg,#11292afc,#071719fa);border:1px solid #d8b270;border-radius:9px;box-shadow:0 7px 25px #0009;font-size:14px}
+.world-forecast strong {color:#f6d597}
+.world-forecast small {color:#c3c6b5;font-size:12px}
+.world-matchup {display:flex;gap:4px 16px;align-items:center;justify-content:center;width:100%;font-variant-numeric:tabular-nums}
+.world-matchup span {white-space:nowrap}
+.world-matchup b {color:#a2e6d3}
+.world-matchup b[data-gain=true] {color:#ffde89;text-shadow:0 0 8px #e5ae37a6}
+.world-prefs {grid-column:1/-1;border-top:1px solid #aa8c5440;font-size:13px;color:#f7eedb;line-height:1.5}
+.world-prefs summary {cursor:pointer;color:#f4d196;padding:7px 0}
+.world-prefs label {display:flex;align-items:center;gap:8px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
+.world-prefs input {flex:none;accent-color:#94e4ba}
+.world-prefs small,.world-prefs strong {display:block;font-size:12px;color:#c4c6b4;margin:5px 0}
+.world-prefs strong {color:#f0dba4}
+@media (max-width:800px) {
+ .veil .hg-table-status {column-gap:5px}
+ .world-controls button {padding:5px;font-size:11px}
+ .world-forecast {gap:2px 6px;padding:5px 2px;font-size:12px}
+ .world-matchup {column-gap:6px;font-size:clamp(10px,3.1vw,13px)}
+ .world-prefs label {min-height:42px}
+}
+@media (max-height:540px) {
+ .veil .hg-region-center:has(.world-miniature) {height:68px}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .veil[data-motion=normal] .world-miniature {animation:world-rise .68s calc(var(--order)*.11s) backwards}
+ .veil[data-motion=fast] .world-miniature {animation:world-rise .31s backwards}
+}
+@keyframes world-rise {from {opacity:0;translate:0 26%;scale:.87}}
+.veil[data-motion=off] :is(.veil-air,.hg-region,.hg-hand,.st-sigil,.veil-flying,.hg-turn-seal),
+.veil[data-motion=off] :is(.veil-air,.hg-region,.hg-hand,.st-sigil,.veil-flying,.hg-turn-seal) * {animation:none!important;transition:none!important}
+.veil[data-motion=off] :is(.hg-turn-seal,.st-float-ring,.st-sigil) {display:none}
+@media (prefers-reduced-motion:reduce) {
+ .veil .hg-region .world-miniature canvas.orrery-canvas {transition:none;scale:1}
+}
+/* Short viewports keep both ranks reachable with the drawer open. */
+.veil .hg-mine-edge[data-asset-target=true]:has([data-player-target])::after {left:68%}
+.veil .hg-confront-badge {white-space:nowrap;padding:1px 6px}
+.veil .hg-region-flags .hg-incoming-badge:not(:last-child) {display:none}
+.veil .hg-table-status .hg-phase-line {min-width:0}
+@container battle (max-height:290px) {
+ .veil .hg-region-center:has(.world-miniature) {height:clamp(62px,27cqh,76px)}
+ .veil .hg-region-vacant {display:none}
+ .veil .hg-region-side-label {top:38%}
+ .veil .hg-region-side {padding-block:1px}
+}
+@container (max-height:60px) {
+ .veil .hg-region-piece .hg-card {--thumb:clamp(34px,100cqh - 4px,56px)}
+ .veil .hg-region-piece .hg-card .hg-card-footer {display:none}
+}
+@media (max-width:899px) {
+ .veil .hg-table-status .hg-phase-line {flex:1 1 112px}
+ .veil .hg-table-status .hg-wait-clock {display:none}
+ .veil .hg-table-status .hg-phase-line strong {padding-inline:4px}
+ .veil .hg-table-status .hg-phase-line strong:not([data-active=true]) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .veil .hg-dock-action > div > strong {font-size:14px;margin-bottom:0}
+ .veil .hg-dock-action .hg-auto-pass {margin-top:1px;padding-top:4px;row-gap:2px}
+ .veil .hg-command-body:not(:has(.hg-inspector,.hg-table-choice-layer)) > .hg-dock-action[data-deciding=true] {display:block;flex-shrink:0;padding:3px 8px}
+ .veil .hg-dock-action[data-deciding=true] > :not(.hg-auto-pass),
+ .veil .hg-dock-action[data-deciding=true] .hg-auto-pass > :not(.st-senator,.world-prefs,.hg-pass-banner) {display:none}
+ .veil .hg-dock-action[data-deciding=true] .hg-auto-pass {display:block;padding:0;border:0}
+ .veil .hg-dock-action[data-deciding=true] .world-prefs {border:0}
+}
+.st-player-picker .world-warning {color:#ffcd95;line-height:1.45}
+.veil .hg-command-body:has(.hg-target-arrows[data-side=route]) > .hg-inspector {position:relative;z-index:60;background:#102123}
+.veil[data-motion=off] :is(.hg-target-arrow,.hg-target-frame,.hg-ticker li,.hg-fresh) {animation:none}
+.veil[data-motion=fast] :is(.hg-region-piece,.hg-region-piece .hg-card,.hg-fresh,.hg-turn-seal) {animation-duration:.32s}
+@media (max-width:899px) {
+ .veil .hg-idle-hint {grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-bottom:3px;padding:2px 4px}
+ .veil .hg-idle-hint p {display:none}
+ .veil .hg-idle-hint strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+}

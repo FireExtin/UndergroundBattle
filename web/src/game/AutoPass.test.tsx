@@ -155,3 +155,57 @@ describe('single-turn senator shortcut', () => {
     expect(submit).toHaveBeenCalledExactlyOnceWith({kind:'passResponse',windowId:'w'});
   });
 });
+
+describe('turn-scoped response preferences', () => {
+  const ability = {kind:'activate',cardId:'instance-a',abilityId:'first'};
+  const props = {enabled:false,onEnabledChange:vi.fn(),busy:false,uncertain:false,connection:'online' as const};
+  const frame: View = {...emptyWindow,serverNowMs:100,stack:[{id:'e',controller:'p0',label:'事件'}],
+    responseWindow:{id:'first',stackTopId:'e',holderTeam:0,canBegin:true,previewSources:[ability],
+      members:[{playerId:'p0',status:'undecided',deadlineMs:8000}]}};
+  const toggle = (name: RegExp) => fireEvent.click(screen.getByLabelText(name));
+  it('reserves one live response across revisions and leaves the following one to the preference', () => {
+    const submit = vi.fn();
+    const ui = (view:View) => <AutoPass {...props} enabled view={view} onAction={submit}/>;
+    const {rerender} = render(ui(emptyWindow));
+    toggle(/保留下一次/);
+    rerender(ui(frame));advance();
+    rerender(ui({...frame,version:2}));advance();
+    expect(submit).not.toHaveBeenCalled();
+    rerender(ui({...frame,version:3,responseWindow:{...frame.responseWindow!,id:'second'}}));advance();
+    expect(submit).toHaveBeenCalledExactlyOnceWith({kind:'passResponse',windowId:'second'});
+    expect(screen.getByLabelText(/保留下一次/)).not.toBeChecked();
+  });
+  it('skips friendly responses only and protects direct targets and incomplete previews', () => {
+    const submit = vi.fn();
+    const ui = (patch:Partial<View>) => <AutoPass {...props} view={{...frame,...patch}} onAction={submit}/>;
+    const {rerender} = render(ui({}));
+    toggle(/只在对手/);
+    for(const patch of [
+      {stack:[{...frame.stack[0],controller:'p1'}]}, {stack:[{...frame.stack[0],targetId:'p0'}]},
+      {stack:[{...frame.stack[0],targets:['instance-a']}]}, {responseWindow:{...frame.responseWindow!,previewSources:[]}},
+      {serverNowMs:7800}, {turn:2},
+    ]) {rerender(ui(patch));advance();}
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/只在对手/)).not.toBeChecked();
+    rerender(ui({turn:2}));toggle(/只在对手/);advance();
+    expect(submit).toHaveBeenCalledExactlyOnceWith({kind:'passResponse',windowId:'first'});
+  });
+  it('mutes an individual ability, stops for other copies, sources, inspection or a changed seat', () => {
+    const submit = vi.fn();
+    const ui = (sources: typeof ability[], patch:Partial<View>={}, inspecting=false) =>
+      <AutoPass {...props} enabled inspecting={inspecting} onAction={submit}
+        view={{...frame,responseWindow:{...frame.responseWindow!,previewSources:sources},...patch}}/>;
+    const {rerender} = render(ui([ability]));
+    toggle(/无知路人/);
+    for (const extra of [{cardId:'copy'},{kind:'play'},{abilityId:'second'}]) {
+      rerender(ui([ability,{...ability,...extra}]));advance();
+    }
+    rerender(ui([ability],{},true));advance();
+    rerender(ui([ability],{phase:'action',responseWindow:undefined,legalActions:[pass,{...ability,id:'a',label:'发动'}]}));advance();
+    expect(submit).not.toHaveBeenCalled();
+    rerender(ui([ability]));advance();
+    expect(submit).toHaveBeenCalledExactlyOnceWith({kind:'passResponse',windowId:'first'});
+    rerender(ui([ability],{you:'p1'}));
+    expect(screen.getByLabelText(/无知路人/)).not.toBeChecked();
+  });
+});

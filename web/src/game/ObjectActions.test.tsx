@@ -291,7 +291,29 @@ it('offers JZ54 player targets beside the ritual and waits for explicit confirma
   expect(screen.getByText(/由该玩家从自己操控的正面角色/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'对方 · 乙'}));
   expect(screen.getByRole('button',{name:'对方 · 乙'})).toHaveAttribute('aria-pressed','true');
+  expect(screen.getByText(/该玩家目前没有正面角色/)).toBeVisible();
   expect(submit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'确认 · '+legalActions[1].label}));
   expect(submit).toHaveBeenCalledExactlyOnceWith(legalActions[1]);
+});
+
+it.each(['player','character'])('drags a spell onto a legal %s without sending it on release', kind => {
+  const submit = vi.fn();
+  const unit = {...testCard,instanceId:'unit',controller:'p1',owner:'p1'};
+  const region = {id:'r',name:'伦敦',index:0,cardId:'city',threshold:3,points:1,influence:[0,0],characters:[unit]};
+  const targetId = kind === 'player' ? 'p1' : unit.instanceId;
+  const action = {...actions[0],targetId,label:'葬礼 → 目标'};
+  const {container} = render(<Table {...props} view={{...view,regions:[region],legalActions:[action]}} onAction={submit}/>);
+  const source = screen.getByRole('button',{name:'查看葬礼'});
+  const target = container.querySelector(kind === 'player' ? '[data-player-zone="p1"]' : '[data-card-instance="unit"]')!;
+  Object.defineProperty(document,'elementFromPoint',{configurable:true,value:()=>target});
+  try {
+    fireEvent.pointerDown(source,{isPrimary:true,button:0,pointerId:1,clientX:60,clientY:600});
+    fireEvent.pointerMove(source,{pointerId:1,clientX:60,clientY:100});
+    expect(screen.getByLabelText('拖牌预演')).toHaveTextContent(kind === 'player' ? '乙' : unit.name);
+    fireEvent.pointerUp(source,{pointerId:1,clientX:60,clientY:100});
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button',{name:'确认 · '+action.label}));
+    expect(submit).toHaveBeenCalledExactlyOnceWith(action);
+  } finally { Reflect.deleteProperty(document,'elementFromPoint'); }
 });

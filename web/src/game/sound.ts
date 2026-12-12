@@ -75,3 +75,22 @@ export function unlockSound() {
   window.addEventListener('pointerdown', wake);
   window.addEventListener('keydown', wake);
 }
+
+// Two notes per city, played on inspection only.
+const cityNotes: Record<string, [number, number]> = {
+  伦敦: [294,440], 佛罗伦萨: [392,494], 莫斯科: [220,330], 京都: [659,880],
+  上海: [440,554], 香港: [494,740], 纽约: [349,523], 切尔诺贝利: [185,196],
+  死者之城: [165,247], 沉没的废墟: [330,220],
+};
+export function cityCue(name: string) {
+  if (!soundOn() || !cityNotes[name]) return;
+  const now = performance.now();
+  if (now - (last.get('city') ?? -Infinity) < 420) return;
+  last.set('city', now);
+  const ctx = audio();
+  if (!ctx) return;
+  const [base, echo] = cityNotes[name], at = ctx.currentTime + .01;
+  hiss(ctx, at, .6, .035, 2*base, echo);
+  tone(ctx, at, base, .75, 'sine', .058);
+  tone(ctx, at + .12, echo, .64, 'sine', .035);
+}

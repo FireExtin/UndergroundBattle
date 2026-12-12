@@ -19,15 +19,15 @@ export function Sigil({kind}: {kind:string}) {
   </span>;
 }
 
-export function Globe({name,kind,leader}: {name?:string;kind?:string;leader?:string}) {
+export function Globe({name,kind,leader,tile,still}: {name?:string;kind?:string;leader?:string;tile?:boolean;still?:boolean}) {
   const tone=(kind&&tints[kind]) || (leader==='theirs'?'#ff7955':leader==='mine'?'#61ffd8':name==='京都'?'#ffbbd4':name==='莫斯科'?'#deefff':name==='沉没的废墟'?'#92fff9':'#ffe394');
   if(typeof ResizeObserver==='undefined'||typeof IntersectionObserver==='undefined'||typeof matchMedia!=='function')return null;
-  return <Suspense fallback={null}><Orrery city={name&&isCity(name)?name:undefined} tone={tone} active={!!kind}/></Suspense>;
+  return <Suspense fallback={null}><Orrery tile={tile} still={still} city={name&&isCity(name)?name:undefined} tone={tone} active={!!kind}/></Suspense>;
 }
 
-export function MiniCity({name,kind,leader}: {name:string;kind?:string;leader?:string}){
+export function MiniCity({name,kind,leader,still}: {still?:boolean;name:string;kind?:string;leader?:string}){
   const [flat,setFlat]=useState(false);
-  return <>{!flat&&<div className="st-mini"><Globe name={name} kind={kind} leader={leader}/></div>}
+  return <>{!flat&&<div className="st-mini"><Globe still={still} name={name} kind={kind} leader={leader}/></div>}
     <button type="button" className="st-toggle" onClick={()=>setFlat(!flat)}>{flat?'立体模型':'全景图'}</button></>;
 }
 
@@ -42,7 +42,7 @@ export function Theatre({city}: {city:string}) {
   }
   return <div className="st-stage" data-leader={side||undefined} data-move={act.kind}>
     <Globe name={city} kind={act.kind} leader={side} />
-    <div className="st-caption"><small>星仪剧场</small><h1>{city}</h1><p>拖动旋转 · 双击复位</p></div>
+    <div className="st-caption"><small>星仪剧场 · 世界苏醒</small><h1>{city}</h1><p>拖动旋转 · 双击复位</p></div>
     <div className="st-moves" aria-label="预演效果">
       {moves.map((m,i)=><button key={m} type="button" aria-pressed={act.kind===m} onClick={()=>perform(m)}>
         <span aria-hidden="true" style={{color:tints[m]}}>{['◉','✦','◇','☾','✧'][i]}</span>{m}

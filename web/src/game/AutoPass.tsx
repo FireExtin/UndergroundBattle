@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Action, View } from './types';
+import type { Action, CardDefinition, View } from './types';
 import { continuousPassAction, passModes, passRunStop, topTargetsMe } from './continuousPass';
 import type { PassMode, PassRun } from './continuousPass';
+import { instanceTag } from './CardTile';
+
+type Preferences = { seatTurn: string; muted: Map<string, string>; opponents: boolean; reserve?: string };
+const defaults = (seatTurn: string): Preferences => ({seatTurn, muted: new Map(), opponents: false});
+const isSenator = (a: Action) => a.kind === 'activate' && a.abilityId === 'batch3-xq22-orient';
+const abilityKey = (a: Action) => JSON.stringify([a.cardId, a.abilityId]);
 
 const noop = () => {};
 
 /** Opt-in convenience for empty windows; every submission still follows the command pipeline. */
-export function AutoPass({ view, busy, uncertain, connection, onAction, enabled, onEnabledChange, interacting = false, manualEpoch = 0, inspecting = false, onActivityChange = noop }: {
-  view: View; busy: boolean; uncertain: boolean;
+export function AutoPass({ definitions, view, busy, uncertain, connection, onAction, enabled, onEnabledChange, interacting = false, manualEpoch = 0, inspecting = false, onActivityChange = noop }: {
+  definitions?: Map<string, CardDefinition>; view: View; busy: boolean; uncertain: boolean;
   connection: 'connecting' | 'online' | 'offline'; onAction: (action: Action) => void;
   enabled: boolean; onEnabledChange: (enabled: boolean) => void;
   inspecting?: boolean; interacting?: boolean; manualEpoch?: number; onActivityChange?: (active: boolean) => void;
@@ -48,17 +54,47 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
   const sources = view.responseWindow
     ? view.responseWindow.previewSources || []
     : view.legalActions.filter(a => a.kind !== 'pass' && a.kind !== 'inspect-hidden');
-  const onlySenator = sources.length > 0 && sources.every(a => a.kind === 'activate' && a.abilityId === 'batch3-xq22-orient');
+  // Settings are local to this seat and turn. Never issue a command to discover an ability.
+  const [saved, save] = useState(() => defaults(seatTurn));
+  const prefs = saved.seatTurn === seatTurn ? saved : defaults(seatTurn);
+  const choices = new Map(prefs.muted);
+  const visible = [...view.hand, ...view.assets, ...view.regions.flatMap(r => r.characters), ...(view.attachments ?? [])];
+  for (const action of sources) {
+    if (action.kind !== 'activate' || !action.abilityId || isSenator(action)) continue;
+    const card = visible.find(c => c.instanceId === action.cardId && !c.faceDown);
+    if (!card) continue;
+    const label = view.legalActions.find(a => a.kind === 'activate' && abilityKey(a) === abilityKey(action))?.label.split('→')[0].trim();
+    const ability = definitions?.get(card.cardId || '')?.abilities?.find(a => a.key === action.abilityId);
+    const detail = ability?.label || label || action.abilityId;
+    choices.set(abilityKey(action), (detail.includes(card.name) ? detail : card.name + ' · ' + detail) + ' #' + instanceTag(card.instanceId));
+  }
+  const windowId = view.responseWindow?.id;
+  const opportunity = windowId && view.responseWindow?.canBegin && member?.status === 'undecided'
+    && view.responseWindow.stackTopId === view.stack.at(-1)?.id && (remaining() ?? 0) > 0 ? windowId : undefined;
+  const reserved = prefs.reserve !== undefined && (prefs.reserve === '' ? !!view.responseWindow?.canBegin : prefs.reserve === windowId);
+  useEffect(() => {
+    if (saved.seatTurn !== seatTurn) save(defaults(seatTurn));
+    else if (saved.reserve === '' && opportunity) save({...saved, reserve: opportunity});
+    else if (saved.reserve && saved.reserve !== windowId) save({...saved, reserve: undefined});
+  }, [opportunity, windowId, saved, seatTurn]);
+  const custom = !run && (prefs.opponents || prefs.muted.size > 0);
+  const topPlayer = view.players.find(p => p.id === view.stack.at(-1)?.controller);
+  const ownTeam = view.players.find(p => p.id === view.you)?.team;
+  const skipFriendly = prefs.opponents && !!view.responseWindow && !!topPlayer && topPlayer.team === ownTeam;
+  const onlySenator = quiet && sources.length > 0 && sources.every(isSenator);
+  const ownStep = !view.responseWindow && view.phase === 'action' && view.activeTeam === ownTeam;
+  const allMuted = sources.length > 0 && sources.every(a => isSenator(a) ? quiet :
+    !ownStep && a.kind === 'activate' && prefs.muted.has(abilityKey(a)));
   const keepOpen = topTargetsMe(view) || inspecting || (view.responseWindow?.canBegin && !sources.length);
-  const pass = active ? continuousPassAction(view, remaining())
-    : quiet && keepOpen ? null
-    : quiet && onlySenator ? continuousPassAction(view, remaining())
-    : quiet && sources.length ? null : legacyPass;
+  const pass = reserved ? null : active ? continuousPassAction(view, remaining())
+    : (quiet || custom) && (keepOpen || view.stack.at(-1)?.resolutionState === 'resolving') ? null
+    : (quiet || custom) && (allMuted || skipFriendly) ? continuousPassAction(view, remaining())
+    : (quiet || custom) && sources.length ? null : legacyPass;
   const key = pass ? JSON.stringify([view.roomId, view.you, view.version, pass.kind, pass.windowId]) : '';
-  const canPass = (active || quiet || enabled && !run) && !view.pause && view.status === 'playing' && !view.pendingChoice && !view.waitingChoice
+  const canPass = (active || quiet || custom || enabled && !run) && !view.pause && view.status === 'playing' && !view.pendingChoice && !view.waitingChoice
     && !interacting && !!pass && !busy && !uncertain && connection === 'online';
-  const latest = useRef({ canPass, key, pass, active: active || quiet, remaining });
-  latest.current = { canPass, key, pass, active: active || quiet, remaining };
+  const latest = useRef({ canPass, key, pass, active: active || quiet || custom, remaining });
+  latest.current = { canPass, key, pass, active: active || quiet || custom, remaining };
 
   useEffect(() => {
     if (run && stopReason) { setRun(null); setNotice(stopReason); }
@@ -78,7 +114,9 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
     // New versions or changed eligibility cancel the pending window before a submission.
   }, [canPass, key]);
 
-  const status = active ? '连续模式已开启'
+  const status = reserved ? '本次响应由你决定'
+    : custom && canPass ? '响应偏好生效，本次让过'
+    : active ? '连续模式已开启'
     : quiet && onlySenator && canPass ? '仅议员可发动，本回合自动让过'
     : !enabled ? '关闭 · 由你手动让过'
     : view.pause ? '牌桌已暂停，自动让过已暂停'
@@ -93,7 +131,7 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
 
   const proposed = (mode: PassMode): PassRun => ({ roomId: view.roomId, you: view.you, turn: view.turn, mode, manualEpoch });
   const startBlocked = passRunStop(view, proposed('turn'), context);
-  const start = (mode: PassMode) => { if (busy || startBlocked) return; setNotice(''); setQuietTurn(''); setRun(proposed(mode)); };
+  const start = (mode: PassMode) => { if (busy || startBlocked) return; setNotice(''); setQuietTurn(''); save(defaults(seatTurn)); setRun(proposed(mode)); };
   const runLabel = passModes.find(option => option.value === run?.mode)?.label;
   const continuousNotice = view.status !== 'playing' ? startBlocked : notice || startBlocked || '未开启';
   const cancel = () => { setRun(null); setNotice('已取消连续让过'); onActivityChange(false); };
@@ -114,5 +152,28 @@ export function AutoPass({ view, busy, uncertain, connection, onAction, enabled,
       <span role="status" aria-label="连续让过状态">{active ? `${runLabel}已开启${busy || uncertain ? ' · 等待上一行动确认' : topTargetsMe(view) ? ' · 对方指定了你的牌，请你决定' : !pass ? ' · 等待你的合法窗口' : lastAutoKey === key ? ' · 已提交让过，等待同步' : ''}` : continuousNotice}</span>
       <small>只管本回合；遇到选择、暂停、断线或你手动操作时停止。</small>
     </section>
+    {view.status === 'playing' && <details className="world-prefs" onToggle={e => {
+      const panel = e.currentTarget, dock = panel.closest('.hg-dock-action');
+      if (!dock) return;
+      dock.scrollTop = panel.open ? dock.scrollTop + panel.getBoundingClientRect().top - dock.getBoundingClientRect().top - 4 : 0;
+    }}>
+      <summary>响应偏好{prefs.reserve !== undefined ? (reserved ? ' · 等你决定' : ' · 已保留下一次') :
+        custom ? ' · 本回合生效' : ''}</summary>
+      <label><input type="checkbox" disabled={!!run} checked={prefs.reserve !== undefined}
+        onChange={e => save({...prefs, reserve: e.target.checked ? opportunity ?? '' : undefined})}/>
+        保留下一次响应</label>
+      <label><input type="checkbox" disabled={!!run} checked={prefs.opponents}
+        onChange={e => save({...prefs, opponents: e.target.checked})}/>
+        只在对手行动时提醒</label>
+      <small>仅本回合。我方玩家或牌被指定时停下。保留只阻止自动让过，倒计时照常。</small>
+      {!!choices.size && <strong>忽略下列能力</strong>}
+      {[...choices].map(([key, name]) => <label key={key}><input type="checkbox" disabled={!!run}
+        checked={prefs.muted.has(key)} onChange={e => {
+          const muted = new Map(prefs.muted);
+          if (e.target.checked) muted.set(key, name); else muted.delete(key);
+          save({...prefs, muted});
+        }}/>{name}</label>)}
+      <small>{choices.size ? '仅剩勾选的能力时让过。' : '出现可忽略的能力时，可在这里逐张勾选。'}开启连续让过会清空偏好。</small>
+    </details>}
   </div>;
 }
