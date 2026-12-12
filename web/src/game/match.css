@@ -1,7 +1,7 @@
 .hg-match-entry { display: flex; gap: 14px; margin: 22px 0 4px; }
 .hg-match-entry .hg-button { min-width: 152px; padding: 11px 24px; font: 600 19px/1.4 var(--serif); }
 .hg-match-shade { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; background: #10100ed4; }
-.hg-match-panel { width: 450px; box-sizing: border-box; padding: 30px 34px; border: 1px solid var(--line); border-top: 3px solid var(--brass); background: var(--panel); color: var(--text); box-shadow: 0 20px 80px #0009; font-family: var(--serif); }
+.hg-match-panel { width: min(450px, 96vw); max-height: 96dvh; overflow: auto; box-sizing: border-box; padding: clamp(16px, 5vw, 30px); border: 1px solid var(--line); border-top: 3px solid var(--brass); background: var(--panel); color: var(--text); box-shadow: 0 20px 80px #0009; font-family: var(--serif); }
 .hg-match-panel > header, .hg-match-fill, .hg-match-panel footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .hg-match-panel h2 { margin: 0; font: 600 32px/1.4 var(--serif); }
 .hg-match-panel > header { padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }

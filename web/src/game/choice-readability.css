@@ -48,10 +48,25 @@
 .hg-choice-pause { font-size: 11px; padding: 4px 6px; }
 .hg-choice .hg-button-primary { border-color: var(--brass); }
 @media (max-width: 899px) {
-  .hg-command-dock:has(.hg-choice):has(.hg-drawer-toggle[aria-expanded="true"]) { height: 34dvh; max-height: 34dvh; }
   .hg-choice-heading { margin-bottom: 6px; }
   .hg-choice-heading h2 { font-size: 17px; }
   .hg-choice-keyboard-hint { display: none; }
   .hg-choice-summary small { font-size: 11px; }
   .hg-choice-footer .hg-button { padding: 4px 10px; }
+}
+
+/* Mulligan has a separate reader. Keep the hand comparable at a glance. */
+.hg-choice[data-choice-kind="mulligan"] .hg-choice-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hg-choice[data-choice-kind="mulligan"] .hg-choice-option { display: grid; grid-template-columns: auto 1fr; gap: 4px 7px; padding: 6px; align-items: center; }
+.hg-choice[data-choice-kind="mulligan"] .hg-choice-option > :not(.hg-card-name, .hg-archive-art, .hg-choice-selection-state, .hg-card-top) { display: none; }
+.hg-choice[data-choice-kind="mulligan"] .hg-archive-art { grid-area: 1 / 1 / 4; width: 48px; height: 68px; }
+.hg-choice[data-choice-kind="mulligan"] .hg-card-top { grid-area: 1 / 2; }
+.hg-choice[data-choice-kind="mulligan"] .hg-card-kind { display: none; }
+.hg-choice[data-choice-kind="mulligan"] .hg-card-name { grid-area: 2 / 2; font-size: 14px; }
+.hg-choice[data-choice-kind="mulligan"] .hg-choice-selection-state { grid-area: 3 / 2; }
+.hg-choice[data-choice-kind="mulligan"] .hg-choice-option.hg-selected { background: var(--active); outline: 2px solid #6ebe99; }
+@media (max-width: 899px) {
+  .hg-choice[data-choice-kind="mulligan"] .hg-choice-option { grid-template-columns: 1fr; }
+  .hg-choice[data-choice-kind="mulligan"] .hg-choice-option > .hg-archive-art { display: none; }
+  .hg-choice[data-choice-kind="mulligan"] .hg-choice-option > :is(.hg-card-top, .hg-card-name, .hg-choice-selection-state) { grid-column: 1; }
 }

@@ -14,6 +14,32 @@ const fast = { id: 'fast', kind: 'activate', cardId: testCard.instanceId, abilit
 const view: View = { ...testView, status: 'playing', regions: [{ id: 'region-one', index: 0, cardId: 'JC001', name: '地区', threshold: 3, points: 1, influence: [0, 0], characters: [] }], legalActions: [deploy, fast, pass] };
 const tile = (container: HTMLElement, id = testCard.instanceId) => container.querySelector<HTMLElement>(`[data-card-instance="${id}"]`)!;
 
+it('distinguishes a hand card that can only become an asset and puts actions before the scan', () => {
+  const asset = { id: 'asset', kind: 'asset', cardId: testCard.instanceId, label: '建立资产' };
+  const app = render(<Table view={{ ...view, legalActions: [asset, pass] }} catalog={catalog} busy={false} connection="online" onAction={vi.fn()} />);
+  expect(tile(app.container)).toHaveTextContent('仅资产');
+  fireEvent.click(tile(app.container));
+  const inspector = screen.getByLabelText('选牌行动');
+  const action = within(inspector).getByRole('button', { name: '建立资产' });
+  expect(action.compareDocumentPosition(within(inspector).getByRole('button', { name: /放大阅读/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  app.rerender(<Table view={{ ...view, legalActions: [asset, deploy, pass] }} catalog={catalog} busy={false} connection="online" onAction={vi.fn()} />);
+  expect(tile(app.container)).not.toHaveTextContent('仅资产');
+});
+
+it('uncovers the board for a mobile target and reopens confirmation without submitting', () => {
+  vi.stubGlobal('innerWidth', 390);
+  try {
+    const submit = vi.fn();
+    const app = render(<Table view={view} catalog={catalog} busy={false} connection="online" onAction={submit} />);
+    fireEvent.click(tile(app.container));
+    fireEvent.click(screen.getByRole('button', { name: '派遣' }));
+    expect(screen.getByRole('button', { name: '展开行动栏' })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: '查看地区1 地区' }));
+    expect(screen.getByLabelText('确认目标行动')).toBeVisible();
+    expect(submit).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
+
 it('shows server candidate types on the hand and dock without guessing from printed abilities', () => {
   const submit = vi.fn();
   const app = render(<Table view={view} catalog={catalog} busy={false} connection="online" onAction={submit} />);

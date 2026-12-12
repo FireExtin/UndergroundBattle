@@ -1,13 +1,14 @@
 import type { Card, CardDefinition, LegalAction, View } from './types';
 
-const labels = { standard: '标准', fast: '快速', actionFast: '行动阶段快速', privilege: '先手特权', other: '其他' };
+const labels = { asset: '仅资产', standard: '标准', fast: '快速', actionFast: '行动阶段快速', privilege: '先手特权', other: '其他' };
 type ActionType = keyof typeof labels;
-const order: ActionType[] = ['standard', 'fast', 'actionFast', 'privilege', 'other'];
+const order: ActionType[] = ['asset', 'standard', 'fast', 'actionFast', 'privilege', 'other'];
 
 type SourceHint = Pick<LegalAction, 'kind' | 'cardId' | 'abilityId'>;
 function actionType(action: SourceHint, source?: Card, definitions?: Map<string, CardDefinition>): ActionType {
   // These are the engine's built-in action kinds, independent of card text.
-  if (['asset', 'deploy', 'conceal'].includes(action.kind)) return 'standard';
+  if (action.kind === 'asset') return 'asset';
+  if (['deploy', 'conceal'].includes(action.kind)) return 'standard';
   if (action.kind === 'reveal') return 'fast';
   if (action.kind === 'privilege') return 'privilege';
   const ability = source?.cardId && definitions?.get(source.cardId)?.abilities?.find(item => item.key === action.abilityId && !item.triggered);
@@ -36,10 +37,12 @@ export function actionHints(view: View, cards: Card[], definitions: Map<string, 
       const source = action.cardId ? sources.get(action.cardId) : undefined;
       if (action.cardId && (!source || source.faceDown && source.controller !== view.you)) continue;
       const type = actionType(action, source, definitions);
-      types.add(type);
+      types.add(type === 'asset' ? 'standard' : type);
       if (source) {
         const cardTypes = byCard.get(source.instanceId) || new Set<ActionType>();
-        cardTypes.add(type); byCard.set(source.instanceId, cardTypes);
+        cardTypes.add(type);
+        if (cardTypes.size > 1) cardTypes.delete('asset');
+        byCard.set(source.instanceId, cardTypes);
       }
     }
   }

@@ -160,7 +160,7 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
     {!ids.length && <li className="hg-empty">这里没有牌</li>}
   </ol>;
 
-  return <section ref={dialog} className="hg-choice" data-choice-id={choice.id} role={docked ? 'dialog' : undefined} aria-label="待完成的选择" tabIndex={-1}>
+  return <section ref={dialog} className="hg-choice" data-choice-kind={choice.kind} data-choice-id={choice.id} role={docked ? 'dialog' : undefined} aria-label="待完成的选择" tabIndex={-1}>
     {recoveryNotices}
     <div ref={optionsRegion} className="hg-choice-body" tabIndex={0} role="region" aria-label="选择选项，可滚动查看" aria-describedby={scrollHintId}>
     <div className="hg-choice-heading">
@@ -211,7 +211,7 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
         const candidateNumber = option.card && option.card.region === undefined && choice.options.length > 1 ? index + 1 : undefined;
         const contextId = option.card && (candidateNumber || option.card.region !== undefined) ? `${choice.id}-option-context-${index}` : undefined;
         return <div key={option.id} className="hg-choice-option-entry"><button type="button" data-choice-option={option.id} data-choice-target-number={option.card?.region === undefined ? undefined : index + 1} data-choice-candidate-number={candidateNumber} className={`hg-choice-option ${isSelected ? 'hg-selected' : ''}`} disabled={busy || atLimit} onKeyDown={event => moveCardGridFocus(event, optionsRegion.current, '.hg-choice-option')} onClick={() => choose(option.id)} aria-pressed={isSelected} aria-describedby={max > 0 ? selectionHintId : undefined}>
-        <span className="hg-choice-selection-state" aria-hidden="true"><span className="hg-choice-check">{isSelected ? selectedIndex + 1 : '+'}</span><span>{isSelected ? '已选 · 再点取消' : sameName ? '已选同名牌' : atLimit ? '已达上限' : max === 1 && selected.length > 0 ? '换选此项' : '点击选择'}</span></span>
+        <span className="hg-choice-selection-state" aria-hidden="true"><span className="hg-choice-check">{isSelected ? selectedIndex + 1 : '+'}</span><span>{isSelected ? '已选 · 再点取消' : sameName ? '已选同名牌' : atLimit ? '已达上限' : max === 1 && selected.length > 0 ? '换选此项' : choice.kind === 'mulligan' ? '换牌' : '点击选择'}</span></span>
         {candidateNumber && <span className="hg-choice-candidate" id={contextId}>候选 {candidateNumber}</span>}
         {option.card?.region !== undefined && <span className="hg-choice-target-context" id={contextId}><span className="hg-target-number" style={{ color: 'inherit', marginLeft: 0 }}>{triggerOrder ? '触发' : '目标'} {index + 1}</span>{' '}<small>{playerLabels?.[option.card.owner] || option.card.owner} 拥有{option.card.controller !== option.card.owner && ` · ${playerLabels?.[option.card.controller] || option.card.controller} 操控`} · 地区 {option.card.region + 1}{triggerOrder && ` · #${instanceTag(option.card.instanceId)}`}</small></span>}
         {option.card ? <CardContent card={option.card} definition={definitions.get(option.card.cardId || '')} viewerId={viewerId} /> : <strong className="hg-choice-option-label">{option.label}</strong>}
