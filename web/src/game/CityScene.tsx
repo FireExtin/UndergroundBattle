@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { cities, isCity, paint, type City } from './cityPaint';
+import { cities, cityWeather, isCity, paint, type City } from './cityPaint';
 import './city.css';
 import { Globe, Theatre } from './Theatre';
 
@@ -39,10 +39,7 @@ const Panorama = memo(function Panorama({name}: {name: string}) {
 });
 
 export function CityAir({ name, awakened, model }: { name: string; awakened: boolean; model?: {kind?:string;leader?:string;still:boolean} }) {
-  const air = name === '沉没的废墟' ? 'bubbles' : /莫斯科|雪|冰|冻原|亚伯拉罕湖/.test(name) ? 'snow'
-    : /佛罗伦萨|巴塞罗那|沙漠|死者之城|开罗|劣地/.test(name) ? 'sun'
-    : /伦敦|切尔诺贝利|雾|武陵源|海|遗迹|神庙/.test(name) && name !== '上海' ? 'mist'
-    : /京都|杭州/.test(name) ? 'petals' : /香港|上海|纽约|巴黎|洛杉矶/.test(name) ? 'rain' : 'night';
+  const air = cityWeather(name);
   return <span aria-hidden="true" className="veil-air" data-weather={air} data-awake={awakened}>
     {model && isCity(name) ? <span className="world-miniature" data-city={name}>
       <span className="world-sky"><Plane city={name} layer={0} mini/></span>

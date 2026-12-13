@@ -154,7 +154,7 @@ export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, dr
       const bank=last.current.time && event.timeStamp-last.current.time<100 ? Math.max(-22,Math.min(22,(x-last.current.x)*.67)) : 0;
       table.style.setProperty('--bank',bank+'deg');
       if(event.timeStamp-last.current.time>18) {
-        if (table.dataset.motion !== 'off') trail(x,y,drop?.kind==='conceal',from.tint);
+        if (table.dataset.astral !== 'true' && table.dataset.motion !== 'off') trail(x,y,drop?.kind==='conceal',from.tint);
         last.current={x,y,time:event.timeStamp};
       }
       table.style.setProperty('--fly-x', x + 'px');

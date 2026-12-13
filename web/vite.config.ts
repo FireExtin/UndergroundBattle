@@ -4,6 +4,12 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  // Keep React cacheable across board updates. Three.js still loads on demand.
+  build: {
+    rolldownOptions: { output: { codeSplitting: {
+      groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }],
+    } } },
+  },
   server: {
     proxy: {
       "/api": "http://127.0.0.1:8091"

@@ -1,5 +1,6 @@
 import type { Card, CardDefinition, Icons, Player } from './types';
 import './attachments.css';
+import { AstralLabel } from './AstralBoard';
 import { ArchiveArtwork, useArchivePresentation } from './ArchivePresentation';
 
 /** Match the server's concealed projection: only its current controller sees print. */
@@ -148,8 +149,8 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
   </>;
 }
 
-export function CardTile({ fan, card: source, definition: sourceDefinition, selected, onSelect, onRead, compact = false, viewerId, owner, controller, sameNameTag, actionable = false, actionHint, targeted = false, onPreview, onPreviewEnd, attachmentCount = 0, blockedReason }: {
-  fan?: number; card: Card; definition?: CardDefinition; selected?: boolean; onSelect?: () => void; onRead?: () => void; compact?: boolean;
+export function CardTile({ astral, fan, card: source, definition: sourceDefinition, selected, onSelect, onRead, compact = false, viewerId, owner, controller, sameNameTag, actionable = false, actionHint, targeted = false, onPreview, onPreviewEnd, attachmentCount = 0, blockedReason }: {
+  astral?: boolean; fan?: number; card: Card; definition?: CardDefinition; selected?: boolean; onSelect?: () => void; onRead?: () => void; compact?: boolean;
   viewerId?: string; owner?: Player; controller?: Player; sameNameTag?: string; actionable?: boolean; targeted?: boolean; onPreview?: () => void; onPreviewEnd?: () => void;
   attachmentCount?: number; actionHint?: string; blockedReason?: string;
 }) {
@@ -171,6 +172,7 @@ export function CardTile({ fan, card: source, definition: sourceDefinition, sele
     {owner && <span className={`hg-card-owner hg-team-${owner.team}`}><span className="hg-piece-avatar" aria-hidden="true">{owner.seat + 1}</span><span>{owner.name}{owner.id === viewerId ? ' · 你' : ''}</span>{sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}<em>{actionable ? '可行动' : card.faceDown && card.controller === viewerId ? '查看自牌' : '浏览'}</em>
       {otherController && <span className={`hg-card-controller hg-team-${otherController.team}`}>操控 · {otherController.name}{otherController.id === viewerId ? ' · 你' : ''}</span>}</span>}
     {!owner && sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}
-    <CardContent card={card} definition={definition} compact={compact} attachmentCount={attachmentCount} actionHint={actionHint} />{blockedReason && <small className="hg-card-blocked">{blockedReason}</small>}
+    {astral ? <AstralLabel card={card} definition={definition} hand={fan!==undefined} hint={actionHint}/> :
+      <CardContent card={card} definition={definition} compact={compact} attachmentCount={attachmentCount} actionHint={actionHint} />}{blockedReason && <small className="hg-card-blocked">{blockedReason}</small>}
   </button>;
 }
