@@ -25,29 +25,37 @@ export function midnightRank(size:BoardSize,city:ReturnType<typeof midnightLayou
     // In a close-up the whole side belongs to this group. Find the widest non-overlapping grid.
     const h=size.fieldHeight;
     const free=flanks?h*.78:(h-city.height)/2-h*.043;
-    let cols=1,w=0;
-    for(let c=1;c<=n;c++){
-      const fit=Math.min(space/c,free*.724/Math.ceil(n/c));
-      if(fit>w){cols=c;w=fit}
+    function grid(count:number) {
+      let cols=1,w=0;
+      for(let c=1;c<=count;c++){
+        const fit=Math.min(space/c,free*.724/Math.ceil(count/c));
+        if(fit>w){cols=c;w=fit}
+      }
+      return {count,cols,width:Math.min(city.unit*.724,w*.936)};
     }
-    if(city.close||w>=38){
-      const rows=Math.ceil(n/cols),row=Math.floor(index/cols);
-      const perRow=Math.min(cols,n-cols*row);
-      const width=Math.min(city.unit*.724,w*.936),height=width/.724;
+    const full=grid(n);
+    // A compact grid gives the expand control a real slot, clear of the last health badge.
+    const compact=!city.close&&full.width<45;
+    const {cols,width,count}=compact?grid(n+1):full;
+    if(city.close||width>=35){
+      const rows=Math.ceil(count/cols),height=width/.724;
       const midX=lane*(flanks?(yours?.155:.845):.5);
       const midY=flanks?size.fieldTop+h*.555:city.y+(city.height*.5+free*.5+h*.015)*(yours?1:-1);
-      const x=midX+(index%cols-(perRow-1)/2)*width*1.065;
-      const y=midY+(row-(rows-1)/2)*height*1.055;
-      return {x,y,width,height,gap:width*1.065};
+      function cell(i:number) {
+        const row=Math.floor(i/cols);
+        const perRow=Math.min(cols,count-cols*row);
+        return {x:midX+(i%cols-(perRow-1)/2)*width*1.065,y:midY+(row-(rows-1)/2)*height*1.055};
+      }
+      return {...cell(index),width,height,gap:width*1.065,spread:compact?{...cell(n),cell:true,limit:0}:undefined};
     }
   }
   // On a landscape phone the slots beside a district are tall enough for two ranks.
-  if(flanks&&space<100&&n>1){
+  if(flanks&&space<100&&n===2){
     const height=Math.min(city.unit,size.fieldHeight*.36);
     const width=height*.724;
     const spacing=Math.min(height*1.04,(size.fieldHeight*.765-height)/(n-1));
     const y=size.fieldTop+size.fieldHeight*.575+spacing*(index-(n-1)/2);
-    return {x:lane*(yours?.155:.845),y,width,height,gap:width};
+    return {x:lane*(yours?.155:.845),y,width,height,gap:width,spread:undefined};
   }
   const width=Math.min(city.unit*.724,space/(n===1?1:n===2?1.78:2.32));
   const height=width/.724;
@@ -55,7 +63,16 @@ export function midnightRank(size:BoardSize,city:ReturnType<typeof midnightLayou
   const x=lane*(flanks?(yours?.155:.845):.5)+gap*(index-(n-1)/2);
   const spaceY=Math.min((height+city.height)*.5+size.fieldHeight*.052,(size.fieldHeight-height)*.46);
   const y=city.y+(flanks?(size.fieldHeight<236?size.fieldHeight*.108:0):spaceY)*(yours?1:-1);
-  return {x,y,width,height,gap};
+  const outside=y+(height/2+20)*(yours?1:-1);
+  const room=outside>size.fieldTop+16&&outside<size.fieldTop+size.fieldHeight-16;
+  // On short fans the count and the last defense must sit side by side.
+  const beside=!room&&height<62;
+  const spread=n>=3?{
+    x:lane*(flanks?(yours?.155:.845):.5)-(beside?11:0),
+    y:room?outside:beside?y:y+height/2-38,
+    cell:false,limit:beside?Math.max(22,width+gap*(n-1)-22):0,
+  }:undefined;
+  return {x,y,width,height,gap,spread};
 }
 
 export function raisedCity(rise:number,active:boolean,elapsed:number,still:boolean) {

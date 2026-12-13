@@ -395,17 +395,16 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
           if(cards.length>=3&&!city.close){
             const side=yours?'mine':'opponent';
             const node=field.querySelector<HTMLElement>('#hg-region-'+r.index+' .hg-region-side[data-side='+side+']');
-            const row=midnightRank(size,city,cards.length,yours,0);
-            const lastRow=midnightRank(size,city,cards.length,yours,cards.length-1);
+            const {spread}=midnightRank(size,city,cards.length,yours,0);
             if(node){
-              const packed=row.gap<row.width||row.width<45||
-                (city.flanks&&Math.abs(lastRow.y-row.y)<row.height*(cards.length-1)&&lastRow.x===row.x);
-              node.toggleAttribute('data-packed',packed);
-              property(node,'--mid-x',city.lane*(city.flanks?(yours?.155:.845):.5));
-              const outside=row.gap>=row.width && !city.flanks && lastRow.y>row.y;
-              const shift=row.gap<row.width?row.height*.19:0;
-              const y=outside ? (yours?lastRow.y+row.height*.47:row.y-row.height*.47) : (row.y+lastRow.y)/2-shift;
-              property(node,'--mid-y',y-size.fieldTop);
+              node.toggleAttribute('data-packed',!!spread);
+              if(spread){
+                node.toggleAttribute('data-cell',spread.cell);
+                node.toggleAttribute('data-slim',!!spread.limit&&spread.limit<40);
+                property(node,'--mid-limit',spread.limit||city.lane);
+                property(node,'--mid-x',spread.x);
+                property(node,'--mid-y',spread.y-size.fieldTop);
+              }
             }
           }
         }

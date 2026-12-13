@@ -65,3 +65,28 @@ it.each([[312,242],[382,511],[835,180],[928,406],[1720,910]])('spreads a crowded
     }
   }
 });
+
+it('uses a separate slot in a seven-character grid and keeps the last defense visible in a fan',()=>{
+  for(const [width,fieldHeight,cols] of [[382,460,3],[382,370,3],[312,255,3],[382,460,7],[836,197,7],[930,408,7],[560,139,5],[732,174,6],[632,158,7]]){
+    const size={width,fieldHeight,fieldTop:58,height:fieldHeight+220,handTop:fieldHeight+85,handHeight:125};
+    const city=midnightLayout(size,1,cols,false);
+    for(const yours of [true,false])for(const count of [3,4,5,6,7,9,12]){
+      const pieces=Array.from({length:count},(_,i)=>midnightRank(size,city,count,yours,i));
+      const last=pieces.at(-1)!,button=last.spread;
+      if(width===382&&fieldHeight===460&&cols===3&&count===7)expect(button?.cell).toBe(true);
+      if(!button)continue;
+      expect(button.y-14).toBeGreaterThan(size.fieldTop);
+      expect(button.y+14).toBeLessThan(size.fieldTop+size.fieldHeight);
+      if(button.cell){
+        for(const card of pieces){
+          expect(Math.abs(card.x-button.x)>=card.width/2+16||Math.abs(card.y-button.y)>=card.height/2+20).toBe(true);
+        }
+      }else if(button.limit){
+        expect(button.x+button.limit/2).toBeLessThan(last.x+last.width/2-17);
+      }else{
+        const badge=last.y+last.height/2;
+        expect(button.y+15<badge-19||button.y-15>badge+2).toBe(true);
+      }
+    }
+  }
+});

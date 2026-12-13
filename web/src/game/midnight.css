@@ -276,14 +276,20 @@
 [data-surface=midnight][data-closeup=false]:not([data-dragging=true]) [data-packed] .midnight-spread {
   display:block;position:absolute;left:var(--mid-x);top:var(--mid-y);translate:-50% -50%;
   z-index:107;background:linear-gradient(155deg,#49341d,#21170c 65%);border:1px solid #dfb475;
-  color:#ffedbf;border-radius:6px;font:600 13px/1.1 var(--sans);padding:6px 5px;white-space:nowrap;max-width:98%;overflow:hidden;
+  color:#ffedbf;border-radius:6px;font:600 13px/1.1 var(--sans);padding:6px 5px;white-space:nowrap;max-width:min(98%,var(--mid-limit));overflow:hidden;
   cursor:pointer;box-shadow:0 3px 5px #000b;
 }
 [data-surface=midnight][data-closeup=false] [data-packed]:has([data-obscured]) .hg-card:not(:hover,:focus-visible,.hg-selected) .astral-name {display:none}
+[data-surface=midnight][data-closeup=false]:not([data-dragging=true]) [data-cell] .midnight-spread {
+  width:32px;height:40px;padding:2px 0;border-style:dashed;
+}
+[data-surface=midnight] [data-cell] .midnight-spread span {display:block;margin-top:3px}
+[data-surface=midnight] .hg-region-side[data-slim] .midnight-spread {padding-inline:1px!important}
+[data-surface=midnight] [data-slim] .midnight-spread span {display:none}
 [data-surface=midnight] .midnight-spread:is(:hover,:focus-visible) {outline:2px solid #fff3cc}
 [data-surface=midnight] [data-packed]:has([data-card-targeted=true]) .midnight-spread {outline:2px solid #ffda7a}
 @container battle (max-height:275px) {
-  [data-surface=midnight] .hg-region-side .midnight-spread {font-size:11px!important;padding:5px 3px!important}
+  [data-surface=midnight] .hg-region-side:not([data-cell]) .midnight-spread {font-size:12px!important;padding:4px 3px!important}
 }
 
 [data-surface=midnight] .midnight-stack {
