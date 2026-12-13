@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Matrix4, PerspectiveCamera } from 'three';
@@ -6,7 +7,7 @@ import { aim, cityLayout, cityMood, cornersOf, effectTargets, faceOf, handLayout
   scaleAt, seated, tablePoint, type BoardSize } from './astralLayout';
 import { arrangePreview } from './AstralPreview';
 import { CardTile } from './CardTile';
-import { Table } from './Table';
+import { Table, type Surface } from './Table';
 import { testCard, testCatalog } from './testFixtures';
 import type { Catalog } from './types';
 
@@ -99,7 +100,11 @@ it('lets the player inspect one city then restore all and switch surfaces withou
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   const submit=vi.fn();
   localStorage.setItem('hegemony.board','classic');
-  render(<Table preview view={arrangePreview(catalog,3,[])} catalog={catalog} busy={false} connection="online" onAction={submit}/>);
+  function Trial(){
+    const [surface,setSurface]=useState<Surface>('astral');
+    return <Table preview={{surface,setSurface}} view={arrangePreview(catalog,3,[])} catalog={catalog} busy={false} connection="online" onAction={submit}/>;
+  }
+  render(<Trial/>);
   await waitFor(()=>expect(mockBoard.update).toHaveBeenCalled());
   const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
   click('聚焦京都');
@@ -108,9 +113,64 @@ it('lets the player inspect one city then restore all and switch surfaces withou
   expect(mockBoard.update.mock.lastCall![0].focus).toBe(2);
   click('全场');
   expect(document.querySelectorAll('.hg-region')).toHaveLength(3);
-  click('星盘 3D 牌桌');
+  const finish=screen.getByRole('combobox',{name:'牌桌风格'});
+  fireEvent.change(finish,{target:{value:'midnight'}});
   expect(mockBoard.dispose).toHaveBeenCalled();
+  expect(document.querySelector('main')).toHaveAttribute('data-surface','midnight');
+  fireEvent.change(finish,{target:{value:'classic'}});
+  expect(document.querySelector('canvas.astral-board')).toBeNull();
   expect(localStorage.getItem('hegemony.board')).toBe('classic');
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it.each([[null,'midnight'],['astral','astral'],['classic','classic']] as const)(
+  'opens the live table with preference %s and saves only explicit switches',(saved,expected)=>{
+    vi.stubGlobal('ResizeObserver',class {});
+    vi.stubGlobal('CanvasRenderingContext2D',class {});
+    if(saved)localStorage.setItem('hegemony.board',saved);
+    const submit=vi.fn();
+    render(<Table view={arrangePreview(catalog,3,[])} catalog={catalog} busy={false} connection="online" onAction={submit}/>);
+    const select=screen.getByRole('combobox',{name:'牌桌风格'});
+    expect(select).toHaveValue(expected);
+    expect(localStorage.getItem('hegemony.board')).toBe(saved);
+    const next=saved==='astral'?'midnight':'astral';
+    fireEvent.change(select,{target:{value:next}});
+    expect(localStorage.getItem('hegemony.board')).toBe(next);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+it('compares the selected hand cost with available resources without overriding a legal play',()=>{
+  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('CanvasRenderingContext2D',class {});
+  const game=arrangePreview(catalog,3,[]);
+  const card=game.hand.find(c=>c.cardId==='JZ64')!;
+  const asset={id:'asset',kind:'asset',label:'建立资产',cardId:card.instanceId};
+  const table=(canPlay:boolean)=><Table view={{...game,legalActions:canPlay?[asset,...game.legalActions]:[asset]}}
+    catalog={catalog} busy={false} connection="online" onAction={vi.fn()}/>;
+  const {rerender}=render(table(false));
+  fireEvent.click(screen.getByRole('button',{name:'查看幽灵鲸'}));
+  expect(screen.getByText('正面费用 5 · 当前可用 0')).toBeInTheDocument();
+  rerender(table(true));
+  expect(screen.queryByText(/正面费用/)).toBeNull();
+});
+
+it('uncovers the hand after closing a midnight card on a phone without dismissing a response',()=>{
+  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('CanvasRenderingContext2D',class {});
+  vi.stubGlobal('innerWidth',390);
+  const game=arrangePreview(catalog,3,[]);
+  const submit=vi.fn();
+  const table=(respond:boolean)=><Table view={{...game,stack:respond?[{id:'e',label:'效果',controller:'rival'}]:[]}}
+    catalog={catalog} busy={false} connection="online" onAction={submit}/>;
+  const {rerender}=render(table(false));
+  const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+  click('查看幽灵鲸');
+  click('关闭卡牌详情');
+  expect(screen.getByRole('button',{name:'展开行动栏'})).toHaveAttribute('aria-expanded','false');
+  rerender(table(true));
+  click('查看幽灵鲸');
+  click('关闭卡牌详情');
+  expect(screen.getByRole('button',{name:'收起响应窗口'})).toHaveAttribute('aria-expanded','true');
   expect(submit).not.toHaveBeenCalled();
 });
 

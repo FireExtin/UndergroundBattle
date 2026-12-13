@@ -55,6 +55,17 @@ function workshop() {
   return {box,drum,ball,rod,hoop,finish};
 }
 
+export function counterGeometry() {
+  const {drum,box,finish}=workshop();
+  drum(0,-.12,0,.5,.22,trim);
+  for(const h of [-.22,-.02])drum(0,h,0,.51,.035,gold);
+  for(let i=0;i<36;i++){
+    const a=tau*i/36;
+    box(.49*Math.sin(a),-.12,.49*Math.cos(a),.041,.2,.026,i%4?gold:gilt,a);
+  }
+  return finish();
+}
+
 export function dialGeometry() {
   const {box,drum,hoop,finish}=workshop();
   drum(0,-.5,0,3.78,.26,dark,4.1,72);

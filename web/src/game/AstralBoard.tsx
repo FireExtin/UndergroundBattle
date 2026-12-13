@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { BattleFrame, makeBoard } from './astralScene';
 import type { Card, CardDefinition, Region } from './types';
 
-export function AstralBoard({frame,onFocus,onFailure}: {
+export function AstralBoard({frame,midnight,onFocus,onFailure}: {
+  midnight:boolean;
   frame:BattleFrame; onFocus:(index:number|null)=>void; onFailure:()=>void;
 }) {
   const canvas=useRef<HTMLCanvasElement>(null),effects=useRef<HTMLCanvasElement>(null);
@@ -18,7 +19,7 @@ export function AstralBoard({frame,onFocus,onFailure}: {
     let live=true;
     import('./astralScene').then(({makeBoard})=>{
       if(!live)return;
-      engine.current=makeBoard(canvas.current!.closest('.hg-arena')!,canvas.current!,effects.current!,onFailure);
+      engine.current=makeBoard(canvas.current!.closest('.hg-arena')!,canvas.current!,effects.current!,onFailure,midnight);
       engine.current.update(latest.current);
       setReady(true);
     }).catch(error=>{if(live){console.error(error);onFailure()}});
@@ -33,13 +34,13 @@ export function AstralBoard({frame,onFocus,onFailure}: {
   return <>
     <canvas className="astral-board" ref={canvas} aria-hidden="true"/>
     <canvas className="astral-fx" ref={effects} aria-hidden="true"/>
-    {!ready&&<div role="status" className="astral-load">星盘展开中…</div>}
+    {!ready&&<div role="status" className="astral-load">{midnight?'正在铺设牌桌…':'星盘展开中…'}</div>}
     {frame.effect && <output className="astral-spell" data-mine={view.players.find(p=>p.id===frame.effect?.controller)?.team===frame.team}>
       <span>{frame.effect.resolutionState==='resolving'?'结算中':'响应中'}</span>{frame.effect.label}
       {frame.effect.targetSummaries?.filter(t=>t.kind==='player'&&t.status!=='missing').map(t=>
         <span key={t.instanceId}> → {t.label}</span>)}
     </output>}
-    <nav className="astral-nav" aria-label="星盘视角">
+    <nav className="astral-nav" aria-label="牌桌视角">
       {focus!==null ? <>
         <button type="button" onClick={()=>travel(-1)} aria-label="上一座城市">‹</button>
         <button type="button" onClick={()=>onFocus(null)}>全场</button>
@@ -89,7 +90,7 @@ export function CityPlate({region,team,zoom,select,bonus}: {
     </div>
     <div className="astral-influence" title="势力标志 · 控制阈值">
       <span>{region.influence[team]||0}</span>
-      <span className="astral-meter">{Array.from({length:region.threshold},(_,j)=>
+      <span className="astral-meter" aria-label={'控制阈值 '+region.threshold}>{Array.from({length:region.threshold},(_,j)=>
         <i key={j} data-mine={j<region.influence[team]} data-enemy={region.threshold-j<=region.influence[1-team]}/>)}</span>
       <span>{region.influence[1-team]||0}</span>
     </div>

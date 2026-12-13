@@ -4,11 +4,14 @@ import type { Drag } from './HandDrag';
 import { dialGeometry, modelGeometry } from './miniature';
 import { cardScanUrl } from './cardScans';
 import { cityWeather, isCity } from './cityPaint';
+import { midnightDistrict } from './midnightScene';
+import { glint, paperShadow, printed, seatMark } from './midnightArt';
+import { midnightLayout, midnightRank } from './midnightLayout';
 import { cardBack, firmament, halo, portrait, runeRing } from './astralArt';
 import { createStage, type Piece } from './astralRenderer';
 import {
   aim, cityLayout, cityMood, clamp, cornersOf, effectTargets, faceOf, handLayout, lensLimits, project,
-  rankLayout, scaleAt, seated, tablePoint, type BoardSize, type Point,
+  rankLayout, scaleAt, seated, tablePoint, property, type BoardSize, type Point,
 } from './astralLayout';
 
 export type BattleFrame = {
@@ -20,20 +23,18 @@ const dyes:Record<string,string> = {红:'#ff825e',黄:'#ffdc68',绿:'#85ef9c',�
 const tau = 2*Math.PI;
 const lerp = (a:number,b:number,t:number)=>a+(b-a)*t;
 const ease = (t:number)=>1-Math.pow(1-clamp(t,0,1),3);
-function property(el: HTMLElement, key: string, v:number) {
-  const px=v.toFixed(1)+'px';
-  if(el.style.getPropertyValue(key)!==px)el.style.setProperty(key,px);
-}
 
-export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTMLCanvasElement, onLoss:()=>void) {
+export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTMLCanvasElement, onLoss:()=>void, midnight:boolean) {
   const stage=createStage(canvas,onLoss), cam=stage.camera;
   const home=new PerspectiveCamera(cam.fov,1,1);
   const ink=fx.getContext('2d')!;
   const table=root.closest('main')!,field=root.querySelector<HTMLElement>('.hg-board')!,hand=root.querySelector<HTMLElement>('.hg-hand')!;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const back=cardBack(),rival=cardBack(true),shadow=halo(true),light=halo(),ring=runeRing();
-  const felt=stage.sheet(firmament(),0);
-  const lens={...seated,orbit:0}, angle={...seated,orbit:0};
+  const felt=midnight?null:stage.sheet(firmament(),0);
+  const contact=midnight?paperShadow():shadow, mark=midnight?seatMark():null;
+  const seat=midnight?{yaw:0,pitch:1.09}:seated;
+  const lens={...seat,orbit:0}, angle={...seat,orbit:0};
   let data: BattleFrame, size: BoardSize, bounds: DOMRect;
   let resizing=true, dirty=true, moving=false, connected=true, request=0,last=0;
   let pointer:Point|null=null;
@@ -52,19 +53,20 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
   }));
 
   function district(r: Region) {
+    if(mark)return midnightDistrict(stage,r,contact,mark,()=>{dirty=true});
     const base=stage.solid(dialGeometry(),8);
     const model=isCity(r.name)?stage.solid(modelGeometry(r.name),9):null;
     const shade=stage.sheet(shadow,1,'shade');
     const glow=stage.sheet(light,2,'glow');
     const circle=stage.sheet(ring,4,'glow');
     const art=model?null:stage.sheet(back,9);
-    return {base,model,shade,glow,circle,art,birth:performance.now(),pos:{x:0,y:0},radius:0,
+    return {kind:'dial' as const,base,model,shade,glow,circle,art,birth:performance.now(),pos:{x:0,y:0},radius:0,
       dispose(){for(const part of [base,model,shade,glow,circle,art])if(part)stage.remove(part)}};
   }
   function figure() {
     const body=stage.sheet(back,20);
     const edge=stage.sheet(back,19);
-    const shade=stage.sheet(shadow,17,'shade');
+    const shade=stage.sheet(contact,17,'shade');
     const glow=stage.sheet(light,18,'glow');
     let portraitImage:HTMLCanvasElement|undefined, key='', loader: HTMLImageElement|undefined;
     function unload(){
@@ -77,14 +79,15 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       if(key===next)return;
       unload();key=next;
       if(secret){body.material.map=stage.texture(back);return}
-      portraitImage=portrait(null,tint,unit);
+      const makePortrait=(img:HTMLImageElement|null)=>midnight?printed(img,false,tint):portrait(img,tint,unit);
+      portraitImage=makePortrait(null);
       const texture=stage.texture(portraitImage);
       body.material.map=texture;
       if(!url)return;
       const img=new Image();loader=img;
       img.onload=()=>{
         if(!connected||key!==next)return;
-        portraitImage!.getContext('2d')!.drawImage(portrait(img,tint,unit),0,0);
+        portraitImage!.getContext('2d')!.drawImage(makePortrait(img),0,0);
         texture.needsUpdate=true;
         dirty=true;
       };
@@ -101,14 +104,16 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       handTop:h.top-bounds.top,handHeight:h.height};
     if(!size.width||!size.height||!size.fieldHeight)return;
     resizing=false;
-    stage.resize(size);aim(home,size,seated);
+    stage.resize(size);aim(home,size,seat);
     dpi=Math.min(1.65,window.devicePixelRatio||1);
     fx.width=Math.round(size.width*dpi);fx.height=Math.round(size.height*dpi);ink.setTransform(dpi,0,0,dpi,0,0);
     property(root,'--field-top',size.fieldTop);
     property(root,'--field-h',size.fieldHeight);
-    const diameter=Math.max(size.width*1.65,size.height*2.48);
-    felt.scale.set(diameter,diameter,1);felt.rotation.x=-Math.PI/2;
-    felt.position.copy(tablePoint(home,size,size.width/2,size.fieldTop+size.fieldHeight*.43,-14));
+    if(felt){
+      const diameter=Math.max(size.width*1.65,size.height*2.48);
+      felt.scale.set(diameter,diameter,1);felt.rotation.x=-Math.PI/2;
+      felt.position.copy(tablePoint(home,size,size.width/2,size.fieldTop+size.fieldHeight*.43,-14));
+    }
     dirty=true;
   }
 
@@ -122,21 +127,21 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const total=Math.min(covers.length,enemyCount);
     const card=Math.min(h*.114,w*.082);
     covers.forEach((mesh,i)=>{
-      mesh.visible=i<total;
+      mesh.visible=i<total && (!midnight||h>320);
       if(!mesh.visible)return;
       const offset=i-(total-1)/2;
       const x=w*.5+offset*Math.min(card*.51,w*.48/total);
-      mesh.position.copy(tablePoint(cam,size,x,top-card*.095-Math.abs(offset)*1.05,20+i*.25));
+      mesh.position.copy(tablePoint(cam,size,x,top-card*(midnight?.32:.095)-Math.abs(offset)*1.05,20+i*.25));
       mesh.rotation.set(-lens.pitch,0,-offset*.06);
       const a=card*scaleAt(cam,size,mesh.position);
       mesh.scale.set(a*.71,a,1);
     });
     decks.forEach(({leaves,shade},side)=>{
-      const show=w>600 && h>245 && (side===1 || !data.effect && w/data.view.regions.length>232);
+      const show=w>600 && h>245 && (side===1 || !data.effect && !midnight && w/data.view.regions.length>232);
       shade.visible=show;leaves.forEach(l=>l.visible=show);
       if(!show)return;
       const b=Math.min(h*.17,w*.073,handHeight*.56,102);
-      const px=side?b*.7:w-b*.69,py=side?handTop+handHeight*.55:top+h*.143;
+      const px=side?b*(midnight?1.24:.7):w-b*.69,py=side?handTop+handHeight*.55:top+h*.143;
       const pos=tablePoint(cam,size,px,py,7);
       const u=b*scaleAt(cam,size,pos);
       flat(shade,pos,u*1.72,u*1.93,.1);shade.material.opacity=.85;
@@ -179,16 +184,23 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
   }
   function arrangeCity(r:Region,i:number,n:number,now:number) {
     const state=districts.get(r.id)!;
-    const {base,model,glow,shade,circle,art}=state;
     const close=data.focus!==null;
-    const {x,y,diameter,lane,flanks}=cityLayout(size,i,n,close);
+    const node=field.querySelector<HTMLElement>('#hg-region-'+r.index)!;
+    const hot=data.drag?.drop?.region===r.index||data.region===r.index;
+    const called=data.view.step.startsWith('region:'+r.index+':')||data.view.stack.some(s=>s.region===r.index);
+    if(state.kind==='print'){
+      const layout=midnightLayout(size,i,n,close);
+      if(state.arrange(r,data.team,size,layout,node,lens,hot||called||close,now,duration,calm))moving=true;
+      return layout;
+    }
+    const {base,model,glow,shade,circle,art}=state;
+    const layout=cityLayout(size,i,n,close);
+    const {x,y,diameter,lane,flanks}=layout;
     const rest=project(cam,size,tablePoint(home,size,x,y,5));
     const padX=Math.min((lane-diameter)*.38,lane*.075);
     const padY=size.fieldHeight*.025;
     const pos=tablePoint(cam,size,clamp(rest.x,x-padX,x+padX),clamp(rest.y,y-padY,y+padY),5);
     const mood=cityMood(r.influence[data.team],r.influence[1-data.team],r.threshold,r.destroyed??false);
-    const hot=data.drag?.drop?.region===r.index||data.region===r.index;
-    const called=data.view.step.startsWith('region:'+r.index+':')||data.view.stack.some(s=>s.region===r.index);
     const scale=diameter*scaleAt(cam,size,pos)*(hot?1.045:1);
     const t=calm?1:ease((now-state.birth-i*duration*.115)/duration);
     if(t<1 && stage.hardware)moving=true;
@@ -213,7 +225,6 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const screen=project(cam,size,pos);
     const wide=scale/scaleAt(cam,size,pos);
     state.pos=screen;state.radius=wide*.5;
-    const node=field.querySelector<HTMLElement>('#hg-region-'+r.index)!;
     property(node,'--city-x',screen.x-i*lane);
     property(node,'--city-y',screen.y-size.fieldTop);
     property(node,'--city-d',wide);
@@ -221,6 +232,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const labelHeight=lane<114&&size.fieldHeight>380?96:size.fieldHeight<315?48:65;
     property(node,'--city-foot',Math.min(foot-size.fieldTop-3,size.fieldHeight*(flanks?.98:.735)-labelHeight));
     node.style.setProperty('--city-tint',color);
+    return layout;
   }
 
   function putHit(node:HTMLElement,mesh:Piece,x0:number,y0:number,depth:number) {
@@ -235,7 +247,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     node.style.zIndex=String(depth);
   }
 
-  function placeCard(card:Card,index:number,count:number,now:number,district?:{i:number;n:number;r:Region;yours:boolean}) {
+  function placeCard(card:Card,index:number,count:number,now:number,district?:{i:number;city:ReturnType<typeof arrangeCity>;r:Region;yours:boolean}) {
     const f=figures.get(card.instanceId)!;
     const {body,edge,glow,shade}=f;
     const held=data.drag?.card.instanceId===card.instanceId&&!!pointer;
@@ -251,15 +263,14 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     f.hover=calm?Number(focus):lerp(f.hover,Number(focus),frameDelta);
     if(Math.abs(f.hover-Number(focus))>.01)moving=true;
     if(district){
-      const {i,n,yours}=district;
-      const {lane,flanks}=cityLayout(size,i,n,data.focus!==null);
-      laneLeft=i*lane;
-      const row=rankLayout(size,lane,count,yours,index,flanks);
+      const {i,city,yours}=district;
+      laneLeft=i*city.lane;
+      const row='unit' in city?midnightRank(size,city,count,yours,index):rankLayout(size,city.lane,count,yours,index,city.flanks);
       pos=tablePoint(cam,size,laneLeft+row.x,row.y,7+index*.15);
       const k=scaleAt(cam,size,pos);
       w=row.width*k;h=row.height*k;
-      roll=card.exhausted?-.34:0;
-      tilt=-lens.pitch-.24;
+      roll=card.exhausted?-.34:midnight?.024*Math.sin(i*9+index*5+(yours?3:1)):0;
+      tilt=-lens.pitch-(midnight?.19:.24);
       visible=row.gap;
     }else{
       const fan=handLayout(size,index,count);
@@ -277,9 +288,9 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       f.start=now;f.zone=zone;f.down=card.faceDown;
     }
     const elapsed=calm?1:clamp((now-f.start)/duration,0,1);
-    const k=1+f.hover*(unit?.13:.085);
-    body.position.copy(pos);body.rotation.set(tilt,0,roll,'YXZ');body.scale.set(w*k,h*k,1);
-    const depth=held?250:focus?180:index+60;
+    const k=1+f.hover*(unit?.13:midnight?.102:.085);
+    body.position.copy(pos);body.rotation.set(tilt,midnight?lens.yaw*.8:0,roll,'YXZ');body.scale.set(w*k,h*k,1);
+    const depth=held?250:focus?180:index*2+60;
     const node=(unit?field:hand).querySelector<HTMLElement>('[data-card-instance="'+CSS.escape(card.instanceId)+'"]')!;
     putHit(unit?node.parentElement!:node,body,laneLeft,unit?size.fieldTop:size.handTop,depth);
     property(node,'--visible-w',focus||index===count-1?size.width:visible);
@@ -290,7 +301,8 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       body.position.copy(tablePoint(cam,size,pointer.x,Math.max(14,pointer.y-58),60));
       const b=scaleAt(cam,size,body.position)*Math.min(108,size.height*.16);
       body.scale.set(b*.72,b,1);
-      body.rotation.set(-lens.pitch+.17,0,-.09);
+      const turn=midnight&&!calm?parseFloat(table.style.getPropertyValue('--bank')||'0')*Math.PI/280:0;
+      body.rotation.set(-lens.pitch+.17,turn,midnight?clamp(.24*(.5-pointer.x/size.width),-.13,.13)-turn*.6:-.09);
     }else if(elapsed<1){
       moving=true;
       body.position.lerpVectors(f.from,pos,ease(elapsed));
@@ -305,10 +317,21 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     edge.rotation.copy(body.rotation);edge.scale.copy(body.scale);edge.renderOrder=depth-.5;
     edge.material.color.set('#a78656');edge.material.depthTest=edge.material.depthWrite=body.material.depthTest;
     const shine=target||focus||held;
-    flat(shade,body.position,w*1.92,h*1.7,0,roll);shade.position.z+=h*.08;
+    if(midnight){
+      shade.position.copy(body.position);
+      shade.position.y-=held?18:5+8*f.hover;
+      shade.position.x+=held?9:2+4*f.hover;
+      shade.position.z+=held?12:3+4*f.hover;
+      shade.rotation.copy(body.rotation);
+      shade.scale.copy(body.scale).multiplyScalar(1.27+.08*f.hover);
+      shade.renderOrder=depth-1;
+      shade.material.depthTest=false;
+    }else{
+      flat(shade,body.position,w*1.92,h*1.7,0,roll);shade.position.z+=h*.08;
+    }
     flat(glow,body.position,w*1.98,h*1.8,1,roll);
     glow.material.color.set(target?'#ffe595':tint);glow.material.opacity=shine?.88:.2;
-    glow.visible=shine||!unit||!secret;
+    glow.visible=shine||!midnight&&(!unit||!secret);
   }
   function render(now:number) {
     moving=false;
@@ -321,11 +344,14 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const regions=data.view.regions.filter(r=>data.focus===null||r.index===data.focus);
     regions.forEach((r,i)=>{
       if(!r.cardId)return;
-      arrangeCity(r,i,regions.length,now);
+      const city=arrangeCity(r,i,regions.length,now);
+      const district=districts.get(r.id)!;
       const mine=(c: Card)=>data.view.players.find(p=>p.id===c.controller)?.team===data.team;
       for(const yours of [false,true]){
         const cards=r.characters.filter(c=>mine(c)===yours);
-        cards.forEach((c,j)=>placeCard(c,j,cards.length,now,{i,n:regions.length,r,yours}));
+        if(district.kind==='print'&&'unit' in city)
+          district.vacant(yours,!cards.length,city,size,yours&&data.drag?.drop?.region===r.index);
+        cards.forEach((c,j)=>placeCard(c,j,cards.length,now,{i,city,r,yours}));
       }
     });
     data.view.hand.forEach((card,i)=>placeCard(card,i,data.view.hand.length,now));
@@ -413,6 +439,29 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       const city=districts.get(r.id);
       if(!city)continue;
       const {pos:p,radius}=city;
+      if(city.kind==='print'){
+        const h=city.height;
+        ink.save();
+        ink.translate(p.x,p.y);
+        ink.beginPath();ink.roundRect(-radius*.962,-h*.46,radius*1.924,h*.92,6);ink.clip();
+        ink.globalCompositeOperation='lighter';
+        const air=r.name==='京都'?'snow':cityWeather(r.name);
+        ink.save();ink.translate(0,h*.18);ink.scale(1,h/(radius*2.24));ink.globalAlpha=.6;
+        weather(air,radius,time);ink.restore();
+        if(r.name==='伦敦'||r.name==='京都'){
+          const a=r.name==='伦敦'?-radius*.62:radius*.47;
+          ink.globalAlpha=.42+.10*Math.sin(time*.004)+.04*Math.sin(time*.011);
+          ink.drawImage(light,a-h*.13,-h*.18,h*.26,h*.26);
+        }
+        if(city.rise){
+          ink.globalAlpha=city.rise*.13;ink.drawImage(light,-radius*.76,-h*.06,1.52*radius,h*.41);
+          ink.globalAlpha=city.rise*.22;ink.scale(1,.48);ink.rotate(time*.00049);
+          const d=Math.min(h*1.12,1.51*radius);
+          ink.drawImage(ring,-d/2,-d/2,d,d);
+        }
+        ink.restore();
+        continue;
+      }
       const mood=cityMood(r.influence[data.team],r.influence[1-data.team],r.threshold,r.destroyed??false);
       const step=data.view.step.match(/^region:(\d+):(\w+)/);
       const fight=Number(step?.[1])===r.index;
@@ -456,6 +505,23 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       ink.restore();
     }
 
+    if(midnight&&!calm){
+      for(const [id,figure] of figures){
+        const held=id===data.drag?.card.instanceId;
+        if(held||figure.hover>.02&&figure.hover<.985){
+          glint(ink,cornersOf(cam,size,figure.body.matrixWorld),held&&pointer?pointer.x/w:figure.hover*2-.5);
+        }
+      }
+      ink.save();
+      ink.fillStyle='#ffe3a7';
+      for(let i=0;i<32;i++){
+        const v=(i*.379+time*.00003)%1;
+        ink.globalAlpha=Math.sin(v*Math.PI)*.33;
+        const x=(i*.618%1)*w+12*Math.sin(i+time*.0005);
+        ink.beginPath();ink.arc(x,h*(1-v),.4+i%3*.4,0,tau);ink.fill();
+      }
+      ink.restore();
+    }
     if(data.effect&&!data.drag)cast(data.effect,time);
     const drop=data.drag?.drop;
     if(data.drag&&pointer){
@@ -532,7 +598,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     if(previous?.focus!==focus||!previous){
       lens.yaw=angle.yaw=0;
       lens.orbit=angle.orbit=0;
-      angle.pitch=focus===null?seated.pitch:.67;
+      angle.pitch=focus===null?seat.pitch:midnight?.81:.67;
     }
     if(previous?.drag!==frame.drag&&frame.drag)readPointer();
     if(previous&&previous.view.version!==view.version&&previous.focus===focus){
@@ -540,8 +606,12 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       for(const r of regions){
         const before=previous?.view.regions.find(a=>a.id===r.id);
         if(before?.characters.length!==r.characters.length||
-            (next?.region===r.index&&next.id!==previous?.view.stack.at(-1)?.id))
-          drift.push({...districts.get(r.id)!.pos,start:now,color:'#ffe78d',kind:'land'});
+            (next?.region===r.index&&next.id!==previous?.view.stack.at(-1)?.id)||
+            (midnight&&r.characters.some(c=>before.characters.find(old=>old.instanceId===c.instanceId)?.faceDown!==c.faceDown))){
+          const city=districts.get(r.id)!;
+          if(city.kind==='print')city.awaken(now,duration);
+          drift.push({...city.pos,start:now,color:'#ffe78d',kind:'land'});
+        }
       }
     }
   }
@@ -567,7 +637,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const lim=lensLimits(size);
     if(data.focus!==null)angle.orbit=start.orbit+dx/size.width*tau*1.5;
     else angle.yaw=clamp(start.yaw-dx/size.width*.7,-lim,lim);
-    angle.pitch=clamp(start.pitch-dy/size.fieldHeight,.6,1.35);
+    angle.pitch=clamp(start.pitch-dy/size.fieldHeight,midnight?.77:.6,1.35);
     dirty=true;
   }
   const up=()=>{start=undefined};
@@ -575,7 +645,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     if(dragged&&e.detail){dragged=false;e.stopPropagation();e.preventDefault()}
   }
   function cameraMode(overhead:boolean) {
-    angle.orbit=angle.yaw=0;angle.pitch=overhead?1.34:seated.pitch;dirty=true;
+    angle.orbit=angle.yaw=0;angle.pitch=overhead?1.34:seat.pitch;dirty=true;
   }
   const observer=new ResizeObserver(()=>{resizing=true});
   for(const box of [root,field,hand])observer.observe(box);
@@ -603,6 +673,6 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     root.removeEventListener('pointermove',move);
     window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
     root.removeEventListener('click',click,true);reduced.removeEventListener('change',refreshMotion);
-    spell.dispose();figures.forEach(f=>f.dispose());stage.dispose();
+    spell.dispose();figures.forEach(f=>f.dispose());districts.forEach(city=>city.dispose());stage.dispose();
   }};
 }

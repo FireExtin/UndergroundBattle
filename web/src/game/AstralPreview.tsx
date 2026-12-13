@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getCatalog } from './api';
-import { Table } from './Table';
+import { Table, type Surface } from './Table';
 import type { Action, Card, Catalog, Icons, LegalAction, Region, View } from './types';
 
 const cities = ['DQJC110','DQJC109','DQJC114','DQJC113','DQJC115'];
@@ -63,7 +63,15 @@ export function arrangePreview(catalog:Catalog, count:number, moves:Action[]):Vi
   };
 }
 
-export function AstralPreview(){
+export function AstralPreview({initial}:{initial:Surface}){
+  const [surface,select]=useState(initial);
+  function setSurface(next:Surface){
+    const url=new URL(location.href);
+    url.searchParams.set('table',next==='astral'?'3d':next);
+    history.replaceState(history.state,'',url);
+    select(next);
+  }
+  const midnight=surface==='midnight';
   const [catalog,setCatalog]=useState<Catalog>();
   const [failed,setFailed]=useState(false);
   const [count,setCount]=useState(3);
@@ -75,16 +83,19 @@ export function AstralPreview(){
     return ()=>abort.abort();
   },[]);
   return <div className="hg-app hg-at-table">
-    <header className="hg-header astral-preview">
-      <span className="hg-brand"><b>星盘试桌</b><small>自由摆牌 · 不结算技能与胜负</small></span>
+    <header className="hg-header astral-preview" data-midnight={midnight}>
+      <span className="hg-brand">{midnight&&<svg width="36" height="36" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.4">
+        <circle cx="20" cy="20" r="18"/><path d="M23 6A14 14 0 1 0 34 23A12 12 0 0 1 23 6Z" fill="currentColor"/>
+        <path d="m27 9 1.1 4.7L32 15l-3.9 1.3L27 21l-1.2-4.7L22 15l3.8-1.3Z"/>
+      </svg>}<b>{midnight?'午夜牌桌':surface==='astral'?'星盘试桌':'经典试桌'}</b><small>自由摆牌 · 不结算技能与胜负</small></span>
       <nav>
         <button type="button" className="hg-nav-button" onClick={()=>{setCount(count===3?5:3);setMoves([])}}>{count===3?'五城':'三城'}</button>
         <button type="button" className="hg-nav-button" onClick={()=>{setReset(reset+1);setMoves([])}}>重摆</button>
-        <a className="hg-nav-button" href="/">返回游戏 ↗</a>
+        <a className="hg-nav-button" href="/">对战大厅</a>
       </nav>
     </header>
-    {catalog?<Table preview key={reset} catalog={catalog} view={arrangePreview(catalog,count,moves)} busy={false}
+    {catalog?<Table preview={{surface,setSurface}} key={reset} catalog={catalog} view={arrangePreview(catalog,count,moves)} busy={false}
       connection="online" onAction={action=>setMoves(prev=>[...prev,action])}/>:
-      <p role="status">{failed?<a href="?table=3d">牌表未载入，点此重试</a>:'正在铺设牌桌…'}</p>}
+      <p role="status">{failed?<a href="">牌表未载入，点此重试</a>:'正在铺设牌桌…'}</p>}
   </div>;
 }

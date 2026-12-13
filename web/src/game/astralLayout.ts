@@ -48,6 +48,11 @@ export function aim(camera: PerspectiveCamera, size: BoardSize, lens: Lens) {
   camera.updateMatrixWorld();
 }
 
+export function property(el: HTMLElement, key: string, v:number) {
+  const px=v.toFixed(1)+'px';
+  if(el.style.getPropertyValue(key)!==px)el.style.setProperty(key,px);
+}
+
 const ray = new Raycaster(), plane = new Plane(new Vector3(0,1,0)), ndc = new Vector2();
 // Lay out in a neutral view once. The live camera then orbits the same world positions.
 export function tablePoint(camera: PerspectiveCamera, size: BoardSize, x: number, y: number, elevation = 0) {
