@@ -123,9 +123,35 @@
 [data-surface=midnight] .astral-hint {background:#352414fa;color:#ffe6ad;bottom:-6px;border-color:#ba945a}
 [data-surface=midnight] .astral-face:has(.astral-hint) .astral-name {bottom:11px}
 [data-surface=midnight] .hg-card[data-card-actionable=true] .astral-face {box-shadow:0 0 7px #ddb77676;border-color:#edc980}
-[data-surface=midnight] .hg-region-side[data-side=opponent] .astral-defense {background:#622c22}
-[data-surface=midnight] .hg-region-side[data-side=mine] .astral-defense {background:#17483b}
-[data-surface=midnight] .hg-region-side .astral-defense[data-hit=true] {background:#a52219}
+/* The exposed right edge follows the fan when a hand overlaps. */
+[data-surface=midnight] .astral-face:has(.astral-defense) {
+  --life:clamp(17px,calc(var(--pw) * .223),26px);
+  --edge:min(100%,var(--visible-w));
+}
+[data-surface=midnight] .astral-face .astral-defense {
+  position:absolute;inset:auto auto -3px var(--edge);translate:-98% 0;
+  width:var(--life);height:calc(var(--life) * 1.12);z-index:2;line-height:1;
+  font-size:clamp(13px,calc(var(--life) * .74),19px);font-weight:700;
+  background:radial-gradient(ellipse at 42% 21%,#b24638,#762223 45%,#300e13);
+  color:#fff7e0;border:1px solid #efca82;border-radius:46% 46% 50% 50% / 30% 30% 70% 70%;
+  text-shadow:0 1px 2px #160100;box-shadow:0 0 0 1px #422015,0 1px 3px 1px #110a06cf,inset 0 1px 3px #ffc6846e;
+}
+[data-surface=midnight] .astral-face .astral-defense[data-hit=true] {
+  background:linear-gradient(135deg,#f75b3e,#9d0816 60%);border-color:#ffd18a;box-shadow:0 0 6px 2px #ff6a36;
+}
+[data-surface=midnight] .hg-card .astral-face:has(.astral-defense) .astral-name {
+  bottom:calc(var(--life) - 2px);line-height:1.11;
+}
+[data-surface=midnight] .hg-card .astral-face:has(.astral-defense) .astral-hint {
+  width:calc(var(--edge) - var(--life) - 3px);bottom:-2px;
+}
+[data-surface=midnight] .hg-region-piece [data-small] .astral-hint,
+[data-surface=midnight] .hg-region-piece [data-obscured] .astral-name,
+[data-surface=midnight] .hg-region-piece [data-obscured] .astral-defense,
+[data-surface=midnight] .hg-region-piece [data-tiny] .astral-name {display:none}
+[data-surface=midnight] .hg-hand .hg-card[data-narrow] .astral-name {
+  background:linear-gradient(0deg,#170e08b5,transparent);
+}
 [data-surface=midnight] .astral-face .astral-cost {color:#2a170a;background:radial-gradient(circle at 38% 24%,#fff7cd,#e4c38b 60%,#896133);text-shadow:none}
 [data-surface=midnight] .hg-command-body:has(.hg-target-arrows[data-side=route]) > .hg-inspector,
 [data-surface=midnight] .hg-command-body > .hg-table-choice-layer:not(:empty),
@@ -160,7 +186,7 @@
 [data-surface=midnight][data-trial=true] .hg-mine-edge .hg-player-mat {border-radius:5px}
 [data-surface=midnight][data-trial=true] .hg-player-strip {flex:none}
 [data-surface=midnight][data-trial=true] :is(.hg-hand-label,.hg-hand .astral-hint) {display:none}
-[data-surface=midnight][data-trial=true] .hg-hand .astral-face .astral-name {bottom:4%}
+[data-surface=midnight][data-trial=true] .hg-hand .astral-face:not(:has(.astral-defense)) .astral-name {bottom:4%}
 [data-surface=midnight][data-trial=true] .hg-hand .hg-card:not(:hover,:focus-visible,.hg-selected) .astral-face {border-color:transparent;box-shadow:none}
 [data-surface=midnight][data-trial=true] .hg-player-mat .hg-piece-avatar {display:none}
 [data-surface=midnight] .hg-player-mat[data-side=mine] .hg-player-strip strong {color:var(--jade)}
@@ -219,4 +245,83 @@
 @media (max-height:540px) and (min-aspect-ratio:4/3) {
   [data-surface=midnight] .hg-team-edge {margin-inline:3%}
   [data-surface=midnight] .hg-player-strip {font-size:12px}
+}
+
+.midnight-size {border-radius:4px;border:1px solid #8a6a47;margin-right:3px}
+[data-surface=midnight] .hg-board[data-sliding] {
+  grid-template-columns:repeat(var(--lanes),var(--slot));
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;
+}
+.midnight-page {display:flex;align-items:center;gap:3px;font:600 13px var(--sans);color:#ffdfa0;background:#1b130ac9;border-radius:4px}
+.midnight-page span {padding:0 5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.midnight-page button:disabled {opacity:.44}
+[data-surface=midnight] .astral-nav:has(.midnight-page) {z-index:8}
+[data-surface=midnight] .astral-nav .midnight-page button {min-width:32px;min-height:28px;padding:0 6px}
+[data-surface=midnight] .astral-spell:has(+.astral-nav .midnight-page){max-width:calc(100% - 200px)}
+@media(max-width:360px) {
+  [data-midnight=true] .midnight-size select {font-size:12px;padding-left:5px}
+  [data-midnight=true] .hg-nav-button {padding:2px 5px}
+  [data-surface=midnight] .astral-nav .midnight-page button {min-width:29px}
+}
+
+[data-surface=midnight] .city-inspect[data-task=true] {container-type:size;background:#101820}
+[data-surface=midnight] .city-inspect[data-task=true]::before {
+  content:"";position:absolute;z-index:-1;top:50%;left:50%;width:100cqh;height:100cqw;
+  translate:-50% -50%;rotate:90deg;
+  background:linear-gradient(90deg,transparent 45%,#111017eb),var(--region-art) 30% 50% / 100% auto no-repeat;
+  background-size:100% 100%,auto 120%;
+}
+[data-surface=midnight] .hg-region-piece [data-small] .astral-name {font-size:11px}
+.midnight-spread {display:none}
+[data-surface=midnight][data-closeup=false]:not([data-dragging=true]) [data-packed] .midnight-spread {
+  display:block;position:absolute;left:var(--mid-x);top:var(--mid-y);translate:-50% -50%;
+  z-index:107;background:linear-gradient(155deg,#49341d,#21170c 65%);border:1px solid #dfb475;
+  color:#ffedbf;border-radius:6px;font:600 13px/1.1 var(--sans);padding:6px 5px;white-space:nowrap;max-width:98%;overflow:hidden;
+  cursor:pointer;box-shadow:0 3px 5px #000b;
+}
+[data-surface=midnight][data-closeup=false] [data-packed]:has([data-obscured]) .hg-card:not(:hover,:focus-visible,.hg-selected) .astral-name {display:none}
+[data-surface=midnight] .midnight-spread:is(:hover,:focus-visible) {outline:2px solid #fff3cc}
+[data-surface=midnight] [data-packed]:has([data-card-targeted=true]) .midnight-spread {outline:2px solid #ffda7a}
+@container battle (max-height:275px) {
+  [data-surface=midnight] .hg-region-side .midnight-spread {font-size:11px!important;padding:5px 3px!important}
+}
+
+[data-surface=midnight] .midnight-stack {
+  pointer-events:auto;cursor:pointer;text-align:left;right:3%;
+  padding:4px 10px 4px 5px;background:linear-gradient(#46321f,#25180e);
+  border:1px solid #e2b36a;box-shadow:0 3px #977445,0 5px #211b12,0 6px #8d683a;
+}
+.midnight-stack b {color:#201407;background:#e5bd7d;margin-right:7px;padding:1px 4px;border-radius:3px}
+[data-surface=midnight] .hg-command-body>.hg-response-layer-active {
+  border-color:#916b3e;background:linear-gradient(135deg,#35291d,#191611);
+}
+[data-surface=midnight] .hg-stack summary {cursor:pointer;color:#f9d996;padding-block:5px}
+[data-surface=midnight] .hg-stack ol {margin:0 0 5px;padding-left:26px}
+[data-surface=midnight] .hg-stack ol>li::marker {font-weight:bold;color:#e6b26c}
+[data-surface=midnight] .hg-stack ol>li small {margin-left:5px;color:#e3d8c4}
+[data-surface=midnight] .hg-stack ol>li:is(:focus,:hover) {background:#f1ad4421;outline:1px solid #d2a465}
+
+
+/* The command dock already has its own grid row. Keep all of the hand above it. */
+.hg-table[data-surface=midnight] {min-height:0}
+[data-surface=midnight] .hg-region-piece [data-small]:not([data-tiny],[data-obscured]) .astral-name,
+[data-surface=midnight][data-closeup=true] .hg-region-piece .hg-card:not([data-tiny]) .astral-name {
+  display:block;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;max-height:2.24em;line-height:1.1;
+}
+@media(max-width:375px) {
+  [data-surface=midnight] .hg-round,[data-surface=midnight] .hg-table-tallies {gap:4px}
+  [data-surface=midnight] .hg-team-tally {padding-left:4px}
+  [data-surface=midnight] .hg-round b,[data-surface=midnight] .hg-team-tally b {font-size:14px}
+  [data-surface=midnight] .hg-phase-line strong {white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:540px) and (min-aspect-ratio:4/3) {
+  .hg-table[data-surface=midnight] .astral-nav {top:1px;left:2px;z-index:10}
+  .hg-table[data-surface=midnight] .hg-opponent-edge {margin-left:max(17%,130px)}
+  .hg-table[data-surface=midnight]:has(.midnight-page) .hg-opponent-edge {margin-left:174px}
+  .hg-table[data-surface=midnight] .midnight-page button {min-height:23px}
+}
+
+[data-surface=midnight][data-trial=true] .hg-response-status {display:none}
+@media(max-width:899px),(max-height:540px) {
+  [data-surface=midnight][data-trial=true] .hg-command-body:has(.hg-stack)>.hg-dock-action {display:none}
 }

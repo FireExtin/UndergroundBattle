@@ -4,9 +4,10 @@ import type { Drag } from './HandDrag';
 import { dialGeometry, modelGeometry } from './miniature';
 import { cardScanUrl } from './cardScans';
 import { cityWeather, isCity } from './cityPaint';
+import { aurora, snowfall, nightRain } from './midnightWeather';
 import { midnightDistrict } from './midnightScene';
 import { glint, paperShadow, printed, seatMark } from './midnightArt';
-import { midnightLayout, midnightRank } from './midnightLayout';
+import { midnightColumns, midnightLayout, midnightRank } from './midnightLayout';
 import { cardBack, firmament, halo, portrait, runeRing } from './astralArt';
 import { createStage, type Piece } from './astralRenderer';
 import {
@@ -24,7 +25,9 @@ const tau = 2*Math.PI;
 const lerp = (a:number,b:number,t:number)=>a+(b-a)*t;
 const ease = (t:number)=>1-Math.pow(1-clamp(t,0,1),3);
 
-export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTMLCanvasElement, onLoss:()=>void, midnight:boolean) {
+export type DistrictPage={first:number;visible:number;overview:boolean};
+export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTMLCanvasElement, onLoss:()=>void, midnight:boolean,
+  onPage:(range:DistrictPage|null)=>void) {
   const stage=createStage(canvas,onLoss), cam=stage.camera;
   const home=new PerspectiveCamera(cam.fov,1,1);
   const ink=fx.getContext('2d')!;
@@ -52,6 +55,38 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     leaves:Array.from({length:5},(_,i)=>stage.sheet(image,27+j*5+i)),
   }));
 
+  // One scroll offset drives both the DOM targets and their projected pieces.
+  let page:DistrictPage|null=null,overview=false,returnTo=0,sliding=false;
+  function layoutPage(count:number) {
+    const capacity=midnightColumns(size.width,count);
+    sliding=capacity<count&&!overview;
+    const visible=sliding?capacity:count;
+    field.toggleAttribute('data-sliding',sliding);
+    const lane=size.width/visible;
+    if(sliding)property(field,'--slot',lane);
+    if(sliding&&returnTo){
+      field.scrollLeft=returnTo*lane;
+      returnTo=0;
+    }
+    const first=sliding?Math.round(field.scrollLeft/lane):0;
+    if(capacity===count){
+      if(page)onPage(page=null);
+    }else if(!page||first!==page.first||visible!==page.visible||page.overview!==overview){
+      page={first,visible,overview};
+      onPage(page);
+    }
+    return visible;
+  }
+  function slide(step:number) {
+    const lane=size.width/page!.visible;
+    const first=Math.round(field.scrollLeft/lane);
+    field.scrollTo({left:(first+step)*lane,behavior:calm?'instant':'smooth'});
+  }
+  function allDistricts() {
+    if(!overview)returnTo=page!.first;
+    overview=!overview;dirty=true;
+  }
+  function scroll(){dirty=true}
   function district(r: Region) {
     if(mark)return midnightDistrict(stage,r,contact,mark,()=>{dirty=true});
     const base=stage.solid(dialGeometry(),8);
@@ -189,7 +224,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const hot=data.drag?.drop?.region===r.index||data.region===r.index;
     const called=data.view.step.startsWith('region:'+r.index+':')||data.view.stack.some(s=>s.region===r.index);
     if(state.kind==='print'){
-      const layout=midnightLayout(size,i,n,close);
+      const layout=midnightLayout(size,i,n,close,sliding?field.scrollLeft:0);
       if(state.arrange(r,data.team,size,layout,node,lens,hot||called||close,now,duration,calm))moving=true;
       return layout;
     }
@@ -264,7 +299,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     if(Math.abs(f.hover-Number(focus))>.01)moving=true;
     if(district){
       const {i,city,yours}=district;
-      laneLeft=i*city.lane;
+      laneLeft=city.x-city.lane/2;
       const row='unit' in city?midnightRank(size,city,count,yours,index):rankLayout(size,city.lane,count,yours,index,city.flanks);
       pos=tablePoint(cam,size,laneLeft+row.x,row.y,7+index*.15);
       const k=scaleAt(cam,size,pos);
@@ -295,7 +330,12 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     putHit(unit?node.parentElement!:node,body,laneLeft,unit?size.fieldTop:size.handTop,depth);
     property(node,'--visible-w',focus||index===count-1?size.width:visible);
     node.toggleAttribute('data-narrow',!focus&&index<count-1&&visible<46);
-    node.toggleAttribute('data-small',unit&&w/scaleAt(cam,size,pos)<64);
+    const rowWidth=w/scaleAt(cam,size,pos);
+    node.toggleAttribute('data-small',unit&&rowWidth<64);
+    if(midnight&&unit){
+      node.toggleAttribute('data-obscured',!focus&&index<count-1&&visible<rowWidth*.8);
+      node.toggleAttribute('data-tiny',rowWidth<(data.focus===null?35:31));
+    }
     node.toggleAttribute('data-landing',!held&&elapsed<.35);
     if(held&&pointer){
       body.position.copy(tablePoint(cam,size,pointer.x,Math.max(14,pointer.y-58),60));
@@ -342,15 +382,33 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     }
     aim(cam,size,lens);seatDecks();placeSpell(now);
     const regions=data.view.regions.filter(r=>data.focus===null||r.index===data.focus);
+    const slots=midnight?layoutPage(regions.length):regions.length;
     regions.forEach((r,i)=>{
       if(!r.cardId)return;
-      const city=arrangeCity(r,i,regions.length,now);
+      const city=arrangeCity(r,i,slots,now);
       const district=districts.get(r.id)!;
       const mine=(c: Card)=>data.view.players.find(p=>p.id===c.controller)?.team===data.team;
       for(const yours of [false,true]){
         const cards=r.characters.filter(c=>mine(c)===yours);
-        if(district.kind==='print'&&'unit' in city)
+        if(district.kind==='print'&&'unit' in city){
           district.vacant(yours,!cards.length,city,size,yours&&data.drag?.drop?.region===r.index);
+          if(cards.length>=3&&!city.close){
+            const side=yours?'mine':'opponent';
+            const node=field.querySelector<HTMLElement>('#hg-region-'+r.index+' .hg-region-side[data-side='+side+']');
+            const row=midnightRank(size,city,cards.length,yours,0);
+            const lastRow=midnightRank(size,city,cards.length,yours,cards.length-1);
+            if(node){
+              const packed=row.gap<row.width||row.width<45||
+                (city.flanks&&Math.abs(lastRow.y-row.y)<row.height*(cards.length-1)&&lastRow.x===row.x);
+              node.toggleAttribute('data-packed',packed);
+              property(node,'--mid-x',city.lane*(city.flanks?(yours?.155:.845):.5));
+              const outside=row.gap>=row.width && !city.flanks && lastRow.y>row.y;
+              const shift=row.gap<row.width?row.height*.19:0;
+              const y=outside ? (yours?lastRow.y+row.height*.47:row.y-row.height*.47) : (row.y+lastRow.y)/2-shift;
+              property(node,'--mid-y',y-size.fieldTop);
+            }
+          }
+        }
         cards.forEach((c,j)=>placeCard(c,j,cards.length,now,{i,city,r,yours}));
       }
     });
@@ -435,19 +493,27 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const {width:w,height:h}=size;
     ink.clearRect(0,0,w,h);
     const time=calm?0:now;
+    const heldCard=data.drag&&pointer&&figures.get(data.drag.card.instanceId);
+    const origin=heldCard?project(cam,size,heldCard.body.position):undefined;
     for(const r of data.view.regions){
       const city=districts.get(r.id);
       if(!city)continue;
       const {pos:p,radius}=city;
       if(city.kind==='print'){
         const h=city.height;
+        if(p.x+radius*1.6<0||p.x-radius*1.6>w)continue;
         ink.save();
         ink.translate(p.x,p.y);
+        const air=r.name==='京都'?'snow':cityWeather(r.name);
+        if(city.winter&&city.rise)aurora(ink,radius,h,time,city.rise);
+        if(air==='snow')snowfall(ink,radius,h,time,city.rise,calm,origin&&{x:origin.x-p.x,y:origin.y-p.y});
         ink.beginPath();ink.roundRect(-radius*.962,-h*.46,radius*1.924,h*.92,6);ink.clip();
         ink.globalCompositeOperation='lighter';
-        const air=r.name==='京都'?'snow':cityWeather(r.name);
-        ink.save();ink.translate(0,h*.18);ink.scale(1,h/(radius*2.24));ink.globalAlpha=.6;
-        weather(air,radius,time);ink.restore();
+        if(air==='rain')nightRain(ink,radius,h,time,city.rise);
+        else if(air!=='snow'){
+          ink.save();ink.translate(0,h*.18);ink.scale(1,h/(radius*2.24));
+          weather(air,radius,time);ink.restore();
+        }
         if(r.name==='伦敦'||r.name==='京都'){
           const a=r.name==='伦敦'?-radius*.62:radius*.47;
           ink.globalAlpha=.42+.10*Math.sin(time*.004)+.04*Math.sin(time*.011);
@@ -524,17 +590,13 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     }
     if(data.effect&&!data.drag)cast(data.effect,time);
     const drop=data.drag?.drop;
-    if(data.drag&&pointer){
-      const f=figures.get(data.drag.card.instanceId);
-      if(f){
-        const origin=project(cam,size,f.body.position);
-        const color=drop?.kind==='conceal'?'#ba8aff':data.drag.card.cardId==='JZ54'?'#ff634a':drop?'#6affd8':'#efcb81';
-        const hand=handLayout(size,data.view.hand.findIndex(c=>c.instanceId===data.drag!.card.instanceId),data.view.hand.length);
-        trace(hand,origin,color,time);
-        trace(origin,pointer,color,time);
-        ink.strokeStyle=color;ink.lineWidth=1.8;
-        ink.beginPath();ink.ellipse(pointer.x,pointer.y,21,13,0,0,tau);ink.stroke();
-      }
+    if(data.drag&&pointer&&origin){
+      const color=drop?.kind==='conceal'?'#ba8aff':data.drag.card.cardId==='JZ54'?'#ff634a':drop?'#6affd8':'#efcb81';
+      const hand=handLayout(size,data.view.hand.findIndex(c=>c.instanceId===data.drag!.card.instanceId),data.view.hand.length);
+      trace(hand,origin,color,time);
+      trace(origin,pointer,color,time);
+      ink.strokeStyle=color;ink.lineWidth=1.8;
+      ink.beginPath();ink.ellipse(pointer.x,pointer.y,21,13,0,0,tau);ink.stroke();
     }
     for(let i=drift.length-1;i>=0;i--){
       const q=drift[i],t=(now-q.start)/duration;
@@ -596,6 +658,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       stats.set(id,damage);
     }
     if(previous?.focus!==focus||!previous){
+      if(midnight&&focus!==null&&sliding)returnTo=page!.first;
       lens.yaw=angle.yaw=0;
       lens.orbit=angle.orbit=0;
       angle.pitch=focus===null?seat.pitch:midnight?.81:.67;
@@ -621,12 +684,12 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       y:parseFloat(table.style.getPropertyValue('--fly-y'))-bounds.top};
     dirty=true;
   }
-  let start:{x:number;y:number;id:number;yaw:number;pitch:number;orbit:number}|undefined, dragged=false;
+  let start:{x:number;y:number;id:number;yaw:number;pitch:number;orbit:number;offset:number}|undefined, dragged=false;
   function down(e:PointerEvent){
     dragged=false;
     if(!e.isPrimary||e.button!==0||!(e.target instanceof Element)||!field.contains(e.target)||
-      e.target.closest('.hg-region-piece,.hg-mounted-object,.astral-zoom,.astral-nav')||data.drag)return;
-    start={x:e.clientX,y:e.clientY,id:e.pointerId,...angle};
+      e.target.closest('.hg-mounted-object,.astral-zoom,.astral-nav')||(!sliding&&e.target.closest('.hg-region-piece'))||data.drag)return;
+    start={x:e.clientX,y:e.clientY,id:e.pointerId,offset:field.scrollLeft,...angle};
   }
   function move(e:PointerEvent){
     if(data.drag){pointer={x:e.clientX-bounds.left,y:e.clientY-bounds.top};dirty=true;return}
@@ -634,13 +697,17 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
     if(!dragged&&Math.hypot(dx,dy)<7)return;
     if(!dragged){root.setPointerCapture(e.pointerId);dragged=true}
+    if(sliding){field.scrollLeft=start.offset-dx;return}
     const lim=lensLimits(size);
     if(data.focus!==null)angle.orbit=start.orbit+dx/size.width*tau*1.5;
     else angle.yaw=clamp(start.yaw-dx/size.width*.7,-lim,lim);
     angle.pitch=clamp(start.pitch-dy/size.fieldHeight,midnight?.77:.6,1.35);
     dirty=true;
   }
-  const up=()=>{start=undefined};
+  const up=()=>{
+    if(start&&dragged&&sliding)slide(0);
+    start=undefined;
+  };
   function click(e:MouseEvent){
     if(dragged&&e.detail){dragged=false;e.stopPropagation();e.preventDefault()}
   }
@@ -649,6 +716,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
   }
   const observer=new ResizeObserver(()=>{resizing=true});
   for(const box of [root,field,hand])observer.observe(box);
+  if(midnight)field.addEventListener('scroll',scroll);
   root.addEventListener('pointerdown',down);
   root.addEventListener('pointermove',move);
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -666,9 +734,13 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     if(draw||(!calm&&now-effectsAt>(stage.hardware?45:75))){lights(now);effectsAt=now}
   }
   request=requestAnimationFrame(tick);
-  return {update,cameraMode,dispose(){
+  return {update,cameraMode,slide,allDistricts,dispose(){
     connected=false;
     observer.disconnect();cancelAnimationFrame(request);
+    if(midnight){
+      field.removeEventListener('scroll',scroll);
+      field.removeAttribute('data-sliding');field.style.removeProperty('--slot');
+    }
     root.removeEventListener('pointerdown',down);
     root.removeEventListener('pointermove',move);
     window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);

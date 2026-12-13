@@ -1,7 +1,7 @@
 import type { Region } from './types';
 import { cardScanUrl } from './cardScans';
 import { isCity, type City } from './cityPaint';
-import { counterGeometry, modelGeometry } from './miniature';
+import { counterGeometry, modelGeometry, polarGeometry } from './miniature';
 import { printed, seal } from './midnightArt';
 import { midnightLayout, midnightRank, raisedCity } from './midnightLayout';
 import type { createStage } from './astralRenderer';
@@ -26,7 +26,9 @@ export function midnightDistrict(stage:Stage,region:Region,shadow:HTMLCanvasElem
   const edge=stage.sheet(image,3);
   edge.material.color.set('#725539');
   const shade=stage.sheet(shadow,1,'shade');
-  const model=isCity(region.name)?stage.solid(bronze(region.name),6):null;
+  const winter=region.cardId==='BQ112'||region.cardId==='BQ114';
+  const shape=isCity(region.name)?bronze(region.name):winter?polarGeometry(region.cardId==='BQ112'):null;
+  const model=shape?stage.solid(shape,6):null;
   const loader=new Image();
   const url=cardScanUrl(region.cardId);
   if(url){
@@ -47,7 +49,7 @@ export function midnightDistrict(stage:Stage,region:Region,shadow:HTMLCanvasElem
   if(model)pieces.push(model);
   let last=performance.now(),until=0;
   return {
-    kind:'print' as const,pos:{x:0,y:0},radius:0,height:0,rise:0,
+    kind:'print' as const,winter,pos:{x:0,y:0},radius:0,height:0,rise:0,
     awaken(now:number,duration:number){until=now+2.25*duration},
     vacant(yours:boolean,empty:boolean,city:ReturnType<typeof midnightLayout>,size:BoardSize,highlight:boolean) {
       const seat=seats[Number(yours)];

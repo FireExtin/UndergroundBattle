@@ -30,7 +30,12 @@ export function printed(img:HTMLImageElement|null,place:boolean,tint:string) {
   if(img){
     const a=img.naturalWidth,b=img.naturalHeight;
     // The full rules and original print stay available in the card reader.
-    if(place)p.drawImage(img,.065*a,.178*b,.845*a,.422*b,13,64,w-26,h-106);
+    if(place&&a<b){
+      // Task districts are stored sideways on portrait player cards.
+      p.save();p.translate(w-13,64);p.rotate(Math.PI/2);
+      p.drawImage(img,.178*a,.09*b,.422*a,.845*b,0,0,h-106,w-26);
+      p.restore();
+    }else if(place)p.drawImage(img,.065*a,.178*b,.845*a,.422*b,13,64,w-26,h-106);
     else p.drawImage(img,.174*a,.115*b,.652*a,.46*b,13,13,w-26,h-95);
   }
   const glaze=p.createLinearGradient(0,0,0,h);

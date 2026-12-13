@@ -36,9 +36,9 @@ function workshop() {
   const drum=(x:number,y:number,z:number,r:number,h:number,c:number,top=r,sides=40,a=0)=>
     stamp(new CylinderGeometry(top,r,h,sides),c,x,y,z,1,1,1,a);
   const ball=(x:number,y:number,z:number,r:number,c:number)=>stamp(new SphereGeometry(1,10,7),c,x,y,z,r,r,r);
-  function rod(x:number,y:number,z:number,X:number,Y:number,Z:number,r:number,c:number) {
+  function rod(x:number,y:number,z:number,X:number,Y:number,Z:number,r:number,c:number,depth=r) {
     const axis=new Vector3(X-x,Y-y,Z-z);
-    stamp(cube,c,(x+X)/2,(y+Y)/2,(z+Z)/2,r,axis.length(),r,0,axis.normalize());
+    stamp(cube,c,(x+X)/2,(y+Y)/2,(z+Z)/2,r,axis.length(),depth,0,axis.normalize());
   }
   function hoop(radius:number,height:number,c:number,thickness=.018) {
     for(let i=0;i<64;i++){
@@ -259,6 +259,67 @@ export function modelGeometry(city:City) {
       ball(x,h+r,z+.19,.144,light);
     }
     for(let i=0;i<5;i++)box(0,.22+i*.09,1.92-i*.32,2.18-i*.16,.2,.35,roof);
+  }
+  return finish();
+}
+
+// Two fold-out winter districts share a frosted brass base.
+export function polarGeometry(tomb:boolean) {
+  const {drum,box,rod,ball,hoop,finish}=workshop();
+  const snow=0xcce5f6, ice=0x77b3d8, deep=0x225072;
+  drum(0,.127,0,3.04,.24,0x92b7d1,2.96,48);
+  hoop(3.01,.082,trim,.091);hoop(2.98,.23,gold,.065);
+  for(let i=0;i<24;i++){
+    const a=tau*i/24;
+    box(2.76*Math.sin(a),.255,2.76*Math.cos(a),.058,.024,i%3?.12:.21,i%3?snow:gilt,a);
+  }
+  if(tomb){
+    for(let i=0;i<10;i++){
+      const w=3.52-i*.315,y=.36+i*.25;
+      box(0,y,-.44,w,.24,w,i%2?0x397896:deep);
+      box(0,y+.136,-.44,w+.055,.04,w+.055,ice);
+      for(const side of [-1,1])box(side*w*.46,y,-.43+w*.5,.095,.245,.056,snow);
+      box(0,y+.058,1.57-i*.169,.51,.14,.52,0x98d6ec);
+    }
+    box(0,2.91,-.44,.49,.47,.49,slate);
+    box(0,2.93,-.19,.265,.38,.02,gilt);
+    box(0,3.15,-.44,.64,.09,.64,gold);
+    ball(0,3.34,-.44,.16,0xffffff);
+    for(const s of [-1,1])for(const z of [1.65,2.14]){
+      drum(s*.72,.64,z,.13,.83,deep,.078,4);
+      ball(s*.72,1.13,z,.095,gilt);
+    }
+  }else{
+    for(const [x,z,w] of [[-.93,.08,1.7],[1.13,-.85,1.3]]){
+      const front=z+w*.55;
+      box(x,.84,z,w,1.2,w*1.1,0x754535);
+      for(const side of [-1,1]){
+        for(let i=0;i<7;i++)box(x,1.46+i*.09,z+side*w*.535,w*(1-i/7),.097,.065,trim);
+      }
+      for(const s of [-1,1]){
+        for(let i=-2;i<=2;i++){
+          const t=z+i*w*.258;
+          rod(x+s*w*.58,1.44,t,x,2.19,t,.135,i===-2?0xadcfe0:snow,w*.26);
+        }
+        box(x+s*w*.525,1.327,z,.11,.11,w*1.24,slate);
+        rod(x+s*w*.58,1.43,z+w*.65,x,2.18,z+w*.65,.071,0x82bdd3);
+        box(x+s*w*.31,.97,front,.29,.38,.05,gilt);
+        box(x+s*w*.31,.97,front+.04,.036,.4,.03,trim);
+        box(x+s*w*.5,.97,z,.06,.37,.48,gilt);
+      }
+      box(x,.72,front,.37,.93,.05,dark);
+      box(x+.36,2.12,z-.34,.2,.76,.24,slate);
+      box(x+.36,2.5,z-.34,.28,.07,.32,snow);
+    }
+    for(const [x,z,k] of [[-2.28,-.8,.83],[-1.93,-1.56,1],[2.13,.75,1.16],[1.76,1.53,.69],[-1.52,1.61,.73]]){
+      box(x,.52,z,.1,.58,.1,trim);
+      for(let i=0;i<3;i++){
+        const r=(.51-i*.088)*k,y=.38+(.44+i*.38)*k;
+        drum(x,y,z,r,k,deep,0,7);
+        drum(x,y+.12*k,z,r*.84,k*.91,snow,0,7);
+      }
+    }
+    for(let i=0;i<6;i++)box(-.93+i*.16,.262,1.12+i*.287,.62,.05,.185,0x7596a7,.54);
   }
   return finish();
 }

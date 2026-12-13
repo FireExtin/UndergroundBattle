@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Matrix4, PerspectiveCamera } from 'three';
 import raw from '../../../rust-game/data/cards.json';
 import { aim, cityLayout, cityMood, cornersOf, effectTargets, faceOf, handLayout, project, rankLayout,
   scaleAt, seated, tablePoint, type BoardSize } from './astralLayout';
-import { arrangePreview } from './AstralPreview';
+import { arrangePreview, AstralPreview } from './AstralPreview';
+import * as api from './api';
 import { CardTile } from './CardTile';
 import { Table, type Surface } from './Table';
 import { testCard, testCatalog } from './testFixtures';
@@ -94,7 +95,11 @@ it('places, reveals and returns a trial card without a live seat or any skill re
 const mockBoard=vi.hoisted(()=>({update:vi.fn(),dispose:vi.fn(),cameraMode:vi.fn()}));
 vi.mock('./astralScene',()=>({makeBoard:()=>mockBoard}));
 vi.mock('./CityScene',()=>({CityAir:()=>null,lookAround:vi.fn()}));
-afterEach(()=>{vi.unstubAllGlobals();localStorage.removeItem('hegemony.board')});
+afterEach(()=>{
+  vi.unstubAllGlobals();
+  localStorage.removeItem('hegemony.board');
+  localStorage.removeItem('hegemony.motion');
+});
 it('lets the player inspect one city then restore all and switch surfaces without submitting a move',async()=>{
   vi.stubGlobal('ResizeObserver',class {});
   vi.stubGlobal('CanvasRenderingContext2D',class {});
@@ -191,4 +196,122 @@ it('offers a manual pass when folded only if that is the only legal move',()=>{
   expect(submit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'让过'}));
   expect(submit).toHaveBeenCalledExactlyOnceWith(action);
+});
+
+it('shows the remaining defense on open midnight characters, independently of shields and wounds',()=>{
+  const actor={...testCard,defense:3,damage:1,shield:2,wounds:1};
+  const {container,rerender}=render(<CardTile astral="midnight" fan={0} card={actor}/>);
+  const badge=()=>container.querySelector('.astral-defense');
+  expect(badge()).toHaveTextContent('2');
+  expect(screen.getByRole('button')).toHaveAccessibleDescription('剩余防御 2，已受伤害 1');
+  rerender(<CardTile astral="midnight" compact card={actor}/>);
+  expect(badge()).toHaveAttribute('data-hit','true');
+  expect(container.querySelector('.astral-counters')).toHaveTextContent('盾2 伤1');
+  rerender(<CardTile astral="midnight" compact card={{...actor,damage:4}}/>);
+  expect(badge()).toHaveTextContent('0');
+  rerender(<CardTile astral="midnight" compact card={{...actor,faceDown:true}}/>);
+  expect(badge()).toBeNull();
+  expect(container.querySelector('.astral-counters')).toBeNull();
+  rerender(<CardTile astral="midnight" fan={1} card={{...actor,kind:'spell'}}/>);
+  expect(badge()).toBeNull();
+  rerender(<CardTile astral fan={1} card={actor}/>);
+  expect(badge()).toBeNull();
+});
+
+it('allows placement on a seventh task district while Kyoto holds a hidden card and six open characters',()=>{
+  const seven=arrangePreview(catalog,7,[]);
+  expect(seven.regions.slice(5).map(r=>[r.cardId,r.index,r.threshold])).toEqual([['BQ112',5,4],['BQ114',6,4]]);
+  expect(seven.regions[1].characters.filter(c=>c.controller==='you')).toHaveLength(7);
+  expect(seven.regions[1].characters.filter(c=>c.faceDown)).toHaveLength(1);
+  const place=seven.legalActions.find(a=>a.cardId==='JZ64'&&a.region===6&&a.kind==='deploy')!;
+  const next=arrangePreview(catalog,7,[place]);
+  expect(next.regions[6].characters.at(-1)).toMatchObject({region:6,cardId:'JZ64',faceDown:false});
+  const back=next.legalActions.find(a=>a.kind==='return'&&a.cardId===place.cardId)!;
+  expect(arrangePreview(catalog,7,[place,back]).hand).toEqual(seven.hand);
+});
+
+it('opens a crowded side or a folded effect stack without resolving anything on a phone',async()=>{
+  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('CanvasRenderingContext2D',class {});
+  vi.stubGlobal('innerWidth',390);
+  localStorage.setItem('hegemony.motion','off');
+  const game=arrangePreview(catalog,7,[]);
+  const submit=vi.fn();
+  const stack=['最先打出','第二张','堆顶技能'].map((label,i)=>({id:''+i,controller:'rival',label}));
+  const {container}=render(<Table view={{...game,stack}} catalog={catalog} busy={false} connection="online" onAction={submit}/>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+  const open=await screen.findByRole('button',{name:'展开京都我方7张角色牌'});
+  expect(open.closest('.hg-region-side')).toHaveAttribute('data-side','mine');
+  expect(screen.getAllByTitle('任务地区')).toHaveLength(2);
+  click('查看地区6 冰封古陵寝');
+  expect(screen.getByText(/任务地区，赢取效果见牌文/)).toBeInTheDocument();
+  expect(screen.queryByText(/赢得后 0 分/)).toBeNull();
+  click('关闭卡牌详情');
+  click('▷ 动效已关');
+  expect(localStorage.getItem('hegemony.motion')).toBe('normal');
+  fireEvent.click(open);
+  expect(container.querySelectorAll('.hg-region')).toHaveLength(1);
+  click('全场');
+  expect(container.querySelectorAll('.hg-region')).toHaveLength(7);
+  click('查看堆叠，3 层待结算');
+  expect(container.querySelector('details.hg-stack')).toHaveProperty('open',true);
+  expect(container.querySelector('.hg-stack ol')).toHaveAttribute('start','2');
+  expect([...container.querySelectorAll('.hg-stack ol > li > strong')].map(el=>el.textContent)).toEqual(['第二张','最先打出']);
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it('folds idle instructions when a desktop shrinks, keeping an open inspection intact',()=>{
+  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('CanvasRenderingContext2D',class {});
+  const query=Object.assign(new EventTarget(),{matches:false});
+  vi.stubGlobal('matchMedia',()=>query);
+  vi.stubGlobal('innerWidth',1170);
+  render(<Table view={arrangePreview(catalog,3,[])} catalog={catalog} busy={false} connection="online" onAction={vi.fn()}/>);
+  expect(screen.getByRole('button',{name:'收起行动栏'})).toBeInTheDocument();
+  query.matches=true;
+  act(()=>{query.dispatchEvent(new Event('change'))});
+  expect(screen.getByRole('button',{name:'展开行动栏'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'查看幽灵鲸'}));
+  act(()=>{query.dispatchEvent(new Event('change'))});
+  expect(screen.getByRole('button',{name:'关闭卡牌详情'})).toBeInTheDocument();
+});
+
+it('returns from both demos to the same seven-district arrangement and original motion preference',async()=>{
+  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('CanvasRenderingContext2D',class {});
+  const ready=Promise.resolve(catalog);
+  const fetch=vi.spyOn(api,'getCatalog').mockReturnValue(ready);
+  const start=location.href;
+  try{
+    history.replaceState(null,'','?table=midnight&districts=7');
+    const {container}=render(<AstralPreview initial="midnight"/>);
+    await act(async()=>{await ready});
+    const layout=screen.getByRole('combobox',{name:'试桌布局'});
+    fireEvent.click(screen.getByRole('button',{name:'查看引路仙子'}));
+    fireEvent.click(screen.getByRole('button',{name:'收回手牌'}));
+    expect(container.querySelectorAll('.hg-hand .hg-card')).toHaveLength(7);
+    fireEvent.change(layout,{target:{value:'stack'}});
+    expect(location.search).toContain('demo=stack');
+    fireEvent.click(screen.getByRole('button',{name:'查看堆叠，3 层待结算'}));
+    expect(container.querySelector('.hg-stack ol')).toHaveTextContent(/京都的响应.*伦敦的行动/);
+    expect(container.querySelectorAll('[data-card-actionable=true]')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button',{name:'返回'}));
+    expect(location.search).not.toContain('demo=stack');
+    expect(layout).toHaveValue('7');
+    expect(container.querySelectorAll('.hg-hand .hg-card')).toHaveLength(7);
+    expect(container.querySelector('.hg-stack')).toBeNull();
+    localStorage.setItem('hegemony.motion','off');
+    fireEvent.change(layout,{target:{value:'snow'}});
+    expect(location.search).toContain('demo=snow');
+    expect(container.querySelectorAll('.hg-region')).toHaveLength(1);
+    expect(screen.getByRole('button',{name:'查看地区2 京都'})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'动效·标准'}));
+    expect(screen.getByRole('button',{name:'动效·快速'})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'返回'}));
+    expect(screen.getByRole('button',{name:'▷ 动效已关'})).toBeInTheDocument();
+    expect(localStorage.getItem('hegemony.motion')).toBe('off');
+  }finally{
+    history.replaceState(null,'',start);
+    fetch.mockRestore();
+  }
 });

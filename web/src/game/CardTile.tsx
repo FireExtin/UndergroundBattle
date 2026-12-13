@@ -150,7 +150,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
 }
 
 export function CardTile({ astral, fan, card: source, definition: sourceDefinition, selected, onSelect, onRead, compact = false, viewerId, owner, controller, sameNameTag, actionable = false, actionHint, targeted = false, onPreview, onPreviewEnd, attachmentCount = 0, blockedReason }: {
-  astral?: boolean; fan?: number; card: Card; definition?: CardDefinition; selected?: boolean; onSelect?: () => void; onRead?: () => void; compact?: boolean;
+  astral?: boolean | 'midnight'; fan?: number; card: Card; definition?: CardDefinition; selected?: boolean; onSelect?: () => void; onRead?: () => void; compact?: boolean;
   viewerId?: string; owner?: Player; controller?: Player; sameNameTag?: string; actionable?: boolean; targeted?: boolean; onPreview?: () => void; onPreviewEnd?: () => void;
   attachmentCount?: number; actionHint?: string; blockedReason?: string;
 }) {
@@ -162,7 +162,12 @@ export function CardTile({ astral, fan, card: source, definition: sourceDefiniti
   // Owner and controller are public projection fields; the chip names both whenever they differ.
   const otherController = owner && controller && controller.id !== owner.id ? controller : undefined;
   const you = (player: Player) => player.id === viewerId ? '（你）' : '';
+  const defense = card.defense ?? definition?.defense;
+  const showDefense = astral && !card.faceDown && (fan === undefined || (astral === 'midnight' && card.kind === 'character'));
+  const health = showDefense && defense != null ? defense - (card.damage ?? 0) : undefined;
+  const remaining = astral === 'midnight' && health !== undefined ? Math.max(0, health) : health;
   const description = [
+    astral === 'midnight' && remaining !== undefined && `剩余防御 ${remaining}，已受伤害 ${card.damage ?? 0}`,
     owner && `${owner.name}${you(owner)} 拥有${otherController ? `，${otherController.name}${you(otherController)} 操控` : ''}`,
     sameNameTag && `同名对象 #${sameNameTag}`,
     targeted && '合法目标，可点击选择，然后确认行动。',
@@ -172,7 +177,7 @@ export function CardTile({ astral, fan, card: source, definition: sourceDefiniti
     {owner && <span className={`hg-card-owner hg-team-${owner.team}`}><span className="hg-piece-avatar" aria-hidden="true">{owner.seat + 1}</span><span>{owner.name}{owner.id === viewerId ? ' · 你' : ''}</span>{sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}<em>{actionable ? '可行动' : card.faceDown && card.controller === viewerId ? '查看自牌' : '浏览'}</em>
       {otherController && <span className={`hg-card-controller hg-team-${otherController.team}`}>操控 · {otherController.name}{otherController.id === viewerId ? ' · 你' : ''}</span>}</span>}
     {!owner && sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}
-    {astral ? <AstralLabel card={card} definition={definition} hand={fan!==undefined} hint={actionHint}/> :
+    {astral ? <AstralLabel remaining={remaining} card={card} definition={definition} hand={fan!==undefined} hint={actionHint}/> :
       <CardContent card={card} definition={definition} compact={compact} attachmentCount={attachmentCount} actionHint={actionHint} />}{blockedReason && <small className="hg-card-blocked">{blockedReason}</small>}
   </button>;
 }

@@ -2,14 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { CityGallery } from './CityScene';
 import { cities } from './cityPaint';
-import { dialGeometry, modelGeometry } from './miniature';
+import { dialGeometry, modelGeometry, polarGeometry } from './miniature';
 import { BattleForecast, regionModes } from './HandDrag';
+import { snowfall, aurora, nightRain } from './midnightWeather';
 import { Table } from './Table';
 import { testCard, testView, testCatalog } from './testFixtures';
 import type { View } from './types';
 
 it('builds colored, non-flat geometry for the dial and each world district', () => {
-  for(const mesh of [dialGeometry(),...cities.map(modelGeometry)]) {
+  for(const mesh of [dialGeometry(),polarGeometry(true),polarGeometry(false),...cities.map(modelGeometry)]) {
     mesh.computeBoundingBox();
     const box = mesh.boundingBox!;
     expect(box.max.y-box.min.y).toBeGreaterThan(.5);
@@ -81,4 +82,30 @@ it('compares team totals in viewer order and omits uncertain spending or conceal
   expect(forecast).not.toHaveTextContent('剩余');
   rerender(show('conceal'));
   expect(forecast).not.toHaveTextContent(/剩余|势力|无知路人/);
+});
+
+it('lets near snow drift beyond the print and brings the storm up in a close-up',()=>{
+  const gradient={addColorStop:vi.fn()};
+  const arc=vi.fn(),ellipse=vi.fn(),fillRect=vi.fn();
+  const pen={save:vi.fn(),restore:vi.fn(),translate:vi.fn(),rotate:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),
+    beginPath:vi.fn(),fill:vi.fn(),stroke:vi.fn(),arc,ellipse,fillRect,
+    createRadialGradient:()=>gradient,createLinearGradient:()=>gradient} as unknown as CanvasRenderingContext2D;
+  snowfall(pen,90,100,0,0,true);
+  const still=arc.mock.calls;
+  arc.mockClear();
+  snowfall(pen,90,100,1000,1,false);
+  expect(arc.mock.calls.length).toBeGreaterThan(still.length);
+  expect(arc.mock.calls.some(([,y])=>Math.abs(y)>50)).toBe(true);
+  expect(arc.mock.calls[3][1]).not.toBe(still[3][1]);
+  const drifting=arc.mock.calls;
+  arc.mockClear();
+  snowfall(pen,90,100,1000,1,false,{x:0,y:0});
+  expect(arc.mock.calls[0]).toEqual(drifting[0]);
+  expect(arc.mock.calls.some(([x,y],i)=>Math.abs(x)>Math.abs(drifting[i][0])&&y<drifting[i][1])).toBe(true);
+  fillRect.mockClear();
+  aurora(pen,90,100,1000,1);
+  expect(fillRect.mock.calls.every(([,y,w,h])=>y<0&&w>0&&h>0)).toBe(true);
+  nightRain(pen,90,100,1000,1);
+  expect(ellipse).toHaveBeenCalled();
+  expect(pen.save).toHaveBeenCalledTimes(vi.mocked(pen.restore).mock.calls.length);
 });

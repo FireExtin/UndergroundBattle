@@ -1,7 +1,12 @@
 import { clamp, type BoardSize } from './astralLayout';
 
+// Keep three full districts on portrait phones. A wider desk admits more at their natural size.
+export function midnightColumns(width:number,total:number) {
+  return Math.min(total,Math.max(3,Math.floor(width/112)));
+}
+
 // Leave a small strip of baize between each rank and its district, even on five-city tables.
-export function midnightLayout(size:BoardSize,index:number,count:number,close:boolean) {
+export function midnightLayout(size:BoardSize,index:number,count:number,close:boolean,scroll=0) {
   const {width,fieldTop,fieldHeight:h}=size;
   const lane=width/count;
   const flanks=(close && lane>h*1.23) || (h<236 && lane>h*1.18);
@@ -10,12 +15,32 @@ export function midnightLayout(size:BoardSize,index:number,count:number,close:bo
   const w=Math.min(room,height*1.68,close?580:428);
   const y=fieldTop+h*(flanks?.54:.505);
   const unit=Math.min(222,flanks?Math.min(lane*.285,h*.615):Math.min(h*(close?.249:.277),lane*1.066));
-  return {x:lane*(index+.5),y,lane,flanks,width:w,height,unit};
+  return {x:lane*(index+.5)-scroll,y,lane,flanks,width:w,height,unit,close};
 }
 
 export function midnightRank(size:BoardSize,city:ReturnType<typeof midnightLayout>,n:number,yours:boolean,index:number) {
   const {lane,flanks}=city;
   const space=lane*(flanks?.235:.92);
+  if(n>=3){
+    // In a close-up the whole side belongs to this group. Find the widest non-overlapping grid.
+    const h=size.fieldHeight;
+    const free=flanks?h*.78:(h-city.height)/2-h*.043;
+    let cols=1,w=0;
+    for(let c=1;c<=n;c++){
+      const fit=Math.min(space/c,free*.724/Math.ceil(n/c));
+      if(fit>w){cols=c;w=fit}
+    }
+    if(city.close||w>=38){
+      const rows=Math.ceil(n/cols),row=Math.floor(index/cols);
+      const perRow=Math.min(cols,n-cols*row);
+      const width=Math.min(city.unit*.724,w*.936),height=width/.724;
+      const midX=lane*(flanks?(yours?.155:.845):.5);
+      const midY=flanks?size.fieldTop+h*.555:city.y+(city.height*.5+free*.5+h*.015)*(yours?1:-1);
+      const x=midX+(index%cols-(perRow-1)/2)*width*1.065;
+      const y=midY+(row-(rows-1)/2)*height*1.055;
+      return {x,y,width,height,gap:width*1.065};
+    }
+  }
   // On a landscape phone the slots beside a district are tall enough for two ranks.
   if(flanks&&space<100&&n>1){
     const height=Math.min(city.unit,size.fieldHeight*.36);

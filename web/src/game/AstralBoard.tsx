@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { BattleFrame, makeBoard } from './astralScene';
+import type { BattleFrame, DistrictPage, makeBoard } from './astralScene';
 import type { Card, CardDefinition, Region } from './types';
 
-export function AstralBoard({frame,midnight,onFocus,onFailure}: {
-  midnight:boolean;
+export function AstralBoard({frame,midnight,onFocus,onFailure,onStack}: {
+  midnight:boolean;onStack:()=>void;
   frame:BattleFrame; onFocus:(index:number|null)=>void; onFailure:()=>void;
 }) {
   const canvas=useRef<HTMLCanvasElement>(null),effects=useRef<HTMLCanvasElement>(null);
@@ -11,6 +11,7 @@ export function AstralBoard({frame,midnight,onFocus,onFailure}: {
   const latest=useRef(frame);
   const [ready,setReady]=useState(false);
   const [above,setAbove]=useState(false);
+  const [page,setPage]=useState<DistrictPage|null>(null);
   useLayoutEffect(()=>{
     latest.current=frame;
     engine.current?.update(frame);
@@ -19,13 +20,14 @@ export function AstralBoard({frame,midnight,onFocus,onFailure}: {
     let live=true;
     import('./astralScene').then(({makeBoard})=>{
       if(!live)return;
-      engine.current=makeBoard(canvas.current!.closest('.hg-arena')!,canvas.current!,effects.current!,onFailure,midnight);
+      engine.current=makeBoard(canvas.current!.closest('.hg-arena')!,canvas.current!,effects.current!,onFailure,midnight,setPage);
       engine.current.update(latest.current);
       setReady(true);
     }).catch(error=>{if(live){console.error(error);onFailure()}});
     return ()=>{live=false;engine.current?.dispose();engine.current=null};
   },[]);
   const {focus,view}=frame;
+  const top=midnight&&view.stack.length>1?view.stack.at(-1):null;
   const cities=view.regions.filter(r=>r.cardId);
   const current=cities.findIndex(r=>r.index===focus);
   function travel(step:number){
@@ -35,7 +37,10 @@ export function AstralBoard({frame,midnight,onFocus,onFailure}: {
     <canvas className="astral-board" ref={canvas} aria-hidden="true"/>
     <canvas className="astral-fx" ref={effects} aria-hidden="true"/>
     {!ready&&<div role="status" className="astral-load">{midnight?'正在铺设牌桌…':'星盘展开中…'}</div>}
-    {frame.effect && <output className="astral-spell" data-mine={view.players.find(p=>p.id===frame.effect?.controller)?.team===frame.team}>
+    {top?
+      <button type="button" className="astral-spell midnight-stack" onClick={onStack} aria-label={`查看堆叠，${view.stack.length} 层待结算`}>
+        <b>{view.stack.length} 层</b>{top.label}
+      </button>:frame.effect&&<output className="astral-spell" data-mine={view.players.find(p=>p.id===frame.effect?.controller)?.team===frame.team}>
       <span>{frame.effect.resolutionState==='resolving'?'结算中':'响应中'}</span>{frame.effect.label}
       {frame.effect.targetSummaries?.filter(t=>t.kind==='player'&&t.status!=='missing').map(t=>
         <span key={t.instanceId}> → {t.label}</span>)}
@@ -45,26 +50,32 @@ export function AstralBoard({frame,midnight,onFocus,onFailure}: {
         <button type="button" onClick={()=>travel(-1)} aria-label="上一座城市">‹</button>
         <button type="button" onClick={()=>onFocus(null)}>全场</button>
         <button type="button" onClick={()=>travel(1)} aria-label="下一座城市">›</button>
-      </>:<button type="button" title="拖动桌面可调整角度" onClick={()=>{engine.current?.cameraMode(!above);setAbove(!above)}}>
+      </>:page?<div className="midnight-page">
+        {!page.overview&&<>
+          <button type="button" aria-label="向前滑动地区" disabled={!page.first} onClick={()=>engine.current?.slide(-1)}>‹</button>
+          <span aria-live="polite" title="左右滑动查看其他地区">{page.first+1}–{page.first+page.visible} / {view.regions.length}</span>
+          <button type="button" aria-label="向后滑动地区" disabled={page.first+page.visible>=view.regions.length} onClick={()=>engine.current?.slide(1)}>›</button>
+        </>}
+        <button type="button" onClick={()=>engine.current?.allDistricts()}>{page.overview?'分区':'总览'}</button>
+      </div>:<button type="button" title="拖动桌面可调整角度" onClick={()=>{engine.current?.cameraMode(!above);setAbove(!above)}}>
         {above?'斜视':'俯视'}
       </button>}
-      <button type="button" aria-label="复位镜头" title="复位镜头" onClick={()=>{
+      {(!page||focus!==null)&&<button type="button" aria-label="复位镜头" title="复位镜头" onClick={()=>{
         setAbove(false);onFocus(null);engine.current?.cameraMode(false);
-      }}>⟲</button>
+      }}>⟲</button>}
       {focus!==null&&!frame.effect&&<span className="astral-orbit">左右拖动环看城市</span>}
     </nav>
   </>;
 }
 
-export function AstralLabel({card,definition,hand,hint}: {
-  card:Card;definition?: CardDefinition;hand:boolean;hint?:string;
+export function AstralLabel({card,definition,hand,hint,remaining}: {
+  card:Card;definition?: CardDefinition;hand:boolean;hint?:string;remaining?:number;
 }) {
   const cost=card.effectiveCost??card.cost??definition?.cost;
-  const defense=card.defense??definition?.defense;
   const appearance=card.costAppearance??definition?.costAppearance;
   return <span className="astral-face" aria-hidden="true">
     {hand&&cost!==undefined&&appearance!=='absent'&&<b className="astral-cost">{appearance==='dash'?'–':cost}</b>}
-    {!hand&&!card.faceDown&&defense!=null&&<b className="astral-defense" data-hit={!!card.damage}>{defense-(card.damage??0)}</b>}
+    {remaining!==undefined&&<b className="astral-defense" data-hit={!!card.damage}>{remaining}</b>}
     {!hand&&card.exhausted&&<i>横置</i>}
     <span className="astral-name">{card.faceDown?'暗藏者':card.name}</span>
     {!hand&&!card.faceDown&&!!(card.shield||card.wounds||card.timeMarkers||card.lockMarkers||card.chargeMarkers)&&
@@ -74,13 +85,13 @@ export function AstralLabel({card,definition,hand,hint}: {
   </span>;
 }
 
-export function CityPlate({region,team,zoom,select,bonus}: {
-  region:Region;team:number;select:()=>void;zoom:(index:number|null)=>void;bonus?:Card['icons'];
+export function CityPlate({region,team,zoom,select,bonus,task}: {
+  task?:boolean;region:Region;team:number;select:()=>void;zoom:(index:number|null)=>void;bonus?:Card['icons'];
 }) {
   const mine=region.iconsByTeam?.[team], theirs=region.iconsByTeam?.[1-team];
   return <div className="astral-plate">
     <div className="astral-place">
-      <span className="astral-point" title="地区分数">{region.points}</span>
+      <span className="astral-point" title={task?'任务地区':'地区分数'}>{task?'任':region.points}</span>
       <button type="button" className="astral-title" onClick={select}>{region.name}</button>
       <button type="button" aria-label={'聚焦'+region.name} className="astral-zoom" title="聚焦地区" onClick={()=>zoom(region.index)}>
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
