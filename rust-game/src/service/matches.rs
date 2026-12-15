@@ -297,6 +297,12 @@ mod tests {
         );
         let s: Session =
             serde_json::from_value(store.match_status(ticket, 31_000, false).unwrap()).unwrap();
+        assert!(s.view.practice.is_none());
+        let rejected = store.command_at_now(&s.room_id, &s.token, RoomCommand {
+            command_id: "no-practice".into(), expected_version: 0,
+            action: SessionAction::RewindPractice { step: 0 },
+        }, 31_000).await.unwrap_err();
+        assert_eq!(rejected.status, StatusCode::BAD_REQUEST);
         let choice = s.view.game.pending_choice.unwrap();
         store
             .command_at_now(
@@ -323,4 +329,66 @@ mod tests {
         assert!(recovered["view"]["version"].as_u64().unwrap() > 1);
         assert!(store.audit_replay(&s.room_id).unwrap().matches);
     }
+
+    #[tokio::test]
+    async fn practice_rewinds_an_opening_shuffle_restarts_and_forks_without_replaying_stale_ids() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let store = Store::open(file.path()).unwrap();
+        let receipt = store.enqueue(serde_json::from_value(json!({
+            "name": "练习", "mode": "duel", "deck": "watchers", "botDeck": "hunters",
+            "allowBots": true, "botAfterSeconds": 0
+        })).unwrap(), 1000).unwrap();
+        let s: Session = serde_json::from_value(store.match_status(receipt["ticket"].as_str().unwrap(), 1000, false).unwrap()).unwrap();
+        let id = &s.room_id;
+        let initial = store.stored_room(id).unwrap();
+        let choice = s.view.pending_choice.as_ref().unwrap();
+        let mut opening = RoomCommand {
+            command_id: "first".into(),
+            expected_version: 0,
+            action: crate::model::Action {
+                selected: Some(choice.options.iter().take(3).map(|o| o.id.clone()).collect()),
+                choice_id: Some(choice.id.clone()),
+                ..crate::model::Action::new("choose")
+            }.into(),
+        };
+        let original = store.command_at_now(id, &s.token, opening.clone(), 1001).await.unwrap();
+        let current = store.stored_room(id).unwrap();
+        assert_ne!(current.random, initial.random);
+        assert_eq!(current.practice.as_ref().unwrap().steps[0].version, 0);
+        assert!(current.view(1, 1100).practice.is_none());
+        let rewind = RoomCommand {
+            command_id: "rewind".into(), expected_version: current.revision,
+            action: SessionAction::RewindPractice { step: 0 },
+        };
+        assert_eq!(store.command_at_now(id, "other", rewind.clone(), 2000).await.unwrap_err().status, StatusCode::UNAUTHORIZED);
+        let back = store.command_at_now(id, &s.token, rewind.clone(), 2001).await.unwrap();
+        assert_eq!(back.version, current.revision + 1);
+        assert_eq!(back.practice.as_ref().unwrap().branch, back.version);
+        assert!(back.practice.as_ref().unwrap().steps.is_empty());
+        assert_eq!(back.pending_choice.as_ref().unwrap().id, choice.id);
+        assert_eq!(store.stored_room(id).unwrap().random, initial.random);
+        assert_eq!(serde_json::to_value(&back.hand).unwrap(), serde_json::to_value(&s.view.hand).unwrap());
+        drop(store);
+        let store = Store::open(file.path()).unwrap();
+        assert_eq!(store.command_at_now(id, &s.token, rewind, 3000).await.unwrap().version, back.version);
+        assert_eq!(store.command_at_now(id, &s.token, opening.clone(), 3000).await.unwrap_err().status, StatusCode::CONFLICT);
+        opening.command_id = "late".into();
+        assert_eq!(store.command_at_now(id, &s.token, opening.clone(), 3001).await.unwrap_err().status, StatusCode::CONFLICT);
+        assert_eq!(store.stored_room(id).unwrap().revision, back.version);
+        opening.expected_version = back.version;
+        opening.command_id = "second".into();
+        let repeated = store.command_at_now(id, &s.token, opening, 3002).await.unwrap();
+        assert_eq!(serde_json::to_value(&repeated.hand).unwrap(), serde_json::to_value(&original.hand).unwrap());
+        let latest = store.stored_room(id).unwrap();
+        assert_eq!(latest.practice.as_ref().unwrap().steps.len(), 1);
+        assert!(store.audit_replay(id).unwrap().matches);
+        let fork = |step| RoomCommand { command_id: "again".into(), expected_version: latest.revision,
+            action: SessionAction::RewindPractice { step } };
+        assert_eq!(store.command_at_now(id, &s.token, fork(0), 3010).await.unwrap_err().status, StatusCode::BAD_REQUEST);
+        let back_again = store.command_at_now(id, &s.token, fork(back.version), 3011).await.unwrap();
+        assert!(back_again.practice.unwrap().steps.is_empty());
+        assert_eq!(store.stored_room(id).unwrap().random, initial.random);
+        assert!(store.audit_replay(id).unwrap().matches);
+    }
+
 }

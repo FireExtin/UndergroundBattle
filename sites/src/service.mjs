@@ -27,6 +27,7 @@ const name = value => {
 };
 const commandFields = new Set(['kind','amount','cardId','targetId','region','option','choiceId','selected','top','bottom','allocations','abilityId','costSelected','deckDraft']);
 const sessionFields = {
+  rewindPractice: ['kind', 'step'],
   setBot: ['kind', 'seat', 'occupied'], pauseRoom: ['kind'], resumeRoom: ['kind'],
   game: ['kind', 'action'], beginResponse: ['kind', 'windowId', 'intentId'],
   passResponse: ['kind', 'windowId'], cancelAndPass: ['kind', 'windowId', 'intentId'],
@@ -37,6 +38,7 @@ export function normalizedAction(value) {
   const fields = Object.hasOwn(sessionFields, value.kind) ? sessionFields[value.kind] : null;
   if (fields) {
     if (Object.keys(value).some(key => !fields.includes(key))) bad('响应意图含未知字段');
+    if (value.kind === 'rewindPractice' && (!Number.isSafeInteger(value.step) || value.step < 0)) bad('请选择练习步骤');
     const result = Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null));
     if (fields.includes('action')) {
       if (!value.action || Object.hasOwn(sessionFields, value.action.kind)) bad('请提交一个完整游戏动作');
@@ -63,6 +65,7 @@ function transition(raw) {
 function recovered(receipt, hash) {
   if (!receipt) return null;
   if (receipt.intent_hash !== hash) throw new HttpError(409, '同一请求标识已用于不同操作，请使用原操作重试。');
+  if (receipt.response === 'null') throw new HttpError(409, '此操作所在的练习分支已撤销', undefined, 'version_conflict');
   return JSON.parse(receipt.response);
 }
 function call(operation) {
@@ -80,7 +83,9 @@ export class RoomService {
   }
   sessionEntry(state, next) {
     const publicPasses = capturePasses(this.kernel, state, next);
-    return JSON.stringify({ SessionEvents: { events: next.journal, ...(publicPasses.length ? { publicPasses } : {}) } });
+    return JSON.stringify({ SessionEvents: { events: next.journal,
+      ...(next.savePractice ? { practiceBefore: state } : {}),
+      ...(publicPasses.length ? { publicPasses } : {}) } });
   }
   async refreshedRoom(id, seat) {
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -186,7 +191,12 @@ export class RoomService {
     // The whole operation repeats its original actor, ID, version and intent.
     // Receipt lookup precedes CAS, so even an unknown commit outcome is safe.
     const view = await retryOriginalCommand(() => this.commandAttempt(id, authorization, body));
-    if (hasPlayingBot(view)) {
+    if (body.action.kind === 'rewindPractice' || !hasPlayingBot(view)) return view;
+    if (view.practice) {
+      // A retried receipt must never run the clock or a bot on a later branch.
+      const room = await this.store.room(id);
+      if (room.version === view.version) await this.runBots(room, view);
+    } else {
       const seat = view.players.find(p => p.id === view.you).seat;
       const latest = await this.refreshedRoom(id, seat);
       await this.runBots(latest.room, latest.view);
@@ -207,6 +217,7 @@ export class RoomService {
         ? await this.store.command({ ...values, seat, commandId, intentHash: await intent({ seat, expectedVersion, action }), response: JSON.stringify(next.view) })
         : await this.store.system(values);
       room = committed ? { ...room, state: next.state, version: next.version } : await this.store.room(room.id);
+      if (!committed && view.practice) break;
     }
     return room.version === view.version ? view : this.view(room.state, viewer);
   }
@@ -231,7 +242,9 @@ export class RoomService {
         return recovered(receipt, hash);
       }
       const command = { commandId: body.commandId, expectedVersion: body.expectedVersion, action };
-      const next = call(() => transition(this.kernel.applyRoom(room.state, seat, JSON.stringify(command), String(this.now()))));
+      const before = action.kind === 'rewindPractice' && action.step < room.version
+        ? await this.store.practiceBefore(id, action.step) : undefined;
+      const next = call(() => transition(this.kernel.applyRoom(room.state, seat, JSON.stringify(command), String(this.now()), before)));
       if (!['accepted', 'rejected'].includes(next.outcome) || typeof next.changed !== 'boolean' || !Array.isArray(next.journal)) throw new Error('Unsafe session transition');
       if (!next.changed) {
         const concurrent = recovered(await this.store.receipt(id, body.commandId), hash);
@@ -244,7 +257,7 @@ export class RoomService {
         entry: this.sessionEntry(room.state, next) };
       const accepted = next.outcome === 'accepted';
       const committed = accepted
-        ? await this.store.command({ ...values, seat, commandId: body.commandId, intentHash: hash, response: JSON.stringify(next.view) })
+        ? await this.store.command({ ...values, rewind: next.journal[0]?.PracticeRestore?.step, seat, commandId: body.commandId, intentHash: hash, response: JSON.stringify(next.view) })
         : await this.store.system(values);
       if (committed) {
         if (accepted) return next.view;

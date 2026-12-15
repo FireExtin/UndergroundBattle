@@ -28,8 +28,8 @@ type ChoicePanelProps = {
   modalActive?: boolean;
   onPauseRoom?: () => void;
   draftStore?: ChoiceDraftStore;
-  boardPick?: Ref<(id: string) => void>;
-  onBoardSelection?: (ids: string[]) => void;
+  boardPick?: Ref<{ choose: (id: string) => void; submit: (decline?: boolean) => void; clear: () => void }>;
+  onBoardSelection?: (choice: { ids: string[]; valid: boolean }) => void;
   recoveryNotices?: ReactNode;
   privateInspectionControls?: ReactNode;
 };
@@ -112,8 +112,6 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
       : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids);
     if (selectedOnly && wasSelected) searchBox.current?.focus();
   };
-  useImperativeHandle(boardPick, () => choose);
-  useLayoutEffect(() => { onBoardSelection?.(selected); }, [onBoardSelection, selected]);
   const resetFilters = () => {
     setSearch('');
     setSelectedOnly(false);
@@ -135,6 +133,8 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
     onSubmit(decline ? { ...action, choiceId: choice.id, selected: [] }
       : buildChoiceAction(action, choice, current.selected, current.top, current.bottom, current.allocations));
   };
+  useImperativeHandle(boardPick, () => ({ choose, submit, clear: () => setSelected(() => []) }));
+  useLayoutEffect(() => { onBoardSelection?.({ ids: selected, valid }); }, [onBoardSelection, selected, valid]);
   const label = (id: string) => choice.options.find(option => option.id === id)?.label || id;
   const reorderList = (ids: string[], place: 'top' | 'bottom') => <ol className="hg-order-list">
     {ids.map((id, index) => {

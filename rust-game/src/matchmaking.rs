@@ -150,6 +150,7 @@ pub fn open(
     seed: u64,
 ) -> RuleResult<RoomEnvelope> {
     let practice = entrants[0].bot_deck.clone();
+    let solo_practice = entrants.len() == 1 && practice.is_some();
     let mut seats = entrants.into_iter().enumerate().map(|(seat, e)| {
         let mut p = Player::new(seat, e.name, e.deck_id);
         p.ready = true;
@@ -178,7 +179,9 @@ pub fn open(
         .collect();
     g.start_validated_decks(decks)?;
     g.drive()?;
-    Ok(RoomEnvelope::from_game(g))
+    let mut room = RoomEnvelope::from_game(g);
+    if solo_practice { room.practice = Some(Default::default()); }
+    Ok(room)
 }
 pub fn next_bot(room: &RoomEnvelope) -> Option<(usize, RoomCommand)> {
     if let Some(p) = &room.pending {

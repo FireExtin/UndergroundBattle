@@ -8,7 +8,7 @@ export type CardDefinition = {
   threshold?: number; points?: number; keywords?: string[]; supported?: boolean;
   deckCopyLimit?: number | null; requiredSociety?: string; unlimitedCopiesWith?: string; society?: string;
   ruleTraits?: { spirit?: boolean };
-  abilities?: { key: string; label: string; timing: 'standard' | 'fast' | 'actionFast'; triggered: boolean }[];
+  abilities?: { key: string; label: string; timing: 'standard' | 'fast' | 'actionFast'; triggered: boolean; costs?: unknown[] }[];
 };
 export type SocietyDefinition = CardDefinition & {
   kind: 'society';
@@ -66,7 +66,7 @@ export type Action = {
   choiceId?: string; selected?: string[]; top?: string[]; bottom?: string[];
   allocations?: Record<string, number>;
   deckDraft?: import('./deckLibrary').DeckDraft;
-  windowId?: string; intentId?: string; action?: Action;
+  windowId?: string; intentId?: string; action?: Action; step?: number;
 };
 export type LegalAction = Action & { amountRange?: { min: number; max: number }; id: string; label: string; description?: string; sourceZoneId?: string };
 export type Choice = {
@@ -134,6 +134,7 @@ export type View = {
   legalActions: LegalAction[]; log: { version: number; text: string }[];
   chronicle?: { turn: number; version: number; text: string }[];
   passHistory?: PassRecord[];
+  practice?: { branch: number; steps: { version: number; turn: number; label: string; passed?: boolean }[] };
   versions: { rules: string; cardPool: string; engine: string };
   worldDeckCount?: number;
   yourDeck?: import('./deckLibrary').DeckDraft | null;

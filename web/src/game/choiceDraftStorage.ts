@@ -7,13 +7,13 @@ export type ChoiceDraft = {
   bottom: string[];
   allocations: Record<string, number>;
 };
-export type ChoiceDraftStore = { storage: Storage; key: string };
+export type ChoiceDraftStore = { storage: Storage; key: string; branch?: number };
 
 // Choice edits belong to this tab, even when ordinary seat credentials are shared.
 // Capture the player namespace so later cleanup cannot touch a different player.
-export function createChoiceDraftStore(roomId: string, viewerId: string): ChoiceDraftStore | undefined {
+export function createChoiceDraftStore(roomId: string, viewerId: string, branch?: number): ChoiceDraftStore | undefined {
   try {
-    return { storage: sessionStorage, key: `hegemony.choiceDraft.v1.${JSON.stringify([playerStorage().scope, roomId, viewerId])}` };
+    return { storage: sessionStorage, branch, key: `hegemony.choiceDraft.v1.${JSON.stringify([playerStorage().scope, roomId, viewerId])}` };
   } catch { return undefined; }
 }
 
@@ -49,13 +49,13 @@ export function readChoiceDraft(store: ChoiceDraftStore | undefined, choice: Cho
   if (!store) return null;
   try {
     const record = JSON.parse(store.storage.getItem(store.key) || 'null');
-    return record?.fingerprint === choiceDraftFingerprint(choice) && validDraft(record.draft, choice) ? record.draft : null;
+    return record?.branch === store.branch && record?.fingerprint === choiceDraftFingerprint(choice) && validDraft(record.draft, choice) ? record.draft : null;
   } catch { return null; }
 }
 
 export function saveChoiceDraft(store: ChoiceDraftStore | undefined, choice: Choice, draft: ChoiceDraft) {
   if (!store) return;
-  try { store.storage.setItem(store.key, JSON.stringify({ fingerprint: choiceDraftFingerprint(choice), draft })); }
+  try { store.storage.setItem(store.key, JSON.stringify({ branch: store.branch, fingerprint: choiceDraftFingerprint(choice), draft })); }
   catch {
     // Avoid restoring an older edit if a newer write failed, for example at quota.
     try { store.storage.removeItem(store.key); } catch { /* Keep in-memory editing available. */ }

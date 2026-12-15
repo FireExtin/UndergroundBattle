@@ -4,6 +4,9 @@ use crate::{catalog, engine::RuleResult, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod practice;
+pub use practice::{Practice, PracticeStep};
+
 pub const UNSUPPORTED_ROOM_VERSION: &str = "unsupported_room_version";
 pub const INTENT_DURATION_MS: u64 = 15_000;
 
@@ -20,6 +23,7 @@ pub enum SessionAction {
     SetBot { seat: usize, occupied: bool },
     PauseRoom,
     ResumeRoom,
+    RewindPractice { step: u64 },
     Game {
         action: Action,
     },
@@ -95,6 +99,8 @@ pub struct RoomEnvelope {
     pub versions: Versions,
     pub game: Game,
     pub pacing: Pacing,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub practice: Option<Practice>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -137,6 +143,8 @@ pub struct RoomView {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pause: Option<RoomPause>,
     pub can_pause: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub practice: Option<Practice>,
 }
 impl std::ops::Deref for RoomView {
     type Target = View;
@@ -152,6 +160,12 @@ impl std::ops::Deref for RoomEnvelope {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum SessionEvent {
+    PracticeRestore {
+        step: u64,
+        revision: u64,
+        server_now_ms: u64,
+        window_seq: u64,
+    },
     Tick {
         server_now_ms: u64,
     },
@@ -169,6 +183,7 @@ pub struct RoomTransition {
     pub version: u64,
     pub seat: usize,
     pub changed: bool,
+    pub save_practice: bool,
     pub journal: Vec<SessionEvent>,
     pub outcome: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -208,6 +223,7 @@ impl RoomEnvelope {
             versions: game.versions.clone(),
             game,
             pacing: Pacing::default(),
+            practice: None,
         }
     }
     pub fn check_version(state: &str) -> RuleResult<()> {
@@ -354,6 +370,7 @@ impl RoomEnvelope {
             response_window,
             pause: self.pacing.pause.clone(),
             can_pause: self.game.status == "playing",
+            practice: if seat == 0 { self.practice.clone() } else { None },
         }
     }
     fn expire_due(&mut self, now: u64, revision: u64) -> RuleResult<bool> {
@@ -374,6 +391,7 @@ impl RoomEnvelope {
         if due.is_empty() {
             return Ok(false);
         }
+        if due.contains(&0) { self.record_decision(None, revision); }
         for seat in due {
             if self
                 .pacing
@@ -415,6 +433,7 @@ impl RoomEnvelope {
         command: &RoomCommand,
         now: u64,
         revision: u64,
+        checkpoint: Option<&str>,
     ) -> Result<(), (String, String)> {
         if command.command_id.is_empty() || command.command_id.len() > 128 {
             return Err(failure("invalid_action", "commandId长度须为1至128字节"));
@@ -422,6 +441,7 @@ impl RoomEnvelope {
         let strict = matches!(
             command.action,
             SessionAction::Game { .. }
+                | SessionAction::RewindPractice { .. }
                 | SessionAction::SetBot { .. }
                 | SessionAction::SubmitResponse { .. }
                 | SessionAction::PauseRoom
@@ -438,7 +458,13 @@ impl RoomEnvelope {
         if self.pacing.pause.is_some() && !matches!(command.action, SessionAction::ResumeRoom) {
             return Err(failure("room_paused", "此桌已暂停，请先恢复对局"));
         }
+        if seat == 0 {
+            self.record_decision(Some(&command.action), revision);
+        }
         match &command.action {
+            SessionAction::RewindPractice { step } => {
+                return self.rewind(seat, *step, checkpoint, now, revision);
+            }
             SessionAction::SetBot { seat: target, occupied } => {
                 self.game.version = revision;
                 self.game.set_bot(seat, *target, *occupied).map_err(|m| failure("invalid_action", m))?;
@@ -458,26 +484,8 @@ impl RoomEnvelope {
                     .pause
                     .as_ref()
                     .ok_or_else(|| failure("invalid_action", "此桌尚未暂停"))?;
-                if let Some(window) = &mut self.pacing.window {
-                    for decision in window.members.values_mut() {
-                        if let Decision::Undecided { deadline_ms } = decision {
-                            let remaining = deadline_ms
-                                .checked_sub(pause.paused_at_ms)
-                                .ok_or_else(|| failure("invalid_action", "暂停响应期限无效"))?;
-                            *deadline_ms = now
-                                .checked_add(remaining)
-                                .ok_or_else(|| failure("invalid_action", "恢复响应期限溢出"))?;
-                        }
-                    }
-                    // A late pre-pause window command cannot enter the resumed window.
-                    // Reuse the existing window sequence; preserve composing intents and paid stack.
-                    self.pacing.window_seq = self
-                        .pacing
-                        .window_seq
-                        .checked_add(1)
-                        .ok_or_else(|| failure("invalid_action", "响应窗口序号溢出"))?;
-                    window.id = format!("response:{}", self.pacing.window_seq);
-                }
+                self.restart_clock(pause.paused_at_ms, now)
+                    .map_err(|e| failure("invalid_action", e))?;
                 self.pacing.pause = None;
             }
             SessionAction::Game { action } => {
@@ -601,6 +609,15 @@ impl RoomEnvelope {
         command: Option<RoomCommand>,
         observed_now_ms: u64,
     ) -> RuleResult<RoomTransition> {
+        self.transition_with_checkpoint(seat, command, observed_now_ms, None)
+    }
+    pub fn transition_with_checkpoint(
+        &self,
+        seat: usize,
+        command: Option<RoomCommand>,
+        observed_now_ms: u64,
+        checkpoint: Option<&str>,
+    ) -> RuleResult<RoomTransition> {
         if seat >= self.game.players.len() {
             return Err("无此认证座位".into());
         }
@@ -608,42 +625,45 @@ impl RoomEnvelope {
         let revision = self.revision.checked_add(1).ok_or("房间revision溢出")?;
         let mut next = self.clone();
         let mut journal = vec![];
-        let expired = next.expire_due(now, revision)?;
-        if expired {
+        if let (Some(cmd), Some(practice)) = (&command, &self.practice) {
+            if cmd.expected_version < practice.branch {
+                return self.result(seat, now, vec![], Some(failure("version_conflict", "已悔棋，请在当前牌桌重新操作")));
+            }
+        }
+        // A restore replaces the old clock. It must not generate a timeout on that timeline.
+        let restoring = matches!(command.as_ref().map(|cmd| &cmd.action), Some(SessionAction::RewindPractice { .. }));
+        if !restoring && next.expire_due(now, revision)? {
             journal.push(SessionEvent::Tick {
                 server_now_ms: observed_now_ms,
             });
         }
         let mut error = None;
-        let mut accepted = false;
         if let Some(command) = command {
             let mut candidate = next.clone();
-            match candidate.commit_action(seat, &command, now, revision) {
+            match candidate.commit_action(seat, &command, now, revision, checkpoint) {
                 Ok(()) => {
                     next = candidate;
-                    accepted = true;
-                    journal.push(SessionEvent::Command {
-                        seat,
-                        command,
-                        server_now_ms: observed_now_ms,
+                    journal.push(if let SessionAction::RewindPractice { step } = command.action {
+                        SessionEvent::PracticeRestore { step, revision, server_now_ms: now,
+                            window_seq: self.pacing.window_seq }
+                    } else {
+                        SessionEvent::Command { seat, command, server_now_ms: observed_now_ms }
                     });
                 }
                 Err(e) => error = Some(e),
             }
         }
-        let changed = expired || accepted;
-        if changed {
-            next.revision = revision;
-            next.game.version = revision;
-            next.pacing.last_server_now_ms = now;
-        }
-        let view = next.view(seat, now);
+        next.result(seat, now, journal, error)
+    }
+    fn result(&self, seat: usize, now: u64, journal: Vec<SessionEvent>, error: Option<(String, String)>) -> RuleResult<RoomTransition> {
         Ok(RoomTransition {
-            state: serde_json::to_string(&next).map_err(|_| "房间状态序列化失败")?,
-            view,
-            version: next.revision,
+            state: serde_json::to_string(self).map_err(|_| "房间状态序列化失败")?,
+            view: self.view(seat, now),
+            version: self.revision,
             seat,
-            changed,
+            changed: !journal.is_empty(),
+            save_practice: !journal.is_empty() && self.practice.as_ref().and_then(|p| p.steps.last())
+                .is_some_and(|step| step.version + 1 == self.revision),
             journal,
             outcome: if error.is_some() {
                 "rejected"
@@ -658,7 +678,8 @@ impl RoomEnvelope {
     pub fn replay_events(&self, events: &[SessionEvent]) -> RuleResult<Self> {
         if !matches!(
             events,
-            [SessionEvent::Tick { .. }]
+            [SessionEvent::PracticeRestore { .. }]
+                | [SessionEvent::Tick { .. }]
                 | [SessionEvent::Command { .. }]
                 | [SessionEvent::Tick { .. }, SessionEvent::Command { .. }]
         ) {
@@ -668,6 +689,10 @@ impl RoomEnvelope {
         let mut next = self.clone();
         for event in events {
             match event {
+                SessionEvent::PracticeRestore { revision, server_now_ms, window_seq, .. } => {
+                    next.resume_practice(*revision, *server_now_ms, *window_seq)?;
+                    return Ok(next);
+                }
                 SessionEvent::Tick { server_now_ms } => {
                     if !next.expire_due(
                         (*server_now_ms).max(next.pacing.last_server_now_ms),
@@ -686,6 +711,7 @@ impl RoomEnvelope {
                         command,
                         (*server_now_ms).max(next.pacing.last_server_now_ms),
                         revision,
+                        None,
                     )
                     .map_err(|e| e.1)?;
                 }

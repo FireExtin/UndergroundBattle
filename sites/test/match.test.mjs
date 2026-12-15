@@ -100,3 +100,85 @@ test('a poll skips a stale ticket and removes it after 120 seconds', async t => 
   await poll(121_001);
   assert.equal((await call(stale)).status, 404);
 });
+
+test('practice only: D1 rewinds atomic decisions, invalidates late requests and keeps random draws reproducible', async t => {
+  const h = await harness(t);
+  const worker = createWorker(kernel, () => 10_000);
+  const { call, join } = matchApi((p, o) => worker.fetch(new Request('http://localhost' + p, o), { DB: h.db() }));
+  const solo = (await call(await join('旅人', { mode: 'duel', allowBots: true, botAfterSeconds: 0 }))).body;
+  const room = 'rooms/' + solo.roomId;
+  const state = async () => (await call(room + '/state', 'GET', undefined, solo.token)).body;
+  const post = command => call(room + '/commands', 'POST', command, solo.token);
+  const initial = await state();
+  assert.deepEqual(initial.practice, { branch: 0, steps: [] });
+  const opening = { commandId: 'opening', expectedVersion: initial.version, action: { kind: 'game',
+    action: { kind: 'choose', choiceId: initial.pendingChoice.id, selected: initial.pendingChoice.options.slice(0, 3).map(o => o.id) } } };
+  const first = await post(opening);
+  assert.equal(first.status, 200);
+  const played = await state();
+  assert.equal(played.practice.steps.length, 1);
+  assert.equal(played.practice.steps[0].version, 0);
+  const undo = { commandId: 'undo', expectedVersion: played.version, action: { kind: 'rewindPractice', step: 0 } };
+  assert.equal((await post({ ...undo, action: { ...undo.action, state: '{}' } })).status, 400);
+  assert.equal((await post({ ...undo, action: { ...undo.action, step: -1 } })).status, 400);
+  assert.equal((await post({ ...undo, action: { ...undo.action, step: played.version } })).status, 400);
+  assert.equal((await post({ ...undo, expectedVersion: 0 })).status, 409);
+  const [a, b] = await Promise.all([post(undo), post({ ...undo, commandId: 'concurrent' })]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  const restored = await state();
+  assert.equal(restored.version, played.version + 1);
+  assert.deepEqual(restored.practice, { branch: restored.version, steps: [] });
+  assert.deepEqual(restored.hand, initial.hand);
+  assert.deepEqual(restored.pendingChoice, initial.pendingChoice);
+  assert.equal((await post(a.status === 200 ? undo : { ...undo, commandId: 'concurrent' })).body.version, restored.version);
+  assert.equal((await post(opening)).status, 409);
+  assert.equal((await post({ ...opening, commandId: 'late' })).status, 409);
+  assert.equal(await h.db().prepare('SELECT count(*) AS n FROM journal WHERE room_id=?').bind(solo.roomId).first('n'), 1);
+  const replay = await post({ ...opening, commandId: 'replay', expectedVersion: restored.version });
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.body.hand, first.body.hand);
+  assert.deepEqual(replay.body.practice.steps.map(s => s.version), [restored.version]);
+  const again = await state();
+  assert.equal((await post({ ...undo, commandId: 'missing', expectedVersion: again.version })).status, 400);
+  assert.equal((await post({ ...undo, commandId: 'again', expectedVersion: again.version,
+    action: { kind: 'rewindPractice', step: restored.version } })).status, 200);
+  assert.deepEqual((await state()).hand, initial.hand);
+});
+
+test('a live duel cannot rewind from either seat after both players see replacement cards', async t => {
+  const h = await harness(t);
+  const { call } = matchApi((path, options) => h.fetch('http://localhost' + path, options));
+  const host = (await call('rooms', 'POST', { mode: 'duel', name: '甲', deckId: 'watchers', requestId: crypto.randomUUID() })).body;
+  const friend = (await call('rooms/join', 'POST', { inviteCode: host.inviteCode, name: '乙', deckId: 'hunters', requestId: crypto.randomUUID() })).body;
+  const players = [host, friend];
+  const room = 'rooms/' + host.roomId;
+  const read = async player => (await call(room + '/state', 'GET', undefined, player.token)).body;
+  const send = (player, expectedVersion, action) => call(room + '/commands', 'POST',
+    { commandId: crypto.randomUUID(), expectedVersion, action }, player.token);
+  let view = friend.view;
+  const play = async (player, action) => {
+    const result = await send(player, view.version, { kind: 'game', action });
+    assert.equal(result.status, 200);
+    view = result.body;
+  };
+  for (const player of players) await play(player, { kind: 'ready' });
+  await play(host, { kind: 'start' });
+  const step = view.version;
+  for (let i = 0; i < players.length; i++) {
+    const actor = (view.pendingChoice || view.waitingChoice).playerId;
+    const player = players.find(p => p.view.you === actor);
+    const { pendingChoice, hand } = await read(player);
+    await play(player, { kind: 'choose', choiceId: pendingChoice.id, selected: [pendingChoice.options[0].id] });
+    assert.notDeepEqual(view.hand, hand);
+  }
+  for (const player of players) {
+    const before = await read(player);
+    assert.equal(before.practice, undefined);
+    const denied = await send(player, before.version, { kind: 'rewindPractice', step });
+    assert.equal(denied.status, 400);
+    assert.equal(denied.body.view.practice, undefined);
+    assert.equal(denied.body.view.version, before.version);
+    assert.deepEqual(denied.body.view.hand, before.hand);
+    assert.deepEqual((await read(player)).hand, before.hand);
+  }
+});

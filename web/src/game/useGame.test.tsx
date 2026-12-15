@@ -167,6 +167,22 @@ describe('room lifecycle and reconciliation', () => {
     expect(newerView(testView, { ...testView, version: 2 }).version).toBe(2);
     expect(newerView({ ...testView, version: 12 }, { ...testView, you: 'p1', version: 9 }).you).toBe('p1');
   });
+  it('drops an automatic action captured before a practice restore, even after the rewind completes', async () => {
+    saveSession(session);
+    const before = { ...testView, version: 3, practice: { branch: 0, steps: [{ version: 0, turn: 1, label: '起手' }] } };
+    const after = { ...testView, version: 4, practice: { branch: 4, steps: [] } };
+    const fetchMock = vi.fn(async (url: string) => url.endsWith('/catalog') ? json(testCatalog)
+      : url.endsWith('/events') ? new Response(null) : url.endsWith('/commands') ? json(after) : json(before));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(useGame);
+    await waitFor(() => expect(result.current.view?.version).toBe(3));
+    const scheduled = result.current.act;
+    await act(async () => { await result.current.act({ kind: 'rewindPractice', step: 0 }); });
+    expect(result.current.view?.practice?.branch).toBe(4);
+    await act(async () => { await scheduled({ kind: 'pass' }); });
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/commands'))).toHaveLength(1);
+    expect(readPending()).toBeNull();
+  });
   it('creates a room with a curated deck and preserves only this seat for reload', async () => {
     const fetchMock = vi.fn(async (url: string) => url.endsWith('/catalog') ? json(testCatalog) : url === '/api/rooms' ? json({ ...session, view: testView }) : url.endsWith('/events') ? new Response(null) : json(testView));
     vi.stubGlobal('fetch', fetchMock);

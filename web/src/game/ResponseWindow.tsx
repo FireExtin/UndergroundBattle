@@ -18,7 +18,9 @@ export function StackTargets({ effect, view }: { effect: StackEffect; view: View
 }
 
 /** The server's stack and legal actions define the response window; card text is never parsed here. */
-export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard, onAction }: {
+export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard, onAction, compact, sampledAt }: {
+  compact?: boolean;
+  sampledAt?: number;
   view: View; busy: boolean; uncertain: boolean;
   connection: 'connecting' | 'online' | 'offline'; onSelectCard: (id: string) => void;
   onAction?: (action: Action) => void;
@@ -28,8 +30,8 @@ export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard
   const member = window?.members.find(item => item.playerId === view.you);
   const selection = view.pendingChoice || view.waitingChoice;
   const clockSample = useMemo(() => member?.deadlineMs !== undefined && view.serverNowMs !== undefined
-    ? { remainingMs: member.deadlineMs - view.serverNowMs, sampledAt: performance.now() } : null,
-  [window?.id, member?.deadlineMs, view.serverNowMs]);
+    ? { remainingMs: member.deadlineMs - view.serverNowMs, sampledAt: sampledAt ?? performance.now() } : null,
+  [window?.id, member?.deadlineMs, view.serverNowMs, sampledAt]);
   const [, setClockTick] = useState(0);
   const remainingNow = () => clockSample ? Math.max(0, clockSample.remainingMs - (view.pause ? 0 : Math.max(0, performance.now() - clockSample.sampledAt))) : null;
   const remainingMs = remainingNow();
@@ -75,6 +77,18 @@ export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard
     if (!window?.myIntentId || member?.status !== 'composing' || !commandsEnabled) return;
     onAction?.({ kind: 'cancelAndPass', windowId: window.id, intentId: window.myIntentId });
   };
+  if (compact) return <div className="bar-row">
+    {member?.status === 'undecided' && <>
+      {window?.canBegin && <button type="button" className="hg-button hg-button-action" disabled={!decisionEnabled} onClick={() => decide(true)}>连锁</button>}
+      <button type="button" className="hg-button hg-button-quiet" disabled={!decisionEnabled} onClick={() => decide(false)}>
+        不连锁，让过{remainingMs !== null && <span> · {Math.ceil(remainingMs / 1000)} 秒</span>}
+      </button>
+    </>}
+    {member?.status === 'composing' && <>
+      {responseCard && <button type="button" className="hg-button hg-button-action" onClick={() => onSelectCard(responseCard.cardId || responseCard.targetId!)}>查看响应牌</button>}
+      <button type="button" className="hg-button hg-button-quiet" disabled={!commandsEnabled || !window?.myIntentId} onClick={cancel}>取消并让过</button>
+    </>}
+  </div>;
   return <section className="hg-response-window" aria-label="当前待结算效果与响应" data-response-state={state} data-stack-top={top.id}>
     <div className="hg-response-heading"><span>堆顶 · 待结算 {view.stack.length}{top.resolutionState === 'resolving' ? ' · 结算中' : ' · 响应窗口'}</span><span>优先权：{names(view.priorityTeam)}</span></div>
     <div className="hg-response-effect"><strong title={top.label}>{top.label}</strong><small>{view.players.find(player => player.id === top.controller)?.name || '玩家'} 发动</small></div>

@@ -221,6 +221,10 @@ export function isRoomView(value: unknown, session: SavedSession): value is View
       && region.influence.every(Number.isFinite))
     && (view.pendingChoice === null || !!view.pendingChoice && typeof view.pendingChoice === 'object'
       && records(view.pendingChoice.options))
+    && (view.practice === undefined || !!view.practice && Number.isSafeInteger(view.practice.branch)
+      && records(view.practice.steps) && view.practice.steps.every(step =>
+        Number.isSafeInteger(step.version) && Number.isSafeInteger(step.turn) && typeof step.label === 'string'
+        && (step.passed === undefined || typeof step.passed === 'boolean')))
     && (view.responseWindow === undefined || view.responseWindow === null
       || typeof view.responseWindow === 'object' && records(view.responseWindow.members)
         && (view.responseWindow.previewSources === undefined || records(view.responseWindow.previewSources)
@@ -330,12 +334,13 @@ export async function pollState(session: SavedSession, version: number, signal: 
 }
 
 export function actionPayload(action: Action | (Action & { id: string; label: string; description?: string })): Action {
+  if (action.kind === 'rewindPractice') return { kind: action.kind, step: action.step };
   if (action.kind === 'setBot') return { kind: action.kind, seat: action.seat, occupied: action.occupied };
   const { kind, amount, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId } = action;
   return { kind, amount, cardId, targetId, region, option, abilityId, costSelected, choiceId, selected, top, bottom, allocations, deckDraft, windowId, intentId,
     ...(action.action ? { action: actionPayload(action.action) } : {}) };
 }
-const sessionKinds = new Set(['setBot', 'game', 'beginResponse', 'passResponse', 'cancelAndPass', 'submitResponse', 'pauseRoom', 'resumeRoom']);
+const sessionKinds = new Set(['rewindPractice', 'setBot', 'game', 'beginResponse', 'passResponse', 'cancelAndPass', 'submitResponse', 'pauseRoom', 'resumeRoom']);
 /** Only the new room envelope wraps actions; pinned older rooms keep their exact request contract. */
 export function actionForRoom(view: View, action: Action): Action {
   const payload = actionPayload(action);

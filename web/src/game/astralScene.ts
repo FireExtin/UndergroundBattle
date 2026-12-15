@@ -627,7 +627,13 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     duration=data.motion==='fast'?245:580;dirty=true;
   }
   function update(frame: BattleFrame) {
-    const previous=data;
+    const restored = data?.view.practice?.branch !== frame.view.practice?.branch;
+    const previous = restored ? undefined : data;
+    if (restored) {
+      drift.length = 0;
+      values.length = 0;
+      stats.clear();
+    }
     data=frame;refreshMotion();
     const {view,focus}=data;
     if(!data.drag)pointer=null;

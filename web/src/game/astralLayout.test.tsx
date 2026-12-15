@@ -101,7 +101,7 @@ afterEach(()=>{
   localStorage.removeItem('hegemony.motion');
 });
 it('lets the player inspect one city then restore all and switch surfaces without submitting a move',async()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   const submit=vi.fn();
   localStorage.setItem('hegemony.board','classic');
@@ -130,7 +130,7 @@ it('lets the player inspect one city then restore all and switch surfaces withou
 
 it.each([[null,'midnight'],['astral','astral'],['classic','classic']] as const)(
   'opens the live table with preference %s and saves only explicit switches',(saved,expected)=>{
-    vi.stubGlobal('ResizeObserver',class {});
+    vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
     vi.stubGlobal('CanvasRenderingContext2D',class {});
     if(saved)localStorage.setItem('hegemony.board',saved);
     const submit=vi.fn();
@@ -145,7 +145,7 @@ it.each([[null,'midnight'],['astral','astral'],['classic','classic']] as const)(
   });
 
 it('compares the selected hand cost with available resources without overriding a legal play',()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   const game=arrangePreview(catalog,3,[]);
   const card=game.hand.find(c=>c.cardId==='JZ64')!;
@@ -160,7 +160,7 @@ it('compares the selected hand cost with available resources without overriding 
 });
 
 it('uncovers the hand after closing a midnight card on a phone without dismissing a response',()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   vi.stubGlobal('innerWidth',390);
   const game=arrangePreview(catalog,3,[]);
@@ -170,17 +170,19 @@ it('uncovers the hand after closing a midnight card on a phone without dismissin
   const {rerender}=render(table(false));
   const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
   click('查看幽灵鲸');
+  click('详情');
   click('关闭卡牌详情');
   expect(screen.getByRole('button',{name:'展开行动栏'})).toHaveAttribute('aria-expanded','false');
   rerender(table(true));
   click('查看幽灵鲸');
+  click('详情');
   click('关闭卡牌详情');
   expect(screen.getByRole('button',{name:'收起响应窗口'})).toHaveAttribute('aria-expanded','true');
   expect(submit).not.toHaveBeenCalled();
 });
 
-it('offers a manual pass when folded only if that is the only legal move',()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+it('distinguishes passing once with options from the only legal move when folded',()=>{
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   vi.stubGlobal('innerWidth',390);
   const submit=vi.fn();
@@ -190,6 +192,7 @@ it('offers a manual pass when folded only if that is the only legal move',()=>{
     view={{...game,legalActions:solo?[action]:[action,...game.legalActions]}}/>;
   const {rerender}=render(renderTable(false));
   expect(screen.queryByRole('button',{name:'让过'})).toBeNull();
+  expect(screen.getByRole('button',{name:'本次让过'})).toBeEnabled();
   rerender(renderTable(true,true));
   expect(screen.getByRole('button',{name:'让过'})).toBeDisabled();
   rerender(renderTable(true));
@@ -231,7 +234,7 @@ it('allows placement on a seventh task district while Kyoto holds a hidden card 
 });
 
 it('opens a crowded side or a folded effect stack without resolving anything on a phone',async()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   vi.stubGlobal('innerWidth',390);
   localStorage.setItem('hegemony.motion','off');
@@ -261,7 +264,7 @@ it('opens a crowded side or a folded effect stack without resolving anything on 
 });
 
 it('folds idle instructions when a desktop shrinks, keeping an open inspection intact',()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   const query=Object.assign(new EventTarget(),{matches:false});
   vi.stubGlobal('matchMedia',()=>query);
@@ -273,11 +276,13 @@ it('folds idle instructions when a desktop shrinks, keeping an open inspection i
   expect(screen.getByRole('button',{name:'展开行动栏'})).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'查看幽灵鲸'}));
   act(()=>{query.dispatchEvent(new Event('change'))});
+  expect(screen.getByRole('complementary',{name:'就近操作'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'详情'}));
   expect(screen.getByRole('button',{name:'关闭卡牌详情'})).toBeInTheDocument();
 });
 
 it('returns from both demos to the same seven-district arrangement and original motion preference',async()=>{
-  vi.stubGlobal('ResizeObserver',class {});
+  vi.stubGlobal('ResizeObserver',class { observe() {} disconnect() {} });
   vi.stubGlobal('CanvasRenderingContext2D',class {});
   const ready=Promise.resolve(catalog);
   const fetch=vi.spyOn(api,'getCatalog').mockReturnValue(ready);

@@ -14,7 +14,8 @@ const targetElement = (root: HTMLElement, id: string) => {
   const region = /^region:(\d+)$/.exec(id);
   if (region) return root.querySelector(`#hg-region-${region[1]} .hg-region-center`);
   const quoted = JSON.stringify(id);
-  return root.querySelector(`[data-card-instance=${quoted}], [data-attachment-instance=${quoted}], [data-player-zone=${quoted}]`);
+  return root.querySelector(`[data-card-instance=${quoted}], [data-attachment-instance=${quoted}], [data-player-target=${quoted}], [data-zone-target=${quoted}]`)
+    ?? root.querySelector(`[data-player-zone=${quoted}]`);
 };
 
 // Point where the ray from the box centre towards (tx, ty) leaves the box.

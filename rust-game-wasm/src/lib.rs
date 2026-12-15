@@ -131,6 +131,7 @@ pub fn apply_room(
     seat: usize,
     command_json: &str,
     server_now_decimal: &str,
+    practice_before: Option<String>,
 ) -> Result<String, JsValue> {
     let room = decode(state)?;
     valid_seat(&room, seat)?;
@@ -139,7 +140,9 @@ pub fn apply_room(
     let now = server_now_decimal
         .parse::<u64>()
         .map_err(|_| error("Trusted server time must be a decimal u64 string"))?;
-    let transition = room.transition(seat, Some(command), now).map_err(error)?;
+    let transition = room
+        .transition_with_checkpoint(seat, Some(command), now, practice_before.as_deref())
+        .map_err(error)?;
     serde_json::to_string(&transition).map_err(|_| error("Transition serialization failed"))
 }
 

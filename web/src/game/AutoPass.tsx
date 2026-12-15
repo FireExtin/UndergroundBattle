@@ -119,6 +119,7 @@ export function AutoPass({ definitions, view, busy, uncertain, connection, onAct
     : active ? '连续模式已开启'
     : quiet && onlySenator && canPass ? '仅议员可发动，本回合自动让过'
     : !enabled ? '关闭 · 由你手动让过'
+    : interacting ? '正在查看或选择，自动让过已暂停'
     : view.pause ? '牌桌已暂停，自动让过已暂停'
     : view.status !== 'playing' ? '对局已结束，自动让过已暂停'
     : view.pendingChoice || view.waitingChoice ? '正在等待选择，自动让过已暂停'

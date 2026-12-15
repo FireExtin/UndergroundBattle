@@ -285,6 +285,7 @@ export function useGame() {
   };
   const act = async (action: Action) => {
     if (!session || !view || commandLock.current) return;
+    if (view.practice && view.practice.branch !== acceptedView.current?.practice?.branch) return;
     pending.current ||= storedPending(session);
     if (pending.current) { await resolvePending(session); return; }
     if (view.pause && action.kind !== 'resumeRoom') { setError('此桌已暂停，请先恢复对局。'); return; }

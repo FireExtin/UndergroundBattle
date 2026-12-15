@@ -176,6 +176,8 @@ enum Journal {
     },
     SessionEvents {
         events: Vec<SessionEvent>,
+        #[serde(rename = "practiceBefore", skip_serializing_if = "Option::is_none")]
+        practice_before: Option<String>,
     },
 }
 fn secure(bytes: usize) -> Result<String, ApiError> {
@@ -421,6 +423,14 @@ impl Store {
                     view: None,
                 });
             }
+            if response == "null" {
+                return Err(ApiError {
+                    status: StatusCode::CONFLICT,
+                    error: "version_conflict".into(),
+                    message: "此操作所在的练习分支已撤销".into(),
+                    view: None,
+                });
+            }
             return Ok(Some(serde_json::from_str(&response)?));
         }
         Ok(None)
@@ -428,7 +438,7 @@ impl Store {
     fn persist(
         &self,
         id: &str,
-        prior_revision: u64,
+        prior: &RoomEnvelope,
         transition: &RoomTransition,
         command: Option<&Command>,
     ) -> Result<bool, ApiError> {
@@ -436,13 +446,19 @@ impl Store {
         let tx = db.transaction()?;
         if tx.execute(
             "UPDATE rooms SET state=?2,revision=?3 WHERE id=?1 AND revision=?4",
-            params![id, transition.state, transition.version, prior_revision],
+            params![id, transition.state, transition.version, prior.revision],
         )? != 1
         {
             return Ok(false);
         }
+        if let [SessionEvent::PracticeRestore { step, .. }] = transition.journal.as_slice() {
+            // Keep the command IDs reserved. A retried command must never return an abandoned view.
+            tx.execute("DELETE FROM journal WHERE room_id=?1 AND version>?2", params![id,step])?;
+            tx.execute("UPDATE commands SET response='null' WHERE room_id=?1 AND json_extract(response,'$.version')>?2", params![id,step])?;
+        }
         let entry = serde_json::to_string(&Journal::SessionEvents {
             events: transition.journal.clone(),
+            practice_before: transition.save_practice.then(|| serde_json::to_string(prior)).transpose()?,
         })?;
         tx.execute(
             "INSERT INTO journal(room_id,version,entry) VALUES(?1,?2,?3)",
@@ -461,11 +477,12 @@ impl Store {
             let Some((seat,command)) = crate::matchmaking::next_bot(current) else { break };
             let next = current.transition(seat,Some(command.clone()),now).map_err(ApiError::bad)?;
             let receipt = (next.outcome == "accepted").then_some(&command);
-            if self.persist(id,current.revision,&next,receipt)? {
+            if self.persist(id,current,&next,receipt)? {
                 *current = serde_json::from_str(&next.state)?;
                 target.sender.send_replace(Arc::new(current.clone()));
             } else {
                 *current = self.stored_room(id)?;
+                if current.practice.is_some() { break; }
             }
         }
         Ok(())
@@ -489,7 +506,7 @@ impl Store {
             *current = self.stored_room(id)?;
             let transition = current.transition(seat, None, now).map_err(ApiError::bad)?;
             if transition.changed {
-                if !self.persist(id, current.revision, &transition, None)? { continue; }
+                if !self.persist(id, current, &transition, None)? { continue; }
                 *current = serde_json::from_str(&transition.state)?;
                 target.sender.send_replace(Arc::new(current.clone()));
             }
@@ -523,7 +540,8 @@ impl Store {
         let mut current = target.game.lock().await;
         // Original receipt always precedes trusted-time expiry, including after restart.
         if let Some(receipt) = self.receipt(id, seat, &command)? {
-            if receipt.status == "playing" && receipt.players.iter().any(|p| p.is_bot) {
+            // A receipt may predate the current practice branch. Do not advance it on retry.
+            if receipt.practice.is_none() && receipt.status == "playing" && receipt.players.iter().any(|p| p.is_bot) {
                 self.poll_seat(id,seat,now,&target,&mut current)?;
             }
             return Ok(receipt);
@@ -536,12 +554,20 @@ impl Store {
         );
         for _ in 0..3 {
             *current = self.stored_room(id)?;
+            let checkpoint = match command.action {
+                SessionAction::RewindPractice { step } if current.practice.is_some() && step < current.revision =>
+                    self.inner.db.lock().unwrap().query_row(
+                        "SELECT json_extract(entry,'$.SessionEvents.practiceBefore') FROM journal WHERE room_id=?1 AND version=?2",
+                        params![id, step + 1], |row| row.get::<_, Option<String>>(0)
+                    ).optional()?.flatten(),
+                _ => None,
+            };
             let transition = current
-                .transition(seat, Some(command.clone()), now)
+                .transition_with_checkpoint(seat, Some(command.clone()), now, checkpoint.as_deref())
                 .map_err(ApiError::bad)?;
             if transition.changed {
                 let receipt = (transition.outcome == "accepted").then_some(&command);
-                if !self.persist(id, current.revision, &transition, receipt)? {
+                if !self.persist(id, &current, &transition, receipt)? {
                     if let Some(receipt) = self.receipt(id, seat, &command)? {
                         return Ok(receipt);
                     }
@@ -576,7 +602,9 @@ impl Store {
                     view: Some(Box::new(transition.view)),
                 });
             }
-            self.run_bots(id,&mut current,&target,now)?;
+            if !matches!(command.action, SessionAction::RewindPractice { .. }) {
+                self.run_bots(id,&mut current,&target,now)?;
+            }
             return Ok(transition.view);
         }
         *current = self.stored_room(id)?;
@@ -666,7 +694,7 @@ fn replay_connection(db: &Connection, id: &str) -> Result<RoomEnvelope, ApiError
                     .join_with_deck(name, deck_draft)
                     .map_err(ApiError::internal)?;
             }
-            Journal::SessionEvents { events } => {
+            Journal::SessionEvents { events, .. } => {
                 game = game.replay_events(&events).map_err(ApiError::internal)?;
             }
         }
@@ -793,7 +821,7 @@ mod public_pass_metadata_tests {
                 "region": null, "reason": "pass"}]
         }});
         let journal: Journal = serde_json::from_value(row).unwrap();
-        let Journal::SessionEvents { events } = journal else {
+        let Journal::SessionEvents { events, .. } = journal else {
             panic!("public metadata changed the journal kind");
         };
         let replayed = before.replay_events(&events).unwrap();
