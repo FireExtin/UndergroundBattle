@@ -38,8 +38,8 @@ export function regionAwake(region: Region, view: View, drag?: Drag) {
     (drag?.drop?.region === region.index && drag.drop.kind === 'conceal');
 }
 
-export function RegionTile({ midnight, zoom, world, still, drag, region, view, definitions, candidateHints, selected, targeted, available, onRegion, onCard, onPreview, onRead, selectedIds, targetIds, tagFor }: {
-  midnight: boolean; zoom?: (index:number|null)=>void; world: boolean; still: boolean; drag?: Drag; region: Region; view: View; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>; selected: boolean; targeted: boolean; available: boolean;
+export function RegionTile({ yourTeam, midnight, zoom, world, still, drag, region, view, definitions, candidateHints, selected, targeted, available, onRegion, onCard, onPreview, onRead, selectedIds, targetIds, tagFor }: {
+  yourTeam: number; midnight: boolean; zoom?: (index:number|null)=>void; world: boolean; still: boolean; drag?: Drag; region: Region; view: View; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>; selected: boolean; targeted: boolean; available: boolean;
   onRead: (card: Card) => void; onRegion: () => void; onCard: (id: string) => void; onPreview: (id: string | null) => void; selectedIds: Set<string>; targetIds: Set<string>;
   tagFor: (card: Card) => string | undefined;
 }) {
@@ -55,7 +55,6 @@ export function RegionTile({ midnight, zoom, world, still, drag, region, view, d
     const named = (player: Player) => `${player.name}${player.id === view.you ? '（你）' : ''}`;
     return [owner && `${named(owner)} 拥有${controller && controller.id !== owner.id ? `，${named(controller)} 操控` : ''}`, tag && `同名对象 #${tag}`].filter(Boolean).join('；') || undefined;
   };
-  const yourTeam = view.players.find(player => player.id === view.you)?.team ?? 0;
   const independent = region.characters.filter(card => card.controller === 'independent');
   const renderPiece = (card: Card) => <div key={card.instanceId} className="hg-region-piece"><CardTile astral={midnight?'midnight':!!zoom} onRead={() => onRead(card)} card={card} definition={definitions.get(card.cardId || '')} viewerId={view.you} owner={view.players.find(player => player.id === card.owner)} controller={view.players.find(player => player.id === card.controller)} sameNameTag={tagFor(card)} actionable={candidateHints.has(card.instanceId)} actionHint={candidateHints.get(card.instanceId)} compact attachmentCount={view.attachments?.filter(attachment => attachment.hostId === card.instanceId).length} selected={selectedIds.has(card.instanceId)} targeted={targetIds.has(card.instanceId)} onSelect={() => view.pendingChoice && !targetIds.has(card.instanceId) ? onRead(card) : onCard(card.instanceId)} onPreview={() => onPreview(card.instanceId)} onPreviewEnd={() => onPreview(null)} />{view.attachments?.filter(item => item.hostId === card.instanceId).map(item => <button type="button" key={item.instanceId} className="hg-mounted-object" data-attachment-instance={item.instanceId} data-card-actionable={candidateHints.has(item.instanceId)} data-card-targeted={targetIds.has(item.instanceId)} aria-pressed={selectedIds.has(item.instanceId)} onClick={() => onCard(item.instanceId)} onMouseEnter={() => onPreview(item.instanceId)} onMouseLeave={() => onPreview(null)} aria-label={`查看附属${visibleCard(item, view.you).name}`} aria-description={mountedDescription(item)} data-control-differs={item.controller !== item.owner || undefined}>{mountedSeat(item)}{visibleCard(item, view.you).name}{mountedTag(item)}{candidateHints.get(item.instanceId) && <small className="hg-mounted-action-hint">◇ {candidateHints.get(item.instanceId)}</small>}</button>)}</div>;
   const renderSide = (team: number) => {

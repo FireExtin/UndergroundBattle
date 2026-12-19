@@ -18,8 +18,7 @@ function add(weights: Map<string, number>, color: string | undefined, weight: nu
  * Tablecloth factions for each side of the table: the viewer's team reads its own deck list,
  * the other team reads its societies and every face-up card it owns.
  */
-export function tablecloth(view: View, definitions: Map<string, CardDefinition>) {
-  const team = view.players.find(player => player.id === view.you)?.team ?? 0;
+export function tablecloth(view: View, definitions: Map<string, CardDefinition>, team: number) {
   const teamOf = new Map(view.players.map(player => [player.id, player.team]));
   const sides = [new Map<string, number>(), new Map<string, number>()];
   const side = (owner: string) => sides[teamOf.get(owner) === team ? 0 : 1];

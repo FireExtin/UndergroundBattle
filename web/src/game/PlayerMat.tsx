@@ -2,8 +2,8 @@ import { CardTile } from './CardTile';
 import { Emblem, isEmblem, Loyalty } from './SeatResources';
 import type { Card, CardDefinition, Catalog, Player, View } from './types';
 
-export function PlayerMat({ player, view, catalog, definitions, candidateHints, responsePreview, selectedIds, targetIds, picking, tagFor, onCard, onPreview, onReadDeckTop }: {
-  player: Player; view: View; catalog: Catalog | null; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>; responsePreview: boolean;
+export function PlayerMat({ ownTeam, player, view, catalog, definitions, candidateHints, responsePreview, selectedIds, targetIds, picking, tagFor, onCard, onPreview, onReadDeckTop }: {
+  ownTeam: number; player: Player; view: View; catalog: Catalog | null; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>; responsePreview: boolean;
   selectedIds: Set<string>; targetIds: Set<string>; picking: boolean; tagFor: (card: Card) => string | undefined; onCard: (id: string) => void; onPreview: (id: string | null) => void; onReadDeckTop: () => void;
 }) {
   const assets = view.assets.filter(card => card.controller === player.id);
@@ -16,7 +16,6 @@ export function PlayerMat({ player, view, catalog, definitions, candidateHints, 
   const badges = societyAttachments.filter(card => !card.faceDown &&
     isEmblem(card.currentSubtypes ?? definitions.get(card.cardId || '')?.subtypes));
   const otherAttachments = societyAttachments.filter(card => !badges.includes(card));
-  const ownTeam = view.players.find(item => item.id === view.you)?.team ?? 0;
   const renderCard = (card: Card) => <CardTile key={card.instanceId} card={card} definition={definitions.get(card.cardId || '')} viewerId={view.you} compact owner={view.players.find(item => item.id === card.owner)} controller={view.players.find(item => item.id === card.controller)} sameNameTag={tagFor(card)} selected={selectedIds.has(card.instanceId)} targeted={targetIds.has(card.instanceId)} actionable={candidateHints.has(card.instanceId)} actionHint={candidateHints.get(card.instanceId)} onSelect={() => onCard(card.instanceId)} onPreview={() => onPreview(card.instanceId)} onPreviewEnd={() => onPreview(null)} />;
   const renderPile = (kind: 'graveyard' | 'scoreCards' | 'headquarters', label: string) => {
     const cards = kind === 'headquarters' ? (view.headquarters?.find(zone => zone.playerId === player.id)?.cards || []) : view[kind].filter(card => card.owner === player.id);
@@ -27,7 +26,7 @@ export function PlayerMat({ player, view, catalog, definitions, candidateHints, 
     </details>;
   };
   return <section className={`hg-player-mat hg-team-${player.team}${mine ? ' hg-player-you' : ''}`} data-player-zone={player.id} data-team={player.team} data-side={player.team === ownTeam ? 'mine' : 'opponent'} aria-label={`${player.name}的玩家区`}>
-    <div className="hg-player-strip"><span className="hg-piece-avatar" aria-hidden="true">{player.seat + 1}</span>{targetIds.has(player.id) ? <button type="button" className="hg-player-target" data-player-target={player.id} aria-pressed={selectedIds.has(player.id)} onClick={() => onCard(player.id)}>选择玩家{player.name}</button> : <strong>{player.name}{mine ? ' · 你' : player.team === ownTeam ? ' · 队友' : ' · 对方'}</strong>}{player.isBot && <span className="hg-bot-mark">人机</span>}<small>席位 {player.seat + 1} · {player.deckName || catalog?.decks.find(deck => deck.id === player.deckId)?.name || '秘社'}{mine && view.yourDeck ? ` · 原始 ${view.yourDeck.cards.reduce((total, card) => total + card.count, 0)} 张` : ''}{player.eliminated ? ' · 已出局' : ''}</small>{(player.honor ?? 0) > 0 && <span aria-label={`${player.name}名誉点 ${player.honor}`}>名誉 {player.honor}</span>}<span className="hg-mat-resource" data-step-resources={stepResources}>费用 <b>{readyAssets + stepResources}</b>{stepResources > 0 ? <span> · 资产 {readyAssets} / {assets.length} · 本步骤费用 +{stepResources}</span> : <> / {assets.length}</>}</span></div>
+    <div className="hg-player-strip"><span className="hg-piece-avatar" aria-hidden="true">{player.seat + 1}</span>{targetIds.has(player.id) ? <button type="button" className="hg-player-target" data-player-target={player.id} aria-pressed={selectedIds.has(player.id)} onClick={() => onCard(player.id)}>选择玩家{player.name}</button> : <strong>{player.name}{view.you === 'spectator' ? ` · 团队 ${player.team + 1}` : mine ? ' · 你' : player.team === ownTeam ? ' · 队友' : ' · 对方'}</strong>}{player.isBot && <span className="hg-bot-mark">人机</span>}<small>席位 {player.seat + 1} · {player.deckName || catalog?.decks.find(deck => deck.id === player.deckId)?.name || '秘社'}{mine && view.yourDeck ? ` · 原始 ${view.yourDeck.cards.reduce((total, card) => total + card.count, 0)} 张` : ''}{player.eliminated ? ' · 已出局' : ''}</small>{(player.honor ?? 0) > 0 && <span aria-label={`${player.name}名誉点 ${player.honor}`}>名誉 {player.honor}</span>}<span className="hg-mat-resource" data-step-resources={stepResources}>费用 <b>{readyAssets + stepResources}</b>{stepResources > 0 ? <span> · 资产 {readyAssets} / {assets.length} · 本步骤费用 +{stepResources}</span> : <> / {assets.length}</>}</span></div>
     {societyZone && targetIds.has(societyZone.id) && <button type="button" className="hg-player-target" data-card-targeted="true" data-zone-target={societyZone.id} aria-pressed={selectedIds.has(societyZone.id)} onClick={() => onCard(societyZone.id)}>选择{player.name}的秘社</button>}
     <div className="seat-public">
       <Loyalty assets={assets} owner={player.name}/>

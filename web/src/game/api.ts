@@ -202,14 +202,15 @@ function timedSignal(signal?: AbortSignal | null): AbortSignal {
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 const headers = (session: SavedSession) => ({ Authorization: `Bearer ${session.token}` });
-const roomPath = (session: SavedSession) => `/api/rooms/${encodeURIComponent(session.roomId)}`;
+type Viewer = SavedSession | Pick<SavedSession, 'roomId' | 'inviteCode'>;
+const roomPath = (session: Viewer) => `/api/rooms/${encodeURIComponent(session.roomId)}`;
 /** A successful table response must belong to this seat and contain a usable table. */
-export function isRoomView(value: unknown, session: SavedSession): value is View {
+export function isRoomView(value: unknown, session: Viewer): value is View {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const view = value as Partial<View>;
   const records = (items: unknown) => Array.isArray(items)
     && items.every(item => !!item && typeof item === 'object' && !Array.isArray(item));
-  return view.roomId === session.roomId && view.you === `p${session.seat}`
+  return view.roomId === session.roomId && view.you === ('seat' in session ? `p${session.seat}` : 'spectator')
     && typeof view.version === 'number' && Number.isSafeInteger(view.version) && view.version >= 0
     && typeof view.inviteCode === 'string' && (view.mode === 'duel' || view.mode === 'teams')
     && (view.status === 'lobby' || view.status === 'playing' || view.status === 'finished')
@@ -321,10 +322,13 @@ export const joinRoom = (inviteCode: string, name: string, deckId: string) => en
 export const createRoomWithDeck = (name: string, mode: 'duel' | 'teams', deckDraft: DeckDraft) => enterRoom('/api/rooms', { name, mode, deckDraft });
 export const joinRoomWithDeck = (inviteCode: string, name: string, deckDraft: DeckDraft) => enterRoom('/api/rooms/join', { inviteCode, name, deckDraft });
 
-/** One authenticated version poll. No token in URLs, no full hidden state. */
-export async function pollState(session: SavedSession, version: number, signal: AbortSignal): Promise<View | null> {
+export async function pollState(session: Viewer, version: number | undefined, signal: AbortSignal): Promise<View | null> {
+  const query = new URLSearchParams();
+  if (!('token' in session)) query.set('invite', session.inviteCode);
+  if (version !== undefined) query.set('afterVersion', String(version));
+  const path = `${roomPath(session)}/${'token' in session ? 'state' : 'spectate'}?${query}`;
   let response: Response;
-  try { response = await fetch(`${roomPath(session)}/state?afterVersion=${version}`, { headers: headers(session), signal: timedSignal(signal), cache: 'no-store' }); }
+  try { response = await fetch(path, { headers: 'token' in session ? headers(session) : undefined, signal: timedSignal(signal), cache: 'no-store' }); }
   catch { throw new ApiError(0, '暂时无法连接牌桌服务，请检查连接后重试。'); }
   if (response.status === 204) return null;
   const body = await response.json().catch(() => ({}));

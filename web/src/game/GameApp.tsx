@@ -1,3 +1,5 @@
+import { Spectator } from './Spectator';
+import { SpectatorLink } from './RoomLobby';
 import { useState } from 'react';
 import { Help } from './Help';
 import { MatchPanel, queuedLaunch, rematch, type MatchLaunch } from './MatchPanel';
@@ -11,6 +13,12 @@ import { readLobbySelection } from './deckWorkspace';
 import './game.css';
 
 export function GameApp() {
+  const params = new URLSearchParams(location.search);
+  const roomId = params.get('spectate');
+  return roomId === null ? <PlayerApp /> : <Spectator roomId={roomId} inviteCode={params.get('invite') || ''} />;
+}
+
+function PlayerApp() {
   const game = useGame();
   const seatConflict = useSeatConflict(game.session);
   const [help, setHelp] = useState(false);
@@ -40,6 +48,7 @@ export function GameApp() {
             {(!game.session || game.playerMode === 'ordinary') && <div><button className="hg-button hg-button-quiet" disabled={game.playerModeLocked} onClick={game.startIndependentSession}>开始新的独立玩家会话</button>
               {game.playerMode === 'independent' && <button className="hg-button hg-button-quiet" disabled={game.playerModeLocked} onClick={game.useOrdinarySession}>切回普通玩家会话</button>}</div>}
           </section>
+          {game.view && game.view.status !== 'lobby' && <SpectatorLink view={game.view} />}
           {game.view && <RoomManagement key={game.view.roomId} view={game.view} blocked={game.busy || game.uncertain || game.connection !== 'online'} onAction={game.act} refresh={game.refresh} />}
         </div>
       </details>
