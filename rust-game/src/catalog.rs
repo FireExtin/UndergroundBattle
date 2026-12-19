@@ -195,8 +195,9 @@ pub fn catalog() -> &'static Catalog {
                 definition
             })
             .collect();
-        let decks =
+        let mut decks: Vec<DeckDefinition> =
             serde_json::from_value(raw["decks"].clone()).unwrap();
+        decks.extend(crate::deck::emblem_decks());
         let world: Vec<DeckEntry> =
             serde_json::from_value(raw["world"].clone()).unwrap();
         validate_base_world(&world, &cards).unwrap();

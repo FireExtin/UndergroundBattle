@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { kernel, catalog } from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import { DeckLibrary } from './DeckLibraryPanel';
+import { Lobby } from './Lobby';
 import { createDeckDraft, validateDeckDraft, saveDeckDraft, readDeckLibrary } from './deckLibrary';
 
 function draft(other) {
@@ -46,4 +47,20 @@ it.each(['黑', '蓝'])('rejects four copies of the shared red character in red/
   const m = render(<DeckLibrary catalog={catalog} onSelectDraft={vi.fn()} />);
   expect(screen.getByText('保存并选择此牌组', { selector: 'button' })).toBeDisabled();
   m.unmount();
+});
+
+it('offers all four emblem decks from the current catalog in the lobby', () => {
+  const create = vi.fn();
+  render(<Lobby catalog={catalog} busy={false} onCreate={create} onJoin={vi.fn()} retry={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '入席' }));
+  expect(screen.getByText('13 套自组预组')).toBeVisible();
+  for (const deck of catalog.decks.slice(9)) {
+    expect(validateDeckDraft(createDeckDraft(catalog, deck), catalog)).toMatchObject({ valid: true, total: 50 });
+    const button = screen.getByText(deck.name, { selector: 'strong' }).closest('button');
+    expect(button).toHaveTextContent('含徽记');
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+  }
+  fireEvent.click(screen.getByText('创建牌桌 →'));
+  expect(create).toHaveBeenCalledWith(expect.any(String), 'duel', 'clock-watch');
 });

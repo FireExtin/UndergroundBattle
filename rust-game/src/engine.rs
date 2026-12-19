@@ -4475,7 +4475,10 @@ mod tests {
                 .collect::<BTreeSet<_>>()
         );
         assert!(active.contains("DQJC116"));
-        assert_eq!(c.decks.len(), 9);
+        assert_eq!(c.decks.len(), 13);
+        for id in ["JC012", "JC025", "JC039", "JC053", "XQ39"] {
+            assert!(c.decks[9..].iter().any(|d| d.cards.iter().any(|e| e.card_id == id)));
+        }
         for deck in &c.decks {
             let draft = crate::deck::preset(&deck.id).unwrap();
             assert_eq!(deck.card_count, 50);
