@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { seatLabel } from './PassHistory';
+import { rewindableSteps, seatLabel } from './PassHistory';
 import { useDialogFocus } from './useDialogFocus';
 import type { View } from './types';
 
@@ -15,6 +15,7 @@ export function PracticeHistory({ view, disabled, initialStep, onClose, onRewind
   }, []);
   const steps = view.practice!.steps;
   const passes = steps.filter(s => s.passed).length;
+  const available = new Set(rewindableSteps(view));
   const [hidePasses, setHidePasses] = useState(false);
   const index = selection?.version === view.version ? steps.findIndex(s => s.version === selection.step) : -1;
   const selected = steps[index];
@@ -23,20 +24,17 @@ export function PracticeHistory({ view, disabled, initialStep, onClose, onRewind
       <header><div><small>人机陪练 · 第 {view.turn} 回合</small><h2>回到哪一步？</h2></div>
         <button type="button" className="hg-button hg-button-quiet" onClick={onClose}>返回牌桌</button>
       </header>
-      <p>选中一条自己的记录，回到这次行动之前。对手的后续行动也会撤销。</p>
+      <p>最多保留最近 60 次非让过决定。回退到所选行动之前，对手的后续行动也会撤销。</p>
       {passes > 0 && passes < steps.length && <label className="filter-passes">
-        <input type="checkbox" checked={hidePasses} onChange={event => {
-          setHidePasses(event.target.checked);
-          if (event.target.checked && selected?.passed) setSelection(undefined);
-        }}/>
+        <input type="checkbox" checked={hidePasses} onChange={event => setHidePasses(event.target.checked)}/>
         隐藏让过（{passes}）<small>共 {steps.length} 步</small>
       </label>}
-      <ol reversed aria-label="可回退的行动">{steps.slice().reverse().map((step, i) =>
+      <ol reversed aria-label="练习决定">{steps.slice().reverse().map((step, i) =>
         hidePasses && step.passed ? null : <li key={step.version}>
-          <button type="button" aria-pressed={selected === step}
+          <button type="button" aria-pressed={selected === step} disabled={!available.has(step)}
             onClick={() => setSelection({ step: step.version, version: view.version })}>
             <span>{steps.length - i}</span><small>第 {step.turn} 回合</small><b>{seatLabel(step.label)}</b>
-            <span aria-hidden="true">{selected === step ? '✓' : '↶'}</span>
+            <span aria-hidden="true">{selected === step ? '✓' : available.has(step) ? '↶' : '–'}</span>
           </button>
         </li>)}</ol>
       <footer>

@@ -196,7 +196,7 @@ it('filters recorded passes without renumbering or keeping a hidden selection ac
   render(table({...view, version:7, practice:{branch:0, steps}}));
   click('悔棋');
   const dialog = within(screen.getByRole('dialog', {name:'练习行动记录'}));
-  click(/响应让过/);
+  expect(dialog.getByRole('button', {name:/响应让过/})).toBeDisabled();
   fireEvent.click(dialog.getByRole('checkbox', {name:/隐藏让过/}));
   expect(dialog.queryByText('响应让过')).toBeNull();
   expect(dialog.getByRole('button',{name:/确认回到/})).toBeDisabled();
@@ -349,4 +349,16 @@ it('shows both the printed and discounted hand cost even when the new price is z
   render(table({...view,hand:[discounted]}));
   click('查看无知路人');
   expect(quick().getByText(/正面费用 1 → 0/)).toBeVisible();
+});
+
+it('keeps older decisions readable, only offers the last 60 actions and closes rewind at game end', () => {
+  const steps = Array.from({length:61}, (_,version) => ({version,turn:1,label:'行动' + version}));
+  const state = {...view,version:61,practice:{branch:0,steps}};
+  const {rerender} = render(table(state));
+  click('悔棋');
+  expect(screen.getByRole('button',{name:/行动0/})).toBeDisabled();
+  expect(screen.getByRole('button',{name:/行动1$/})).toBeEnabled();
+  click('返回牌桌');
+  rerender(table({...state,status:'finished'}));
+  expect(screen.getByRole('button',{name:'悔棋'})).toBeDisabled();
 });

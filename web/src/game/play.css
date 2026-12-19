@@ -139,7 +139,8 @@
   border:1px solid #cab17b36;font:14px/1.4 var(--sans);
 }
 .practice-history li button span {color:#e4be79;text-align:center;font-variant-numeric:tabular-nums}
-.practice-history li button:hover {border-color:#aa9164}
+.practice-history li button:disabled {opacity:.6;cursor:default}
+.practice-history li button:enabled:hover {border-color:#aa9164}
 .practice-history li button[aria-pressed=true] {background:#1d423b;border-color:#97e7c6;color:white}
 .practice-history li button[aria-pressed=true] span {color:#9dffdf}
 .practice-history footer {border-top:1px solid #cba67050;padding-top:12px}

@@ -91,7 +91,9 @@ impl RoomEnvelope {
             | Some(SessionAction::PassResponse { .. } | SessionAction::CancelAndPass { .. }) => {
                 true
             }
-            Some(SessionAction::Game { action }) => action.kind == "pass",
+            Some(SessionAction::Game { action } | SessionAction::SubmitResponse { action, .. }) => {
+                action.kind == "pass"
+            }
             _ => false,
         };
         let steps = &mut self.practice.as_mut().unwrap().steps;
@@ -117,11 +119,21 @@ impl RoomEnvelope {
         let Some(practice) = self.practice.as_ref().filter(|_| seat == 0) else {
             return Err(failure("invalid_action", "仅人机陪练可以悔棋"));
         };
-        if !practice.steps.iter().any(|s| s.version == step) {
-            return Err(failure("invalid_action", "请选择当前练习记录里的步骤"));
+        if self.game.status == "finished" {
+            return Err(failure("invalid_action", "本局已结束，无法悔棋"));
         }
-        let before =
-            checkpoint.ok_or_else(|| failure("version_conflict", "记录已更新，请刷新牌桌"))?;
+        let Some(decision) = practice.steps.iter().find(|s| s.version == step) else {
+            return Err(failure("invalid_action", "请选择当前练习记录里的步骤"));
+        };
+        if decision.passed {
+            return Err(failure("invalid_action", "让过不保存快照，请选择其他行动"));
+        }
+        let before = checkpoint.ok_or_else(|| {
+            failure(
+                "invalid_action",
+                "这一步的快照已清理，最多保留最近 60 次非让过决定",
+            )
+        })?;
         let window_seq = self.pacing.window_seq;
         *self = Self::from_persisted(before).map_err(|e| failure("invalid_action", e))?;
         self.resume_practice(revision, now, window_seq)

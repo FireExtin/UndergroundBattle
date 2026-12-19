@@ -330,6 +330,38 @@ mod tests {
         assert!(store.audit_replay(&s.room_id).unwrap().matches);
     }
 
+    #[test]
+    fn practice_journal_replays_after_pruning_and_finish() {
+        let store = Store::open(":memory:").unwrap();
+        let request: MatchRequest = serde_json::from_value(json!({
+            "name":"练习", "mode":"duel", "deck":"responders", "botDeck":"watchers",
+            "allowBots":true, "botAfterSeconds":0
+        })).unwrap();
+        let mut room = matchmaking::open("solo".into(), "SOLO".into(), "duel".into(),
+            vec![request.entrant(1).unwrap()], 1).unwrap();
+        store.inner.db.lock().unwrap().execute(
+            "INSERT INTO rooms(id,invite,initial_state,state) VALUES('solo','SOLO',?1,?1)",
+            [serde_json::to_string(&room).unwrap()]).unwrap();
+        let snapshots = || store.inner.db.lock().unwrap().query_row(
+            "SELECT count(json_type(entry,'$.SessionEvents.practiceBefore')) FROM journal",
+            [], |row| row.get::<_, usize>(0)).unwrap();
+        let mut saved = 0;
+        while room.status == "playing" {
+            let (seat, command) = matchmaking::next_bot(&room)
+                .unwrap_or_else(|| (0, crate::bot::command(&room, 0).unwrap()));
+            let next = room.transition(seat, Some(command), 10_000 + room.revision * 30).unwrap();
+            assert!(store.persist("solo", &room, &next, None).unwrap());
+            if next.save_practice {
+                saved += 1;
+                assert_eq!(snapshots(), saved.min(60));
+            }
+            room = RoomEnvelope::from_persisted(&next.state).unwrap();
+        }
+        assert!(saved > 60);
+        assert_eq!(snapshots(), 0);
+        assert!(store.audit_replay("solo").unwrap().matches);
+    }
+
     #[tokio::test]
     async fn practice_rewinds_an_opening_shuffle_restarts_and_forks_without_replaying_stale_ids() {
         let file = tempfile::NamedTempFile::new().unwrap();

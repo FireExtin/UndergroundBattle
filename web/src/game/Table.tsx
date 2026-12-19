@@ -334,7 +334,7 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
   const [history, setHistory] = useState<{ step?: number }>();
   const historyOpen = !!history;
   const [readingRecords, setReadingRecords] = useState(false);
-  const canRewind = !!view.practice?.steps.length && !view.pause && !busy && !uncertain && connection === 'online';
+  const canRewind = view.status === 'playing' && !!view.practice?.steps.length && !view.pause && !busy && !uncertain && connection === 'online';
   const openHistory = (step?: number) => {
     setManualEpoch(i => i + 1);
     setHistory({ step });

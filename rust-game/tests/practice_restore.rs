@@ -193,7 +193,7 @@ fn public_resources_are_the_same_for_both_seats_and_rewinding_restores_the_emble
 }
 
 #[test]
-fn rewind_preserves_a_composing_intent_and_restores_an_expired_decision_with_fresh_window_ids() {
+fn rewind_preserves_a_composing_intent_but_cancel_and_timeout_only_record_passes() {
     let offered = until(practice("responders", 6), |v| {
         v.response_window.as_ref().is_some_and(|w| w.can_begin)
     });
@@ -214,9 +214,32 @@ fn rewind_preserves_a_composing_intent_and_restores_an_expired_decision_with_fre
             intent_id: "slow".into(),
         },
     );
-    let passed =
-        RoomEnvelope::from_persisted(&submit(&selecting, 0, cancel.clone()).state).unwrap();
-    let editing = undo(&passed, &selecting, 60_000);
+    let cancelled = submit(&selecting, 0, cancel.clone());
+    assert!(!cancelled.save_practice);
+    let response = selecting
+        .view(0, 0)
+        .legal_actions
+        .iter()
+        .find(|a| a.action.ability_id.as_deref() == Some("ceasefire"))
+        .unwrap().action.clone();
+    let sent = submit(
+        &selecting,
+        0,
+        cmd(
+            &selecting,
+            SessionAction::SubmitResponse {
+                window_id: window.id.clone(),
+                intent_id: "slow".into(),
+                action: response,
+            },
+        ),
+    );
+    assert!(sent.save_practice);
+    let editing = undo(
+        &RoomEnvelope::from_persisted(&sent.state).unwrap(),
+        &selecting,
+        60_000,
+    );
     let view = editing.view(0, 60_000);
     let current = view.response_window.as_ref().unwrap();
     assert_ne!(current.id, window.id);
@@ -235,7 +258,7 @@ fn rewind_preserves_a_composing_intent_and_restores_an_expired_decision_with_fre
     let timeout = fresh
         .transition(0, None, 90_000 + INTENT_DURATION_MS)
         .unwrap();
-    assert!(timeout.save_practice);
+    assert!(!timeout.save_practice);
     assert!(
         timeout
             .view
@@ -248,12 +271,12 @@ fn rewind_preserves_a_composing_intent_and_restores_an_expired_decision_with_fre
             .passed
     );
     let expired = RoomEnvelope::from_persisted(&timeout.state).unwrap();
-    let again = undo(&expired, &fresh, 150_000);
-    let restored = again.view(0, 150_000).response_window.unwrap();
-    assert_ne!(restored.id, fresh_id);
-    assert_eq!(
-        restored.members[0].deadline_ms,
-        Some(150_000 + INTENT_DURATION_MS)
+    let command = cmd(
+        &expired,
+        SessionAction::RewindPractice {
+            step: fresh.revision,
+        },
     );
-    assert!(restored.can_begin);
+    let rejected = expired.transition(0, Some(command), 150_000).unwrap();
+    assert!(rejected.error_message.unwrap().contains("让过不保存快照"));
 }

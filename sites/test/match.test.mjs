@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { kernel } from '../../rust-game-wasm/tests/current-kernel.mjs';
+import { RoomService } from '../src/service.mjs';
 import { createWorker } from '../src/http.mjs';
 import { harness } from './worker.mjs';
 
@@ -180,5 +181,48 @@ test('a live duel cannot rewind from either seat after both players see replacem
     assert.equal(denied.body.view.version, before.version);
     assert.deepEqual(denied.body.view.hand, before.hand);
     assert.deepEqual((await read(player)).hand, before.hand);
+  }
+});
+
+test('D1 retains 60 real decisions, preserves passes and drops only snapshots on finish', async t => {
+  const h = await harness(t);
+  const service = new RoomService(h.db(), kernel);
+  const id = 'practice';
+  const entrant = kernel.matchEntrant(JSON.stringify({mode:'duel', name:'练习', deck:'responders',
+    allowBots:true, botDeck:'watchers', botAfterSeconds:0}), '1');
+  let { state } = JSON.parse(kernel.matchedRoom(id, 'SOLO', 'duel', '[' + entrant + ']', '1'));
+  await service.store.create({id, invite:'SOLO', state, nonce:'start', tokenHash:'seat', requestHash:'start', intentHash:'open', response:'{}'});
+  const snapshots = () => h.db().prepare("SELECT count(json_type(entry,'$.SessionEvents.practiceBefore')) AS n FROM journal").first('n');
+  let saved = 0, passes = 0;
+  for (let version = 1; ; version++) {
+    const [seat, cmd] = JSON.parse(kernel.nextBot(state)) || [0, JSON.parse(kernel.botCommand(state, 0))];
+    const next = JSON.parse(kernel.applyRoom(state, seat, JSON.stringify(cmd), String(10000 + version * 30)));
+    const values = {id, expectedVersion:version - 1, state:next.state, version, nonce:String(version), ...service.sessionEntry(state, next)};
+    assert.equal(next.outcome, 'accepted');
+    passes += JSON.parse(values.entry).SessionEvents.publicPasses?.length || 0;
+    if (seat === 0 && next.view.practice.steps.at(-1).passed) assert.equal(next.savePractice, false);
+    if (next.savePractice) saved++;
+    const finished = next.view.status === 'finished';
+    if (finished) {
+      assert.equal(await service.store.system({...values, expectedVersion:0, nonce:'lost'}), false);
+      assert.equal(await snapshots(), 60);
+    }
+    assert.ok(await service.store.command({...values, seat, commandId:cmd.commandId, intentHash:cmd.commandId, response:JSON.stringify(next.view)}));
+    state = next.state;
+    if (saved === 61 && next.savePractice) {
+      assert.equal(await snapshots(), 60);
+      assert.equal(await service.store.practiceBefore(id, 0), null);
+      const rewind = {commandId:'old', expectedVersion:version, action:{kind:'rewindPractice',step:0}};
+      const denied = JSON.parse(kernel.applyRoom(state, 0, JSON.stringify(rewind), '60000'));
+      assert.match(denied.errorMessage, /快照已清理/);
+    }
+    if (finished) {
+      assert.ok(saved > 60 && passes > 0);
+      assert.equal(await snapshots(), 0);
+      const rows = await h.db().prepare(`SELECT count(json_type(entry,'$.SessionEvents.events')) AS events,
+        sum(json_array_length(entry,'$.SessionEvents.publicPasses')) AS passes FROM journal`).first();
+      assert.deepEqual(rows, { events:version, passes });
+      break;
+    }
   }
 });

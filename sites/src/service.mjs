@@ -83,9 +83,10 @@ export class RoomService {
   }
   sessionEntry(state, next) {
     const publicPasses = capturePasses(this.kernel, state, next);
-    return JSON.stringify({ SessionEvents: { events: next.journal,
+    const entry = JSON.stringify({ SessionEvents: { events: next.journal,
       ...(next.savePractice ? { practiceBefore: state } : {}),
       ...(publicPasses.length ? { publicPasses } : {}) } });
+    return { entry, pruneThrough: next.prunePracticeThrough };
   }
   async refreshedRoom(id, seat) {
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -95,7 +96,7 @@ export class RoomService {
       if (!next.changed) return { room, view: next.view };
       if (next.version !== room.version + 1) throw new Error('Unexpected clock revision');
       const committed = await this.store.system({ id, expectedVersion: room.version, state: next.state,
-        version: next.version, nonce: secure(16), entry: this.sessionEntry(room.state, next) });
+        version: next.version, nonce: secure(16), ...this.sessionEntry(room.state, next) });
       if (committed) return { room: { ...room, state: next.state, version: next.version }, view: next.view };
     }
     throw new HttpError(409, '牌桌正在变化，请重新同步');
@@ -211,7 +212,7 @@ export class RoomService {
       const [seat, command] = move, { commandId, expectedVersion, action } = command;
       const next = JSON.parse(this.kernel.applyRoom(room.state, seat, JSON.stringify(command), String(view.serverNowMs)));
       const values = { id: room.id, expectedVersion: room.version, state: next.state, version: next.version,
-        nonce: secure(16), entry: this.sessionEntry(room.state, next) };
+        nonce: secure(16), ...this.sessionEntry(room.state, next) };
       // A deadline may expire between choosing and committing the move.
       const committed = next.outcome === 'accepted'
         ? await this.store.command({ ...values, seat, commandId, intentHash: await intent({ seat, expectedVersion, action }), response: JSON.stringify(next.view) })
@@ -254,7 +255,7 @@ export class RoomService {
       }
       if (next.version !== room.version + 1) throw new Error('Unexpected session revision');
       const values = { id, expectedVersion: room.version, state: next.state, version: next.version, nonce: secure(16),
-        entry: this.sessionEntry(room.state, next) };
+        ...this.sessionEntry(room.state, next) };
       const accepted = next.outcome === 'accepted';
       const committed = accepted
         ? await this.store.command({ ...values, rewind: next.journal[0]?.PracticeRestore?.step, seat, commandId: body.commandId, intentHash: hash, response: JSON.stringify(next.view) })

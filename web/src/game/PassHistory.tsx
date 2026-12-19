@@ -21,9 +21,14 @@ export function LatestPass({ history }: { history: View['passHistory'] }) {
   return latest ? <div className="hg-latest-pass" role="status" aria-label="最近让过"><b>最近让过</b><span>{passRecordText(latest)}</span></div> : null;
 }
 
+export function rewindableSteps(view: View) {
+  return view.practice?.steps.filter(s => !s.passed).slice(-60);
+}
+
 export function TableRecords({ view, onReview, onReading }: {
   view: View; onReview?: (step: number) => void; onReading?: (open: boolean) => void;
 }) {
+  const decisions = onReview && rewindableSteps(view);
   const entries = [
     ...(view.passHistory || []).map(entry => ({ key: `pass:${entry.id}`, version: entry.version, text: passRecordText(entry), pass: true })),
     ...view.log.map((entry, index) => ({ key: `log:${entry.version}:${index}`, ...entry, pass: false })),
@@ -32,7 +37,7 @@ export function TableRecords({ view, onReview, onReading }: {
     <ol aria-label="牌桌行动记录">{entries.map((entry, index) => {
       // Several public lines can come from one decision. Link that decision only once.
       const step = onReview && entries[index - 1]?.version !== entry.version
-        && view.practice?.steps.find(s => s.version + 1 === entry.version);
+        && decisions?.find(s => s.version + 1 === entry.version);
       return <li key={entry.key} data-pass-record={entry.pass || undefined}>{entry.text}
         {step && <button type="button" className="review-step" aria-haspopup="dialog"
           aria-label={'从这步悔棋 · ' + seatLabel(step.label)} onClick={event => {

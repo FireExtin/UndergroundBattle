@@ -184,6 +184,8 @@ pub struct RoomTransition {
     pub seat: usize,
     pub changed: bool,
     pub save_practice: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prune_practice_through: Option<u64>,
     pub journal: Vec<SessionEvent>,
     pub outcome: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -656,14 +658,27 @@ impl RoomEnvelope {
         next.result(seat, now, journal, error)
     }
     fn result(&self, seat: usize, now: u64, journal: Vec<SessionEvent>, error: Option<(String, String)>) -> RuleResult<RoomTransition> {
+        let practice = self.practice.as_ref().filter(|_| !journal.is_empty());
+        let save_practice = self.game.status != "finished" && practice.and_then(|p| p.steps.last())
+            .is_some_and(|step| !step.passed && step.version + 1 == self.revision);
+        let prune_practice_through = practice.and_then(|p| {
+            if self.game.status == "finished" {
+                Some(self.revision)
+            } else if save_practice {
+                // Steps name the pre-action version, journal rows the committed version.
+                p.steps.iter().rev().filter(|s| !s.passed).nth(60).map(|s| s.version + 1)
+            } else {
+                None
+            }
+        });
         Ok(RoomTransition {
             state: serde_json::to_string(self).map_err(|_| "房间状态序列化失败")?,
             view: self.view(seat, now),
             version: self.revision,
             seat,
             changed: !journal.is_empty(),
-            save_practice: !journal.is_empty() && self.practice.as_ref().and_then(|p| p.steps.last())
-                .is_some_and(|step| step.version + 1 == self.revision),
+            save_practice,
+            prune_practice_through,
             journal,
             outcome: if error.is_some() {
                 "rejected"

@@ -37,7 +37,12 @@ export class RoomStore {
     const row = await this.stmt("SELECT json_extract(entry,'$.SessionEvents.practiceBefore') AS state FROM journal WHERE room_id=? AND version=?", id, step + 1).first();
     return row?.state;
   }
-  async command({ id, seat, commandId, intentHash, expectedVersion, state, version, nonce, response, entry, rewind }) {
+  prunePractice(id, version, nonce, through) {
+    return through === undefined ? [] : [this.stmt(`UPDATE journal SET entry=json_remove(entry,'$.SessionEvents.practiceBefore')
+      WHERE room_id=? AND version<=? AND json_type(entry,'$.SessionEvents.practiceBefore') IS NOT NULL
+      AND EXISTS (SELECT 1 FROM rooms WHERE id=? AND version=? AND attempt_nonce=?)`, id, through, id, version, nonce)];
+  }
+  async command({ id, seat, commandId, intentHash, expectedVersion, state, version, nonce, response, entry, rewind, pruneThrough }) {
     const result = await this.db.batch([
       this.stmt('UPDATE rooms SET state=?,version=?,attempt_nonce=? WHERE id=? AND version=? AND NOT EXISTS(SELECT 1 FROM commands WHERE room_id=? AND command_id=?)',
         state, version, nonce, id, expectedVersion, id, commandId),
@@ -48,16 +53,18 @@ export class RoomStore {
         this.stmt("UPDATE commands SET response='null' WHERE room_id=? AND version>? AND EXISTS (SELECT 1 FROM rooms WHERE id=? AND version=? AND attempt_nonce=?)",
           id, rewind, id, version, nonce),
       ]),
+      ...this.prunePractice(id, version, nonce, pruneThrough),
       this.stmt('INSERT INTO journal(room_id,version,entry) SELECT id,?,? FROM rooms WHERE id=? AND version=? AND attempt_nonce=?', version, entry, id, version, nonce),
       this.stmt('INSERT INTO commands(room_id,seat,command_id,intent_hash,response,version) SELECT id,?,?,?,?,? FROM rooms WHERE id=? AND version=? AND attempt_nonce=?',
         seat, commandId, intentHash, response, version, id, version, nonce),
     ]);
     return result[0].meta.changes === 1;
   }
-  async system({ id, expectedVersion, state, version, nonce, entry }) {
+  async system({ id, expectedVersion, state, version, nonce, entry, pruneThrough }) {
     const result = await this.db.batch([
       this.stmt('UPDATE rooms SET state=?,version=?,attempt_nonce=? WHERE id=? AND version=?',
         state, version, nonce, id, expectedVersion),
+      ...this.prunePractice(id, version, nonce, pruneThrough),
       this.stmt('INSERT INTO journal(room_id,version,entry) SELECT id,?,? FROM rooms WHERE id=? AND version=? AND attempt_nonce=?',
         version, entry, id, version, nonce),
     ]);

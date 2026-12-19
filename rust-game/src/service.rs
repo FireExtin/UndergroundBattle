@@ -456,6 +456,11 @@ impl Store {
             tx.execute("DELETE FROM journal WHERE room_id=?1 AND version>?2", params![id,step])?;
             tx.execute("UPDATE commands SET response='null' WHERE room_id=?1 AND json_extract(response,'$.version')>?2", params![id,step])?;
         }
+        if let Some(through) = transition.prune_practice_through {
+            tx.execute("UPDATE journal SET entry=json_remove(entry,'$.SessionEvents.practiceBefore')
+                WHERE room_id=?1 AND version<=?2 AND json_type(entry,'$.SessionEvents.practiceBefore') IS NOT NULL",
+                params![id, through])?;
+        }
         let entry = serde_json::to_string(&Journal::SessionEvents {
             events: transition.journal.clone(),
             practice_before: transition.save_practice.then(|| serde_json::to_string(prior)).transpose()?,
