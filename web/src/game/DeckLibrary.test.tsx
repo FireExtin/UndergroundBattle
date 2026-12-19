@@ -148,3 +148,21 @@ describe('local named deck editor', () => {
     expect(screen.queryByText(/同名最多 3 张，当前合计 50/)).not.toBeInTheDocument();
   });
 });
+
+it('finds emblem attachments by subtype even when the name is 方碑印记 and combines the shortcut with other filters', () => {
+  const seal = {kind:'attachment', cost:2, text:'结附于本方秘社', supported:true, deckCopyLimit:3,subtypes:['徽章']};
+  render(<DeckLibrary catalog={{...catalog,cards:[...catalog.cards,{...seal,id:'XQ39',name:'方碑印记',color:'黑'},
+    {...seal,id:'JC025',name:'猎手论坛徽记',color:'绿'}]}} onSelectDraft={vi.fn()}/>);
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search,{target:{value:'徽记'}});
+  expect(screen.getByText(/找到 2 种卡牌/)).toBeVisible();
+  fireEvent.change(search,{target:{value:''}});
+  const filter = screen.getByRole('button',{name:'徽记'});
+  fireEvent.click(filter);
+  expect(filter).toHaveAttribute('aria-pressed','true');
+  expect(screen.getByText(/找到 2 种卡牌/)).toBeVisible();
+  fireEvent.change(search,{target:{value:'方碑'}});
+  expect(screen.getByText(/找到 1 种卡牌/)).toBeVisible();
+  fireEvent.click(filter);
+  expect(search).toHaveValue('方碑');
+});

@@ -1,17 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, newCommandId, request, isEntrySession } from './api';
-import { publicDeckDraft, readDeckLibrary, type DeckDraft } from './deckLibrary';
+import { createDeckDraft, publicDeckDraft, readDeckLibrary, type DeckDraft } from './deckLibrary';
 import { readLobbySelection, saveLobbySelection } from './deckWorkspace';
 import { readPlayerName, rememberPlayerName } from './playerNameStorage';
 import { playerStorage } from './playerStorage';
 import type { Catalog, Session, View } from './types';
 import { useDialogFocus } from './useDialogFocus';
+import { DeckEmblems, deckEmblems } from './SeatResources';
 import './match.css';
 
 type Settings = { mode: 'duel' | 'teams'; deck: string | DeckDraft; name: string; botDeck?: string; allowBots: boolean; botAfterSeconds: number };
 type Pending = { ticket: string; settings: Settings };
 type Waiting = { status: 'queued'; count: number; capacity: number; waitedSeconds: number };
 export type MatchLaunch = { practice: boolean; replay?: Settings };
+const lesson = 'practice-emblems';
+
+// Each colour has three emblems and seven cheap characters. Use the normal deck, draw and mulligan rules.
+function emblemLesson(catalog: Catalog): DeckDraft {
+  const cards = [
+    ['JC012', 'JC001', 'JC002', 'WM001'],
+    ['JC025', 'JZ08', 'WM011', 'JC014'],
+    ['JC053', 'JC042', 'JC043', 'CQ11'],
+    ['JC039', 'WM021', 'JC028', 'JZ22'],
+    ['XQ39', 'XQ36', 'JC084', 'JZ48'],
+  ].flatMap(row => row.map((cardId, index) => ({ cardId, count: index < 2 ? 3 : 2 })));
+  return { ...createDeckDraft(catalog), id: lesson, name: '徽记练习', cards };
+}
+
 const queueKey = 'hegemony.matchQueue.v1';
 const roomKey = (id: string) => 'hegemony.matchSettings.' + id;
 
@@ -101,7 +116,9 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
           if (await callback.current.onEnter(result)) {
             persist(queueKey, null);
             const selection = pending.settings.deck;
-            if (typeof selection !== 'string') saveLobbySelection({ kind: 'draft', draft: selection });
+            if (typeof selection !== 'string') {
+              if (selection.id !== lesson) saveLobbySelection({ kind: 'draft', draft: selection });
+            }
             else if (selection === 'random' && result.view.yourDeck) saveLobbySelection({ kind: 'draft', draft: result.view.yourDeck });
             else saveLobbySelection({ kind: 'preset', deckId: selection });
           }
@@ -125,9 +142,10 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
 
   const drafts = readDeckLibrary().drafts;
   const selected = deck || catalog?.decks[0]?.id || '';
+  const currentDeck = typeof selected === 'string' ? catalog?.decks.find(d => d.id === selected) : selected;
   const elapsed = waiting?.waitedSeconds || 0;
   return <div className="hg-match-shade"><section ref={panel} className="hg-match-panel" role="dialog" aria-modal="true" aria-labelledby="match-title" tabIndex={-1}>
-    <header><h2 id="match-title">{pending ? (launch.practice ? '正在安排陪练' : '正在寻找对手') : '开局'}</h2>{!pending && <button type="button" className="hg-match-close" onClick={onClose} aria-label="关闭开局面板">×</button>}</header>
+    <header><h2 id="match-title">{pending ? (launch.practice ? '正在安排陪练' : '正在寻找对手') : launch.practice ? '人机陪练' : '开局'}</h2>{launch.practice && !pending && <small>可从行动记录悔棋</small>}{!pending && <button type="button" className="hg-match-close" onClick={onClose} aria-label="关闭开局面板">×</button>}</header>
     {pending ? <div className="hg-match-queue">
       <div className="hg-match-timing"><span>已等待</span><strong>{String(Math.floor(elapsed / 60)).padStart(2,'0')}:{String(elapsed % 60).padStart(2,'0')}</strong></div>
       <div className="hg-match-count"><b>{waiting?.count ?? 1} / {pending.settings.mode === 'teams' ? 4 : 2}</b> 人已入队</div>
@@ -146,10 +164,16 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
         if (value.startsWith('draft:')) setDeck(publicDeckDraft(drafts.find(d => 'draft:' + d.id === value)!)); else setDeck(value);
       }}>
         {typeof selected !== 'string' && <option value="snapshot">当前套牌 · {selected.name}</option>}
-        <optgroup label="预组">{catalog?.decks.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>
+        <optgroup label="预组">{catalog?.decks.map(d => <option key={d.id} value={d.id}>{d.name}{deckEmblems(d, catalog.cards).length ? ' · 含徽记' : ''}</option>)}</optgroup>
         {!!drafts.length && <optgroup label="已保存的套牌">{drafts.map(d => <option key={d.id} value={'draft:' + d.id}>{d.name}</option>)}</optgroup>}
         <option value="random">随机双色</option>
       </select></label>
+      {catalog && <div className="match-emblems">
+        <DeckEmblems deck={currentDeck} cards={catalog.cards}/>
+        {launch.practice && currentDeck?.id !== lesson &&
+          <button className="hg-text-link" type="button" onClick={() => setDeck(emblemLesson(catalog))}>换用徽记练习套牌</button>}
+      </div>}
+      {currentDeck?.id === lesson && <p className="match-lesson">起手尽量保留一枚徽记和一张同色角色。先用同色牌建立资产，攒到 2 费后打出徽记。</p>}
       {launch.practice && <label className="hg-field">人机套牌<select value={botDeck} onChange={e => setBotDeck(e.target.value)}>
         <option value="random">随机（与你不同）</option>
         {catalog?.decks.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}

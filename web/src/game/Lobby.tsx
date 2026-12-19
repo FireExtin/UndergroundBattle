@@ -1,5 +1,6 @@
 import { Dial } from './Veil';
 import { useEffect, useRef, useState } from 'react';
+import { deckEmblems, DeckEmblems } from './SeatResources';
 import { cardScanUrl } from './cardScans';
 import { FactionCoverage } from './FactionCoverage';
 import { CoreSelect, DeckLibrary } from './DeckLibraryPanel';
@@ -28,7 +29,7 @@ export function DeckPicker({ decks, cards, value, onChange, disabled = false, al
     const sample = cardScanUrl(deck.cards.at(-1)?.cardId);
     return <button type="button" key={deck.id} data-deck-id={deck.id} data-deck-main-faction={composition.main.id} className={`hg-deck hg-deck-faction-${composition.main.id} ${value === deck.id ? 'hg-selected' : ''}`} onClick={() => onChange(deck.id)} disabled={disabled || (allowedIds !== undefined && !allowedIds.includes(deck.id))} aria-pressed={value === deck.id}>
       {sample && <img className="hg-deck-sample" src={sample} alt="" loading="lazy" />}<span className="hg-deck-sigil" aria-hidden="true">{theme.mark}</span>
-      <span className="hg-deck-role">{theme.role}</span><strong>{deck.name}</strong><span className="hg-deck-description">{deck.description}</span>
+      <span className="hg-deck-role">{theme.role}{deckEmblems(deck, cards).length ? ' · 含徽记' : ''}</span><strong>{deck.name}</strong><span className="hg-deck-description">{deck.description}</span>
       <span className="hg-deck-colors" aria-label={`${deck.name}的颜色组成`}>{composition.colors.map(({ faction, count }) => <span key={faction.id} className={`hg-faction-${faction.id}`} data-deck-faction={faction.id} data-card-count={count}><i className="hg-faction-swatch" aria-hidden="true" />{faction.color} · {faction.name} {count} 张</span>)}</span>
       <span className="hg-deck-footer">{composition.total} 张 · 自组预组 <span>{value === deck.id ? '✓ 已选择' : '选择牌组 ↗'}</span></span>
     </button>;
@@ -103,7 +104,7 @@ export function Lobby({ independent = false, catalog, busy, onMatch, onCreate, o
       <h1 ref={heading} tabIndex={-1}>世界的背面，<br /><em>等你落子。</em></h1>
       <p>派遣角色，争夺城市的隐秘权柄。<br />与一位对手交锋，或和伙伴并肩加入四人牌桌。</p>
       <div className="hg-match-entry"><button className="hg-button hg-button-primary" disabled={!onMatch || !catalog} onClick={() => onMatch?.(false)}>寻找对手</button><button className="hg-button hg-button-quiet" disabled={!onMatch || !catalog} onClick={() => onMatch?.(true)}>人机陪练</button></div>
-      <div className="hg-hero-features"><a href="?table=midnight" className="city-entry midnight-entry">午夜试桌</a><a href="?table=3d" className="city-entry">星盘试桌 3D</a><a href="?theatre=京都" className="city-entry">星仪剧场 3D</a><a href="?cities=伦敦" className="city-entry">城市巡览</a><span>◈ 调查</span><span>⚔ 战斗</span><span>⚑ 势力</span></div>
+      <div className="hg-hero-features"><span>自由体验</span><a href="?table=midnight" className="city-entry midnight-entry">午夜试桌</a><a href="?table=3d" className="city-entry">星盘试桌 3D</a><a href="?theatre=京都" className="city-entry">星仪剧场 3D</a><a href="?cities=伦敦" className="city-entry">城市巡览</a></div>
     </section><section className="hg-lobby-portals" aria-label="开始探索">
       <button type="button" className="hg-lobby-portal" onClick={() => { setTab('create'); navigateLobby('play'); }}><span aria-hidden="true">◈</span><strong>创建牌桌</strong><p>选择两人对决或四人协作，邀伙伴入席。</p><small>建立新的邀请牌桌 →</small></button>
       <button type="button" className="hg-lobby-portal" onClick={() => { setTab('join'); navigateLobby('play'); }}><span aria-hidden="true">⌖</span><strong>邀请码加入</strong><p>带着伙伴分享的邀请码，前往同一张牌桌。</p><small>前往入席 →</small></button>
@@ -124,6 +125,7 @@ export function Lobby({ independent = false, catalog, busy, onMatch, onCreate, o
         <div className="hg-section-title"><span className="hg-eyebrow"> {invitationOnly ? '受邀加入' : '入席'}</span>{!invitationOnly && <div className="hg-tabs"><button type="button" className={tab === 'create' ? 'hg-tab-active' : ''} onClick={() => setTab('create')}>创建牌桌</button><button type="button" className={tab === 'join' ? 'hg-tab-active' : ''} onClick={() => setTab('join')}>邀请码加入</button></div>}</div>
         {invitationOnly && <p className="hg-muted">此邀请只加入下方牌桌。</p>}
         <p className="hg-muted" aria-label="所选牌组">已选择：{selectedDraft?.name || deck?.name || '加载中'}{selectedCount !== undefined ? ` · ${selectedCount} 张` : ''} · <button type="button" className="hg-text-link" onClick={() => navigateLobby('collection')}>收藏与组牌 →</button></p>
+        {!restoringSeat && catalog && <DeckEmblems deck={selectedDraft || deck} cards={catalog.cards}/>}
         <label className="hg-field">已保存牌组<select value={selectedDraft ? 'selected' : ''} disabled={busy} onChange={event => {
           const saved = savedDecks.find(item => `saved:${item.id}` === event.target.value);
           if (saved) { setSelectedDraft(publicDeckDraft(saved)); onSelectDraft?.(publicDeckDraft(saved)); }

@@ -34,7 +34,7 @@ import './world.css';
 import { AstralBoard, CityPlate } from './AstralBoard';
 import './astral.css';
 import './midnight.css';
-import { Emblem, Loyalty } from './SeatResources';
+import { Emblem, emblemState, isEmblem, Loyalty } from './SeatResources';
 import { PracticeHistory } from './PracticeHistory';
 import { PlayBar } from './PlayBar';
 import './play.css';
@@ -61,16 +61,21 @@ function costParts(label: string): [string, string | undefined] {
   const at = label.indexOf('（费用：');
   return at < 0 ? [label, undefined] : [label.slice(0, at).trim(), label.slice(at + 1).replace(/）$/, '')];
 }
+function costsOf(action: LegalAction, source?: CardDefinition) {
+  return source?.abilities?.find(a => a.key === action.abilityId && !a.triggered)?.costs ?? [];
+}
 function costHint(action: LegalAction, source?: CardDefinition) {
-  const costs = source?.abilities?.find(a => a.key === action.abilityId && !a.triggered)?.costs;
-  if (!costs) return '';
-  return [costs.includes('ExhaustSource') && '横置此牌', costs.includes('SacrificeSource') && '牺牲此牌',
+  const costs = costsOf(action, source);
+  const fees = costs.flatMap(cost => cost && typeof cost === 'object' && 'Assets' in cost ? [String(cost.Assets) + ' 费'] : []);
+  return [...fees, costs.includes('ExhaustSource') && '横置此牌', costs.includes('SacrificeSource') && '牺牲此牌',
     costs.includes('DiscardSelectedHandCard') && '弃一张手牌'].filter(Boolean).join(' · ');
 }
 function ActionCaption({ label, payment, source }: { label: string; payment: string; source?: CardDefinition }) {
   // The nearby header already names the source. Keep all other engine text intact.
   let text = source && label.startsWith(source.name + '：') ? label.slice(source.name.length + 1) : label;
-  if (payment.includes('横置此牌')) text = text.replace(/^((?:快速|标准)行动)、横置：/, '$1：');
+  if (isEmblem(source?.subtypes)) {
+    text = text.replace(/^快速行动\d*[、，]横置：/, '').replace(/^快速行动：/, '').replace(/^付1并横置、牺牲徽记，/, '');
+  } else if (payment.includes('横置此牌')) text = text.replace(/^((?:快速|标准)行动)、横置：/, '$1：');
   return <><span>{text}</span>{payment && <b className="bar-cost">{payment}</b>}</>;
 }
 function ActionButtons({ actions, busy, onAction, regions = [], onRegionPreview, confirm = false, unavailable, source }: { source?: CardDefinition; actions: LegalAction[]; busy: boolean; onAction: (action: Action) => void; regions?: Region[]; onRegionPreview?: (region: number | null) => void; confirm?: boolean; unavailable?: (action: Action) => boolean }) {
@@ -89,11 +94,14 @@ function ObjectActionButtons({ groups, busy, onSelect, onAction, regions, unavai
     const destination = group.actions.some(action => action.cardId && (action.targetId
       || regions.some(region => region.index === action.region)));
     const description = group.actions[0].description;
-    const label = group.label;
+    const [action] = group.actions;
+    const attach = action.abilityId === 'attach' && isEmblem(source?.subtypes);
+    const sacrifice = costsOf(action, source).includes('SacrificeSource');
+    const label = attach ? '打到秘社' : group.label;
     const [name, cost] = costParts(label);
     const payment = costHint(group.actions[0], source);
-    return destination ? <button key={group.key} type="button" className="hg-button hg-button-action" aria-label={[label, description, payment].filter(Boolean).join(' · ')} data-object-action={group.key} disabled={busy} onClick={() => onSelect(group)}>
-      <ActionCaption label={name} payment={payment} source={source}/>{cost && <span className="hg-action-cost">{cost}</span>}{description && <small>{description}</small>}<small>点选高亮{group.actions.some(action => action.targetId) ? '目标' : '地区'} → 确认</small>
+    return destination || sacrifice ? <button key={group.key} type="button" className="hg-button hg-button-action" aria-label={[label, description, payment].filter(Boolean).join(' · ')} data-object-action={group.key} disabled={busy} onClick={() => onSelect(group)}>
+      <ActionCaption label={name} payment={payment} source={source}/>{cost && <span className="hg-action-cost">{cost}</span>}{description && <small>{description}</small>}<small>{sacrifice && !destination ? '确认后牺牲' : attach ? '确认秘社' : action.targetId ? '点选高亮目标 → 确认' : '点选高亮地区 → 确认'}</small>
     </button> : <ActionButtons key={group.key} actions={group.actions} source={source} busy={busy} onAction={onAction} regions={regions} unavailable={unavailable} />;
   })}</div>;
 }
@@ -156,8 +164,8 @@ export function RoomLobby({ view, catalog, busy, onAction, selection }: { view: 
   </main>;
 }
 
-function PlayerMat({ player, view, catalog, definitions, candidateHints, selectedIds, targetIds, picking, tagFor, onCard, onPreview, onReadDeckTop }: {
-  player: Player; view: View; catalog: Catalog | null; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>;
+function PlayerMat({ player, view, catalog, definitions, candidateHints, responsePreview, selectedIds, targetIds, picking, tagFor, onCard, onPreview, onReadDeckTop }: {
+  player: Player; view: View; catalog: Catalog | null; definitions: Map<string, CardDefinition>; candidateHints: Map<string, string>; responsePreview: boolean;
   selectedIds: Set<string>; targetIds: Set<string>; picking: boolean; tagFor: (card: Card) => string | undefined; onCard: (id: string) => void; onPreview: (id: string | null) => void; onReadDeckTop: () => void;
 }) {
   const assets = view.assets.filter(card => card.controller === player.id);
@@ -168,7 +176,7 @@ function PlayerMat({ player, view, catalog, definitions, candidateHints, selecte
   const coreZone = view.coreZones?.find(zone => zone.playerId === player.id);
   const societyAttachments = view.attachments?.filter(item => item.hostId === societyZone?.id) || [];
   const badges = societyAttachments.filter(card => !card.faceDown &&
-    (card.currentSubtypes ?? definitions.get(card.cardId || '')?.subtypes)?.includes('徽章'));
+    isEmblem(card.currentSubtypes ?? definitions.get(card.cardId || '')?.subtypes));
   const otherAttachments = societyAttachments.filter(card => !badges.includes(card));
   const ownTeam = view.players.find(item => item.id === view.you)?.team ?? 0;
   const renderCard = (card: Card) => <CardTile key={card.instanceId} card={card} definition={definitions.get(card.cardId || '')} viewerId={view.you} compact owner={view.players.find(item => item.id === card.owner)} controller={view.players.find(item => item.id === card.controller)} sameNameTag={tagFor(card)} selected={selectedIds.has(card.instanceId)} targeted={targetIds.has(card.instanceId)} actionable={candidateHints.has(card.instanceId)} actionHint={candidateHints.get(card.instanceId)} onSelect={() => onCard(card.instanceId)} onPreview={() => onPreview(card.instanceId)} onPreviewEnd={() => onPreview(null)} />;
@@ -185,9 +193,9 @@ function PlayerMat({ player, view, catalog, definitions, candidateHints, selecte
     {societyZone && targetIds.has(societyZone.id) && <button type="button" className="hg-player-target" data-card-targeted="true" data-zone-target={societyZone.id} aria-pressed={selectedIds.has(societyZone.id)} onClick={() => onCard(societyZone.id)}>选择{player.name}的秘社</button>}
     <div className="seat-public">
       <Loyalty assets={assets} owner={player.name}/>
-      {badges.map(item => <Emblem key={item.instanceId} card={item} tag={tagFor(item)}
+      {!!badges.length && <div className="seat-emblems">{badges.map(item => <Emblem preview={responsePreview} key={item.instanceId} card={item} tag={tagFor(item)}
         selected={selectedIds.has(item.instanceId)} targeted={targetIds.has(item.instanceId)}
-        hint={candidateHints.get(item.instanceId)} onCard={onCard} />)}
+        hint={item.controller === view.you ? candidateHints.get(item.instanceId) : undefined} onCard={onCard} />)}</div>}
     </div>
     <div className="hg-seat-zones">
       <div className="hg-personal-piles"><div className="hg-table-pile hg-deck-pile" aria-label={`${player.name}的牌库，${player.deckCount}张`}><span>牌库</span><b>{player.deckCount}</b>{mine && view.privateDeckTop && <button type="button" className="hg-small-read" onClick={onReadDeckTop}>检视顶牌</button>}</div>{renderPile('graveyard', '墓地')}{view.headquarters?.some(zone => zone.playerId === player.id) && renderPile('headquarters', '集团总部')}{renderPile('scoreCards', '计分')}</div>
@@ -455,6 +463,9 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
   useEffect(() => { setPreviewRegion(null); }, [view.version, selectedCard]);
   const sourceActions = view.legalActions.filter(action => action.kind !== 'choose' && selectedCard && actionSource(action) === selectedCard);
   const groups = groupObjectActions(sourceActions);
+  const sourceDefinition = card?.cardId ? definitions.get(card.cardId) : undefined;
+  const badge = card && !card.faceDown && isEmblem(card.currentSubtypes ?? sourceDefinition?.subtypes);
+  const ownSociety = view.societyZones?.find(zone => zone.playerId === view.you)?.id;
   const responseWindow = view.responseWindow;
   const stackTop = view.stack.at(-1);
   const responseDecision = responseWindow?.members.find(member => member.playerId === view.you);
@@ -515,11 +526,13 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
     if (actionBusy) return;
     setDocked(null);
     submittedDraft.current = false;
-    nextFocus.current = 'targets';
+    const [action] = group.actions;
+    const host = badge && group.actions.length === 1 && action.abilityId === 'attach' && action.targetId === ownSociety ? ownSociety : null;
+    nextFocus.current = host || (!action.targetId && action.region === undefined) ? 'confirm' : 'targets';
     setDraft({ key: group.key, actionFrame, responseFrame });
-    setSelectedTarget(null); setSelectedRegion(null); setTargetNotice(''); setHoveredCard(null);
+    setSelectedTarget(host ?? null); setSelectedRegion(null); setTargetNotice(''); setHoveredCard(null);
   };
-  const cancelTargeting = () => { setFoldedPanel(null); nextFocus.current = 'actions'; setDraft(null); setSelectedTarget(null); setSelectedRegion(null); setTargetNotice('已取消选目标，可选择其他动作。'); };
+  const cancelTargeting = () => { setFoldedPanel(null); nextFocus.current = 'actions'; setDraft(null); setSelectedTarget(null); setSelectedRegion(null); setTargetNotice(needsTarget || needsRegion ? '已取消选目标，可选择其他动作。' : '已取消，可选择其他动作。'); };
   const selectCard = (id: string) => {
     setDocked(null);
     setFoldedPanel(null);
@@ -805,8 +818,14 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
     : (card.effectiveCost ?? card.cost ?? 0) > handResources ? `费用不足（需 ${card.effectiveCost ?? card.cost}，可用 ${handResources}）`
     : '当前时机不能打出';
   const handIds = new Set(view.hand.map(item => item.instanceId));
-  const selectedCost = card?.effectiveCost ?? card?.cost;
-  const showShortfall = midnight && !preview && myTurn && !view.pendingChoice && !activeGroup && card && handIds.has(card.instanceId)
+  const selectedCost = card?.effectiveCost ?? card?.cost ?? sourceDefinition?.cost;
+  const handSelection = card && handIds.has(card.instanceId);
+  const printCost = card?.cost ?? sourceDefinition?.cost;
+  const badgeInHand = badge && handSelection;
+  const badgeBudget = badgeInHand && <p>打出 {selectedCost} 费 · 可用 {handResources}{!!sourceDefinition?.loyalty?.length && ' · 忠诚 ' + sourceDefinition.loyalty.join(' ')}</p>;
+  const costChange = handSelection && !card.costAppearance && printCost !== undefined && selectedCost !== undefined
+    && selectedCost !== printCost && <p>正面费用 {printCost} → {selectedCost} · 可用 {handResources}</p>;
+  const showShortfall = !badgeInHand && !costChange && !preview && myTurn && !view.pendingChoice && !activeGroup && card && handIds.has(card.instanceId)
     && !card.costAppearance && selectedCost !== undefined && selectedCost > handResources && sourceActions.every(action => action.kind === 'asset');
   const idleOptions = allCards.filter(item => hints.cards.has(item.instanceId)).sort((a, b) => Number(handIds.has(b.instanceId)) - Number(handIds.has(a.instanceId)))
     .slice(0, 3).map(item => `${visibleCard(item, view.you).name}（${hints.cards.get(item.instanceId)!.replace('候选·', '')}）`);
@@ -832,7 +851,7 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
       查看已检视正面 #{instanceTag(front.instanceId)}
     </button>)}</div>
   </section>)}</>;
-  const renderMat = (player: Player) => <PlayerMat key={player.id} player={player} view={view} catalog={catalog} definitions={definitions} candidateHints={hints.cards} selectedIds={selectedIds} targetIds={highlightedTargets} picking={!!activeGroup || !!declaration} tagFor={tagFor} onCard={selectCard} onPreview={setHoveredCard} onReadDeckTop={() => { if (view.privateDeckTop) setReading({ instanceId: view.privateDeckTop.instanceId, roomId: view.roomId, viewerId: view.you, privateDeckTop: true }); }} />;
+  const renderMat = (player: Player) => <PlayerMat key={player.id} player={player} view={view} catalog={catalog} definitions={definitions} candidateHints={hints.cards} responsePreview={hints.preview} selectedIds={selectedIds} targetIds={highlightedTargets} picking={!!activeGroup || !!declaration} tagFor={tagFor} onCard={selectCard} onPreview={setHoveredCard} onReadDeckTop={() => { if (view.privateDeckTop) setReading({ instanceId: view.privateDeckTop.instanceId, roomId: view.roomId, viewerId: view.you, privateDeckTop: true }); }} />;
   const panelKey = view.pendingChoice?.id || view.responseWindow?.id || (view.status === 'finished' ? 'finished' : 'actions');
   useEffect(() => {
     if (!midnight || panelKey !== 'actions' || view.stack.length || card || region || activeGroup) return;
@@ -874,11 +893,14 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
   // Only move a staged decision out of the drawer when every option is on the table.
   const localChoice = declaration && choiceAction && declaration.options.length > 0 && declaration.options.every(({ id }) =>
     view.players.some(p => p.id === id) || view.hand.some(c => c.instanceId === id)
+    || view.societyZones?.some(zone => zone.id === id) || attachments.some(a => a.instanceId === id && !a.faceDown
+      && isEmblem(a.currentSubtypes ?? definitions.get(a.cardId || '')?.subtypes) && view.societyZones?.some(zone => zone.id === a.hostId))
     || stageRegions.some(r => id === `region:${r.index}` || r.characters.some(c => c.instanceId === id))) ? declaration : null;
   const eligible = !preview && typeof ResizeObserver !== 'undefined' && view.status === 'playing'
     && !view.pause && (!!localChoice || (!view.pendingChoice && !view.waitingChoice));
   const hasSource = !!(groups.length || regionActions.length);
-  const nearby = eligible && docked !== panelKey && (hasSource || atWindow || !!localChoice);
+  const inspectHere = readOnlyPick && !!card && ((badge && !!selectedAttachment) || handIds.has(card.instanceId));
+  const nearby = eligible && docked !== panelKey && (hasSource || inspectHere || atWindow || !!localChoice);
   const expanded = foldedPanel !== panelKey && !(nearby && small);
   const showDetails = () => { setDocked(panelKey); setFoldedPanel(null); };
   const quickBusy = actionBusy || connection !== 'online' || modalPaused;
@@ -891,10 +913,13 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
     : { id: selectedTarget || selectedCard || undefined, stack: atWindow };
   const destination = [selectedTarget && targetLabel, region?.name].filter(Boolean).join(' · ');
   const single = matchingActions.length === 1 && !matchingActions[0].amountRange ? matchingActions[0] : null;
+  const sacrifice = single && costsOf(single, sourceDefinition).includes('SacrificeSource');
+  const attach = badge && single?.abilityId === 'attach';
   const barTitle = mulligan ? '起手换牌 · 点选要换掉的手牌' : localChoice ? localChoice.title : activeGroup
-    ? destination ? `${activeGroup.label} → ${destination}` : activeGroup.label
-    : hasSource || selectedCard && hints.preview && hints.cards.has(selectedCard)
+    ? attach ? `${card?.name} → ${destination}` : destination ? `${activeGroup.label} → ${destination}` : activeGroup.label
+    : hasSource || inspectHere || selectedCard && hints.preview && hints.cards.has(selectedCard)
       ? card?.name || region?.name || '' : stackTop?.label || '';
+  const choosingResponse = atWindow && selectedCard && hints.preview && hints.cards.has(selectedCard);
   const showRule = card && !card.faceDown && groups.some(group =>
     group.actions[0].abilityId && /(?:^|：)(?:快速|标准)行动$/.test(group.label));
   const quickBar = nearby && !drag && !readingCard && !modalPaused && <PlayBar anchor={place}
@@ -909,25 +934,38 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
       </button>
     </div> : activeGroup ? <>
       {noSacrifice && <p>该玩家目前没有正面角色可牺牲。</p>}
+      {sacrifice && <p role="status">{card?.name} · {costHint(single, sourceDefinition)}</p>}
+      {attach && <p>支付 {selectedCost} 费 · 结算后点席位旁的徽记发动</p>}
       {targetNotice && <p role="status">{targetNotice}</p>}
       <div className="bar-row">
         {!selectedTarget && playerPicker}
         {single ? <button type="button" className="hg-button hg-button-action" data-action-id={single.id}
           aria-label={`确认 · ${actionLabel(single, activeRegions)}`} title={single.description}
-          disabled={quickBusy} onClick={() => confirmTarget(single)}>确认{single.kind === 'deploy' ? '派遣' : single.kind === 'conceal' ? '秘密派遣' : ''}</button>
+          disabled={quickBusy} onClick={() => confirmTarget(single)}>确认{sacrifice ? '牺牲' : attach ? '打出' : single.kind === 'deploy' ? '派遣' : single.kind === 'conceal' ? '秘密派遣' : ''}</button>
           : matchingActions.length ? <ActionButtons confirm actions={matchingActions} busy={quickBusy} onAction={confirmTarget} regions={activeRegions}/>
           : !playerPicker || selectedTarget ? <span role="status">点选高亮{needsTarget && !selectedTarget ? '目标' : '地区'}</span> : null}
         <button type="button" className="hg-button hg-button-quiet" onClick={cancelTargeting}>取消</button>
       </div>
     </> : hasSource ? <>
       {showRule && card.text && <p className="bar-rule">{card.text}</p>}
+      {badgeBudget || costChange}
+      {badgeInHand && sourceActions.every(action => action.kind === 'asset') && <p>现在只能建立资产，想留作徽记请保留这张手牌。</p>}
       {lastHandCharacterToAsset && <p>转为资产后，手中将没有角色。</p>}
       {showShortfall && <p>正面费用 {selectedCost} · 可用 {handResources}</p>}
-      {card ? <ObjectActionButtons groups={groups} source={definitions.get(card.cardId || '')} busy={quickBusy} onSelect={beginTargeting}
+      {card ? <ObjectActionButtons groups={groups} source={sourceDefinition} busy={quickBusy} onSelect={beginTargeting}
         onAction={onAction} regions={activeRegions} unavailable={unavailable}/>
         : <ActionButtons actions={regionActions} busy={quickBusy} onAction={onAction} regions={activeRegions} unavailable={unavailable}/>}
-    </> : <ResponseWindow compact sampledAt={responseSampledAt} view={view} busy={busy} uncertain={uncertain} connection={connection}
-      onAction={onAction} onSelectCard={selectCard}/>}
+    </> : <>
+      {inspectHere && card && <>
+        {badge && selectedAttachment ? <p>{playerName(card.controller)} · {emblemState(card)}
+          {card.controller === view.you && !card.exhausted && card.text !== '' && !choosingResponse && ' · 此刻没有可发动的能力'}</p>
+          : !atWindow && <>{badgeBudget || costChange}<p>{blockedReason(card)}</p></>}
+        {card.text && !choosingResponse && <p className="bar-rule">{card.text}</p>}
+        {atWindow && <p>响应「{stackTop.label}」{choosingResponse && ' · 点连锁后选择行动'}</p>}
+      </>}
+      {atWindow && <ResponseWindow compact sampledAt={responseSampledAt} view={view} busy={busy} uncertain={uncertain} connection={connection}
+        onAction={onAction} onSelectCard={selectCard}/>}
+    </>}
   </PlayBar>;
   const stackDetails = useRef<HTMLDetailsElement>(null);
   const showStack = () => {
@@ -987,7 +1025,7 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
     </div>
     {!astral && drag && <FloatingCard drag={drag} color={drag.card.color || draggedDefinition?.color} />}
     <section className="hg-hand-dock" aria-label="固定手牌与下一步行动">
-      <section className="hg-hand-section" aria-label="你的手牌">{drag && <BattleForecast drag={drag} view={view} team={yourTeam} definition={draggedDefinition} resources={handResources}/>}<span className="hg-hand-label">你的手牌 <b>{view.hand.length}</b><small>{mulligan ? nearby ? '点选要换的牌，再点取消' : '点手牌阅读' : drag ? '松开后确认 · 拖回取消' : '拖至地区、角色或玩家'}</small><span>可用费用 <b>{handResources}</b></span></span><div className="hg-hand" data-swapping={mulligan} {...handlers}>{view.hand.map((item, i) => <CardTile astral={midnight?'midnight':astral} fan={(i - (view.hand.length - 1) / 2) / Math.max(1, (view.hand.length - 1) / 2)} onRead={() => readCard(item)} key={item.instanceId} card={item} definition={definitions.get(item.cardId || '')} viewerId={view.you} compact sameNameTag={tagFor(item)} actionable={hints.cards.has(item.instanceId)} actionHint={hints.cards.get(item.instanceId)} blockedReason={blockedReason(item)} selected={selectedIds.has(item.instanceId)} targeted={targetIds.has(item.instanceId) && (!mulligan || nearby)} onSelect={() => view.pendingChoice && (!targetIds.has(item.instanceId) || (mulligan && !nearby)) ? readCard(item) : selectCard(item.instanceId)} onPreview={() => setHoveredCard(item.instanceId)} onPreviewEnd={() => setHoveredCard(null)} />)}{!view.hand.length && <p className="hg-empty">目前没有手牌。</p>}</div></section>
+      <section className="hg-hand-section" aria-label="你的手牌">{drag && <BattleForecast drag={drag} view={view} team={yourTeam} definition={draggedDefinition} resources={handResources}/>}<span className="hg-hand-label">你的手牌 <b>{view.hand.length}</b><small>{mulligan ? nearby ? '点选要换的牌，再点取消' : '点手牌阅读' : drag ? '松开后确认 · 拖回取消' : '点手牌选行动，也可拖放'}</small><span>可用费用 <b>{handResources}</b></span></span><div className="hg-hand" data-swapping={mulligan} {...handlers}>{view.hand.map((item, i) => <CardTile astral={midnight?'midnight':astral} fan={(i - (view.hand.length - 1) / 2) / Math.max(1, (view.hand.length - 1) / 2)} onRead={() => readCard(item)} key={item.instanceId} card={item} definition={definitions.get(item.cardId || '')} viewerId={view.you} compact sameNameTag={tagFor(item)} actionable={hints.cards.has(item.instanceId)} actionHint={hints.cards.get(item.instanceId)} blockedReason={blockedReason(item)} selected={selectedIds.has(item.instanceId)} targeted={targetIds.has(item.instanceId) && (!mulligan || nearby)} onSelect={() => view.pendingChoice && (!targetIds.has(item.instanceId) || (mulligan && !nearby)) ? readCard(item) : selectCard(item.instanceId)} onPreview={() => setHoveredCard(item.instanceId)} onPreviewEnd={() => setHoveredCard(null)} />)}{!view.hand.length && <p className="hg-empty">目前没有手牌。</p>}</div></section>
     </section>
     </div>
     {quickBar}
@@ -1017,7 +1055,8 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
 
         {(card || region) && <aside key={selectedCard || region?.id} className="hg-inspector hg-inspector-active" aria-label="选牌行动"><div className="hg-section-title"><span className="hg-eyebrow">{browsingOnly ? '浏览牌桌 · 暂不可行动' : '当前可用行动'}</span><button className="hg-inspector-close" onClick={closeInspector} aria-label="关闭卡牌详情">×</button></div>
           {card ? <>
-            {lastHandCharacterToAsset && <p className="hg-strategy-note">转为资产后，手中将暂时没有角色。资产提供费用与忠诚，但不能参与对抗。</p>}<ObjectActionButtons groups={activeGroup ? [] : groups} busy={actionBusy} onSelect={beginTargeting} onAction={onAction} regions={activeRegions} unavailable={unavailable} />
+            {lastHandCharacterToAsset && <p className="hg-strategy-note">转为资产后，手中将暂时没有角色。资产提供费用与忠诚，但不能参与对抗。</p>}<ObjectActionButtons groups={activeGroup ? [] : groups} source={badge ? sourceDefinition : undefined} busy={actionBusy} onSelect={beginTargeting} onAction={onAction} regions={activeRegions} unavailable={unavailable} />
+            {badgeBudget || costChange}
             {showShortfall && <p className="midnight-budget">正面费用 {selectedCost} · 当前可用 {handResources}</p>}
             {!activeGroup && playerPicker}
             <div className="hg-inspected-card" role="button" tabIndex={0} aria-label={`放大阅读${card.name}`} onClick={() => readCard(card)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); readCard(card); } }}><CardContent card={card} definition={definitions.get(card.cardId || '')} viewerId={view.you} /></div><button type="button" className="hg-small-read" onClick={() => readCard(card)}>放大文字与图标 ↗</button>{selectedAttachment ? <p className="hg-attachment-context">{attachmentContext(selectedAttachment)}</p> : objectContext(card) && <p className="hg-object-context">{objectContext(card)}</p>}{attachedCards.length > 0 && <section className="hg-attached-cards" aria-label="此角色的附属"><h3>附属 · {attachedCards.length} 张</h3>{attachedCards.map(item => <button key={item.instanceId} type="button" className="hg-attachment-link" data-attachment-instance={item.instanceId} data-attachment-host={item.hostId} onClick={() => readCard(item)} aria-label={`放大阅读附属${visibleCard(item, view.you).name}`}><span><strong>{visibleCard(item, view.you).name}</strong><small>{attachmentContext(item, false)}</small>{tagFor(item) && <small>同名对象 #{tagFor(item)}</small>}</span><span>阅读 ↗</span></button>)}{attachedCards.map(item => <button key={`action-${item.instanceId}`} type="button" className="hg-small-read" onClick={() => selectCard(item.instanceId)} aria-label={`查看附属动作${visibleCard(item, view.you).name}`}>查看{visibleCard(item, view.you).name}的动作</button>)}</section>}{!cardActions.length && <p className="hg-wait-note">当前时点此牌没有可执行行动，可继续浏览牌桌。</p>}</> : region && <><h2>{regionLabel(region.index, view.regions)}</h2><ActionButtons actions={regionActions} busy={actionBusy} onAction={onAction} regions={activeRegions} onRegionPreview={setPreviewRegion} unavailable={unavailable} /><div className="city-window city-inspect" data-task={taskDistrict} data-leader={regionLeader(region, yourTeam)} onPointerMove={lookAround} style={{ '--order': region.index, '--region-art': `url("${cardScanUrl(region.cardId)}")` } as CSSProperties}>
@@ -1036,8 +1075,9 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
               <small>仅计入牌面常驻图标，其他效果以结算为准。</small>
             </div>}
             {chosenTarget && <button type="button" className="hg-small-read" onClick={() => readCard(chosenTarget)}>放大阅读所选目标</button>}
-            {!playerPicker && <p>点选高亮对象后确认。未高亮的对象不会改变目标。</p>}
-            <div className="hg-target-navigation"><button type="button" className="hg-button hg-button-quiet" onClick={focusTarget}>前往高亮对象</button><button type="button" className="hg-button hg-button-quiet" onClick={cancelTargeting}>取消选目标</button></div>
+            {!playerPicker && (needsTarget || needsRegion) && !matchingActions.length && <p>点选高亮对象后确认。未高亮的对象不会改变目标。</p>}
+            {sacrifice && <p role="status">{card?.name} · {costHint(single, sourceDefinition)}</p>}
+            <div className="hg-target-navigation">{(needsTarget || needsRegion) && <button type="button" className="hg-button hg-button-quiet" onClick={focusTarget}>前往高亮对象</button>}<button type="button" className="hg-button hg-button-quiet" onClick={cancelTargeting}>{needsTarget || needsRegion ? '取消选目标' : '取消'}</button></div>
             {missingDestinations && <p role="status">部分目标当前未显示，无法选择这些目标。请等待牌桌更新，或取消后重新选择动作。</p>}
             {matchingActions.length ? <div aria-label="确认目标行动"><ActionButtons confirm actions={matchingActions} busy={actionBusy} onAction={confirmTarget} regions={activeRegions} onRegionPreview={setPreviewRegion} /></div> : <button type="button" className="hg-button hg-button-primary" disabled>点选高亮对象后确认</button>}
           </section>}
@@ -1053,7 +1093,7 @@ function TableSurface({ preview, onRematch, recoveryNotices, view, catalog, busy
               <small>只比较牌面图标，不扣费用、不结算技能。</small>
             </div> : <div>{idleStage > 0 && <section className="hg-idle-hint" role="status" aria-label="空闲提示">
             <strong>{onlyPass ? '你没有其他可用动作，可以让过' : `可以：${[...idleOptions, ...(idleOptions.length ? [] : hints.types), ...(canPass ? ['让过'] : [])].join(' · ')}`}</strong>
-            {idleStage > 1 && <p>{onlyPass ? '点下方「让过」交出优先权，牌局继续。' : '① 点发光的牌或地区 ② 在行动栏选择动作 ③ 按提示点高亮的地区或目标，再确认'}</p>}
+            {idleStage > 1 && <p>{onlyPass ? '点下方「让过」交出优先权，牌局继续。' : '① 点发光的牌或地区 ② 在牌旁选择动作 ③ 按提示点高亮的地区或目标，再确认'}</p>}
             <button type="button" className="hg-link-button" onClick={() => saveIdleHints(false)}>不再提示</button>
           </section>}{view.status === 'playing' && <section className="hg-action-availability" aria-label="当前窗口与候选行动">
             <strong>窗口：{responseWindow ? '响应窗口' : phaseLabel(view.step)}</strong><span>{candidateStatus}</span>

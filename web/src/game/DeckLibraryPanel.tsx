@@ -8,6 +8,7 @@ import { moveCardGridFocus } from './cardGridNavigation';
 import { useDialogFocus } from './useDialogFocus';
 import { defaultCollectionFilters, readDeckWorkspace, saveDeckWorkspace } from './deckWorkspace';
 import { UwDeckImportPanel } from './UwDeckImportPanel';
+import { isEmblem } from './SeatResources';
 import './deck-library.css';
 
 const kinds: Record<string, string> = { character: '角色', spell: '事务', task: '任务', encounter: '遭遇角色', attachment: '附属', region: '地区', society: '秘社' };
@@ -156,9 +157,9 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
     const index = current ? previewSequence.indexOf(current) : -1;
     return index < 0 ? current : previewSequence[index + delta] || current;
   });
+  const query = search.trim().toLocaleLowerCase();
   const choices = catalog.cards.filter(card => {
-    const query = search.trim().toLocaleLowerCase();
-    return (!query || `${card.name} ${card.id} ${card.text} ${card.subtypes?.join(' ') || ''} ${card.keywords?.join(' ') || ''} ${card.magic || ''}`.toLocaleLowerCase().includes(query)) && (faction === 'all' || factionId(card) === faction) && (kind === 'all' || cardKinds(card).includes(kind)) && (cost === 'all' || String(card.cost) === cost) && (feature === 'all' || cardFeatures(card).includes(feature)) && (!selectedOnly || (counts.get(card.id) || 0) > 0) && (implementation === 'all' || (implementation === 'implemented' ? isEditableDeckCard(card) : !isEditableDeckCard(card)));
+    return (!query || (query === '徽记' && isEmblem(card.subtypes)) || `${card.name} ${card.id} ${card.text} ${card.subtypes?.join(' ') || ''} ${card.keywords?.join(' ') || ''} ${card.magic || ''}`.toLocaleLowerCase().includes(query)) && (faction === 'all' || factionId(card) === faction) && (kind === 'all' || cardKinds(card).includes(kind)) && (cost === 'all' || String(card.cost) === cost) && (feature === 'all' || cardFeatures(card).includes(feature)) && (!selectedOnly || (counts.get(card.id) || 0) > 0) && (implementation === 'all' || (implementation === 'implemented' ? isEditableDeckCard(card) : !isEditableDeckCard(card)));
   }).sort((a, b) => sort === 'cost-up' ? a.cost - b.cost : sort === 'cost-down' ? b.cost - a.cost
     : sort === 'selected' ? (counts.get(b.id) || 0) - (counts.get(a.id) || 0)
     : sort === 'name' ? a.name.localeCompare(b.name, 'zh-CN') : 0);
@@ -308,7 +309,9 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             <label className="hg-field">组牌准入<select value={implementation} onChange={event => setImplementation(event.target.value)} disabled={disabled}><option value="implemented">可组牌</option><option value="unavailable">仅查看 / 暂不可用</option><option value="all">当前目录全部</option></select></label>
           </div>
           {(expanded || pageMode) && !showFilters && advancedFilterLabels.length > 0 && <p className="hg-library-active-filters" aria-label="生效的更多筛选">筛选：{advancedFilterLabels.join(' · ')}</p>}
-          <div className="hg-library-filter-footer"><p className="hg-library-match-count" role="status">找到 {choices.length} 种卡牌<span> · 点击卡面放大</span></p><label className="hg-library-selected-filter"><input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} disabled={disabled} />只看已加入</label><button type="button" className="hg-button hg-button-quiet" onClick={resetFilters} disabled={disabled}>重置筛选</button></div>
+          <div className="hg-library-filter-footer">{features.includes('subtype:徽章') && <button type="button" className="hg-button hg-emblem-filter" disabled={disabled}
+            aria-pressed={feature === 'subtype:徽章'} onClick={() => setFeature(value => value === 'subtype:徽章' ? 'all' : 'subtype:徽章')}>徽记</button>}
+            <p className="hg-library-match-count" role="status">找到 {choices.length} 种卡牌<span> · 点击卡面放大</span></p><label className="hg-library-selected-filter"><input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} disabled={disabled} />只看已加入</label><button type="button" className="hg-button hg-button-quiet" onClick={resetFilters} disabled={disabled}>重置筛选</button></div>
           <div className="hg-library-view-controls">
             <label className="hg-field">卡牌排序<select value={sort} onChange={event => setSort(event.target.value)}><option value="catalog">目录顺序</option><option value="cost-up">费用从低到高</option><option value="cost-down">费用从高到低</option><option value="selected">已加入优先</option><option value="name">卡牌名称</option></select></label>
             <div role="group" aria-label="卡面大小"><button type="button" aria-pressed={density === 'compact'} onClick={() => setDensity('compact')}>紧凑</button><button type="button" aria-pressed={density === 'comfortable'} onClick={() => setDensity('comfortable')}>舒展</button></div>

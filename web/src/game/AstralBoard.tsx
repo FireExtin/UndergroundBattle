@@ -71,10 +71,14 @@ export function AstralBoard({frame,midnight,onFocus,onFailure,onStack}: {
 export function AstralLabel({card,definition,hand,hint,remaining}: {
   card:Card;definition?: CardDefinition;hand:boolean;hint?:string;remaining?:number;
 }) {
-  const cost=card.effectiveCost??card.cost??definition?.cost;
+  const printed=card.cost??definition?.cost;
+  const cost=card.effectiveCost??printed;
   const appearance=card.costAppearance??definition?.costAppearance;
+  const adjusted=!appearance && printed!==undefined && cost!==printed;
   return <span className="astral-face" aria-hidden="true">
-    {hand&&cost!==undefined&&appearance!=='absent'&&<b className="astral-cost">{appearance==='dash'?'–':cost}</b>}
+    {hand&&cost!==undefined&&appearance!=='absent'&&<b className="astral-cost" data-adjusted={adjusted || undefined}>
+      {appearance==='dash'?'–':<>{adjusted && <s>{printed}</s>}{cost}</>}
+    </b>}
     {remaining!==undefined&&<b className="astral-defense" data-hit={!!card.damage}>{remaining}</b>}
     {!hand&&card.exhausted&&<i>横置</i>}
     <span className="astral-name">{card.faceDown?'暗藏者':card.name}</span>

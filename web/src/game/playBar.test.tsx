@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { actionForRoom } from './api';
+import { CardTile } from './CardTile';
 import { Table } from './Table';
 import { placeBar } from './PlayBar';
 import { loyaltySymbols } from './SeatResources';
@@ -250,7 +251,7 @@ it('reads both public seats and distinguishes ready, exhausted and blanked emble
   const {rerender} = render(table({...state,attachments:[badge]}));
   expect(screen.getByLabelText('甲的资产忠诚 · 红1、鲜血1')).toBeVisible();
   expect(screen.getByLabelText('乙的资产忠诚 · 蓝1、鲜血1')).toBeVisible();
-  expect(screen.getByRole('button',{name:'查看鸣钟教派徽记 · 就绪'})).toHaveAttribute('data-card-actionable','false');
+  expect(screen.getByRole('button',{name:'查看鸣钟教派徽记 · 未横置'})).toHaveAttribute('data-card-actionable','false');
   rerender(table({...state,attachments:[{...badge,exhausted:true}]}));
   expect(screen.getByRole('button',{name:'查看鸣钟教派徽记 · 已用'})).toHaveTextContent('↷');
   rerender(table({...state,attachments:[{...badge,text:''}]}));
@@ -272,4 +273,80 @@ it.each([320,390,940])('places the controls clear of every district and inside a
   const {x,y}=placeBar(area,districts[1],bar,districts);
   expect(x>=area.left && x+bar.width<=area.right && y>=area.top && y+bar.height<=area.bottom).toBe(true);
   expect(y+bar.height<=255 || y>=372).toBe(true);
+});
+const hunter = { id:'JC025', name:'猎手论坛徽记', cost:2, kind:'attachment', text:'寻找猎手牌', subtypes:['徽章'], loyalty:['绿色'],
+  abilities:[{key:'search', timing:'fast' as const, triggered:false, label:'寻找猎手牌', costs:[{Assets:1},'ExhaustSource','SacrificeSource']}] };
+const emblemCard = {...testCard, instanceId:'seal', cardId:hunter.id, name:hunter.name, kind:hunter.kind, text:hunter.text, cost:2};
+const societyZones = [{id:'society:p0', playerId:'p0', card:null}];
+const attached = {...emblemCard, hostId:'society:p0'};
+const emblemTable = (state: View) => <Table view={state} catalog={{...testCatalog,cards:[...testCatalog.cards,hunter]}}
+  connection="online" busy={false} onAction={send}/>;
+
+it('shows the printed loyalty and current price, preselects only the sole own society, then waits', () => {
+  const attach = {id:'at', kind:'play', cardId:'seal', targetId:'society:p0', abilityId:'attach', label:'猎手论坛徽记：结附指定宿主 → 甲的秘社'};
+  const state = {...view, hand:[emblemCard], societyZones, legalActions:[attach,pass]};
+  const {rerender} = render(emblemTable(state));
+  click('查看猎手论坛徽记');
+  expect(quick().getByText(/打出 2 费.*忠诚 绿色/)).toBeVisible();
+  pick('打到秘社');
+  expect(quick().getByText(/甲的秘社/)).toBeVisible();
+  pick('取消');
+  expect(send).not.toHaveBeenCalled();
+  pick('打到秘社');
+  pick(/确认 · 猎手论坛徽记/);
+  expect(send).toHaveBeenCalledExactlyOnceWith(attach);
+  rerender(emblemTable({...state,societyZones:[...societyZones,{id:'society:p2',playerId:'p2',card:null}],
+    players:[...state.players,{...state.players[0],id:'p2',seat:2,name:'丙'}],
+    legalActions:[attach,{...attach, id:'other', targetId:'society:p2', label:'猎手论坛徽记：结附指定宿主 → 丙的秘社'}]}));
+  click('查看猎手论坛徽记');
+  pick('打到秘社');
+  expect(quick().queryByRole('button',{name:/确认 ·/})).toBeNull();
+  click('选择丙的秘社');
+  expect(quick().getByText(/丙的秘社/)).toBeVisible();
+});
+
+it('exposes only a preview until composing and confirms even untargeted sacrifice before paying', () => {
+  const state:View = {...view, societyZones, attachments:[attached], stack:[{id:'s',label:'入场',controller:'p1'}],
+    responseWindow:{id:'w',stackTopId:'s',holderTeam:0,canBegin:true,members:[{playerId:'p0',status:'undecided',deadlineMs:18000}],
+      previewSources:[{kind:'activate',cardId:'seal',abilityId:'search'}]}, legalActions:[pass]};
+  const {rerender} = render(emblemTable(state));
+  click(/查看猎手论坛徽记 · 可连锁/);
+  expect(quick().queryByRole('button',{name:/寻找猎手/})).toBeNull();
+  expect(quick().getByText(/响应「入场」/)).toBeVisible();
+  pick('连锁');
+  expect(send).toHaveBeenCalledExactlyOnceWith({kind:'beginResponse',windowId:'w',intentId:expect.any(String)});
+  send.mockReset();
+  const search = {id:'find', kind:'activate',cardId:'seal',abilityId:'search',label:'猎手论坛徽记：寻找猎手牌'};
+  const composing:View = {...state, responseWindow:{...state.responseWindow!,canBegin:false,
+    myIntentId:'mine',members:[{playerId:'p0',status:'composing'}]},legalActions:[search]};
+  rerender(emblemTable(composing));
+  expect(screen.getByRole('button',{name:/查看猎手论坛徽记 · 可发动/})).toBeVisible();
+  pick(/寻找猎手牌.*1 费.*横置此牌.*牺牲此牌/);
+  expect(quick().getByText('确认牺牲')).toBeVisible();
+  pick('取消');
+  expect(send).not.toHaveBeenCalled();
+  pick(/寻找猎手牌/);
+  pick(/确认 · 猎手论坛徽记/);
+  expect(send).toHaveBeenCalledExactlyOnceWith(search);
+});
+
+it('never invents a badge ability when the only projected action would consume the hand card as an asset', () => {
+  const asset = {id:'fund',kind:'asset',cardId:'seal',label:'建立资产'};
+  render(emblemTable({...view,hand:[emblemCard],societyZones,legalActions:[asset,pass]}));
+  click('查看猎手论坛徽记');
+  expect(quick().getByText(/只能建立资产/)).toBeVisible();
+  expect(quick().queryByRole('button',{name:/打到秘社/})).toBeNull();
+  expect(send).not.toHaveBeenCalled();
+});
+
+it('shows both the printed and discounted hand cost even when the new price is zero', () => {
+  const discounted = {...testCard, cost:1, effectiveCost:0};
+  const {container,unmount} = render(<CardTile astral="midnight" fan={0} card={discounted}/>);
+  expect(container.querySelector('.astral-cost[data-adjusted] s')).toHaveTextContent('1');
+  expect(container.querySelector('.astral-cost')?.lastChild?.textContent).toBe('0');
+  expect(screen.getByRole('button')).toHaveAttribute('aria-description',expect.stringContaining('由 1 调整为 0'));
+  unmount();
+  render(table({...view,hand:[discounted]}));
+  click('查看无知路人');
+  expect(quick().getByText(/正面费用 1 → 0/)).toBeVisible();
 });

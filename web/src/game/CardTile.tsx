@@ -166,7 +166,10 @@ export function CardTile({ astral, fan, card: source, definition: sourceDefiniti
   const showDefense = astral && !card.faceDown && (fan === undefined || (astral === 'midnight' && card.kind === 'character'));
   const health = showDefense && defense != null ? defense - (card.damage ?? 0) : undefined;
   const remaining = astral === 'midnight' && health !== undefined ? Math.max(0, health) : health;
+  const price = card.cost ?? definition?.cost;
   const description = [
+    fan !== undefined && !(card.costAppearance ?? definition?.costAppearance) && price !== undefined && card.effectiveCost !== undefined && card.effectiveCost !== price &&
+      '正面费用由 ' + price + ' 调整为 ' + card.effectiveCost,
     astral === 'midnight' && remaining !== undefined && `剩余防御 ${remaining}，已受伤害 ${card.damage ?? 0}`,
     owner && `${owner.name}${you(owner)} 拥有${otherController ? `，${otherController.name}${you(otherController)} 操控` : ''}`,
     sameNameTag && `同名对象 #${sameNameTag}`,
