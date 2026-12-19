@@ -19,7 +19,7 @@
 - `rust-game/data/cards.json` 顶层的 `sourceSha256` 对应早期导入的规格快照。核对当前卡面时，使用每张牌的 `sourceVerification.imagePath`、`imageSha256` 和实际原图字节。
 - TK011「修格斯的核心区」仅有定位记录，缺少原图，未纳入下方有卡面规格的清单。TK007 是先手标志。
 - 公开卡的展示图沿用缩小后的发布文件。原图以 imageSha256 核对，发布文件以 card-scans.json 中的 sha256 核对。
-- 工作区记录的海外 Sites 最后发布版本为 ABI112（WM057）。国内 Aliyun 冻结于 `76b1b189`（ABI95）。本地门禁覆盖 Native、组件、WASM 和本地 workerd/D1。线上发布与浏览器实战均单独验收。
+- 本地门禁覆盖 Native、Web 组件、WASM 和本地 workerd/D1。Sites 构建只执行本地打包（dry-run）。线上部署版本以各环境实际发布记录为准，发布和浏览器实战另行验收。
 
 ## 按阵营查卡
 
