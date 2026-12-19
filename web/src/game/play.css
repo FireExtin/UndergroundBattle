@@ -254,7 +254,7 @@
   .hg-player-mat .seat-loyalty {font-size:11px}
   .hg-table .hg-player-mat .hg-player-strip>strong {max-width:5em}
   .hg-table .hg-hand .astral-face .astral-hint {top:100%;bottom:auto;font-size:11px;line-height:13px}
-  .hg-table .hg-hand .astral-face:has(.astral-defense) .astral-hint {width:calc(var(--edge) - 4px);top:calc(100% + 4px);bottom:auto}
+  .hg-table .hg-hand .astral-face:has(.astral-defense) .astral-hint {width:calc(var(--edge) - 4px);top:calc(100% + 10px);bottom:auto}
   .hg-table .hg-hand .astral-face .astral-name {bottom:3px;font-size:11px;max-height:55%}
   .hg-table .hg-hand .astral-face:has(.astral-defense) .astral-name {bottom:calc(var(--life) + 2px)}
   .hg-table .hg-hand .astral-face .astral-cost[data-adjusted] {min-width:26px;gap:2px;padding:0 3px}
