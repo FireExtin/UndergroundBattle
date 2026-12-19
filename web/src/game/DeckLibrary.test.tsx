@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeckLibrary } from './DeckLibraryPanel';
-import { createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, removeDeckDraft, saveDeckDraft } from './deckLibrary';
+import { createDeckDraft, decodeDeckCode, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, removeDeckDraft, saveDeckDraft } from './deckLibrary';
 import type { DeckCatalog } from './deckLibrary';
 
 const catalog: DeckCatalog = {
@@ -20,6 +20,27 @@ beforeEach(() => localStorage.clear());
 afterEach(() => localStorage.clear());
 
 describe('local named deck editor', () => {
+  it('imports only legal local codes as new drafts and copies without sharing metadata', async () => {
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('HW1:::UNKNOWN*50').mockReturnValue('HW1:::JC125*50');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    try {
+      render(<DeckLibrary catalog={catalog} />);
+      const paste = screen.getByText('粘贴导入牌组码');
+      fireEvent.click(paste);
+      expect(screen.getByText(/未知卡牌「UNKNOWN」/)).toBeVisible();
+      fireEvent.click(paste);
+      expect(paste).toBeDisabled();
+      expect(readDeckLibrary().drafts).toHaveLength(0);
+      fireEvent.click(screen.getByText('复制牌组码'));
+      expect(await screen.findByText('牌组码已复制。')).toBeVisible();
+      expect(writeText).toHaveBeenCalledWith('HW1:::JC125*50');
+    } finally { prompt.mockRestore(); vi.unstubAllGlobals(); }
+  });
+  it('rejects malformed or illegal lists', () => {
+    for (const code of ['bad', 'HW1:::JC125*-1', 'HW1:::JC125*0', 'HW1:::JC125*25,JC125*25', 'HW1:::yellow*50', 'HW1:::JC125*49'])
+      expect(() => decodeDeckCode(code, catalog)).toThrow();
+  });
   it('copies a preset, names and saves it, reloads it, and selects a full public draft', () => {
     const select = vi.fn();
     const first = render(<DeckLibrary catalog={catalog} onSelectDraft={select} />);

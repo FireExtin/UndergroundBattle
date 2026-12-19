@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { factions, neutral } from './factions';
-import { cardKinds, createDeckDraft, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
+import { cardKinds, createDeckDraft, decodeDeckCode, encodeDeckCode, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
 import type { DeckCardDefinition, DeckCatalog, DeckDraft, DeckStorage, DeckIssue } from './deckLibrary';
 import { DeckCardFace } from './DeckCardFace';
 import { DeckCardPreview } from './DeckCardPreview';
@@ -196,6 +196,17 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   };
   const resetFilters = () => { setSearch(''); setFaction('all'); setKind('all'); setCost('all'); setFeature('all'); setSelectedOnly(false); setImplementation('implemented'); };
   const replace = (next: DeckDraft, unsaved = false) => { setDraft(next); setDirty(unsaved); setDeletedDraft(false); setNotice(''); };
+  const copyCode = async () => {
+    const code = encodeDeckCode(draft);
+    try { await navigator.clipboard.writeText(code); setNotice('牌组码已复制。'); }
+    catch { window.prompt('请手动复制牌组码', code); }
+  };
+  const importCode = () => {
+    const code = window.prompt('粘贴 HW1: 牌组码，导入为新草稿');
+    if (code === null) return;
+    try { replace(decodeDeckCode(code, catalog), true); setNotice('已导入新草稿，请命名后保存。'); }
+    catch (error) { setNotice((error as Error).message); }
+  };
   const persist = (candidate: DeckDraft = draft): DeckDraft | null => {
     const next = { ...publicDeckDraft(candidate), name: candidate.name.trim(), description: candidate.description.trim(), updatedAt: new Date().toISOString() };
     const error = saveDeckDraft(next, storageTarget);
@@ -233,6 +244,8 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             <button type="button" className="hg-button hg-button-quiet" disabled={disabled || !draft.name.trim()} onClick={() => persist()}>保存牌组</button>
             {deletedDraft && <button type="button" className="hg-button hg-button-quiet" disabled={disabled || !draft.name.trim()} onClick={() => persist({ ...publicDeckDraft(draft), id: createDeckDraft(catalog).id })}>另存为新草稿</button>}
             <button type="button" className="hg-button hg-button-primary" disabled={disabled || !validation.valid || !onSelectDraft} onClick={() => { const next = persist(); if (next) onSelectDraft?.(publicDeckDraft(next)); }}>保存并选择此牌组</button>
+            <button type="button" className="hg-button hg-button-quiet" disabled={disabled || !validation.valid} onClick={copyCode}>复制牌组码</button>
+            <button type="button" className="hg-button hg-button-quiet" disabled={disabled || dirty} onClick={importCode}>粘贴导入牌组码</button>
           </div>
           {notice && <p className="hg-library-notice" role="status">{notice}</p>}
         </div>

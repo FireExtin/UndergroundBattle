@@ -5,12 +5,13 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {catalog} from '../../../rust-game-wasm/tests/current-kernel.mjs';
 import {DeckLibrary} from './DeckLibraryPanel';
-import {decodeDraft,publicDeckDraft,saveDeckDraft,validateDeckDraft} from './deckLibrary';
+import {decodeDeckCode,encodeDeckCode,decodeDraft,publicDeckDraft,saveDeckDraft,validateDeckDraft} from './deckLibrary';
 import {cardScanUrl} from './cardScans';
 afterEach(()=>{cleanup();localStorage.clear();});
 const draft=()=>({id:'shoggoth50',name:'修格斯50+1',description:'50张普通牌和独立核心',societyId:'MSBQ02',coreCardId:'BQ046',cards:[['BQ064',3],['BQ048',3],['BQ050',3],['BQ051',3],['JC125',38]].map(([cardId,count])=>({cardId,count})),rulesVersion:catalog.rulesVersion,cardPoolVersion:catalog.cardPoolVersion,engineVersion:catalog.engineVersion,updatedAt:'2026-10-27T00:00:00Z'});
 it('Shoggoth uses the public catalog and printed construction rules',()=>{
  const d=draft();expect(validateDeckDraft(d,catalog)).toMatchObject({valid:true,total:50});expect(decodeDraft(publicDeckDraft(d))).toEqual(d);
+ expect(decodeDeckCode(encodeDeckCode(d),catalog)).toMatchObject({societyId:d.societyId,coreCardId:d.coreCardId,cards:d.cards});
  const bad=structuredClone(d);bad.cards.find(e=>e.cardId==='BQ048').count=2;bad.cards.find(e=>e.cardId==='JC125').count=39;expect(validateDeckDraft(bad,catalog).issues.some(i=>i.code==='society-command')).toBe(true);
  const noCore={...d,coreCardId:undefined};expect(validateDeckDraft(noCore,catalog).valid).toBe(false);expect(validateDeckDraft({...d,societyId:null},catalog).valid).toBe(false);
  expect(catalog.societies.find(s=>s.id==='MSBQ02').supported).toBe(true);

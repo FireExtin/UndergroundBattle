@@ -268,6 +268,29 @@ export function createDeckDraft(catalog: DeckCatalog, preset?: Deck): DeckDraft 
   };
 }
 
+export function encodeDeckCode(draft: DeckDraft): string {
+  return `HW1:${draft.societyId ?? ''}:${draft.coreCardId ?? ''}:${draft.cards.map(e => `${e.cardId}*${e.count}`).join(',')}`;
+}
+
+export function decodeDeckCode(code: string, catalog: DeckCatalog): DeckDraft {
+  const parts = /^HW1:([\w-]*):([\w-]*):(.+)$/.exec(code.trim());
+  if (!parts) throw new Error('牌组码格式错误，请粘贴完整的 HW1: 牌组码。');
+  const [, society, core, list] = parts;
+  const seen = new Set<string>();
+  const cards = list.split(',').map(item => {
+    const entry = /^([\w-]+)\*(\d+)$/.exec(item);
+    if (!entry) throw new Error('牌组码条目应为卡牌 ID * 张数，例如 JC012*2。');
+    const [, cardId, count] = entry;
+    if (seen.has(cardId)) throw new Error(`牌组码重复列出「${cardId}」。`);
+    seen.add(cardId);
+    return { cardId, count: Number(count) };
+  });
+  const draft = { ...createDeckDraft(catalog), name: '导入的牌组', societyId: society || null, coreCardId: core || undefined, cards };
+  const { issues } = validateDeckDraft(draft, catalog);
+  if (issues.length) throw new Error(issues[0].message);
+  return draft;
+}
+
 export function setDraftCardCount(draft: DeckDraft, cardId: string, count: number): DeckDraft {
   if (!Number.isSafeInteger(count) || count < 0) return draft;
   const cards = draft.cards.filter(entry => entry.cardId !== cardId);
