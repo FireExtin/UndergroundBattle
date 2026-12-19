@@ -86,3 +86,30 @@ it('shows a public response chain without the acting seat’s private sources or
   expect(chain).not.toHaveTextContent('正在确认你的响应');
   expect(within(chain).queryByRole('button')).toBeNull();
 });
+
+const board = vi.hoisted(() => ({ update: vi.fn(), dispose: vi.fn() }));
+vi.mock('./astralScene', () => ({ makeBoard: () => board }));
+vi.mock('./CityScene', () => ({ CityAir: () => null, lookAround: vi.fn() }));
+
+it('flips the midnight camera and switches to classic with the same public projection', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.stubGlobal('CanvasRenderingContext2D', class {});
+  const { state, view } = concealedRoom();
+  history.replaceState({}, '', `/?spectate=${view.roomId}&invite=${view.inviteCode}`);
+  vi.stubGlobal('fetch', vi.fn(async url => url === '/api/catalog' ? Response.json(catalog)
+    : new Response(kernel.spectatorView(state, '10'))));
+  render(<GameApp />);
+  const table = await screen.findByRole('main');
+  expect(table).toHaveAttribute('data-surface', 'midnight');
+  await vi.waitFor(() => expect(board.update).toHaveBeenCalled());
+  expect(board.update.mock.lastCall[0].team).toBe(0);
+  fireEvent.click(screen.getByRole('button', { name: /翻转视角/ }));
+  const frame = board.update.mock.lastCall[0];
+  expect(frame.team).toBe(1);
+  expect(frame.view.you).toBe('spectator');
+  expect(frame.view.regions[0].characters[0].cardId).toBeUndefined();
+  fireEvent.change(screen.getByLabelText('牌桌风格'), { target: { value: 'classic' } });
+  expect(table).toHaveAttribute('data-surface', 'classic');
+  expect(table.querySelectorAll('[data-hand-owner]')).toHaveLength(2);
+  expect(table.querySelector('.hg-mine-edge [data-player-zone]')).toHaveAttribute('data-player-zone', 'p1');
+});

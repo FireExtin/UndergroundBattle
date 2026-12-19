@@ -344,3 +344,24 @@ describe('version notifications', () => {
     expect(h.current().error).toBe('');
   });
 });
+
+it('coalesces newer notifications during a pending poll and ignores an already accepted version', async () => {
+  let stream, release;
+  const events = () => new Response(new ReadableStream({ start(c) { stream = c; } }),
+    { headers: { 'Content-Type': 'text/event-stream' } });
+  const h = await mountSynthetic({ hidden: false, events, read: ({ afterVersion }) => {
+    if (afterVersion === 1 && !release) return new Promise(resolve => { release = resolve; });
+  } });
+  const notify = version => stream.enqueue(new TextEncoder().encode(`event: version\ndata: {"version":${version}}\n\n`));
+  await advance(1500);
+  await act(async () => { notify(2); notify(3); });
+  await advance(0);
+  expect(h.polls()).toHaveLength(1);
+  h.server.view = { ...playing, version: 3 };
+  await act(async () => { release(new Response(null, { status: 204 })); });
+  await advance(0);
+  expect(h.current().view.version).toBe(3);
+  await act(async () => { notify(3); stream.close(); });
+  await advance(0);
+  expect(h.polls()).toHaveLength(2);
+});
