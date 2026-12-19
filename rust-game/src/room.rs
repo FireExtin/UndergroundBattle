@@ -305,10 +305,16 @@ impl RoomEnvelope {
             .collect()
     }
     pub fn view(&self, seat: usize, server_now_ms: u64) -> RoomView {
-        let mut view = self.game.view(seat);
+        self.project(Some(seat), server_now_ms)
+    }
+    pub fn spectator_view(&self, server_now_ms: u64) -> RoomView {
+        self.project(None, server_now_ms)
+    }
+    fn project(&self, viewer: Option<usize>, server_now_ms: u64) -> RoomView {
+        let mut view = self.game.project(viewer);
         view.version = self.revision;
         let response_window = self.pacing.window.as_ref().map(|w| {
-            let mine = w.members.get(&seat);
+            let mine = viewer.and_then(|seat| w.members.get(&seat));
             let can_begin = self.pacing.pause.is_none()
                 && matches!(mine, Some(Decision::Undecided { .. }))
                 && view
@@ -371,8 +377,8 @@ impl RoomEnvelope {
             ),
             response_window,
             pause: self.pacing.pause.clone(),
-            can_pause: self.game.status == "playing",
-            practice: if seat == 0 { self.practice.clone() } else { None },
+            can_pause: viewer.is_some() && self.game.status == "playing",
+            practice: if viewer == Some(0) { self.practice.clone() } else { None },
         }
     }
     fn expire_due(&mut self, now: u64, revision: u64) -> RuleResult<bool> {

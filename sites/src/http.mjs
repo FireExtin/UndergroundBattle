@@ -36,12 +36,15 @@ export function createWorker(kernel, now = Date.now) { return {
       const entry = async result => ({ ...result, view: await service.publicView(result.view) });
       if (request.method === 'POST' && url.pathname === '/api/rooms') return json(await entry(await service.create(await body(request))));
       if (request.method === 'POST' && url.pathname === '/api/rooms/join') return json(await entry(await service.join(await body(request))));
-      const match = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{24})\/(state|commands|events|catalog|quote|bots)$/);
+      const match = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{24})\/(state|spectate|commands|events|catalog|quote|bots)$/);
       if (!match) throw new HttpError(404, '接口不存在');
       const [, id, operation] = match;
       if (operation === 'catalog' && request.method === 'GET') return json({ ...await service.catalog(id, request.headers.get('authorization')), transport: 'polling', entryIdempotency: true });
-      if (operation === 'state' && request.method === 'GET') {
-        const view = await service.state(id, request.headers.get('authorization'), url.searchParams.get('afterVersion'));
+      if ((operation === 'state' || operation === 'spectate') && request.method === 'GET') {
+        const after = url.searchParams.get('afterVersion');
+        const view = operation === 'spectate'
+          ? await service.spectate(id, url.searchParams.get('invite'), after)
+          : await service.state(id, request.headers.get('authorization'), after);
         return view ? json(await service.publicView(view)) : new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
       }
       if (operation === 'bots' && request.method === 'POST') {

@@ -492,16 +492,18 @@ impl Game {
     pub(crate) fn frame_view(
         &self,
         frame: &ResolutionFrame,
+        spectator: bool,
         deploy_region: Option<usize>,
         label: String,
         state: &str,
     ) -> StackView {
         // A hidden-front trigger does not reveal its print through metadata.
-        let hidden_trap=(frame.source.card.definition=="JZ26" && frame.source.card.face_down
+        let concealed = spectator && frame.source.card.face_down;
+        let hidden_trap = concealed || (frame.source.card.definition=="JZ26" && frame.source.card.face_down
             && frame.ability_key=="batch3-jz26-trap") || crate::batch4_plans::secret(&frame.source.card);
         StackView {
             id: frame.frame_id.clone(),
-            label,
+            label: if concealed { "暗牌效果".into() } else { label },
             controller: player_id(frame.actor),
             region: deploy_region.or(frame.chosen_region).or(frame.source.region)
                 .or_else(|| match frame.targets.as_slice() {

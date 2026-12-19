@@ -117,6 +117,7 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
     await store.create({ id: retired.roomId, invite: 'RETIRED', state: '{"state_schema":3,"versions":{"engine":"retired","rules":"old","cardPool":"old"}}',
       nonce: key(), tokenHash: await digest(retired.token), requestHash: key(), intentHash: key(), response: '{}' });
     const gone = await api(path(retired, 'state'), null, retired);
+    assert.equal((await api(path(retired, 'spectate?invite=RETIRED&afterVersion=0'))).status, 410);
     assert.equal(gone.status, 410);
     assert.equal(gone.body.error, 'unsupported_room_version');
     assert.match(gone.body.message, /新建牌桌/);

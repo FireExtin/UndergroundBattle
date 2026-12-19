@@ -146,6 +146,12 @@ pub fn apply_room(
     serde_json::to_string(&transition).map_err(|_| error("Transition serialization failed"))
 }
 
+#[wasm_bindgen(js_name = spectatorView)]
+pub fn spectator_view(state: &str, server_now_decimal: &str) -> Result<String, JsValue> {
+    let now = server_now_decimal.parse::<u64>().map_err(|_| error("Trusted server time must be a decimal u64 string"))?;
+    serde_json::to_string(&decode(state)?.spectator_view(now)).map_err(|_| error("View serialization failed"))
+}
+
 #[wasm_bindgen(js_name = pollRoom)]
 pub fn poll_room(state: &str, seat: usize, server_now_decimal: &str) -> Result<String, JsValue> {
     let room = decode(state)?;

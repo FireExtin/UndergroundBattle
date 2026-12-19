@@ -864,6 +864,40 @@ async fn room_catalog_requires_a_token_for_that_room_and_returns_current_pool() 
     );
 }
 #[tokio::test]
+async fn spectator_invite_reads_only_public_versions_and_cannot_command() {
+    let store = Store::open(":memory:").unwrap();
+    let (a, b) = pair(&store).await;
+    let app = service::router(store.clone());
+    let base = format!("/api/rooms/{}", a.room_id);
+    let path = format!("{base}/spectate?invite={}", a.invite_code);
+    let read = |uri: &str| app.clone().oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap());
+    assert_eq!(read(&format!("{base}/spectate?invite=wrong")).await.unwrap().status(), StatusCode::NOT_FOUND);
+    assert_eq!(read(&path).await.unwrap().status(), StatusCode::OK);
+    assert_eq!(read(&format!("{path}&afterVersion=1")).await.unwrap().status(), StatusCode::NO_CONTENT);
+    let denied = app.clone().oneshot(Request::post(format!("{base}/commands"))
+        .header("Authorization", format!("Bearer {}", a.invite_code))
+        .header("Content-Type", "application/json")
+        .body(Body::from(serde_json::to_string(&command("watch", 1, "ready")).unwrap())).unwrap()).await.unwrap();
+    assert_eq!(denied.status(), StatusCode::UNAUTHORIZED);
+    for (seat, version, kind) in [(&a, 1, "ready"), (&b, 2, "ready"), (&a, 3, "start")] {
+        session_command(&store, &a.room_id, &seat.token, command(&version.to_string(), version, kind)).await.unwrap();
+    }
+    let res = read(&format!("{path}&afterVersion=1")).await.unwrap();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    let public: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(public["you"], "spectator");
+    assert_eq!(public["version"], 4);
+    assert!(public["pendingChoice"].is_null() && public["yourDeck"].is_null());
+    assert_eq!(public["hand"], serde_json::json!([]));
+    assert_eq!(public["legalActions"], serde_json::json!([]));
+    for seat in [&a, &b] {
+        for card in store.state(&a.room_id, &seat.token).await.unwrap().hand.iter() {
+            assert!(!public.to_string().contains(card.card_id.as_ref().unwrap()));
+        }
+    }
+}
+
+#[tokio::test]
 async fn authenticated_sse_only_broadcasts_committed_versions() {
     let store = Store::open(":memory:").unwrap();
     let (a, b) = pair(&store).await;

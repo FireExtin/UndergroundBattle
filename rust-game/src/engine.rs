@@ -3676,7 +3676,7 @@ impl Game {
             effective_cost: if hidden
                 || d.cost_appearance.is_some()
                 || asset
-                || !self.players[viewer].hand.iter().any(|own| own.id == c.id)
+                || !self.players.get(viewer).is_some_and(|p| p.hand.iter().any(|own| own.id == c.id))
             {
                 None
             } else {
@@ -3737,6 +3737,12 @@ impl Game {
         }
     }
     pub fn view(&self, seat: usize) -> View {
+        self.project(Some(seat))
+    }
+    pub(crate) fn project(&self, viewer: Option<usize>) -> View {
+        // A public viewer controls no cards, including independent encounters.
+        let seat = viewer.unwrap_or(usize::MAX);
+        let player = viewer.map(|s| &self.players[s]);
         let (phase, step) = match &self.window {
             Some(Window::Prepare) => ("start", "prepare".into()),
             Some(Window::Draw) => ("start", "draw".into()),
@@ -3838,7 +3844,7 @@ impl Game {
             version: self.version,
             mode: self.mode.clone(),
             status: self.status.clone(),
-            you: player_id(seat),
+            you: viewer.map(player_id).unwrap_or_else(|| "spectator".into()),
             players: self
                 .players
                 .iter()
@@ -3891,7 +3897,7 @@ impl Game {
                     host_id: a.host_id.clone(),
                 })
                 .collect(),
-            private_deck_top: if self.status == "playing"
+            private_deck_top: if player.is_some() && self.status == "playing"
                 && !self.players[seat].eliminated
                 && self.regions.iter().flat_map(|r| &r.cards).any(|c| {
                     c.controller == seat
@@ -3908,13 +3914,11 @@ impl Game {
             } else {
                 None
             },
-            private_inspections: self.jc057_private_inspections(seat),
-            hand: self.players[seat]
-                .hand
-                .iter()
+            private_inspections: viewer.map(|s| self.jc057_private_inspections(s)).unwrap_or_default(),
+            hand: player.into_iter().flat_map(|p| &p.hand)
                 .map(|c| self.card_view(c, seat, None, None))
                 .collect(),
-            revealed_hands: match self.pending.as_ref().map(|p| &p.resolution) {
+            revealed_hands: if viewer.is_none() { vec![] } else { match self.pending.as_ref().map(|p| &p.resolution) {
                 Some(ChoiceResolution::Frame {
                     choice:
                         FrameChoice::RevealedHandDiscard {
@@ -3930,7 +3934,7 @@ impl Game {
                         .collect(),
                 }],
                 _ => self.mystic_revealed_hands(seat),
-            },
+            } },
             assets: self
                 .players
                 .iter()
@@ -3954,14 +3958,14 @@ impl Game {
                 .iter()
                 .map(|s| {
                     if let Some(frame) = &s.frame {
-                        self.frame_view(frame, s.deploy_region, s.label.clone(), "awaitingResponses")
+                        self.frame_view(frame, viewer.is_none(), s.deploy_region, s.label.clone(), "awaitingResponses")
                     } else {
                         StackView {
                             id: s.id.clone(),
                             label: s.label.clone(),
                             controller: player_id(s.controller),
                             region: s.deploy_region,
-                            card_id: s.card.as_ref().map(|c| c.definition.clone()),
+                            card_id: s.card.as_ref().filter(|c| viewer.is_some() || !c.face_down).map(|c| c.definition.clone()),
                             target_id: s.target.clone(),
                             ability_id: None,
                             targets: s.target.iter().cloned().collect(),
@@ -3973,7 +3977,7 @@ impl Game {
                 .chain(self.pending.iter().filter_map(|p| {
                     if let ChoiceResolution::Frame { frame, .. } = &p.resolution {
                         Some(self.frame_view(
-                            frame,
+                            frame, viewer.is_none(),
                             None,
                             format!("{}：结算中", card(&frame.source.card.definition).name),
                             "resolving",
@@ -4010,16 +4014,13 @@ impl Game {
             waiting_choice: self.pending.as_ref().map(|p| WaitingChoice {
                 player_id: player_id(p.seat),
                 kind: p.choice.kind.clone(),
-                title: if p.seat != seat && p.choice.kind == "actionDeclaration" { "正在声明行动".into() } else { p.choice.title.clone() },
+                title: if viewer.is_none() { "正在选择".into() } else if p.seat != seat && p.choice.kind == "actionDeclaration" { "正在声明行动".into() } else { p.choice.title.clone() },
             }),
-            legal_actions: self.legal_actions(seat),
+            legal_actions: viewer.map(|s| self.legal_actions(s)).unwrap_or_default(),
             log: self.log.clone(),
             chronicle: (self.status == "finished").then(|| self.chronicle.clone()),
             versions: self.versions.clone(),
-            your_deck: self.players[seat]
-                .deck_snapshot
-                .clone()
-                .or_else(|| crate::deck::preset(&self.players[seat].deck_id).ok()),
+            your_deck: player.and_then(|p| p.deck_snapshot.clone().or_else(|| crate::deck::preset(&p.deck_id).ok())),
             world_deck_count: self.world.len(),
         }
     }
@@ -4522,6 +4523,31 @@ mod tests {
         }))
         .is_err());
         assert_eq!(serde_json::to_string(&g).unwrap(), before);
+    }
+    #[test]
+    fn spectator_sees_public_cards_but_no_hand_hidden_print_or_deck_top() {
+        let mut g = game("teams");
+        board(&mut g, "LC01", 0, 1);
+        resource(&mut g, 0, "JC104", 1);
+        let source = hand(&mut g, "JC104", 0);
+        g.apply(0, Action { card_id: Some(source), region: Some(0), ..Action::new("conceal") }).unwrap();
+        assert!(g.view(0).private_deck_top.is_some());
+        let room = crate::room::RoomEnvelope::from_game(g);
+        let public = room.spectator_view(123);
+        let text = serde_json::to_string(&public).unwrap();
+        assert_eq!(public.regions[1].characters[0].card_id.as_deref(), Some("LC01"));
+        assert_eq!(public.regions[0].characters[0].name, "暗藏者");
+        assert!(!text.contains("JC104") && !text.contains("占卜师"));
+        assert!(public.private_deck_top.is_none() && public.private_inspections.is_empty());
+        assert!(public.hand.is_empty() && public.revealed_hands.is_empty() && public.your_deck.is_none());
+        assert!(public.legal_actions.is_empty() && !public.can_pause && public.practice.is_none());
+        for p in &room.players {
+            assert_eq!(public.players[p.seat].hand_count, p.hand.len());
+            for c in p.hand.iter().chain(p.deck.first()) {
+                assert!(!text.contains(&c.definition));
+                assert!(!text.contains(&format!("\"{}\"", c.id)));
+            }
+        }
     }
     #[test]
     fn hidden_information_projection_and_reveal_identity() {

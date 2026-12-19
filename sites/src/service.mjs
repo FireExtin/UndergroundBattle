@@ -174,6 +174,13 @@ export class RoomService {
     if (!seat) throw new HttpError(401, '需要此房间的座位令牌');
     return seat.seat;
   }
+  async spectate(id, invite, afterVersion) {
+    if (!invite) bad('请输入邀请码');
+    const room = await this.store.room(id);
+    if (!room || room.invite !== invite.trim().toUpperCase()) throw new HttpError(404, '房间不存在');
+    const view = JSON.parse(this.kernel.spectatorView(room.state, String(this.now())));
+    return afterVersion === String(view.version) ? null : view;
+  }
   async state(id, authorization, afterVersion) {
     const seat = await this.authenticated(id, authorization);
     // A version poll must evaluate the persisted deadline even at an unchanged revision.

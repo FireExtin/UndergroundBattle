@@ -763,6 +763,24 @@ async fn get_state(
 ) -> Result<Response, ApiError> {
     Ok(polled(store.state(&id, bearer(&headers)?).await?, poll.after_version))
 }
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Spectate {
+    invite: String,
+    after_version: Option<u64>,
+}
+async fn spectate(
+    State(store): State<Store>,
+    Path(id): Path<String>,
+    Query(query): Query<Spectate>,
+) -> Result<Response, ApiError> {
+    let state: String = store.inner.db.lock().unwrap().query_row(
+        "SELECT state FROM rooms WHERE id=? AND invite=?",
+        params![id, query.invite.trim().to_uppercase()], |row| row.get(0),
+    ).optional()?.ok_or_else(ApiError::missing)?;
+    let room = RoomEnvelope::from_persisted(&state).map_err(ApiError::room_state)?;
+    Ok(polled(room.spectator_view(trusted_now_ms()?), query.after_version))
+}
 async fn post_command(
     State(store): State<Store>,
     Path(id): Path<String>,
@@ -812,6 +830,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/rooms", post(create_room))
         .route("/api/rooms/join", post(join_room))
         .route("/api/rooms/{roomId}/state", get(get_state))
+        .route("/api/rooms/{roomId}/spectate", get(spectate))
         .route("/api/rooms/{roomId}/catalog", get(room_catalog))
         .route("/api/rooms/{roomId}/events", get(events))
         .route("/api/rooms/{roomId}/commands", post(post_command))
