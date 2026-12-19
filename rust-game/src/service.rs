@@ -9,7 +9,7 @@ use crate::{
     },
 };
 use axum::{
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::{
         sse::{Event, KeepAlive, Sse},
@@ -28,7 +28,7 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::sync::{watch, Mutex as AsyncMutex};
+use tokio::sync::{broadcast, Mutex as AsyncMutex};
 use tower_http::services::{ServeDir, ServeFile};
 
 #[derive(Clone)]
@@ -53,7 +53,7 @@ struct Inner {
 }
 struct Room {
     game: AsyncMutex<RoomEnvelope>,
-    sender: watch::Sender<Arc<RoomEnvelope>>,
+    sender: broadcast::Sender<u64>,
 }
 #[derive(Debug)]
 pub struct ApiError {
@@ -203,10 +203,9 @@ fn trusted_now_ms() -> Result<u64, ApiError> {
     u64::try_from(millis).map_err(|_| ApiError::internal("服务时钟超出范围"))
 }
 fn room(game: RoomEnvelope) -> Arc<Room> {
-    let (sender, _) = watch::channel(Arc::new(game.clone()));
     Arc::new(Room {
         game: AsyncMutex::new(game),
-        sender,
+        sender: broadcast::channel(32).0,
     })
 }
 impl Store {
@@ -383,7 +382,7 @@ impl Store {
             }
             *current = next;
             let view = current.view(seat, trusted_now_ms()?);
-            target.sender.send_replace(Arc::new(current.clone()));
+            let _ = target.sender.send(current.revision);
             return Ok(Session {
                 room_id: id,
                 invite_code: invite,
@@ -484,7 +483,7 @@ impl Store {
             let receipt = (next.outcome == "accepted").then_some(&command);
             if self.persist(id,current,&next,receipt)? {
                 *current = serde_json::from_str(&next.state)?;
-                target.sender.send_replace(Arc::new(current.clone()));
+                let _ = target.sender.send(current.revision);
             } else {
                 *current = self.stored_room(id)?;
                 if current.practice.is_some() { break; }
@@ -513,7 +512,7 @@ impl Store {
             if transition.changed {
                 if !self.persist(id, current, &transition, None)? { continue; }
                 *current = serde_json::from_str(&transition.state)?;
-                target.sender.send_replace(Arc::new(current.clone()));
+                let _ = target.sender.send(current.revision);
             }
             self.run_bots(id,current,target,now)?;
             return Ok(if current.revision == transition.version { transition.view } else { current.view(seat,now) });
@@ -590,7 +589,7 @@ impl Store {
                     });
                 }
                 *current = serde_json::from_str(&transition.state)?;
-                target.sender.send_replace(Arc::new(current.clone()));
+                let _ = target.sender.send(current.revision);
             }
             if transition.outcome == "rejected" {
                 let code = transition
@@ -744,12 +743,25 @@ async fn join_room(
 ) -> Result<Json<Session>, ApiError> {
     Ok(Json(store.join(request).await?))
 }
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Poll {
+    after_version: Option<u64>,
+}
+fn polled(view: RoomView, after: Option<u64>) -> Response {
+    if after == Some(view.version) {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        Json(view).into_response()
+    }
+}
 async fn get_state(
     State(store): State<Store>,
     Path(id): Path<String>,
+    Query(poll): Query<Poll>,
     headers: HeaderMap,
-) -> Result<Json<RoomView>, ApiError> {
-    Ok(Json(store.state(&id, bearer(&headers)?).await?))
+) -> Result<Response, ApiError> {
+    Ok(polled(store.state(&id, bearer(&headers)?).await?, poll.after_version))
 }
 async fn post_command(
     State(store): State<Store>,
@@ -772,10 +784,19 @@ async fn events(
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, ApiError> {
-    let seat = store.authenticate(&id, bearer(&headers)?)?;
+    store.authenticate(&id, bearer(&headers)?)?;
     let target = store.lookup(&id)?;
     let mut receiver = target.sender.subscribe();
-    let stream = async_stream::stream! {loop {let current=receiver.borrow_and_update().clone();let view=current.view(seat, trusted_now_ms().unwrap_or(current.pacing.last_server_now_ms));match serde_json::to_string(&view){Ok(json)=>yield Ok::<Event,Infallible>(Event::default().id(current.version.to_string()).data(json)),Err(_)=>break}if receiver.changed().await.is_err(){break}}};
+    let stream = async_stream::stream! {
+        loop {
+            match receiver.recv().await {
+                Ok(version) => yield Ok::<_, Infallible>(Event::default().event("version")
+                    .data(format!(r#"{{"version":{version}}}"#))),
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(broadcast::error::RecvError::Closed) => break,
+            }
+        }
+    };
     Ok(Sse::new(stream).keep_alive(
         KeepAlive::new()
             .interval(Duration::from_secs(15))

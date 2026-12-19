@@ -237,7 +237,7 @@ export function isRoomView(value: unknown, session: SavedSession): value is View
 }
 let supportsEntryReceipts = false;
 export const getCatalog = async (signal?: AbortSignal, session?: SavedSession | null) => {
-  const catalog = await request<Catalog & { entryIdempotency?: boolean }>(session ? `${roomPath(session)}/catalog` : '/api/catalog', {
+  const catalog = await request<Catalog & { entryIdempotency?: boolean; transport?: string }>(session ? `${roomPath(session)}/catalog` : '/api/catalog', {
     signal, ...(session ? { headers: headers(session) } : {}),
   });
   supportsEntryReceipts = catalog.entryIdempotency === true;
@@ -368,10 +368,9 @@ export async function sendCommand(session: SavedSession, version: number, action
 }
 
 /** SSE over authenticated fetch keeps the seat credential out of URLs and browser history. */
-export async function streamEvents(session: SavedSession, signal: AbortSignal, onView: (view: View) => void) {
+export async function streamEvents(session: SavedSession, signal: AbortSignal, onVersion: (version: number) => void) {
   const response = await fetch(`${roomPath(session)}/events`, { headers: { ...headers(session), Accept: 'text/event-stream' }, signal });
-  if (!response.ok) throw new ApiError(response.status, '实时连接暂不可用。');
-  if (!response.body) throw new Error('实时连接没有响应流');
+  if (!response.ok || !response.body || !response.headers.get('content-type')?.startsWith('text/event-stream')) return;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -383,11 +382,9 @@ export async function streamEvents(session: SavedSession, signal: AbortSignal, o
       let boundary: number;
       while ((boundary = buffer.indexOf('\n\n')) >= 0) {
         const event = buffer.slice(0, boundary); buffer = buffer.slice(boundary + 2);
-        const data = event.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-        if (data) {
-          const view = JSON.parse(data) as View;
-          if (view.roomId === session.roomId && typeof view.version === 'number') onView(view);
-        }
+        const lines = event.split('\n');
+        const data = lines.find(line => line.startsWith('data:'));
+        if (lines.includes('event: version') && data) onVersion(JSON.parse(data.slice(5)).version);
       }
     }
   } finally { reader.releaseLock(); }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { actionForRoom, ApiError, clearPending, createRoom, createRoomWithDeck, forgetSavedSeat, getCatalog, getState, isRoomView, isSessionSaved, joinRoom, joinRoomWithDeck, newCommandId, pollState, readActiveSession, readPendings, readSavedSeats, readSession, retireSeatPendings, returnToLobby, savePending, saveSession, sendCommand, type PendingCommand } from './api';
+import { actionForRoom, ApiError, clearPending, createRoom, createRoomWithDeck, forgetSavedSeat, getCatalog, getState, isRoomView, isSessionSaved, joinRoom, joinRoomWithDeck, newCommandId, pollState, readActiveSession, readPendings, readSavedSeats, readSession, retireSeatPendings, returnToLobby, savePending, saveSession, sendCommand, streamEvents, type PendingCommand } from './api';
 import type { Action, Catalog, SavedSession, Session, View } from './types';
 import type { DeckDraft } from './deckLibrary';
 import { playerStorage, readPlayerMode, selectPlayerMode, type PlayerMode } from './playerStorage';
@@ -55,7 +55,7 @@ export function useGame() {
   const autoPassActivity = useRef(false);
   const acceptedView = useRef<View | null>(null);
   const rearmPolling = useRef<(() => void) | null>(null);
-  const refreshPolling = useRef<(() => void) | null>(null);
+  const refreshPolling = useRef<((version?: number) => void) | null>(null);
   const commandLock = useRef(false);
   const [uncertain, setUncertain] = useState(unbound(pending.current) || commandFor(pending.current, session));
   const activeSession = useRef(session);
@@ -115,7 +115,13 @@ export function useGame() {
     const matchesSession = () => session ? isActive(session) : activeSession.current === null;
     setCatalog(null);
     getCatalog(controller.signal, session).then(next => {
-      if (!controller.signal.aborted && matchesSession()) setCatalog(next);
+      if (controller.signal.aborted || !matchesSession()) return;
+      setCatalog(next);
+      if (session && next.transport !== 'polling') {
+        void streamEvents(session, controller.signal, version => {
+          if (isActive(session) && version > acceptedVersion.current) refreshPolling.current?.(version);
+        }).catch(() => { /* The regular poll continues after a stream disconnect. */ });
+      }
     }).catch(e => { if (!controller.signal.aborted && matchesSession()) setError(e.message); });
     return () => controller.abort();
   }, [session, catalogRetry]);
@@ -131,8 +137,8 @@ export function useGame() {
     // Pausing stops game-state polling only after the original request is settled.
     // A state read can show a committed pause even though its receipt is still lost.
     const pausedAndSettled = () => acceptedView.current?.pause && !commandFor(pending.current, session);
-    const delay = () => document.visibilityState === 'hidden'
-      ? (autoPassPreference.current || autoPassActivity.current) && acceptedView.current?.status === 'playing' ? 3000 : 12000
+    const delay = () => document.hidden
+      ? (autoPassPreference.current || autoPassActivity.current) && acceptedView.current?.status === 'playing' ? 10000 : 12000
       : 1500;
     const schedule = (ms: number, healthy: boolean) => {
       if (timer !== undefined) clearTimeout(timer);
@@ -156,11 +162,15 @@ export function useGame() {
       if (nextDelay !== scheduledDelay) schedule(nextDelay, true);
     };
     rearmPolling.current = rearm;
-    const refresh = () => { if (!controller.signal.aborted && isActive(session)) schedule(0, false); };
+    let notified = 0;
+    const refresh = (version = 0) => {
+      notified = Math.max(notified, version);
+      if (!polling && !controller.signal.aborted && isActive(session)) schedule(0, false);
+    };
     refreshPolling.current = refresh;
     const reconnect = async () => {
       if (controller.signal.aborted || polling) return;
-      polling = true;
+      polling = true; notified = 0;
       if (!initialized) setConnection('connecting');
       try {
         const state = initialized ? await pollState(session, acceptedVersion.current, controller.signal) : await getState(session, controller.signal);
@@ -171,7 +181,10 @@ export function useGame() {
         if (commandFor(pending.current, session) && !commandLock.current) {
           await resolvePending(session);
         }
-        if (!controller.signal.aborted && isActive(session) && !pausedAndSettled()) schedule(delay(), true);
+        if (!controller.signal.aborted && isActive(session)) {
+          if (notified > acceptedVersion.current) schedule(0, false);
+          else if (!pausedAndSettled()) schedule(delay(), true);
+        }
         return;
       } catch (e) {
         if (controller.signal.aborted || !isActive(session)) return;
@@ -185,9 +198,8 @@ export function useGame() {
       }
     };
     const visible = () => {
-      if (document.visibilityState === 'visible' && !controller.signal.aborted && !pausedAndSettled()) {
-        schedule(0, false);
-      }
+      if (document.hidden) rearm();
+      else if (!pausedAndSettled()) refresh();
     };
     document.addEventListener('visibilitychange', visible);
     void reconnect();

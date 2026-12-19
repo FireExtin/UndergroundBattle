@@ -864,7 +864,7 @@ async fn room_catalog_requires_a_token_for_that_room_and_returns_current_pool() 
     );
 }
 #[tokio::test]
-async fn authenticated_sse_projects_actor_view_and_updates_after_commit() {
+async fn authenticated_sse_only_broadcasts_committed_versions() {
     let store = Store::open(":memory:").unwrap();
     let (a, b) = pair(&store).await;
     let app = service::router(store.clone());
@@ -892,16 +892,6 @@ async fn authenticated_sse_projects_actor_view_and_updates_after_commit() {
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["content-type"], "text/event-stream");
     let mut body = response.into_body();
-    let initial = tokio::time::timeout(std::time::Duration::from_secs(1), body.frame())
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap()
-        .into_data()
-        .unwrap();
-    let text = String::from_utf8(initial.to_vec()).unwrap();
-    assert!(text.contains("\"you\":\"p1\""));
-    assert!(text.contains("id: 1"));
     session_command(&store, &a.room_id, &a.token, command("change", 1, "ready"))
         .await
         .unwrap();
@@ -913,9 +903,7 @@ async fn authenticated_sse_projects_actor_view_and_updates_after_commit() {
         .into_data()
         .unwrap();
     let text = String::from_utf8(update.to_vec()).unwrap();
-    assert!(text.contains("id: 2"));
-    assert!(text.contains("\"ready\":true"));
-    assert!(!text.contains(&a.token) && !text.contains(&b.token));
+    assert_eq!(text, "event: version\ndata: {\"version\":2}\n\n");
 }
 
 #[tokio::test]

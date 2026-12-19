@@ -13,12 +13,12 @@ export const session = { roomId: testView.roomId, inviteCode: 'SYNTHETIC', token
 export const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 export const advance = ms => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 export const changeVisibility = (h, visible) => act(() => {
-  h.visibility.mockReturnValue(visible ? 'visible' : 'hidden');
+  h.visibility.mockReturnValue(!visible);
   document.dispatchEvent(new Event('visibilitychange'));
 });
 
-export async function mountSynthetic({ view = playing, enabled = false, hidden = true, active = true, command, read, ready = true } = {}) {
-  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(hidden ? 'hidden' : 'visible');
+export async function mountSynthetic({ view = playing, enabled = false, hidden = true, active = true, command, read, events, ready = true } = {}) {
+  const visibility = vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
   if (active) saveSession(session);
   playerStorage().setItem('hegemony.autoPass.v2', String(enabled));
   const trace = []; const requests = []; const server = { view };
@@ -27,6 +27,7 @@ export async function mountSynthetic({ view = playing, enabled = false, hidden =
     const after = new URL(url, 'http://synthetic.invalid').searchParams.get('afterVersion');
     const authorization = new Headers(init?.headers).get('Authorization');
     if (url.endsWith('/catalog')) return json(testCatalog);
+    if (url.endsWith('/events')) return events ? events() : new Response(null, { status: 404 });
     if (url.endsWith('/commands')) {
       const body = JSON.parse(String(init?.body));
       trace.push({ kind: 'command', timeMs: Date.now(), authorization, ...body });

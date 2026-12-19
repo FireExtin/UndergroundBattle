@@ -100,13 +100,13 @@ describe('cloud table API', () => {
     });
   });
   it('reads split UTF-8 and CRLF SSE frames through authenticated fetch', async () => {
-    const bytes = new TextEncoder().encode(`: keepalive\r\n\r\ndata: ${JSON.stringify(testView)}\r\n\r\n`);
+    const bytes = new TextEncoder().encode(`: keepalive\r\n\r\nevent: version\r\ndata: {"version":42}\r\n\r\n`);
     const frames = [bytes.slice(0, 12), bytes.slice(12, bytes.length - 3), bytes.slice(bytes.length - 3, bytes.length - 1), bytes.slice(bytes.length - 1)];
     const body = new ReadableStream({ start(controller) { frames.forEach(frame => controller.enqueue(frame)); controller.close(); } });
-    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }));
     vi.stubGlobal('fetch', fetchMock); const receive = vi.fn();
     await streamEvents(session, new AbortController().signal, receive);
-    expect(receive).toHaveBeenCalledExactlyOnceWith(testView);
+    expect(receive).toHaveBeenCalledExactlyOnceWith(42);
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(`Bearer ${session.token}`);
     expect(fetchMock.mock.calls[0][0]).not.toContain('token');
   });
