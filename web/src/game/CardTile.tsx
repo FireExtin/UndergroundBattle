@@ -181,6 +181,6 @@ export function CardTile({ astral, fan, card: source, definition: sourceDefiniti
       {otherController && <span className={`hg-card-controller hg-team-${otherController.team}`}>操控 · {otherController.name}{otherController.id === viewerId ? ' · 你' : ''}</span>}</span>}
     {!owner && sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}
     {astral ? <AstralLabel remaining={remaining} card={card} definition={definition} hand={fan!==undefined} hint={actionHint}/> :
-      <CardContent card={card} definition={definition} compact={compact} attachmentCount={attachmentCount} actionHint={actionHint} />}{blockedReason && <small className="hg-card-blocked">{blockedReason}</small>}
+      <CardContent card={card} definition={definition} compact={compact} attachmentCount={attachmentCount} actionHint={actionHint} />}
   </button>;
 }

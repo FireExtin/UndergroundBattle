@@ -80,7 +80,7 @@
 .hg-library-view-controls .hg-field { display: flex; flex-direction: row; align-items: center; gap: .6rem; margin: 0; font-size: .8rem; white-space: nowrap; }
 .hg-library-view-controls select { width: auto; padding: .35rem .5rem; }
 .hg-library-view-controls [role="group"] { display: flex; gap: .35rem; }
-.hg-library-grid-hint { color: var(--muted); font-size: .75rem; line-height: 1.6; margin: .5rem 0 0; }
+.hg-library-grid-hint { color: var(--muted); line-height: 1.6; margin: .5rem 0 0; }
 .hg-library-card-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); align-items: start; gap: .75rem; overflow-y: auto; min-height: 0; padding: .25rem; scrollbar-gutter: stable; }
 .hg-library-card-options[data-density="comfortable"] { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
 .hg-library-card-options li { min-width: 0; padding: .55rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }

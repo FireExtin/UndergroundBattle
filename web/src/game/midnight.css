@@ -20,7 +20,7 @@
 [data-midnight=true] .hg-nav-button {color:#e3cfad;font-size:14px;border-color:#745537}
 [data-midnight=true] a.hg-nav-button {background:linear-gradient(140deg,#eddaa5,#c5985d);color:#20160e;font-weight:600}
 .hg-table[data-surface=midnight] {
-  --gold:#e3bf82;--jade:#9ce3c9;--coral:#ffab8f;--night:#11160f;
+  --gold:#e3bf82;--jade:#9ce3c9;--coral:#ffab8f;
   background:radial-gradient(ellipse at 20% 0,#3e2d19,transparent 61%),#110f0d;
 }
 .hg-table[data-surface=midnight] .hg-arena {

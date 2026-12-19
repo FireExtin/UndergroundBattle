@@ -10,9 +10,6 @@
 .hg-hero p { color: var(--muted); font-size: 15px; line-height: 1.8; }
 .hg-hero-features { display: flex; gap: 22px; margin-top: 22px; color: var(--brass); font-size: 12px; }
 .hg-hero-art { position: absolute; z-index: -1; inset: 0 0 0 46%; display: grid; place-items: center; background-image: linear-gradient(#c1ac7020 1px, transparent 1px), linear-gradient(90deg, #c1ac7020 1px, transparent 1px); background-size: 42px 42px; mask-image: linear-gradient(90deg, transparent, black 16%); }
-.hg-orbit { position: absolute; aspect-ratio: 1; width: min(86%, 440px); border: 1px solid #cbb17a77; border-radius: 50%; display: grid; place-items: center; }
-.hg-orbit::before, .hg-orbit::after { content: ''; position: absolute; width: 90%; height: 90%; border: 1px dashed #cbb17a88; border-radius: 50%; }
-.hg-orbit::after { width: 70%; height: 70%; border-style: solid; border-radius: 0; transform: rotate(45deg); }
 .hg-hero-art img { position: absolute; height: 62%; border-radius: 5px; box-shadow: 3px 12px 24px #0b0a08a8; }
 .hg-hero-art img:nth-of-type(1) { transform: translate(-65%, 6%) rotate(-17deg); }
 .hg-hero-art img:nth-of-type(2) { transform: translate(65%, 6%) rotate(16deg); }

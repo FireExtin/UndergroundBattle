@@ -1,7 +1,7 @@
 /* One scene fills the space between the turn strip and the edge of the hand. */
 .hg-arena {display:contents}
 .hg-table[data-astral=true] {
-  --night:#0a151e;--gold:#efcf92;--jade:#79f1d6;--coral:#ff9c84;
+  --gold:#efcf92;--jade:#79f1d6;--coral:#ff9c84;
   grid-template-rows:auto minmax(0,1fr);
   grid-template-areas:"status status" "play commands";padding:4px 10px 9px;gap:7px 10px;
   background:radial-gradient(ellipse at 50% 0,#17373b,transparent 80%),#050b13;
@@ -135,7 +135,6 @@
 [data-narrow] .astral-hint {display:none}
 [data-narrow] .astral-face .astral-name {font-size:11px;bottom:2px}
 .astral-face i {position:absolute;top:38%;left:50%;translate:-50% 0;padding:3px;background:#0b1223de;white-space:nowrap}
-.hg-table[data-astral=true] .hg-hand-section .hg-card[data-card-blocked] .hg-card-blocked {display:none}
 [data-astral=true][data-dragging=true] .hg-hand .astral-face {visibility:hidden}
 [data-astral=true] .hg-region-piece .hg-mounted-object {position:relative;top:91%;max-width:max(100%,55px);font-size:12px;white-space:nowrap;overflow:hidden}
 [data-astral=true] .veil-zones {z-index:260;inset:auto 2% 0;height:100%;gap:5px}
