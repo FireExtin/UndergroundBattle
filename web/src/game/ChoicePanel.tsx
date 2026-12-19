@@ -28,6 +28,7 @@ type ChoicePanelProps = {
   modalActive?: boolean;
   onPauseRoom?: () => void;
   draftStore?: ChoiceDraftStore;
+  boardOnly?: boolean;
   boardPick?: Ref<{ choose: (id: string) => void; submit: (decline?: boolean) => void; clear: () => void }>;
   onBoardSelection?: (choice: { ids: string[]; valid: boolean }) => void;
   recoveryNotices?: ReactNode;
@@ -37,7 +38,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
   if (props.choice.kind === 'guessCost' || props.choice.kind === 'import20-xg20-number') return <NumericChoicePanel key={props.choice.id} {...props} />;
   return <ChoicePanelContent key={JSON.stringify([props.draftStore?.key, props.viewerId, choiceDraftFingerprint(props.choice)])} {...props} />;
 }
-function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onReadCard, viewerId, playerLabels, docked = false, modalActive = true, onPauseRoom, draftStore, boardPick, onBoardSelection, recoveryNotices, privateInspectionControls }: ChoicePanelProps) {
+function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onReadCard, viewerId, playerLabels, docked = false, modalActive = true, onPauseRoom, draftStore, boardOnly, boardPick, onBoardSelection, recoveryNotices, privateInspectionControls }: ChoicePanelProps) {
   const dialog = useRef<HTMLElement>(null);
   const optionsRegion = useRef<HTMLDivElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -135,6 +136,7 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
   };
   useImperativeHandle(boardPick, () => ({ choose, submit, clear: () => setSelected(() => []) }));
   useLayoutEffect(() => { onBoardSelection?.({ ids: selected, valid }); }, [onBoardSelection, selected, valid]);
+  if (boardOnly) return <>{recoveryNotices}{privateInspectionControls}</>;
   const label = (id: string) => choice.options.find(option => option.id === id)?.label || id;
   const reorderList = (ids: string[], place: 'top' | 'bottom') => <ol className="hg-order-list">
     {ids.map((id, index) => {

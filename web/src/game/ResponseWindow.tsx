@@ -18,8 +18,8 @@ export function StackTargets({ effect, view }: { effect: StackEffect; view: View
 }
 
 /** The server's stack and legal actions define the response window; card text is never parsed here. */
-export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard, onAction, compact, sampledAt }: {
-  compact?: boolean;
+export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard, onAction, compact, showActions = true, sampledAt }: {
+  compact?: boolean; showActions?: boolean;
   sampledAt?: number;
   view: View; busy: boolean; uncertain: boolean;
   connection: 'connecting' | 'online' | 'offline'; onSelectCard: (id: string) => void;
@@ -93,11 +93,11 @@ export function ResponseWindow({ view, busy, uncertain, connection, onSelectCard
     <div className="hg-response-heading"><span>堆顶 · 待结算 {view.stack.length}{top.resolutionState === 'resolving' ? ' · 结算中' : ' · 响应窗口'}</span><span>优先权：{names(view.priorityTeam)}</span></div>
     <div className="hg-response-effect"><strong title={top.label}>{top.label}</strong><small>{view.players.find(player => player.id === top.controller)?.name || '玩家'} 发动</small></div>
     <StackTargets effect={top} view={view} />
-    <div className="hg-response-status"><span role="status">{status}</span><div className="hg-response-intent-actions">
+    <div className="hg-response-status"><span role="status">{status}</span>{showActions && <div className="hg-response-intent-actions">
       {window && !selection && member?.status === 'undecided' && <><button type="button" className="hg-button hg-button-action" disabled={!decisionEnabled || !window.canBegin} onClick={() => decide(true)}>连锁</button><button type="button" className="hg-button hg-button-quiet" disabled={!decisionEnabled} onClick={() => decide(false)}>不连锁，让过</button></>}
       {window && !selection && member?.status === 'composing' && <button type="button" className="hg-button hg-button-quiet" disabled={!commandsEnabled || !window.myIntentId} onClick={cancel}>取消并让过</button>}
       {(window ? state === 'composing' : state === 'respond') && responseCard && <button type="button" className="hg-button hg-button-action" onClick={() => onSelectCard(responseCard.cardId || responseCard.targetId!)}>查看响应牌</button>}
-    </div></div>
+    </div>}</div>
     {window && !selection && <div className="hg-response-intent-meta">{member?.status === 'undecided' && remainingMs !== null && <span role="timer" aria-label="连锁决定倒计时">连锁决定 · 剩余 {Math.ceil(remainingMs / 1000)} 秒</span>}{member?.status === 'undecided' && window.canBegin && <small aria-label="停表提示">想慢慢考虑？点「连锁」即停止计时，看完候选再决定出牌或让过。</small>}{!view.pause && member?.status === 'composing' && window.myIntentId && <small aria-label="响应选择时限">选择期间不会自动让过，可取消响应或暂停保存此桌。</small>}<small aria-label="响应决定状态">{window.members.map(item => `${view.players.find(player => player.id === item.playerId)?.name || '玩家'} · ${item.status === 'composing' ? '正在选择响应' : item.status === 'passed' ? '已让过' : '尚未决定'}`).join(' / ')}</small></div>}
   </section>;
 }

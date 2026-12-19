@@ -102,9 +102,11 @@ export function rankLayout(size: BoardSize, lane: number, n: number, yours: bool
 
 export function handLayout(size: BoardSize, index: number, count: number) {
   const {width,handTop,handHeight:h} = size;
-  const cardHeight = Math.min(h*.806,213,width*.304);
-  const cardWidth = cardHeight*.716;
   const span = width - (width<600?32:Math.min(width*.18,156));
+  // Reserve a separate row below the cards for action hints on portrait phones.
+  const limit = width < 600 ? Math.min(h*.65,Math.max(44,span/count)/.716) : h*.806;
+  const cardHeight = Math.min(limit,213,width*.304);
+  const cardWidth = cardHeight*.716;
   const spacing = Math.min(cardWidth*1.026, (span-cardWidth)/Math.max(1,count-1));
   const offset = index-(count-1)/2;
   const fan = offset/Math.max(2.5,(count-1)/2);

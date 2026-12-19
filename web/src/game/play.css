@@ -51,14 +51,14 @@
 }
 
 @media (max-width:560px) and (orientation:portrait) {
-  .hg-player-mat:has(.seat-emblem) .hg-player-strip {
-    display:flex;flex-direction:column;align-items:start;gap:1px;max-width:7.5em;
+  .hg-player-mat:has(.seat-loyalty) .hg-player-strip {
+    display:flex;flex-direction:column;align-items:start;gap:1px;max-width:6em;
   }
   .hg-player-strip .hg-mat-resource {margin:0}
   .hg-player-strip .hg-mat-resource>span {white-space:normal}
-  .hg-player-mat:has(.seat-emblem) .hg-player-target {max-width:100%;white-space:normal}
+  .hg-player-mat:has(.seat-loyalty) .hg-player-target {max-width:100%;white-space:normal}
   .hg-player-mat .seat-public:not(:empty) {
-    display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center;max-width:calc(100vw - 136px);
+    display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center;width:max-content;max-width:calc(100vw - 158px);
   }
   .hg-player-mat .seat-loyalty {flex-wrap:wrap;gap:1px 3px}
   .hg-table .seat-emblem {padding:2px 6px 2px 3px}
@@ -231,3 +231,31 @@
 .astral-cost[data-adjusted] s {font-size:.82em;color:#d6ccc2}
 .hg-table .play-bar .hg-button:has(.bar-cost) {flex-wrap:wrap}
 .hg-table .play-bar .hg-button:has(.bar-cost)>span {flex:1 1 9em}
+
+.hg-table .hg-player-mat :is([data-empty=true],.empty-society) {display:none}
+.table-settings {position:relative;margin-left:auto}
+.table-settings summary {cursor:pointer;padding:6px;color:var(--brass)}
+.table-settings>div {
+  position:absolute;z-index:64;top:100%;right:0;display:flex;gap:6px;padding:8px;
+  border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);white-space:nowrap;
+}
+@media(max-width:560px) and (orientation:portrait) {
+  .hg-app.hg-at-table {--header:36px}
+  .hg-at-table .hg-header :is(.hg-nav-button,summary) {padding:2px 4px;min-height:30px}
+  .hg-at-table .hg-header .hg-brand {font-size:14px;letter-spacing:0}
+  .hg-table.veil[data-trial=false] .hg-table-status {gap:0 5px;padding:1px 4px}
+  .hg-table-status :is(.practice-open,.hg-table-records) {order:3}
+  .hg-table.veil[data-trial=false] .hg-table-status .hg-phase-line {flex:1 1 42%;order:2}
+  .hg-table-status .hg-phase-line strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hg-table-status .hg-table-records summary {padding:7px 2px}
+  .hg-table .hg-player-mat .hg-bot-mark {display:none}
+  .hg-table .hg-player-mat .hg-deck-pile {padding-left:3px;gap:2px}
+  .hg-player-mat .seat-public {flex-shrink:0}
+  .hg-player-mat .seat-loyalty {font-size:11px}
+  .hg-table .hg-player-mat .hg-player-strip>strong {max-width:5em}
+  .hg-table .hg-hand .astral-face .astral-hint {top:100%;bottom:auto;font-size:11px;line-height:13px}
+  .hg-table .hg-hand .astral-face:has(.astral-defense) .astral-hint {width:calc(var(--edge) - 4px);top:calc(100% + 4px);bottom:auto}
+  .hg-table .hg-hand .astral-face .astral-name {bottom:3px;font-size:11px;max-height:55%}
+  .hg-table .hg-hand .astral-face:has(.astral-defense) .astral-name {bottom:calc(var(--life) + 2px)}
+  .hg-table .hg-hand .astral-face .astral-cost[data-adjusted] {min-width:26px;gap:2px;padding:0 3px}
+}

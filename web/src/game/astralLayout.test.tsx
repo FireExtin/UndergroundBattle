@@ -52,6 +52,7 @@ describe.each([small,large])('table at $width px',(size:BoardSize)=>{
       expect(fan.x+fan.width/2).toBeLessThan(size.width-10);
       expect(fan.y+fan.height/2).toBeLessThanOrEqual(size.height);
       expect(fan.spacing).toBeGreaterThan(0);
+      if (n === 6) expect(fan.spacing + .01).toBeGreaterThanOrEqual(fan.width);
     }
   });
 });

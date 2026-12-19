@@ -39,6 +39,8 @@ it.each([390, 1280])('offers only projected actions at %d, cancels and submits o
   expect(send).not.toHaveBeenCalled();
   pick('派遣 无知路人');
   click('查看地区1 香港');
+  expect(screen.getAllByRole('button',{name:/确认 · 派遣/})).toHaveLength(1);
+  expect(screen.queryByRole('button',{name:'取消选目标'})).toBeNull();
   pick(/确认 · 派遣/);
   expect(send).toHaveBeenCalledExactlyOnceWith(action);
 });
@@ -92,13 +94,14 @@ it('confirms a variable cost only within the legal range for that district', () 
   expect(send).toHaveBeenCalledExactlyOnceWith({ ...variable, amount: 3 });
 });
 
-it('marks the exact hand cards for the opening redraw, clears them and submits only on confirmation', () => {
-  vi.stubGlobal('innerWidth',390);
+it.each([390,1280])('uses one redraw panel, clears picks and submits once at %d', width => {
+  vi.stubGlobal('innerWidth',width);
   const hand = [testCard, {...testCard, name:'第二张', instanceId:'second'}];
   const choice = {id:'m', kind:'mulligan', title:'一次再调度', description:'换牌', playerId:'p0',
     options:hand.map(card => ({id:card.instanceId, label:card.name, card})), min:0, max:2, allowDecline:true};
   const choose = {id:'pick', kind:'choose', label:'确认', choiceId:'m'};
   render(table({...view, hand, pendingChoice:choice, waitingChoice:choice, legalActions:[choose]}));
+  expect(screen.queryByRole('dialog',{name:'待完成的选择'})).toBeNull();
   expect(quick().getByRole('button', {name:'保留全部手牌'})).toBeEnabled();
   click('查看无知路人');
   click('查看第二张');
@@ -361,4 +364,16 @@ it('keeps older decisions readable, only offers the last 60 actions and closes r
   click('返回牌桌');
   rerender(table({...state,status:'finished'}));
   expect(screen.getByRole('button',{name:'悔棋'})).toBeDisabled();
+});
+
+it('hands a desktop choice to the drawer without losing the current selection', () => {
+  vi.stubGlobal('innerWidth',1280);
+  const choice = {id:'m',kind:'mulligan',title:'换牌',description:'换牌',playerId:'p0',
+    options:[{id:testCard.instanceId,label:testCard.name,card:testCard}],min:0,max:1,allowDecline:true};
+  render(table({...view,pendingChoice:choice,waitingChoice:choice,legalActions:[{id:'m',kind:'choose',choiceId:'m',label:'确认'}]}));
+  click('查看无知路人');
+  pick('详情');
+  expect(screen.queryByLabelText('就近操作')).toBeNull();
+  expect(screen.getByRole('dialog',{name:'待完成的选择'})).toHaveTextContent('已选 1 / 1');
+  expect(send).not.toHaveBeenCalled();
 });
