@@ -22,6 +22,7 @@ describe('independent review recovery regressions', () => {
     const commands: { actor: string | null; body: unknown }[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/catalog')) return json(testCatalog);
+      if (url.endsWith('/events')) return new Response(null, { status: 404 });
       const actor = actorFor(init);
       if (url.endsWith('/commands')) {
         commands.push({ actor, body: JSON.parse(String(init?.body)) });

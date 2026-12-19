@@ -51,6 +51,7 @@ describe('visible version conflict recovery', () => {
     const reads: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/catalog')) return json(testCatalog);
+      if (url.endsWith('/events')) return new Response(null, { status: 404 });
       if (url.endsWith('/commands')) { commands.push(body(init)); return json({ error: 'version_conflict', view: { ...playing, version: 2, ...invalid } }, 409); }
       reads.push(url); return json(commands.length ? { ...playing, version: 3 } : playing);
     }));
