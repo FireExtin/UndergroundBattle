@@ -232,7 +232,7 @@
 .hg-table .play-bar .hg-button:has(.bar-cost) {flex-wrap:wrap}
 .hg-table .play-bar .hg-button:has(.bar-cost)>span {flex:1 1 9em}
 
-.hg-table .hg-player-mat :is([data-empty=true],.empty-society) {display:none}
+.hg-table .hg-player-mat :is([data-empty=true],.empty-society,.hg-society-zone[data-default-society=true]) {display:none}
 .table-settings {position:relative;margin-left:auto}
 .table-settings summary {cursor:pointer;padding:6px;color:var(--brass)}
 .table-settings>div {
@@ -243,11 +243,17 @@
   .hg-app.hg-at-table {--header:36px}
   .hg-at-table .hg-header :is(.hg-nav-button,summary) {padding:2px 4px;min-height:30px}
   .hg-at-table .hg-header .hg-brand {font-size:14px;letter-spacing:0}
-  .hg-table.veil[data-trial=false] .hg-table-status {gap:0 5px;padding:1px 4px}
+  .hg-table.veil[data-trial=false] .hg-table-status {gap:1px 4px;padding:2px 4px;align-items:center}
+  .hg-table.veil[data-trial=false] .hg-table-status .hg-round {min-width:0;max-width:56%;gap:3px}
+  .hg-table.veil[data-trial=false] .hg-turn-ladder li[data-current=true] {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 5px;font-size:11px}
+  .hg-table.veil[data-trial=false] .hg-table-tallies {gap:4px;font-size:11px}
+  .hg-table.veil[data-trial=false] .hg-table-tallies b {font-size:13px}
+  .hg-table.veil[data-trial=false] .table-settings summary {padding:3px 2px;font-size:11px}
   .hg-table-status :is(.practice-open,.hg-table-records) {order:3}
-  .hg-table.veil[data-trial=false] .hg-table-status .hg-phase-line {flex:1 1 42%;order:2}
+  .hg-table.veil[data-trial=false] .hg-table-status .hg-phase-line {flex:1 1 36%;min-width:0;order:2}
   .hg-table-status .hg-phase-line strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hg-table-status .hg-table-records summary {padding:7px 2px}
+  .hg-table-status .hg-table-records summary {padding:4px 2px}
+  .hg-table.veil[data-trial=false] .hg-table-status .practice-open {padding:2px 6px;font-size:12px}
   .hg-table .hg-player-mat .hg-bot-mark {display:none}
   .hg-table .hg-player-mat .hg-deck-pile {padding-left:3px;gap:2px}
   .hg-player-mat .seat-public {flex-shrink:0}

@@ -11,11 +11,11 @@ export function ActionTicker({ log }: { log: View['log'] }) {
   useEffect(() => {
     const last = log.at(-1)?.version ?? 0;
     if (seen.current === null || last < seen.current) { seen.current = last; return; }
-    const fresh = log.filter(entry => entry.version > seen.current! && !noise(entry.text)).slice(-3).map((entry, index) => ({ key: `${entry.version}:${index}:${entry.text}`, text: entry.text }));
+    const fresh = log.filter(entry => entry.version > seen.current! && !noise(entry.text)).slice(-2).map((entry, index) => ({ key: `${entry.version}:${index}:${entry.text}`, text: entry.text }));
     seen.current = last;
     if (!fresh.length) return;
-    setItems(list => [...list, ...fresh].slice(-3));
-    setTimeout(() => setItems(list => list.filter(item => !fresh.includes(item))), 5200);
+    setItems(list => [...list, ...fresh].slice(-2));
+    setTimeout(() => setItems(list => list.filter(item => !fresh.includes(item))), 3600);
   }, [log]);
   return items.length ? <ol className="hg-ticker" aria-hidden="true">{items.map(item => <li key={item.key}>{item.text}</li>)}</ol> : null;
 }

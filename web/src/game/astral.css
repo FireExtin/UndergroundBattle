@@ -115,6 +115,8 @@
 .hg-table[data-astral=true] .hg-region-piece .hg-card-owner:has(.hg-card-controller) {display:flex}
 [data-astral=true] .hg-card > .astral-face {display:block;position:absolute;inset:0;color:#fff4d6;border:1px solid transparent;border-radius:6px;
   font:13px/1.12 var(--sans);text-shadow:0 1px 2px #000,0 0 5px #000;pointer-events:none}
+[data-astral=true] .hg-card:is(:hover,:focus-visible,.hg-selected) {z-index:25}
+[data-astral=true] .hg-hand .hg-card.hg-selected + .hg-card .astral-cost {opacity:.28;transform:scale(.82);transition:opacity .15s,transform .15s}
 [data-astral=true] .hg-card:is(:hover,:focus-visible,.hg-selected) .astral-face {border-color:var(--jade);box-shadow:0 0 10px #56ecbe9c}
 [data-astral=true] .hg-card[data-card-actionable=true] .astral-face {border-color:#f1cb76;box-shadow:0 0 9px #eac67866}
 [data-astral=true] .hg-card[data-card-targeted=true] .astral-face {border:2px solid #ffde82;box-shadow:0 0 14px #ffe69c}

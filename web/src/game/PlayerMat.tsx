@@ -37,7 +37,7 @@ export function PlayerMat({ ownTeam, player, view, catalog, definitions, candida
     <div className="hg-seat-zones">
       <div className="hg-personal-piles"><div className="hg-table-pile hg-deck-pile" aria-label={`${player.name}的牌库，${player.deckCount}张`}><span>牌库</span><b>{player.deckCount}</b>{mine && view.privateDeckTop && <button type="button" className="hg-small-read" onClick={onReadDeckTop}>检视顶牌</button>}</div>{renderPile('graveyard', '墓地')}{view.headquarters?.some(zone => zone.playerId === player.id) && renderPile('headquarters', '集团总部')}{renderPile('scoreCards', '计分')}</div>
       <details className="hg-mat-assets" data-empty={!assets.length} open={assets.some(card => targetIds.has(card.instanceId)) || undefined} aria-label={`${player.name}的资产`}><summary>资产 <b>{assets.length}</b></summary><div className="hg-assets">{assets.map(renderCard)}{!assets.length && <span className="hg-table-empty">尚无资产</span>}</div></details>
-      <section className="hg-society-zone" aria-label={`${player.name}的秘社区`} data-society-zone={societyZone?.id} data-society-player={player.id}>
+      <section className="hg-society-zone" aria-label={`${player.name}的秘社区`} data-society-zone={societyZone?.id} data-society-player={player.id} data-default-society={(!societyZone?.card && !societyZone?.sideStory && !societyZone?.extraSideStory && !societyZone?.exposure && !societyZone?.secrecy && (societyZone?.handLimit === undefined || societyZone.handLimit === 7) && !otherAttachments.length && !player.destructionMarkers) || undefined}>
         <strong>秘社区</strong>
         {societyZone?.sideStory && <small>进行中的支线 · {societyZone.sideStory}</small>}
         {societyZone?.extraSideStory && <small>额外支线 · {societyZone.extraSideStory}</small>}

@@ -61,7 +61,8 @@
 [data-surface=midnight] .hg-board .hg-region.hg-targeted .hg-region-center {
   outline:none;box-shadow:none;
 }
-[data-surface=midnight] .hg-region-flags {top:calc(var(--city-y) - var(--print-h)*.5 - 20px)}
+[data-surface=midnight] .hg-region-flags {top:calc(var(--city-y) - var(--print-h)*.5 - 15px)}
+[data-surface=midnight] .hg-region-flags span {font-size:11px;line-height:15px;padding:1px 7px;box-shadow:0 2px 6px #000b}
 [data-surface=midnight] .astral-plate {
   top:var(--city-y);width:var(--city-d);height:var(--print-h);translate:-50% -50%;
   padding:3px;border-radius:6px;filter:none;container: print / size;
@@ -192,7 +193,7 @@
 [data-surface=midnight] .hg-player-mat[data-side=mine] .hg-player-strip strong {color:var(--jade)}
 [data-surface=midnight] .hg-player-mat[data-side=opponent] .hg-player-strip strong {color:var(--coral)}
 @container print (max-width: 146px) {
-  [data-surface=midnight] .astral-place .astral-title {font-size:14px;letter-spacing:0;max-width:calc(100% - 41px);white-space:normal;text-wrap:balance;line-height:1.05}
+  [data-surface=midnight] .astral-place .astral-title {font-size:11.5px;letter-spacing:0;max-width:calc(100% - 40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
   [data-surface=midnight] .astral-point {width:15px;height:15px;font-size:12px}
   [data-surface=midnight] .astral-zoom {width:23px;min-width:23px;height:22px}
   [data-surface=midnight] .astral-icons {gap:4px}
