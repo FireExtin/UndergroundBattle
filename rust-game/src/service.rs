@@ -4,7 +4,7 @@ use crate::{
     catalog,
     model::Game,
     room::{
-        Quote, QuoteRequest, RoomCommand, RoomEnvelope, RoomTransition, RoomView, SessionAction,
+        replay::{self, Journal}, Quote, QuoteRequest, RoomCommand, RoomEnvelope, RoomTransition, RoomView, SessionAction,
         SessionEvent,
     },
 };
@@ -164,22 +164,6 @@ pub struct Session {
     pub view: RoomView,
 }
 pub type Command = RoomCommand;
-#[derive(Serialize, Deserialize)]
-enum Journal {
-    Join {
-        name: String,
-        deck_id: String,
-    },
-    JoinWithDeck {
-        name: String,
-        deck_draft: crate::deck::DeckDraft,
-    },
-    SessionEvents {
-        events: Vec<SessionEvent>,
-        #[serde(rename = "practiceBefore", skip_serializing_if = "Option::is_none")]
-        practice_before: Option<String>,
-    },
-}
 fn secure(bytes: usize) -> Result<String, ApiError> {
     let mut buf = vec![0; bytes];
     getrandom::fill(&mut buf).map_err(|_| ApiError::internal("安全随机源不可用"))?;
@@ -226,6 +210,21 @@ impl Store {
                 CREATE INDEX match_expiry ON match_tickets(seen_ms) WHERE room_id IS NULL;
                 PRAGMA user_version=1;")?;
         }
+        if !tx.query_row("SELECT EXISTS(SELECT 1 FROM pragma_table_info('rooms') WHERE name='updated_ms')", [], |r| r.get::<_, bool>(0))? {
+            tx.execute_batch("ALTER TABLE rooms ADD COLUMN updated_ms INTEGER NOT NULL DEFAULT 0;")?;
+        }
+        tx.execute_batch("CREATE INDEX IF NOT EXISTS room_age ON rooms(updated_ms);
+            CREATE INDEX IF NOT EXISTS ticket_room ON match_tickets(room_id);
+            CREATE INDEX IF NOT EXISTS full_receipts ON commands(room_id,json_extract(response,'$.version')) WHERE response NOT IN ('null','0');
+            CREATE TRIGGER IF NOT EXISTS delete_room BEFORE DELETE ON rooms BEGIN
+              DELETE FROM commands WHERE room_id=OLD.id;
+              DELETE FROM journal WHERE room_id=OLD.id;
+              DELETE FROM seats WHERE room_id=OLD.id;
+              DELETE FROM match_tickets WHERE room_id=OLD.id;
+            END;
+            CREATE TRIGGER IF NOT EXISTS retire_receipts AFTER UPDATE OF revision ON rooms WHEN NEW.revision>50 BEGIN
+              UPDATE commands SET response='0' WHERE room_id=NEW.id AND json_extract(response,'$.version')<=NEW.revision-50 AND response NOT IN ('null','0');
+            END;")?;
         tx.commit()?;
         Ok(Self {
             inner: Arc::new(Inner {
@@ -233,6 +232,15 @@ impl Store {
                 rooms: Mutex::new(HashMap::new()),
             }),
         })
+    }
+    fn cleanup(&self, tx: &Connection, now: u64) -> Result<(), ApiError> {
+        let mut expired = tx.prepare("DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE updated_ms>0 AND updated_ms<?1
+            AND json_extract(state,'$.game.status') IN ('finished','lobby') ORDER BY updated_ms LIMIT 4) RETURNING id")?;
+        let mut rooms = self.inner.rooms.lock().unwrap();
+        for id in expired.query_map([now.saturating_sub(30 * 86_400_000)], |r| r.get::<_, String>(0))? {
+            rooms.remove(&id?);
+        }
+        Ok(())
     }
     fn lookup(&self, id: &str) -> Result<Arc<Room>, ApiError> {
         if let Some(found) = self.inner.rooms.lock().unwrap().get(id).cloned() {
@@ -283,13 +291,15 @@ impl Store {
         .map_err(ApiError::bad)?;
         let game = RoomEnvelope::from_game(game);
         let serialized = serde_json::to_string(&game)?;
-        let view = game.view(0, trusted_now_ms()?);
+        let now = trusted_now_ms()?;
+        let view = game.view(0, now);
         {
             let mut db = self.inner.db.lock().unwrap();
             let tx = db.transaction()?;
+            self.cleanup(&tx, now)?;
             tx.execute(
-                "INSERT INTO rooms(id,invite,initial_state,state) VALUES(?1,?2,?3,?3)",
-                params![id, invite, serialized],
+                "INSERT INTO rooms(id,invite,initial_state,state,updated_ms) VALUES(?1,?2,?3,?3,?4)",
+                params![id, invite, serialized, now],
             )?;
             tx.execute(
                 "INSERT INTO seats(room_id,seat,token_hash) VALUES(?1,0,?2)",
@@ -359,8 +369,8 @@ impl Store {
                 let mut db = self.inner.db.lock().unwrap();
                 let tx = db.transaction()?;
                 if tx.execute(
-                    "UPDATE rooms SET state=?2,revision=?3 WHERE id=?1 AND revision=?4",
-                    params![id, serialized, next.revision, current.revision],
+                    "UPDATE rooms SET state=?2,revision=?3,updated_ms=?5 WHERE id=?1 AND revision=?4",
+                    params![id, serialized, next.revision, current.revision, trusted_now_ms()?],
                 )? != 1
                 {
                     false
@@ -422,11 +432,11 @@ impl Store {
                     view: None,
                 });
             }
-            if response == "null" {
+            if response == "null" || response == "0" {
                 return Err(ApiError {
                     status: StatusCode::CONFLICT,
                     error: "version_conflict".into(),
-                    message: "此操作所在的练习分支已撤销".into(),
+                    message: if response == "0" { "操作已确认，回执已过期，请刷新牌桌。" } else { "此操作所在的练习分支已撤销" }.into(),
                     view: None,
                 });
             }
@@ -444,8 +454,8 @@ impl Store {
         let mut db = self.inner.db.lock().unwrap();
         let tx = db.transaction()?;
         if tx.execute(
-            "UPDATE rooms SET state=?2,revision=?3 WHERE id=?1 AND revision=?4",
-            params![id, transition.state, transition.version, prior.revision],
+            "UPDATE rooms SET state=?2,revision=?3,updated_ms=?5 WHERE id=?1 AND revision=?4",
+            params![id, transition.state, transition.version, prior.revision, trusted_now_ms()?],
         )? != 1
         {
             return Ok(false);
@@ -689,20 +699,7 @@ fn replay_connection(db: &Connection, id: &str) -> Result<RoomEnvelope, ApiError
     let mut rows = statement.query([id])?;
     while let Some(row) = rows.next()? {
         let entry: String = row.get(0)?;
-        match serde_json::from_str::<Journal>(&entry)? {
-            Journal::Join { name, deck_id } => {
-                game.game.join(name, deck_id).map_err(ApiError::internal)?;
-            }
-            Journal::JoinWithDeck { name, deck_draft } => {
-                game.game
-                    .join_with_deck(name, deck_draft)
-                    .map_err(ApiError::internal)?;
-            }
-            Journal::SessionEvents { events, .. } => {
-                game = game.replay_events(&events).map_err(ApiError::internal)?;
-            }
-        }
-        game.revision = game.game.version;
+        game = game.replay_entry(serde_json::from_str(&entry)?).map_err(ApiError::internal)?;
     }
     Ok(game)
 }
@@ -781,6 +778,38 @@ async fn spectate(
     let room = RoomEnvelope::from_persisted(&state).map_err(ApiError::room_state)?;
     Ok(polled(room.spectator_view(trusted_now_ms()?), query.after_version))
 }
+#[derive(Deserialize)]
+struct ReplayQuery {
+    invite: Option<String>,
+}
+
+async fn get_replay(
+    State(store): State<Store>,
+    Path(id): Path<String>,
+    Query(query): Query<ReplayQuery>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, ApiError> {
+    if query.invite.is_none() {
+        store.authenticate(&id, bearer(&headers)?)?;
+    }
+    let invite = query.invite.map(|s| s.trim().to_uppercase());
+    let (initial, entries) = {
+        let db = store.inner.db.lock().unwrap();
+        let (current, initial): (String, String) = db.query_row(
+            "SELECT state,initial_state FROM rooms WHERE id=?1 AND (?2 IS NULL OR invite=?2)",
+            params![id, invite], |row| Ok((row.get(0)?, row.get(1)?)),
+        ).optional()?.ok_or_else(ApiError::missing)?;
+        let room = RoomEnvelope::from_persisted(&current).map_err(ApiError::room_state)?;
+        room.require_finished().map_err(ApiError::bad)?;
+        let mut statement = db.prepare("SELECT entry FROM journal WHERE room_id=?1 AND version<=?2 ORDER BY version")?;
+        let entries = statement.query_map(params![id, room.revision], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        (initial, entries)
+    };
+    let frames = tokio::task::spawn_blocking(move || replay::frames(&initial, entries))
+        .await.map_err(|e| ApiError::internal(e.to_string()))?.map_err(ApiError::room_state)?;
+    Ok(([("cache-control", "no-store")], Json(frames)))
+}
 async fn post_command(
     State(store): State<Store>,
     Path(id): Path<String>,
@@ -831,6 +860,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/rooms/join", post(join_room))
         .route("/api/rooms/{roomId}/state", get(get_state))
         .route("/api/rooms/{roomId}/spectate", get(spectate))
+        .route("/api/rooms/{roomId}/replay", get(get_replay))
         .route("/api/rooms/{roomId}/catalog", get(room_catalog))
         .route("/api/rooms/{roomId}/events", get(events))
         .route("/api/rooms/{roomId}/commands", post(post_command))

@@ -223,3 +223,10 @@ pub fn next_bot(state: &str) -> Result<String, JsValue> {
     serde_json::to_string(&hegemony_server::matchmaking::next_bot(&decode(state)?))
         .map_err(|e| error(e.to_string()))
 }
+
+#[wasm_bindgen(js_name = replay)]
+pub fn replay(state: &str, initial: &str, journal: Vec<String>) -> Result<String, JsValue> {
+    decode(state)?.require_finished().map_err(error)?;
+    let frames = hegemony_server::room::replay::frames(initial, journal).map_err(error)?;
+    Ok(frames.to_string())
+}

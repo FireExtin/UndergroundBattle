@@ -18,20 +18,21 @@ export function chronicleText(view: View, entries: Entry[]) {
   ].join('\n');
 }
 
+export function download(text: string, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function ChronicleExport({ view, entries }: { view: View; entries: Entry[] }) {
   const [copied, setCopied] = useState(false);
   const text = () => chronicleText(view, entries);
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([text()], { type: 'text/markdown;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `隐秘世界编年史-${new Date().toISOString().slice(0, 10)}.md`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
   const copy = async () => { await navigator.clipboard.writeText(text()); setCopied(true); };
   return <div className="hg-chronicle-export">
-    <button type="button" className="hg-button" onClick={download}>导出对局编年史</button>
+    <button type="button" className="hg-button" onClick={() => download(text(), `隐秘世界编年史-${new Date().toISOString().slice(0, 10)}.md`, 'text/markdown;charset=utf-8')}>导出对局编年史</button>
     <button type="button" className="hg-link-button" onClick={copy}>{copied ? '已复制' : '复制全文'}</button>
     <small>{entries.length} 条记录，按回合整理，可交给自己或 AI 改写成短篇。</small>
   </div>;

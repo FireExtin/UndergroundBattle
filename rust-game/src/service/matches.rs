@@ -144,9 +144,10 @@ impl Store {
                 )
                 .map_err(ApiError::internal)?;
                 let state = serde_json::to_string(&game)?;
+                self.cleanup(&tx, now)?;
                 tx.execute(
-                    "INSERT INTO rooms(id,invite,initial_state,state) VALUES(?1,?2,?3,?3)",
-                    params![id, invite, state],
+                    "INSERT INTO rooms(id,invite,initial_state,state,updated_ms) VALUES(?1,?2,?3,?3,?4)",
+                    params![id, invite, state, now],
                 )?;
                 for (seat, t) in group.iter().enumerate() {
                     tx.execute(
@@ -330,8 +331,11 @@ mod tests {
         assert!(store.audit_replay(&s.room_id).unwrap().matches);
     }
 
-    #[test]
-    fn practice_journal_replays_after_pruning_and_finish() {
+    #[tokio::test]
+    async fn practice_journal_replays_after_pruning_and_finish() {
+        use axum::{body::Body, http::Request};
+        use http_body_util::BodyExt;
+        use tower::ServiceExt;
         let store = Store::open(":memory:").unwrap();
         let request: MatchRequest = serde_json::from_value(json!({
             "name":"练习", "mode":"duel", "deck":"responders", "botDeck":"watchers",
@@ -360,6 +364,27 @@ mod tests {
         assert!(saved > 60);
         assert_eq!(snapshots(), 0);
         assert!(store.audit_replay("solo").unwrap().matches);
+        let response = router(store.clone()).oneshot(Request::get("/api/rooms/solo/replay?invite=SOLO")
+            .body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let replay: Value = serde_json::from_slice(&bytes).unwrap();
+        let frames = replay["frames"].as_array().unwrap();
+        assert_eq!(frames.len() as u64, room.revision + 1);
+        let mut board = serde_json::Map::new();
+        for frame in frames {
+            board.extend(frame.as_object().unwrap().clone());
+        }
+        let expected = json!(room.spectator_view(0));
+        for field in ["status", "version", "turn", "winnerTeam", "players", "regions", "scoreCards"] {
+            assert_eq!(board[field], expected[field]);
+        }
+        assert_eq!(replay["chronicle"], expected["chronicle"]);
+        assert!(!replay.to_string().contains("SOLO"));
+        let mut db = store.inner.db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        store.cleanup(&tx, trusted_now_ms().unwrap() + 31 * 86_400_000).unwrap();
+        assert_eq!(tx.query_row("SELECT count(*) FROM rooms", [], |r| r.get::<_, usize>(0)).unwrap(), 0);
     }
 
     #[tokio::test]

@@ -265,3 +265,6 @@
   .hg-table .hg-hand .astral-face:has(.astral-defense) .astral-name {bottom:calc(var(--life) + 2px)}
   .hg-table .hg-hand .astral-face .astral-cost[data-adjusted] {min-width:26px;gap:2px;padding:0 3px}
 }
+.hg-volume { display:inline-flex; align-items:center; gap:4px; color:var(--brass); font-size:12px; white-space:nowrap; }
+.hg-volume input, .hg-replay-bar input { width:88px; accent-color:#d5ae67; }
+.table-settings>div { flex-wrap:wrap; width:max-content; max-width:min(320px,82vw); }

@@ -29,15 +29,15 @@ export async function enqueue({ store, kernel, now }, body) {
   return { ticket };
 }
 
-function seatAssignments({ store, kernel }, mode, group, activeSince) {
+function seatAssignments({ store, kernel }, mode, group, now) {
   const id = secure(12), invite = secure(6).toUpperCase();
   const { state } = JSON.parse(kernel.matchedRoom(id, invite, mode,
     '[' + group.map(p => p.entrant).join(',') + ']', BigInt('0x' + secure(8)).toString()));
   const hashes = group.map(p => p.ticket_hash);
   // Polls and cancellations can interleave before this batch claims the seats.
-  const batch = [store.stmt(`INSERT INTO rooms(id,invite,initial_state,state,version,attempt_nonce)
-    SELECT ?,?,?,?,0,? WHERE (SELECT COUNT(*) FROM match_tickets WHERE room_id IS NULL AND seen_ms>=? AND ticket_hash IN (${hashes.map(() => '?').join(',')}))=?`,
-    id, invite, state, state, secure(16), activeSince, ...hashes, group.length)];
+  const batch = [store.cleanup(now), store.stmt(`INSERT INTO rooms(id,invite,initial_state,state,version,attempt_nonce,updated_ms)
+    SELECT ?,?,?,?,0,?,? WHERE (SELECT COUNT(*) FROM match_tickets WHERE room_id IS NULL AND seen_ms>=? AND ticket_hash IN (${hashes.map(() => '?').join(',')}))=?`,
+    id, invite, state, state, secure(16), now, now - activeMs, ...hashes, group.length)];
   for (const [seat, p] of group.entries()) {
     batch.push(store.stmt('INSERT INTO seats(room_id,seat,token_hash) SELECT id,?,? FROM rooms WHERE id=?', seat, p.token_hash, id),
       store.stmt('UPDATE match_tickets SET room_id=?,seat=? WHERE ticket_hash=? AND EXISTS(SELECT 1 FROM rooms WHERE id=?)', id, seat, p.ticket_hash, id));
@@ -59,7 +59,7 @@ export async function matchStatus(service, ticket, fill) {
     const matchTime = service.now(), activeSince = matchTime - activeMs;
     const results = await store.db.batch([
       store.stmt('DELETE FROM match_tickets WHERE room_id IS NULL AND seen_ms<?', matchTime - 120_000),
-      ...(group.length ? seatAssignments(service, mine.mode, group, activeSince) : []),
+      ...(group.length ? seatAssignments(service, mine.mode, group, matchTime) : []),
       store.stmt(`SELECT COUNT(*) AS count FROM (SELECT 1 ${activeQueue} LIMIT ?)`, mine.mode, activeSince, capacity),
     ]);
     if (group.length) mine = await row(store, hash);

@@ -8,7 +8,8 @@ export const rooms = sqliteTable('rooms', {
   state: text('state').notNull(),
   version: integer('version').notNull(),
   attemptNonce: text('attempt_nonce').notNull(),
-});
+  updatedMs: integer('updated_ms').notNull().default(0),
+}, table => [index('room_age').on(table.updatedMs)]);
 export const seats = sqliteTable('seats', {
   roomId: text('room_id').notNull().references(() => rooms.id),
   seat: integer('seat').notNull(),
@@ -21,7 +22,8 @@ export const commands = sqliteTable('commands', {
   intentHash: text('intent_hash').notNull(),
   response: text('response').notNull(),
   version: integer('version').notNull(),
-}, table => [primaryKey({ columns: [table.roomId, table.commandId] })]);
+}, table => [primaryKey({ columns: [table.roomId, table.commandId] }),
+  index('full_receipts').on(table.roomId, table.version).where(sql`${table.response} NOT IN ('null','0')`)]);
 export const journal = sqliteTable('journal', {
   roomId: text('room_id').notNull().references(() => rooms.id),
   version: integer('version').notNull(),
@@ -34,7 +36,7 @@ export const entryReceipts = sqliteTable('entry_receipts', {
   intentHash: text('intent_hash').notNull(),
   response: text('response').notNull(),
   roomId: text('room_id').notNull().references(() => rooms.id),
-});
+}, table => [index('entry_room').on(table.roomId)]);
 
 export const matchTickets = sqliteTable('match_tickets', {
   ticketHash: text('ticket_hash').primaryKey(),
@@ -48,6 +50,7 @@ export const matchTickets = sqliteTable('match_tickets', {
   roomId: text('room_id').references(() => rooms.id),
   seat: integer('seat'),
 }, table => [
+  index('ticket_room').on(table.roomId),
   index('match_queue').on(table.mode, table.roomId),
   index('match_expiry').on(table.seenMs).where(sql`${table.roomId} IS NULL`),
 ]);

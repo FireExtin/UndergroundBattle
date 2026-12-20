@@ -3,7 +3,7 @@ import { ActionTicker, TurnDigest } from './ActionTicker';
 import { TableRecords } from './PassHistory';
 import { phaseLabel, CONTEST_NAMES } from './phaseLabel';
 import { SealedCards } from './SealedCards';
-import { setSoundOn, soundOn } from './sound';
+import { setSoundOn, soundOn, setVolume, volume } from './sound';
 import type { Card, View } from './types';
 
 export function teamName(team: number, view: View) {
@@ -24,11 +24,14 @@ export function TableHeader({view, yourTeam, selfName, actionTurn, status, waite
   view: View; yourTeam: number; selfName?: string; actionTurn: number; status: string; waited?: number; trialMidnight: boolean; compact: boolean;
   onReview?: (step?: number) => void; onReading: (open: boolean) => void; readCard: (card: Card) => void; children: ReactNode;
 }) {
+  const [level, setLevel] = useState(volume);
   const [sound, setSound] = useState(soundOn);
   const branch = view.practice?.branch;
   const sideName = (team: number) => `${team === yourTeam ? '我方' : '对方'} · ${teamName(team, view)}`;
   const settings = <>{children}
     <button type="button" className="hg-sound-toggle" aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); }}>{sound ? '♪ 声音开' : '♪ 声音关'}</button>
+    <label className="hg-volume">音量 <input type="range" aria-label="音效音量" min={0} max={100} value={level}
+      onChange={e => { setVolume(e.target.valueAsNumber); setLevel(e.target.valueAsNumber); }} /> {level}%</label>
   </>;
   return <div className="hg-table-status">
     {trialMidnight && <span className="midnight-instruction">{view.stack.length?<b>点击层数查看顺序</b>:<>拖牌至地区 <b>左侧明置</b> <b>右侧暗置</b></>}</span>}

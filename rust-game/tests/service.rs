@@ -605,6 +605,9 @@ async fn retired_room_returns_gone_after_reopen() {
     assert_eq!(error.status, axum::http::StatusCode::GONE);
     assert_eq!(error.error, "unsupported_room_version");
     assert!(error.message.contains("新建牌桌"));
+    let response = service::router(reopened.clone()).oneshot(Request::get("/api/rooms/old/replay?invite=RETIRED")
+        .body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(response.status(), StatusCode::GONE);
     pair(&reopened).await;
 }
 async fn pair(store: &Store) -> (service::Session, service::Session) {
@@ -882,6 +885,12 @@ async fn spectator_invite_reads_only_public_versions_and_cannot_command() {
     for (seat, version, kind) in [(&a, 1, "ready"), (&b, 2, "ready"), (&a, 3, "start")] {
         session_command(&store, &a.room_id, &seat.token, command(&version.to_string(), version, kind)).await.unwrap();
     }
+    let replay = format!("{base}/replay");
+    assert_eq!(read(&replay).await.unwrap().status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(read(&format!("{replay}?invite=wrong")).await.unwrap().status(), StatusCode::NOT_FOUND);
+    assert_eq!(read(&format!("{replay}?invite={}", a.invite_code)).await.unwrap().status(), StatusCode::BAD_REQUEST);
+    assert_eq!(app.clone().oneshot(Request::get(&replay).header("Authorization", format!("Bearer {}", a.token))
+        .body(Body::empty()).unwrap()).await.unwrap().status(), StatusCode::BAD_REQUEST);
     let res = read(&format!("{path}&afterVersion=1")).await.unwrap();
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
     let public: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
@@ -1007,4 +1016,33 @@ async fn read_only_audit_cli_matches_seed_journal_and_detects_corruption() {
     let missing = dir.path().join("must-not-create.sqlite3");
     assert!(Store::open_read_only(&missing).is_err());
     assert!(!missing.exists());
+}
+
+#[tokio::test]
+async fn room_age_migrates_preserves_recent_receipts_and_expires_idle_lobbies() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let db = rusqlite::Connection::open(file.path()).unwrap();
+    db.execute_batch("CREATE TABLE rooms(id TEXT PRIMARY KEY,invite TEXT UNIQUE NOT NULL,initial_state TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0);
+        INSERT INTO rooms VALUES('legacy','OLD','{}','{}',0);").unwrap();
+    let store = Store::open(file.path()).unwrap();
+    let (a, _) = pair(&store).await;
+    let id = &a.room_id;
+    let age = |id: &str| db.query_row("SELECT updated_ms FROM rooms WHERE id=?", [id], |r| r.get::<_, u64>(0)).unwrap();
+    assert_eq!(age("legacy"), 0);
+    assert!(age(id) > 0);
+    let ready = |n| command(&format!("ready-{n}"), n, "ready");
+    for n in 1..=51 {
+        store.command(id, &a.token, ready(n)).await.unwrap();
+    }
+    let store = Store::open(file.path()).unwrap();
+    assert_eq!(store.command(id, &a.token, ready(2)).await.unwrap().version, 3);
+    assert_eq!(store.command(id, &a.token, ready(1)).await.unwrap_err().error, "version_conflict");
+    assert_eq!(store.command(id, &a.token, command("ready-1", 2, "ready")).await.unwrap_err().error, "command_id_conflict");
+    db.execute("UPDATE rooms SET updated_ms=1 WHERE id=?", [id]).unwrap();
+    pair(&store).await;
+    for table in ["seats", "commands", "journal"] {
+        assert_eq!(db.query_row(&format!("SELECT count(*) FROM {table} WHERE room_id=?"), [id], |r| r.get::<_, usize>(0)).unwrap(), 0);
+    }
+    assert_eq!(db.query_row("SELECT count(*) FROM rooms", [], |r| r.get::<_, usize>(0)).unwrap(), 2);
+    assert_eq!(age("legacy"), 0);
 }

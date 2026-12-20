@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod practice;
+pub mod replay;
 pub use practice::{Practice, PracticeStep};
 
 pub const UNSUPPORTED_ROOM_VERSION: &str = "unsupported_room_version";

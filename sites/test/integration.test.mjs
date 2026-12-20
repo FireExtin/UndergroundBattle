@@ -19,8 +19,11 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
   t.after(() => mf.dispose());
   let db = await mf.getD1Database('DB');
   const store = new RoomStore(db);
-  const migration = readdirSync('drizzle').find(name => name.endsWith('.sql'));
-  for (const sql of readFileSync('drizzle/' + migration, 'utf8').split('--> statement-breakpoint').filter(s => s.trim())) await db.prepare(sql).run();
+  for (const migration of readdirSync('drizzle').filter(name => name.endsWith('.sql')).sort()) {
+    if (migration.startsWith('0003')) await db.prepare("INSERT INTO rooms VALUES('legacy','OLD','{}','{}',0,'old')").run();
+    for (const sql of readFileSync('drizzle/' + migration, 'utf8').split('--> statement-breakpoint').filter(s => s.trim())) await db.prepare(sql).run();
+  }
+  assert.equal((await store.room('legacy')).updated_ms, 0);
   const durableView = value => ({ ...value, serverNowMs: undefined });
   const api = async (path, body, session) => {
     if (body?.action && !['game','beginResponse','passResponse','cancelAndPass','submitResponse','pauseRoom','resumeRoom'].includes(body.action.kind)) {
@@ -118,6 +121,7 @@ test('real workerd/WASM with D1 SQLite: concurrency, receipts, rollback and reop
       nonce: key(), tokenHash: await digest(retired.token), requestHash: key(), intentHash: key(), response: '{}' });
     const gone = await api(path(retired, 'state'), null, retired);
     assert.equal((await api(path(retired, 'spectate?invite=RETIRED&afterVersion=0'))).status, 410);
+    assert.equal((await api(path(retired, 'replay?invite=RETIRED'))).status, 410);
     assert.equal(gone.status, 410);
     assert.equal(gone.body.error, 'unsupported_room_version');
     assert.match(gone.body.message, /新建牌桌/);

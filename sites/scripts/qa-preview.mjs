@@ -35,8 +35,10 @@ try {
   const tables = ['commands', 'entry_receipts', 'journal', 'rooms', 'seats'];
   const existing = await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all();
   const present = tables.filter(table => existing.results.some(row => row.name === table));
-  if (!present.length) {
-    const statements = readdirSync(path.join(root, 'drizzle')).filter(file => file.endsWith('.sql')).sort()
+  const needsAge = !await db.prepare("SELECT 1 FROM pragma_table_info('rooms') WHERE name='updated_ms'").first();
+  if (!present.length || needsAge) {
+    const statements = readdirSync(path.join(root, 'drizzle')).filter(file => file.endsWith('.sql')
+      && (!present.length || file.startsWith('0003_'))).sort()
       .flatMap(file => readFileSync(path.join(root, 'drizzle', file), 'utf8')
         .split('--> statement-breakpoint').filter(sql => sql.trim()));
     await db.batch(statements.map(sql => db.prepare(sql)));

@@ -13,6 +13,7 @@ import { ReadModal } from './ReadModal';
 import { ResponseWindow, StackTargets } from './ResponseWindow';
 import { LatestPass } from './PassHistory';
 import { TargetArrows } from './TargetArrows';
+import { ReplayActions, ReplayPlayer, type Replay } from './Replay';
 import { ChronicleExport } from './Chronicle';
 import { cityCue, cue, unlockSound } from './sound';
 import { RecentLog } from './ActionTicker';
@@ -42,14 +43,24 @@ import { ArchivePresentation } from './ArchivePresentation';
 import type { Action, Attachment, SealedCard, Card, CardDefinition, Catalog, LegalAction, Player, View } from './types';
 
 export type Surface = 'midnight'|'astral'|'classic';
-type TableProps = { spectatorTeam?: number; preview?: {surface:Surface; snow?:boolean; setSurface:(s:Surface)=>void}; onRematch?: () => void; recoveryNotices?: ReactNode; view: View; catalog: Catalog | null; busy: boolean; uncertain?: boolean; connection?: 'connecting' | 'online' | 'offline'; modalPaused?: boolean; onAction: (action: Action) => void; autoPassEnabled?: boolean; onAutoPassEnabledChange?: (enabled: boolean) => void; onAutoPassActivityChange?: (active: boolean) => void };
+type TableProps = { token?: string; spectatorTeam?: number; preview?: {surface:Surface; snow?:boolean; setSurface:(s:Surface)=>void}; onRematch?: () => void; recoveryNotices?: ReactNode; view: View; catalog: Catalog | null; busy: boolean; uncertain?: boolean; connection?: 'connecting' | 'online' | 'offline'; modalPaused?: boolean; onAction: (action: Action) => void; autoPassEnabled?: boolean; onAutoPassEnabledChange?: (enabled: boolean) => void; onAutoPassActivityChange?: (active: boolean) => void };
 
 export function Table(props: TableProps) {
+  const [replay, setReplay] = useState<Replay>();
+  if (replay && props.view.status !== 'finished') setReplay(undefined);
+  if (replay) return <ReplayTable replay={replay} catalog={props.catalog} close={() => setReplay(undefined)} />;
   // Even equal versions/instance IDs in another room or seat start a new local interaction.
-  return <ArchivePresentation.Provider value><TableSurface key={JSON.stringify([props.view.roomId, props.view.you])} {...props} /></ArchivePresentation.Provider>;
+  return <ArchivePresentation.Provider value><TableSurface openReplay={setReplay} key={JSON.stringify([props.view.roomId, props.view.you])} {...props} /></ArchivePresentation.Provider>;
 }
 
-function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view, catalog, busy, uncertain = false, connection = 'connecting', modalPaused = false, onAction: submitAction, autoPassEnabled: autoPassPreference = false, onAutoPassEnabledChange = () => {}, onAutoPassActivityChange }: TableProps) {
+export function ReplayTable({ replay, catalog, close }: { replay: Replay; catalog: Catalog | null; close: () => void }) {
+  return <ArchivePresentation.Provider value><ReplayPlayer replay={replay} close={close}>{view =>
+    <TableSurface key={view.you} view={view} catalog={catalog} spectatorTeam={view.players.find(p => p.id === view.you)?.team ?? 0}
+      connection="online" busy={false} onAction={() => {}} />}
+  </ReplayPlayer></ArchivePresentation.Provider>;
+}
+
+function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, recoveryNotices, view, catalog, busy, uncertain = false, connection = 'connecting', modalPaused = false, onAction: submitAction, autoPassEnabled: autoPassPreference = false, onAutoPassEnabledChange = () => {}, onAutoPassActivityChange }: TableProps & { openReplay?: (r: Replay) => void }) {
   const watching = spectatorTeam !== undefined;
   const branch = view.practice?.branch;
   const [seenBranch, setSeenBranch] = useState(branch);
@@ -70,7 +81,7 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
     if (preview || (nearby && action.kind !== 'beginResponse')) closeInspector();
     submitAction(action);
   };
-  const choiceDraftStore = useMemo(() => createChoiceDraftStore(view.roomId, view.you, view.practice?.branch), [view.roomId, view.you, view.practice?.branch]);
+  const choiceDraftStore = useMemo(() => watching ? undefined : createChoiceDraftStore(view.roomId, view.you, view.practice?.branch), [watching, view.roomId, view.you, view.practice?.branch]);
   useEffect(() => { reconcileChoiceDraft(choiceDraftStore, view.pendingChoice); }, [choiceDraftStore, view.pendingChoice]);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const declaration = view.pendingChoice && ['actionDeclaration', 'target', 'mulligan'].includes(view.pendingChoice.kind) ? view.pendingChoice : null;
@@ -413,6 +424,7 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
   const focused=astral && activeRegions.some(r=>r.index===closeup) ? closeup : null;
   const stageRegions=focused===null ? view.regions : activeRegions.filter(r=>r.index===focused);
   const [world, setWorld] = useState(() => localStorage.getItem('hegemony.world') !== 'flat');
+  const [quality, setQuality] = useState<'auto' | 'low' | 'high'>('auto');
   const moods = { normal: '标准', fast: '快速', off: '关闭' };
   const [motion, setMotion] = useState<keyof typeof moods>(() => {
     if (preview?.snow) return 'normal';
@@ -425,6 +437,13 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
         <option value="midnight">午夜牌桌</option>
         <option value="astral">星盘 3D</option>
         <option value="classic">经典</option>
+      </select>
+    </label>}
+    {astral && <label className="table-finish">
+      <select aria-label="牌桌画质" value={quality} onChange={e => setQuality(e.target.value as typeof quality)}>
+        <option value="auto">自动</option>
+        <option value="low">流畅</option>
+        <option value="high">高清</option>
       </select>
     </label>}
     {!astral && <button type="button" aria-pressed={world} aria-label="立体城市" onClick={() => {
@@ -672,7 +691,7 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
     <div className="hg-arena">
     {boardFailed && <p role="status" className="astral-unavailable">立体场景无法显示，已切回经典牌桌。</p>}
     {astral && <AstralBoard key={surface} midnight={midnight} onStack={showStack} onFocus={setCloseup} onFailure={()=>setBoardFailed(true)}
-      frame={{view,team:yourTeam,definitions,focus:focused,motion,selected:selectedIds,targets:highlightedTargets,
+      frame={{view,team:yourTeam,definitions,focus:focused,motion,quality,onSlow:()=>setQuality('low'),selected:selectedIds,targets:highlightedTargets,
         hovered:hoveredCard,region:selectedRegion,drag,effect:view.status==='playing'&&!view.pendingChoice&&!route?traced:undefined}}/>}
     <div className="hg-play-area"><div className="st-deck">{!astral && world && <Globe still={motion==='off'} kind={drag?.drop?.kind==='conceal'?'秘密':view.stack.length?'响应':drag?'派遣':undefined}/>}</div>
       <section className="hg-team-edge hg-opponent-edge" aria-label="对方玩家区" data-side="opponent">{opponents.map(renderMat)}</section>
@@ -680,7 +699,12 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
       <section data-asset-target={drag?.actions.some(a => a.kind === 'asset')} data-hot={drag?.drop?.kind === 'asset'} className="hg-team-edge hg-mine-edge" aria-label="我方玩家区" data-side="mine">{teammates.map(renderMat)}</section>
     </div>
     {!astral && drag && <FloatingCard drag={drag} color={drag.card.color || draggedDefinition?.color} />}
-    {watching ? <section className="hg-hand-dock hg-spectator-hands" aria-label="下方手牌数量">
+    {!openReplay ? <section className="hg-hand-dock hg-replay-hands" aria-label="回放手牌">
+      <div className="hg-hand">{view.revealedHands?.map(h => <div key={h.playerId}>
+        <strong>{playerName(h.playerId)} · {h.cards.length} 张</strong>
+        {h.cards.map(c => <button key={c.instanceId} onClick={() => readCard(c)}>{c.name}</button>)}
+      </div>)}</div>
+    </section> : watching ? <section className="hg-hand-dock hg-spectator-hands" aria-label="下方手牌数量">
       <div className="hg-hand">{teammates.map(player => <div key={player.id}>
         <strong>{player.name} · {player.handCount} 张</strong>
         <span aria-hidden="true">{Array.from({ length: player.handCount }, (_, i) => <i key={i}>◇</i>)}</span>
@@ -709,7 +733,7 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
           </section>}
           <RecentLog log={view.log} />
         </>}
-        {view.status === 'finished' && <section className="hg-victory" role="status"><span aria-hidden="true">✧</span><div><small>对局结束</small><h1>{view.winnerTeam === you?.team ? '你的秘社取得了霸权' : `${view.winnerTeam === undefined ? '本局' : teamName(view.winnerTeam, view)}赢得了霸权`}</h1><p>胜利目标 {view.teamWinScores?.[view.winnerTeam ?? yourTeam] ?? view.winScore} 分 · 可以回顾牌桌，或由房主发起新一局。</p></div>{onRematch && <button type="button" className="hg-button hg-button-primary" disabled={busy} onClick={onRematch}>再来一局</button>}<ActionButtons actions={view.legalActions.filter(action => action.kind === 'restart')} busy={busy} onAction={onAction} />{view.chronicle && <ChronicleExport view={view} entries={view.chronicle} />}</section>}
+        {view.status === 'finished' && <section className="hg-victory" role="status"><span aria-hidden="true">✧</span><div><small>对局结束</small><h1>{view.winnerTeam === you?.team ? '你的秘社取得了霸权' : `${view.winnerTeam === undefined ? '本局' : teamName(view.winnerTeam, view)}赢得了霸权`}</h1><p>胜利目标 {view.teamWinScores?.[view.winnerTeam ?? yourTeam] ?? view.winScore} 分 · 可以回顾牌桌，或由房主发起新一局。</p></div>{onRematch && <button type="button" className="hg-button hg-button-primary" disabled={busy} onClick={onRematch}>再来一局</button>}<ActionButtons actions={view.legalActions.filter(action => action.kind === 'restart')} busy={busy} onAction={onAction} />{openReplay && <ReplayActions view={view} token={token} open={openReplay} />}{view.chronicle && <ChronicleExport view={view} entries={view.chronicle} />}</section>}
         {view.pendingChoice && !view.pause && <div className="hg-table-choice-layer">{quickBar && <RecentLog log={view.log} />}
           <ChoicePanel boardOnly={!!quickBar} key={branch} boardPick={declaration ? boardPick : undefined} onBoardSelection={declaration ? setChoiceSelected : undefined} recoveryNotices={recoveryNotices} privateInspectionControls={privateInspectionControls} docked modalActive={!quickBar && expanded && !historyOpen && !readingCard && !modalPaused} draftStore={choiceDraftStore} choice={view.pendingChoice} action={choiceAction} definitions={definitions} busy={busy} onSubmit={onAction} onPauseRoom={view.canPause ? () => onAction({ kind: 'pauseRoom' }) : undefined} onReadCard={readCard} viewerId={view.you} playerLabels={Object.fromEntries(view.players.map(player => [player.id, player.name]))} /></div>}
         <TargetArrows root={tableRoot} route={expanded ? route : undefined} effect={!astral && expanded && view.status === 'playing' && !view.pendingChoice ? traced : undefined} side={traced !== spotTop ? 'stack' : view.players.find(p => p.id === traced?.controller)?.team === yourTeam ? 'mine' : 'theirs'} spotlight={spotlight && traced === spotTop} version={view.version} />{responseLayer}
@@ -764,7 +788,7 @@ function TableSurface({ spectatorTeam, preview, onRematch, recoveryNotices, view
             {(!view.pendingChoice || view.pause) && privateInspectionControls}
             {view.pendingChoice || preview || quickPass ? null : globalActions.length ? <ActionButtons actions={globalActions} busy={actionBusy} onAction={onAction} unavailable={unavailable} /> : <button className="hg-button hg-button-primary" disabled={browsingOnly || busy} onClick={() => document.querySelector<HTMLButtonElement>('.hg-card[data-card-actionable="true"]')?.focus()}>{browsingOnly ? '等待玩家 · 可浏览' : '选择卡牌行动'}</button>}
           </div>}
-        {(view.revealedHands || []).map(hand => <section key={hand.playerId} className="hg-revealed-hand" aria-label="公开展示的手牌"><strong>公开展示的手牌 · {view.players.find(player => player.id === hand.playerId)?.name || '玩家'}</strong><div className="hg-hand">{hand.cards.map(item => <button key={item.instanceId} type="button" className="hg-small-read" onClick={() => readCard(item)} aria-label={`放大阅读展示的${item.name}`}><CardContent card={item} definition={definitions.get(item.cardId || '')} viewerId={view.you} /></button>)}</div></section>)}
+        {openReplay && (view.revealedHands || []).map(hand => <section key={hand.playerId} className="hg-revealed-hand" aria-label="公开展示的手牌"><strong>公开展示的手牌 · {view.players.find(player => player.id === hand.playerId)?.name || '玩家'}</strong><div className="hg-hand">{hand.cards.map(item => <button key={item.instanceId} type="button" className="hg-small-read" onClick={() => readCard(item)} aria-label={`放大阅读展示的${item.name}`}><CardContent card={item} definition={definitions.get(item.cardId || '')} viewerId={view.you} /></button>)}</div></section>)}
         <LatestPass history={view.passHistory} />
       </div>
     </section>

@@ -509,3 +509,11 @@
 .hg-spectator-hands strong { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hg-spectator-hands span { display: flex; justify-content: center; padding-left: 10px; }
 .hg-spectator-hands i { display: grid; place-items: center; margin-left: -10px; height: clamp(30px, 7dvh, 74px); aspect-ratio: .71; border: 1px solid #cda96f; border-radius: 4px; background: #143336; box-shadow: inset 0 0 0 3px #071c20; }
+
+.hg-replay-bar, .hg-replay-hands .hg-hand > div { display:flex; gap:6px; align-items:center; color:var(--brass); font-size:13px; }
+.hg-replay-bar { flex-wrap:wrap; justify-content:center; padding:4px; background:#17140f; border-bottom:1px solid var(--line); }
+.hg-replay-bar :is(button,select), .hg-replay-hands button { min-height:30px; padding:3px 8px; border:1px solid #876b42; border-radius:4px; color:inherit; background:#2e2418; font:inherit; cursor:pointer; }
+.hg-replay-bar button:disabled { opacity:.45; cursor:default; }
+.hg-replay-bar select { max-width:10em; }
+.hg-replay-hands .hg-hand { display:grid; align-content:center; gap:4px; overflow:auto; width:100%; white-space:nowrap; }
+.hg-replay-hands strong { position:sticky; left:0; padding:4px; background:#17140f; }

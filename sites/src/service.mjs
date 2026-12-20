@@ -65,6 +65,7 @@ function transition(raw) {
 function recovered(receipt, hash) {
   if (!receipt) return null;
   if (receipt.intent_hash !== hash) throw new HttpError(409, '同一请求标识已用于不同操作，请使用原操作重试。');
+  if (receipt.response === '0') throw new HttpError(409, '操作已确认，回执已过期，请刷新牌桌。', undefined, 'version_conflict');
   if (receipt.response === 'null') throw new HttpError(409, '此操作所在的练习分支已撤销', undefined, 'version_conflict');
   return JSON.parse(receipt.response);
 }
@@ -74,7 +75,7 @@ function call(operation) {
 }
 const hasPlayingBot = view => view.status === 'playing' && view.players.some(p => p.isBot);
 export class RoomService {
-  constructor(db, kernel, now = Date.now) { this.store = new RoomStore(db); this.kernel = kernel; this.now = now; }
+  constructor(db, kernel, now = Date.now) { this.store = new RoomStore(db, now); this.kernel = kernel; this.now = now; }
   view(state, seat) { return JSON.parse(this.kernel.view(state, seat)); }
   async publicView(view) {
     const records = await this.store.publicPasses(view.roomId, view.version);
@@ -174,10 +175,20 @@ export class RoomService {
     if (!seat) throw new HttpError(401, '需要此房间的座位令牌');
     return seat.seat;
   }
-  async spectate(id, invite, afterVersion) {
+  async invited(id, invite) {
     if (!invite) bad('请输入邀请码');
     const room = await this.store.room(id);
     if (!room || room.invite !== invite.trim().toUpperCase()) throw new HttpError(404, '房间不存在');
+    return room;
+  }
+  async replay(id, authorization, invite) {
+    if (invite === null) await this.authenticated(id, authorization);
+    const room = invite === null ? await this.store.room(id) : await this.invited(id, invite);
+    const entries = await this.store.journal(id, room.version);
+    return call(() => this.kernel.replay(room.state, room.initial_state, entries));
+  }
+  async spectate(id, invite, afterVersion) {
+    const room = await this.invited(id, invite);
     const view = JSON.parse(this.kernel.spectatorView(room.state, String(this.now())));
     return afterVersion === String(view.version) ? null : view;
   }

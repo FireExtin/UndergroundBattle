@@ -1,14 +1,33 @@
 // Short synthesized table sounds: no audio files, nothing to download. Off switch lives in localStorage.
+// Volume and per-cue suppression inspired by RETORETO/UnderWorldPro GameSfx (ba21b586, d8183115).
 const KEY = 'hegemony.sound';
+const VOLUME = 'hegemony.volume';
+let master: GainNode;
 let context: AudioContext | null = null;
 const last = new Map<string, number>();
 
 export const soundOn = () => localStorage.getItem(KEY) !== 'off';
-export const setSoundOn = (on: boolean) => localStorage.setItem(KEY, on ? 'on' : 'off');
+export const volume = () => Number(localStorage.getItem(VOLUME) ?? 100);
+function adjust() {
+  if (master) master.gain.value = soundOn() ? volume() / 100 : 0;
+}
+export function setSoundOn(on: boolean) {
+  localStorage.setItem(KEY, on ? 'on' : 'off');
+  adjust();
+}
+export function setVolume(percent: number) {
+  localStorage.setItem(VOLUME, String(Math.min(100, Math.max(0, percent))));
+  adjust();
+}
 
 function audio() {
   if (typeof AudioContext === 'undefined') return null;
-  context ??= new AudioContext();
+  if (!context) {
+    context = new AudioContext();
+    master = context.createGain();
+    master.connect(context.destination);
+    adjust();
+  }
   if (context.state === 'suspended') void context.resume();
   return context.state === 'running' ? context : null;
 }
@@ -22,7 +41,7 @@ function tone(ctx: AudioContext, at: number, freq: number, length: number, type:
   gain.gain.setValueAtTime(0.0001, at);
   gain.gain.exponentialRampToValueAtTime(peak, at + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(master);
   osc.start(at);
   osc.stop(at + length + 0.02);
 }
@@ -40,7 +59,7 @@ function hiss(ctx: AudioContext, at: number, length: number, peak: number, from:
   gain.gain.setValueAtTime(0.0001, at);
   gain.gain.exponentialRampToValueAtTime(peak, at + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.connect(filter).connect(gain).connect(master);
   source.start(at);
 }
 
@@ -60,20 +79,27 @@ const cues = {
 
 export type Cue = keyof typeof cues;
 
-export function cue(name: Cue) {
-  if (!soundOn()) return;
+function voice(name: string) {
+  if (!soundOn() || !volume()) return;
   const now = performance.now();
-  if (now - (last.get(name) || 0) < 180) return;
-  last.set(name, now);
+  if (now - (last.get(name) ?? -Infinity) < 80) return;
   const ctx = audio();
+  if (ctx) last.set(name, now);
+  return ctx;
+}
+
+export function cue(name: Cue) {
+  const ctx = voice(name);
   if (ctx) cues[name](ctx, ctx.currentTime + 0.01);
 }
 
 // Browsers only start audio after a gesture; the first click or key on the page unlocks it.
 export function unlockSound() {
-  const wake = () => { audio(); window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); };
+  const stop = () => { window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); };
+  const wake = () => { audio(); stop(); };
   window.addEventListener('pointerdown', wake);
   window.addEventListener('keydown', wake);
+  return stop;
 }
 
 // Two notes per city, played on inspection only.
@@ -83,11 +109,8 @@ const cityNotes: Record<string, [number, number]> = {
   死者之城: [165,247], 沉没的废墟: [330,220],
 };
 export function cityCue(name: string) {
-  if (!soundOn() || !cityNotes[name]) return;
-  const now = performance.now();
-  if (now - (last.get('city') ?? -Infinity) < 420) return;
-  last.set('city', now);
-  const ctx = audio();
+  if (!cityNotes[name]) return;
+  const ctx = voice(name);
   if (!ctx) return;
   const [base, echo] = cityNotes[name], at = ctx.currentTime + .01;
   hiss(ctx, at, .6, .035, 2*base, echo);

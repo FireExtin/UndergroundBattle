@@ -40,6 +40,16 @@ function paintQuad(c: CanvasRenderingContext2D, image: HTMLCanvasElement, mesh:P
   }
 }
 
+// Measure animation callbacks, not the deliberately throttled redraws.
+export function slowFrames() {
+  let previous: number | null = null, count = 0;
+  return (now: number | null) => {
+    count = previous !== null && now !== null && now - previous > 65 ? count + 1 : 0;
+    previous = now;
+    return count === 6;
+  };
+}
+
 export function createStage(canvas: HTMLCanvasElement, onLoss: () => void) {
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
   const gl=context ? new WebGLRenderer({canvas,context,alpha:true,antialias:true}) : undefined;
@@ -53,9 +63,9 @@ export function createStage(canvas: HTMLCanvasElement, onLoss: () => void) {
   const software=new Map<Piece,()=>void>();
   let size: BoardSize;
   let dpi=1;
-  function resize(next:BoardSize) {
+  function resize(next:BoardSize, low:boolean) {
     size=next;
-    dpi=Math.min(window.devicePixelRatio||1,gl?2:1.55,Math.sqrt(3_200_000/(size.width*size.height)));
+    dpi=Math.min(window.devicePixelRatio||1,low?1:gl?2:1.55,Math.sqrt(3_200_000/(size.width*size.height)));
     const w=Math.round(size.width*dpi),h=Math.round(size.height*dpi);
     if(gl)gl.setSize(w,h,false);
     else {canvas.width=w;canvas.height=h;ink!.imageSmoothingQuality='medium'}

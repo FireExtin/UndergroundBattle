@@ -66,9 +66,26 @@ test('current normal legal HTTP game reaches terminal from a fresh lobby',async 
  assert.deepEqual((await api('state', 1)).body.chronicle, chronicle);
  t.diagnostic(JSON.stringify({ turn, chronicleEntries: chronicle.length, logEntries: log.length,
    snapshotBytesAdded: Buffer.byteLength(',"chronicle":' + JSON.stringify(chronicle)), firstFive: chronicle.slice(0, 5) }));
+ const before = await h.store().room(id);
+ assert.equal((await api('replay')).status,401);
+ assert.equal((await api('replay?invite=wrong')).status,404);
+ const replay = await api('replay',0);
+ assert.equal(replay.status,200);
+ assert.deepEqual(await api('replay?invite='+joined.view.inviteCode),replay);
+ assert.deepEqual(await h.store().room(id),before);
+ const {frames} = replay.body;
+ assert.deepEqual(replay.body.chronicle,chronicle);
+ assert.equal(frames[0].status,'playing');
+ const final = Object.assign({}, ...frames);
+ for(const key of ['status','version','turn','winnerTeam','players','regions','scoreCards','stack']) assert.deepEqual(final[key],views[0][key]);
+ for(const v of views) assert.deepEqual(final.revealedHands.find(h=>h.playerId===v.you).cards,v.hand);
+ assert.doesNotMatch(JSON.stringify(replay.body), /"seed"|"random"|"commandId"|practiceBefore|95ABCD|"token"/);
+ t.diagnostic(JSON.stringify({steps:frames.length,replayBytes:Buffer.byteLength(JSON.stringify(replay.body))}));
  const restart={commandId:'restart',expectedVersion:views[0].version,action:{kind:'game',action:{kind:'restart'}}};
  const fresh=await api('commands',0,restart);
  assert.equal(fresh.status,200);assert.equal(fresh.body.status,'playing');
+ assert.equal((await api('replay',0)).status,400);
+ assert.equal((await api('replay?invite='+joined.view.inviteCode)).status,400);
  const openingVersion = await h.db().prepare(
    "SELECT json_extract(state, '$.game.chronicle[0].version') AS version FROM rooms WHERE id=?"
  ).bind(id).first('version');

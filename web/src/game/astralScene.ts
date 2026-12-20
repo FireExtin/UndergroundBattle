@@ -9,7 +9,7 @@ import { midnightDistrict } from './midnightScene';
 import { glint, paperShadow, printed, seatMark } from './midnightArt';
 import { midnightColumns, midnightLayout, midnightRank } from './midnightLayout';
 import { cardBack, firmament, halo, portrait, runeRing } from './astralArt';
-import { createStage, type Piece } from './astralRenderer';
+import { createStage, slowFrames, type Piece } from './astralRenderer';
 import {
   aim, cityLayout, cityMood, clamp, cornersOf, effectTargets, faceOf, handLayout, lensLimits, project,
   rankLayout, scaleAt, seated, tablePoint, property, type BoardSize, type Point,
@@ -17,6 +17,7 @@ import {
 
 export type BattleFrame = {
   view: View; team: number; definitions: Map<string, CardDefinition>;
+  quality: 'auto' | 'low' | 'high'; onSlow: () => void;
   focus: number | null; motion: string; selected: Set<string>; targets: Set<string>;
   hovered: string | null; region: number | null; drag?: Drag; effect?:StackEffect;
 };
@@ -139,8 +140,9 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       handTop:h.top-bounds.top,handHeight:h.height};
     if(!size.width||!size.height||!size.fieldHeight)return;
     resizing=false;
-    stage.resize(size);aim(home,size,seat);
-    dpi=Math.min(1.65,window.devicePixelRatio||1);
+    const low=data.quality==='low';
+    stage.resize(size,low);aim(home,size,seat);
+    dpi=Math.min(low?1:1.65,window.devicePixelRatio||1);
     fx.width=Math.round(size.width*dpi);fx.height=Math.round(size.height*dpi);ink.setTransform(dpi,0,0,dpi,0,0);
     property(root,'--field-top',size.fieldTop);
     property(root,'--field-h',size.fieldHeight);
@@ -495,6 +497,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
     const heldCard=data.drag&&pointer&&figures.get(data.drag.card.instanceId);
     const origin=heldCard?project(cam,size,heldCard.body.position):undefined;
     for(const r of data.view.regions){
+      if(data.quality==='low')break;
       const city=districts.get(r.id);
       if(!city)continue;
       const {pos:p,radius}=city;
@@ -570,7 +573,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       ink.restore();
     }
 
-    if(midnight&&!calm){
+    if(midnight&&!calm&&data.quality!=='low'){
       for(const [id,figure] of figures){
         const held=id===data.drag?.card.instanceId;
         if(held||figure.hover>.02&&figure.hover<.985){
@@ -634,6 +637,7 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
       values.length = 0;
       stats.clear();
     }
+    if(previous?.quality!==frame.quality)resizing=true;
     data=frame;refreshMotion();
     const {view,focus}=data;
     if(!data.drag)pointer=null;
@@ -727,16 +731,19 @@ export function makeBoard(root: HTMLElement, canvas: HTMLCanvasElement, fx: HTML
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
   root.addEventListener('click',click,true);
   reduced.addEventListener('change',refreshMotion);
+  const slow=slowFrames();
   let effectsAt=0;
   function tick(now:number){
     if(!connected)return;
     request=requestAnimationFrame(tick);
+    if(slow(data?.quality==='auto'&&!document.hidden?now:null))data.onSlow();
     if(!data||document.hidden)return;
     if(resizing)measure();
     if(resizing)return;
     const draw=dirty||moving&&now-last>=(stage.hardware?25:70);
     if(draw)render(now);
-    if(draw||(!calm&&now-effectsAt>(stage.hardware?45:75))){lights(now);effectsAt=now}
+    const animated=data.quality!=='low'||drift.length||values.length;
+    if(draw||(!calm&&animated&&now-effectsAt>(stage.hardware?45:75))){lights(now);effectsAt=now}
   }
   request=requestAnimationFrame(tick);
   return {update,cameraMode,slide,allDistricts,dispose(){
