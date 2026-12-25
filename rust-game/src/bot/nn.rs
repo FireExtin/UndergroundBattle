@@ -1,4 +1,4 @@
-//! Large pure-Rust Card-Embedding + Value/Policy MLP v3 (`HWN3`, ~308 KB f16) for Master bot.
+//! Large pure-Rust Card-Embedding + Value/Policy MLP v4 (`HWN4`, ~329 KB f16) for Master bot.
 //! Reads `&View` + public catalog only (strictly zero cheating). Zero external runtime dependencies.
 use crate::{
     catalog::{card, catalog, CardDefinition},
@@ -9,8 +9,10 @@ use std::{collections::HashMap, sync::OnceLock};
 pub const MAX_CARDS: usize = 700;
 pub const EMB_DIM: usize = 16;
 pub const TAG_DIM: usize = 16;
-pub const STATE_BASE: usize = 58 + TAG_DIM + 12; // 86
-pub const STATE_DIM: usize = STATE_BASE + 3 * EMB_DIM; // 134
+pub const COLOR_DIM: usize = 8;
+pub const STACK_SUMMARY_DIM: usize = 8;
+pub const STATE_BASE: usize = 58 + TAG_DIM + 12 + TAG_DIM + 2 * COLOR_DIM + STACK_SUMMARY_DIM; // 126
+pub const STATE_DIM: usize = STATE_BASE + 3 * EMB_DIM; // 174
 pub const ACTION_BASE: usize = 24 + TAG_DIM + 6; // 46
 pub const ACTION_DIM: usize = ACTION_BASE + 2 * EMB_DIM; // 78
 
@@ -33,7 +35,7 @@ pub const POL_WEIGHTS: usize = STATE_DIM * POL_CTX
 pub const EMB_OFFSET: usize = VAL_WEIGHTS + POL_WEIGHTS;
 pub const WEIGHT_COUNT: usize = EMB_OFFSET + MAX_CARDS * EMB_DIM;
 
-const MAGIC: &[u8; 4] = b"HWN3";
+const MAGIC: &[u8; 4] = b"HWN4";
 
 #[derive(Clone)]
 pub struct StateInput {
@@ -578,6 +580,113 @@ pub fn extract_state(v: &View) -> StateInput {
     }
     f[84] = (my_icons / 16.0).min(2.0);
     f[85] = (op_icons / 16.0).min(2.0);
+
+    // Block 1 (86..102): Own remaining deck key-tag ratios (strictly from v.your_deck minus own seen cards).
+    if let Some(deck) = &v.your_deck {
+        let mut seen: HashMap<&str, usize> = HashMap::new();
+        for c in v.hand.iter().chain(&v.assets).chain(&v.graveyard).chain(&v.score_cards)
+            .chain(v.regions.iter().flat_map(|r| &r.characters))
+            .chain(v.attachments.iter().map(|a| &a.card))
+        {
+            if c.owner == v.you {
+                if let Some(id) = c.card_id.as_deref() {
+                    *seen.entry(id).or_insert(0) += 1;
+                }
+            }
+        }
+        let mut rem_total = 0usize;
+        let mut rem_tags = [0.0f32; TAG_DIM];
+        for entry in &deck.cards {
+            let used = seen.get(entry.card_id.as_str()).copied().unwrap_or(0);
+            let rem = entry.count.saturating_sub(used);
+            if rem > 0 {
+                rem_total += rem;
+                let tags = card_tags(&entry.card_id);
+                let w = rem as f32;
+                for t in 0..TAG_DIM {
+                    rem_tags[t] += tags[t] * w;
+                }
+            }
+        }
+        if rem_total > 0 {
+            let inv = 1.0 / rem_total as f32;
+            for t in 0..TAG_DIM {
+                f[86 + t] = rem_tags[t] * inv;
+            }
+        }
+    }
+
+    // Block 2 (102..118): Public color/faction distribution (8 mine + 8 enemy) to infer archetype.
+    let color_idx = |c: &str| match c.trim().trim_end_matches('色') {
+        "红" => Some(0),
+        "黑" => Some(1),
+        "蓝" => Some(2),
+        "灰" => Some(3),
+        "黄" => Some(4),
+        "绿" => Some(5),
+        "白" => Some(6),
+        "紫" => Some(7),
+        _ => None,
+    };
+    let mut add_pub = |cv: &CardView, off: usize| {
+        if let Some(col) = cv.color.as_deref().and_then(color_idx) {
+            f[off + col] += 1.0;
+        }
+    };
+    let mut pub_mine_n = 0.0f32;
+    let mut pub_op_n = 0.0f32;
+    for cv in v.assets.iter().chain(&v.graveyard).chain(v.attachments.iter().map(|a| &a.card)).chain(v.regions.iter().flat_map(|r| r.characters.iter().filter(|c| !c.face_down))) {
+        if is_my_team(&cv.owner) || is_my_team(&cv.controller) {
+            add_pub(cv, 102);
+            pub_mine_n += 1.0;
+        } else if is_enemy(&cv.owner) || is_enemy(&cv.controller) {
+            add_pub(cv, 110);
+            pub_op_n += 1.0;
+        }
+    }
+    if pub_mine_n > 0.0 {
+        for c in 0..COLOR_DIM { f[102 + c] /= pub_mine_n; }
+    }
+    if pub_op_n > 0.0 {
+        for c in 0..COLOR_DIM { f[110 + c] /= pub_op_n; }
+    }
+
+    // Block 3 (118..126): Full-stack threat summary across ALL layers of v.stack.
+    let stack_len = v.stack.len();
+    if stack_len > 0 {
+        let mut enemy_layers = 0.0f32;
+        let mut removal = 0.0f32;
+        let mut counter = 0.0f32;
+        let mut score_eff = 0.0f32;
+        let mut draw_eff = 0.0f32;
+        let mut control = 0.0f32;
+        let mut targeting_us = 0.0f32;
+        for se in &v.stack {
+            let from_enemy = is_enemy(&se.controller);
+            if from_enemy { enemy_layers += 1.0; }
+            if let Some(cid) = se.card_id.as_deref() {
+                let tags = card_tags(cid);
+                let sign = if from_enemy { 1.0 } else { -0.5 };
+                removal += sign * tags[2];
+                counter += sign * tags[1];
+                score_eff += sign * tags[8];
+                draw_eff += sign * tags[3];
+                control += sign * tags[6];
+            }
+            if from_enemy && se.target_summaries.iter().any(|t| t.valid && t.owner.as_deref().is_some_and(is_my_team)) {
+                targeting_us += 1.0;
+            }
+        }
+        f[118] = (stack_len as f32 / 4.0).min(2.0);
+        f[119] = enemy_layers / stack_len as f32;
+        f[120] = removal.clamp(-2.0, 2.0);
+        f[121] = counter.clamp(-2.0, 2.0);
+        f[122] = score_eff.clamp(-2.0, 2.0);
+        f[123] = draw_eff.clamp(-2.0, 2.0);
+        f[124] = control.clamp(-2.0, 2.0);
+        f[125] = (targeting_us / 2.0).min(2.0);
+    }
+
     StateInput { base: f, hand_ids, my_board_ids, op_board_ids }
 }
 
@@ -729,7 +838,7 @@ pub mod train {
         let mut order: Vec<usize> = (0..samples.len()).collect();
         let mut rng = crate::bot::Rng(seed);
         let mut step_t = 0i32;
-        let wd = 1e-4f32;
+        let wd = 5e-4f32;
         let mut last_vmse = 0.0f32;
         let mut last_pce = 0.0f32;
         let workers = 16usize;
