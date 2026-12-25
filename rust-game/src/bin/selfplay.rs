@@ -7,6 +7,9 @@ mod compare;
 #[cfg(feature = "bot-eval")]
 #[path = "selfplay/train.rs"]
 mod train;
+#[cfg(feature = "bot-eval")]
+#[path = "selfplay/deck_evolve.rs"]
+mod deck_evolve;
 #[path = "selfplay/player.rs"]
 mod player;
 #[path = "selfplay/setup.rs"]
@@ -401,6 +404,8 @@ fn main() -> std::process::ExitCode {
         Some("train-eval") => train::run_eval(args),
         #[cfg(feature = "bot-eval")]
         Some("train-loop") => train::run_loop(args),
+        #[cfg(feature = "bot-eval")]
+        Some("deck-evolve") => deck_evolve::run(args),
         Some("audit") => caught(audit::replay),
         Some("decks") => caught(|| {
             let seed: u64 = args.next().ok_or("missing seed")?.parse().map_err(|_| "invalid seed")?;

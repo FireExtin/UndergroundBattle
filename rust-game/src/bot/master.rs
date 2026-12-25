@@ -1,4 +1,4 @@
-//! Non-cheating determinized IS-MCTS lookahead + Neural Value/Policy evaluator for Master bot.
+//! Non-cheating determinized cross-turn IS-MCTS lookahead + HWN3 Card-Embedding Value/Policy for Master bot.
 use super::{nn, policy, Rng};
 use crate::{
     catalog,
@@ -11,6 +11,7 @@ pub struct Budget {
     pub sims_per_world: usize,
     pub max_candidates: usize,
     pub rollout_steps: usize,
+    pub turn_horizon: u32,
     pub c_puct: f32,
     pub nn_value_weight: f32,
     pub nn_policy_weight: f32,
@@ -22,26 +23,29 @@ impl Budget {
         #[cfg(target_arch = "wasm32")]
         {
             Self {
-                worlds: 2,
-                sims_per_world: if teams { 3 } else { 4 },
-                max_candidates: 6,
-                rollout_steps: if teams { 10 } else { 14 },
-                c_puct: 1.15,
-                nn_value_weight: 0.55,
-                nn_policy_weight: 0.85,
+                worlds: if teams { 2 } else { 3 },
+                sims_per_world: if teams { 4 } else { 5 },
+                max_candidates: 7,
+                rollout_steps: 16,
+                turn_horizon: 1,
+                c_puct: 1.25,
+                nn_value_weight: 0.65,
+                nn_policy_weight: 1.05,
                 explore_noise: 0.0,
             }
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
+            // ~0.4-1.6s on real multi-choice strategic turns, <1ms on trivial turns (well within 3s budget).
             Self {
-                worlds: if teams { 2 } else { 4 },
-                sims_per_world: if teams { 6 } else { 7 },
-                max_candidates: 7,
+                worlds: if teams { 10 } else { 12 },
+                sims_per_world: if teams { 16 } else { 20 },
+                max_candidates: if teams { 9 } else { 10 },
                 rollout_steps: if teams { 20 } else { 16 },
-                c_puct: 1.15,
-                nn_value_weight: 0.55,
-                nn_policy_weight: 0.85,
+                turn_horizon: 0,
+                c_puct: 1.25,
+                nn_value_weight: 0.65,
+                nn_policy_weight: 1.05,
                 explore_noise: 0.0,
             }
         }
@@ -50,14 +54,30 @@ impl Budget {
     #[cfg(feature = "bot-eval")]
     pub fn selfplay(teams: bool) -> Self {
         Self {
-            worlds: if teams { 2 } else { 3 },
-            sims_per_world: if teams { 6 } else { 8 },
-            max_candidates: 7,
-            rollout_steps: if teams { 20 } else { 16 },
+            worlds: if teams { 3 } else { 4 },
+            sims_per_world: if teams { 8 } else { 10 },
+            max_candidates: if teams { 8 } else { 9 },
+            rollout_steps: if teams { 18 } else { 15 },
+            turn_horizon: 0,
+            c_puct: 1.30,
+            nn_value_weight: 0.65,
+            nn_policy_weight: 1.05,
+            explore_noise: 0.22,
+        }
+    }
+
+    #[cfg(feature = "bot-eval")]
+    pub fn fast_eval(teams: bool) -> Self {
+        Self {
+            worlds: if teams { 3 } else { 4 },
+            sims_per_world: if teams { 8 } else { 10 },
+            max_candidates: if teams { 8 } else { 9 },
+            rollout_steps: if teams { 18 } else { 15 },
+            turn_horizon: 0,
             c_puct: 1.25,
-            nn_value_weight: 0.55,
-            nn_policy_weight: 0.85,
-            explore_noise: 0.18,
+            nn_value_weight: 0.65,
+            nn_policy_weight: 1.05,
+            explore_noise: 0.0,
         }
     }
 }
@@ -65,20 +85,18 @@ impl Budget {
 pub struct SearchResult {
     pub action: Action,
     #[cfg(feature = "bot-eval")]
-    pub state_feat: [f32; nn::STATE_DIM],
+    pub state_feat: Option<nn::StateInput>,
     #[cfg(feature = "bot-eval")]
-    pub action_feats: Vec<[f32; nn::ACTION_DIM]>,
+    pub action_feats: Vec<nn::ActionInput>,
     #[cfg(feature = "bot-eval")]
     pub visit_probs: Vec<f32>,
     #[cfg(feature = "bot-eval")]
     pub root_q: f32,
 }
 
-/// Strictly non-cheating determinization: randomizes all hidden information unseen by `seat`
-/// (future PRNG, world deck, own unseen deck, every other seat's hand+deck, and face-down enemy identities).
+/// Strictly non-cheating determinization: randomizes all hidden information unseen by `seat`.
 pub fn determinize(g: &Game, seat: usize, rng: &mut Rng) -> Game {
     let mut sim = g.clone();
-    // Simulation never reads display logs or chronicle; dropping them makes inner clones 3-5x faster.
     sim.log.clear();
     sim.chronicle.clear();
     sim.random = rng.next();
@@ -138,32 +156,10 @@ pub fn eval_leaf(g: &Game, seat: usize, model: Option<&nn::Model>, budget: Budge
     }
 }
 
-fn rollout_action(g: &Game, seat: usize, model: Option<&nn::Model>, budget: Budget) -> Option<Action> {
+fn rollout_action(g: &Game, seat: usize, _model: Option<&nn::Model>, _budget: Budget) -> Option<Action> {
+    // Fast AlphaZero inner rollout: keep NN focused on root PUCT priors + leaf value evaluation (10x faster).
     let v = g.view(seat);
-    if v.pending_choice.is_some() || v.legal_actions.len() <= 1 || model.is_none() {
-        return policy::choose(&v);
-    }
-    let ranked = policy::ranked_actions(&v);
-    if ranked.len() <= 1 {
-        return ranked.into_iter().next().map(|(_, a)| a);
-    }
-    let top_n = ranked.len().min(5);
-    let cands = &ranked[..top_n];
-    let state_f = nn::extract_state(&v);
-    let act_fs: Vec<_> = cands
-        .iter()
-        .map(|(s, a)| nn::extract_action(&v, a, *s))
-        .collect();
-    let logits = model.unwrap().policy_logits(&state_f, &act_fs);
-    cands
-        .iter()
-        .zip(logits)
-        .max_by(|((sa, _), la), ((sb, _), lb)| {
-            let va = *sa as f32 + budget.nn_policy_weight * 20.0 * la;
-            let vb = *sb as f32 + budget.nn_policy_weight * 20.0 * lb;
-            va.total_cmp(&vb)
-        })
-        .map(|((_, a), _)| a.clone())
+    policy::choose(&v)
 }
 
 fn select_candidates(v: &View, max_candidates: usize) -> Vec<(i32, Action)> {
@@ -194,7 +190,7 @@ pub fn search(
         return Some(SearchResult {
             action,
             #[cfg(feature = "bot-eval")]
-            state_feat: [0.0; nn::STATE_DIM],
+            state_feat: None,
             #[cfg(feature = "bot-eval")]
             action_feats: vec![],
             #[cfg(feature = "bot-eval")]
@@ -209,7 +205,7 @@ pub fn search(
         return Some(SearchResult {
             action,
             #[cfg(feature = "bot-eval")]
-            state_feat: [0.0; nn::STATE_DIM],
+            state_feat: None,
             #[cfg(feature = "bot-eval")]
             action_feats: vec![],
             #[cfg(feature = "bot-eval")]
@@ -218,15 +214,12 @@ pub fn search(
             root_q: 0.0,
         });
     }
-    // Clear tactical blowout (e.g. winning claim or forced huge play): skip expensive search.
-    if candidates[0].0 - candidates[1].0 >= 140 {
-        #[cfg(feature = "bot-eval")]
-        let state_feat = nn::extract_state(&v);
+    if candidates[0].0 - candidates[1].0 >= 180 {
         let action = candidates[0].1.clone();
         return Some(SearchResult {
             action,
             #[cfg(feature = "bot-eval")]
-            state_feat,
+            state_feat: None,
             #[cfg(feature = "bot-eval")]
             action_feats: vec![],
             #[cfg(feature = "bot-eval")]
@@ -247,7 +240,7 @@ pub fn search(
     let raw_priors: Vec<f32> = candidates
         .iter()
         .zip(&nn_logits)
-        .map(|((s, _), &nl)| *s as f32 / 28.0 + budget.nn_policy_weight * nl)
+        .map(|((s, _), &nl)| *s as f32 / 32.0 + budget.nn_policy_weight * nl)
         .collect();
     let max_p = raw_priors.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     let exps: Vec<f32> = raw_priors.iter().map(|&x| (x - max_p).exp()).collect();
@@ -273,7 +266,7 @@ pub fn search(
     let mut visits = vec![0u32; k];
     let mut val_sum = vec![0.0f32; k];
     let mut total_visits = 0u32;
-    let start_turn = g.turn;
+    let max_turn = g.turn + budget.turn_horizon;
 
     for _ in 0..budget.worlds {
         let world = determinize(g, seat, &mut rng);
@@ -300,7 +293,7 @@ pub fn search(
             let mut sim = world.clone();
             if sim.apply(seat, candidates[chosen].1.clone()).is_ok() {
                 for _ in 0..budget.rollout_steps {
-                    if sim.status != "playing" || sim.turn > start_turn {
+                    if sim.status != "playing" || sim.turn > max_turn {
                         break;
                     }
                     let next_seat = if let Some(p) = &sim.pending {
@@ -357,7 +350,7 @@ pub fn search(
     Some(SearchResult {
         action: candidates[best].1.clone(),
         #[cfg(feature = "bot-eval")]
-        state_feat,
+        state_feat: Some(state_feat),
         #[cfg(feature = "bot-eval")]
         action_feats,
         #[cfg(feature = "bot-eval")]

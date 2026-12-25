@@ -1,27 +1,54 @@
-//! Compact pure-Rust Value + Policy MLP for Master bot (reads `&View` only, zero cheating).
-//! Architecture inspired by UnderWorldPro's Action Ranker + Value MLP (`bot_nn_train.py`).
+//! Large pure-Rust Card-Embedding + Value/Policy MLP v3 (`HWN3`, ~308 KB f16) for Master bot.
+//! Reads `&View` + public catalog only (strictly zero cheating). Zero external runtime dependencies.
 use crate::{
-    catalog::{card, CardDefinition},
+    catalog::{card, catalog, CardDefinition},
     model::{Action, CardView, View},
 };
+use std::{collections::HashMap, sync::OnceLock};
 
-pub const STATE_DIM: usize = 58;
-pub const ACTION_DIM: usize = 24;
-pub const VAL_H1: usize = 96;
-pub const VAL_H2: usize = 48;
-pub const POL_CTX: usize = 64;
-pub const POL_ACT: usize = 64;
-pub const POL_H: usize = 48;
+pub const MAX_CARDS: usize = 700;
+pub const EMB_DIM: usize = 16;
+pub const TAG_DIM: usize = 16;
+pub const STATE_BASE: usize = 58 + TAG_DIM + 12; // 86
+pub const STATE_DIM: usize = STATE_BASE + 3 * EMB_DIM; // 134
+pub const ACTION_BASE: usize = 24 + TAG_DIM + 6; // 46
+pub const ACTION_DIM: usize = ACTION_BASE + 2 * EMB_DIM; // 78
 
-pub const WEIGHT_COUNT: usize =
-    // Value net: 56->96->48->1
-    STATE_DIM * VAL_H1 + VAL_H1 + VAL_H1 * VAL_H2 + VAL_H2 + VAL_H2 + 1
-    // Policy net: ctx 56->64, act 24->64, head 128->48->1
-    + STATE_DIM * POL_CTX + POL_CTX
-    + ACTION_DIM * POL_ACT + POL_ACT
-    + (POL_CTX + POL_ACT) * POL_H + POL_H + POL_H + 1;
+pub const VAL_H1: usize = 256;
+pub const VAL_H2: usize = 128;
+pub const POL_CTX: usize = 160;
+pub const POL_ACT: usize = 160;
+pub const POL_H: usize = 128;
 
-const MAGIC: &[u8; 4] = b"HWN1";
+pub const VAL_WEIGHTS: usize =
+    STATE_DIM * VAL_H1 + VAL_H1 + VAL_H1 * VAL_H2 + VAL_H2 + VAL_H2 + 1;
+pub const POL_WEIGHTS: usize = STATE_DIM * POL_CTX
+    + POL_CTX
+    + ACTION_DIM * POL_ACT
+    + POL_ACT
+    + (POL_CTX + POL_ACT) * POL_H
+    + POL_H
+    + POL_H
+    + 1;
+pub const EMB_OFFSET: usize = VAL_WEIGHTS + POL_WEIGHTS;
+pub const WEIGHT_COUNT: usize = EMB_OFFSET + MAX_CARDS * EMB_DIM;
+
+const MAGIC: &[u8; 4] = b"HWN3";
+
+#[derive(Clone)]
+pub struct StateInput {
+    pub base: [f32; STATE_BASE],
+    pub hand_ids: Vec<u16>,
+    pub my_board_ids: Vec<u16>,
+    pub op_board_ids: Vec<u16>,
+}
+
+#[derive(Clone)]
+pub struct ActionInput {
+    pub base: [f32; ACTION_BASE],
+    pub card_id: Option<u16>,
+    pub target_id: Option<u16>,
+}
 
 #[derive(Clone)]
 pub struct Model {
@@ -60,25 +87,67 @@ impl Model {
     pub fn random_init(seed: u64) -> Self {
         let mut rng = crate::bot::Rng(seed);
         let mut w = vec![0.0f32; WEIGHT_COUNT];
-        let mut fill = |off: usize, len: usize, fan_in: usize| {
-            let scale = (2.0 / fan_in.max(1) as f32).sqrt() * 0.5;
+        let mut fill = |off: usize, len: usize, scale: f32| {
             for x in &mut w[off..off + len] {
                 let u = ((rng.next() >> 11) as f64) / ((1u64 << 53) as f64);
                 *x = ((u as f32) * 2.0 - 1.0) * scale;
             }
         };
+        let he = |fan: usize| (2.0 / fan.max(1) as f32).sqrt() * 0.5;
         let mut o = 0;
-        fill(o, STATE_DIM * VAL_H1, STATE_DIM); o += STATE_DIM * VAL_H1 + VAL_H1;
-        fill(o, VAL_H1 * VAL_H2, VAL_H1); o += VAL_H1 * VAL_H2 + VAL_H2;
-        fill(o, VAL_H2, VAL_H2); o += VAL_H2 + 1;
-        fill(o, STATE_DIM * POL_CTX, STATE_DIM); o += STATE_DIM * POL_CTX + POL_CTX;
-        fill(o, ACTION_DIM * POL_ACT, ACTION_DIM); o += ACTION_DIM * POL_ACT + POL_ACT;
-        fill(o, (POL_CTX + POL_ACT) * POL_H, POL_CTX + POL_ACT); o += (POL_CTX + POL_ACT) * POL_H + POL_H;
-        fill(o, POL_H, POL_H);
+        fill(o, STATE_DIM * VAL_H1, he(STATE_DIM)); o += STATE_DIM * VAL_H1 + VAL_H1;
+        fill(o, VAL_H1 * VAL_H2, he(VAL_H1)); o += VAL_H1 * VAL_H2 + VAL_H2;
+        fill(o, VAL_H2, he(VAL_H2)); o += VAL_H2 + 1;
+        fill(o, STATE_DIM * POL_CTX, he(STATE_DIM)); o += STATE_DIM * POL_CTX + POL_CTX;
+        fill(o, ACTION_DIM * POL_ACT, he(ACTION_DIM)); o += ACTION_DIM * POL_ACT + POL_ACT;
+        fill(o, (POL_CTX + POL_ACT) * POL_H, he(POL_CTX + POL_ACT)); o += (POL_CTX + POL_ACT) * POL_H + POL_H;
+        fill(o, POL_H, he(POL_H));
+        // Small symmetric init for learned card embeddings.
+        fill(EMB_OFFSET, MAX_CARDS * EMB_DIM, 0.15);
         Self { w }
     }
 
-    pub fn value(&self, state: &[f32; STATE_DIM]) -> f32 {
+    #[inline]
+    fn emb(&self, id: u16) -> &[f32] {
+        let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+        &self.w[off..off + EMB_DIM]
+    }
+
+    fn materialize_state(&self, inp: &StateInput) -> [f32; STATE_DIM] {
+        let mut out = [0.0f32; STATE_DIM];
+        out[..STATE_BASE].copy_from_slice(&inp.base);
+        let mut pool = |dst_off: usize, ids: &[u16]| {
+            if ids.is_empty() {
+                return;
+            }
+            let inv = 1.0 / ids.len() as f32;
+            for &id in ids {
+                let e = self.emb(id);
+                for k in 0..EMB_DIM {
+                    out[dst_off + k] += e[k] * inv;
+                }
+            }
+        };
+        pool(STATE_BASE, &inp.hand_ids);
+        pool(STATE_BASE + EMB_DIM, &inp.my_board_ids);
+        pool(STATE_BASE + 2 * EMB_DIM, &inp.op_board_ids);
+        out
+    }
+
+    fn materialize_action(&self, inp: &ActionInput) -> [f32; ACTION_DIM] {
+        let mut out = [0.0f32; ACTION_DIM];
+        out[..ACTION_BASE].copy_from_slice(&inp.base);
+        if let Some(id) = inp.card_id {
+            out[ACTION_BASE..ACTION_BASE + EMB_DIM].copy_from_slice(self.emb(id));
+        }
+        if let Some(id) = inp.target_id {
+            out[ACTION_BASE + EMB_DIM..ACTION_BASE + 2 * EMB_DIM].copy_from_slice(self.emb(id));
+        }
+        out
+    }
+
+    pub fn value(&self, state_inp: &StateInput) -> f32 {
+        let state = self.materialize_state(state_inp);
         let mut o = 0;
         let w1 = &self.w[o..o + STATE_DIM * VAL_H1]; o += STATE_DIM * VAL_H1;
         let b1 = &self.w[o..o + VAL_H1]; o += VAL_H1;
@@ -112,8 +181,9 @@ impl Model {
         out.tanh()
     }
 
-    pub fn policy_logits(&self, state: &[f32; STATE_DIM], actions: &[[f32; ACTION_DIM]]) -> Vec<f32> {
-        let mut o = STATE_DIM * VAL_H1 + VAL_H1 + VAL_H1 * VAL_H2 + VAL_H2 + VAL_H2 + 1;
+    pub fn policy_logits(&self, state_inp: &StateInput, action_inps: &[ActionInput]) -> Vec<f32> {
+        let state = self.materialize_state(state_inp);
+        let mut o = VAL_WEIGHTS;
         let wc = &self.w[o..o + STATE_DIM * POL_CTX]; o += STATE_DIM * POL_CTX;
         let bc = &self.w[o..o + POL_CTX]; o += POL_CTX;
         let wa = &self.w[o..o + ACTION_DIM * POL_ACT]; o += ACTION_DIM * POL_ACT;
@@ -142,8 +212,9 @@ impl Model {
             }
             ctx_proj[i] = sum;
         }
-        let mut logits = Vec::with_capacity(actions.len());
-        for a in actions {
+        let mut logits = Vec::with_capacity(action_inps.len());
+        for ainp in action_inps {
+            let a = self.materialize_action(ainp);
             let mut act = [0.0f32; POL_ACT];
             for i in 0..POL_ACT {
                 let mut sum = ba[i];
@@ -173,7 +244,6 @@ fn silu(x: f32) -> f32 {
     x / (1.0 + (-x).exp())
 }
 
-// IEEE-754 binary16 decode (zero dependencies, works identically on native & wasm32).
 fn f16_to_f32(bits: u16) -> f32 {
     let sign = ((bits & 0x8000) as u32) << 16;
     let exp = ((bits >> 10) & 0x1f) as i32;
@@ -226,14 +296,81 @@ fn f32_to_f16(v: f32) -> u16 {
 static EMBEDDED_BYTES: &[u8] = include_bytes!("master_weights.bin");
 
 pub fn embedded() -> Option<&'static Model> {
-    static MODEL: std::sync::OnceLock<Option<Model>> = std::sync::OnceLock::new();
+    static MODEL: OnceLock<Option<Model>> = OnceLock::new();
     MODEL.get_or_init(|| Model::from_bytes(EMBEDDED_BYTES)).as_ref()
 }
 
-pub fn extract_state(v: &View) -> [f32; STATE_DIM] {
-    let mut f = [0.0f32; STATE_DIM];
+fn card_slot(id: &str) -> Option<u16> {
+    static SLOTS: OnceLock<HashMap<&'static str, u16>> = OnceLock::new();
+    SLOTS
+        .get_or_init(|| {
+            let cat = catalog();
+            let mut m = HashMap::with_capacity(cat.cards.len() + cat.societies.len());
+            let mut next = 0u16;
+            for c in &cat.cards {
+                if (next as usize) < MAX_CARDS {
+                    m.insert(c.id.as_str(), next);
+                    next += 1;
+                }
+            }
+            for s in &cat.societies {
+                if !m.contains_key(s.card.id.as_str()) && (next as usize) < MAX_CARDS {
+                    m.insert(s.card.id.as_str(), next);
+                    next += 1;
+                }
+            }
+            m
+        })
+        .get(id)
+        .copied()
+}
+
+fn compute_tags(d: &CardDefinition) -> [f32; TAG_DIM] {
+    let t = d.text.as_str();
+    let has = |keys: &[&str]| keys.iter().any(|k| t.contains(k));
+    let sub = |keys: &[&str]| d.subtypes.iter().any(|s| keys.iter().any(|k| s.contains(k)));
+    [
+        f32::from(has(&["快速", "响应"])),
+        f32::from(has(&["终止", "无效", "取消", "防止"])),
+        f32::from(has(&["消灭", "伤害", "创伤", "牺牲"])),
+        f32::from(has(&["抽", "检视", "检索", "预测", "搜寻"])),
+        f32::from(has(&["弃", "碾磨"])),
+        f32::from(has(&["暗藏", "翻面", "隐蔽", "背面"])),
+        f32::from(has(&["移动", "压制", "横置", "锁定", "冻结"])),
+        f32::from(has(&["护盾", "屏障", "保护", "免疫", "不能成为"])),
+        f32::from(has(&["势力标志", "得分", "阈值", "名望", "对抗"])),
+        f32::from(has(&["费用减少", "资产", "重置", "免费", "额外"])),
+        f32::from(sub(&["徽章"])),
+        f32::from(d.unique),
+        f32::from(has(&["进场触发", "进场时"])),
+        f32::from(has(&["离场", "死亡", "被消灭"])),
+        f32::from(d.kind == "attachment" || has(&["持续", "结附"])),
+        f32::from(sub(&["吸血鬼", "邪教徒", "猎人", "异类", "异域"]) || has(&["吸血鬼", "邪教徒", "猎人", "异类", "秘社"])),
+    ]
+}
+
+fn card_tags(id: &str) -> &'static [f32; TAG_DIM] {
+    static TABLE: OnceLock<HashMap<&'static str, [f32; TAG_DIM]>> = OnceLock::new();
+    static ZERO: [f32; TAG_DIM] = [0.0; TAG_DIM];
+    TABLE
+        .get_or_init(|| {
+            catalog()
+                .cards
+                .iter()
+                .map(|c| (c.id.as_str(), compute_tags(c)))
+                .collect()
+        })
+        .get(id)
+        .unwrap_or(&ZERO)
+}
+
+pub fn extract_state(v: &View) -> StateInput {
+    let mut f = [0.0f32; STATE_BASE];
+    let mut hand_ids = Vec::with_capacity(v.hand.len());
+    let mut my_board_ids = Vec::new();
+    let mut op_board_ids = Vec::new();
     let Some(me) = v.players.iter().find(|p| p.id == v.you) else {
-        return f;
+        return StateInput { base: f, hand_ids, my_board_ids, op_board_ids };
     };
     let team = me.team;
     let thresholds = v.team_win_scores.unwrap_or([v.win_score; 2]);
@@ -261,46 +398,85 @@ pub fn extract_state(v: &View) -> [f32; STATE_DIM] {
         .iter()
         .find(|z| z.player_id == v.you)
         .map_or(7, |z| z.hand_limit);
-    let my_emblems = v
-        .attachments
-        .iter()
-        .filter(|a| {
-            a.card.controller == v.you
-                && a.card
-                    .card_id
-                    .as_deref()
-                    .is_some_and(|id| card(id).subtypes.iter().any(|s| s == "徽章"))
-        })
-        .count();
-    let ready_emblems = v
-        .attachments
-        .iter()
-        .filter(|a| {
-            a.card.controller == v.you
-                && !a.card.exhausted
-                && a.card
-                    .card_id
-                    .as_deref()
-                    .is_some_and(|id| card(id).subtypes.iter().any(|s| s == "徽章"))
-        })
-        .count();
-    let my_board = v
-        .regions
-        .iter()
-        .flat_map(|r| &r.characters)
-        .filter(|c| v.players.iter().any(|p| p.id == c.controller && p.team == team))
-        .count();
+    let is_my_team = |pid: &str| v.players.iter().any(|p| p.id == pid && p.team == team);
+    let is_enemy = |pid: &str| v.players.iter().any(|p| p.id == pid && p.team != team);
 
-    let enemy_assets = v
-        .assets
-        .iter()
-        .filter(|c| v.players.iter().any(|p| p.id == c.controller && p.team != team))
-        .count() as f32
+    let mut my_emblems = 0usize;
+    let mut ready_emblems = 0usize;
+    for a in &v.attachments {
+        if let Some(cid) = a.card.card_id.as_deref() {
+            if let Some(slot) = card_slot(cid) {
+                if is_my_team(&a.card.controller) {
+                    my_board_ids.push(slot);
+                } else if is_enemy(&a.card.controller) {
+                    op_board_ids.push(slot);
+                }
+            }
+            if a.card.controller == v.you && card(cid).subtypes.iter().any(|s| s == "徽章") {
+                my_emblems += 1;
+                if !a.card.exhausted {
+                    ready_emblems += 1;
+                }
+            }
+        }
+    }
+
+    let mut my_board = 0usize;
+    let mut my_hp = 0.0f32;
+    let mut op_hp = 0.0f32;
+    let mut my_hidden = 0.0f32;
+    let mut op_hidden = 0.0f32;
+    let mut my_icons = 0.0f32;
+    let mut op_icons = 0.0f32;
+    for r in &v.regions {
+        my_icons += (r.icons_by_team[team].investigation
+            + r.icons_by_team[team].combat
+            + r.icons_by_team[team].influence) as f32;
+        op_icons += (r.icons_by_team[1 - team].investigation
+            + r.icons_by_team[1 - team].combat
+            + r.icons_by_team[1 - team].influence) as f32;
+        for c in &r.characters {
+            let hp = c.defense.unwrap_or(1).saturating_sub(c.damage.unwrap_or(0)) as f32;
+            if is_my_team(&c.controller) {
+                my_board += 1;
+                if c.face_down {
+                    my_hidden += 1.0;
+                } else {
+                    my_hp += hp;
+                    if let Some(slot) = c.card_id.as_deref().and_then(card_slot) {
+                        my_board_ids.push(slot);
+                    }
+                }
+            } else if is_enemy(&c.controller) {
+                if c.face_down {
+                    op_hidden += 1.0;
+                } else {
+                    op_hp += hp;
+                    if let Some(slot) = c.card_id.as_deref().and_then(card_slot) {
+                        op_board_ids.push(slot);
+                    }
+                }
+            }
+        }
+    }
+    for sz in &v.society_zones {
+        if let Some(sc) = &sz.card {
+            if let Some(slot) = sc.card_id.as_deref().and_then(card_slot) {
+                if is_my_team(&sz.player_id) {
+                    my_board_ids.push(slot);
+                } else if is_enemy(&sz.player_id) {
+                    op_board_ids.push(slot);
+                }
+            }
+        }
+    }
+
+    let enemy_assets = v.assets.iter().filter(|c| is_enemy(&c.controller)).count() as f32
         / enemy_cnt.max(1) as f32;
     let enemy_money = v
         .assets
         .iter()
-        .filter(|c| !c.exhausted && v.players.iter().any(|p| p.id == c.controller && p.team != team))
+        .filter(|c| !c.exhausted && is_enemy(&c.controller))
         .count() as f32
         / enemy_cnt.max(1) as f32;
 
@@ -345,16 +521,8 @@ pub fn extract_state(v: &View) -> [f32; STATE_DIM] {
     let mut idx = 26;
     for r in v.regions.iter().filter(|r| !r.card_id.is_empty()).take(4) {
         let thr = r.threshold.max(1) as f32;
-        let my_c = r
-            .characters
-            .iter()
-            .filter(|c| v.players.iter().any(|p| p.id == c.controller && p.team == team))
-            .count() as f32;
-        let op_c = r
-            .characters
-            .iter()
-            .filter(|c| v.players.iter().any(|p| p.id == c.controller && p.team != team))
-            .count() as f32;
+        let my_c = r.characters.iter().filter(|c| is_my_team(&c.controller)).count() as f32;
+        let op_c = r.characters.iter().filter(|c| is_enemy(&c.controller)).count() as f32;
         f[idx] = r.points as f32 / 4.0;
         f[idx + 1] = thr / 6.0;
         f[idx + 2] = (r.influence[team] as f32 / thr).min(2.0);
@@ -374,7 +542,43 @@ pub fn extract_state(v: &View) -> [f32; STATE_DIM] {
         f[idx + 7] = ((my_c - op_c) / 4.0).clamp(-2.0, 2.0);
         idx += 8;
     }
-    f
+
+    for c in &v.hand {
+        if let Some(cid) = c.card_id.as_deref() {
+            let tags = card_tags(cid);
+            for t in 0..TAG_DIM {
+                f[58 + t] += tags[t];
+            }
+            if let Some(slot) = card_slot(cid) {
+                hand_ids.push(slot);
+            }
+        }
+    }
+    for t in 0..TAG_DIM {
+        f[58 + t] = (f[58 + t] / 3.0).min(2.0);
+    }
+
+    let my_gy = v.graveyard.iter().filter(|c| is_my_team(&c.owner)).count() as f32;
+    let op_gy = v.graveyard.iter().filter(|c| is_enemy(&c.owner)).count() as f32;
+    f[74] = (my_hp / 16.0).min(2.0);
+    f[75] = (op_hp / 16.0).min(2.0);
+    f[76] = (my_hidden / 4.0).min(2.0);
+    f[77] = (op_hidden / 4.0).min(2.0);
+    f[78] = (my_gy / 12.0).min(2.0);
+    f[79] = (op_gy / 12.0).min(2.0);
+
+    if let Some(top) = v.stack.last() {
+        f[80] = f32::from(is_enemy(&top.controller));
+        if let Some(cid) = top.card_id.as_deref() {
+            let tags = card_tags(cid);
+            f[81] = tags[2];
+            f[82] = tags[1];
+            f[83] = tags[8];
+        }
+    }
+    f[84] = (my_icons / 16.0).min(2.0);
+    f[85] = (op_icons / 16.0).min(2.0);
+    StateInput { base: f, hand_ids, my_board_ids, op_board_ids }
 }
 
 fn find_card<'a>(v: &'a View, id: &str) -> Option<&'a CardView> {
@@ -387,8 +591,8 @@ fn find_card<'a>(v: &'a View, id: &str) -> Option<&'a CardView> {
         .find(|c| c.instance_id == id)
 }
 
-pub fn extract_action(v: &View, a: &Action, rule_score: i32) -> [f32; ACTION_DIM] {
-    let mut f = [0.0f32; ACTION_DIM];
+pub fn extract_action(v: &View, a: &Action, rule_score: i32) -> ActionInput {
+    let mut f = [0.0f32; ACTION_BASE];
     match a.kind.as_str() {
         "pass" => f[0] = 1.0,
         "asset" => f[1] = 1.0,
@@ -412,6 +616,7 @@ pub fn extract_action(v: &View, a: &Action, rule_score: i32) -> [f32; ACTION_DIM
 
     let card_view = a.card_id.as_deref().and_then(|id| find_card(v, id));
     let def: Option<&CardDefinition> = card_view.and_then(|c| c.card_id.as_deref().map(card));
+    let card_emb = def.and_then(|d| card_slot(&d.id));
     let cost = if a.kind == "conceal" {
         1.0
     } else if a.kind == "asset" || a.kind == "pass" {
@@ -436,6 +641,9 @@ pub fn extract_action(v: &View, a: &Action, rule_score: i32) -> [f32; ACTION_DIM
         f[14] = icons.investigation as f32 / 3.0;
         f[15] = icons.combat as f32 / 3.0;
         f[16] = icons.influence as f32 / 3.0;
+        let tags = card_tags(&d.id);
+        f[24..24 + TAG_DIM].copy_from_slice(tags);
+        f[40] = d.defense.unwrap_or(0) as f32 / 5.0;
     }
     f[17] = ((money - cost) / 8.0).clamp(-1.0, 2.0);
     let r_idx = a.region.or_else(|| card_view.and_then(|c| c.region)).or_else(|| {
@@ -461,16 +669,37 @@ pub fn extract_action(v: &View, a: &Action, rule_score: i32) -> [f32; ACTION_DIM
         }));
     }
     f[23] = f32::from(!v.stack.is_empty());
-    f
+    if let Some(cv) = card_view {
+        f[41] = f32::from(cv.face_down);
+    }
+    let mut target_emb = None;
+    if let Some(tid) = a.target_id.as_deref() {
+        if let Some(tv) = find_card(v, tid) {
+            f[42] = f32::from(v.players.iter().any(|p| p.id == tv.controller && p.team != team));
+            f[43] = tv.defense.unwrap_or(0).saturating_sub(tv.damage.unwrap_or(0)) as f32 / 5.0;
+            if let Some(tcid) = tv.card_id.as_deref() {
+                target_emb = card_slot(tcid);
+                let td = card(tcid);
+                let ti = td.permanent_icons;
+                f[44] = (ti.investigation + ti.combat + ti.influence) as f32 / 6.0;
+                f[45] = f32::from(td.unique || td.kind == "attachment");
+            }
+        } else if let Some(se) = v.stack.iter().find(|s| s.id == tid) {
+            f[42] = f32::from(v.players.iter().any(|p| p.id == se.controller && p.team != team));
+            target_emb = se.card_id.as_deref().and_then(card_slot);
+        }
+    }
+    ActionInput { base: f, card_id: card_emb, target_id: target_emb }
 }
 
 #[cfg(feature = "bot-eval")]
 pub mod train {
     use super::*;
+    use std::thread;
 
     pub struct Sample {
-        pub state: [f32; STATE_DIM],
-        pub actions: Vec<[f32; ACTION_DIM]>,
+        pub state: StateInput,
+        pub actions: Vec<ActionInput>,
         pub target_probs: Vec<f32>,
         pub target_value: f32,
     }
@@ -497,13 +726,13 @@ pub mod train {
         let n = model.w.len();
         let mut m = vec![0.0f32; n];
         let mut v = vec![0.0f32; n];
-        let mut grad = vec![0.0f32; n];
         let mut order: Vec<usize> = (0..samples.len()).collect();
         let mut rng = crate::bot::Rng(seed);
         let mut step_t = 0i32;
         let wd = 1e-4f32;
         let mut last_vmse = 0.0f32;
         let mut last_pce = 0.0f32;
+        let workers = 16usize;
 
         for ep in 0..epochs {
             rng.shuffle(&mut order);
@@ -514,17 +743,47 @@ pub mod train {
             let mut ep_pcnt = 0usize;
 
             for chunk in order.chunks(batch_size.max(1)) {
-                grad.fill(0.0);
-                let inv_b = 1.0 / chunk.len() as f32;
-                for &idx in chunk {
-                    let s = &samples[idx];
-                    let (vmse, pce, has_pol) = accum_sample(model, s, &mut grad);
-                    ep_vmse += vmse as f64;
-                    if has_pol {
-                        ep_pce += pce as f64;
-                        ep_pcnt += 1;
+                let sub_size = chunk.len().div_ceil(workers);
+                let (grad, vmse_sum, pce_sum, pcnt_sum) = thread::scope(|scope| {
+                    let mut handles = Vec::new();
+                    let mref: &Model = model;
+                    for sub in chunk.chunks(sub_size) {
+                        handles.push(scope.spawn(move || {
+                            let mut g = vec![0.0f32; n];
+                            let mut vm = 0.0f64;
+                            let mut pc = 0.0f64;
+                            let mut pn = 0usize;
+                            for &idx in sub {
+                                let (a, b, has) = accum_sample(mref, &samples[idx], &mut g);
+                                vm += a as f64;
+                                if has {
+                                    pc += b as f64;
+                                    pn += 1;
+                                }
+                            }
+                            (g, vm, pc, pn)
+                        }));
                     }
-                }
+                    let mut total_g = vec![0.0f32; n];
+                    let mut total_vm = 0.0f64;
+                    let mut total_pc = 0.0f64;
+                    let mut total_pn = 0usize;
+                    for h in handles {
+                        let (g, vm, pc, pn) = h.join().unwrap();
+                        for i in 0..n {
+                            total_g[i] += g[i];
+                        }
+                        total_vm += vm;
+                        total_pc += pc;
+                        total_pn += pn;
+                    }
+                    (total_g, total_vm, total_pc, total_pn)
+                });
+                ep_vmse += vmse_sum;
+                ep_pce += pce_sum;
+                ep_pcnt += pcnt_sum;
+
+                let inv_b = 1.0 / chunk.len() as f32;
                 step_t += 1;
                 let b1 = 0.9f32;
                 let b2 = 0.999f32;
@@ -548,8 +807,25 @@ pub mod train {
         }
     }
 
+    #[inline]
+    fn scatter_pool(grad: &mut [f32], ids: &[u16], d_slice: &[f32]) {
+        if ids.is_empty() {
+            return;
+        }
+        let inv = 1.0 / ids.len() as f32;
+        for &id in ids {
+            let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+            for k in 0..EMB_DIM {
+                grad[off + k] += d_slice[k] * inv;
+            }
+        }
+    }
+
     fn accum_sample(model: &Model, s: &Sample, grad: &mut [f32]) -> (f32, f32, bool) {
-        // ---- Value head forward + backward ----
+        let state = model.materialize_state(&s.state);
+        let mut d_state = [0.0f32; STATE_DIM];
+
+        // ---- Value head ----
         let o_w1 = 0;
         let o_b1 = o_w1 + STATE_DIM * VAL_H1;
         let o_w2 = o_b1 + VAL_H1;
@@ -563,7 +839,7 @@ pub mod train {
             let mut sum = model.w[o_b1 + i];
             let base = o_w1 + i * STATE_DIM;
             for j in 0..STATE_DIM {
-                sum += model.w[base + j] * s.state[j];
+                sum += model.w[base + j] * state[j];
             }
             z1[i] = sum;
             h1[i] = silu(sum);
@@ -604,121 +880,159 @@ pub mod train {
             grad[o_b1 + i] += dz1;
             let base = o_w1 + i * STATE_DIM;
             for j in 0..STATE_DIM {
-                grad[base + j] += dz1 * s.state[j];
+                grad[base + j] += dz1 * state[j];
+                if j >= STATE_BASE {
+                    d_state[j] += dz1 * model.w[base + j];
+                }
             }
         }
 
-        // ---- Policy head forward + backward ----
-        if s.actions.len() < 2 {
-            return (vmse, 0.0, false);
-        }
-        let o_wc = o_b3 + 1;
-        let o_bc = o_wc + STATE_DIM * POL_CTX;
-        let o_wa = o_bc + POL_CTX;
-        let o_ba = o_wa + ACTION_DIM * POL_ACT;
-        let o_wh = o_ba + POL_ACT;
-        let o_bh = o_wh + (POL_CTX + POL_ACT) * POL_H;
-        let o_wo = o_bh + POL_H;
-        let o_bo = o_wo + POL_H;
-        let stride = POL_CTX + POL_ACT;
-
-        let mut zc = [0.0f32; POL_CTX];
-        let mut ctx = [0.0f32; POL_CTX];
-        for i in 0..POL_CTX {
-            let mut sum = model.w[o_bc + i];
-            let base = o_wc + i * STATE_DIM;
-            for j in 0..STATE_DIM {
-                sum += model.w[base + j] * s.state[j];
-            }
-            zc[i] = sum;
-            ctx[i] = silu(sum);
-        }
-
-        let k = s.actions.len();
-        let mut za_all = Vec::with_capacity(k);
-        let mut act_all = Vec::with_capacity(k);
-        let mut zh_all = Vec::with_capacity(k);
-        let mut hh_all = Vec::with_capacity(k);
-        let mut logits = Vec::with_capacity(k);
-        for a in &s.actions {
-            let mut za = [0.0f32; POL_ACT];
-            let mut act = [0.0f32; POL_ACT];
-            for i in 0..POL_ACT {
-                let mut sum = model.w[o_ba + i];
-                let base = o_wa + i * ACTION_DIM;
-                for j in 0..ACTION_DIM {
-                    sum += model.w[base + j] * a[j];
-                }
-                za[i] = sum;
-                act[i] = silu(sum);
-            }
-            let mut zh = [0.0f32; POL_H];
-            let mut hh = [0.0f32; POL_H];
-            let mut out = model.w[o_bo];
-            for i in 0..POL_H {
-                let mut sum = model.w[o_bh + i];
-                let row = o_wh + i * stride;
-                for j in 0..POL_CTX {
-                    sum += model.w[row + j] * ctx[j];
-                }
-                for j in 0..POL_ACT {
-                    sum += model.w[row + POL_CTX + j] * act[j];
-                }
-                zh[i] = sum;
-                hh[i] = silu(sum);
-                out += model.w[o_wo + i] * hh[i];
-            }
-            za_all.push(za);
-            act_all.push(act);
-            zh_all.push(zh);
-            hh_all.push(hh);
-            logits.push(out);
-        }
-        let max_l = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-        let exps: Vec<f32> = logits.iter().map(|&l| (l - max_l).exp()).collect();
-        let sum_e: f32 = exps.iter().sum();
+        // ---- Policy head ----
         let mut pce = 0.0f32;
-        let mut dctx = [0.0f32; POL_CTX];
-        for idx in 0..k {
-            let prob = exps[idx] / sum_e;
-            let tgt = s.target_probs[idx];
-            if tgt > 0.0 {
-                pce -= tgt * prob.max(1e-7).ln();
-            }
-            let dl = prob - tgt;
-            grad[o_bo] += dl;
-            let mut dact = [0.0f32; POL_ACT];
-            for i in 0..POL_H {
-                grad[o_wo + i] += dl * hh_all[idx][i];
-                let dzh = dl * model.w[o_wo + i] * dsilu(zh_all[idx][i]);
-                grad[o_bh + i] += dzh;
-                let row = o_wh + i * stride;
-                for j in 0..POL_CTX {
-                    grad[row + j] += dzh * ctx[j];
-                    dctx[j] += dzh * model.w[row + j];
+        let has_pol = s.actions.len() >= 2;
+        if has_pol {
+            let o_wc = VAL_WEIGHTS;
+            let o_bc = o_wc + STATE_DIM * POL_CTX;
+            let o_wa = o_bc + POL_CTX;
+            let o_ba = o_wa + ACTION_DIM * POL_ACT;
+            let o_wh = o_ba + POL_ACT;
+            let o_bh = o_wh + (POL_CTX + POL_ACT) * POL_H;
+            let o_wo = o_bh + POL_H;
+            let o_bo = o_wo + POL_H;
+            let stride = POL_CTX + POL_ACT;
+
+            let mut zc = [0.0f32; POL_CTX];
+            let mut ctx = [0.0f32; POL_CTX];
+            for i in 0..POL_CTX {
+                let mut sum = model.w[o_bc + i];
+                let base = o_wc + i * STATE_DIM;
+                for j in 0..STATE_DIM {
+                    sum += model.w[base + j] * state[j];
                 }
-                for j in 0..POL_ACT {
-                    grad[row + POL_CTX + j] += dzh * act_all[idx][j];
-                    dact[j] += dzh * model.w[row + POL_CTX + j];
+                zc[i] = sum;
+                ctx[i] = silu(sum);
+            }
+
+            let k = s.actions.len();
+            let mut acts_mat = Vec::with_capacity(k);
+            let mut za_all = Vec::with_capacity(k);
+            let mut act_all = Vec::with_capacity(k);
+            let mut zh_all = Vec::with_capacity(k);
+            let mut hh_all = Vec::with_capacity(k);
+            let mut logits = Vec::with_capacity(k);
+            for ainp in &s.actions {
+                let a = model.materialize_action(ainp);
+                let mut za = [0.0f32; POL_ACT];
+                let mut act = [0.0f32; POL_ACT];
+                for i in 0..POL_ACT {
+                    let mut sum = model.w[o_ba + i];
+                    let base = o_wa + i * ACTION_DIM;
+                    for j in 0..ACTION_DIM {
+                        sum += model.w[base + j] * a[j];
+                    }
+                    za[i] = sum;
+                    act[i] = silu(sum);
+                }
+                let mut zh = [0.0f32; POL_H];
+                let mut hh = [0.0f32; POL_H];
+                let mut out = model.w[o_bo];
+                for i in 0..POL_H {
+                    let mut sum = model.w[o_bh + i];
+                    let row = o_wh + i * stride;
+                    for j in 0..POL_CTX {
+                        sum += model.w[row + j] * ctx[j];
+                    }
+                    for j in 0..POL_ACT {
+                        sum += model.w[row + POL_CTX + j] * act[j];
+                    }
+                    zh[i] = sum;
+                    hh[i] = silu(sum);
+                    out += model.w[o_wo + i] * hh[i];
+                }
+                acts_mat.push(a);
+                za_all.push(za);
+                act_all.push(act);
+                zh_all.push(zh);
+                hh_all.push(hh);
+                logits.push(out);
+            }
+            let max_l = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            let exps: Vec<f32> = logits.iter().map(|&l| (l - max_l).exp()).collect();
+            let sum_e: f32 = exps.iter().sum();
+            let mut dctx = [0.0f32; POL_CTX];
+            for idx in 0..k {
+                let prob = exps[idx] / sum_e;
+                let tgt = s.target_probs[idx];
+                if tgt > 0.0 {
+                    pce -= tgt * prob.max(1e-7).ln();
+                }
+                let dl = prob - tgt;
+                grad[o_bo] += dl;
+                let mut dact = [0.0f32; POL_ACT];
+                for i in 0..POL_H {
+                    grad[o_wo + i] += dl * hh_all[idx][i];
+                    let dzh = dl * model.w[o_wo + i] * dsilu(zh_all[idx][i]);
+                    grad[o_bh + i] += dzh;
+                    let row = o_wh + i * stride;
+                    for j in 0..POL_CTX {
+                        grad[row + j] += dzh * ctx[j];
+                        dctx[j] += dzh * model.w[row + j];
+                    }
+                    for j in 0..POL_ACT {
+                        grad[row + POL_CTX + j] += dzh * act_all[idx][j];
+                        dact[j] += dzh * model.w[row + POL_CTX + j];
+                    }
+                }
+                let mut da_emb = [0.0f32; 2 * EMB_DIM];
+                for i in 0..POL_ACT {
+                    let dza = dact[i] * dsilu(za_all[idx][i]);
+                    grad[o_ba + i] += dza;
+                    let base = o_wa + i * ACTION_DIM;
+                    for j in 0..ACTION_DIM {
+                        grad[base + j] += dza * acts_mat[idx][j];
+                        if j >= ACTION_BASE {
+                            da_emb[j - ACTION_BASE] += dza * model.w[base + j];
+                        }
+                    }
+                }
+                if let Some(id) = s.actions[idx].card_id {
+                    let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+                    for j in 0..EMB_DIM {
+                        grad[off + j] += da_emb[j];
+                    }
+                }
+                if let Some(id) = s.actions[idx].target_id {
+                    let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+                    for j in 0..EMB_DIM {
+                        grad[off + j] += da_emb[EMB_DIM + j];
+                    }
                 }
             }
-            for i in 0..POL_ACT {
-                let dza = dact[i] * dsilu(za_all[idx][i]);
-                grad[o_ba + i] += dza;
-                let base = o_wa + i * ACTION_DIM;
-                for j in 0..ACTION_DIM {
-                    grad[base + j] += dza * s.actions[idx][j];
+            for i in 0..POL_CTX {
+                let dzc = dctx[i] * dsilu(zc[i]);
+                grad[o_bc + i] += dzc;
+                let base = o_wc + i * STATE_DIM;
+                for j in 0..STATE_DIM {
+                    grad[base + j] += dzc * state[j];
+                    if j >= STATE_BASE {
+                        d_state[j] += dzc * model.w[base + j];
+                    }
                 }
             }
         }
-        for i in 0..POL_CTX {
-            let dzc = dctx[i] * dsilu(zc[i]);
-            grad[o_bc + i] += dzc;
-            let base = o_wc + i * STATE_DIM;
-            for j in 0..STATE_DIM {
-                grad[base + j] += dzc * s.state[j];
-            }
-        }
-        (vmse, pce, true)
+
+        // Scatter state embedding gradients back to shared card embedding table.
+        scatter_pool(grad, &s.state.hand_ids, &d_state[STATE_BASE..STATE_BASE + EMB_DIM]);
+        scatter_pool(
+            grad,
+            &s.state.my_board_ids,
+            &d_state[STATE_BASE + EMB_DIM..STATE_BASE + 2 * EMB_DIM],
+        );
+        scatter_pool(
+            grad,
+            &s.state.op_board_ids,
+            &d_state[STATE_BASE + 2 * EMB_DIM..STATE_BASE + 3 * EMB_DIM],
+        );
+        (vmse, pce, has_pol)
     }
 }

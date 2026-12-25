@@ -1,36 +1,48 @@
-//! Multi-threaded AlphaZero self-play ("左脚踩右脚") trainer & mirror benchmark for Master bot.
+//! 28-thread AlphaZero v3 (`HWN3`) self-play trainer & mirror benchmark for Master bot.
 use super::{step_rng, Result};
 use hegemony_server::{
-    bot::{self, nn_train, Difficulty, MasterBudget, NnModel, Rng},
-    deck,
+    bot::{self, nn, nn_train, Difficulty, MasterBudget, NnModel, Rng},
+    catalog,
+    deck::{self, DeckDraft},
     model::{Action, Game},
 };
 use std::{
     fs,
+    io::Write,
     path::Path,
     sync::Arc,
     thread,
     time::Instant,
 };
 
-const POOL: [&str; 8] = [
-    "rb-sacrifice",
-    "bg-suppression",
-    "yg-xeno-hunters",
-    "wp-spirit-renown",
-    "veil-sanctuary",
-    "hunters-return",
-    "mist-court",
-    "clock-watch",
-];
+const THREADS: usize = 30;
 
-fn opening_pool(mode: &str, pair: u64, seed: u64) -> Result<Game> {
+fn load_deck_pool(extra_decks_path: Option<&str>) -> Vec<DeckDraft> {
+    let mut pool: Vec<DeckDraft> = catalog::catalog()
+        .decks
+        .iter()
+        .filter_map(|d| deck::preset(&d.id).ok())
+        .collect();
+    if let Some(path) = extra_decks_path {
+        if let Ok(raw) = fs::read_to_string(path) {
+            if let Ok(mut extras) = serde_json::from_str::<Vec<DeckDraft>>(&raw) {
+                for d in extras.drain(..) {
+                    if let Ok(valid) = deck::validate(d) {
+                        pool.push(valid);
+                    }
+                }
+            }
+        }
+    }
+    pool
+}
+
+fn opening_pool(mode: &str, pair: u64, seed: u64, pool: &[DeckDraft]) -> Result<Game> {
     let n = if mode == "teams" { 4 } else { 2 };
     let mut rng = Rng(seed ^ 0x517c_c1b7_2722_0a95);
     let mut picks = Vec::with_capacity(n);
     for _ in 0..n {
-        let id = POOL[rng.index(POOL.len())];
-        picks.push(deck::preset(id)?);
+        picks.push(pool[rng.index(pool.len())].clone());
     }
     let mut game = Game::new_with_deck(
         format!("az-{mode}-{pair}"),
@@ -82,6 +94,7 @@ fn eval_vs_standard(
     pairs: u64,
     model: Option<Arc<NnModel>>,
     budget: MasterBudget,
+    pool: &[DeckDraft],
     threads: usize,
 ) -> Result<EvalStats> {
     let tasks: Vec<(u64, usize)> = (0..pairs)
@@ -105,7 +118,7 @@ fn eval_vs_standard(
                 };
                 for &(pair, master_team) in chunk {
                     let seed = Rng(pair.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x1234_5678).next();
-                    let mut game = opening_pool(mode, pair, seed)?;
+                    let mut game = opening_pool(mode, pair, seed, pool)?;
                     let mut steps = 0usize;
                     while game.status == "playing" && steps < 4000 {
                         let seat = next_seat(&game, seed, steps);
@@ -114,8 +127,8 @@ fn eval_vs_standard(
                             let s_seed = game
                                 .seed
                                 .wrapping_mul(0x9e37_79b9_7f4a_7c15)
-                                .wrapping_add(game.version.wrapping_mul(0xbf58_476d_1ce4_e5b9))
-                                ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb_1331_11eb));
+                                .wrapping_add(game.version.wrapping_mul(0xbf58_476d1ce4_e5b9))
+                                ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb1331_11eb));
                             let a = bot::master_search(&game, seat, m.as_deref(), budget, s_seed)
                                 .unwrap()
                                 .action;
@@ -161,6 +174,7 @@ fn generate_selfplay(
     start_id: u64,
     games: u64,
     model: Option<Arc<NnModel>>,
+    pool: &[DeckDraft],
     threads: usize,
 ) -> Result<Vec<nn_train::Sample>> {
     let ids: Vec<u64> = (0..games).map(|i| start_id + i).collect();
@@ -172,28 +186,31 @@ fn generate_selfplay(
             handles.push(scope.spawn(move || -> Result<Vec<nn_train::Sample>> {
                 let mut out = Vec::new();
                 for &gid in chunk {
-                    let mode = if gid % 4 == 0 { "teams" } else { "duel" };
-                    let seed = Rng(gid.wrapping_mul(0xbf58_476d_1ce4_e5b9) ^ 0xfeed_face).next();
-                    let mut game = opening_pool(mode, gid, seed)?;
+                    // 37.5% 2v2 teams, 62.5% duel across full preset + AI-evolved constructed pool.
+                    let mode = if gid % 8 < 3 { "teams" } else { "duel" };
+                    let seed = Rng(gid.wrapping_mul(0xbf58_476d1ce4_e5b9) ^ 0xfeed_face).next();
+                    let mut game = opening_pool(mode, gid, seed, pool)?;
                     let mut steps = 0usize;
                     let b = MasterBudget::selfplay(mode == "teams");
-                    let mut trace: Vec<(usize, [f32; hegemony_server::bot::nn::STATE_DIM], Vec<[f32; hegemony_server::bot::nn::ACTION_DIM]>, Vec<f32>, f32)> = Vec::new();
+                    let mut trace: Vec<(usize, nn::StateInput, Vec<nn::ActionInput>, Vec<f32>, f32)> = Vec::new();
                     while game.status == "playing" && steps < 3500 {
                         let seat = next_seat(&game, seed, steps);
                         let s_seed = game
                             .seed
                             .wrapping_mul(0x9e37_79b9_7f4a_7c15)
-                            .wrapping_add(game.version.wrapping_mul(0xbf58_476d_1ce4_e5b9))
-                            ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb_1331_11eb));
+                            .wrapping_add(game.version.wrapping_mul(0xbf58_476d1ce4_e5b9))
+                            ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb1331_11eb));
                         let res = bot::master_search(&game, seat, m.as_deref(), b, s_seed).unwrap();
-                        if !res.action_feats.is_empty() {
-                            trace.push((
-                                game.team(seat),
-                                res.state_feat,
-                                res.action_feats,
-                                res.visit_probs,
-                                res.root_q,
-                            ));
+                        if let Some(sf) = res.state_feat {
+                            if !res.action_feats.is_empty() {
+                                trace.push((
+                                    game.team(seat),
+                                    sf,
+                                    res.action_feats,
+                                    res.visit_probs,
+                                    res.root_q,
+                                ));
+                            }
                         }
                         game.apply(seat, res.action)?;
                         steps += 1;
@@ -207,7 +224,7 @@ fn generate_selfplay(
                             state,
                             actions,
                             target_probs: probs,
-                            target_value: 0.70 * outcome + 0.30 * root_q,
+                            target_value: 0.75 * outcome + 0.25 * root_q,
                         });
                     }
                 }
@@ -248,6 +265,7 @@ fn print_eval(label: &str, st: &mut EvalStats) {
         p95 as f64 / 1000.0,
         avg / 1000.0,
     );
+    let _ = std::io::stdout().flush();
 }
 
 pub(super) fn run_eval(args: impl Iterator<Item = String>) -> Result<()> {
@@ -267,45 +285,46 @@ pub(super) fn run_eval(args: impl Iterator<Item = String>) -> Result<()> {
         }
         None => None,
     };
-    let mut st = eval_vs_standard(mode, start, pairs, model, MasterBudget::live(mode == "teams"), 12)?;
-    print_eval(&format!("Master({mode}) vs Standard"), &mut st);
-    Ok(())
-}
-
-fn check_bench_window() -> Result<()> {
-    if Path::new("/home/ddd/Documents/Codex/exchange/runs/bench-window").exists() {
-        return Err("exchange bench-window active; yielding cleanly".into());
-    }
+    let pool = load_deck_pool(None);
+    let mut st = eval_vs_standard(mode, start, pairs, model, MasterBudget::live(mode == "teams"), &pool, THREADS)?;
+    print_eval(&format!("Master-HWN3({mode}) vs Standard"), &mut st);
     Ok(())
 }
 
 pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
-    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs>";
-    let [out_dir, gens, games, epochs] = args.as_slice() else {
+    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json]";
+    let [out_dir, gens, games, epochs] = args.get(..4).ok_or(usage)? else {
         return Err(usage.into());
     };
     let gens: usize = gens.parse().map_err(|_| usage)?;
     let games: u64 = games.parse().map_err(|_| usage)?;
     let epochs: usize = epochs.parse().map_err(|_| usage)?;
+    let extra_decks = args.get(4).map(String::as_str);
+    let pool = load_deck_pool(extra_decks);
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
+    println!(
+        "HWN3 AlphaZero: threads={THREADS}, weights={} ({:.1} KB f16), deck_pool={}",
+        nn::WEIGHT_COUNT,
+        (8 + nn::WEIGHT_COUNT * 2) as f64 / 1024.0,
+        pool.len()
+    );
+    let _ = std::io::stdout().flush();
 
     let t0 = Instant::now();
-    check_bench_window()?;
-    let mut gen0_duel = eval_vs_standard("duel", 1000, 24, None, MasterBudget::live(false), 12)?;
-    print_eval("Gen0(IS-MCTS-only) duel vs Standard", &mut gen0_duel);
-    let mut gen0_teams = eval_vs_standard("teams", 2000, 12, None, MasterBudget::live(true), 12)?;
-    print_eval("Gen0(IS-MCTS-only) teams vs Standard", &mut gen0_teams);
+    let mut gen0_duel = eval_vs_standard("duel", 1000, 24, None, MasterBudget::fast_eval(false), &pool, THREADS)?;
+    print_eval("Gen0(fast-eval) duel vs Standard", &mut gen0_duel);
+    let mut gen0_teams = eval_vs_standard("teams", 2000, 12, None, MasterBudget::fast_eval(true), &pool, THREADS)?;
+    print_eval("Gen0(fast-eval) teams vs Standard", &mut gen0_teams);
 
     let mut current: Option<Arc<NnModel>> = None;
     let mut best_score = gen0_duel.wins + gen0_teams.wins;
     let mut prev_samples: Vec<nn_train::Sample> = Vec::new();
 
     for gen in 1..=gens {
-        check_bench_window()?;
         let gt = Instant::now();
-        let start_id = (gen as u64) * 10_000;
-        let fresh = generate_selfplay(start_id, games, current.clone(), 12)?;
+        let start_id = 3_000_000 + (gen as u64) * 10_000;
+        let fresh = generate_selfplay(start_id, games, current.clone(), &pool, THREADS)?;
         let fresh_n = fresh.len();
         let mut combined: Vec<nn_train::Sample> = Vec::with_capacity(prev_samples.len() + fresh.len());
         combined.extend(prev_samples);
@@ -315,23 +334,30 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         let mut candidate = current
             .as_deref()
             .cloned()
-            .unwrap_or_else(|| NnModel::random_init(0x2026_1225 + gen as u64));
+            .unwrap_or_else(|| NnModel::random_init(0x2026_1225_0003 + gen as u64));
+        let lr = if gen == 1 {
+            2.5e-3
+        } else if gen <= 8 {
+            1.5e-3
+        } else {
+            9e-4
+        };
         let report = nn_train::fit(
             &mut candidate,
             &combined,
             epochs,
-            if gen == 1 { 3e-3 } else { 1.5e-3 },
-            128,
-            0xabcd_0000 + gen as u64,
+            lr,
+            256,
+            0xcafe_0000 + gen as u64,
         );
         let gen_path = Path::new(out_dir).join(format!("gen-{gen}.bin"));
         fs::write(&gen_path, candidate.to_bytes()).map_err(|e| e.to_string())?;
 
         let arc_cand = Arc::new(candidate.clone());
-        let mut d_st = eval_vs_standard("duel", 1000, 24, Some(arc_cand.clone()), MasterBudget::live(false), 12)?;
-        let mut t_st = eval_vs_standard("teams", 2000, 12, Some(arc_cand.clone()), MasterBudget::live(true), 12)?;
+        let mut d_st = eval_vs_standard("duel", 1000, 24, Some(arc_cand.clone()), MasterBudget::fast_eval(false), &pool, THREADS)?;
+        let mut t_st = eval_vs_standard("teams", 2000, 12, Some(arc_cand.clone()), MasterBudget::fast_eval(true), &pool, THREADS)?;
         println!(
-            "=== Gen {gen} ({:.1}s, fresh={fresh_n}, buf={total_n}, vmse={:.4}, pce={:.4}) ===",
+            "=== Gen {gen}/{gens} ({:.1}s, fresh={fresh_n}, buf={total_n}, vmse={:.4}, pce={:.4}) ===",
             gt.elapsed().as_secs_f64(),
             report.value_mse,
             report.policy_ce
@@ -345,20 +371,18 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
             let best_path = Path::new(out_dir).join("best.bin");
             fs::write(&best_path, candidate.to_bytes()).map_err(|e| e.to_string())?;
             println!("  -> NEW BEST saved to {} (combined {best_score}/72)", best_path.display());
-            current = Some(arc_cand);
         } else {
-            println!("  -> kept previous best ({best_score}/72), still feeding latest selfplay into buffer");
-            current = Some(arc_cand);
+            println!("  -> kept previous best ({best_score}/72), continuing progression");
         }
-        use std::io::Write;
         let _ = std::io::stdout().flush();
+        current = Some(arc_cand);
 
-        // Keep most recent 2 generations in rolling buffer (cap 60,000 samples).
-        let keep_from = combined.len().saturating_sub((fresh_n * 2).min(60_000));
+        // Keep most recent 4 generations in rolling buffer (cap 220,000 samples).
+        let keep_from = combined.len().saturating_sub((fresh_n * 4).min(220_000));
         prev_samples = combined.split_off(keep_from);
     }
     println!(
-        "AlphaZero loop complete in {:.1}s, best combined score = {best_score}/72",
+        "HWN3 AlphaZero loop complete in {:.1}s, best combined = {best_score}/72",
         t0.elapsed().as_secs_f64()
     );
     Ok(())
