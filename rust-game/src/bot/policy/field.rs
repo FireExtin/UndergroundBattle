@@ -1,4 +1,5 @@
-//! Marginal contest and claim values, inspired by Underworld by SuezKrish.
+//! Marginal contest, claim, and 2v2 support values, inspired by Underworld by SuezKrish
+//! and UnderWorldPro (BotCurvePlanner / BotTactics.Economy).
 use super::*;
 
 #[derive(Clone, Copy)]
@@ -198,10 +199,15 @@ impl Policy<'_> {
             board,
         );
         let future = self.claim_value(r, marks + 2 * gain, board);
-        // Investigation draws once regardless of margin. Multiple wins replenish a thin hand.
+        // Investigation draws once regardless of margin. Scale by remaining hand room.
+        let room = self.hand_room();
         let draw = if net[0] > 0 {
             if self.me.deck_count <= 2 {
                 -35
+            } else if room == 0 {
+                6
+            } else if room == 1 {
+                14
             } else if self.v.hand.len() <= 4 {
                 36
             } else {
@@ -234,12 +240,81 @@ impl Policy<'_> {
         self.forecast(r, None, None)
     }
 
+    pub(super) fn exhaust_swing(&self, c: &CardView) -> i32 {
+        if c.exhausted || !self.enemy(c) {
+            return 0;
+        }
+        let Some(region) = c.region else { return 0 };
+        let Some(mut tired) = self.piece(c) else { return 0 };
+        tired.icons = Icons::default();
+        tired.kill = 0;
+        tired.renown = false;
+        self.change(&self.v.regions[region], Some(c), Some(tired))
+    }
+
+    pub(super) fn teammate_support(&self, r: &RegionView, piece: &Piece) -> i32 {
+        if !self.is_teams() || r.skip_confrontation {
+            return 0;
+        }
+        let team = self.me.team;
+        let mate_count = r.characters.iter().filter(|c| self.is_teammate(c)).count();
+        if mate_count == 0 {
+            return 0;
+        }
+        let marks = r.influence[team] as i32 - r.influence[1 - team] as i32;
+        let net_inf =
+            r.icons_by_team[team].influence as i32 - r.icons_by_team[1 - team].influence as i32;
+        let net_combat =
+            r.icons_by_team[team].combat as i32 - r.icons_by_team[1 - team].combat as i32;
+        let enemy_kills: u32 = r
+            .characters
+            .iter()
+            .filter(|c| self.enemy(c) && !c.exhausted && standing(c).combat > 0)
+            .map(|c| {
+                c.current_kill
+                    .unwrap_or_else(|| print(c).map_or(0, |d| d.rule_traits.kill))
+            })
+            .sum();
+        let enemy_dmg = if net_combat < 0 {
+            net_combat.unsigned_abs() + enemy_kills
+        } else {
+            0
+        };
+        let mate_threatened = (r.index, 1) >= self.next_contest
+            && enemy_dmg > 0
+            && r.characters.iter().any(|c| {
+                self.is_teammate(c)
+                    && !c.face_down
+                    && c.current_damage_prevention != Some(true)
+                    && c.current_spirit_protection != Some(true)
+                    && health(c) <= enemy_dmg
+            });
+        if mate_threatened && piece.icons.combat > 0 {
+            return 14 + 4 * piece.icons.combat.min(2) as i32;
+        }
+        if net_combat >= 0 {
+            let projected = marks + net_inf;
+            if projected >= r.threshold as i32 + 2 {
+                return -14;
+            }
+            if projected < r.threshold as i32
+                && projected + piece.icons.influence as i32 >= r.threshold as i32
+            {
+                return 8;
+            }
+        }
+        0
+    }
+
     pub(super) fn movement(&self, c: &CardView, dest: &RegionView) -> i32 {
         let from = &self.v.regions[c.region.unwrap()];
         if from.index == dest.index {
             return 0;
         }
-        self.change(from, Some(c), None) + self.change(dest, None, self.piece(c))
+        let piece = self.piece(c);
+        self.change(from, Some(c), None)
+            + self.change(dest, None, piece)
+            + piece.map_or(0, |p| self.teammate_support(dest, &p))
     }
 
     pub(super) fn prevent_battle_damage(&self, c: &CardView) -> i32 {
@@ -267,6 +342,21 @@ impl Policy<'_> {
         let swing = c
             .region
             .map_or(0, |r| self.change(&self.v.regions[r], Some(c), None));
-        swing + sign * worth(c) / 2
+        let rescue = if self.is_teams() && self.enemy(c) {
+            c.region.map_or(0, |idx| {
+                let r = &self.v.regions[idx];
+                let has_mate = r.characters.iter().any(|x| self.is_teammate(x));
+                let threatens = standing(c).combat > 0
+                    && r.icons_by_team[1 - self.me.team].combat
+                        > r.icons_by_team[self.me.team].combat
+                    || standing(c).influence > 0
+                        && r.influence[self.me.team] + r.icons_by_team[self.me.team].influence
+                            >= r.threshold.saturating_sub(2);
+                10 * i32::from(has_mate && threatens)
+            })
+        } else {
+            0
+        };
+        swing + sign * worth(c) / 2 + rescue
     }
 }

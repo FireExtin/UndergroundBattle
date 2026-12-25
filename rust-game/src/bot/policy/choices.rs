@@ -107,7 +107,7 @@ impl Policy<'_> {
         }
         let Some(c) = c else {
             return match o.id.as_str() {
-                "draw" if self.me.deck_count > 2 => 12,
+                "draw" if self.me.deck_count > 2 && self.hand_room() > 0 => 12,
                 "accept" | "secrecy" => 6,
                 _ => 0,
             };

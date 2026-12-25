@@ -1,4 +1,5 @@
-//! Public-board planning and hand budgeting, inspired by Underworld by SuezKrish.
+//! Public-board planning and hand budgeting, inspired by Underworld by SuezKrish
+//! and UnderWorldPro (BotCurvePlanner / BotTactics.Economy).
 mod choices;
 mod field;
 mod presets;
@@ -19,6 +20,57 @@ fn price(c: &CardView) -> i32 {
 }
 fn region_id(id: &str) -> Option<usize> {
     id.strip_prefix("region:").and_then(|s| s.parse().ok())
+}
+fn is_emblem(d: &CardDefinition) -> bool {
+    d.subtypes.iter().any(|s| s == "徽章")
+}
+fn supplies(color: Option<&str>, magic: Option<&str>, symbol: &str) -> bool {
+    symbol.strip_suffix('色').is_some_and(|s| color == Some(s)) || magic == Some(symbol)
+}
+fn discount_matches(op: &Op, d: &CardDefinition) -> Option<u32> {
+    match op {
+        Op::CostReductionOnFaceUpOrPaidReveal { filter, amount }
+        | Op::CostReduction { filter, amount }
+            if filter.matches(d) =>
+        {
+            Some(*amount)
+        }
+        Op::Plan(p) => match p.op() {
+            PlanOp::DiscountNext {
+                society: Some(s),
+                amount,
+                ..
+            } if d.society == *s => Some(*amount),
+            PlanOp::DiscountNext {
+                equipment_host_subtitle: Some(_),
+                amount,
+                ..
+            } if d.subtypes.iter().any(|t| t == "装备") => Some(*amount),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+fn is_discount_op(op: &Op) -> bool {
+    match op {
+        Op::CostReductionOnFaceUpOrPaidReveal { .. } | Op::CostReduction { .. } => true,
+        Op::Plan(p) => matches!(p.op(), PlanOp::DiscountNext { .. }),
+        _ => false,
+    }
+}
+fn exhaust_only(ops: &[Op]) -> bool {
+    !ops.is_empty()
+        && ops.iter().all(|op| match op {
+            Op::Plan(p) => matches!(
+                p.op(),
+                PlanOp::Apply { effects, .. }
+                    if !effects.is_empty()
+                        && effects
+                            .iter()
+                            .all(|e| matches!(e, PlanEffect::Exhaust { ready: false, .. }))
+            ),
+            _ => false,
+        })
 }
 
 struct Policy<'a> {
@@ -77,6 +129,83 @@ impl<'a> Policy<'a> {
         self.team_of(&c.controller) == Some(1 - self.me.team)
     }
 
+    fn is_teams(&self) -> bool {
+        self.v.players.len() > 2
+    }
+
+    fn is_teammate(&self, c: &CardView) -> bool {
+        self.team_of(&c.controller) == Some(self.me.team) && c.controller != self.v.you
+    }
+
+    fn hand_limit(&self) -> usize {
+        self.v
+            .society_zones
+            .iter()
+            .find(|z| z.player_id == self.v.you)
+            .map_or(7, |z| z.hand_limit)
+    }
+
+    fn hand_room(&self) -> usize {
+        self.hand_limit().saturating_sub(self.v.hand.len())
+    }
+
+    fn meets_loyalty(&self, d: &CardDefinition) -> bool {
+        d.loyalty.iter().all(|s| {
+            d.loyalty.iter().filter(|l| *l == s).count()
+                <= self
+                    .assets
+                    .iter()
+                    .filter(|a| supplies(a.color.as_deref(), a.magic.as_deref(), s))
+                    .count()
+        })
+    }
+
+    fn owns_emblem(&self, id: &str) -> bool {
+        self.v
+            .attachments
+            .iter()
+            .any(|a| a.card.controller == self.v.you && a.card.card_id.as_deref() == Some(id))
+    }
+
+    fn emblem_discount_amount(&self, emblem: &CardDefinition, target: &CardDefinition) -> u32 {
+        rules::definition(&emblem.id)
+            .abilities
+            .iter()
+            .flat_map(|b| &b.ops)
+            .filter_map(|op| discount_matches(op, target))
+            .max()
+            .unwrap_or(0)
+    }
+
+    fn emblem_matches(&self, emblem: &CardDefinition) -> i32 {
+        self.v
+            .hand
+            .iter()
+            .chain(
+                self.field()
+                    .filter(|x| x.face_down && x.controller == self.v.you),
+            )
+            .filter(|h| {
+                print(h).is_some_and(|p| {
+                    !is_emblem(p) && self.emblem_discount_amount(emblem, p) > 0 && price(h) > 0
+                })
+            })
+            .count() as i32
+    }
+
+    fn emblem_ongoing_value(&self, d: &CardDefinition) -> i32 {
+        let spare = self
+            .v
+            .hand
+            .iter()
+            .any(|h| h.card_id.as_deref() == Some(d.id.as_str()));
+        if spare || self.assets.len() >= 7 {
+            16
+        } else {
+            32 + 6 * self.emblem_matches(d).min(3)
+        }
+    }
+
     fn field(&self) -> impl Iterator<Item = &'a CardView> {
         self.v.regions.iter().flat_map(|r| &r.characters)
     }
@@ -106,6 +235,19 @@ impl<'a> Policy<'a> {
 
     fn keep(&self, c: &CardView) -> i32 {
         let Some(d) = print(c) else { return 0 };
+        let duplicate = self
+            .v
+            .hand
+            .iter()
+            .any(|h| h.instance_id != c.instance_id && h.card_id == c.card_id);
+        if is_emblem(d) {
+            return if self.owns_emblem(&d.id) {
+                6
+            } else {
+                18 + 8 * self.emblem_matches(d).min(4) + self.keep_combo(d)
+                    - 7 * i32::from(duplicate)
+            };
+        }
         let i = d.permanent_icons;
         let t = d.temporary_icons;
         let bodies = self.v.hand.iter().filter(|h| h.kind == "character").count();
@@ -121,20 +263,12 @@ impl<'a> Policy<'a> {
         } else {
             14
         };
-        let duplicate = self
-            .v
-            .hand
-            .iter()
-            .any(|h| h.instance_id != c.instance_id && h.card_id == c.card_id);
         body + self.keep_combo(d)
             - 5 * (price(c) - self.assets.len() as i32 - 1).max(0)
             - 7 * i32::from(duplicate)
     }
 
     fn asset(&self, c: &CardView) -> i32 {
-        let supplies = |color: Option<&str>, magic: Option<&str>, symbol: &str| {
-            symbol.strip_suffix('色').is_some_and(|s| color == Some(s)) || magic == Some(symbol)
-        };
         let helps = self
             .v
             .hand
@@ -167,7 +301,30 @@ impl<'a> Policy<'a> {
             6..=7 => 64,
             _ => 30,
         };
-        economy + helps.min(40) + self.asset_combo(c) - self.keep(c)
+        let higher_curve = self
+            .v
+            .hand
+            .iter()
+            .filter(|h| price(h) > n as i32 && price(h) <= n as i32 + 2)
+            .count();
+        let all_affordable = n >= 6 && self.v.hand.iter().all(|h| price(h) <= n as i32);
+        let urgent_board = n >= 5
+            && self.money >= 2
+            && self.v.hand.len() <= 3
+            && self
+                .v
+                .hand
+                .iter()
+                .any(|h| h.kind == "character" && price(h) <= self.money)
+            && self.v.regions.iter().any(|r| {
+                !r.skip_confrontation
+                    && r.influence[1 - self.me.team] + r.icons_by_team[1 - self.me.team].influence
+                        >= r.threshold
+            });
+        let curve = 10 * i32::from((4..=5).contains(&n) && higher_curve >= 2)
+            - 14 * i32::from(all_affordable)
+            - 14 * i32::from(urgent_board);
+        economy + curve + helps.min(40) + self.asset_combo(c) - self.keep(c)
             - 42 * i32::from(self.v.hand.len() == 1 && n >= 2)
     }
 
@@ -216,7 +373,15 @@ impl<'a> Policy<'a> {
                 .stack
                 .iter()
                 .any(|s| s.targets.contains(&c.instance_id));
-        gain + extras
+        let budget_hold = if hidden && gain < 22 {
+            let deficit =
+                (self.response_reserve(Some(&c.instance_id)) - (self.money - rough_cost)).max(0);
+            14 * deficit
+        } else {
+            0
+        };
+        gain + self.teammate_support(r, &piece)
+            + extras
             + if hidden {
                 5
             } else if reveal {
@@ -225,19 +390,97 @@ impl<'a> Policy<'a> {
                 12
             }
             - rough_cost * 3
+            - budget_hold
             - 10 * i32::from(patience)
     }
 
-    fn reserve(&self) -> i32 {
+    fn response_reserve(&self, excluding: Option<&str>) -> i32 {
+        if self.assets.len() < 3 || self.v.phase != "action" || self.v.active_team != self.me.team {
+            return 0;
+        }
+        let enemy_active = self
+            .v
+            .players
+            .iter()
+            .any(|p| !p.eliminated && p.team != self.me.team && p.hand_count > 0)
+            || self.field().any(|c| self.enemy(c));
+        if !enemy_active {
+            return 0;
+        }
+        let has_friendly_body = self
+            .field()
+            .any(|c| self.team_of(&c.controller) == Some(self.me.team) && !c.face_down);
+        let reactive_spell = self
+            .v
+            .hand
+            .iter()
+            .filter(|h| excluding != Some(h.instance_id.as_str()) && h.kind == "spell")
+            .filter_map(|h| {
+                let d = print(h)?;
+                let cost = price(h);
+                let reactive = rules::definition(&d.id).abilities.iter().any(|b| {
+                    b.play_only
+                        && b.timing == rules::Timing::Fast
+                        && (b.targets.iter().any(|t| {
+                            matches!(t.zone, rules::Zone::StackCard | rules::Zone::StackItem)
+                        }) || (has_friendly_body
+                            && b.ops.iter().any(|op| {
+                                matches!(op, Op::PreventTargetDamageUntilTurnEnd { .. })
+                            })))
+                });
+                (reactive
+                    && cost > 0
+                    && cost <= 2
+                    && cost <= self.money
+                    && self.meets_loyalty(d))
+                .then_some(cost)
+            })
+            .min();
+        let ambush = self
+            .field()
+            .filter(|x| {
+                x.face_down
+                    && x.controller == self.v.you
+                    && excluding != Some(x.instance_id.as_str())
+                    && x.region.is_some_and(|idx| {
+                        self.v.regions[idx].characters.iter().any(|e| self.enemy(e))
+                    })
+            })
+            .filter_map(|x| {
+                let d = print(x)?;
+                let cost = price(x);
+                let has_reveal = rules::definition(&d.id)
+                    .abilities
+                    .iter()
+                    .any(|b| b.event == Some(Event::Reveal));
+                (has_reveal
+                    && cost > 0
+                    && cost <= 2
+                    && cost <= self.money
+                    && self.meets_loyalty(d))
+                .then_some(cost)
+            })
+            .min();
+        match (reactive_spell, ambush) {
+            (Some(a), Some(b)) => a.min(b),
+            (a, b) => a.or(b).unwrap_or(0),
+        }
+    }
+
+    fn reserve(&self, excluding: Option<&str>) -> i32 {
         let before_action = self.v.phase == "start"
             || self.v.phase == "action"
                 && self.v.active_team == self.v.first_team
                 && self.me.team != self.v.first_team;
-        if before_action {
+        let base = if before_action {
             self.v
                 .hand
                 .iter()
-                .filter(|c| c.kind == "character" && price(c) <= self.money + 1)
+                .filter(|c| {
+                    excluding != Some(c.instance_id.as_str())
+                        && c.kind == "character"
+                        && price(c) <= self.money + 1
+                })
                 .map(price)
                 .max()
                 .unwrap_or(1)
@@ -249,7 +492,8 @@ impl<'a> Policy<'a> {
                         a.influence > 0 && a.influence == b.influence && !r.skip_confrontation
                     }),
             )
-        }
+        };
+        base.max(self.response_reserve(excluding))
     }
 
     fn interaction(&self, a: &Action, c: &CardView, d: &CardDefinition) -> Option<i32> {
@@ -280,6 +524,7 @@ impl<'a> Policy<'a> {
                 })
                 .sum()
         };
+        let mut combo_scored = false;
         let score = if let Some(s) = target.and_then(|id| self.v.stack.iter().find(|s| s.id == id))
         {
             if self.team_of(&s.controller) == Some(self.me.team) {
@@ -293,9 +538,35 @@ impl<'a> Policy<'a> {
                 .max()
                 .unwrap_or(0)
         } else if let Some(score) = self.tactical_combo(a, c, d, t) {
+            combo_scored = true;
             score
         } else if let Some(att) = def.attachment.as_ref().filter(|_| a.kind == "play") {
-            if let Some(host) = t {
+            if att.host.zone == rules::Zone::Society {
+                if is_emblem(d) {
+                    if self.owns_emblem(&d.id) {
+                        return None;
+                    }
+                    let matches = self.emblem_matches(d);
+                    let remaining = self.money - cost;
+                    let immediate = i32::from(
+                        self.v.phase == "action"
+                            && self.v.active_team == self.me.team
+                            && self.v.hand.iter().any(|h| {
+                                h.instance_id != c.instance_id
+                                    && print(h).is_some_and(|p| {
+                                        let amt = self.emblem_discount_amount(d, p) as i32;
+                                        amt > 0
+                                            && price(h) > 0
+                                            && price(h) <= remaining + amt
+                                            && self.meets_loyalty(p)
+                                    })
+                            }),
+                    );
+                    26 + 12 * matches.min(4) + 14 * immediate
+                } else {
+                    24
+                }
+            } else if let Some(host) = t {
                 if att.controls_host {
                     self.removal(host) * 2
                 } else if att.host.equipment_host
@@ -319,30 +590,72 @@ impl<'a> Policy<'a> {
             if p.team == self.me.team {
                 return None;
             }
+            let pure_info = ability.is_some_and(|b| {
+                !b.ops.is_empty()
+                    && b.ops.iter().all(|op| match op {
+                        Op::JC057InspectTargetHand
+                        | Op::WM057Inspect
+                        | Op::BQ028InspectTargetHandAttachments => true,
+                        Op::Plan(p) => {
+                            matches!(p.op(), PlanOp::Inspect { .. } | PlanOp::Shuffle { .. })
+                        }
+                        _ => false,
+                    })
+            });
+            if pure_info {
+                return None;
+            }
             10 + p.hand_count.min(6) as i32
         } else if let Some(b) = ability.filter(|_| a.kind == "activate") {
-            let budget = b.ops.iter().find_map(|op| match op {
-                Op::CostReductionOnFaceUpOrPaidReveal { filter, amount }
-                | Op::CostReduction { filter, amount } => Some(
-                    self.v
-                        .hand
+            let sacrifices_self = costs.iter().any(|x| matches!(x, Cost::SacrificeSource));
+            if let Some(op) = b.ops.iter().find(|op| is_discount_op(op)) {
+                let own_action = self.v.phase == "action"
+                    && self.v.active_team == self.me.team
+                    && self.v.stack.is_empty();
+                if !sacrifices_self && cost == 0 {
+                    let best_legal = self
+                        .v
+                        .legal_actions
                         .iter()
-                        .chain(
-                            self.field()
-                                .filter(|x| x.face_down && x.controller == self.v.you),
-                        )
-                        .any(|h| {
-                            print(h).is_some_and(|p| {
-                                filter.matches(p)
-                                    && price(h) > 0
-                                    && price(h) <= self.money + *amount as i32
+                        .filter(|l| matches!(l.action.kind.as_str(), "deploy" | "reveal" | "play"))
+                        .filter_map(|l| {
+                            let hc = self.find(l.action.card_id.as_deref()?)?;
+                            let hd = print(hc)?;
+                            let amt = discount_matches(op, hd)?;
+                            (amt > 0 && price(hc) > 0)
+                                .then(|| self.rank(&l.action))
+                                .flatten()
+                        })
+                        .max();
+                    if let Some(best) = best_legal.filter(|&s| s > 0) {
+                        return Some(best + 25);
+                    }
+                }
+                let unlocks = self
+                    .v
+                    .hand
+                    .iter()
+                    .filter(|_| own_action)
+                    .chain(
+                        self.field()
+                            .filter(|x| x.face_down && x.controller == self.v.you),
+                    )
+                    .any(|h| {
+                        print(h).is_some_and(|p| {
+                            discount_matches(op, p).is_some_and(|amt| {
+                                price(h) > self.money
+                                    && price(h) <= self.money + amt as i32
+                                    && self.meets_loyalty(p)
+                                    && (h.kind == "character"
+                                        || h.face_down
+                                        || rules::definition(&p.id).attachment.is_some())
                             })
-                        }),
-                ),
-                _ => None,
-            });
-            if let Some(usable) = budget {
-                usable.then_some(24)?
+                        })
+                    });
+                if !sacrifices_self && cost == 0 {
+                    return unlocks.then_some(85);
+                }
+                unlocks.then_some(28)?
             } else if costs.iter().any(|x| matches!(x, Cost::JC055RemoveTime)) {
                 let markers = self
                     .field()
@@ -352,16 +665,37 @@ impl<'a> Policy<'a> {
                     .sum();
                 (self.disaster_discount(markers) > 0).then_some(28)?
             } else {
-                let replenishes = b.ops.iter().any(|op| match op {
-                    Op::Draw { .. }
-                    | Op::Search { .. }
-                    | Op::MoveActorDeckTopToAsset
-                    | Op::JC053Draw => true,
-                    Op::Plan(p) => matches!(p.op(), PlanOp::Draw { .. } | PlanOp::Search { .. }),
+                let searches = b.ops.iter().any(|op| match op {
+                    Op::Search { .. } => true,
+                    Op::Plan(p) => matches!(p.op(), PlanOp::Search { .. }),
+                    _ => false,
+                });
+                let draws = b.ops.iter().any(|op| match op {
+                    Op::Draw { .. } | Op::MoveActorDeckTopToAsset | Op::JC053Draw => true,
+                    Op::Plan(p) => matches!(p.op(), PlanOp::Draw { .. }),
                     _ => false,
                 });
                 let limited = !costs.is_empty() || b.per_turn_limit.is_some() || b.once_per_game;
-                (replenishes && limited && self.me.deck_count > 2).then_some(26)?
+                let room = self.hand_room();
+                if searches && limited && self.me.deck_count > 2 {
+                    if room == 0 {
+                        10
+                    } else if self.v.hand.len() <= 2
+                        && !self.v.hand.iter().any(|h| h.kind == "character")
+                    {
+                        56
+                    } else {
+                        30
+                    }
+                } else if draws && limited && self.me.deck_count > 2 && room > 0 {
+                    if room == 1 {
+                        14
+                    } else {
+                        26 + 8 * i32::from(self.v.hand.len() <= 2)
+                    }
+                } else {
+                    return None;
+                }
             }
         } else if a.kind == "play" {
             12
@@ -381,6 +715,17 @@ impl<'a> Policy<'a> {
             .filter_map(|id| self.find(id))
             .map(|x| self.payment_value(x))
             .sum();
+        let self_sacrifice = if costs.iter().any(|x| matches!(x, Cost::SacrificeSource)) {
+            if is_emblem(d) {
+                self.emblem_ongoing_value(d)
+            } else if !combo_scored && c.region.is_some() {
+                self.payment_value(c)
+            } else {
+                0
+            }
+        } else {
+            0
+        };
         let tap = if costs.iter().any(|x| matches!(x, Cost::ExhaustSource)) && c.region.is_some() {
             worth(c) / 3
         } else {
@@ -389,8 +734,9 @@ impl<'a> Policy<'a> {
         Some(
             score
                 - 4 * cost
-                - 9 * (self.reserve() - (self.money - cost)).max(0)
+                - 9 * (self.reserve(Some(&c.instance_id)) - (self.money - cost)).max(0)
                 - sacrifice
+                - self_sacrifice
                 - tap
                 - 60 * i32::from(double_target),
         )
@@ -406,8 +752,34 @@ impl<'a> Policy<'a> {
     fn target_score(&self, c: &CardView, ability: Option<&AbilitySpec>) -> Option<i32> {
         let swing = self.removal(c);
         let ops = ability.map(|b| b.ops.as_slice()).unwrap_or(&[]);
+        if exhaust_only(ops) {
+            let value = self.exhaust_swing(c);
+            return (value > 0).then_some(value);
+        }
         for op in ops {
             match op {
+                Op::XQ39GraveCharacterToDeckTop => {
+                    let value = self.keep(c);
+                    return (value >= 24
+                        && (self.v.phase == "end" || self.money >= 4 || self.me.deck_count <= 4))
+                        .then_some(value - 10);
+                }
+                Op::Hide(_) => {
+                    if !self.enemy(c) {
+                        if self.hostile_target(&c.instance_id) {
+                            return Some(-swing);
+                        }
+                        let ambush = print(c).is_some_and(|d| {
+                            rules::definition(&d.id)
+                                .abilities
+                                .iter()
+                                .any(|b| b.event == Some(Event::Reveal))
+                        });
+                        return (ambush && self.money >= 4 && self.v.phase == "end")
+                            .then_some(18);
+                    }
+                    return Some(swing);
+                }
                 Op::PreventTargetDamageUntilTurnEnd { .. } => {
                     if self.team_of(&c.controller) != Some(self.me.team)
                         || c.current_damage_prevention == Some(true)
@@ -483,7 +855,10 @@ impl<'a> Policy<'a> {
             "pass" => return Some(0),
             "privilege" => {
                 if self.v.step.contains("investigation") {
-                    return (self.me.deck_count > 2).then_some(35);
+                    if self.me.deck_count <= 2 {
+                        return None;
+                    }
+                    return Some(if self.hand_room() == 0 { 12 } else { 35 });
                 }
                 if self.v.step.contains("influence") {
                     return Some(60);

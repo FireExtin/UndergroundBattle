@@ -17,10 +17,17 @@ fn lineup(pair: u64, teams: bool) -> Vec<u64> {
     slots.into_iter().map(|i| (offset + i) % 4).collect()
 }
 
-fn opening(mode: &str, pair: u64, seed: u64) -> Result<Game> {
+fn opening(mode: &str, pair: u64, seed: u64, emblems: bool) -> Result<Game> {
+    const EMBLEMS: [&str; 4] = ["veil-sanctuary", "hunters-return", "mist-court", "clock-watch"];
     let mut decks = lineup(pair, mode == "teams")
         .into_iter()
-        .map(|family| bot::deck((seed & !3) | family));
+        .map(|family| {
+            if emblems {
+                hegemony_server::deck::preset(EMBLEMS[family as usize]).unwrap()
+            } else {
+                bot::deck((seed & !3) | family)
+            }
+        });
     let mut game = Game::new_with_deck(
         format!("compare-{pair}"),
         "PAIRED".into(),
@@ -92,9 +99,11 @@ fn play(mut game: Game, pair: u64, seed: u64, new_team: usize, opponent: &str) -
 
 pub(super) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
-    let usage = "compare <duel|teams> <legacy|random> <first-pair> <pairs>";
-    let [mode, opponent, start, count] = args.as_slice() else {
-        return Err(usage.into());
+    let usage = "compare <duel|teams> <legacy|random> <first-pair> <pairs> [emblems]";
+    let (mode, opponent, start, count, emblems) = match args.as_slice() {
+        [m, o, s, c] => (m, o, s, c, false),
+        [m, o, s, c, pool] if pool == "emblems" => (m, o, s, c, true),
+        _ => return Err(usage.into()),
     };
     if !matches!(mode.as_str(), "duel" | "teams")
         || !matches!(opponent.as_str(), "legacy" | "random")
@@ -106,7 +115,7 @@ pub(super) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     for i in 0..count {
         let pair = start.wrapping_add(i);
         let seed = Rng(pair).next();
-        let game = opening(mode, pair, seed)?;
+        let game = opening(mode, pair, seed, emblems)?;
         for team in 0..2 {
             play(game.clone(), pair, seed, team, opponent)?;
         }

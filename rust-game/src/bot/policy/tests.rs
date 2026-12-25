@@ -169,3 +169,158 @@ fn spirits_save_reversal_for_a_region_with_enemy_influence() {
     let a = bot::action(&g, 0).unwrap();
     assert_eq!((a.card_id, a.region), (Some(reversal), Some(1)));
 }
+
+#[test]
+fn emblem_taps_for_discount_before_deploying_and_holds_sacrifice_until_decisive() {
+    let mut g = game();
+    g.players[0].deck_snapshot = Some(deck::preset("veil-sanctuary").unwrap());
+    let emblem = g.make_card("JC012", 0);
+    let emblem_id = emblem.id.clone();
+    g.attachments.push(crate::model::Attachment {
+        card: emblem,
+        host_id: "society:p0".into(),
+    });
+    let guard = held(&mut g, "JC003", 0);
+    fund(&mut g, 0, "JC001", 3);
+    g.players[0].asset_used = true;
+    // With 3 assets and ready JC012, tap JC012 discount BEFORE deploying JC003.
+    let first = bot::action(&g, 0).unwrap();
+    assert_eq!(
+        (first.kind.as_str(), first.card_id.as_ref(), first.ability_id.as_deref()),
+        ("activate", Some(&emblem_id), Some("discount"))
+    );
+    g.apply(0, first).unwrap();
+    // Resolve stack by passing priority.
+    while !g.stack.is_empty() {
+        let s = (0..4)
+            .find(|&seat| g.can_fast(seat) && !g.passed.contains(&seat))
+            .unwrap();
+        g.apply(s, Action::new("pass")).unwrap();
+    }
+    let second = bot::action(&g, 0).unwrap();
+    assert_eq!(
+        (second.kind.as_str(), second.card_id.as_ref()),
+        ("deploy", Some(&guard))
+    );
+    g.apply(0, second).unwrap();
+    assert_eq!(
+        g.players[0].assets.iter().filter(|a| !a.exhausted).count(),
+        1
+    );
+
+    // Do not sacrifice JC012 just to exhaust a minor non-decisive enemy.
+    let mut g2 = game();
+    g2.players[0].deck_snapshot = Some(deck::preset("veil-sanctuary").unwrap());
+    let emblem2 = g2.make_card("JC012", 0);
+    g2.attachments.push(crate::model::Attachment {
+        card: emblem2,
+        host_id: "society:p0".into(),
+    });
+    fund(&mut g2, 0, "JC001", 2);
+    anchored(&mut g2, 0, "JC084", 2);
+    g2.begin_window(Window::Before(0, 2));
+    assert_eq!(bot::action(&g2, 0).unwrap().kind, "pass");
+}
+
+#[test]
+fn teams_redirects_from_teammate_locked_region_to_threatened_teammate() {
+    let mut g = game();
+    for i in 0..2 {
+        g.regions[i].card = g.make_card("DQJC112", 0);
+    }
+    // Region 0: teammate (seat 1) already locks claim at threshold with no enemy combat threat.
+    anchored(&mut g, 0, "JC044", 1);
+    anchored(&mut g, 0, "JC045", 1);
+    g.regions[0].influence[0] = g.view(0).regions[0].threshold;
+    // Region 1: teammate (seat 1) is threatened by stronger enemy combat.
+    anchored(&mut g, 1, "JC007", 1);
+    anchored(&mut g, 1, "JC032", 2);
+    let reinforcement = held(&mut g, "JC016", 0);
+    fund(&mut g, 0, "JC014", 3);
+    g.players[0].asset_used = true;
+    let a = bot::action(&g, 0).unwrap();
+    assert_eq!(
+        (a.kind.as_str(), a.card_id.as_ref(), a.region),
+        ("deploy", Some(&reinforcement), Some(1))
+    );
+}
+
+#[test]
+fn respects_hand_limit_for_draw_and_reserves_mana_for_fast_response() {
+    // At hand limit, avoid paying resources to activate pure draw.
+    let mut g = game();
+    for _ in 0..7 {
+        held(&mut g, "JC001", 0);
+    }
+    let drawer = g.make_card("JC053", 0);
+    g.attachments.push(crate::model::Attachment {
+        card: drawer,
+        host_id: "society:p0".into(),
+    });
+    fund(&mut g, 0, "JC042", 2);
+    g.players[0].asset_used = true;
+    g.begin_window(Window::End);
+    assert_eq!(bot::action(&g, 0).unwrap().kind, "pass");
+
+    // With 3+ assets, a friendly body, and an affordable fast shield + enemy threat, avoid burning last resource on conceal.
+    let mut g2 = game();
+    g2.players[0].deck_snapshot = Some(deck::preset("veil-sanctuary").unwrap());
+    anchored(&mut g2, 0, "JC007", 0);
+    held(&mut g2, "JC078", 0);
+    held(&mut g2, "JC070", 0);
+    fund(&mut g2, 0, "JC070", 3);
+    g2.players[0].assets[0].exhausted = true;
+    g2.players[0].assets[1].exhausted = true;
+    g2.players[0].asset_used = true;
+    anchored(&mut g2, 0, "JC032", 2);
+    // Only 1 resource left: JC078 (cost 1 fast shield) should reserve it instead of concealing JC070 (cost 1).
+    let a = bot::action(&g2, 0).unwrap();
+    assert_ne!(a.kind.as_str(), "conceal");
+}
+
+#[test]
+fn four_emblem_presets_complete_legal_duel_and_team_games() {
+    let play_all = |mode: &str, presets: &[&str], seed: u64| {
+        let mut g = Game::new_with_deck(
+            format!("emblem-{mode}-{seed}"),
+            "LOCAL".into(),
+            mode.into(),
+            "P0".into(),
+            deck::preset(presets[0]).unwrap(),
+            seed,
+        )
+        .unwrap();
+        for (i, id) in presets.iter().enumerate().skip(1) {
+            g.join_with_deck(format!("P{i}"), deck::preset(id).unwrap())
+                .unwrap();
+        }
+        for seat in 0..g.capacity() {
+            g.apply(seat, Action::new("ready")).unwrap();
+        }
+        g.apply(0, Action::new("start")).unwrap();
+        for _ in 0..4000 {
+            if g.status == "finished" {
+                break;
+            }
+            let seat = g.pending.as_ref().map_or_else(
+                || {
+                    (0..g.capacity())
+                        .find(|&s| g.can_fast(s) && !g.passed.contains(&s))
+                        .unwrap()
+                },
+                |p| p.seat,
+            );
+            let a = bot::action(&g, seat).unwrap();
+            g.apply(seat, a).unwrap();
+        }
+        assert_eq!(g.status, "finished", "{mode} {presets:?} did not finish");
+        assert!(g.winner_team.is_some());
+    };
+    play_all("duel", &["veil-sanctuary", "hunters-return"], 42);
+    play_all("duel", &["mist-court", "clock-watch"], 43);
+    play_all(
+        "teams",
+        &["veil-sanctuary", "hunters-return", "mist-court", "clock-watch"],
+        44,
+    );
+}

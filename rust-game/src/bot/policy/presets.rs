@@ -28,11 +28,23 @@ impl Policy<'_> {
     }
 
     pub(super) fn asset_combo(&self, c: &CardView) -> i32 {
+        let has_magic = |m: &str| self.assets.iter().any(|a| a.magic.as_deref() == Some(m));
+        let count_magic = |m: &str| {
+            self.assets
+                .iter()
+                .filter(|a| a.magic.as_deref() == Some(m))
+                .count()
+        };
         match (self.preset(), c.magic.as_deref()) {
             ("yg-xeno-hunters", Some("心灵")) => 10,
-            ("wp-spirit-renown", Some("神圣")) => {
-                10 * i32::from(!self.assets.iter().any(|a| a.magic.as_deref() == Some("神圣")))
-            }
+            ("wp-spirit-renown", Some("神圣")) => 10 * i32::from(!has_magic("神圣")),
+            ("veil-sanctuary", Some("心灵")) => 10 * i32::from(count_magic("心灵") < 2),
+            ("veil-sanctuary", Some("神圣")) => 8 * i32::from(!has_magic("神圣")),
+            ("hunters-return", Some("死亡")) => 10 * i32::from(!has_magic("死亡")),
+            ("hunters-return", Some("神圣")) => 8 * i32::from(!has_magic("神圣")),
+            ("mist-court", Some("鲜血")) => 10 * i32::from(count_magic("鲜血") < 2),
+            ("clock-watch", Some("鲜血")) => 8 * i32::from(!has_magic("鲜血")),
+            ("clock-watch", Some("死亡")) => 8 * i32::from(!has_magic("死亡")),
             _ => 0,
         }
     }
@@ -46,6 +58,14 @@ impl Policy<'_> {
             ("bg-suppression", "JC056" | "JZ25" | "JC035") => 9,
             ("yg-xeno-hunters", "JC007" | "XG01" | "JC018" | "XQ03") => 15,
             ("wp-spirit-renown", "LC05" | "JC076" | "JC105" | "JZ64") => 15,
+            ("veil-sanctuary", "JC012" | "JC007" | "LC11" | "XG22" | "JC010") => 15,
+            ("veil-sanctuary", "JC004" | "JC003" | "JC078" | "WM008" | "BQ073") => 9,
+            ("hunters-return", "JC025" | "XQ39" | "JC026" | "WM019" | "WM015" | "JC086") => 15,
+            ("hunters-return", "JC014" | "JC016" | "JC019" | "JC085" | "JC091") => 9,
+            ("mist-court", "JC039" | "BQ030" | "BQ031" | "BQ034" | "XG10" | "JC036") => 15,
+            ("mist-court", "JC040" | "JC034" | "BQ040" | "JC029" | "JC102") => 9,
+            ("clock-watch", "JC053" | "JC044" | "JC045" | "JC055" | "JC058" | "JC065") => 15,
+            ("clock-watch", "WM033" | "JC048" | "JC051" | "JC056" | "JC049" | "JC050") => 9,
             _ => 0,
         }
     }
@@ -149,6 +169,90 @@ impl Policy<'_> {
                     .count() as i32
             }
             ("wp-spirit-renown", "JC076") if reveal => 15,
+            ("veil-sanctuary", "JC007") => 18,
+            ("veil-sanctuary", "LC11") => {
+                12 + 10 * i32::from(r.icons_by_team[1 - self.me.team].combat > 0)
+            }
+            ("veil-sanctuary", "JC004") => {
+                if r.characters.iter().any(|c| self.enemy(c) && c.exhausted) {
+                    22
+                } else if r.characters.iter().any(|c| self.enemy(c) && !c.exhausted) {
+                    14
+                } else {
+                    0
+                }
+            }
+            ("veil-sanctuary", "JC002") if reveal => {
+                14 * i32::from(r.characters.iter().any(|c| self.enemy(c) && !c.exhausted))
+            }
+            ("veil-sanctuary", "JC010") => {
+                18 * i32::from(self.field().any(|c| self.enemy(c) && c.exhausted))
+            }
+            ("veil-sanctuary", "JC076") if reveal => 15 * i32::from(self.hand_room() > 0),
+            ("hunters-return", "JC026" | "WM015") => 18,
+            ("hunters-return", "JC086") => {
+                20 * i32::from(
+                    self.v
+                        .graveyard
+                        .iter()
+                        .any(|c| c.owner == self.v.you && c.kind == "character"),
+                )
+            }
+            ("hunters-return", "JC085") => {
+                14 * i32::from(
+                    self.assets.iter().any(|a| a.magic.as_deref() == Some("死亡"))
+                        || self
+                            .v
+                            .graveyard
+                            .iter()
+                            .any(|c| c.owner == self.v.you && c.card_id.as_deref() == Some("JC085")),
+                )
+            }
+            ("hunters-return", "JC088") if reveal => r
+                .characters
+                .iter()
+                .filter(|c| self.enemy(c) && !c.face_down && c.cost.is_some_and(|n| n <= 2))
+                .map(|c| self.removal(c))
+                .max()
+                .unwrap_or(0),
+            ("hunters-return", "JC014") => {
+                10 * i32::from(!r.characters.iter().any(|c| self.enemy(c)))
+            }
+            ("mist-court", "BQ030" | "BQ031" | "XG10" | "BQ034") => 18,
+            ("mist-court", "JC040") => {
+                16 * i32::from(
+                    self.field()
+                        .chain(self.v.attachments.iter().map(|a| &a.card))
+                        .any(|x| {
+                            x.controller == self.v.you
+                                && matches!(
+                                    x.card_id.as_deref(),
+                                    Some("BQ031" | "JC034" | "BQ039")
+                                )
+                        }),
+                )
+            }
+            ("mist-court", "JC029") if reveal => r
+                .characters
+                .iter()
+                .filter(|c| self.enemy(c) && !c.face_down && field::health(c) <= 1)
+                .map(|c| self.removal(c))
+                .max()
+                .unwrap_or(8),
+            ("mist-court", "JC104") => 12,
+            ("clock-watch", "JC045") => 22,
+            ("clock-watch", "JC044") => {
+                18 * i32::from(self.v.regions.iter().any(|x| x.influence[1 - self.me.team] > 0))
+            }
+            ("clock-watch", "JC055") => 16,
+            ("clock-watch", "JC051") if reveal => 28,
+            ("clock-watch", "JC058") if reveal => self.hidden_prey(r),
+            ("clock-watch", "JC056") => r
+                .characters
+                .iter()
+                .filter(|c| c.face_down && !c.exhausted)
+                .map(|c| self.removal(c) / 2)
+                .sum(),
             _ => 0,
         }
     }
@@ -303,6 +407,258 @@ impl Policy<'_> {
                 let ours = r.influence[self.me.team] as i32;
                 let theirs = r.influence[1 - self.me.team] as i32;
                 self.claim_value(r, ours + theirs, 0) - self.claim_value(r, ours - theirs, 0)
+            }
+            ("veil-sanctuary", "JC003") => {
+                let prey = t?;
+                if self.enemy(prey) && !prey.exhausted && (prey.region?, 2) >= self.next_contest {
+                    self.exhaust_swing(prey).max(self.removal(prey) / 2)
+                } else {
+                    0
+                }
+            }
+            ("veil-sanctuary", "JC010") if !play => {
+                let prey = t?;
+                if self.enemy(prey) {
+                    self.removal(prey) + 18
+                } else {
+                    -40
+                }
+            }
+            ("veil-sanctuary", "BQ073" | "JC006") => {
+                let prey = t?;
+                if self.enemy(prey) {
+                    self.removal(prey) + 10
+                } else {
+                    -40
+                }
+            }
+            ("veil-sanctuary", "JZ05") => {
+                let ally = t?;
+                if self.enemy(ally) {
+                    -40
+                } else if self.hostile_target(&ally.instance_id) {
+                    -self.removal(ally) + 16
+                } else if matches!(ally.card_id.as_deref(), Some("JC002" | "JC076"))
+                    && self.money >= 4
+                {
+                    18
+                } else {
+                    -20
+                }
+            }
+            ("hunters-return", "WM019") if play => {
+                let combat_bodies = self
+                    .field()
+                    .filter(|x| x.controller == self.v.you && standing(x).combat > 0)
+                    .count() as i32;
+                32 + 6 * combat_bodies.min(3)
+            }
+            ("hunters-return", "JC019") if play => {
+                let host = t?;
+                if self.enemy(host) {
+                    -40
+                } else {
+                    24 + worth(host) / 3 + 6 * standing(host).combat as i32
+                }
+            }
+            ("hunters-return", "JC089") if play => {
+                let host = t?;
+                if self.enemy(host) {
+                    if field::health(host) <= 1 {
+                        self.removal(host) + 12
+                    } else {
+                        -40
+                    }
+                } else if field::health(host) <= 1 {
+                    -50
+                } else {
+                    18 + worth(host) / 3
+                }
+            }
+            ("hunters-return", "JC091") => {
+                let prey = t?;
+                if self.enemy(prey) {
+                    self.removal(prey) + 12
+                } else {
+                    -40
+                }
+            }
+            ("hunters-return", "JC020") if !play => {
+                let prey = t?;
+                if !self.enemy(prey) {
+                    -40
+                } else if field::health(prey) <= 1 {
+                    self.removal(prey) + 10
+                } else if prey.face_down && !prey.exhausted {
+                    self.removal(prey) / 2
+                } else {
+                    -10
+                }
+            }
+            ("mist-court", "XG10") if !play => {
+                let host = t?;
+                if self.enemy(host) {
+                    self.removal(host) * 2
+                } else {
+                    let engines = self
+                        .field()
+                        .filter(|x| {
+                            x.controller == self.v.you
+                                && matches!(x.card_id.as_deref(), Some("BQ030" | "BQ031"))
+                        })
+                        .count() as i32;
+                    34 + 14 * engines + 4 * standing(host).combat as i32
+                }
+            }
+            ("mist-court", "JC028") if !play => {
+                let host = t?;
+                if self.enemy(host) || host.instance_id == c.instance_id {
+                    -40
+                } else {
+                    let engines = self
+                        .field()
+                        .filter(|x| {
+                            x.controller == self.v.you
+                                && matches!(x.card_id.as_deref(), Some("BQ030" | "BQ031"))
+                        })
+                        .count() as i32;
+                    let dying = self.hostile_target(&c.instance_id);
+                    if engines > 0 || dying {
+                        22 + 14 * engines + 20 * i32::from(dying) + 4 * standing(host).combat as i32
+                    } else {
+                        -10
+                    }
+                }
+            }
+            ("mist-court", "JC111") if !play => -40,
+            ("mist-court", "BQ040" | "BQ039") if play => {
+                let host = t?;
+                if self.enemy(host) {
+                    -40
+                } else {
+                    let engines = self
+                        .field()
+                        .filter(|x| {
+                            x.controller == self.v.you
+                                && matches!(x.card_id.as_deref(), Some("BQ030" | "BQ031"))
+                        })
+                        .count() as i32;
+                    16 + 12 * engines + 8 * standing(host).combat as i32
+                }
+            }
+            ("mist-court", "JC034") if play => {
+                26 + 12
+                    * i32::from(self.field().any(|x| {
+                        x.controller == self.v.you
+                            && !x.face_down
+                            && print(x).is_some_and(|v| v.subtypes.iter().any(|s| s == "吸血鬼"))
+                    }))
+            }
+            ("mist-court", "JC102") => {
+                let prey = t?;
+                if !self.enemy(prey) {
+                    -40
+                } else if field::health(prey) <= 1 {
+                    self.removal(prey) + 14
+                } else {
+                    self.removal(prey) / 2
+                }
+            }
+            ("mist-court", "JC101") if play => {
+                let prey = t?;
+                if self.enemy(prey) {
+                    worth(prey) / 2 + 10
+                } else {
+                    -40
+                }
+            }
+            ("clock-watch", "JC042") if !play => {
+                let enables = self.v.hand.iter().any(|h| {
+                    print(h).is_some_and(|p| {
+                        p.kind == "character"
+                            && (p.magic == "鲜血" || p.society == "鸣钟教派")
+                            && price(h) > self.money
+                            && price(h) <= self.money + 2
+                    })
+                });
+                if enables && self.v.phase == "action" && self.v.active_team == self.me.team
+                    || self.sacrifice_bonus(c) >= 30
+                {
+                    26 + self.sacrifice_bonus(c) - worth(c) / 2
+                } else {
+                    -20
+                }
+            }
+            ("clock-watch", "JC044") if !play => {
+                if self.v.regions.iter().any(|r| r.influence[1 - self.me.team] > 0) {
+                    34
+                } else {
+                    -20
+                }
+            }
+            ("clock-watch", "JC065") => {
+                let prey = self
+                    .v
+                    .regions
+                    .iter()
+                    .map(|r| self.interrogate_region(r, None))
+                    .max()
+                    .unwrap_or(0);
+                let marks = self.v.regions.iter().any(|r| r.influence[1 - self.me.team] > 0);
+                let has_emblem = self.v.attachments.iter().any(|x| {
+                    x.card.controller == self.v.you
+                        && !x.card.exhausted
+                        && x.card.card_id.as_deref() == Some("JC053")
+                });
+                prey + if marks { 16 + 8 * i32::from(has_emblem) } else { -10 }
+            }
+            ("clock-watch", "JC048") if play => {
+                let r = region?;
+                let enemies: i32 = r
+                    .characters
+                    .iter()
+                    .filter(|x| self.enemy(x))
+                    .map(worth)
+                    .sum();
+                let allies: i32 = r
+                    .characters
+                    .iter()
+                    .filter(|x| !self.enemy(x))
+                    .map(worth)
+                    .sum();
+                (enemies - allies) / 2 + 10 * i32::from(r.influence[1 - self.me.team] > 0)
+            }
+            ("clock-watch", "JC050") => {
+                self.v
+                    .regions
+                    .iter()
+                    .map(|r| self.sweep(r))
+                    .max()
+                    .unwrap_or(0)
+                    - 12
+            }
+            ("clock-watch", "JC047") => {
+                let r = region?;
+                r.characters
+                    .iter()
+                    .filter(|x| !x.face_down)
+                    .map(|x| {
+                        if field::health(x) <= 1 {
+                            self.removal(x)
+                        } else if self.enemy(x) {
+                            4
+                        } else {
+                            -6
+                        }
+                    })
+                    .sum()
+            }
+            ("clock-watch", "JC049") => {
+                if self.me.deck_count > 3 && self.hand_room() >= 2 {
+                    31 + 9 * i32::from(self.v.hand.len() <= 3)
+                } else {
+                    -50
+                }
             }
             _ => return None,
         };
