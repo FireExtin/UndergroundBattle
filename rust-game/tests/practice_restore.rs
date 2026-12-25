@@ -161,10 +161,10 @@ fn public_resources_are_the_same_for_both_seats_and_rewinding_restores_the_emble
                 .iter()
                 .filter(|c| c.controller == "p0")
                 .map(|asset| {
-                    assert!(asset.card_id.is_none() && asset.text.is_none());
+                    assert!(asset.card_id.is_some() && asset.icons.is_none() && asset.defense.is_none());
                     (
                         asset.instance_id.clone(),
-                        (asset.color.clone(), asset.magic.clone(), asset.exhausted),
+                        (asset.card_id.clone(), asset.color.clone(), asset.magic.clone(), asset.exhausted),
                     )
                 })
                 .collect::<BTreeMap<_, _>>()
@@ -173,7 +173,7 @@ fn public_resources_are_the_same_for_both_seats_and_rewinding_restores_the_emble
         assert_eq!(symbols(&peer).len(), 2);
         assert!(symbols(&peer)
             .values()
-            .any(|(color, _, used)| color.as_deref() == Some("红") && *used));
+            .any(|(_, color, _, used)| color.as_deref() == Some("红") && *used));
         for v in [&own, &peer] {
             let badge = v
                 .attachments

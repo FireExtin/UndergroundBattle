@@ -21,7 +21,11 @@ describe('printed trigger context from the room catalog', () => {
     expect(screen.getByRole('heading', { name: `${name}：赢取触发` })).toBeInTheDocument();
     expect(screen.getByLabelText('触发来源与卡牌文字')).toHaveTextContent(`来源：${name}`);
     expect(screen.getByLabelText('触发来源与卡牌文字')).toHaveTextContent(source.text);
-    if (accept) fireEvent.click(screen.getByRole('button', { name: '发动触发能力' }));
+    expect(screen.getByRole('button', { name: '发动触发能力' })).toHaveAttribute('aria-pressed', 'true');
+    if (!accept) {
+      fireEvent.click(screen.getByRole('button', { name: '发动触发能力' }));
+      expect(screen.getByRole('button', { name: '发动触发能力' })).toHaveAttribute('aria-pressed', 'false');
+    }
     fireEvent.click(screen.getByRole('button', { name: accept ? '确认选择' : '跳过此选择' }));
     expect(submit).toHaveBeenCalledExactlyOnceWith({ ...action, choiceId: choice.id, selected: accept ? ['accept'] : [] });
   });

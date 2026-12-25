@@ -114,6 +114,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
       {!compact && !society && hasTemporary && <span className="hg-temporary-label">{card.convertedTemporaryIcons ? '印刷临时' : '先手'} <IconStrip icons={temporary} temporary label={card.convertedTemporaryIcons ? '印刷临时图标' : undefined} /></span>}
       {!compact && !card.faceDown && card.convertedTemporaryIcons && <span className="hg-card-stat-row"><small>具现化：临时转永久</small><IconStrip icons={card.convertedTemporaryIcons} label="本地区临时转永久图标" /></span>}
       {!compact && <span className="hg-card-text">{asset ? '未横置时可提供 1 费用，并提供所示派系与魔法忠诚。' : card.text || definition?.text || '此牌没有额外能力。'}</span>}
+      {!compact && asset && (card.text || definition?.text) && <span className="hg-card-text hg-asset-origin-text">原牌文字：{card.text || definition?.text}</span>}
       <span className="hg-card-footer">
         {!card.faceDown && card.region !== undefined && typeof card.currentKill === 'number' && <span>本回合杀伤 {card.currentKill}</span>}
         {!card.faceDown && !asset && card.region !== undefined && typeof card.currentWound === 'number' && <span>创伤 {card.currentWound}</span>}

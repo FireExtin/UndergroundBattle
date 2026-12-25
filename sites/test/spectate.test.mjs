@@ -23,7 +23,8 @@ test('spectating through workerd exposes only the public projection and never ad
   assert.equal(publicView.privateDeckTop, undefined);
   assert(publicView.players.every(p => p.handCount > 0 && p.deckCount > 0));
   assert.equal(publicView.regions[0].characters[0].name, '暗藏者');
-  assert.doesNotMatch(JSON.stringify(publicView), /JC125|无知路人|privateInspections|revealedHands|seed/);
+  assert.equal(publicView.assets[0].cardId, 'JC125');
+  assert.doesNotMatch(JSON.stringify({ ...publicView, assets: [] }), /JC125|无知路人|privateInspections|revealedHands|seed/);
   assert.equal((await h.api(path + '&afterVersion=' + version)).status, 204);
   const command = { commandId: crypto.randomUUID(), expectedVersion: version, action: { kind: 'pauseRoom' } };
   assert.equal((await h.api(base + '/commands?invite=' + inviteCode, command, { token: inviteCode })).status, 401);

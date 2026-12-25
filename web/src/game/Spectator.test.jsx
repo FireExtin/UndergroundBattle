@@ -29,7 +29,8 @@ it('opens the copied link without resuming a seat or replaying commands and flip
   player.unmount();
   history.replaceState({}, '', link);
   const publicView = JSON.parse(kernel.spectatorView(room.state, '1000'));
-  expect(JSON.stringify(publicView)).not.toMatch(/JC125|无知路人|privateDeckTop|revealedHands/);
+  expect(publicView.assets[0].cardId).toBe('JC125');
+  expect(JSON.stringify({ ...publicView, assets: [] })).not.toMatch(/JC125|无知路人|privateDeckTop|revealedHands/);
   expect(publicView.hand).toEqual([]);
   const fetch = vi.fn(async url => url === '/api/catalog' ? Response.json(catalog)
     : url.includes('afterVersion=') ? new Response(null, { status: 204 }) : Response.json(publicView));
@@ -42,7 +43,8 @@ it('opens the copied link without resuming a seat or replaying commands and flip
   expect(container.querySelector('.hg-mine-edge [data-player-zone]')).toHaveAttribute('data-player-zone', 'p0');
   fireEvent.click(screen.getByRole('button', { name: /翻转视角/ }));
   expect(container.querySelector('.hg-mine-edge [data-player-zone]')).toHaveAttribute('data-player-zone', 'p1');
-  expect(container.innerHTML).not.toMatch(/JC125|无知路人|你的手牌|检视顶牌|悔棋|自动让过|暂停并保存/);
+  expect(container.querySelector('.hg-board').innerHTML).not.toMatch(/JC125|无知路人/);
+  expect(container.innerHTML).not.toMatch(/你的手牌|检视顶牌|悔棋|自动让过|暂停并保存/);
   expect(container.querySelector('.hg-dock-action, .hg-play-bar')).toBeNull();
   expect(screen.queryByRole('button', { name: /让过|连锁|出牌/ })).toBeNull();
   await advance(1500);

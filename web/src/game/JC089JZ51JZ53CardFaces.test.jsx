@@ -59,8 +59,8 @@ describe.each(originals)('$id original card-face candidate', original => {
     const tile = render(<ArchivePresentation.Provider value><CardTile card={card} compact viewerId="p0" /></ArchivePresentation.Provider>);
     expect(tile.container.querySelector('img')).toHaveAttribute('src', '/cards/' + original.id + '.jpg');
     tile.rerender(<ArchivePresentation.Provider value><CardTile card={{ ...card, kind: 'asset' }} compact viewerId="p0" /></ArchivePresentation.Provider>);
-    expect(tile.container.querySelector('img')).toBeNull();
-    expect(tile.container.querySelector('[data-art-card]')).toBeNull();
+    expect(tile.container.querySelector('img')).toHaveAttribute('src', '/cards/' + original.id + '.jpg');
+    expect(tile.container.querySelector('.hg-archive-asset-art')).not.toBeNull();
   });
 
   it.each(['p0', 'p1', 'p2', 'p3'])('keeps concealed compact print anonymous for seat %s', viewerId => {

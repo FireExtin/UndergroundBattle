@@ -480,7 +480,7 @@ fn xq43_as_asset_retains_domain_but_has_no_region_conversion_or_unique_conflict(
         (asset.color.as_deref(), asset.magic.as_deref()),
         (Some("紫"), Some("星辰"))
     );
-    assert!(asset.card_id.is_none() && asset.converted_temporary_icons.is_none());
+    assert!(asset.card_id.is_some() && asset.converted_temporary_icons.is_none());
     play_region(&mut g, 0, 0);
     assert!(g.pending.is_none());
     assert_eq!(g.attachments.len(), 1);

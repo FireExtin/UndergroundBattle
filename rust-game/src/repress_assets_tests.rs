@@ -232,11 +232,10 @@ fn repress_assets_expansion_fresh_public_asset_all_seats_no_entry_or_character_t
                     .iter()
                     .find(|v| v.instance_id == a.id)
                     .unwrap();
-                assert!(v.card_id.is_none());
+                assert_eq!(v.card_id.as_deref(), Some(a.definition.as_str()));
                 assert_eq!(v.kind, "asset");
                 assert!(
-                    v.text.is_none()
-                        && v.icons.is_none()
+                    v.icons.is_none()
                         && v.defense.is_none()
                         && v.current_spirit_protection.is_none()
                 );

@@ -49,10 +49,11 @@ export function StackTargets({ effect, view }: { effect: StackEffect; view: View
 }
 
 /** The server's stack and legal actions define the response window; card text is never parsed here. */
-export function ResponseWindow({ view, definitions, yourTeam, busy, uncertain, connection, onSelectCard, onAction, compact, showActions = true, sampledAt }: {
+export function ResponseWindow({ view, definitions, yourTeam, busy, uncertain, connection, onSelectCard, onAction, compact, showActions = true, sampledAt, targetIds, selectedIds, onPickTarget }: {
   compact?: boolean; showActions?: boolean;
   sampledAt?: number;
   definitions?: Map<string, CardDefinition>; yourTeam?: number;
+  targetIds?: Set<string>; selectedIds?: Set<string>; onPickTarget?: (id: string) => void;
   view: View; busy: boolean; uncertain: boolean;
   connection: 'connecting' | 'online' | 'offline'; onSelectCard: (id: string) => void;
   onAction?: (action: Action) => void;
@@ -121,9 +122,11 @@ export function ResponseWindow({ view, definitions, yourTeam, busy, uncertain, c
       <button type="button" className="hg-button hg-button-quiet" disabled={!commandsEnabled || !window?.myIntentId} onClick={cancel}>取消并让过</button>
     </>}
   </div></>;
-  return <section className="hg-response-window" aria-label="当前待结算效果与响应" data-response-state={state} data-stack-top={top.id}>
+  const topTargetable = !!onPickTarget && !!targetIds?.has(top.id);
+  const topSelected = !!selectedIds?.has(top.id);
+  return <section className="hg-response-window" aria-label="当前待结算效果与响应" data-response-state={state} data-stack-top={top.id} data-stack-targetable={topTargetable || undefined}>
     <div className="hg-response-heading"><span>堆顶 · 待结算 {view.stack.length}{top.resolutionState === 'resolving' ? ' · 结算中' : ' · 响应窗口'}</span><span>优先权：{names(view.priorityTeam)}</span></div>
-    <div className="hg-response-effect"><strong title={top.label}>{top.label}</strong><small>{view.players.find(player => player.id === top.controller)?.name || '玩家'} 发动</small><StackCues effect={top} view={view} definitions={definitions} yourTeam={yourTeam} /></div>
+    <div className="hg-response-effect"><strong title={top.label}>{top.label}</strong><small>{view.players.find(player => player.id === top.controller)?.name || '玩家'} 发动</small><StackCues effect={top} view={view} definitions={definitions} yourTeam={yourTeam} />{topTargetable && <button type="button" className="hg-button hg-stack-target-pick" aria-pressed={topSelected} onClick={() => onPickTarget(top.id)}>{topSelected ? '已选此堆叠目标' : '点此选择此堆叠目标'}</button>}</div>
     <StackTargets effect={top} view={view} />
     <div className="hg-response-status"><span role="status">{status}</span>{showActions && <div className="hg-response-intent-actions">
       {window && !selection && member?.status === 'undecided' && <><button type="button" className="hg-button hg-button-action" disabled={!decisionEnabled || !window.canBegin} onClick={() => decide(true)}>连锁</button><button type="button" className="hg-button hg-button-quiet" disabled={!decisionEnabled} onClick={() => decide(false)}>不连锁，让过</button></>}

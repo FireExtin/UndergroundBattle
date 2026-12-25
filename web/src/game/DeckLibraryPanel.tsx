@@ -260,15 +260,6 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           <button type="button" className="hg-button hg-button-quiet" aria-label={`删除牌组 ${item.name}`} disabled={disabled} onClick={() => remove(item.id)}>删除</button>
         </li>)}</ul>}
         <label className="hg-field">牌组名称<input value={draft.name} onChange={event => edit({ ...draft, name: event.target.value })} maxLength={80} disabled={disabled} /></label>
-        {!saved.length && <p className="hg-muted">保存牌组后会列在这里，入席时也可直接选择。</p>}
-        {(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet hg-library-settings-toggle" aria-expanded={showDeckSettings} aria-controls={settingsId} onClick={() => setShowDeckSettings(value => !value)}>{showDeckSettings ? '收起牌组设置' : '牌组设置与模板'}</button>}
-        <div id={settingsId} hidden={(expanded || pageMode) && !showDeckSettings}>
-        <div className="hg-library-toolbar">
-          <button type="button" className="hg-button hg-button-quiet" disabled={disabled} onClick={() => replace(createDeckDraft(catalog), true)}>新建空白牌组</button>
-          <label className="hg-field">预组模板<select value={presetId} onChange={event => setPresetId(event.target.value)} disabled={disabled || !catalog.decks.length}><option value="">选择预组模板</option>{presetId && !catalog.decks.some(deck => deck.id === presetId) && <option value={presetId}>原模板已不在当前目录</option>}{catalog.decks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}</select></label>
-          <button type="button" className="hg-button hg-button-quiet" disabled={disabled || !catalog.decks.some(deck => deck.id === presetId)} onClick={() => replace(createDeckDraft(catalog, catalog.decks.find(deck => deck.id === presetId)), true)}>复制为草稿</button>
-        </div>
-        <label className="hg-field">牌组说明<textarea value={draft.description} onChange={event => edit({ ...draft, description: event.target.value })} maxLength={500} rows={2} disabled={disabled} /></label>
         <section className="hg-library-society" aria-label="可选秘社">
           <label className="hg-field">秘社（可选）<select value={draft.societyId || ''} disabled={disabled || !societies.length} onChange={event => edit({ ...draft, societyId: event.target.value || null, coreCardId:undefined })}>
             <option value="">不选择秘社</option>
@@ -286,6 +277,15 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           </>}
           <small>秘社不加入牌组组成；所有已选秘社在开局时同时公开。</small>
         </section>
+        {!saved.length && <p className="hg-muted">保存牌组后会列在这里，入席时也可直接选择。</p>}
+        {(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet hg-library-settings-toggle" aria-expanded={showDeckSettings} aria-controls={settingsId} onClick={() => setShowDeckSettings(value => !value)}>{showDeckSettings ? '收起牌组设置' : '牌组设置与模板'}</button>}
+        <div id={settingsId} hidden={(expanded || pageMode) && !showDeckSettings}>
+        <div className="hg-library-toolbar">
+          <button type="button" className="hg-button hg-button-quiet" disabled={disabled} onClick={() => replace(createDeckDraft(catalog), true)}>新建空白牌组</button>
+          <label className="hg-field">预组模板<select value={presetId} onChange={event => setPresetId(event.target.value)} disabled={disabled || !catalog.decks.length}><option value="">选择预组模板</option>{presetId && !catalog.decks.some(deck => deck.id === presetId) && <option value={presetId}>原模板已不在当前目录</option>}{catalog.decks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}</select></label>
+          <button type="button" className="hg-button hg-button-quiet" disabled={disabled || !catalog.decks.some(deck => deck.id === presetId)} onClick={() => replace(createDeckDraft(catalog, catalog.decks.find(deck => deck.id === presetId)), true)}>复制为草稿</button>
+        </div>
+        <label className="hg-field">牌组说明<textarea value={draft.description} onChange={event => edit({ ...draft, description: event.target.value })} maxLength={500} rows={2} disabled={disabled} /></label>
         <p className="hg-library-version">草稿来源：{draft.rulesVersion} / {draft.cardPoolVersion} / {draft.engineVersion}</p>
         </div>
         {validation.issues.length > 0 && <ul className="hg-library-issues" aria-label="牌组校验问题">{validation.issues.map((issue, index) => <li key={`${issue.code}-${index}`}>{issue.message}</li>)}</ul>}
@@ -323,7 +323,8 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           </div>
           {(expanded || pageMode) && !showFilters && advancedFilterLabels.length > 0 && <p className="hg-library-active-filters" aria-label="生效的更多筛选">筛选：{advancedFilterLabels.join(' · ')}</p>}
           <div className="hg-library-filter-footer">{features.includes('subtype:徽章') && <button type="button" className="hg-button hg-emblem-filter" disabled={disabled}
-            aria-pressed={feature === 'subtype:徽章'} onClick={() => setFeature(value => value === 'subtype:徽章' ? 'all' : 'subtype:徽章')}>徽记</button>}
+            aria-pressed={feature === 'subtype:徽章'} onClick={() => { setKind('all'); setImplementation('implemented'); setFeature(value => value === 'subtype:徽章' ? 'all' : 'subtype:徽章'); }}>徽记</button>}{availableKinds.has('society') && <button type="button" className="hg-button hg-emblem-filter" disabled={disabled}
+            aria-pressed={kind === 'society'} onClick={() => { if (kind === 'society') { setKind('all'); setImplementation('implemented'); } else { setFeature('all'); setKind('society'); setImplementation('all'); } }}>秘社</button>}
             <p className="hg-library-match-count" role="status">找到 {choices.length} 种卡牌<span> · 点击卡面放大</span></p><label className="hg-library-selected-filter"><input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} disabled={disabled} />只看已加入</label><button type="button" className="hg-button hg-button-quiet" onClick={resetFilters} disabled={disabled}>重置筛选</button></div>
           <div className="hg-library-view-controls">
             <label className="hg-field">卡牌排序<select value={sort} onChange={event => setSort(event.target.value)}><option value="catalog">目录顺序</option><option value="cost-up">费用从低到高</option><option value="cost-down">费用从高到低</option><option value="selected">已加入优先</option><option value="name">卡牌名称</option></select></label>
@@ -338,7 +339,9 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           return <li key={card.id} data-catalog-card={card.id} data-card-admission={admission.status} data-selected-count={count} data-card-issue={issue?.code} className={count ? 'hg-library-card-selected' : undefined}>
             <button type="button" className="hg-library-card-preview" aria-label={`预览 ${label}`} onKeyDown={event => moveCardGridFocus(event, catalogGrid.current)} onClick={event => openPreview(card.id, event.currentTarget, choices.map(item => item.id))}><DeckCardFace key={card.id} card={card} /><span className={`hg-library-card-badge hg-admission-${admission.status}`}>{admission.label}{count ? ` · 已加入 ×${count}` : ''}</span></button>
             <div className="hg-library-card-heading"><strong>{card.name}</strong></div>
-            <div className="hg-library-grid-counter"><button type="button" className="hg-button hg-button-quiet" aria-label={`目录减少 ${label}`} disabled={disabled || count === 0} onClick={() => changeCount(card.id, -1)}>−</button><span aria-label={`${label}已加入张数`}>{count} 张</span><button type="button" className="hg-button hg-button-quiet" aria-label={`添加 ${label}`} disabled={disabled || !isEditableDeckCard(card)} onClick={() => changeCount(card.id, 1)}>{density === 'compact' ? '+' : '+ 添加'}</button></div>
+            {card.kind === 'society' && societies.some(item => item.id === card.id)
+              ? <div className="hg-library-grid-counter"><button type="button" className="hg-button hg-button-action" disabled={disabled} aria-pressed={draft.societyId === card.id} onClick={() => edit({ ...draft, societyId: draft.societyId === card.id ? null : card.id, coreCardId: undefined })}>{draft.societyId === card.id ? '已选为秘社（点此取消）' : '设为本牌组秘社'}</button></div>
+              : <div className="hg-library-grid-counter"><button type="button" className="hg-button hg-button-quiet" aria-label={`目录减少 ${label}`} disabled={disabled || count === 0} onClick={() => changeCount(card.id, -1)}>−</button><span aria-label={`${label}已加入张数`}>{count} 张</span><button type="button" className="hg-button hg-button-quiet" aria-label={`添加 ${label}`} disabled={disabled || !isEditableDeckCard(card)} onClick={() => changeCount(card.id, 1)}>{density === 'compact' ? '+' : '+ 添加'}</button></div>}
             <small>{card.id} · {factionName(card)} · {cardKinds(card).map(type => kinds[type] || type).join('／')}{card.kind !== 'society' && ` · 费用 ${card.costAppearance === 'absent' ? '无' : card.costAppearance === 'dash' ? '—' : card.cost}`}</small>
             <small>{copyLabel(card, draft.societyId)}</small>
             {issue && <p className="hg-library-warning">当前牌组：{issue.message}</p>}

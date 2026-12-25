@@ -43,8 +43,8 @@ describe('JZ49 original card-face candidate', () => {
     const { container, rerender } = render(<ArchivePresentation.Provider value><CardTile card={card} compact viewerId="p0" /></ArchivePresentation.Provider>);
     expect(container.querySelector('img')).toHaveAttribute('src', '/cards/JZ49.jpg');
     rerender(<ArchivePresentation.Provider value><CardTile card={{ ...card, kind: 'asset' }} compact viewerId="p0" /></ArchivePresentation.Provider>);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('[data-art-card]')).toBeNull();
+    expect(container.querySelector('img')).toHaveAttribute('src', '/cards/JZ49.jpg');
+    expect(container.querySelector('.hg-archive-asset-art')).not.toBeNull();
   });
 
   it.each(['p0', 'p1', 'p2', 'p3'])('keeps concealed thumbnails anonymous for seat %s', viewerId => {

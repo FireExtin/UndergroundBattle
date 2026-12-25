@@ -12,11 +12,14 @@ describe('archival table artwork authorization', () => {
     expect(container.querySelector('[data-card-color]')).toBeNull();
   });
 
-  it('uses a resource token for assets even if stale input retains an underlying card ID', () => {
-    const { container } = render(<ArchivePresentation.Provider value><CardTile card={{ ...testCard, kind: 'asset' }} compact viewerId="p0" /></ArchivePresentation.Provider>);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('[data-art-card]')).toBeNull();
+  it('shows public printed artwork on assets and falls back to the asset sigil when cardId is absent', () => {
+    const { container, rerender } = render(<ArchivePresentation.Provider value><CardTile card={{ ...testCard, kind: 'asset' }} compact viewerId="p0" /></ArchivePresentation.Provider>);
+    expect(container.querySelector('img')).toHaveAttribute('src', `/cards/${testCard.cardId}.jpg`);
+    expect(container.querySelector(`[data-art-card="${testCard.cardId}"]`)).not.toBeNull();
     expect(container.querySelector('.hg-archive-asset-art')).not.toBeNull();
+    rerender(<ArchivePresentation.Provider value><CardTile card={{ ...testCard, cardId: undefined, kind: 'asset' }} compact viewerId="p0" /></ArchivePresentation.Provider>);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.hg-archive-sigil')).toHaveTextContent('资');
   });
 
   it('uses the exact admitted card ID, falls back on load failure, and resets on a replacement card', () => {

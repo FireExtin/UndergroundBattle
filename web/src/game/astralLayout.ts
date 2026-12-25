@@ -14,7 +14,7 @@ export const clamp = (v: number, min: number, max: number) => Math.min(max, Math
 
 // The front of a secret stays off the table even when its controller may read it.
 export function faceOf(card: Card) {
-  return card.faceDown || card.kind === 'asset' ? undefined : cardScanUrl(card.cardId);
+  return card.faceDown ? undefined : cardScanUrl(card.cardId);
 }
 
 export function effectTargets(effect:StackEffect) {

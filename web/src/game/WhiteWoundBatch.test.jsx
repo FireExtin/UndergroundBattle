@@ -34,7 +34,7 @@ const action = { id: 'choose-lc06-trigger', kind: 'choose', choiceId: choice.id,
 const base = { ...testView, mode: 'teams', status: 'playing', players, hand: [], regions: [], legalActions: [] };
 it('submits the optional source-controller trigger acceptance and decline using server choice IDs', () => {
   const submit = vi.fn(); const m = render(<Table view={{...base,you:'p2',pendingChoice:choice,legalActions:[action]}} catalog={catalog} busy={false} onAction={submit} />);
-  fireEvent.click(m.container.querySelector('[data-choice-option="accept"]'));
+  expect(m.container.querySelector('[data-choice-option="accept"]')).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(screen.getByRole('button', {name:'确认选择'}));
   expect(submit).toHaveBeenLastCalledWith({...action,choiceId:choice.id,selected:['accept']});
   fireEvent.click(screen.getByRole('button', {name:'跳过此选择'}));

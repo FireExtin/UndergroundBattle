@@ -61,7 +61,7 @@ it('keeps buried faces and their print off the surface even for the controller',
   const secret={...testCard,faceDown:true};
   expect(faceOf(testCard)).toBeTruthy();
   expect(faceOf(secret)).toBeUndefined();
-  expect(faceOf({...testCard,kind:'asset'})).toBeUndefined();
+  expect(faceOf({...testCard,kind:'asset'})).toBeTruthy();
   const {container}=render(<CardTile astral compact card={secret} viewerId={secret.controller} />);
   expect(container.querySelector('.astral-face')).toHaveTextContent('暗藏者');
   expect(container.querySelector('.astral-face')).not.toHaveTextContent(testCard.name);

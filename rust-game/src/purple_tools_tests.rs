@@ -397,8 +397,7 @@ fn purple_tools_collapse_assets_all_seats_owner_identity_and_target_summaries() 
                     && a.action.target_id.as_deref() == Some(&victim)
             })
             .unwrap();
-        assert!(a.label.contains("资产"));
-        assert!(!a.label.contains("无知路人"));
+        assert!(a.label.contains("无知路人"));
         act(&mut g, 0, a.action);
         for viewer in 0..4 {
             let view = g.view(viewer);

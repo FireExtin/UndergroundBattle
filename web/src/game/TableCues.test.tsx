@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ResponseWindow, stackCues } from './ResponseWindow';
 import { ChoicePanel, mulliganSummary } from './ChoicePanel';
@@ -78,5 +78,38 @@ describe('TableCues (stack protection badges, target glow, and mulligan hints)',
     expect(mulliganSummary(opts, ['h2', 'h3'], defs).tone).toBe('warn');
     render(<ChoicePanel choice={{ ...testChoice, kind: 'mulligan', min: 0, max: 3, allowDecline: true, options: opts }} action={{ id: 'choose', kind: 'choose', label: '确认', choiceId: testChoice.id }} definitions={defs} busy={false} onSubmit={vi.fn()} viewerId="p0" />);
     expect(screen.getByText(/保留 3 张（角色 2 · ≤2费 2 · 徽记 1）/)).toBeTruthy();
+  });
+
+  it('allows targeting a card currently on the stack via the stack picker and response window', () => {
+    const counterSpell = { ...testCard, instanceId: 'hand-counter', cardId: 'WM099', name: '终止术', kind: 'spell', owner: 'p0', controller: 'p0' };
+    const stackEffect: StackEffect = {
+      id: 'stack-enemy-spell',
+      label: '敌方秘仪',
+      controller: 'p1',
+      cardId: 'JC019',
+      resolutionState: 'awaitingResponses',
+    };
+    const legalAction = {
+      id: 'play-counter',
+      kind: 'play',
+      label: '打出终止术',
+      cardId: counterSpell.instanceId,
+      targetId: stackEffect.id,
+    };
+    const submit = vi.fn();
+    const view: View = {
+      ...playingView,
+      hand: [counterSpell],
+      stack: [stackEffect],
+      legalActions: [legalAction, { id: 'pass', kind: 'pass', label: '让过' }],
+    };
+    render(<Table view={view} catalog={testCatalog} busy={false} onAction={submit} />);
+    fireEvent.click(screen.getByRole('button', { name: /终止术/ }));
+    const pickButtons = screen.getAllByRole('button', { name: /点此选择此堆叠目标|堆叠 · 敌方秘仪/ });
+    expect(pickButtons.length).toBeGreaterThan(0);
+    fireEvent.click(pickButtons[0]);
+    const confirmBtn = screen.getByRole('button', { name: /确认/ });
+    fireEvent.click(confirmBtn);
+    expect(submit).toHaveBeenCalledWith(legalAction);
   });
 });

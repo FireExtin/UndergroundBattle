@@ -46,7 +46,7 @@ fn batch4_conference_real_self_entry_requires_renown_at_entry_and_advance_has_no
 fn batch4_conference_real_printed_renown_entry_can_advance_secret_plan_and_decline(){
     for decline in [false,true]{let(mut g,plan)=layout(true);let observer=field(&mut g,"XG17",0);let (_,c)=g.remove_board(&observer).unwrap();g.regions[2].cards.push(c);deploy(&mut g,"JC070",0,0);pending(&mut g);let p=g.pending.clone().unwrap();assert_eq!(p.seat,0);assert_eq!(p.choice.min,Some(0));assert!(p.choice.options.iter().any(|o|o.id==plan));
         for seat in 1..4{assert!(g.view(seat).pending_choice.is_none());}
-        choose(&mut g,if decline{vec![]}else{vec![plan.clone()]});if !decline{for seat in 1..4{let raw=serde_json::to_string(&g.view(seat)).unwrap();assert!(!raw.contains("贝奥武夫")&&!raw.contains("WM047"));}top(&mut g);}
+        choose(&mut g,if decline{vec![]}else{vec![plan.clone()]});if !decline{for seat in 1..4{let mut v=g.view(seat);v.assets.clear();let raw=serde_json::to_string(&v).unwrap();assert!(!raw.contains("贝奥武夫")&&!raw.contains("WM047"));}top(&mut g);}
         assert_eq!(marks(&g,&plan),u32::from(!decline));assert!(g.attachments.iter().find(|a|a.card.id==plan).unwrap().card.face_down);restore(&mut g);
     }
 }

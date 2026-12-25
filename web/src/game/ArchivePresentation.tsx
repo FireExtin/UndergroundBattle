@@ -9,9 +9,9 @@ export const useArchivePresentation = () => useContext(ArchivePresentation);
 export function ArchiveArtwork({ card, actionHint }: { card: Card; actionHint?: string }) {
   const [failed, setFailed] = useState(false);
   // Concealed thumbnails always use a back, including the controller's thumbnail.
-  // Assets reveal resources, never their underlying printed-card identity.
+  // Assets are public face-up resources and show their printed card artwork when present.
   const assetOnly = actionHint === '候选·仅资产';
-  const scan = !card.faceDown && card.kind !== 'asset' && cardScanUrl(card.cardId);
+  const scan = !card.faceDown && cardScanUrl(card.cardId);
   return <><span className={`hg-archive-art${card.faceDown ? ' hg-archive-back' : ''}${card.kind === 'region' ? ' hg-archive-world-art' : ''}${card.kind === 'asset' ? ' hg-archive-asset-art' : ''}${card.kind === 'society' ? ' hg-archive-society-art' : ''}`} aria-hidden="true" data-art-card={scan && !failed ? card.cardId : undefined}>
     {scan && !failed ? <img src={scan} alt="" decoding="async" draggable={false} onError={() => setFailed(true)} />
       : <span className="hg-archive-sigil">{card.faceDown ? '◈' : card.kind === 'asset' ? '资' : '⌖'}</span>}

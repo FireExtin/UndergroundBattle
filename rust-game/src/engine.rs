@@ -3645,14 +3645,12 @@ impl Game {
                 (current != d.subtypes).then_some(current)
             },
             instance_id: c.id.clone(),
-            card_id: if hidden || asset {
+            card_id: if hidden {
                 None
             } else {
                 Some(d.id.clone())
             },
-            name: if asset {
-                "资产".into()
-            } else if crate::batch4_plans::secret(c) {
+            name: if crate::batch4_plans::secret(c) {
                 "秘密计划".into()
             } else if hidden {
                 "暗藏者".into()
@@ -3682,7 +3680,7 @@ impl Game {
             } else {
                 Some(if self.free_printed_play(viewer, c) { 0 } else { self.effective_cost(c.controller, c) })
             },
-            text: if hidden || asset {
+            text: if hidden {
                 None
             } else {
                 Some(if self.text_blanked(c) { String::new() } else if let Some(original) = c.copy_original.as_ref().filter(|id| *id != &c.definition) {
@@ -4530,7 +4528,7 @@ mod tests {
     fn spectator_sees_public_cards_but_no_hand_hidden_print_or_deck_top() {
         let mut g = game("teams");
         board(&mut g, "LC01", 0, 1);
-        resource(&mut g, 0, "JC104", 1);
+        resource(&mut g, 0, "LC01", 1);
         let source = hand(&mut g, "JC104", 0);
         g.apply(0, Action { card_id: Some(source), region: Some(0), ..Action::new("conceal") }).unwrap();
         assert!(g.view(0).private_deck_top.is_some());
@@ -4538,6 +4536,7 @@ mod tests {
         let public = room.spectator_view(123);
         let text = serde_json::to_string(&public).unwrap();
         assert_eq!(public.regions[1].characters[0].card_id.as_deref(), Some("LC01"));
+        assert_eq!(public.assets[0].card_id.as_deref(), Some("LC01"));
         assert_eq!(public.regions[0].characters[0].name, "暗藏者");
         assert!(!text.contains("JC104") && !text.contains("占卜师"));
         assert!(public.private_deck_top.is_none() && public.private_inspections.is_empty());

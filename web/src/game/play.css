@@ -325,6 +325,20 @@
 .hg-bot-mark.hg-bot-master {
   color:#201407; background:linear-gradient(#f7d78b,#d69f48); border-color:#ffe7a8; font-weight:700;
 }
+.hg-stack-target-pick {
+  margin-top:4px; padding:4px 10px; border-radius:999px; font-weight:600;
+  color:#1f1407; background:linear-gradient(#ffe69b, #dca852); border:1px solid #fff0be;
+  box-shadow:0 0 10px #f5c86566;
+}
+.hg-stack-target-pick[aria-pressed="true"] {
+  background:linear-gradient(#8cf5dc, #3dbda2); border-color:#d7fff5; color:#06211c;
+}
+[data-stack-targetable="true"] {
+  border-color:#f3cb73 !important; box-shadow:0 0 0 2px #f3cb7380;
+}
+.hg-asset-origin-text {
+  margin-top:4px; padding-top:4px; border-top:1px dashed #c9a76a40; opacity:.9; font-size:12px;
+}
 @media(max-width:600px) {
   [data-astral=true] .hg-region-flags { top:calc(var(--city-y) - var(--city-d)*.67); }
   [data-surface=midnight] .astral-point { min-width:22px; height:16px; padding:0 3px; font-size:10px; }

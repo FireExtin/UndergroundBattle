@@ -24,9 +24,21 @@ export function choiceDraftFingerprint(choice: Choice): string {
     choice.previewCards?.map(card => card.instanceId) ?? []]);
 }
 
+export function isDefaultAcceptTrigger(choice: Choice): boolean {
+  return choice.kind === 'trigger'
+    && !!choice.allowDecline
+    && choice.options.length === 1
+    && choice.options[0].id === 'accept';
+}
+
 export function initialChoiceDraft(choice: Choice): ChoiceDraft {
   const ids = choice.options.map(option => option.id);
-  return { selected: choice.kind === 'region_return' ? [...ids] : [], top: ids, bottom: [], allocations: {} };
+  return {
+    selected: choice.kind === 'region_return' ? [...ids] : isDefaultAcceptTrigger(choice) ? ['accept'] : [],
+    top: ids,
+    bottom: [],
+    allocations: {},
+  };
 }
 
 function validDraft(value: unknown, choice: Choice): value is ChoiceDraft {

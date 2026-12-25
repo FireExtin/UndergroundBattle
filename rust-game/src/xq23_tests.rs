@@ -39,8 +39,8 @@ fn xq23_all_four_seats_pay_and_exhaust_before_response_then_return_asset_and_res
         for viewer in 0..4 {
             let v=g.view(viewer);
             let shown=v.assets.iter().find(|c|c.instance_id==asset_id).unwrap();
-            assert_eq!(shown.kind,"asset");assert!(shown.exhausted);assert!(shown.card_id.is_none());
-            assert!(shown.text.is_none()&&shown.icons.is_none()&&shown.defense.is_none());
+            assert_eq!(shown.kind,"asset");assert!(shown.exhausted);assert_eq!(shown.card_id.as_deref(),Some("XQ23"));
+            assert!(shown.icons.is_none()&&shown.defense.is_none());
         }
     }
 }
