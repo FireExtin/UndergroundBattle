@@ -509,7 +509,12 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const canPass = view.legalActions.some(action => action.kind === 'pass');
   const onlyPass = canPass && !idleOptions.length && !hints.types.length;
   const browsingOnly = view.status !== 'playing' || !view.legalActions.some(action => action.kind !== 'choose') || !!view.waitingChoice;
-  const nextStep = view.status === 'finished' ? '本局已结束，可回顾牌桌' : view.pendingChoice ? `下一步：${view.pendingChoice.title}` : view.waitingChoice ? `等待 ${choiceName || '另一位玩家'} 完成选择，可浏览牌桌` : activeGroup ? matchingActions.length ? '下一步：确认所选目标，或取消' : `下一步：点选高亮${needsTarget && !selectedTarget ? '目标' : '地区'}，或取消` : previewDeadlineExpired ? '等待服务器确认响应窗口' : responseWindow?.canBegin ? '下一步：选择连锁以查看并确认响应，或让过' : !view.legalActions.length ? `等待 ${teamName(view.priorityTeam, view)} 行动，可浏览牌桌` : view.legalActions.length === 1 && globalActions[0]?.kind === 'pass' ? '下一步：让过，推进当前窗口' : card && groups.length ? '选择这张牌的用法' : societyCards.length ? '下一步：点选手牌、角色、附属、秘社或地区查看动作' : '下一步：点选手牌、角色、附属或地区查看动作';
+  const handGuide = myTurn && view.phase === 'action' && !view.pendingChoice && !activeGroup && handResources === 0 && view.legalActions.some(a => a.kind === 'asset')
+    ? '本回合尚未建资产：点手牌选「建立资产」获 +1 费用'
+    : myTurn && view.phase === 'action' && !view.pendingChoice && !activeGroup && view.hand.some(c => isEmblem(c.currentSubtypes ?? definitions.get(c.cardId || '')?.subtypes) && view.legalActions.some(a => a.kind === 'play' && a.cardId === c.instanceId))
+      ? '手中有徽记可挂秘社，每回合可免费横置减费'
+    : '';
+  const nextStep = view.status === 'finished' ? '本局已结束，可回顾牌桌' : view.pendingChoice ? `下一步：${view.pendingChoice.title}` : view.waitingChoice ? `等待 ${choiceName || '另一位玩家'} 完成选择，可浏览牌桌` : activeGroup ? matchingActions.length ? '下一步：确认所选目标，或取消' : `下一步：点选高亮${needsTarget && !selectedTarget ? '目标' : '地区'}，或取消` : previewDeadlineExpired ? '等待服务器确认响应窗口' : responseWindow?.canBegin ? '下一步：选择连锁以查看并确认响应，或让过' : !view.legalActions.length ? `等待 ${teamName(view.priorityTeam, view)} 行动，可浏览牌桌` : view.legalActions.length === 1 && globalActions[0]?.kind === 'pass' ? '下一步：让过，推进当前窗口' : card && groups.length ? '选择这张牌的用法' : handGuide ? `建议：${handGuide}` : societyCards.length ? '下一步：点选手牌、角色、附属、秘社或地区查看动作' : '下一步：点选手牌、角色、附属或地区查看动作';
   const candidateStatus = view.pause ? '牌桌已暂停'
     : busy || uncertain || connection !== 'online' ? '正在同步，候选提示暂时收起'
     : view.pendingChoice || view.waitingChoice ? '先完成当前选择，暂不提示卡牌行动'

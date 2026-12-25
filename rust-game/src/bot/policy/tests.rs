@@ -324,3 +324,65 @@ fn four_emblem_presets_complete_legal_duel_and_team_games() {
         44,
     );
 }
+
+#[test]
+fn master_bot_respects_hidden_information_and_matchmaking_difficulty() {
+    let req: crate::matchmaking::MatchRequest = serde_json::from_value(serde_json::json!({
+        "name": "棋手",
+        "mode": "duel",
+        "deck": "veil-sanctuary",
+        "botDeck": "clock-watch",
+        "botDifficulty": "master",
+        "allowBots": true,
+        "botAfterSeconds": 0,
+    }))
+    .unwrap();
+    let room = crate::matchmaking::open(
+        "master-test".into(),
+        "MSTR".into(),
+        "duel".into(),
+        vec![req.entrant(77).unwrap()],
+        77,
+    )
+    .unwrap();
+    assert_eq!(room.players[1].bot_difficulty, bot::Difficulty::Master);
+    assert_eq!(
+        room.game.view(0).players[1].bot_difficulty,
+        Some(bot::Difficulty::Master)
+    );
+    // Determinize scrubs hidden enemy hands/decks/face-down identities without panicking.
+    let mut g_a = room.game.clone();
+    let mut g_b = room.game.clone();
+    g_b.players[0].hand.reverse();
+    g_b.players[0].deck.reverse();
+    let mut rng_a = bot::Rng(12345);
+    let mut rng_b = bot::Rng(12345);
+    let sim_a = bot::master::determinize(&g_a, 1, &mut rng_a);
+    let sim_b = bot::master::determinize(&g_b, 1, &mut rng_b);
+    assert!(sim_a.log.is_empty() && sim_b.log.is_empty());
+    assert_eq!(sim_a.players[0].hand.len(), g_a.players[0].hand.len());
+    // Embedded trained Master NN weights load cleanly and score views in [-1, 1].
+    let model = bot::nn::embedded().expect("embedded master weights");
+    let feat = bot::nn::extract_state(&g_a.view(1));
+    let val = model.value(&feat);
+    assert!(val.is_finite() && (-1.0..=1.0).contains(&val));
+    // Master seat produces legal actions through mulligan and Turn 1 action phase.
+    let mut master_acted = false;
+    for _ in 0..20 {
+        let acted = (0..2).find_map(|s| {
+            let act = bot::action(&g_a, s)?;
+            let kind = act.kind.clone();
+            g_a.apply(s, act).unwrap();
+            Some((s, kind))
+        });
+        match acted {
+            Some((1, ref k)) if k != "mulligan" => {
+                master_acted = true;
+                break;
+            }
+            Some(_) => {}
+            None => break,
+        }
+    }
+    assert!(master_acted);
+}

@@ -1,9 +1,18 @@
 //! Deterministic seat policy shared by both room hosts and native selfplay.
+pub(crate) mod master;
+#[cfg(feature = "bot-eval")]
+pub mod nn;
+#[cfg(not(feature = "bot-eval"))]
+pub(crate) mod nn;
 mod policy;
 #[cfg(feature = "bot-eval")]
 mod legacy;
 #[cfg(feature = "bot-eval")]
 pub use legacy::action as legacy_action;
+#[cfg(feature = "bot-eval")]
+pub use master::{search as master_search, Budget as MasterBudget};
+#[cfg(feature = "bot-eval")]
+pub use nn::{Model as NnModel, train as nn_train};
 use crate::{
     catalog::{self, DeckEntry},
     deck::{self, DeckDraft},
@@ -11,6 +20,20 @@ use crate::{
     room::{Decision, RoomCommand, RoomEnvelope, SessionAction},
 };
 use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Difficulty {
+    #[default]
+    Standard,
+    Master,
+}
+
+impl Difficulty {
+    pub fn standard(&self) -> bool {
+        *self == Self::Standard
+    }
+}
 
 // SplitMix64 keeps policy draws independent of the kernel's PRNG.
 pub struct Rng(pub u64);
@@ -108,6 +131,10 @@ pub(crate) fn practice_deck(human: &DeckDraft, rng: &mut Rng) -> DeckDraft {
 }
 
 pub fn action(g: &Game, seat: usize) -> Option<Action> {
+    action_with_difficulty(g, seat, g.players[seat].bot_difficulty)
+}
+
+pub fn action_with_difficulty(g: &Game, seat: usize, difficulty: Difficulty) -> Option<Action> {
     let acting = g.pending.as_ref().map_or_else(
         || g.can_fast(seat) && !g.passed.contains(&seat),
         |p| p.seat == seat,
@@ -115,7 +142,10 @@ pub fn action(g: &Game, seat: usize) -> Option<Action> {
     if !acting {
         return None;
     }
-    policy::choose(&g.view(seat))
+    match difficulty {
+        Difficulty::Standard => policy::choose(&g.view(seat)),
+        Difficulty::Master => master::choose(g, seat),
+    }
 }
 
 pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {

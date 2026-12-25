@@ -34,6 +34,8 @@ pub struct MatchRequest {
     pub mode: String,
     pub deck: MatchDeck,
     pub bot_deck: Option<String>,
+    #[serde(default)]
+    pub bot_difficulty: Option<bot::Difficulty>,
     pub name: String,
     pub allow_bots: bool,
     pub bot_after_seconds: u32,
@@ -47,6 +49,8 @@ pub struct Entrant {
     deck: DeckDraft,
     #[serde(skip_serializing_if = "Option::is_none")]
     bot_deck: Option<String>,
+    #[serde(default, skip_serializing_if = "bot::Difficulty::standard")]
+    bot_difficulty: bot::Difficulty,
 }
 impl MatchRequest {
     pub fn entrant(self, seed: u64) -> RuleResult<Entrant> {
@@ -72,18 +76,24 @@ impl MatchRequest {
         if bot_deck.as_deref().is_some_and(|id| id != "random" && catalog::deck(id).is_none()) {
             return Err("未知人机预组".into());
         }
+        let bot_difficulty = self.bot_difficulty.unwrap_or_default();
         Ok(Entrant {
             name,
             deck_id,
             deck,
             bot_deck,
+            bot_difficulty,
         })
     }
 }
-fn bot_player(seat: usize, deck_id: &str, deck: DeckDraft) -> Player {
-    let name = ["抄录员·甲", "档案员·乙", "守夜人·丙", "译码员·丁"][seat];
+fn bot_player(seat: usize, deck_id: &str, deck: DeckDraft, difficulty: bot::Difficulty) -> Player {
+    let name = match difficulty {
+        bot::Difficulty::Standard => ["抄录员·甲", "档案员·乙", "守夜人·丙", "译码员·丁"][seat],
+        bot::Difficulty::Master => ["大师·甲", "大师·乙", "大师·丙", "大师·丁"][seat],
+    };
     let mut player = Player::new(seat, name.into(), deck_id.into());
     player.seat_kind = SeatKind::Bot;
+    player.bot_difficulty = difficulty;
     player.ready = true;
     player.deck_snapshot = Some(deck);
     player
@@ -128,7 +138,12 @@ impl Game {
             .get(seat)
             .map_or(SeatKind::Vacant, |p| p.seat_kind);
         let player = match (occupied, kind) {
-            (true, SeatKind::Vacant) => bot_player(seat, "custom", bot::deck(self.seed.wrapping_add(seat as u64))),
+            (true, SeatKind::Vacant) => bot_player(
+                seat,
+                "custom",
+                bot::deck(self.seed.wrapping_add(seat as u64)),
+                bot::Difficulty::Standard,
+            ),
             (false, SeatKind::Bot) => vacant(seat),
             _ => return Err("请选择空席邀请人机，或选择人机席位请离".into()),
         };
@@ -150,6 +165,11 @@ pub fn open(
     seed: u64,
 ) -> RuleResult<RoomEnvelope> {
     let practice = entrants[0].bot_deck.clone();
+    let bot_difficulty = entrants
+        .iter()
+        .map(|e| e.bot_difficulty)
+        .find(|d| *d == bot::Difficulty::Master)
+        .unwrap_or(bot::Difficulty::Standard);
     let solo_practice = entrants.len() == 1 && practice.is_some();
     let mut seats = entrants.into_iter().enumerate().map(|(seat, e)| {
         let mut p = Player::new(seat, e.name, e.deck_id);
@@ -165,10 +185,15 @@ pub fn open(
             Some("random") => {
                 let deck = bot::practice_deck(g.players[0].deck_snapshot.as_ref().unwrap(), &mut rng);
                 let id = catalog::deck(&deck.id).map_or("custom", |d| d.id.as_str());
-                bot_player(seat, id, deck)
+                bot_player(seat, id, deck, bot_difficulty)
             }
-            Some(id) => bot_player(seat, id, deck::preset(id)?),
-            None => bot_player(seat, "custom", bot::deck(seed.wrapping_add(seat as u64))),
+            Some(id) => bot_player(seat, id, deck::preset(id)?, bot_difficulty),
+            None => bot_player(
+                seat,
+                "custom",
+                bot::deck(seed.wrapping_add(seat as u64)),
+                bot_difficulty,
+            ),
         };
         g.players.push(player);
     }

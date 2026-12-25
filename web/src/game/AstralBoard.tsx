@@ -89,13 +89,14 @@ export function AstralLabel({card,definition,hand,hint,remaining}: {
   </span>;
 }
 
-export function CityPlate({region,team,zoom,select,bonus,task}: {
-  task?:boolean;region:Region;team:number;select:()=>void;zoom:(index:number|null)=>void;bonus?:Card['icons'];
+export function CityPlate({region,team,zoom,select,bonus,task,targeted}: {
+  task?:boolean;targeted?:boolean;region:Region;team:number;select:()=>void;zoom:(index:number|null)=>void;bonus?:Card['icons'];
 }) {
   const mine=region.iconsByTeam?.[team], theirs=region.iconsByTeam?.[1-team];
   return <div className="astral-plate">
+    {targeted&&<span className="astral-pick-tag">点此选择</span>}
     <div className="astral-place">
-      <span className="astral-point" title={task?'任务地区':'地区分数'}>{task?'任':region.points}</span>
+      <span className="astral-point" title={task?'任务地区':'赢得此地区得 '+region.points+' 分'}>{task?'任务':`${region.points}分`}</span>
       <button type="button" className="astral-title" onClick={select}>{region.name}</button>
       <button type="button" aria-label={'聚焦'+region.name} className="astral-zoom" title="聚焦地区" onClick={()=>zoom(region.index)}>
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -103,14 +104,17 @@ export function CityPlate({region,team,zoom,select,bonus,task}: {
         </svg>
       </button>
     </div>
-    <div className="astral-influence" title="势力标志 · 控制阈值">
-      <span>{region.influence[team]||0}</span>
+    <div className="astral-influence" title={`势力标志（左我方 ${region.influence[team]||0} · 右对方 ${region.influence[1-team]||0} / 阈值 ${region.threshold}）`}>
+      <span title="我方势力标志">{region.influence[team]||0}</span>
       <span className="astral-meter" aria-label={'控制阈值 '+region.threshold}>{Array.from({length:region.threshold},(_,j)=>
         <i key={j} data-mine={j<region.influence[team]} data-enemy={region.threshold-j<=region.influence[1-team]}/>)}</span>
-      <span>{region.influence[1-team]||0}</span>
+      <span title="对方势力标志">{region.influence[1-team]||0}</span>
     </div>
-    {mine&&theirs&&<div className="astral-icons">{([['调查','◈','investigation'],['战斗','⚔','combat'],['势力','⚑','influence']] as const).map(([name,symbol,key])=>
-      <span key={key} title={name+' · 我方 / 对方'}><b data-boost={!!bonus?.[key]}>{mine[key]+(bonus?.[key]||0)}</b>{symbol}<b>{theirs[key]}</b></span>)}</div>}
+    {mine&&theirs&&<div className="astral-icons">{([['调查','◈','investigation'],['战斗','⚔','combat'],['势力','⚑','influence']] as const).map(([name,symbol,key])=>{
+      const m=mine[key]+(bonus?.[key]||0), t=theirs[key];
+      const lead=m>t?'mine':t>m?'enemy':undefined;
+      return <span key={key} data-lead={lead} title={`${name}对抗 · 我方 ${m} : 对方 ${t}`}><b data-boost={!!bonus?.[key]}>{m}</b>{symbol}<b>{t}</b></span>;
+    })}</div>}
     {(region.destroyed||region.skipConfrontation)&&<em>{region.destroyed?'已毁灭':'跳过对抗'}</em>}
   </div>;
 }

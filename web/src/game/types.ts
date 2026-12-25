@@ -77,6 +77,7 @@ export type Choice = {
 };
 export type Player = {
   isBot?: boolean;
+  botDifficulty?: 'standard' | 'master';
   honor?: number;
   id: string; seat: number; name: string; team: number; deckId: string;
   deckName?: string;

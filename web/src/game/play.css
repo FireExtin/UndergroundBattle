@@ -295,3 +295,39 @@
 }
 .hg-mulligan-hint[data-tone="warn"] { border-color:#d98b5788; color:#ffd7b3; background:#2b190fd9; }
 .hg-mulligan-hint[data-tone="good"] { border-color:#6ebe9966; color:#c8f0da; background:#10221ad9; }
+
+/* Contextual hand guide, clearer city badges, header stability, and target pick callout */
+.hg-table-status .hg-phase-line { flex:0 0 auto; }
+.hg-table-status .hg-phase-line strong { white-space:nowrap; margin-left:0; }
+.hg-volume input { width:48px; }
+[data-astral=true] .hg-table-status { gap:4px 8px; }
+
+.astral-place { gap:4px; padding-inline:3px; }
+.astral-point, [data-surface=midnight] .astral-point {
+  display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; flex-shrink:0;
+  width:auto !important; min-width:25px; height:19px; padding:0 4px; border-radius:10px; font-size:11px; line-height:1;
+}
+.astral-icons { gap:6px; padding:2px 6px; }
+.astral-icons span {
+  padding:1px 5px; border-radius:4px; background:#091c25d6; border:1px solid #c9a76a2e; gap:3px;
+}
+.astral-icons span[data-lead="mine"] { border-color:#79f1d666; background:#0c2b2ae0; }
+.astral-icons span[data-lead="enemy"] { border-color:#ff9c8466; background:#2b1514e0; }
+.astral-pick-tag {
+  position:absolute; bottom:calc(100% + 4px); left:50%; translate:-50% 0; z-index:15;
+  white-space:nowrap; padding:2px 10px; border-radius:999px;
+  font:600 11px/1.25 var(--sans); color:#1f1407; background:linear-gradient(#ffe69b, #dca852);
+  border:1px solid #fff0be; box-shadow:0 2px 10px #f5c86588; pointer-events:none;
+}
+[data-surface=midnight] .hg-card .astral-face:has(.astral-defense) .astral-hint {
+  left:2px; right:auto; text-align:center;
+}
+.hg-bot-mark.hg-bot-master {
+  color:#201407; background:linear-gradient(#f7d78b,#d69f48); border-color:#ffe7a8; font-weight:700;
+}
+@media(max-width:600px) {
+  [data-astral=true] .hg-region-flags { top:calc(var(--city-y) - var(--city-d)*.67); }
+  [data-surface=midnight] .astral-point { min-width:22px; height:16px; padding:0 3px; font-size:10px; }
+  [data-surface=midnight] .astral-icons { gap:4px; padding:1px 3px; }
+  [data-surface=midnight] .astral-icons span { padding:0 3px; gap:2px; }
+}

@@ -944,5 +944,87 @@ pub(super) fn choose(v: &View) -> Option<Action> {
         .map(|(_, a)| a.clone())
 }
 
+pub(super) fn ranked_actions(v: &View) -> Vec<(i32, Action)> {
+    let p = Policy::new(v);
+    let mut items: Vec<_> = v
+        .legal_actions
+        .iter()
+        .filter_map(|l| Some((p.rank(&l.action)?, l.action.clone())))
+        .collect();
+    items.sort_by(|(sa, aa), (sb, ab)| {
+        sb.cmp(sa)
+            .then_with(|| (ab.kind == "pass").cmp(&(aa.kind == "pass")))
+    });
+    items
+}
+
+pub(super) fn state_value(v: &View) -> f32 {
+    let p = Policy::new(v);
+    let team = p.me.team;
+    let thresholds = v.team_win_scores.unwrap_or([v.win_score; 2]);
+    let score_diff = (p.scores[team] as f32 / thresholds[team].max(1) as f32)
+        - (p.scores[1 - team] as f32 / thresholds[1 - team].max(1) as f32);
+    let board: i32 = p.base.iter().sum();
+    let my_cnt = v
+        .players
+        .iter()
+        .filter(|x| !x.eliminated && x.team == team)
+        .count()
+        .max(1) as f32;
+    let op_cnt = v
+        .players
+        .iter()
+        .filter(|x| !x.eliminated && x.team != team)
+        .count()
+        .max(1) as f32;
+    let my_assets = v
+        .assets
+        .iter()
+        .filter(|c| p.team_of(&c.controller) == Some(team))
+        .count() as f32
+        / my_cnt;
+    let enemy_assets = v
+        .assets
+        .iter()
+        .filter(|c| p.team_of(&c.controller) == Some(1 - team))
+        .count() as f32
+        / op_cnt;
+    let my_hand = v
+        .players
+        .iter()
+        .filter(|x| !x.eliminated && x.team == team)
+        .map(|x| x.hand_count as f32)
+        .sum::<f32>()
+        / my_cnt;
+    let enemy_hand = v
+        .players
+        .iter()
+        .filter(|x| !x.eliminated && x.team != team)
+        .map(|x| x.hand_count as f32)
+        .sum::<f32>()
+        / op_cnt;
+    let emblem_diff = v
+        .attachments
+        .iter()
+        .filter(|a| print(&a.card).is_some_and(is_emblem))
+        .map(|a| {
+            if p.team_of(&a.card.controller) == Some(team) {
+                1.0f32
+            } else {
+                -1.0f32
+            }
+        })
+        .sum::<f32>()
+        / my_cnt;
+    let deck_risk = if p.me.deck_count <= 2 { -0.25 } else { 0.0 };
+    let raw = 2.6 * score_diff
+        + (board as f32 / 130.0)
+        + 0.14 * (my_assets - enemy_assets)
+        + 0.06 * (my_hand - enemy_hand)
+        + 0.12 * emblem_diff
+        + deck_risk;
+    raw.tanh()
+}
+
 #[cfg(test)]
 mod tests;

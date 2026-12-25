@@ -14,6 +14,7 @@ fn practice(deck: &str, seed: u64) -> RoomEnvelope {
         name: "练习".into(),
         deck: MatchDeck::Id(deck.into()),
         bot_deck: Some("watchers".into()),
+        bot_difficulty: None,
         allow_bots: true,
         bot_after_seconds: 0,
         ticket: None,

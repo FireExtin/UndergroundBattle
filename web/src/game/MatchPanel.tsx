@@ -9,7 +9,7 @@ import { useDialogFocus } from './useDialogFocus';
 import { DeckEmblems, deckEmblems } from './SeatResources';
 import './match.css';
 
-type Settings = { mode: 'duel' | 'teams'; deck: string | DeckDraft; name: string; botDeck?: string; allowBots: boolean; botAfterSeconds: number };
+type Settings = { mode: 'duel' | 'teams'; deck: string | DeckDraft; name: string; botDeck?: string; botDifficulty?: 'standard' | 'master'; allowBots: boolean; botAfterSeconds: number };
 type Pending = { ticket: string; settings: Settings };
 type Waiting = { status: 'queued'; count: number; capacity: number; waitedSeconds: number };
 export type MatchLaunch = { practice: boolean; replay?: Settings };
@@ -70,6 +70,7 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
   const [name, setName] = useState(readPlayerName);
   const [deck, setDeck] = useState<Settings['deck']>(last?.kind === 'draft' ? last.draft : last?.deckId || catalog?.decks[0]?.id || '');
   const [botDeck, setBotDeck] = useState('random');
+  const [botDifficulty, setBotDifficulty] = useState<'standard' | 'master'>(() => launch.replay?.botDifficulty || 'standard');
   const [bots, setBots] = useState(true);
   const [seconds, setSeconds] = useState(60);
   const [pending, setPending] = useState<Pending | null>(() => read<Pending>(queueKey) || (launch.replay ? issue(launch.replay) : null));
@@ -155,7 +156,7 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
         {elapsed >= 15 && <button className="hg-button hg-button-primary" disabled={operation !== 'poll'} onClick={() => setOperation('fill')}>不等了，用人机补上</button>}</footer>
     </div> : <form onSubmit={e => {
       e.preventDefault(); if (!selected) return;
-      setError(''); setOperation('poll'); setPending(issue({mode, deck:selected, botDeck:launch.practice ? botDeck : undefined, name:rememberPlayerName(name), allowBots:launch.practice || bots, botAfterSeconds:launch.practice ? 0 : seconds}));
+      setError(''); setOperation('poll'); setPending(issue({mode, deck:selected, botDeck:launch.practice ? botDeck : undefined, botDifficulty:launch.practice || bots ? botDifficulty : undefined, name:rememberPlayerName(name), allowBots:launch.practice || bots, botAfterSeconds:launch.practice ? 0 : seconds}));
     }}>
       <fieldset><legend>人数</legend><div className="hg-mode-select">{(['duel','teams'] as const).map(value =>
         <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'hg-selected' : ''} onClick={() => setMode(value)}><strong>{value === 'duel' ? '双人' : '四人'} <span>{value === 'duel' ? '1v1' : '2v2'}</span></strong></button>)}</div></fieldset>
@@ -177,6 +178,10 @@ export function MatchPanel({ launch, catalog, onClose, onEnter }: {
       {launch.practice && <label className="hg-field">人机套牌<select value={botDeck} onChange={e => setBotDeck(e.target.value)}>
         <option value="random">随机（与你不同）</option>
         {catalog?.decks.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+      </select></label>}
+      {(launch.practice || bots) && <label className="hg-field">人机难度<select aria-label="人机难度" value={botDifficulty} onChange={e => setBotDifficulty(e.target.value as 'standard' | 'master')}>
+        <option value="standard">标准 · 规则人机</option>
+        <option value="master">大师 · 深度推演 AI</option>
       </select></label>}
       <label className="hg-field">你的称呼<input value={name} onChange={e => setName(e.target.value)} maxLength={24} placeholder="留空自动生成称呼" autoComplete="nickname" /></label>
       {!launch.practice && <div className="hg-match-fill"><label><input type="checkbox" checked={bots} onChange={e => setBots(e.target.checked)} /> 人机补位</label>

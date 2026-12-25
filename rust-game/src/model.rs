@@ -244,6 +244,8 @@ pub struct Choice {
 pub struct PlayerView {
     #[serde(default, skip_serializing_if = "is_false")]
     pub is_bot: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bot_difficulty: Option<crate::bot::Difficulty>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub grave_barrier: bool,
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -520,6 +522,8 @@ pub struct Attachment {
 pub struct Player {
     #[serde(default, skip_serializing_if = "crate::matchmaking::SeatKind::human")]
     pub seat_kind: crate::matchmaking::SeatKind,
+    #[serde(default, skip_serializing_if = "crate::bot::Difficulty::standard")]
+    pub bot_difficulty: crate::bot::Difficulty,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub investigation_rewards: Vec<Declaration>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -556,6 +560,7 @@ impl Player {
     pub fn new(seat: usize, name: String, deck_id: String) -> Self {
         Self {
             seat_kind: Default::default(),
+            bot_difficulty: Default::default(),
             investigation_rewards: vec![],
             next_shown_bonus: 0,
             grave_barrier: false,

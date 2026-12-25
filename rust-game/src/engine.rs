@@ -3851,6 +3851,8 @@ impl Game {
                 .filter(|p| p.seat_kind != crate::matchmaking::SeatKind::Vacant)
                 .map(|p| PlayerView {
                     is_bot: p.seat_kind == crate::matchmaking::SeatKind::Bot,
+                    bot_difficulty: (p.seat_kind == crate::matchmaking::SeatKind::Bot)
+                        .then_some(p.bot_difficulty),
                     grave_barrier: p.grave_barrier,
                 honor: p.honor,
                     step_resources: self.step_resource_count(p.seat),

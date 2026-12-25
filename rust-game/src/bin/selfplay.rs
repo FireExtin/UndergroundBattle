@@ -4,6 +4,9 @@ mod audit;
 #[cfg(feature = "bot-eval")]
 #[path = "selfplay/compare.rs"]
 mod compare;
+#[cfg(feature = "bot-eval")]
+#[path = "selfplay/train.rs"]
+mod train;
 #[path = "selfplay/player.rs"]
 mod player;
 #[path = "selfplay/setup.rs"]
@@ -394,6 +397,10 @@ fn main() -> std::process::ExitCode {
             .and_then(|f| replay_file(Path::new(&f), op == "case")),
         #[cfg(feature = "bot-eval")]
         Some("compare") => compare::run(args),
+        #[cfg(feature = "bot-eval")]
+        Some("train-eval") => train::run_eval(args),
+        #[cfg(feature = "bot-eval")]
+        Some("train-loop") => train::run_loop(args),
         Some("audit") => caught(audit::replay),
         Some("decks") => caught(|| {
             let seed: u64 = args.next().ok_or("missing seed")?.parse().map_err(|_| "invalid seed")?;
