@@ -268,3 +268,30 @@
 .hg-volume { display:inline-flex; align-items:center; gap:4px; color:var(--brass); font-size:12px; white-space:nowrap; }
 .hg-volume input, .hg-replay-bar input { width:88px; accent-color:#d5ae67; }
 .table-settings>div { flex-wrap:wrap; width:max-content; max-width:min(320px,82vw); }
+
+/* Stack protection/danger badges & target glow cues (inspired by UnderWorldPro) */
+.hg-stack-cues { display:inline-flex; flex-wrap:wrap; gap:4px; margin-left:4px; vertical-align:middle; }
+.play-bar > .hg-stack-cues { display:flex; margin:0 0 6px; }
+.hg-stack-cue {
+  display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px;
+  font:600 11px/1.35 var(--sans); border:1px solid currentColor; background:#141210eb;
+}
+.hg-stack-cue[data-cue="chain"] { color:#f0c975; }
+.hg-stack-cue[data-cue="silence"] { color:#ff7b7b; }
+.hg-stack-cue[data-cue="trauma"] { color:#f28bb2; }
+.hg-stack-cue[data-cue="pierce"] { color:#ffa75c; }
+.hg-stack-cue[data-cue="threat"] { color:#fff0f0; background:#7d1f29; border-color:#f06d7a; }
+
+.hg-table :is(.hg-card, .hg-mounted-object)[data-stack-role="threat"] {
+  box-shadow: 0 0 0 2px #eb606d, 0 0 14px rgba(235, 96, 109, 0.58);
+}
+.hg-table :is(.hg-card, .hg-mounted-object)[data-stack-role="ally"] {
+  box-shadow: 0 0 0 2px #dfb668, 0 0 12px rgba(223, 182, 104, 0.48);
+}
+
+.hg-mulligan-hint {
+  margin:4px 0 6px; padding:4px 8px; border-radius:5px; font:12px/1.45 var(--sans);
+  border:1px solid #c9a66747; background:#1c1711d9; color:#e6d5b3;
+}
+.hg-mulligan-hint[data-tone="warn"] { border-color:#d98b5788; color:#ffd7b3; background:#2b190fd9; }
+.hg-mulligan-hint[data-tone="good"] { border-color:#6ebe9966; color:#c8f0da; background:#10221ad9; }

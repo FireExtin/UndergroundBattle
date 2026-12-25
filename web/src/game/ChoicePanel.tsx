@@ -9,6 +9,27 @@ import { useChoiceActionFocus } from './useChoiceActionFocus';
 import type { Action, Card, CardDefinition, Choice, LegalAction } from './types';
 import './choice-readability.css';
 
+// Opening mulligan curve hint inspired by Underworld 0.1.19.
+export function mulliganSummary(options: Choice['options'], selectedIds: string[], definitions: Map<string, CardDefinition>) {
+  const kept = options.filter(option => option.card && !selectedIds.includes(option.id)).map(option => option.card!);
+  const characters = kept.filter(card => card.kind === 'character').length;
+  const lowCost = kept.filter(card => {
+    const def = card.cardId ? definitions.get(card.cardId) : undefined;
+    const cost = card.effectiveCost ?? card.cost ?? def?.cost;
+    return typeof cost === 'number' && cost <= 2;
+  }).length;
+  const emblems = kept.filter(card => {
+    const def = card.cardId ? definitions.get(card.cardId) : undefined;
+    return (card.currentSubtypes ?? def?.subtypes ?? []).includes('徽章');
+  }).length;
+  const stats = `保留 ${kept.length} 张（角色 ${characters} · ≤2费 ${lowCost}${emblems ? ` · 徽记 ${emblems}` : ''}）`;
+  if (!kept.length) return { text: '已选全部手牌 · 将全部重抽', tone: 'neutral' as const };
+  if (characters === 0) return { text: `${stats} · 暂无角色，建议换牌找低费角色`, tone: 'warn' as const };
+  if (kept.length >= 3 && lowCost === 0) return { text: `${stats} · 费用偏高，可换掉高费牌找 1–2 费起手`, tone: 'warn' as const };
+  if (emblems > 0) return { text: `${stats} · 含徽记起手，可优先保留配同阵营牌`, tone: 'good' as const };
+  return { text: `${stats} · 起手曲线均衡`, tone: 'good' as const };
+}
+
 export function buildChoiceAction(base: LegalAction, choice: Choice, selected: string[], top: string[], bottom: string[], allocations: Record<string, number>): Action {
   if (choice.kind === 'damage') return { ...base, choiceId: choice.id, allocations };
   if (choice.kind === 'order' || choice.kind === 'investigation') return { ...base, choiceId: choice.id, top, bottom };
@@ -168,6 +189,10 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
     <div className="hg-choice-heading">
     <div className="hg-section-title"><span className="hg-eyebrow">轮到你选择</span><span className="hg-choice-tag" role="status" aria-atomic="true">{damage ? `尚余 ${amount - assigned} 点` : ordering ? '自上而下排列' : `已选 ${selected.length} / ${max}`}</span></div>
     <h2>{choice.title}</h2><p className="hg-choice-description">{choice.description}</p>
+    {choice.kind === 'mulligan' && choice.options.some(option => option.card) && (() => {
+      const hint = mulliganSummary(choice.options, selected, definitions);
+      return <p className="hg-mulligan-hint" data-tone={hint.tone} role="status">{hint.text}</p>;
+    })()}
     {triggerSource?.text && <div className="hg-choice-source" aria-label="触发来源与卡牌文字"><strong>来源：{triggerSource.name}</strong><p>{triggerSource.text}</p></div>}
     <details className="hg-choice-instructions"><summary>操作说明</summary><p className="hg-choice-scroll-hint" id={scrollHintId}>{choice.kind === 'mulligan' ? '点选要替换的手牌，未选中的保留。' : '先查看选项，再确认你的选择。'} 选项区可上下滚动，确认按钮始终在下方。{!ordering && !damage && choice.options.length > 1 && <span className="hg-choice-keyboard-hint">方向键浏览 · Home / End 首尾 · Enter / 空格选择</span>}</p></details>
     </div>

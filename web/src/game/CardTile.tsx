@@ -149,9 +149,10 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
   </>;
 }
 
-export function CardTile({ astral, fan, card: source, definition: sourceDefinition, selected, onSelect, onRead, compact = false, viewerId, owner, controller, sameNameTag, actionable = false, actionHint, targeted = false, onPreview, onPreviewEnd, attachmentCount = 0, blockedReason }: {
+// Stack-role target glow cues inspired by UnderWorldPro (CardGlow.Cues.cs).
+export function CardTile({ astral, fan, card: source, definition: sourceDefinition, selected, onSelect, onRead, compact = false, viewerId, owner, controller, sameNameTag, actionable = false, actionHint, targeted = false, stackRole, onPreview, onPreviewEnd, attachmentCount = 0, blockedReason }: {
   astral?: boolean | 'midnight'; fan?: number; card: Card; definition?: CardDefinition; selected?: boolean; onSelect?: () => void; onRead?: () => void; compact?: boolean;
-  viewerId?: string; owner?: Player; controller?: Player; sameNameTag?: string; actionable?: boolean; targeted?: boolean; onPreview?: () => void; onPreviewEnd?: () => void;
+  viewerId?: string; owner?: Player; controller?: Player; sameNameTag?: string; actionable?: boolean; targeted?: boolean; stackRole?: 'threat' | 'ally'; onPreview?: () => void; onPreviewEnd?: () => void;
   attachmentCount?: number; actionHint?: string; blockedReason?: string;
 }) {
   const archive = useArchivePresentation();
@@ -174,9 +175,11 @@ export function CardTile({ astral, fan, card: source, definition: sourceDefiniti
     owner && `${owner.name}${you(owner)} 拥有${otherController ? `，${otherController.name}${you(otherController)} 操控` : ''}`,
     sameNameTag && `同名对象 #${sameNameTag}`,
     targeted && '合法目标，可点击选择，然后确认行动。',
+    stackRole === 'threat' && '正被对方堆叠效果指定为目标。',
+    stackRole === 'ally' && '正被我方堆叠效果指定为目标。',
     actionHint && `${actionHint}；仍需确认目标、费用与后续选择。`,
   ].filter(Boolean).join('；');
-  return <button type="button" style={fan === undefined ? undefined : { '--fan': fan, '--rise': fan * fan } as React.CSSProperties} data-card-instance={card.instanceId} data-card-owner={card.owner} data-card-controller={card.controller} data-control-differs={otherController ? true : undefined} data-card-actionable={actionable} data-card-blocked={blockedReason ? true : undefined} title={blockedReason} data-card-targeted={targeted} data-card-exhausted={card.exhausted} data-card-color={archive && !card.faceDown ? color.replace(/色$/, '') : undefined} data-card-face-down={archive ? card.faceDown : undefined} data-attachment-count={attachmentCount || undefined} className={`hg-card hg-card-${palette}${compact ? ' hg-card-compact' : ''}${selected ? ' hg-selected' : ''}${card.exhausted ? ' hg-exhausted' : ''}${actionable ? ' hg-card-actionable' : ''}${targeted ? ' hg-card-targeted' : ''}`} onClick={onSelect} onDoubleClick={onRead} onMouseEnter={onPreview} onMouseLeave={onPreviewEnd} onFocus={onPreview} onBlur={onPreviewEnd} aria-pressed={selected} aria-description={description || undefined} aria-label={`查看${card.name}${card.exhausted ? '，已横置' : ''}${attachmentCount ? `，附属 ${attachmentCount} 张` : ''}`}>
+  return <button type="button" style={fan === undefined ? undefined : { '--fan': fan, '--rise': fan * fan } as React.CSSProperties} data-card-instance={card.instanceId} data-card-owner={card.owner} data-card-controller={card.controller} data-control-differs={otherController ? true : undefined} data-card-actionable={actionable} data-card-blocked={blockedReason ? true : undefined} title={blockedReason} data-card-targeted={targeted} data-stack-role={stackRole} data-card-exhausted={card.exhausted} data-card-color={archive && !card.faceDown ? color.replace(/色$/, '') : undefined} data-card-face-down={archive ? card.faceDown : undefined} data-attachment-count={attachmentCount || undefined} className={`hg-card hg-card-${palette}${compact ? ' hg-card-compact' : ''}${selected ? ' hg-selected' : ''}${card.exhausted ? ' hg-exhausted' : ''}${actionable ? ' hg-card-actionable' : ''}${targeted ? ' hg-card-targeted' : ''}`} onClick={onSelect} onDoubleClick={onRead} onMouseEnter={onPreview} onMouseLeave={onPreviewEnd} onFocus={onPreview} onBlur={onPreviewEnd} aria-pressed={selected} aria-description={description || undefined} aria-label={`查看${card.name}${card.exhausted ? '，已横置' : ''}${attachmentCount ? `，附属 ${attachmentCount} 张` : ''}`}>
     {owner && <span className={`hg-card-owner hg-team-${owner.team}`}><span className="hg-piece-avatar" aria-hidden="true">{owner.seat + 1}</span><span>{owner.name}{owner.id === viewerId ? ' · 你' : ''}</span>{sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}<em>{actionable ? '可行动' : card.faceDown && card.controller === viewerId ? '查看自牌' : '浏览'}</em>
       {otherController && <span className={`hg-card-controller hg-team-${otherController.team}`}>操控 · {otherController.name}{otherController.id === viewerId ? ' · 你' : ''}</span>}</span>}
     {!owner && sameNameTag && <span className="hg-instance-tag">#{sameNameTag}</span>}

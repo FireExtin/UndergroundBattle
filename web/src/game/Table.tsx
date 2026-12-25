@@ -6,11 +6,11 @@ export { RoomLobby } from './RoomLobby';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { instanceTag, CardContent, CardTile, sameNameTags, visibleCard } from './CardTile';
-import { ChoicePanel } from './ChoicePanel';
+import { ChoicePanel, mulliganSummary } from './ChoicePanel';
 import { createChoiceDraftStore, reconcileChoiceDraft } from './choiceDraftStorage';
 import { AutoPass } from './AutoPass';
 import { ReadModal } from './ReadModal';
-import { ResponseWindow, StackTargets } from './ResponseWindow';
+import { ResponseWindow, StackCues, StackTargets } from './ResponseWindow';
 import { LatestPass } from './PassHistory';
 import { TargetArrows } from './TargetArrows';
 import { ReplayActions, ReplayPlayer, type Replay } from './Replay';
@@ -598,9 +598,10 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const choosingResponse = atWindow && selectedCard && hints.preview && hints.cards.has(selectedCard);
   const showRule = card && !card.faceDown && groups.some(group =>
     group.actions[0].abilityId && /(?:^|：)(?:快速|标准)行动$/.test(group.label));
+  const mulliganHint = mulligan && localChoice ? mulliganSummary(localChoice.options, choiceSelected, definitions) : null;
   const quickBar = nearby && !drag && !readingCard && !modalPaused && <PlayBar anchor={place}
     title={barTitle} onDetails={showDetails} onClose={!activeGroup && !localChoice && (card || region) ? closeInspector : undefined}>
-    {localChoice ? <div className="bar-row">
+    {localChoice ? <>{mulliganHint && <p className="hg-mulligan-hint" data-tone={mulliganHint.tone} role="status">{mulliganHint.text}</p>}<div className="bar-row">
       <span role="status">已选 {choiceSelected.length} / {localChoice.max ?? localChoice.options.length}</span>
       {choiceSelected.length > 0 ? <button type="button" className="hg-button hg-button-quiet" disabled={busy || uncertain} onClick={() => boardPick.current?.clear()}>取消选择</button>
         : !mulligan && localChoice.allowDecline && <button type="button" className="hg-button hg-button-quiet" disabled={busy || uncertain || connection !== 'online'} onClick={() => boardPick.current?.submit(true)}>跳过</button>}
@@ -608,7 +609,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
         onClick={() => boardPick.current?.submit(mulligan && !choiceSelected.length)}>
         {mulligan ? choiceSelected.length ? `换掉 ${choiceSelected.length} 张` : '保留全部手牌' : '确认选择'}
       </button>
-    </div> : activeGroup ? <>
+    </div></> : activeGroup ? <>
       {noSacrifice && <p>该玩家目前没有正面角色可牺牲。</p>}
       {sacrifice && <p role="status">{card?.name} · {costHint(single, sourceDefinition)}</p>}
       {attach && <p>支付 {selectedCost} 费 · 结算后点席位旁的徽记发动</p>}
@@ -639,7 +640,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
         {card.text && !choosingResponse && <p className="bar-rule">{card.text}</p>}
         {atWindow && <p>响应「{stackTop.label}」{choosingResponse && ' · 点连锁后选择行动'}</p>}
       </>}
-      {atWindow && <ResponseWindow compact sampledAt={responseSampledAt} view={view} busy={busy} uncertain={uncertain} connection={connection}
+      {atWindow && <ResponseWindow compact sampledAt={responseSampledAt} view={view} definitions={definitions} yourTeam={yourTeam} busy={busy} uncertain={uncertain} connection={connection}
         onAction={onAction} onSelectCard={selectCard}/>}
     </>}
   </PlayBar>;
@@ -659,13 +660,24 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const spotTop = view.stack.at(-1);
   const [traceId, setTraceId] = useState<string>();
   const traced = view.stack.find(effect => effect.id === traceId) ?? spotTop;
+  const stackRoles = useMemo(() => {
+    const roles = new Map<string, 'threat' | 'ally'>();
+    if (view.status !== 'playing' || view.pendingChoice || !traced) return roles;
+    const actorTeam = view.players.find(player => player.id === traced.controller)?.team;
+    const role: 'threat' | 'ally' = actorTeam !== undefined && actorTeam !== yourTeam ? 'threat' : 'ally';
+    const ids = traced.targetSummaries?.length
+      ? traced.targetSummaries.filter(target => target.valid).map(target => target.instanceId)
+      : traced.targets || [];
+    for (const id of ids) roles.set(id, role);
+    return roles;
+  }, [view.status, view.pendingChoice, view.players, traced, yourTeam]);
   const routeTarget = selectedTarget ?? (selectedRegion !== null ? `region:${selectedRegion}` : null);
   const route = activeGroup && selectedCard && routeTarget && selectedCard !== routeTarget
     ? { from: selectedCard, to: routeTarget } : undefined;
   const spotlight = !watching && !astral && !!spotTop && view.status === 'playing' && !view.pendingChoice && view.players.find(player => player.id === spotTop.controller)?.team !== yourTeam && dismissedSpot !== spotTop.id && !selectedCard && !selectedRegion;
   const responseLayer = <div className={`hg-response-layer ${view.stack.length ? 'hg-response-layer-active' : ''}${spotlight ? ' hg-spotlight' : ''}`} data-spotlight={spotlight || undefined}>{spotlight && spotTop && <>
     <header className="hg-spotlight-heading"><span>对手打出</span><button type="button" className="hg-link-button" onClick={() => setDismissedSpot(spotTop.id)}>收起到右下 ›</button></header>
-    {spotTop.cardId && cardScanUrl(spotTop.cardId) && <figure className="hg-spotlight-card"><img src={cardScanUrl(spotTop.cardId)} alt={spotTop.label} /></figure>}</>}<ResponseWindow showActions={!watching && (!quickBar || hasSource || !!activeGroup)} sampledAt={responseSampledAt} view={view} busy={busy} uncertain={uncertain} connection={connection} onAction={onAction} onSelectCard={id => { setFoldedPanel(null); setManualEpoch(value => value + 1); clearSelection(); setSelectedCard(id); }} />{view.stack.length > 1 && <details ref={stackDetails} className="hg-stack"><summary>{midnight?'堆顶之后，依次结算':'其余待结算效果'} · {view.stack.length - 1}</summary><ol start={midnight?2:1}>{[...view.stack].reverse().slice(1).map(effect => <li key={effect.id} tabIndex={0} onMouseEnter={() => setTraceId(effect.id)} onMouseLeave={() => setTraceId(undefined)} onFocus={() => setTraceId(effect.id)} onBlur={() => setTraceId(undefined)}><strong>{effect.label}</strong><small>{view.players.find(player => player.id === effect.controller)?.name}</small><StackTargets effect={effect} view={view} /></li>)}</ol></details>}</div>;
+    {spotTop.cardId && cardScanUrl(spotTop.cardId) && <figure className="hg-spotlight-card"><img src={cardScanUrl(spotTop.cardId)} alt={spotTop.label} /></figure>}</>}<ResponseWindow showActions={!watching && (!quickBar || hasSource || !!activeGroup)} sampledAt={responseSampledAt} view={view} definitions={definitions} yourTeam={yourTeam} busy={busy} uncertain={uncertain} connection={connection} onAction={onAction} onSelectCard={id => { setFoldedPanel(null); setManualEpoch(value => value + 1); clearSelection(); setSelectedCard(id); }} />{view.stack.length > 1 && <details ref={stackDetails} className="hg-stack"><summary>{midnight?'堆顶之后，依次结算':'其余待结算效果'} · {view.stack.length - 1}</summary><ol start={midnight?2:1}>{[...view.stack].reverse().slice(1).map(effect => <li key={effect.id} tabIndex={0} onMouseEnter={() => setTraceId(effect.id)} onMouseLeave={() => setTraceId(undefined)} onFocus={() => setTraceId(effect.id)} onBlur={() => setTraceId(undefined)}><strong>{effect.label}</strong><small>{view.players.find(player => player.id === effect.controller)?.name}</small><StackCues effect={effect} view={view} definitions={definitions} yourTeam={yourTeam} /><StackTargets effect={effect} view={view} /></li>)}</ol></details>}</div>;
   // Reset interaction state before rendering a restored branch. Keep the GPU scene alive:
   // re-creating it here can consume most of the decision clock on a slow device.
   if (seenBranch !== branch) {
@@ -695,7 +707,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
         hovered:hoveredCard,region:selectedRegion,drag,effect:view.status==='playing'&&!view.pendingChoice&&!route?traced:undefined}}/>}
     <div className="hg-play-area"><div className="st-deck">{!astral && world && <Globe still={motion==='off'} kind={drag?.drop?.kind==='conceal'?'秘密':view.stack.length?'响应':drag?'派遣':undefined}/>}</div>
       <section className="hg-team-edge hg-opponent-edge" aria-label="对方玩家区" data-side="opponent">{opponents.map(renderMat)}</section>
-      <section className="hg-battlefield" aria-label={midnight?'中央世界与争夺区，地区较多时左右滑动，聚焦后可旋转镜头':astral?'中央世界与争夺区，拖动桌面旋转镜头':'中央世界与争夺区，可上下滚动查看双方角色'} tabIndex={0}><div tabIndex={0} className={`hg-board hg-board-${view.mode}`} style={astral ? {'--lanes':stageRegions.length} as CSSProperties : undefined}>{stageRegions.map(item => <RegionTile yourTeam={yourTeam} midnight={midnight} zoom={astral?setCloseup:undefined} world={world} still={motion==='off'} drag={drag} key={item.id} region={item} view={view} definitions={definitions} candidateHints={hints.cards} selected={declaration ? selectedIds.has(`region:${item.index}`) : selectedRegion === item.index} targeted={declaration ? targetIds.has(`region:${item.index}`) : previewRegion === item.index || (!!activeGroup && regionIds.has(item.index))} selectedIds={selectedIds} targetIds={highlightedTargets} available={activeGroup ? regionIds.has(item.index) : view.legalActions.some(action => action.region === item.index && (!selectedCard || action.cardId === selectedCard))} onRead={readCard} onRegion={() => selectRegion(item.index)} onCard={selectCard} onPreview={setHoveredCard} tagFor={tagFor} />)}</div></section>
+      <section className="hg-battlefield" aria-label={midnight?'中央世界与争夺区，地区较多时左右滑动，聚焦后可旋转镜头':astral?'中央世界与争夺区，拖动桌面旋转镜头':'中央世界与争夺区，可上下滚动查看双方角色'} tabIndex={0}><div tabIndex={0} className={`hg-board hg-board-${view.mode}`} style={astral ? {'--lanes':stageRegions.length} as CSSProperties : undefined}>{stageRegions.map(item => <RegionTile yourTeam={yourTeam} midnight={midnight} zoom={astral?setCloseup:undefined} world={world} still={motion==='off'} drag={drag} key={item.id} region={item} view={view} definitions={definitions} candidateHints={hints.cards} selected={declaration ? selectedIds.has(`region:${item.index}`) : selectedRegion === item.index} targeted={declaration ? targetIds.has(`region:${item.index}`) : previewRegion === item.index || (!!activeGroup && regionIds.has(item.index))} selectedIds={selectedIds} targetIds={highlightedTargets} stackRoles={stackRoles} available={activeGroup ? regionIds.has(item.index) : view.legalActions.some(action => action.region === item.index && (!selectedCard || action.cardId === selectedCard))} onRead={readCard} onRegion={() => selectRegion(item.index)} onCard={selectCard} onPreview={setHoveredCard} tagFor={tagFor} />)}</div></section>
       <section data-asset-target={drag?.actions.some(a => a.kind === 'asset')} data-hot={drag?.drop?.kind === 'asset'} className="hg-team-edge hg-mine-edge" aria-label="我方玩家区" data-side="mine">{teammates.map(renderMat)}</section>
     </div>
     {!astral && drag && <FloatingCard drag={drag} color={drag.card.color || draggedDefinition?.color} />}
