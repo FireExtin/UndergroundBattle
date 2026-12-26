@@ -84817,6 +84817,172 @@
           "神秘学博弈2。（手牌行动2，从你手中弃掉此牌：进行一次隐秘对抗。）"
         ]
       }
+    },
+    "BH10": {
+      "cardId": "BH10",
+      "batchId": "BH-B1B",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH10 默契搭档.jpg",
+        "imageSha256": "5a9bf12acc2a523d3ad8a2b2863b132978e20206ca296abf61073988580ce706",
+        "evidenceId": "card-BH10",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "默契搭档",
+        "colorKey": "绿",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "猎手"
+        ],
+        "printedCost": 3,
+        "defense": 1,
+        "printedKeywords": [
+          "威名"
+        ],
+        "printedRuleTextLines": [
+          "威名",
+          "触发：当你因威名能力在一个地区上放置本方势力标志时，额外放置一个本方势力标志。"
+        ]
+      }
+    },
+    "BH11": {
+      "cardId": "BH11",
+      "batchId": "BH-B1B",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH11 窥秘灵能者.jpg",
+        "imageSha256": "8462a0d2b9988208c3b135601edf9ae5af2ccb555993ffc89513ee8df5b7daf6",
+        "evidenceId": "card-BH11",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "窥秘灵能者",
+        "colorKey": "绿",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "超能力者"
+        ],
+        "printedCost": 4,
+        "defense": 2,
+        "printedKeywords": [
+          "威名"
+        ],
+        "printedRuleTextLines": [
+          "威名",
+          "触发：当你因威名能力在一个地区上放置本方势力标志时，抓一张牌。",
+          "持续：若你的资产区内有【心心】，所有本方威名角色获得［白眼］。"
+        ]
+      }
+    },
+    "BH16": {
+      "cardId": "BH16",
+      "batchId": "BH-B1B",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH16 堕落神父.jpg",
+        "imageSha256": "bae340c4a0b30962b72b83c176ff150a1ac00d45cc6ad1cb02278c5d17e5be18",
+        "evidenceId": "card-BH16",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "堕落神父",
+        "colorKey": "蓝",
+        "basicType": "角色",
+        "subtypes": [
+          "吸血鬼",
+          "僧侣"
+        ],
+        "printedCost": 2,
+        "defense": 1,
+        "printedKeywords": [
+          "隐秘条件：屏障"
+        ],
+        "printedRuleTextLines": [
+          "【隐秘】屏障",
+          "进场触发：若本方秘社上有【隐秘】，饮血1。",
+          "持续：若有其他附属结附于其上，堕落神父获得［黑眼］。"
+        ]
+      }
+    },
+    "BH31": {
+      "cardId": "BH31",
+      "batchId": "BH-B1B",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH31 水下作业.jpg",
+        "imageSha256": "57ccc9f66bbd59e4d6d267719c2e080b59339b98fc2ce348a709418bf2ce01b4",
+        "evidenceId": "card-BH31",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "水下作业",
+        "colorKey": "灰",
+        "basicType": "事务",
+        "subtypes": [
+          "命令",
+          "策略"
+        ],
+        "printedCost": 2,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "快速行动：选择一项：",
+          "·本方核心角色获得+1防御力和屏障直到回合结束。",
+          "·在位于水域地区的所有敌方角色和暗藏者上各放置一个锁定标志。你获得2【名誉点】。",
+          "·进行一次隐秘对抗，在本次隐秘对抗中你所展示的【国家机构】牌获得+3。你获得1【名誉点】。"
+        ]
+      }
+    },
+    "BH59": {
+      "cardId": "BH59",
+      "batchId": "BH-B1B",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH59 佩德罗的藏身处.jpg",
+        "imageSha256": "03cf7a3d6be0e962ed0ac8787e08337ff8ad2408925c23715159247787f6b020",
+        "evidenceId": "card-BH59",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "佩德罗的藏身处",
+        "colorKey": "中立",
+        "basicType": "任务/地区",
+        "subtypes": [
+          "荒野"
+        ],
+        "printedCost": 4,
+        "defense": null,
+        "printedKeywords": [
+          "非资产"
+        ],
+        "printedRuleTextLines": [
+          "修格斯秘社限定 非资产",
+          "进场触发：将你的核心角色从本方核心区放置进场并置于本地区。",
+          "赢取触发：你获得2【名誉点】，抓一张牌。你可以将本方核心角色从核心区置于你的手上。"
+        ],
+        "subtitle": "我曾在那宏伟的柱廊下久居",
+        "nameInk": "gold",
+        "influenceThreshold": 3,
+        "points": null
+      }
     }
   },
   "acceptanceCaseScope": "除明确写四人流程或2V2的案例外，确定性场景以1V1为准；不声称复杂模块的多人解释已经全部核清。",

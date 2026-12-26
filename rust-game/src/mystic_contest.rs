@@ -257,11 +257,25 @@ impl Game {
             _ => crate::rules::definition(&shown.card.definition).traits.mystic_bonus,
         }
     }
-    fn mystic_value(&self, shown: &MysticShown, actor: usize, actor_bonus: u32, bonuses: &[MysticBonus], origin: &SourceSnapshot, key: &str) -> RuleResult<i64> {
+    fn mystic_value(&self, shown: &MysticShown, state: &MysticContest) -> RuleResult<i64> {
+        let frame = &state.frame;
+        let (origin, key, actor) = (&frame.source, frame.ability_key.as_str(), frame.actor);
+        let contest = match frame.steps[..frame.cursor].last().map(|step| &step.op) {
+            Some(Op::Plan(reference)) => Some(reference.op()),
+            _ => None,
+        };
+        let (bonus, penalty) = match contest {
+            Some(crate::effect_plan::PlanOp::MysticContest { shown_bonus, enemy_penalty, .. }) => {
+                let bonus = shown_bonus.as_ref().filter(|b| shown.seat == actor
+                    && b.filter.matches(self, &origin.card, &shown.card, false));
+                (bonus.map_or(0, |b| b.amount), *enemy_penalty)
+            }
+            _ => (0, 0),
+        };
         let printed = catalog::card(&shown.card.definition);
         let vampire = printed.subtypes.iter().any(|s| s == "吸血鬼")
             || shown.manor.is_some() && printed.kind == "character" && printed.subtypes.iter().any(|s| s == "人类");
-        let added = bonuses.iter().filter(|b| b.frame.actor == shown.seat).try_fold(0u32, |a,b| a.checked_add(b.amount)).ok_or("隐秘加值溢出")?;
+        let added = state.bonuses.iter().filter(|b| b.frame.actor == shown.seat).try_fold(0u32, |a,b| a.checked_add(b.amount)).ok_or("隐秘加值溢出")?;
         printed.cost.checked_add(if shown.boxes_blank { 0 } else { Self::mystic_printed_bonus(shown) + self.mystic_extra_shown_bonus(shown) })
             .and_then(|n| n.checked_add(self.bq055_shown_bonus(shown).ok()?))
             .and_then(|n| n.checked_add(u32::from(shown.mswm01.is_some())))
@@ -269,24 +283,13 @@ impl Game {
                 crate::effect_plan::Grant::ScoredShownBonus { amount } => *amount, _ => 0,
             }).sum()))
             .and_then(|n| n.checked_add(added))
-            .and_then(|n| n.checked_add(if shown.seat == actor {
-                crate::plan_exec::ability_plan(&origin.card.definition, key).into_iter().flat_map(|a| &a.ops).find_map(|op| match op {
-                    crate::effect_plan::PlanOp::MysticContest { shown_bonus: Some(bonus), .. }
-                        if bonus.filter.matches(self, &origin.card, &shown.card, false) => Some(bonus.amount),
-                    _ => None,
-                }).unwrap_or(0)
-            } else { 0 }))
+            .and_then(|n| n.checked_add(bonus))
             .and_then(|n| n.checked_add(self.cq25_contest_bonus(origin,key,actor,shown.seat,&shown.card)))
             .and_then(|n| n.checked_add(self.cq09_bonus(origin,key,actor,shown.seat,&shown.card,vampire)))
             .and_then(|n| n.checked_add(if origin.card.definition==crate::bq062::ID&&key==crate::bq062::KEY&&shown.seat==actor&&printed.subtypes.iter().any(|s|s=="命令"){4}else{0}))
-            .and_then(|n| n.checked_add(if shown.seat == actor { actor_bonus } else { 0 }))
+            .and_then(|n| n.checked_add(if shown.seat == actor { state.actor_bonus } else { 0 }))
             .and_then(|n| n.checked_add((shown.vampire_observers.len() as u32).checked_mul(2)?))
             .map(|n| {
-                let penalty = crate::plan_exec::ability_plan(&origin.card.definition, key).into_iter()
-                    .flat_map(|a| &a.ops).find_map(|op| match op {
-                        crate::effect_plan::PlanOp::MysticContest { enemy_penalty, .. } => Some(*enemy_penalty),
-                        _ => None,
-                    }).unwrap_or(0);
                 let printed_modifier = crate::plan_continuous::grants(&shown.card).iter().filter_map(|grant| match grant {
                     crate::effect_plan::Grant::ShownModifier { amount, self_when: Some(condition), .. } if !shown.boxes_blank
                         && self.plan_condition(condition, shown.seat, &self.source_snapshot(&shown.card, None), None) => Some(i64::from(*amount)),
@@ -350,7 +353,7 @@ impl Game {
             let mut item = MysticShown { boxes_blank, mswm01: self.mswm01_shown(*seat,&c), core_support: self.bq055_shown_witness(*seat), politician_asset, seat: *seat, card: c, manor, vampire_observers, value: 0,
                 destroyed_regions: self.regions.iter().filter(|r| !r.vacant && r.destroyed).map(|r| r.card.id.clone()).collect(),
                 destruction_markers: self.players[*seat].destruction_markers };
-            item.value = i64::from(std::mem::take(&mut self.players[*seat].next_shown_bonus)) + i64::from(seal_bonus[*seat]) + self.mystic_value(&item, state.frame.actor, state.actor_bonus, &state.bonuses, &state.frame.source, &state.frame.ability_key)?;
+            item.value = i64::from(std::mem::take(&mut self.players[*seat].next_shown_bonus)) + i64::from(seal_bonus[*seat]) + self.mystic_value(&item, &state)?;
             totals[self.team(*seat)] = totals[self.team(*seat)].checked_add(item.value).ok_or("隐秘队伍合计溢出")?;
             shown.push(item);
         }

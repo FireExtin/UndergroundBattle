@@ -31,8 +31,7 @@ impl Game{
         let Some((r,c))=self.board(id).filter(|(_,c)|c.definition=="BQ029" && !c.face_down)else{return;};let actor=c.controller;let moon=self.players[actor].society_zone.secrecy;if extra.is_none() && moon==0{return;}
         let source=self.source_snapshot(c,Some(r));let observation=BQ029EntryObservation{event_id:self.id(),turn:self.turn,moon_at_entry:moon,extra};let mut a=bq029_definition().abilities.remove(1);a.ops=vec![Op::BQ029SelfFeed{observation:Some(observation)}];self.effects.push_back(Effect::Declare{declaration:Declaration{actor,source,ability:a}});
     }
-    pub(crate) fn bq029_feed_start(&mut self,f:ResolutionFrame,extra:bool) {
-        if !extra && self.players[f.actor].society_zone.secrecy==0{return;}
+    pub(crate) fn self_feed_start(&mut self, f: ResolutionFrame) {
         let recipients=vec![f.source.card.id.clone()];self.blood_feed_start(f,BloodFeedCursor{recipients,cursor:0,completed:vec![]})
     }
     pub(crate) fn bq037_observe_entry(&mut self,id:&str){

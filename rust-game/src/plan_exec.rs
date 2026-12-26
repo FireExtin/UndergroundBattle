@@ -354,6 +354,7 @@ impl PlanFilter {
                 game.current_permanent_combat(subject, r) < game.current_permanent_combat(live, r)
             }),
             Self::Renown {} => game.has_renown(subject),
+            Self::Glory {} => game.has_combat_glory(subject),
             Self::CombatIcon { black_or_white } => !hidden && game.board(&subject.id).is_some_and(|(r,c)| {
                 let (black, white, ordinary) = game.character_icon_parts(c, r);
                 black.combat > 0 || white.combat > 0 || !black_or_white && ordinary.combat > 0
@@ -1007,6 +1008,14 @@ impl Game {
                     }
                 }
                 Effect::Sacrifice { entity } => self.remove_dead(entity.id(f), RemovalCause::Sacrifice),
+                Effect::MarkEnemiesInRegions { subtype, marker } => {
+                    let ids: Vec<_> = self.regions.iter().enumerate()
+                        .filter(|(_, r)| !r.vacant && self.current_subtypes(&r.card).contains(subtype))
+                        .flat_map(|(r, _)| self.region_occupants(r))
+                        .filter(|c| self.is_enemy(f.actor, c) && (c.face_down || c.is_character()))
+                        .map(|c| c.id.clone()).collect();
+                    for id in ids { self.place_board_markers(&id, *marker, 1); }
+                }
                 Effect::AddMarker { entity, marker, count, paid_x } => {
                     let count = if *paid_x {
                         f.paid_assets()

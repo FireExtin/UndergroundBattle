@@ -370,6 +370,7 @@ impl Game {
             for grant in grants(source) {
                 if let Grant::Icons {
                     to,
+                    condition,
                     permanent,
                     temporary,
                 } = grant
@@ -386,7 +387,10 @@ impl Game {
                         },
                         IconRecipients::OtherControlledSpirits => source.id != c.id && self.current_spirit(c),
                     };
-                    if applies && !self.text_blanked(source) {
+                    if applies && !self.text_blanked(source) && condition.as_ref().is_none_or(|cond| {
+                        let region = self.board(&source.id).map(|(r, _)| r);
+                        self.plan_condition(cond, source.controller, &self.source_snapshot(source, region), None)
+                    }) {
                         *black = black.add(permanent.unwrap_or_default().into());
                         *white = white.add(temporary.unwrap_or_default().into());
                     }
