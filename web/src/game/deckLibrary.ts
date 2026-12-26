@@ -66,14 +66,14 @@ export function selectableSocieties(catalog: DeckCatalog): SocietyDefinition[] {
     ? (catalog.societies || []).filter(card => card.kind === 'society' && card.supported === true && !card.deckConstraints?.some(rule => rule.kind === 'notStartingSociety')) : [];
 }
 
-export function societyColorCount(draft: DeckDraft, catalog: DeckCatalog, color: string): number {
+export function societyColorCount(draft: Pick<DeckDraft, 'cards'>, catalog: DeckCatalog, color: string): number {
   const normalized = (value: string) => value.trim().replace(/色$/, '');
   // Count printed colors independently; card admission and construction issues are reported separately.
   const ids = new Set(catalog.cards.filter(card => isPlayerCard(card) && normalized(card.color || '') === normalized(color)).map(card => card.id));
   return draft.cards.reduce((sum, entry) => sum + (ids.has(entry.cardId) && Number.isSafeInteger(entry.count) && entry.count > 0 ? entry.count : 0), 0);
 }
 
-export function validateDeckDraft(draft: DeckDraft, catalog: DeckCatalog): DeckValidation {
+export function validateDeckDraft(draft: Omit<DeckDraft, 'id' | 'description' | 'updatedAt'>, catalog: DeckCatalog): DeckValidation {
   const issues: DeckIssue[] = [];
   const issue = (code: string, message: string, cardId?: string) => issues.push({ code, message, ...(cardId ? { cardId } : {}) });
   if (!draft.name.trim()) issue('name', '请给牌组起一个名字。');

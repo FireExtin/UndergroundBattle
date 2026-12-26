@@ -8,6 +8,7 @@ import { moveCardGridFocus } from './cardGridNavigation';
 import { useDialogFocus } from './useDialogFocus';
 import { defaultCollectionFilters, readDeckWorkspace, saveDeckWorkspace } from './deckWorkspace';
 import { UwDeckImportPanel } from './UwDeckImportPanel';
+import { DeckTextImportPanel } from './DeckTextImportPanel';
 import { isEmblem } from './SeatResources';
 import './deck-library.css';
 
@@ -249,6 +250,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
           </div>
           {notice && <p className="hg-library-notice" role="status">{notice}</p>}
         </div>
+        <DeckTextImportPanel catalog={catalog} disabled={disabled} dirty={dirty} onImport={next => replace(next, true)} />
         <UwDeckImportPanel catalog={catalog} disabled={disabled} hasUnsavedChanges={dirty} onImport={next => { if (!disabled && !dirty) replace(next, true); }} />
         {selectedDraft && !sameDeckSnapshot(draft, selectedDraft) && <div className="hg-library-selection-load">
           <button type="button" className="hg-button hg-button-quiet" disabled={disabled || dirty} onClick={() => replace(publicDeckDraft(selectedDraft), true)}>载入当前入席快照</button>

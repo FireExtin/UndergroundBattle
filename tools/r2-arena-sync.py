@@ -31,6 +31,36 @@ def output(path):
         Path(temp.name).unlink(missing_ok=True)
 
 
+def redact_bot_trace(trace):
+    view = trace["view"]
+    names = {player["name"]: f"p{player['seat']}" for player in view["players"]}
+    for player in view["players"]:
+        player["name"] = f"p{player['seat']}"
+        deck_name = player.pop("deckName", "")
+        if deck_name:
+            names.setdefault(deck_name, "牌组")
+    if view.get("yourDeck") is not None:
+        for key in ("id", "name", "description", "updatedAt"):
+            view["yourDeck"].pop(key, None)
+    pattern = re.compile("|".join(map(re.escape, sorted(names, key=len, reverse=True)))) if names else None
+
+    def redact(value):
+        if isinstance(value, dict):
+            for key in ("inviteCode", "token", "tokenHash", "authorization", "deckDraft"):
+                value.pop(key, None)
+            for key, item in value.items():
+                if pattern and key in ("text", "title", "label", "description", "playerName", "invalidReason") and isinstance(item, str):
+                    value[key] = pattern.sub(lambda match: names[match[0]], item)
+                else:
+                    redact(item)
+        elif isinstance(value, list):
+            for item in value:
+                redact(item)
+
+    redact(trace)
+    return trace
+
+
 def export_sqlite(db, out_jsonl, out_decks):
     if len({p.resolve() for p in (db, out_jsonl, out_decks)}) != 3:
         raise ValueError("database and output paths must be distinct")
@@ -38,6 +68,9 @@ def export_sqlite(db, out_jsonl, out_decks):
     rooms = commands = 0
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn, \
             output(out_jsonl) as raw, gzip.open(raw, "wt", encoding="utf-8") as log:
+        has_bot_traces = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bot_traces'"
+        ).fetchone()
         for room_id, revision, updated, state in conn.execute(
             "SELECT id, revision, updated_ms, state FROM rooms "
             "WHERE json_extract(state, '$.game.status') = 'finished' ORDER BY id"
@@ -77,6 +110,13 @@ def export_sqlite(db, out_jsonl, out_decks):
                           versions=game["versions"],
                           firstTeam=game["first_team"], winnerTeam=game["winner_team"], turn=game["turn"],
                           players=players, chronicle=game["chronicle"], commands=actions)
+            if has_bot_traces:
+                traces = [redact_bot_trace(json.loads(row[0])) for row in conn.execute(
+                    "SELECT traces_json FROM bot_traces WHERE room_id=? AND version<? ORDER BY version",
+                    (room_id, revision),
+                )]
+                if traces:
+                    record["botTraces"] = traces
             log.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             rooms += 1
             commands += len(actions)

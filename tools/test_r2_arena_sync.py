@@ -1,10 +1,14 @@
+import gzip
 import hashlib
 import hmac
 import io
+import json
 import os
 import runpy
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +20,60 @@ def response(data, status=200, remaining=0):
     stream.status = status
     stream.length = remaining
     return stream
+
+
+class ExportTests(unittest.TestCase):
+    def test_finished_traces_are_ordered_and_redacted_and_old_databases_still_export(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            db, log, decks = (root / name for name in ("arena.sqlite3", "rooms.jsonl.gz", "decks.json"))
+            with closing(sqlite3.connect(db)) as conn:
+                conn.executescript("""
+                    CREATE TABLE rooms(id, revision, updated_ms, state);
+                    CREATE TABLE commands(room_id, command_id, seat, expected_version, action);
+                """)
+                player_name = "私人昵称"
+                game = dict(players=[dict(seat=0, name=player_name, deck_id="watchers")],
+                            chronicle=[dict(text=f"{player_name} 让过")], version=5, mode="duel",
+                            seed=(1 << 64) - 1, versions={}, first_team=0, winner_team=1, turn=2)
+                for room_id, status in (("finished", "finished"), ("without-traces", "finished"), ("unfinished", "playing")):
+                    conn.execute("INSERT INTO rooms VALUES (?, 5, 1, ?)",
+                                 (room_id, json.dumps(dict(game=dict(game, status=status)))))
+                conn.commit()
+                sync["export_sqlite"](db, log, decks)
+                with gzip.open(log, "rt", encoding="utf-8") as file:
+                    legacy = [json.loads(line) for line in file]
+                self.assertEqual([record["roomId"] for record in legacy], ["finished", "without-traces"])
+                self.assertEqual(legacy[0]["seed"], str((1 << 64) - 1))
+                self.assertEqual(legacy[0]["chronicle"], [{"text": "p0 让过"}])
+                self.assertTrue(all("botTraces" not in record for record in legacy))
+
+                conn.execute("CREATE TABLE bot_traces(room_id, version, traces_json, updated_at, PRIMARY KEY(room_id, version))")
+                private = os.urandom(12).hex()
+                view = dict(inviteCode=private, players=[dict(name=player_name, seat=0, deckName="私人牌组")],
+                            yourDeck=dict(id=private, name="私人牌组", description=private, updatedAt="today", cards=[]),
+                            pendingChoice=dict(options=[dict(label=f"选择 {player_name}")]),
+                            log=[dict(text=f"{player_name} 使用 私人牌组")])
+                for room_id, version in (("finished", 2), ("unfinished", 1), ("finished", 1)):
+                    trace = dict(version=version, view=view, chosenAction=dict(kind="choose", token=private),
+                                 legalActions=[dict(kind="choose", label=f"选择 {player_name}")], search=dict(visits=3))
+                    conn.execute("INSERT INTO bot_traces VALUES (?, ?, ?, 1)", (room_id, version, json.dumps(trace)))
+                conn.commit()
+            sync["export_sqlite"](db, log, decks)
+            with gzip.open(log, "rt", encoding="utf-8") as file:
+                exported = file.read()
+            for value in (private, player_name, "私人牌组", '"inviteCode"', '"token"'):
+                self.assertNotIn(value, exported)
+            records = [json.loads(line) for line in exported.splitlines()]
+            self.assertEqual(records[1:], legacy[1:])
+            traces = records[0].pop("botTraces")
+            self.assertEqual(records[0], legacy[0])
+            self.assertEqual([trace["version"] for trace in traces], [1, 2])
+            self.assertEqual(traces[0]["chosenAction"], {"kind": "choose"})
+            self.assertEqual(traces[0]["search"], {"visits": 3})
+            self.assertEqual(traces[0]["view"]["yourDeck"], {"cards": []})
+            self.assertEqual(traces[0]["view"]["log"], [{"text": "p0 使用 牌组"}])
+            self.assertEqual(traces[0]["legalActions"][0]["label"], "选择 p0")
 
 
 class SyncTests(unittest.TestCase):

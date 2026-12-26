@@ -34,14 +34,14 @@ export function UwDeckImportPanel({ catalog, disabled = false, hasUnsavedChanges
     const fresh = createDeckDraft(catalog);
     onImport({ ...current.draft, id: fresh.id, updatedAt: fresh.updatedAt });
   };
-  return <details className="hg-uw-import">
+  return <details className="hg-deck-import hg-uw-import">
     <summary>导入 UWPro 牌组</summary>
     <p>选择或粘贴 UWPro 牌组 JSON，先核对每张卡。当前核验红、黑、蓝、灰牌；未知、未开放或存在图标差异的卡只作预览。</p>
     <label className="hg-field" htmlFor={`${id}-file`}>选择牌组 JSON 文件</label>
     <input id={`${id}-file`} type="file" accept=".json,application/json" disabled={disabled} onChange={event => { void readFile(event.target.files?.[0]); event.target.value = ''; }} />
     <label className="hg-field" htmlFor={`${id}-text`}>UWPro 牌组 JSON</label>
     <textarea id={`${id}-text`} value={text} rows={5} spellCheck={false} disabled={disabled} onChange={event => editText(event.target.value)} />
-    <div className="hg-uw-import-actions">
+    <div className="hg-deck-import-actions">
       <button type="button" className="hg-button hg-button-quiet" disabled={disabled || reading || !!fileError || !text.trim()} onClick={() => setCheckedText(text)}>解析并预览</button>
       <button type="button" className="hg-button hg-button-quiet" disabled={disabled || reading || !text} onClick={() => editText('')}>清空导入文本</button>
     </div>
