@@ -335,6 +335,58 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn sqlite_bot_traces_survive_restart_and_require_a_finished_room() {
+        use axum::{body::Body, http::Request};
+        use http_body_util::BodyExt;
+        use tower::ServiceExt;
+
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let store = Store::open(file.path()).unwrap();
+        let request = serde_json::from_value(json!({
+            "name":"旅人", "mode":"duel", "deck":"watchers", "botDeck":"watchers",
+            "botDifficulty":"master", "allowBots":true, "botAfterSeconds":0,
+            "gameSeed":1, "firstTeam":0,
+        })).unwrap();
+        let receipt = store.enqueue(request, 1000).unwrap();
+        let session: Session = serde_json::from_value(
+            store.match_status(receipt["ticket"].as_str().unwrap(), 1000, false).unwrap(),
+        ).unwrap();
+        let opening = RoomCommand {
+            command_id: "opening".into(),
+            expected_version: session.view.version,
+            action: crate::model::Action {
+                selected: Some(vec![]),
+                choice_id: Some(session.view.game.pending_choice.unwrap().id),
+                ..crate::model::Action::new("choose")
+            }.into(),
+        };
+        store.command_at_now(&session.room_id, &session.token, opening, 1000).await.unwrap();
+        let endpoint = || Request::get(format!("/api/rooms/{}/bot-traces?invite={}", session.room_id, session.invite_code))
+            .body(Body::empty()).unwrap();
+
+        drop(store);
+        let store = Store::open(file.path()).unwrap();
+        let response = router(store.clone()).oneshot(endpoint()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let revision = store.stored_room(&session.room_id).unwrap().revision;
+        store.command_at_now(&session.room_id, &session.token, RoomCommand {
+            command_id: "concede".into(), expected_version: revision, action: SessionAction::Concede,
+        }, 2000).await.unwrap();
+
+        drop(store);
+        let store = Store::open(file.path()).unwrap();
+        let response = router(store).oneshot(endpoint()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let traces: Vec<Value> = serde_json::from_slice(&body).unwrap();
+        assert_eq!(traces[0]["roomId"], session.room_id);
+        assert_eq!(traces[0]["seat"], 1);
+        assert_eq!(traces[0]["decisionType"], "choice");
+        assert!(traces[0]["chosenAction"].is_object());
+    }
+
+    #[tokio::test]
     async fn practice_journal_replays_after_pruning_and_finish() {
         use axum::{body::Body, http::Request};
         use http_body_util::BodyExt;
@@ -357,7 +409,7 @@ mod tests {
             let (seat, command) = matchmaking::next_bot(&room)
                 .unwrap_or_else(|| (0, crate::bot::command(&room, 0).unwrap()));
             let next = room.transition(seat, Some(command), 10_000 + room.revision * 30).unwrap();
-            assert!(store.persist("solo", &room, &next, None).unwrap());
+            assert!(store.persist("solo", &room, &next, None, None).unwrap());
             if next.save_practice {
                 saved += 1;
                 assert_eq!(snapshots(), saved.min(60));

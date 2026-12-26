@@ -54,7 +54,6 @@ struct Inner {
 struct Room {
     game: AsyncMutex<RoomEnvelope>,
     sender: broadcast::Sender<u64>,
-    bot_traces: Mutex<Vec<serde_json::Value>>,
 }
 #[derive(Debug)]
 pub struct ApiError {
@@ -191,7 +190,6 @@ fn room(game: RoomEnvelope) -> Arc<Room> {
     Arc::new(Room {
         game: AsyncMutex::new(game),
         sender: broadcast::channel(32).0,
-        bot_traces: Mutex::new(Vec::new()),
     })
 }
 impl Store {
@@ -202,7 +200,8 @@ impl Store {
           CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,invite TEXT UNIQUE NOT NULL,initial_state TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE IF NOT EXISTS seats(room_id TEXT NOT NULL REFERENCES rooms(id),seat INTEGER NOT NULL,token_hash TEXT UNIQUE NOT NULL,PRIMARY KEY(room_id,seat));
           CREATE TABLE IF NOT EXISTS commands(room_id TEXT NOT NULL REFERENCES rooms(id),command_id TEXT NOT NULL,seat INTEGER NOT NULL,expected_version INTEGER NOT NULL,action TEXT NOT NULL,response TEXT NOT NULL,PRIMARY KEY(room_id,command_id));
-          CREATE TABLE IF NOT EXISTS journal(room_id TEXT NOT NULL REFERENCES rooms(id),version INTEGER NOT NULL,entry TEXT NOT NULL,PRIMARY KEY(room_id,version));")?;
+          CREATE TABLE IF NOT EXISTS journal(room_id TEXT NOT NULL REFERENCES rooms(id),version INTEGER NOT NULL,entry TEXT NOT NULL,PRIMARY KEY(room_id,version));
+          CREATE TABLE IF NOT EXISTS bot_traces(room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,version INTEGER NOT NULL,traces_json TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(room_id,version));")?;
         connection.execute_batch("CREATE TABLE IF NOT EXISTS match_tickets(ticket_hash TEXT PRIMARY KEY,token_hash TEXT NOT NULL,mode TEXT NOT NULL,entrant TEXT NOT NULL,allow_bots INTEGER NOT NULL,bot_after_seconds INTEGER NOT NULL,created_ms INTEGER NOT NULL,room_id TEXT REFERENCES rooms(id),seat INTEGER);
             CREATE INDEX IF NOT EXISTS match_queue ON match_tickets(mode,room_id);")?;
         let tx = connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -452,12 +451,14 @@ impl Store {
         prior: &RoomEnvelope,
         transition: &RoomTransition,
         command: Option<&Command>,
+        bot_trace: Option<serde_json::Value>,
     ) -> Result<bool, ApiError> {
+        let now = trusted_now_ms()?;
         let mut db = self.inner.db.lock().unwrap();
         let tx = db.transaction()?;
         if tx.execute(
             "UPDATE rooms SET state=?2,revision=?3,updated_ms=?5 WHERE id=?1 AND revision=?4",
-            params![id, transition.state, transition.version, prior.revision, trusted_now_ms()?],
+            params![id, transition.state, transition.version, prior.revision, now],
         )? != 1
         {
             return Ok(false);
@@ -485,6 +486,13 @@ impl Store {
             let response = serde_json::to_string(&transition.view)?;
             tx.execute("INSERT INTO commands(room_id,command_id,seat,expected_version,action,response) VALUES(?1,?2,?3,?4,?5,?6)",params![id,command.command_id,transition.seat,command.expected_version,action,response])?;
         }
+        if let Some(trace) = bot_trace {
+            tx.execute(
+                "INSERT INTO bot_traces(room_id,version,traces_json,updated_at) SELECT ?1,?2,?3,?4
+                 WHERE NOT EXISTS (SELECT 1 FROM bot_traces WHERE room_id=?1 LIMIT 1 OFFSET 3999)",
+                params![id, prior.revision, serde_json::to_string(&trace)?, now],
+            )?;
+        }
         tx.commit()?;
         Ok(true)
     }
@@ -493,42 +501,36 @@ impl Store {
             let Some((seat, command, raw_action, trace)) = crate::matchmaking::next_bot_with_trace(current) else { break };
             let record_trace = trace.is_some()
                 || current.players.get(seat).is_some_and(|p| p.bot_difficulty == crate::bot::Difficulty::Master);
-            let prior_version = current.revision;
-            let pre_view = record_trace.then(|| current.game.view(seat));
             let next = current.transition(seat,Some(command.clone()),now).map_err(ApiError::bad)?;
             let accepted = next.outcome == "accepted";
             let receipt = accepted.then_some(&command);
-            if self.persist(id,current,&next,receipt)? {
-                if let Some(view) = pre_view {
-                    let decision_type = if view.pending_choice.is_some() {
-                        "choice"
-                    } else if current.pacing.window.is_some() {
-                        "response"
-                    } else {
-                        "action"
-                    };
-                    let chosen_idx = view.legal_actions.iter().position(|l| l.action == raw_action);
-                    let rec = serde_json::json!({
-                        "roomId": id,
-                        "version": prior_version,
-                        "seat": seat,
-                        "team": current.game.team(seat),
-                        "decisionType": decision_type,
-                        "view": view,
-                        "legalActions": view.legal_actions,
-                        "chosenAction": raw_action,
-                        "chosenIndex": chosen_idx,
-                        "executedIndex": if accepted { chosen_idx } else { None },
-                        "accepted": accepted,
-                        "fallback": false,
-                        "search": trace,
-                    });
-                    if let Ok(mut traces) = target.bot_traces.lock() {
-                        if traces.len() < 4000 {
-                            traces.push(rec);
-                        }
-                    }
-                }
+            let bot_trace = record_trace.then(|| {
+                let view = current.game.view(seat);
+                let decision_type = if view.pending_choice.is_some() {
+                    "choice"
+                } else if current.pacing.window.is_some() {
+                    "response"
+                } else {
+                    "action"
+                };
+                let chosen_idx = view.legal_actions.iter().position(|l| l.action == raw_action);
+                serde_json::json!({
+                    "roomId": id,
+                    "version": current.revision,
+                    "seat": seat,
+                    "team": current.game.team(seat),
+                    "decisionType": decision_type,
+                    "view": view,
+                    "legalActions": view.legal_actions,
+                    "chosenAction": raw_action,
+                    "chosenIndex": chosen_idx,
+                    "executedIndex": if accepted { chosen_idx } else { None },
+                    "accepted": accepted,
+                    "fallback": false,
+                    "search": trace,
+                })
+            });
+            if self.persist(id,current,&next,receipt,bot_trace)? {
                 *current = serde_json::from_str(&next.state)?;
                 let _ = target.sender.send(current.revision);
             } else {
@@ -557,7 +559,7 @@ impl Store {
             *current = self.stored_room(id)?;
             let transition = current.transition(seat, None, now).map_err(ApiError::bad)?;
             if transition.changed {
-                if !self.persist(id, current, &transition, None)? { continue; }
+                if !self.persist(id, current, &transition, None, None)? { continue; }
                 *current = serde_json::from_str(&transition.state)?;
                 let _ = target.sender.send(current.revision);
             }
@@ -618,7 +620,7 @@ impl Store {
                 .map_err(ApiError::bad)?;
             if transition.changed {
                 let receipt = (transition.outcome == "accepted").then_some(&command);
-                if !self.persist(id, &current, &transition, receipt)? {
+                if !self.persist(id, &current, &transition, receipt, None)? {
                     if let Some(receipt) = self.receipt(id, seat, &command)? {
                         return Ok(receipt);
                     }
@@ -857,7 +859,7 @@ async fn get_bot_traces(
         store.authenticate(&id, bearer(&headers)?)?;
     }
     let invite = query.invite.map(|s| s.trim().to_uppercase());
-    {
+    let stored_traces = {
         let db = store.inner.db.lock().unwrap();
         let current: String = db.query_row(
             "SELECT state FROM rooms WHERE id=?1 AND (?2 IS NULL OR invite=?2)",
@@ -865,15 +867,12 @@ async fn get_bot_traces(
         ).optional()?.ok_or_else(ApiError::missing)?;
         let room = RoomEnvelope::from_persisted(&current).map_err(ApiError::room_state)?;
         room.require_finished().map_err(ApiError::bad)?;
-    }
-    let traces = store
-        .inner
-        .rooms
-        .lock()
-        .unwrap()
-        .get(&id)
-        .and_then(|r| r.bot_traces.lock().ok().map(|v| v.clone()))
-        .unwrap_or_default();
+        let mut statement = db.prepare("SELECT traces_json FROM bot_traces WHERE room_id=?1 AND version<?2 ORDER BY version")?;
+        let rows = statement.query_map(params![id, room.revision], |row| row.get::<_, String>(0))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    let traces = stored_traces.iter().map(|row| serde_json::from_str::<serde_json::Value>(row))
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(([("cache-control", "no-store")], Json(traces)))
 }
 async fn post_command(

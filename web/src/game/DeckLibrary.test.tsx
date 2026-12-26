@@ -20,6 +20,38 @@ beforeEach(() => localStorage.clear());
 afterEach(() => localStorage.clear());
 
 describe('local named deck editor', () => {
+  it('previews pasted card text and loads matched entries as a new editable draft', () => {
+    const select = vi.fn();
+    const existing = { ...createDeckDraft(catalog), name: '已保存草稿' };
+    expect(saveDeckDraft(existing)).toBeNull();
+    render(<DeckLibrary catalog={catalog} onSelectDraft={select} />);
+    fireEvent.click(screen.getByText('粘贴卡表文本导入', { selector: 'summary' }));
+    fireEvent.change(screen.getByRole('textbox', { name: '卡表文本' }), {
+      target: { value: '卡组名：论坛牌表\n角色 (20)\n无知路人 ×2\n未实现卡\n无法匹配' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '预览卡表' }));
+    const preview = within(screen.getByRole('region', { name: '卡表文本导入预览' }));
+    expect(preview.getByRole('status')).toHaveTextContent('已匹配 2 张（1 种）');
+    expect(preview.getByRole('list', { name: '卡表导入提示' })).toHaveTextContent('第 4 行「未实现卡」');
+    expect(preview.getByRole('list', { name: '卡表导入提示' })).toHaveTextContent('第 5 行「无法匹配」');
+    const apply = preview.getByRole('button', { name: '将卡表载入新草稿' });
+    const name = screen.getByRole('textbox', { name: '牌组名称' });
+    fireEvent.change(name, { target: { value: '尚未保存' } });
+    expect(apply).toBeDisabled();
+    fireEvent.change(name, { target: { value: existing.name } });
+    fireEvent.click(screen.getByRole('button', { name: '保存牌组' }));
+    fireEvent.click(apply);
+    expect(name).toHaveValue('论坛牌表');
+    expect(screen.getByRole('spinbutton', { name: '无知路人（JC125）张数' })).toHaveValue(2);
+    expect(readDeckLibrary().drafts.map(draft => draft.id)).toEqual([existing.id]);
+    expect(select).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '保存并选择此牌组' })).toBeDisabled();
+    fireEvent.change(screen.getByRole('textbox', { name: '卡表文本' }), { target: { value: '无法匹配' } });
+    expect(screen.queryByRole('region', { name: '卡表文本导入预览' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '预览卡表' }));
+    expect(screen.getByRole('button', { name: '将卡表载入新草稿' })).toBeDisabled();
+  });
+
   it('imports only legal local codes as new drafts and copies without sharing metadata', async () => {
     const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('HW1:::UNKNOWN*50').mockReturnValue('HW1:::JC125*50');
     const writeText = vi.fn().mockResolvedValue(undefined);
