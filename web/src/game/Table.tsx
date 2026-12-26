@@ -266,7 +266,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
     setSelectedTarget(host ?? null); setSelectedRegion(null); setTargetNotice(''); setHoveredCard(null);
   };
   const cancelTargeting = () => { setFoldedPanel(null); nextFocus.current = 'actions'; setDraft(null); setSelectedTarget(null); setSelectedRegion(null); setTargetNotice(needsTarget || needsRegion ? '已取消选目标，可选择其他动作。' : '已取消，可选择其他动作。'); };
-  const selectCard = (id: string) => {
+  const selectCard = (id: string, stackGroup?: ObjectActionGroup) => {
     setDocked(null);
     setFoldedPanel(null);
     setManualEpoch(value => value + 1);
@@ -274,8 +274,8 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
       if (!busy && !uncertain && !view.pause) boardPick.current?.choose(id);
       return;
     }
-    if (selectedCard && targetIds.has(id) && presentedIds.has(id)) {
-      const matching = activeGroup || (groups.length === 1 ? groups[0] : undefined);
+    if (stackGroup || (selectedCard && targetIds.has(id) && presentedIds.has(id))) {
+      const matching = stackGroup || activeGroup || (groups.length === 1 ? groups[0] : undefined);
       if (matching && !actionBusy) {
         if (!activeGroup) beginTargeting(matching);
         nextFocus.current = 'confirm';
@@ -333,17 +333,20 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
       {player.id===view.you?'自己':player.team===yourTeam?'队友':'对方'} · {player.name}
     </button>)}
   </div>;
-  const stackOptions = activeGroup || groups.length === 1 ? [...view.stack].reverse().filter(effect =>
-    targetIds.has(effect.id) && destinations.some(action => action.targetId === effect.id && !unavailable(action))
-  ) : [];
-  const stackPicker = stackOptions.length > 0 && !declaration && <div className="st-player-picker st-stack-picker" role="group" aria-label="选择堆叠中的目标">
+  const stackGroups = declaration ? [undefined] : activeGroup ? [activeGroup] : groups;
+  const stackOptions = [...view.stack].reverse().flatMap(effect => stackGroups.filter(group =>
+    group ? group.actions.some(action => action.targetId === effect.id && !unavailable(action)
+      && (selectedRegion === null || action.region === selectedRegion)) : targetIds.has(effect.id)
+  ).map(group => ({ effect, group })));
+  const stackPicker = stackOptions.length > 0 && <div className="st-player-picker st-stack-picker" role="group" aria-label="选择堆叠中的目标">
     <small>选择堆叠中的卡牌 / 效果：</small>
-    {stackOptions.map(effect => <button key={effect.id} type="button" className="hg-button hg-stack-target-pick" disabled={actionBusy} aria-pressed={effect.id === selectedTarget}
-      onClick={() => selectCard(effect.id)}>
-      堆叠 · {effect.label}（{playerName(effect.controller)}）
+    {stackOptions.map(({ effect, group }) => <button key={JSON.stringify([group?.key, effect.id])} type="button" className="hg-button hg-stack-target-pick"
+      disabled={declaration ? busy || uncertain || !!view.pause : actionBusy} aria-pressed={selectedIds.has(effect.id)}
+      onClick={() => selectCard(effect.id, group)}>
+      {!activeGroup && groups.length > 1 && group && group.label + ' → '}堆叠 · {effect.label}（{playerName(effect.controller)}）
     </button>)}
   </div>;
-  const targetPicker = (playerPicker || stackPicker) ? <>{playerPicker}{stackPicker}</> : null;
+  const hasTargetPicker = playerPicker || stackPicker;
   const needsTarget = !!activeGroup?.actions.some(action => action.targetId);
   const needsRegion = !!activeGroup?.actions.some(action => action.region !== undefined);
   const missingDestinations = !!activeGroup?.actions.some(unavailable);
@@ -586,7 +589,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
     && (responseDecision?.status === 'undecided' || !!responseFrame);
   // Only move a staged decision out of the drawer when every option is on the table.
   const localChoice = declaration && choiceAction && declaration.options.length > 0 && declaration.options.every(({ id }) =>
-    view.players.some(p => p.id === id) || view.hand.some(c => c.instanceId === id)
+    view.stack.some(effect => effect.id === id) || view.players.some(p => p.id === id) || view.hand.some(c => c.instanceId === id)
     || view.societyZones?.some(zone => zone.id === id) || attachments.some(a => a.instanceId === id && !a.faceDown
       && isEmblem(a.currentSubtypes ?? definitions.get(a.cardId || '')?.subtypes) && view.societyZones?.some(zone => zone.id === a.hostId))
     || stageRegions.some(r => id === `region:${r.index}` || r.characters.some(c => c.instanceId === id))) ? declaration : null;
@@ -619,6 +622,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const mulliganHint = mulligan && localChoice ? mulliganSummary(localChoice.options, choiceSelected, definitions) : null;
   const quickBar = nearby && !drag && !readingCard && !modalPaused && <PlayBar anchor={place}
     title={barTitle} onDetails={showDetails} onClose={!activeGroup && !localChoice && (card || region) ? closeInspector : undefined}>
+    {stackPicker}
     {localChoice ? <>{mulliganHint && <p className="hg-mulligan-hint" data-tone={mulliganHint.tone} role="status">{mulliganHint.text}</p>}<div className="bar-row">
       <span role="status">已选 {choiceSelected.length} / {localChoice.max ?? localChoice.options.length}</span>
       {choiceSelected.length > 0 ? <button type="button" className="hg-button hg-button-quiet" disabled={busy || uncertain} onClick={() => boardPick.current?.clear()}>取消选择</button>
@@ -633,12 +637,12 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
       {attach && <p>支付 {selectedCost} 费 · 结算后点席位旁的徽记发动</p>}
       {targetNotice && <p role="status">{targetNotice}</p>}
       <div className="bar-row">
-        {!selectedTarget && targetPicker}
+        {!selectedTarget && playerPicker}
         {single ? <button type="button" className="hg-button hg-button-action" data-action-id={single.id}
           aria-label={`确认 · ${actionLabel(single, activeRegions)}`} title={single.description}
           disabled={quickBusy} onClick={() => confirmTarget(single)}>确认{sacrifice ? '牺牲' : attach ? '打出' : single.kind === 'deploy' ? '派遣' : single.kind === 'conceal' ? '秘密派遣' : ''}</button>
           : matchingActions.length ? <ActionButtons confirm actions={matchingActions} busy={quickBusy} onAction={confirmTarget} regions={activeRegions}/>
-          : !targetPicker || selectedTarget ? <span role="status">点选高亮{needsTarget && !selectedTarget ? '目标' : '地区'}</span> : null}
+          : !hasTargetPicker || selectedTarget ? <span role="status">点选高亮{needsTarget && !selectedTarget ? '目标' : '地区'}</span> : null}
         <button type="button" className="hg-button hg-button-quiet" onClick={cancelTargeting}>取消</button>
       </div>
     </> : hasSource ? <>
@@ -693,7 +697,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const route = activeGroup && selectedCard && routeTarget && selectedCard !== routeTarget
     ? { from: selectedCard, to: routeTarget } : undefined;
   const spotlight = !watching && !astral && !!spotTop && view.status === 'playing' && !view.pendingChoice && view.players.find(player => player.id === spotTop.controller)?.team !== yourTeam && dismissedSpot !== spotTop.id && !selectedCard && !selectedRegion;
-  const responseLayer = <div className={`hg-response-layer ${view.stack.length ? 'hg-response-layer-active' : ''}${spotlight ? ' hg-spotlight' : ''}`} data-spotlight={spotlight || undefined}>{spotlight && spotTop && <>
+  const responseLayer = <div className={`hg-response-layer ${view.stack.length ? 'hg-response-layer-active' : ''}${spotlight ? ' hg-spotlight' : ''}`} data-spotlight={spotlight || undefined}>{stackPicker}{spotlight && spotTop && <>
     <header className="hg-spotlight-heading"><span>对手打出</span><button type="button" className="hg-link-button" onClick={() => setDismissedSpot(spotTop.id)}>收起到右下 ›</button></header>
     {spotTop.cardId && cardScanUrl(spotTop.cardId) && <figure className="hg-spotlight-card"><img src={cardScanUrl(spotTop.cardId)} alt={spotTop.label} /></figure>}</>}<ResponseWindow showActions={!watching && (!quickBar || hasSource || !!activeGroup)} sampledAt={responseSampledAt} view={view} definitions={definitions} yourTeam={yourTeam} busy={busy} uncertain={uncertain} connection={connection} targetIds={highlightedTargets} selectedIds={selectedIds} onPickTarget={selectCard} onAction={onAction} onSelectCard={id => { setFoldedPanel(null); setManualEpoch(value => value + 1); clearSelection(); setSelectedCard(id); }} />{view.stack.length > 1 && <details ref={stackDetails} open={view.stack.slice(0, -1).some(effect => highlightedTargets.has(effect.id)) || undefined} className="hg-stack"><summary>{midnight?'堆顶之后，依次结算':'其余待结算效果'} · {view.stack.length - 1}</summary><ol start={midnight?2:1}>{[...view.stack].reverse().slice(1).map(effect => <li key={effect.id} tabIndex={0} data-stack-targetable={highlightedTargets.has(effect.id) || undefined} onMouseEnter={() => setTraceId(effect.id)} onMouseLeave={() => setTraceId(undefined)} onFocus={() => setTraceId(effect.id)} onBlur={() => setTraceId(undefined)}><strong>{effect.label}</strong><small>{view.players.find(player => player.id === effect.controller)?.name}</small>{highlightedTargets.has(effect.id) && <button type="button" className="hg-button hg-stack-target-pick" aria-pressed={selectedIds.has(effect.id)} onClick={() => selectCard(effect.id)}>{selectedIds.has(effect.id) ? '已选此堆叠目标' : '点此选择'}</button>}<StackCues effect={effect} view={view} definitions={definitions} yourTeam={yourTeam} /><StackTargets effect={effect} view={view} /></li>)}</ol></details>}</div>;
   // Reset interaction state before rendering a restored branch. Keep the GPU scene alive:
@@ -774,7 +778,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
             {!quickBar && <>{lastHandCharacterToAsset && <p className="hg-strategy-note">转为资产后，手中将暂时没有角色。资产提供费用与忠诚，但不能参与对抗。</p>}<ObjectActionButtons groups={activeGroup ? [] : groups} source={badge ? sourceDefinition : undefined} busy={actionBusy} onSelect={beginTargeting} onAction={onAction} regions={activeRegions} unavailable={unavailable} />
             {badgeBudget || costChange}
             {showShortfall && <p className="midnight-budget">正面费用 {selectedCost} · 当前可用 {handResources}</p>}
-            {!activeGroup && targetPicker}</>}
+            {!activeGroup && playerPicker}</>}
             <div className="hg-inspected-card" role="button" tabIndex={0} aria-label={`放大阅读${card.name}`} onClick={() => readCard(card)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); readCard(card); } }}><CardContent card={card} definition={definitions.get(card.cardId || '')} viewerId={view.you} /></div><button type="button" className="hg-small-read" onClick={() => readCard(card)}>放大文字与图标 ↗</button>{selectedAttachment ? <p className="hg-attachment-context">{attachmentContext(selectedAttachment)}</p> : objectContext(card) && <p className="hg-object-context">{objectContext(card)}</p>}{attachedCards.length > 0 && <section className="hg-attached-cards" aria-label="此角色的附属"><h3>附属 · {attachedCards.length} 张</h3>{attachedCards.map(item => <button key={item.instanceId} type="button" className="hg-attachment-link" data-attachment-instance={item.instanceId} data-attachment-host={item.hostId} onClick={() => readCard(item)} aria-label={`放大阅读附属${visibleCard(item, view.you).name}`}><span><strong>{visibleCard(item, view.you).name}</strong><small>{attachmentContext(item, false)}</small>{tagFor(item) && <small>同名对象 #{tagFor(item)}</small>}</span><span>阅读 ↗</span></button>)}{attachedCards.map(item => <button key={`action-${item.instanceId}`} type="button" className="hg-small-read" onClick={() => selectCard(item.instanceId)} aria-label={`查看附属动作${visibleCard(item, view.you).name}`}>查看{visibleCard(item, view.you).name}的动作</button>)}</section>}{!cardActions.length && <p className="hg-wait-note">当前时点此牌没有可执行行动，可继续浏览牌桌。</p>}</> : region && <><h2>{regionLabel(region.index, view.regions)}</h2>{!quickBar && <ActionButtons actions={regionActions} busy={actionBusy} onAction={onAction} regions={activeRegions} onRegionPreview={setPreviewRegion} unavailable={unavailable} />}<div className="city-window city-inspect" data-task={taskDistrict} data-leader={regionLeader(region, yourTeam)} onPointerMove={lookAround} style={{ '--order': region.index, '--region-art': `url("${cardScanUrl(region.cardId)}")` } as CSSProperties}>
             {!midnight && <CityAir name={region.name} awakened={regionAwake(region, view, drag)} />}
             {!astral && world && isCity(region.name) && <MiniCity still={motion==="off"} key={region.id} name={region.name} leader={regionLeader(region,yourTeam)} kind={regionAwake(region,view,drag)?'响应':undefined}/>}
@@ -784,14 +788,14 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
           {!quickBar && targetNotice && <p role="status" className="hg-target-notice">{targetNotice}</p>}
           {activeGroup && <section className="hg-object-targeting" aria-label="点选合法目标" data-targeting-action={activeGroup.key}>
             <strong>{activeGroup.label}</strong><p role="status">{needsTarget && `目标：${targetLabel}`}{needsRegion && ` ${selectedRegion === null ? '尚未选择地区' : regionLabel(selectedRegion, view.regions)}`}</p>
-            {!quickBar && targetPicker}
+            {!quickBar && playerPicker}
             {printed && current && <div className="veil-forecast" aria-label="派遣预览">
               <strong>对抗预览 · 左为我方</strong>
               <Matchup totals={region?.iconsByTeam} team={yourTeam} bonus={printed}/>
               <small>仅计入牌面常驻图标，其他效果以结算为准。</small>
             </div>}
             {chosenTarget && <button type="button" className="hg-small-read" onClick={() => readCard(chosenTarget)}>放大阅读所选目标</button>}
-            {!quickBar && <>{!targetPicker && (needsTarget || needsRegion) && !matchingActions.length && <p>点选高亮对象后确认。未高亮的对象不会改变目标。</p>}
+            {!quickBar && <>{!hasTargetPicker && (needsTarget || needsRegion) && !matchingActions.length && <p>点选高亮对象后确认。未高亮的对象不会改变目标。</p>}
             {sacrifice && <p role="status">{card?.name} · {costHint(single, sourceDefinition)}</p>}
             <div className="hg-target-navigation">{(needsTarget || needsRegion) && <button type="button" className="hg-button hg-button-quiet" onClick={focusTarget}>前往高亮对象</button>}<button type="button" className="hg-button hg-button-quiet" onClick={cancelTargeting}>{needsTarget || needsRegion ? '取消选目标' : '取消'}</button></div>
             {missingDestinations && <p role="status">部分目标当前未显示，无法选择这些目标。请等待牌桌更新，或取消后重新选择动作。</p>}

@@ -1,9 +1,8 @@
-//! 28-thread AlphaZero v3 (`HWN3`) self-play trainer & mirror benchmark for Master bot.
-use super::{step_rng, Result};
+//! Self-play training and paired evaluation for the Master bot.
+use super::{deck_evolve, setup, step_rng, Result};
 use hegemony_server::{
     bot::{self, nn, nn_train, Difficulty, MasterBudget, NnModel, Rng},
-    catalog,
-    deck::{self, DeckDraft},
+    deck::DeckDraft,
     model::{Action, Game},
 };
 use std::{
@@ -17,33 +16,41 @@ use std::{
 
 const THREADS: usize = 30;
 
-fn load_deck_pool(extra_decks_path: Option<&str>) -> Vec<DeckDraft> {
-    let mut pool: Vec<DeckDraft> = catalog::catalog()
-        .decks
-        .iter()
-        .filter_map(|d| deck::preset(&d.id).ok())
-        .collect();
-    if let Some(path) = extra_decks_path {
-        if let Ok(raw) = fs::read_to_string(path) {
-            if let Ok(mut extras) = serde_json::from_str::<Vec<DeckDraft>>(&raw) {
-                for d in extras.drain(..) {
-                    if let Ok(valid) = deck::validate(d) {
-                        pool.push(valid);
-                    }
-                }
-            }
+fn distinct_pool(decks: impl IntoIterator<Item = DeckDraft>) -> Vec<DeckDraft> {
+    let mut pool: Vec<DeckDraft> = Vec::new();
+    for d in decks {
+        if !pool.iter().any(|p| p.society_id == d.society_id && p.core_card_id == d.core_card_id && p.cards == d.cards) {
+            pool.push(d);
         }
     }
     pool
 }
 
-fn opening_pool(mode: &str, pair: u64, seed: u64, pool: &[DeckDraft]) -> Result<Game> {
+fn lineup(n: usize, pool: &[DeckDraft], training: bool, rng: &mut Rng) -> Vec<DeckDraft> {
+    let mut indices: Vec<_> = (0..pool.len()).collect();
+    rng.shuffle(&mut indices);
+    // In teams, seats 0/1 play against 2/3. Repeat within a team only when necessary.
+    let distinct = pool.len().min(n);
+    let mut picks: Vec<_> = (0..n)
+        .map(|seat| pool[indices[seat * distinct / n]].clone())
+        .collect();
+    if training && rng.index(5) == 0 {
+        let seat = rng.index(n);
+        let swaps = 4 + rng.index(5);
+        for _ in 0..4 {
+            if let Some(d) = deck_evolve::mutate(&picks[seat], swaps, None, rng) {
+                picks[seat] = d;
+                break;
+            }
+        }
+    }
+    picks
+}
+
+fn opening_pool(mode: &str, pair: u64, seed: u64, pool: &[DeckDraft], training: bool) -> Result<Game> {
     let n = if mode == "teams" { 4 } else { 2 };
     let mut rng = Rng(seed ^ 0x517c_c1b7_2722_0a95);
-    let mut picks = Vec::with_capacity(n);
-    for _ in 0..n {
-        picks.push(pool[rng.index(pool.len())].clone());
-    }
+    let mut picks = lineup(n, pool, training, &mut rng);
     let mut game = Game::new_with_deck(
         format!("az-{mode}-{pair}"),
         "TRAIN".into(),
@@ -118,7 +125,7 @@ fn eval_vs_standard(
                 };
                 for &(pair, master_team) in chunk {
                     let seed = Rng(pair.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x1234_5678).next();
-                    let mut game = opening_pool(mode, pair, seed, pool)?;
+                    let mut game = opening_pool(mode, pair, seed, pool, false)?;
                     let mut steps = 0usize;
                     while game.status == "playing" && steps < 4000 {
                         let seat = next_seat(&game, seed, steps);
@@ -193,7 +200,7 @@ fn generate_selfplay(
                     let vs_standard = has_model && (gid % 20 < 7);
                     let master_team = (gid as usize) % 2;
                     let seed = Rng(gid.wrapping_mul(0xbf58_476d1ce4_e5b9) ^ 0xfeed_face).next();
-                    let mut game = opening_pool(mode, gid, seed, pool)?;
+                    let mut game = opening_pool(mode, gid, seed, pool, true)?;
                     let mut steps = 0usize;
                     let b = MasterBudget::selfplay(mode == "teams");
                     let mut trace: Vec<(usize, nn::StateInput, Vec<nn::ActionInput>, Vec<f32>, f32)> = Vec::new();
@@ -294,7 +301,7 @@ pub(super) fn run_eval(args: impl Iterator<Item = String>) -> Result<()> {
         }
         None => None,
     };
-    let pool = load_deck_pool(None);
+    let pool = deck_evolve::load_seeds(None)?;
     let mut st = eval_vs_standard(mode, start, pairs, model, MasterBudget::live(mode == "teams"), &pool, THREADS)?;
     print_eval(&format!("Master-HWN3({mode}) vs Standard"), &mut st);
     Ok(())
@@ -323,7 +330,9 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         Some(s) => s.parse().map_err(|_| usage)?,
         None => 1,
     };
-    let mut pool = load_deck_pool(extra_decks);
+    let seeds = deck_evolve::load_seeds(extra_decks)?;
+    let size = seeds.len() + 3 * setup::starting_societies().len();
+    let mut pool = distinct_pool(deck_evolve::population(&seeds, size, &mut Rng(0x2026_dec4_0001))?);
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
     println!(
         "HWN4 AlphaZero Co-Evo: threads={THREADS}, weights={} ({:.1} KB f16), state_base={}, deck_pool={}, start_gen={start_gen}, end_gen={gens}, resumed={}",
@@ -345,23 +354,14 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let mut current: Option<Arc<NnModel>> = init_model;
     let mut best_score = gen0_duel.wins + gen0_teams.wins;
     let mut prev_samples: Vec<nn_train::Sample> = Vec::new();
-    let presets_base: Vec<DeckDraft> = catalog::catalog()
-        .decks
-        .iter()
-        .filter_map(|d| deck::preset(&d.id).ok())
-        .collect();
 
     for gen in start_gen..=gens {
-        // Every 3 generations after Gen 1, co-evolve diverse per-color champion decks using the latest NN!
         if gen > 1 && gen % 3 == 1 {
             let co_dir = format!("{out_dir}/co-decks-g{gen}");
-            if let Ok(champs) = super::deck_evolve::run_for_pool(&co_dir, 4, 24, 6, gen as u64 * 997, current.clone()) {
-                let mut next_pool = presets_base.clone();
-                next_pool.extend(champs);
-                pool = next_pool;
-                println!("  -> Co-evolved deck pool updated: {} decks (13 presets + per-color champions)", pool.len());
-                let _ = std::io::stdout().flush();
-            }
+            let champs = deck_evolve::run_for_pool(&co_dir, 4, 2 * size, 6, &seeds, gen as u64 * 997, current.clone())?;
+            pool = distinct_pool(seeds.iter().cloned().chain(champs));
+            println!("  -> Co-evolved deck pool updated: {} decks", pool.len());
+            let _ = std::io::stdout().flush();
         }
         let gt = Instant::now();
         let start_id = 4_000_000 + (gen as u64) * 10_000;
@@ -427,4 +427,52 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         t0.elapsed().as_secs_f64()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hegemony_server::deck;
+
+    #[test]
+    fn no_opposing_mirrors_even_in_small_team_pools() {
+        let pool = deck_evolve::load_seeds(None).unwrap();
+        for size in 2..=5 {
+            for n in [2, 4] {
+                let picks = lineup(n, &pool[..size], false, &mut Rng(9));
+                for d in &picks[..n / 2] {
+                    assert!(!picks[n / 2..].contains(d));
+                }
+            }
+        }
+        assert_eq!(lineup(2, &pool[..1], false, &mut Rng(0)), vec![pool[0].clone(); 2]);
+    }
+
+    #[test]
+    fn training_mutates_one_legal_deck_in_about_a_fifth_of_games() {
+        let mut rng = Rng(73);
+        let pool = deck_evolve::population(&[], 3 * setup::starting_societies().len(), &mut rng).unwrap();
+        let mut games = 0;
+        for _ in 0..1000 {
+            let lineup = lineup(4, &pool, true, &mut rng);
+            let mut changed = 0;
+            for d in lineup {
+                let parent = pool.iter().find(|p| p.id == d.id).unwrap();
+                if d == *parent { continue; }
+                assert_eq!(d.society_id, parent.society_id);
+                assert_eq!(d.core_card_id, parent.core_card_id);
+                assert_eq!(d.cards.iter().map(|e| e.count).sum::<usize>(), 50);
+                let added: usize = d.cards.iter()
+                    .filter(|e| !parent.cards.iter().any(|p| p.card_id == e.card_id))
+                    .map(|e| e.count).sum();
+                assert!((4..=8).contains(&added));
+                deck::validate(d).unwrap();
+                changed += 1;
+            }
+            assert!(changed <= 1);
+            games += changed;
+        }
+        println!("{games} mutated lineups per 1000 games");
+        assert!((165..=235).contains(&games), "{games}");
+    }
 }

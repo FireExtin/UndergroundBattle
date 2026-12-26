@@ -28,13 +28,13 @@ export function isDefaultAcceptTrigger(choice: Choice): boolean {
   return choice.kind === 'trigger'
     && !!choice.allowDecline
     && choice.options.length === 1
-    && choice.options[0].id === 'accept';
+    && ['accept', 'trigger'].includes(choice.options[0].id);
 }
 
 export function initialChoiceDraft(choice: Choice): ChoiceDraft {
   const ids = choice.options.map(option => option.id);
   return {
-    selected: choice.kind === 'region_return' ? [...ids] : isDefaultAcceptTrigger(choice) ? ['accept'] : [],
+    selected: choice.kind === 'region_return' || isDefaultAcceptTrigger(choice) ? [...ids] : [],
     top: ids,
     bottom: [],
     allocations: {},

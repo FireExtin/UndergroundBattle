@@ -5,7 +5,12 @@ import { ArchiveArtwork, useArchivePresentation } from './ArchivePresentation';
 
 /** Match the server's concealed projection: only its current controller sees print. */
 export function visibleCard(card: Card, viewerId: string): Card {
-  if (card.kind === 'asset' || card.kind === 'sealed') return { ...card, permanentInvestigationMarkers: undefined, costAppearance: undefined, chargeMarkers: undefined, meditationMarkers: undefined, currentLeader: undefined, chosenNumber: undefined, namedCharacter: undefined, chosenSubtype: undefined, currentWound: undefined, permanentDefenseMarkers: undefined, currentEnemySpellProtection: undefined };
+  if (card.kind === 'asset') {
+    const { instanceId, owner, controller, kind, exhausted, faceDown, cardId, name, text, color, magic } = card;
+    const asset = { instanceId, owner, controller, kind, exhausted, faceDown };
+    return faceDown ? { ...asset, name: '暗藏者' } : { ...asset, cardId, name, text, color, magic };
+  }
+  if (card.kind === 'sealed') return { ...card, permanentInvestigationMarkers: undefined, costAppearance: undefined, chargeMarkers: undefined, meditationMarkers: undefined, currentLeader: undefined, chosenNumber: undefined, namedCharacter: undefined, chosenSubtype: undefined, currentWound: undefined, permanentDefenseMarkers: undefined, currentEnemySpellProtection: undefined };
   if (card.faceDown) card = { ...card, currentLeader: undefined, chosenNumber: undefined, namedCharacter: undefined, chosenSubtype: undefined, currentWound: undefined, permanentDefenseMarkers: undefined, currentEnemySpellProtection: undefined };
   if (!card.faceDown || card.controller === viewerId) {
     return card.faceDown && (card.convertedTemporaryIcons || card.currentKill !== undefined || card.currentWound !== undefined || card.currentRetreat !== undefined || card.currentDomains !== undefined || card.currentMobility !== undefined || card.currentMobilitySource !== undefined || card.currentPublic !== undefined || card.permanentCombatMarkers !== undefined || card.permanentInvestigationMarkers !== undefined) ? { ...card, convertedTemporaryIcons: undefined, currentKill: undefined, currentWound: undefined, currentRetreat: undefined, currentDomains: undefined, currentMobility: undefined, currentMobilitySource: undefined, currentPublic: undefined, permanentCombatMarkers: undefined, permanentInvestigationMarkers: undefined } : card;
@@ -60,9 +65,11 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
   const archive = useArchivePresentation();
   const projected = viewerId ? visibleCard(source, viewerId) : source;
   // Explicit reading still uses controller authorization; compact backs stay public.
-  const card = archive && compact && projected.faceDown
+  const card = archive && compact && projected.faceDown && projected.kind !== 'asset'
     ? { ...projected, cardId: undefined, name: '暗藏者', kind: 'hidden' } : projected;
-  const definition = card.cardId ? sourceDefinition : undefined;
+  const asset = card.kind === 'asset';
+  const print = card.cardId ? sourceDefinition : undefined;
+  const definition = asset ? undefined : print;
   if (card.kind === 'sealed') return <>
     <span className="hg-card-top"><span className="hg-card-kind">已封印 · 场外空白牌</span></span>
     <strong className="hg-card-name">{card.name}</strong>
@@ -70,11 +77,10 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
     <span className="hg-card-text">{card.text}。封印牌没有卡牌能力、图标或防御，不能成为效果目标。</span>
   </>;
   const hidden = !card.cardId && card.faceDown;
-  const asset = card.kind === 'asset';
   const region = card.kind === 'region';
   const attachment = card.kind === 'attachment';
   const society = card.kind === 'society';
-  const dualCharacter = !asset && definition?.kind === 'character' && !!definition.additionalKinds?.includes('attachment');
+  const dualCharacter = definition?.kind === 'character' && !!definition.additionalKinds?.includes('attachment');
   const transformedAttachment = attachment && definition?.kind === 'character' && !dualCharacter;
   const character = card.kind === 'character' || card.kind === 'encounter' || (attachment && dualCharacter);
   const subtitle = definition && typeof definition.subtitle === 'string' ? definition.subtitle : undefined;
@@ -91,7 +97,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
   const hasTemporary = temporary && Object.values(temporary).some(n => n > 0);
   const effectiveStats = !compact && !card.faceDown && character && card.region !== undefined;
   const defense = transformedAttachment ? card.defense : card.defense ?? definition?.defense;
-  const type = hidden ? '身份未公开' : card.kind === 'encounter' ? '遭遇角色' : archive && asset ? '资产' : dualCharacter ? `角色／附属 · ${definition?.subtypes?.join(' · ') || ''}` : card.currentSubtypes ? `角色 · ${card.currentSubtypes.join(' · ')}` : attachment ? `附属${definition?.subtypes?.length ? ` · ${definition.subtypes.join(' · ')}` : ''}` : definition?.type || definition?.subtypes?.join(' · ') || ({ character: '角色', event: '事件', spell: '咒术', region: '地区', asset: '资产', society: '秘社', hidden: '暗藏角色' }[card.kind] || '卡牌');
+  const type = hidden ? '身份未公开' : card.kind === 'encounter' ? '遭遇角色' : asset ? '资产' : dualCharacter ? `角色／附属 · ${definition?.subtypes?.join(' · ') || ''}` : card.currentSubtypes ? `角色 · ${card.currentSubtypes.join(' · ')}` : attachment ? `附属${definition?.subtypes?.length ? ` · ${definition.subtypes.join(' · ')}` : ''}` : definition?.type || definition?.subtypes?.join(' · ') || ({ character: '角色', event: '事件', spell: '咒术', region: '地区', asset: '资产', society: '秘社', hidden: '暗藏角色' }[card.kind] || '卡牌');
   return <>
     <span className="hg-card-top"><span className="hg-card-kind">{type}</span>{!hidden && !asset && !region && !society && <span className={`hg-cost${adjustedCost ? ' hg-cost-adjusted' : ''}`} title={absentCost ? '无印刷费用；触手仅在数值比较时按0计算，不能普通付费现身' : dashCost ? '印刷费用为横杠；比较费用时按0计算' : adjustedCost ? `当前费用 ${actualCost} · 印刷费用 ${printedCost}` : '费用'} aria-label={absentCost ? '无印刷费用' : dashCost ? '印刷费用 —' : adjustedCost ? `当前费用 ${actualCost}，印刷费用 ${printedCost}` : `费用 ${actualCost}`}>{absentCost ? '无' : dashCost ? '—' : actualCost}</span>}</span>
     <strong className={`hg-card-name${!hidden && card.name.length > 6 ? ' hg-card-name-long' : ''}`}>{hidden ? '暗藏者' : card.name}</strong>
@@ -104,7 +110,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
     {card.teamInfluence?.map((n, team) => n > 0 && <span key={team} className="hg-charge-marker">队伍 {team + 1} 势力 {n}</span>)}
     {!society && !asset && !!card.chargeMarkers && <span className="hg-charge-marker" aria-label={`充能标志 ${card.chargeMarkers}`}>充能 {card.chargeMarkers}</span>}
     {card.region !== undefined && !!card.lockMarkers && <span className="hg-lock-marker" aria-label={`锁定标志 ${card.lockMarkers}`}>锁定 {card.lockMarkers}</span>}
-    {hidden ? <><IconStrip icons={hiddenIcons} /><span className="hg-card-text">{hiddenRule}。{card.exhausted ? '已横置，不参与对抗。' : '在地区内且未横置时参与势力对抗。'}</span></> : <>
+    {hidden ? !asset && <><IconStrip icons={hiddenIcons} /><span className="hg-card-text">{hiddenRule}。{card.exhausted ? '已横置，不参与对抗。' : '在地区内且未横置时参与势力对抗。'}</span></> : <>
       {!society && <span className="hg-card-affiliation">{region ? `赢得 ${definition?.points ?? '—'} 分 · 控制阈值 ${definition?.threshold ?? '—'}` : asset ? `${card.color || '无派系'}${card.magic ? ` · ${card.magic}` : ''}` : <>{definition?.loyaltyText || (definition?.loyalty?.length ? `忠诚 ${definition.loyalty.join(' / ')}` : '无忠诚要求')}{(card.magic || definition?.magic) && ` · ${card.magic || definition?.magic}`}</>}</span>}
       {effectiveStats && !!card.currentDomains?.length && <span className="hg-card-stat-row" role="group" aria-label="领域对照"><small>当前领域</small>{card.currentDomains.map(domain => <span key={domain.magic}>{domain.magic} ×{domain.count}</span>)}<small>印刷领域：{(card.magic ?? definition?.magic) || '无'}</small></span>}
       {!asset && !region && (!attachment || definition?.id === 'JZ46') && !society && (effectiveStats && card.icons ? <>
@@ -114,7 +120,7 @@ export function CardContent({ card: source, definition: sourceDefinition, compac
       {!compact && !society && hasTemporary && <span className="hg-temporary-label">{card.convertedTemporaryIcons ? '印刷临时' : '先手'} <IconStrip icons={temporary} temporary label={card.convertedTemporaryIcons ? '印刷临时图标' : undefined} /></span>}
       {!compact && !card.faceDown && card.convertedTemporaryIcons && <span className="hg-card-stat-row"><small>具现化：临时转永久</small><IconStrip icons={card.convertedTemporaryIcons} label="本地区临时转永久图标" /></span>}
       {!compact && <span className="hg-card-text">{asset ? '未横置时可提供 1 费用，并提供所示派系与魔法忠诚。' : card.text || definition?.text || '此牌没有额外能力。'}</span>}
-      {!compact && asset && (card.text || definition?.text) && <span className="hg-card-text hg-asset-origin-text">原牌文字：{card.text || definition?.text}</span>}
+      {!compact && asset && (card.text || print?.text) && <span className="hg-card-text hg-asset-origin-text">原牌文字：{card.text || print?.text}</span>}
       <span className="hg-card-footer">
         {!card.faceDown && card.region !== undefined && typeof card.currentKill === 'number' && <span>本回合杀伤 {card.currentKill}</span>}
         {!card.faceDown && !asset && card.region !== undefined && typeof card.currentWound === 'number' && <span>创伤 {card.currentWound}</span>}
@@ -165,7 +171,7 @@ export function CardTile({ astral, fan, card: source, definition: sourceDefiniti
   const otherController = owner && controller && controller.id !== owner.id ? controller : undefined;
   const you = (player: Player) => player.id === viewerId ? '（你）' : '';
   const defense = card.defense ?? definition?.defense;
-  const showDefense = astral && !card.faceDown && (fan === undefined || (astral === 'midnight' && card.kind === 'character'));
+  const showDefense = astral && card.kind !== 'asset' && !card.faceDown && (fan === undefined || (astral === 'midnight' && card.kind === 'character'));
   const health = showDefense && defense != null ? defense - (card.damage ?? 0) : undefined;
   const remaining = astral === 'midnight' && health !== undefined ? Math.max(0, health) : health;
   const price = card.cost ?? definition?.cost;

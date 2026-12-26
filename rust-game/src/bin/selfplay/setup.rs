@@ -2,18 +2,26 @@ use hegemony_server::{
     catalog::{self, DeckEntry},
     deck,
     model::{Action, Card, ChoiceResolution, Effect, Game},
-    society::SocietyDeckConstraint,
+    society::{SocietyDeckConstraint, SocietyDefinition},
 };
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use hegemony_server::bot::Rng;
 
+pub fn starting_societies() -> Vec<&'static SocietyDefinition> {
+    catalog::catalog().societies.iter().filter(|s| s.card.supported
+        && !s.deck_constraints.iter().any(|r| matches!(r, SocietyDeckConstraint::NotStartingSociety))).collect()
+}
+
 pub fn draft(seed: u64, seat: usize) -> deck::DeckDraft {
     let mut rng = Rng(seed.wrapping_add((seat as u64).wrapping_mul(0xd1342543de82ef95)));
-    let catalog = catalog::catalog();
-    let societies: Vec<_> = catalog.societies.iter().filter(|s| s.card.supported
-        && !s.deck_constraints.iter().any(|r| matches!(r, SocietyDeckConstraint::NotStartingSociety))).collect();
+    let societies = starting_societies();
     let society = societies.get(rng.index(societies.len() + 1)).copied();
+    draft_for(&mut rng, seat, society, None)
+}
+
+pub fn draft_for(rng: &mut Rng, seat: usize, society: Option<&SocietyDefinition>, cheap: Option<usize>) -> deck::DeckDraft {
+    let catalog = catalog::catalog();
     let constraint = society.and_then(|s| s.deck_constraints.first());
     let shoggoth = matches!(constraint, Some(SocietyDeckConstraint::Shoggoth));
     let core = if shoggoth {
@@ -53,6 +61,12 @@ pub fn draft(seed: u64, seat: usize) -> deck::DeckDraft {
         _ => 0,
     };
     rng.shuffle(&mut copies[quota..]);
+    if let Some(target) = cheap {
+        // Keep the mandatory cards, then fill the remaining two-cost-or-less slots first.
+        let needed = target.saturating_sub(copies[..quota].iter().filter(|c| c.cost <= 2).count());
+        copies[quota..].sort_by_key(|c| c.cost > 2);
+        copies[quota + needed..].sort_by_key(|c| c.cost <= 2);
+    }
     let mut counts = BTreeMap::new();
     for c in copies.iter().take(deck::MINIMUM_CARDS) {
         *counts.entry(c.id.clone()).or_default() += 1;

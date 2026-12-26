@@ -3573,8 +3573,8 @@ impl Game {
         kind: Option<&str>,
     ) -> CardView {
         let d = card(&c.definition);
-        let hidden = c.face_down && c.controller != viewer;
         let asset = kind == Some("asset");
+        let hidden = c.face_down && (asset || c.controller != viewer);
         CardView {
             team_influence: c.team_influence,
             spell_copy: !hidden && !asset && c.spell_copy,
@@ -4536,6 +4536,60 @@ mod tests {
         .is_err());
         assert_eq!(serde_json::to_string(&g).unwrap(), before);
     }
+    #[test]
+    fn asset_view_shows_print_without_character_stats() {
+        let mut g = game("duel");
+        let id = hand(&mut g, "JC097", 0);
+        g.apply(0, Action { card_id: Some(id), ..Action::new("asset") }).unwrap();
+        for seat in 0..2 {
+            let v = &g.view(seat).assets[0];
+            assert_eq!(v.card_id.as_deref(), Some("JC097"));
+            assert_eq!(v.name, card("JC097").name);
+            assert_eq!(v.text.as_ref(), Some(&card("JC097").text));
+            assert!(v.cost.is_none() && v.icons.is_none() && v.defense.is_none() && v.wounds.is_none());
+        }
+    }
+
+    #[test]
+    fn xg06_view_offers_one_optional_trigger_before_domain_selection() {
+        let mut g = game("duel");
+        resource(&mut g, 0, "JC001", 2);
+        let id = hand(&mut g, "XG06", 0);
+        let play = g.view(0).legal_actions.into_iter()
+            .find(|a| a.action.kind == "play" && a.action.card_id.as_ref() == Some(&id)).unwrap();
+        g.apply(0, play.action).unwrap();
+        pass_stack(&mut g);
+        let choice = g.view(0).pending_choice.unwrap();
+        assert_eq!(choice.kind, "trigger");
+        assert_eq!(choice.allow_decline, Some(true));
+        assert_eq!(choice.options.len(), 1);
+        assert_eq!(choice.options[0].id, "accept");
+        select(&mut g, vec!["accept".into()]);
+        pass_stack(&mut g);
+        assert!(g.view(0).pending_choice.unwrap().options.len() > 1);
+    }
+
+    #[test]
+    fn palace_cannot_play_a_stealth_character_sealed_on_own_society() {
+        let mut g = game("duel");
+        board(&mut g, "BQ100", 0, 0);
+        resource(&mut g, 0, "JC097", 5);
+        for definition in ["JC097", "JC125"] {
+            let c = g.make_card(definition, 0);
+            g.seal_card_on_valid_host(c, 0, "society:p0");
+        }
+        let deploy = |i: usize| Action {
+            card_id: Some(g.sealed_cards[i].card.id.clone()), region: Some(0), ..Action::new("deploy")
+        };
+        let stealth = deploy(0);
+        let ordinary = deploy(1);
+        let legal = g.view(0).legal_actions;
+        assert!(!legal.iter().any(|a| a.action.card_id == stealth.card_id));
+        assert!(legal.iter().any(|a| a.action == ordinary));
+        assert_eq!(g.apply(0, stealth).unwrap_err(), "隐匿角色不能正面打出");
+        g.apply(0, ordinary).unwrap();
+    }
+
     #[test]
     fn spectator_sees_public_cards_but_no_hand_hidden_print_or_deck_top() {
         let mut g = game("teams");

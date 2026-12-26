@@ -45,6 +45,35 @@ it.each([390, 1280])('offers only projected actions at %d, cancels and submits o
   expect(send).toHaveBeenCalledExactlyOnceWith(action);
 });
 
+it('offers stack targets immediately in both desktop controls even with another action and a collapsed stack', () => {
+  vi.stubGlobal('innerWidth', 1280);
+  const spell = { ...testCard, kind: 'spell', name: '终止术' };
+  const stack = ['底层', '堆顶'].map(label => ({ id: label, label, controller: 'p0' }));
+  const plays = stack.map(({ id }) => ({ id, kind: 'play', label: '终止 → ' + id, targetId: id, cardId: spell.instanceId }));
+  render(table({ ...view, hand: [spell], stack, legalActions: [...plays, { ...action, kind: 'asset', label: '建立资产' }] }));
+  click('查看终止术');
+  const side = within(screen.getByLabelText('选择堆叠中的目标', { selector: '.hg-response-layer > div' }));
+  expect(side.getByRole('button', { name: /堆叠 · 底层/ })).toBeVisible();
+  pick(/堆叠 · 堆顶/);
+  expect(side.getByRole('button', { name: /堆叠 · 堆顶/ })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(side.getByRole('button', { name: /堆叠 · 底层/ }));
+  expect(quick().getByRole('button', { name: /堆叠 · 底层/ })).toHaveAttribute('aria-pressed', 'true');
+  pick(/确认/);
+  expect(send).toHaveBeenCalledExactlyOnceWith(plays[0]);
+});
+
+it('submits a staged stack choice from the PlayBar without offering an illegal top effect', () => {
+  const stack = ['底层', '堆顶'].map(label => ({ id: label, label, controller: 'p0' }));
+  const choice = { id: 'c', kind: 'actionDeclaration', title: '选择堆叠目标', description: '', playerId: 'p0',
+    options: [{ id: '底层', label: '底层' }], min: 1, max: 1 };
+  const choose = { id: 'a', kind: 'choose', label: '确认', choiceId: 'c' };
+  render(table({ ...view, stack, pendingChoice: choice, legalActions: [choose] }));
+  expect(quick().queryByRole('button', { name: /堆叠 · 堆顶/ })).toBeNull();
+  pick(/堆叠 · 底层/);
+  pick('确认选择');
+  expect(send).toHaveBeenCalledExactlyOnceWith({ ...choose, selected: ['底层'] });
+});
+
 it('lets a ritual select just the projected player beside the card and still requires confirmation', () => {
   vi.stubGlobal('innerWidth', 390);
   const other = {...view.players[0], id:'p1', seat:1, team:1, name:'乙'};
