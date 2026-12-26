@@ -85,9 +85,10 @@ class DatasetTests(unittest.TestCase):
             self.assertEqual(sum(s.policy), 1.0)
             self.assertEqual(s.policy[row["chosenIndex"]], 1.0)
             self.assertEqual(s.value, row["outcome"])
-        self.assertEqual(samples[0].state_ids[0][0], 512)  # LC08
-        self.assertEqual(samples[0].state_ids[1], [685])  # MSLC04
-        self.assertEqual(samples[0].action_ids[1], (512, -1))
+        slots = dataset.catalog()[0]
+        self.assertEqual(samples[0].state_ids[0][0], slots["LC08"])
+        self.assertEqual(samples[0].state_ids[1], [slots["MSLC04"]])
+        self.assertEqual(samples[0].action_ids[1], (slots["LC08"], -1))
         self.assertAlmostEqual(samples[0].state_base[15], len(raw[0]["view"]["hand"]) / 7)
 
     def test_gzip_live_trace_with_r2_room_outcome(self):
