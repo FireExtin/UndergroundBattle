@@ -148,7 +148,7 @@ pub fn physical(g: &Game, mut visit: impl FnMut(&Card)) {
         }
     }
     match g.pending.as_ref().map(|p| &p.resolution) {
-        Some(ChoiceResolution::GraveSeal { card }) => visit(card),
+        Some(ChoiceResolution::GraveSeal { card }) | Some(ChoiceResolution::PaidRumor { card }) => visit(card),
         Some(ChoiceResolution::CoreReturn { departure }) => visit(&departure.card),
         _ => {}
     }

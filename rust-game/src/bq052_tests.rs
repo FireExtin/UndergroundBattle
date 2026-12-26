@@ -31,8 +31,8 @@ fn bq052_three_actual_generated_tentacles_pay_before_response_then_core_enters()
 fn bq052_rejects_repeat_hidden_enemy_and_short_sacrifice_without_partial_payment() {
     let(mut g,id)=setup();let ids=(0..3).map(|_|field(&mut g,"TK010",0)).collect::<Vec<_>>();
     for selected in [vec![ids[0].clone();3],ids[..2].to_vec(),vec![]] {reject(&mut g,0,activate(&id,selected));assert_eq!(count(&g),3);}
-    g.hide_in_place(&ids[0]);reject(&mut g,0,activate(&id,ids.clone()));assert_eq!(count(&g),3);
-    let enemy=field(&mut g,"TK010",1);reject(&mut g,0,activate(&id,vec![enemy,ids[1].clone(),ids[2].clone()]));assert_eq!(count(&g),4);
+    g.hide_in_place(&ids[0]);reject(&mut g,0,activate(&id,ids.clone()));assert_eq!(count(&g),2);
+    let enemy=field(&mut g,"TK010",1);reject(&mut g,0,activate(&id,vec![enemy,ids[1].clone(),ids[2].clone()]));assert_eq!(count(&g),3);
 }
 #[test]
 fn bq052_aura_reads_current_secrecy_core_and_face_up_tentacles() {

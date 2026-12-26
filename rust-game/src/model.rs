@@ -1267,6 +1267,7 @@ pub enum ChoiceResolution {
     RedirectDamage { batch: crate::combat_wounds::DamageBatch, original: String },
     DeathGraveSeal { dead: String },
     GraveSeal { card: Card },
+    PaidRumor { card: Card },
     ShownSeal { outcome: Box<crate::mystic_contest::ContestOutcome>, index: usize, shuffled: BTreeSet<usize> },
     #[serde(rename = "PlanTimeCost")]
     PlanCostSelection { action: Action },

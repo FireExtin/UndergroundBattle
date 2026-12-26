@@ -3199,7 +3199,7 @@ impl Game {
         use Fields::*;
         let (fields, error) = match resolution {
             ChoiceResolution::InfluenceCarriers { .. } => (Selected, "请选择要移除的势力标志"),
-            ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
+            ChoiceResolution::RedirectDamage { .. } | ChoiceResolution::DeathGraveSeal { .. } | ChoiceResolution::GraveSeal { .. } | ChoiceResolution::PaidRumor { .. } | ChoiceResolution::ShownSeal { .. } => (Selected, "请选择封印目标"),
             ChoiceResolution::ActionDeclaration { .. } => (Selected, "声明只能提交当前模式或目标"),
             ChoiceResolution::DeploySealWeight { .. } | ChoiceResolution::SealedGrant { .. } | ChoiceResolution::PlanCostSelection { .. } => (Selected, "只能提交所选费用对象"),
             ChoiceResolution::Frame { choice: FrameChoice::PayToContinue | FrameChoice::XG12Host | FrameChoice::ReplaceCore | FrameChoice::MoveCore { .. } | FrameChoice::DeployCore { .. } | FrameChoice::PayHonorDraw { .. } | FrameChoice::ExhaustForTokens { .. } | FrameChoice::ChooseMarker { .. } | FrameChoice::HandPermanent | FrameChoice::HandDestination { .. } | FrameChoice::InspectCrisis | FrameChoice::MostEnemies { .. } | FrameChoice::SpiritUntilEnd { .. } | FrameChoice::RenownUntilEnd { .. } | FrameChoice::ReturnDeadHost | FrameChoice::RevealLocks { .. } | FrameChoice::AddRevival | FrameChoice::SearchPlacement { .. } | FrameChoice::SeatModes { .. } | FrameChoice::SeatGraveTarget { .. } | FrameChoice::SeatSelection { .. } | FrameChoice::Inspection | FrameChoice::FreeRevivalPlay | FrameChoice::RecoverOtherSeal | FrameChoice::ExhaustDraw { .. } | FrameChoice::OptionalContest | FrameChoice::FreeSealedPlay | FrameChoice::DestroyLowest | FrameChoice::PlaceSeal | FrameChoice::SealFaceDown { .. } | FrameChoice::SealHand { .. } | FrameChoice::SearchWeight { .. } | FrameChoice::ShownWeights { .. } | FrameChoice::PlanPayment { .. } | FrameChoice::PlanGraveSeal { .. } | FrameChoice::HostReadiness, .. } =>
@@ -3377,6 +3377,7 @@ impl Game {
                 if let Some(host) = selected.first() { self.seal_card_on_valid_host(card, seat, host); }
                 else { self.bq095_commit_destination(card); }
             }
+            ChoiceResolution::PaidRumor { card } => self.paid_rumor_complete(card, seat, &selected)?,
             ChoiceResolution::ShownSeal { outcome, index, mut shuffled } => {
                 let shown = &outcome.shown[index];
                 let c = self.take_shown_card(seat, &shown.card.id).unwrap();
@@ -3422,7 +3423,12 @@ impl Game {
             }
             ChoiceResolution::Discard { redraw } => {
                 let count = selected.len();
-                self.discard_hand_cards(seat, &selected)?;
+                let cleanup = self.effects.iter().any(|e| matches!(e, Effect::FinishCleanup));
+                if cleanup {
+                    self.discard_hand_cards_no_rumor(seat, &selected)?;
+                } else {
+                    self.discard_hand_cards(seat, &selected)?;
+                }
                 if redraw {
                     self.draw(seat, count)?;
                 }

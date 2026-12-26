@@ -81,7 +81,7 @@ fn batch3_jz26_tentacle_absent_cost_compares_as_zero_only_and_hidden_is_excluded
         g.observe_hidden_inspection(2,&trap);accept(&mut g);let mut restored=Game::from_persisted(&serde_json::to_string(&g).unwrap()).unwrap();
         top(&mut g);top(&mut restored);assert_eq!(serde_json::to_string(&g).unwrap(),serde_json::to_string(&restored).unwrap());
         assert_eq!(g.board(&higher).is_some(),!hide_token);
-        assert_eq!(g.batch3_physical_cards().filter(|c|c.definition=="TK010").count(),usize::from(hide_token));
+        assert_eq!(g.batch3_physical_cards().filter(|c|c.definition=="TK010").count(),0);
         assert!(!g.players[2].graveyard.iter().any(|c|c.definition=="TK010"));restore(&mut g);
     }
 }

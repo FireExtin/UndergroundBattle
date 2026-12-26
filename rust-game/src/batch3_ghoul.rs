@@ -48,11 +48,18 @@ impl Game {
             .chain(self.bq095_headquarters.iter().flat_map(|z|z.cards.iter()))
             .chain(self.core_zones.iter().filter_map(|z|z.card.as_ref()))
             .chain(self.effects.iter().filter_map(|e|if let Effect::CoreReturn{departure}=e{Some(&departure.card)}else{None}))
-            .chain(self.pending.iter().filter_map(|p|if let ChoiceResolution::CoreReturn{departure}=&p.resolution{Some(&departure.card)}else{None}))
+            .chain(self.pending.iter().filter_map(|p| match &p.resolution {
+                ChoiceResolution::CoreReturn{departure} => Some(&departure.card),
+                ChoiceResolution::GraveSeal{card} | ChoiceResolution::PaidRumor{card} => Some(card),
+                _ => None,
+            }))
             .chain(self.players.iter().flat_map(|p|p.hand.iter().chain(&p.deck).chain(&p.assets).chain(&p.graveyard).chain(&p.score_cards).chain(p.society_zone.card.iter())))
             .chain(self.death_replacements.iter().filter_map(|d| d.card.as_ref()))
             .chain(&self.world).chain(self.attachments.iter().map(|a|&a.card)).chain(self.sealed_cards.iter().map(|s|&s.card))
-            .chain(self.stack.iter().filter_map(|s|s.card.as_ref())).chain(self.effects.iter().filter_map(|e|if let Effect::Bury{card}=e{Some(card)}else{None}))
+            .chain(self.stack.iter().filter_map(|s|s.card.as_ref())).chain(self.effects.iter().filter_map(|e| match e {
+                Effect::Bury{card} | Effect::FinishRumor{card: Some(card), ..} => Some(card),
+                _ => None,
+            }))
     }
     pub(crate) fn bq079_reward(&mut self,source:&SourceSnapshot){
         if self.in_play(&source.card.id).is_some_and(|(_,c)|c.definition=="BQ079"&&!c.face_down) {

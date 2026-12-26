@@ -374,11 +374,14 @@ fn exposure_normal_spell_burial_cleanup_and_cost_discard_do_not_trigger_rumor() 
     choose(&mut g, vec![rumor, second]);
     assert!(g.pending.as_ref().is_none_or(|p| p.choice.kind != "rumor"));
     let mut g = game(0);
-    board(&mut g, "JC125", 0, 2);
+    let host = board(&mut g, "JC125", 0, 2);
     let id = held(&mut g, "WM042", 0, 0);
     g.discard_hand_card(0, &id).unwrap();
-    assert!(g.pending.is_none());
-    assert_eq!(g.players[0].graveyard.len(), 1);
+    g.drive().unwrap();
+    assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
+    choose(&mut g, vec![host]);
+    assert_eq!(g.sealed_cards.len(), 1);
+    assert!(g.players[0].graveyard.is_empty());
 }
 
 #[test]
@@ -446,9 +449,9 @@ fn exposure_rumor_room_repeated_choice_is_atomic_and_restored() {
 }
 
 #[test]
-fn exposure_paid_hand_discard_is_not_effect_discard() {
+fn exposure_paid_hand_discard_triggers_rumor_choice() {
     let mut g = game(0);
-    board(&mut g, "JC125", 0, 2);
+    let host = board(&mut g, "JC125", 0, 2);
     let source = board(&mut g, "XQ38", 0, 2);
     fund(&mut g, 0, "JC084", 2);
     let c = g.make_card("JC125", 0);
@@ -466,13 +469,12 @@ fn exposure_paid_hand_discard_is_not_effect_discard() {
             ..Action::new("activate")
         },
     );
-    assert!(g.pending.is_none());
-    assert!(g.players[0]
-        .graveyard
-        .iter()
-        .any(|c| c.definition == "WM042"));
+    assert_eq!(g.pending.as_ref().unwrap().choice.kind, "rumor");
+    choose(&mut g, vec![host]);
+    assert_eq!(g.sealed_cards.len(), 1);
+    assert!(g.players[0].graveyard.iter().all(|c| c.definition != "WM042"));
     pass_top(&mut g);
-    assert!(g.sealed_cards.is_empty());
+    assert_eq!(g.sealed_cards.len(), 1);
 }
 
 #[test]

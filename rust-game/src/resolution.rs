@@ -75,8 +75,8 @@ impl Game {
         });
         let controller = self.controller_after_reset(id);
         if let Some((r, c)) = self.leave_board(id) {
-            if c.owner == crate::encounter::INDEPENDENT { self.recycle_encounter(&c); return None; }
             let mut c = self.fresh(c);
+            if self.generated_disappears(&c) { return None; }
             if let Some(controller) = controller { c.controller = controller; }
             c.face_down = true;
             self.apply_hidden_entry_slow(&mut c, r);
@@ -1787,24 +1787,38 @@ impl Game {
         Ok(self.discard_hand_cards(holder, &[id.into()])?.remove(0))
     }
     pub(crate) fn discard_hand_cards(&mut self, holder: usize, ids: &[String]) -> RuleResult<Vec<PaidCost>> {
+        self.discard_hand_cards_inner(holder, ids, true)
+    }
+    pub(crate) fn discard_hand_cards_no_rumor(&mut self, holder: usize, ids: &[String]) -> RuleResult<Vec<PaidCost>> {
+        self.discard_hand_cards_inner(holder, ids, false)
+    }
+    fn discard_hand_cards_inner(&mut self, holder: usize, ids: &[String], allow_rumor: bool) -> RuleResult<Vec<PaidCost>> {
         let cards = ids.iter().map(|id| self.players[holder].hand.iter().find(|c| c.id == *id).cloned().ok_or_else(|| "弃牌引用失效".into())).collect::<RuleResult<Vec<_>>>()?;
         if ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len() { return Err("弃牌重复".into()); }
         let observers = self.capture_discard_observers(holder);
-        let paid = ids.iter().map(|id| self.discard_hand_card_unobserved(holder, id)).collect::<RuleResult<Vec<_>>>()?;
+        let paid = ids.iter().map(|id| self.discard_hand_card_unobserved(holder, id, allow_rumor)).collect::<RuleResult<Vec<_>>>()?;
         self.emit_discard_observed(holder, cards, observers);
         Ok(paid)
     }
-    fn discard_hand_card_unobserved(&mut self, holder: usize, id: &str) -> RuleResult<PaidCost> {
+    fn discard_hand_card_unobserved(&mut self, holder: usize, id: &str, allow_rumor: bool) -> RuleResult<PaidCost> {
         let c = self.remove_hand(holder, id)?;
         let owner = c.owner;
         let old_instance = c.id.clone();
         let mut source = self.source_snapshot(&c, None);
         source.card.controller = holder;
         let wells = self.rumor_interceptors(holder, &c);
-        if wells.is_empty() {
+        if !wells.is_empty() {
+            self.intercept_rumor(c, wells, None);
+        } else if allow_rumor && self.rumor_eligible(&c) && !self.players[owner].eliminated {
+            self.effects.push_back(Effect::FinishRumor {
+                instance: c.id.clone(),
+                card: Some(c),
+                transfer: None,
+            });
+        } else {
             let c = self.reset_zone_card(c);
             self.commit_owner_grave(c, None);
-        } else { self.intercept_rumor(c, wells, None); }
+        }
         self.emit_event(holder, source, Event::HandDiscard);
         Ok(PaidCost::Discarded {
             old_instance,

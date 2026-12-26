@@ -23,17 +23,13 @@ fn tentacle_death_has_no_grave_instance() {
 }
 
 #[test]
-fn tentacle_hide_retains_entity_then_return_removes_it() {
+fn tentacle_hide_vanishes_generated_entity() {
     let mut g = game();
     let id = field(&mut g, "TK010", 0);
-    g.hide_in_place(&id);
-    let hidden = g.regions[0].cards.iter().find(|c| c.definition == "TK010").unwrap();
-    assert!(hidden.face_down);
-    assert_ne!(hidden.id, id);
-    let id = hidden.id.clone();
-    restore(&mut g);
-    g.return_hand(&id);
+    assert!(!g.hide_in_place(&id));
+    assert!(g.regions[0].cards.is_empty());
     assert!(!g.batch3_physical_cards().any(|c| c.definition == "TK010"));
+    restore(&mut g);
 }
 
 #[test]
@@ -130,14 +126,7 @@ fn tentacle_prepared_room_hide_core_deploy_return_and_duplicate() {
     let mut t = Trace::new_preserving_rng(g, "tentacle-prepared-lifecycle".into(), 681);
     t.action(0, Action { card_id:Some(hide), ability_id:Some(crate::bq063::KEY.into()), option:Some("hide".into()), ..Action::new("play") });
     settle(&mut t);
-    assert_eq!(t.room.game.regions[0].cards.iter().filter(|c| c.definition == "TK010" && c.face_down).count(), 2);
-    let hidden = t.room.game.regions[0].cards.iter().find(|c| c.definition == "TK010").unwrap().id.clone();
-    let rejection_state=serde_json::to_string(&t.room).unwrap();
-    let rejection_command=crate::room::RoomCommand{command_id:"tentacle-paid-reveal-forbidden".into(),expected_version:t.room.revision,
-        action:crate::room::SessionAction::Game{action:Action{card_id:Some(hidden),..Action::new("reveal")}}};
-    let rejected=t.room.transition(0,Some(rejection_command.clone()),0).unwrap();
-    assert_eq!(rejected.outcome,"rejected");assert!(!rejected.changed&&rejected.journal.is_empty());assert_eq!(rejected.state,rejection_state);
-    assert!(rejected.error_message.as_deref().unwrap().contains("生成触手无印刷费用"));
+    assert_eq!(t.room.game.batch3_physical_cards().filter(|c| c.definition == "TK010").count(), 0);
     t.action(0, Action {card_id:Some(core_id),region:Some(0), ..Action::new("deploy")});
     settle(&mut t);
     t.action(0, Action { card_id:Some(back), ability_id:Some(crate::bq063::KEY.into()), option:Some("return".into()), ..Action::new("play") });
@@ -150,7 +139,7 @@ fn tentacle_prepared_room_hide_core_deploy_return_and_duplicate() {
 }
 
 #[test]
-fn tentacle_hide_performs_normal_host_cleanup_without_destroying_token() {
+fn tentacle_hide_performs_normal_host_cleanup_and_vanishes_token() {
     let mut g = game();
     let id = field(&mut g, "TK010", 0);
     let attachment = g.make_card("JC073", 0);
@@ -159,13 +148,11 @@ fn tentacle_hide_performs_normal_host_cleanup_without_destroying_token() {
     g.seal_card_on_valid_host(sealed, 0, &id);
     g.board_mut(&id).unwrap().shield = 1;
     g.board_mut(&id).unwrap().lock_markers = 2;
-    g.hide_in_place(&id);
+    assert!(!g.hide_in_place(&id));
     assert!(g.attachments.is_empty() && g.sealed_cards.is_empty());
     assert!(g.players[0].graveyard.iter().any(|c| c.definition == "JC073"));
     assert!(g.players[0].hand.iter().any(|c| c.definition == "JC125"));
-    let token = g.regions[0].cards.iter().find(|c| c.definition == "TK010").unwrap();
-    assert!(token.face_down);
-    assert_eq!((token.shield, token.lock_markers), (0,0));
+    assert!(!g.batch3_physical_cards().any(|c| c.definition == "TK010"));
     restore(&mut g);
 }
 
@@ -203,30 +190,31 @@ fn sealed_room_trace() {
     t.action(0,Action{card_id:Some(hide),ability_id:Some(crate::bq063::KEY.into()),option:Some("hide".into()),..Action::new("play")});
     for _ in 0..80 {if let Some(p)=&t.room.game.pending{assert_eq!(p.choice.kind,"bq063-opponent");let id=p.choice.options[0].id.clone();t.choose(vec![id]);}else if t.room.game.stack.is_empty()&&t.room.game.effects.is_empty(){break;}else{t.pass();}}
     assert!(t.room.game.pending.is_none()&&t.room.game.stack.is_empty());assert!(t.room.game.sealed_cards.is_empty());
-    let tokens=t.room.game.batch3_physical_cards().filter(|c|c.definition=="TK010").collect::<Vec<_>>();assert_eq!(tokens.len(),1);assert!(tokens[0].face_down);
+    assert!(!t.room.game.batch3_physical_cards().any(|c|c.definition=="TK010"));
 
 }
 
 #[test]
-fn tentacle_cost_ruling_absent_display_and_paid_reveal_rejected() {
+fn tentacle_cost_ruling_absent_display_and_hide_leaves_no_reveal() {
     let mut g=game();let id=field(&mut g,"TK010",0);
     let d=serde_json::to_value(crate::catalog::card("TK010")).unwrap();
     assert_eq!(d["costAppearance"],"absent");
     for seat in 0..4 {let v=g.view(seat);let c=v.regions[0].characters.iter().find(|c|c.instance_id==id).unwrap();assert_eq!(c.cost,None);assert_eq!(c.effective_cost,None);}
-    g.hide_in_place(&id);let id=g.regions[0].cards.iter().find(|c|c.definition=="TK010").unwrap().id.clone();
-    assert!(!g.legal_actions(0).iter().any(|a|a.action.kind=="reveal"&&a.action.card_id.as_deref()==Some(&id)));
-    reject(&mut g,0,Action{card_id:Some(id),..Action::new("reveal")});restore(&mut g);
+    assert!(!g.hide_in_place(&id));
+    assert!(!g.legal_actions(0).iter().any(|a|a.action.kind=="reveal"));
+    restore(&mut g);
 }
 
 
 #[test]
-fn tentacle_cost_ruling_real_florence_effect_still_reveals_without_payment() {
-    let mut g=game();let old=field(&mut g,"TK010",0);g.board_mut(&old).unwrap().exhausted=true;g.hide_in_place(&old);
+fn tentacle_cost_ruling_real_florence_effect_reveals_physical_not_vanished_token() {
+    let mut g=game();let old=field(&mut g,"TK010",0);let phys=field(&mut g,"JC125",0);g.board_mut(&phys).unwrap().exhausted=true;assert!(!g.hide_in_place(&old));assert!(g.hide_in_place(&phys));
     let hidden=g.regions[0].cards[0].id.clone();let world=g.make_card("DQJC108",0);let source=g.source_snapshot(&world,Some(0));
     g.emit_event(0,source,crate::rules::Event::RegionWon);g.drive().unwrap();choose(&mut g,vec!["accept".into()]);
     for _ in 0..32 {if g.pending.is_some(){break;}pass(&mut g);}
     assert!(matches!(&g.pending.as_ref().unwrap().resolution,ChoiceResolution::Frame{choice:FrameChoice::FreeReveal{..},..}));
     choose(&mut g,vec![hidden.clone()]);
-    let c=g.regions[0].cards.iter().find(|c|c.definition=="TK010").unwrap();assert!(!c.face_down&&c.exhausted);assert_ne!(c.id,hidden);
+    let c=g.regions[0].cards.iter().find(|c|c.definition=="JC125").unwrap();assert!(!c.face_down&&c.exhausted);assert_ne!(c.id,hidden);
+    assert!(!g.batch3_physical_cards().any(|c|c.definition=="TK010"));
     assert!(g.players[0].assets.is_empty());restore(&mut g);
 }

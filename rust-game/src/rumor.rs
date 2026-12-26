@@ -42,7 +42,7 @@ impl Game {
         else { self.choice(c.owner, "graveSealRegion", "可改为封印在目标地区上".into(), options, 0, 1, None, ChoiceResolution::GraveSeal { card: c }); }
     }
 
-    fn rumor_eligible(&self, c: &Card) -> bool {
+    pub(crate) fn rumor_eligible(&self, c: &Card) -> bool {
         self.grave_seal_subtype(c).is_some() || self.has_rumor(c)
     }
     fn has_rumor(&self, c: &Card) -> bool {
@@ -194,6 +194,22 @@ impl Game {
             return self.advance_graveyard_transfer(*batch);
         }
         if let Some(c) = card {
+            if self.rumor_eligible(&c) && !self.players[c.owner].eliminated {
+                let options = self.rumor_options(&c);
+                if !options.is_empty() {
+                    self.choice(
+                        c.owner,
+                        "rumor",
+                        Self::rumor_title(&c),
+                        options,
+                        0,
+                        1,
+                        None,
+                        ChoiceResolution::PaidRumor { card: c },
+                    );
+                    return Ok(());
+                }
+            }
             let c = self.reset_zone_card(c);
             self.commit_owner_grave(c, None);
         }
@@ -298,6 +314,31 @@ impl Game {
             self.commit_transfer_grave(&mut batch)?;
         }
         self.advance_graveyard_transfer(batch)
+    }
+    pub(crate) fn paid_rumor_complete(
+        &mut self,
+        card: Card,
+        chooser: usize,
+        selected: &[String],
+    ) -> RuleResult<()> {
+        if chooser != card.owner || !self.rumor_eligible(&card) || selected.len() > 1 {
+            return Err("传闻必须由原牌拥有者选择".into());
+        }
+        if let Some(host) = selected.first() {
+            if !self.rumor_options(&card).iter().any(|o| &o.id == host) {
+                return Err("传闻目标已经失效".into());
+            }
+            if self.shield_stops(chooser, host) {
+                let c = self.reset_zone_card(card);
+                self.commit_owner_grave(c, None);
+            } else {
+                self.seal_card_on_valid_host(card, chooser, host);
+            }
+        } else {
+            let c = self.reset_zone_card(card);
+            self.commit_owner_grave(c, None);
+        }
+        Ok(())
     }
     // Only a real paused transfer may retain the unfinished original frame.
     // The batch validator authenticates its whole program and exact queue count.
