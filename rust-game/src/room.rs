@@ -841,6 +841,9 @@ mod concede_tests {
             allow_bots: true,
             bot_after_seconds: 0,
             ticket: None,
+            game_seed: None,
+            my_seat: None,
+            first_team: None,
         };
         let entrant = req.entrant(42).unwrap();
         let room = matchmaking::open("r1".into(), "INV".into(), "duel".into(), vec![entrant], 42).unwrap();
@@ -871,9 +874,50 @@ mod concede_tests {
             allow_bots: true,
             bot_after_seconds: 0,
             ticket: None,
+            game_seed: None,
+            my_seat: None,
+            first_team: None,
         };
         let entrant = req.entrant(7).unwrap();
         let room = matchmaking::open("r2".into(), "INV2".into(), "duel".into(), vec![entrant], 7).unwrap();
         assert_eq!(room.game.status, "playing");
+    }
+
+    #[test]
+    fn match_request_supports_game_seed_my_seat_and_first_team() {
+        let req = MatchRequest {
+            mode: "duel".into(),
+            deck: MatchDeck::Id("veil-sanctuary".into()),
+            bot_deck: Some(MatchDeck::Id("hunters-return".into())),
+            bot_difficulty: Some(crate::bot::Difficulty::Master),
+            name: "Bench".into(),
+            allow_bots: true,
+            bot_after_seconds: 0,
+            ticket: None,
+            game_seed: Some(123456),
+            my_seat: Some(1),
+            first_team: Some(1),
+        };
+        let entrant = req.entrant(99).unwrap();
+        assert_eq!(matchmaking::entrant_seat(&[entrant], 0), 1);
+        let req2 = MatchRequest {
+            mode: "duel".into(),
+            deck: MatchDeck::Id("veil-sanctuary".into()),
+            bot_deck: Some(MatchDeck::Id("hunters-return".into())),
+            bot_difficulty: Some(crate::bot::Difficulty::Master),
+            name: "Bench".into(),
+            allow_bots: true,
+            bot_after_seconds: 0,
+            ticket: None,
+            game_seed: Some(123456),
+            my_seat: Some(1),
+            first_team: Some(1),
+        };
+        let room = matchmaking::open("r3".into(), "INV3".into(), "duel".into(), vec![req2.entrant(99).unwrap()], 99).unwrap();
+        assert_eq!(room.game.seed, 123456);
+        assert_eq!(room.game.first_team, 1);
+        assert_eq!(room.game.players[0].seat_kind, matchmaking::SeatKind::Bot);
+        assert_eq!(room.game.players[1].seat_kind, matchmaking::SeatKind::Human);
+        assert_eq!(room.game.players[1].name, "Bench");
     }
 }

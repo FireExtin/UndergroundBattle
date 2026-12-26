@@ -131,10 +131,13 @@ impl Store {
                 let id = secure(12)?;
                 let invite = secure(6)?.to_uppercase();
                 let seed = u64::from_str_radix(&secure(8)?, 16).unwrap();
-                let entrants = group
+                let entrants: Vec<matchmaking::Entrant> = group
                     .iter()
                     .map(|t| serde_json::from_str(&t.entrant))
                     .collect::<Result<_, _>>()?;
+                let assigned: Vec<usize> = (0..entrants.len())
+                    .map(|idx| matchmaking::entrant_seat(&entrants, idx))
+                    .collect();
                 let game = matchmaking::open(
                     id.clone(),
                     invite.clone(),
@@ -149,7 +152,7 @@ impl Store {
                     "INSERT INTO rooms(id,invite,initial_state,state,updated_ms) VALUES(?1,?2,?3,?3,?4)",
                     params![id, invite, state, now],
                 )?;
-                for (seat, t) in group.iter().enumerate() {
+                for (seat, t) in assigned.into_iter().zip(group.iter()) {
                     tx.execute(
                         "INSERT INTO seats(room_id,seat,token_hash) VALUES(?,?,?)",
                         params![id, seat, t.token_hash],

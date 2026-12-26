@@ -18,6 +18,9 @@ fn practice(deck: &str, seed: u64) -> RoomEnvelope {
         allow_bots: true,
         bot_after_seconds: 0,
         ticket: None,
+        game_seed: None,
+        my_seat: None,
+        first_team: None,
     }
     .entrant(seed)
     .unwrap();

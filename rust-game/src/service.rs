@@ -54,6 +54,7 @@ struct Inner {
 struct Room {
     game: AsyncMutex<RoomEnvelope>,
     sender: broadcast::Sender<u64>,
+    bot_traces: Mutex<Vec<serde_json::Value>>,
 }
 #[derive(Debug)]
 pub struct ApiError {
@@ -190,6 +191,7 @@ fn room(game: RoomEnvelope) -> Arc<Room> {
     Arc::new(Room {
         game: AsyncMutex::new(game),
         sender: broadcast::channel(32).0,
+        bot_traces: Mutex::new(Vec::new()),
     })
 }
 impl Store {
@@ -488,10 +490,45 @@ impl Store {
     }
     fn run_bots(&self, id: &str, current: &mut RoomEnvelope, target: &Room, now: u64) -> Result<(),ApiError> {
         for _ in 0..8 {
-            let Some((seat,command)) = crate::matchmaking::next_bot(current) else { break };
+            let Some((seat, command, raw_action, trace)) = crate::matchmaking::next_bot_with_trace(current) else { break };
+            let record_trace = trace.is_some()
+                || current.players.get(seat).is_some_and(|p| p.bot_difficulty == crate::bot::Difficulty::Master);
+            let prior_version = current.revision;
+            let pre_view = record_trace.then(|| current.game.view(seat));
             let next = current.transition(seat,Some(command.clone()),now).map_err(ApiError::bad)?;
-            let receipt = (next.outcome == "accepted").then_some(&command);
+            let accepted = next.outcome == "accepted";
+            let receipt = accepted.then_some(&command);
             if self.persist(id,current,&next,receipt)? {
+                if let Some(view) = pre_view {
+                    let decision_type = if view.pending_choice.is_some() {
+                        "choice"
+                    } else if current.pacing.window.is_some() {
+                        "response"
+                    } else {
+                        "action"
+                    };
+                    let chosen_idx = view.legal_actions.iter().position(|l| l.action == raw_action);
+                    let rec = serde_json::json!({
+                        "roomId": id,
+                        "version": prior_version,
+                        "seat": seat,
+                        "team": current.game.team(seat),
+                        "decisionType": decision_type,
+                        "view": view,
+                        "legalActions": view.legal_actions,
+                        "chosenAction": raw_action,
+                        "chosenIndex": chosen_idx,
+                        "executedIndex": if accepted { chosen_idx } else { None },
+                        "accepted": accepted,
+                        "fallback": false,
+                        "search": trace,
+                    });
+                    if let Ok(mut traces) = target.bot_traces.lock() {
+                        if traces.len() < 4000 {
+                            traces.push(rec);
+                        }
+                    }
+                }
                 *current = serde_json::from_str(&next.state)?;
                 let _ = target.sender.send(current.revision);
             } else {
@@ -810,6 +847,35 @@ async fn get_replay(
         .await.map_err(|e| ApiError::internal(e.to_string()))?.map_err(ApiError::room_state)?;
     Ok(([("cache-control", "no-store")], Json(frames)))
 }
+async fn get_bot_traces(
+    State(store): State<Store>,
+    Path(id): Path<String>,
+    Query(query): Query<ReplayQuery>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, ApiError> {
+    if query.invite.is_none() {
+        store.authenticate(&id, bearer(&headers)?)?;
+    }
+    let invite = query.invite.map(|s| s.trim().to_uppercase());
+    {
+        let db = store.inner.db.lock().unwrap();
+        let current: String = db.query_row(
+            "SELECT state FROM rooms WHERE id=?1 AND (?2 IS NULL OR invite=?2)",
+            params![id, invite], |row| row.get(0),
+        ).optional()?.ok_or_else(ApiError::missing)?;
+        let room = RoomEnvelope::from_persisted(&current).map_err(ApiError::room_state)?;
+        room.require_finished().map_err(ApiError::bad)?;
+    }
+    let traces = store
+        .inner
+        .rooms
+        .lock()
+        .unwrap()
+        .get(&id)
+        .and_then(|r| r.bot_traces.lock().ok().map(|v| v.clone()))
+        .unwrap_or_default();
+    Ok(([("cache-control", "no-store")], Json(traces)))
+}
 async fn post_command(
     State(store): State<Store>,
     Path(id): Path<String>,
@@ -861,6 +927,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/rooms/{roomId}/state", get(get_state))
         .route("/api/rooms/{roomId}/spectate", get(spectate))
         .route("/api/rooms/{roomId}/replay", get(get_replay))
+        .route("/api/rooms/{roomId}/bot-traces", get(get_bot_traces))
         .route("/api/rooms/{roomId}/catalog", get(room_catalog))
         .route("/api/rooms/{roomId}/events", get(events))
         .route("/api/rooms/{roomId}/commands", post(post_command))

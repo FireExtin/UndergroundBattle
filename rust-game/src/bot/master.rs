@@ -82,8 +82,19 @@ impl Budget {
     }
 }
 
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct SearchTrace {
+    pub candidate_indices: Vec<usize>,
+    pub visit_probs: Vec<f32>,
+    pub root_q: f32,
+    pub visits: u32,
+    pub value_team: usize,
+    pub rule_scores: Vec<i32>,
+}
+
 pub struct SearchResult {
     pub action: Action,
+    pub trace: Option<SearchTrace>,
     #[cfg(feature = "bot-eval")]
     pub state_feat: Option<nn::StateInput>,
     #[cfg(feature = "bot-eval")]
@@ -101,8 +112,21 @@ pub fn determinize(g: &Game, seat: usize, rng: &mut Rng) -> Game {
     sim.chronicle.clear();
     sim.random = rng.next();
     rng.shuffle(&mut sim.world);
-    if sim.players[seat].deck.len() > 1 {
-        rng.shuffle(&mut sim.players[seat].deck[1..]);
+    let knows_top = !sim.players[seat].eliminated
+        && sim.regions.iter().flat_map(|r| &r.cards).any(|c| {
+            c.controller == seat
+                && !c.face_down
+                && crate::rules::definition(&c.definition)
+                    .modifiers
+                    .iter()
+                    .any(|m| matches!(m, crate::rules::StaticModifier::PeekOwnDeckTop))
+        });
+    if knows_top {
+        if sim.players[seat].deck.len() > 1 {
+            rng.shuffle(&mut sim.players[seat].deck[1..]);
+        }
+    } else {
+        rng.shuffle(&mut sim.players[seat].deck);
     }
     // Keep already-committed mystic contest card IDs in each opponent's hand
     // while still randomizing their definitions so determinize() stays strictly
@@ -406,6 +430,7 @@ pub fn search(
         let action = search_pending_choice(g, seat, &v, model, budget, seed)?;
         return Some(SearchResult {
             action,
+            trace: None,
             #[cfg(feature = "bot-eval")]
             state_feat: None,
             #[cfg(feature = "bot-eval")]
@@ -420,6 +445,7 @@ pub fn search(
         let action = policy::choose(&v)?;
         return Some(SearchResult {
             action,
+            trace: None,
             #[cfg(feature = "bot-eval")]
             state_feat: None,
             #[cfg(feature = "bot-eval")]
@@ -435,6 +461,7 @@ pub fn search(
         let action = candidates.into_iter().next()?.1;
         return Some(SearchResult {
             action,
+            trace: None,
             #[cfg(feature = "bot-eval")]
             state_feat: None,
             #[cfg(feature = "bot-eval")]
@@ -450,6 +477,7 @@ pub fn search(
         let action = candidates[0].1.clone();
         return Some(SearchResult {
             action,
+            trace: None,
             #[cfg(feature = "bot-eval")]
             state_feat: None,
             #[cfg(feature = "bot-eval")]
@@ -545,16 +573,25 @@ pub fn search(
         })
         .unwrap();
 
-    #[cfg(feature = "bot-eval")]
-    let (visit_probs, root_q) = {
-        let tot = total_visits.max(1) as f32;
-        let probs = visits.iter().map(|&n| n as f32 / tot).collect();
-        let q = val_sum.iter().sum::<f32>() / tot;
-        (probs, q)
-    };
+    let tot = total_visits.max(1) as f32;
+    let visit_probs: Vec<f32> = visits.iter().map(|&n| n as f32 / tot).collect();
+    let root_q = val_sum.iter().sum::<f32>() / tot;
+    let candidate_indices: Vec<usize> = candidates
+        .iter()
+        .filter_map(|(_, a)| v.legal_actions.iter().position(|l| &l.action == a))
+        .collect();
+    let trace = (candidate_indices.len() == candidates.len()).then(|| SearchTrace {
+        candidate_indices,
+        visit_probs: visit_probs.clone(),
+        root_q,
+        visits: total_visits,
+        value_team: g.team(seat),
+        rule_scores: candidates.iter().map(|(s, _)| *s).collect(),
+    });
 
     Some(SearchResult {
         action: candidates[best].1.clone(),
+        trace,
         #[cfg(feature = "bot-eval")]
         state_feat: Some(state_feat),
         #[cfg(feature = "bot-eval")]
@@ -567,10 +604,15 @@ pub fn search(
 }
 
 pub fn choose(g: &Game, seat: usize) -> Option<Action> {
+    choose_with_trace(g, seat).map(|(a, _)| a)
+}
+
+pub fn choose_with_trace(g: &Game, seat: usize) -> Option<(Action, Option<SearchTrace>)> {
     let seed = g
         .seed
         .wrapping_mul(0x9e3779b97f4a7c15)
         .wrapping_add(g.version.wrapping_mul(0xbf58476d1ce4e5b9))
         ^ ((seat as u64 + 1).wrapping_mul(0x94d049bb133111eb));
-    search(g, seat, nn::embedded(), Budget::live(g.players.len() > 2), seed).map(|r| r.action)
+    search(g, seat, nn::embedded(), Budget::live(g.players.len() > 2), seed)
+        .map(|r| (r.action, r.trace))
 }

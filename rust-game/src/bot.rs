@@ -135,6 +135,14 @@ pub fn action(g: &Game, seat: usize) -> Option<Action> {
 }
 
 pub fn action_with_difficulty(g: &Game, seat: usize, difficulty: Difficulty) -> Option<Action> {
+    action_with_difficulty_and_trace(g, seat, difficulty).map(|(a, _)| a)
+}
+
+pub fn action_with_difficulty_and_trace(
+    g: &Game,
+    seat: usize,
+    difficulty: Difficulty,
+) -> Option<(Action, Option<master::SearchTrace>)> {
     let acting = g.pending.as_ref().map_or_else(
         || g.can_fast(seat) && !g.passed.contains(&seat),
         |p| p.seat == seat,
@@ -143,16 +151,25 @@ pub fn action_with_difficulty(g: &Game, seat: usize, difficulty: Difficulty) -> 
         return None;
     }
     match difficulty {
-        Difficulty::Standard => policy::choose(&g.view(seat)),
-        Difficulty::Master => master::choose(g, seat),
+        Difficulty::Standard => policy::choose(&g.view(seat)).map(|a| (a, None)),
+        Difficulty::Master => master::choose_with_trace(g, seat),
     }
 }
 
 pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
+    command_with_trace(room, seat).map(|(c, _, _)| c)
+}
+
+pub fn command_with_trace(
+    room: &RoomEnvelope,
+    seat: usize,
+) -> Option<(RoomCommand, Action, Option<master::SearchTrace>)> {
     if room.pacing.pause.is_some() {
         return None;
     }
-    let selected = action(room, seat)?;
+    let (selected, trace) =
+        action_with_difficulty_and_trace(room, seat, room.players[seat].bot_difficulty)?;
+    let raw = selected.clone();
     let action = if let Some(w) = &room.pacing.window {
         let window_id = w.id.clone();
         match (w.members.get(&seat)?, selected.kind.as_str()) {
@@ -175,11 +192,15 @@ pub fn command(room: &RoomEnvelope, seat: usize) -> Option<RoomCommand> {
     } else {
         selected.into()
     };
-    Some(RoomCommand {
-        command_id: format!("bot:{seat}:{}", room.revision),
-        expected_version: room.revision,
-        action,
-    })
+    Some((
+        RoomCommand {
+            command_id: format!("bot:{seat}:{}", room.revision),
+            expected_version: room.revision,
+            action,
+        },
+        raw,
+        trace,
+    ))
 }
 
 #[cfg(test)]

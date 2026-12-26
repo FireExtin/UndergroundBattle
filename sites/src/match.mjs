@@ -39,8 +39,9 @@ function seatAssignments({ store, kernel }, mode, group, now) {
     SELECT ?,?,?,?,0,?,? WHERE (SELECT COUNT(*) FROM match_tickets WHERE room_id IS NULL AND seen_ms>=? AND ticket_hash IN (${hashes.map(() => '?').join(',')}))=?`,
     id, invite, state, state, secure(16), now, now - activeMs, ...hashes, group.length)];
   for (const [seat, p] of group.entries()) {
-    batch.push(store.stmt('INSERT INTO seats(room_id,seat,token_hash) SELECT id,?,? FROM rooms WHERE id=?', seat, p.token_hash, id),
-      store.stmt('UPDATE match_tickets SET room_id=?,seat=? WHERE ticket_hash=? AND EXISTS(SELECT 1 FROM rooms WHERE id=?)', id, seat, p.ticket_hash, id));
+    const assigned = group.length === 1 ? (JSON.parse(p.entrant).my_seat ?? seat) : seat;
+    batch.push(store.stmt('INSERT INTO seats(room_id,seat,token_hash) SELECT id,?,? FROM rooms WHERE id=?', assigned, p.token_hash, id),
+      store.stmt('UPDATE match_tickets SET room_id=?,seat=? WHERE ticket_hash=? AND EXISTS(SELECT 1 FROM rooms WHERE id=?)', id, assigned, p.ticket_hash, id));
   }
   return batch;
 }

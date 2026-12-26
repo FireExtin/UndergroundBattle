@@ -1568,6 +1568,9 @@ impl Game {
     }
     // Every production caller validates against the public admission registry above.
     pub(crate) fn start_validated_decks(&mut self,decks:Vec<crate::deck::DeckDraft>)->RuleResult<()> {
+        self.start_validated_decks_with_first_team(decks, None)
+    }
+    pub(crate) fn start_validated_decks_with_first_team(&mut self,decks:Vec<crate::deck::DeckDraft>,first_team_override:Option<usize>)->RuleResult<()> {
         if self.status == "finished" {
             self.chronicle.clear();
         }
@@ -1673,6 +1676,9 @@ impl Game {
         }
         self.place_encounters(aside, Some(count - 1));
         self.first_team = self.random_below(2);
+        if let Some(ft) = first_team_override {
+            self.first_team = ft % 2;
+        }
         self.turn = 1;
         self.privilege_used = false;
         self.mscq02_observe_start();

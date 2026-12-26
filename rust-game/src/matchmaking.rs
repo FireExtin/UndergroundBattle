@@ -40,6 +40,12 @@ pub struct MatchRequest {
     pub allow_bots: bool,
     pub bot_after_seconds: u32,
     pub ticket: Option<String>,
+    #[serde(default)]
+    pub game_seed: Option<u64>,
+    #[serde(default)]
+    pub my_seat: Option<usize>,
+    #[serde(default)]
+    pub first_team: Option<usize>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -53,6 +59,12 @@ pub struct Entrant {
     bot_deck_draft: Option<DeckDraft>,
     #[serde(default, skip_serializing_if = "bot::Difficulty::standard")]
     bot_difficulty: bot::Difficulty,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_seed: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub my_seat: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_team: Option<usize>,
 }
 impl MatchRequest {
     pub fn entrant(self, seed: u64) -> RuleResult<Entrant> {
@@ -90,6 +102,17 @@ impl MatchRequest {
             (None, None)
         };
         let bot_difficulty = self.bot_difficulty.unwrap_or_default();
+        let capacity = if self.mode == "duel" { 2 } else { 4 };
+        if let Some(seat) = self.my_seat {
+            if seat >= capacity {
+                return Err("指定座位超出模式人数上限".into());
+            }
+        }
+        if let Some(ft) = self.first_team {
+            if ft > 1 {
+                return Err("指定先手队伍须为 0 或 1".into());
+            }
+        }
         Ok(Entrant {
             name,
             deck_id,
@@ -97,6 +120,9 @@ impl MatchRequest {
             bot_deck,
             bot_deck_draft,
             bot_difficulty,
+            game_seed: self.game_seed,
+            my_seat: self.my_seat,
+            first_team: self.first_team,
         })
     }
 }
@@ -171,6 +197,13 @@ impl Game {
         Ok(())
     }
 }
+pub fn entrant_seat(entrants: &[Entrant], idx: usize) -> usize {
+    if entrants.len() == 1 {
+        entrants[0].my_seat.unwrap_or(0)
+    } else {
+        idx
+    }
+}
 pub fn open(
     id: String,
     invite: String,
@@ -186,48 +219,106 @@ pub fn open(
         .find(|d| *d == bot::Difficulty::Master)
         .unwrap_or(bot::Difficulty::Standard);
     let solo_practice = entrants.len() == 1 && practice.is_some();
-    let mut seats = entrants.into_iter().enumerate().map(|(seat, e)| {
-        let mut p = Player::new(seat, e.name, e.deck_id);
-        p.ready = true;
-        p.deck_snapshot = Some(e.deck);
-        p
-    });
-    let mut g = Game::new_lobby(id, invite, mode, seats.next().unwrap(), seed)?;
-    g.players.extend(seats);
-    let mut rng = bot::Rng(seed);
-    for seat in g.players.len()..g.capacity() {
-        let player = match (practice.as_deref(), practice_draft.as_ref()) {
-            (_, Some(draft)) => bot_player(seat, "custom", draft.clone(), bot_difficulty),
-            (Some("random"), None) => {
-                let deck = bot::practice_deck(g.players[0].deck_snapshot.as_ref().unwrap(), &mut rng);
-                let id = catalog::deck(&deck.id).map_or("custom", |d| d.id.as_str());
-                bot_player(seat, id, deck, bot_difficulty)
-            }
-            (Some(id), None) => bot_player(seat, id, deck::preset(id)?, bot_difficulty),
-            (None, None) => bot_player(
-                seat,
-                "custom",
-                bot::deck(seed.wrapping_add(seat as u64)),
-                bot_difficulty,
-            ),
+    let seed = if solo_practice {
+        entrants[0].game_seed.unwrap_or(seed)
+    } else {
+        seed
+    };
+    let first_team_override = if solo_practice {
+        entrants[0].first_team
+    } else {
+        None
+    };
+    let target_seat = if solo_practice {
+        entrants[0].my_seat.unwrap_or(0)
+    } else {
+        0
+    };
+    let mut g = if solo_practice && target_seat > 0 {
+        let e = entrants.into_iter().next().unwrap();
+        let human_deck = e.deck.clone();
+        let mut rng = bot::Rng(seed);
+        let make_bot = |seat: usize, rng: &mut bot::Rng| -> RuleResult<Player> {
+            Ok(match (practice.as_deref(), practice_draft.as_ref()) {
+                (_, Some(draft)) => bot_player(seat, "custom", draft.clone(), bot_difficulty),
+                (Some("random"), None) => {
+                    let deck = bot::practice_deck(&human_deck, rng);
+                    let id = catalog::deck(&deck.id).map_or("custom", |d| d.id.as_str());
+                    bot_player(seat, id, deck, bot_difficulty)
+                }
+                (Some(id), None) => bot_player(seat, id, deck::preset(id)?, bot_difficulty),
+                (None, None) => bot_player(
+                    seat,
+                    "custom",
+                    bot::deck(seed.wrapping_add(seat as u64)),
+                    bot_difficulty,
+                ),
+            })
         };
-        g.players.push(player);
-    }
+        let p0 = make_bot(0, &mut rng)?;
+        let mut g = Game::new_lobby(id, invite, mode, p0, seed)?;
+        let cap = g.capacity();
+        for seat in 1..cap {
+            if seat == target_seat {
+                let mut p = Player::new(seat, e.name.clone(), e.deck_id.clone());
+                p.ready = true;
+                p.deck_snapshot = Some(e.deck.clone());
+                g.players.push(p);
+            } else {
+                g.players.push(make_bot(seat, &mut rng)?);
+            }
+        }
+        g
+    } else {
+        let mut seats = entrants.into_iter().enumerate().map(|(seat, e)| {
+            let mut p = Player::new(seat, e.name, e.deck_id);
+            p.ready = true;
+            p.deck_snapshot = Some(e.deck);
+            p
+        });
+        let mut g = Game::new_lobby(id, invite, mode, seats.next().unwrap(), seed)?;
+        g.players.extend(seats);
+        let mut rng = bot::Rng(seed);
+        for seat in g.players.len()..g.capacity() {
+            let player = match (practice.as_deref(), practice_draft.as_ref()) {
+                (_, Some(draft)) => bot_player(seat, "custom", draft.clone(), bot_difficulty),
+                (Some("random"), None) => {
+                    let deck = bot::practice_deck(g.players[0].deck_snapshot.as_ref().unwrap(), &mut rng);
+                    let id = catalog::deck(&deck.id).map_or("custom", |d| d.id.as_str());
+                    bot_player(seat, id, deck, bot_difficulty)
+                }
+                (Some(id), None) => bot_player(seat, id, deck::preset(id)?, bot_difficulty),
+                (None, None) => bot_player(
+                    seat,
+                    "custom",
+                    bot::deck(seed.wrapping_add(seat as u64)),
+                    bot_difficulty,
+                ),
+            };
+            g.players.push(player);
+        }
+        g
+    };
     let decks = g
         .players
         .iter_mut()
         .map(|p| p.deck_snapshot.take().unwrap())
         .collect();
-    g.start_validated_decks(decks)?;
+    g.start_validated_decks_with_first_team(decks, first_team_override)?;
     g.drive()?;
     let mut room = RoomEnvelope::from_game(g);
     if solo_practice { room.practice = Some(Default::default()); }
     Ok(room)
 }
 pub fn next_bot(room: &RoomEnvelope) -> Option<(usize, RoomCommand)> {
+    next_bot_with_trace(room).map(|(s, c, _, _)| (s, c))
+}
+pub fn next_bot_with_trace(
+    room: &RoomEnvelope,
+) -> Option<(usize, RoomCommand, crate::model::Action, Option<bot::master::SearchTrace>)> {
     if let Some(p) = &room.pending {
         return match room.players[p.seat].seat_kind {
-            SeatKind::Bot => bot::command(room, p.seat).map(|cmd| (p.seat, cmd)),
+            SeatKind::Bot => bot::command_with_trace(room, p.seat).map(|(c, a, t)| (p.seat, c, a, t)),
             _ => None,
         };
     }
@@ -239,5 +330,5 @@ pub fn next_bot(room: &RoomEnvelope) -> Option<(usize, RoomCommand)> {
     room.players
         .iter()
         .filter(|p| p.seat_kind == SeatKind::Bot)
-        .find_map(|p| bot::command(room, p.seat).map(|cmd| (p.seat, cmd)))
+        .find_map(|p| bot::command_with_trace(room, p.seat).map(|(c, a, t)| (p.seat, c, a, t)))
 }
