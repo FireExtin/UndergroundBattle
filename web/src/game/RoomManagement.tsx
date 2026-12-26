@@ -5,6 +5,7 @@ export function RoomManagement({ view, blocked, onAction, refresh }: {
   view: View; blocked: boolean; onAction: (action: Action) => void; refresh: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState('');
+  const [confirmConcede, setConfirmConcede] = useState(false);
   if (!view.canPause) return null;
   const pauser = view.pause && view.players.find(player => player.seat === view.pause!.pausedBy)?.name;
   return <section className="hg-room-management" aria-label="保存与继续牌桌">
@@ -18,6 +19,14 @@ export function RoomManagement({ view, blocked, onAction, refresh }: {
         try { await navigator.clipboard.writeText(`${location.origin}/?invite=${encodeURIComponent(view.inviteCode)}`); setCopyStatus('此桌邀请链接已复制'); }
         catch { setCopyStatus(`无法复制，请分享邀请码 ${view.inviteCode}`); }
       }}>复制此桌邀请链接</button>
+      {!confirmConcede ? (
+        <button className="hg-button hg-button-quiet" disabled={blocked || !!view.pause} onClick={() => setConfirmConcede(true)}>掀桌投降</button>
+      ) : (
+        <>
+          <button className="hg-button hg-button-primary" disabled={blocked || !!view.pause} onClick={() => { setConfirmConcede(false); onAction({ kind: 'concede' }); }}>确认掀桌投降</button>
+          <button className="hg-button hg-button-quiet" disabled={blocked} onClick={() => setConfirmConcede(false)}>算了</button>
+        </>
+      )}
     </div>
     {view.pause && <p>暂停且行动已确认后，牌桌不自动轮询。伙伴恢复后，点“查看最新状态”或刷新页面同步。</p>}
     {copyStatus && <p role="status">{copyStatus}</p>}

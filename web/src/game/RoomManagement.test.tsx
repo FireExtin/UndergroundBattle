@@ -28,3 +28,11 @@ it('does not offer pause against a kernel without that capability', () => {
   render(<RoomManagement view={testView} blocked={false} onAction={vi.fn()} refresh={vi.fn()} />);
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
+it('requires two-step confirmation before sending concede', () => {
+  const onAction = vi.fn();
+  render(<RoomManagement view={{ ...testView, canPause: true }} blocked={false} onAction={onAction} refresh={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '掀桌投降' }));
+  expect(onAction).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '确认掀桌投降' }));
+  expect(onAction).toHaveBeenCalledExactlyOnceWith({ kind: 'concede' });
+});

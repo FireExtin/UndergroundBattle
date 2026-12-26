@@ -13,7 +13,7 @@ fn practice(deck: &str, seed: u64) -> RoomEnvelope {
         mode: "duel".into(),
         name: "练习".into(),
         deck: MatchDeck::Id(deck.into()),
-        bot_deck: Some("watchers".into()),
+        bot_deck: Some(MatchDeck::Id("watchers".into())),
         bot_difficulty: None,
         allow_bots: true,
         bot_after_seconds: 0,

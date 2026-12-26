@@ -24,6 +24,7 @@ pub enum SessionAction {
     SetBot { seat: usize, occupied: bool },
     PauseRoom,
     ResumeRoom,
+    Concede,
     RewindPractice { step: u64 },
     Game {
         action: Action,
@@ -455,6 +456,7 @@ impl RoomEnvelope {
                 | SessionAction::SubmitResponse { .. }
                 | SessionAction::PauseRoom
                 | SessionAction::ResumeRoom
+                | SessionAction::Concede
         );
         if (strict && command.expected_version != self.revision)
             || command.expected_version > self.revision
@@ -495,6 +497,21 @@ impl RoomEnvelope {
                     .ok_or_else(|| failure("invalid_action", "此桌尚未暂停"))?;
                 self.restart_clock(pause.paused_at_ms, now)
                     .map_err(|e| failure("invalid_action", e))?;
+                self.pacing.pause = None;
+            }
+            SessionAction::Concede => {
+                if self.game.status != "playing" {
+                    return Err(failure("invalid_action", "只有进行中的对局可以投降"));
+                }
+                let Some(player) = self.game.players.get(seat) else {
+                    return Err(failure("invalid_action", "无效座位"));
+                };
+                let opp_team = 1 - self.game.team(seat);
+                let name = player.name.clone();
+                self.game.version = revision;
+                self.game.note(format!("{name} 掀桌投降"));
+                self.game.finish(opp_team);
+                self.pacing.window = None;
                 self.pacing.pause = None;
             }
             SessionAction::Game { action } => {
@@ -806,4 +823,57 @@ fn partial_matches(candidate: &Action, draft: &Action) -> bool {
             .cost_selected
             .as_ref()
             .is_none_or(|v| candidate.cost_selected.as_ref() == Some(v))
+}
+
+#[cfg(test)]
+mod concede_tests {
+    use super::*;
+    use crate::matchmaking::{self, MatchDeck, MatchRequest};
+
+    #[test]
+    fn concede_finishes_playing_room_for_opponent_team() {
+        let req = MatchRequest {
+            mode: "duel".into(),
+            deck: MatchDeck::Id("veil-sanctuary".into()),
+            bot_deck: Some(MatchDeck::Id("hunters-return".into())),
+            bot_difficulty: None,
+            name: "Tester".into(),
+            allow_bots: true,
+            bot_after_seconds: 0,
+            ticket: None,
+        };
+        let entrant = req.entrant(42).unwrap();
+        let room = matchmaking::open("r1".into(), "INV".into(), "duel".into(), vec![entrant], 42).unwrap();
+        assert_eq!(room.game.status, "playing");
+        let cmd = RoomCommand {
+            command_id: "concede-1".into(),
+            expected_version: room.revision,
+            action: SessionAction::Concede,
+        };
+        let out = room.transition(0, Some(cmd), 1000).unwrap();
+        assert!(out.error_code.is_none(), "{:?}", out.error_message);
+        let after = RoomEnvelope::from_persisted(&out.state).unwrap();
+        assert_eq!(after.game.status, "finished");
+        assert_eq!(after.game.winner_team, Some(1));
+        assert!(after.pacing.window.is_none());
+        assert!(after.game.log.iter().any(|l| l.text.contains("掀桌投降")));
+    }
+
+    #[test]
+    fn match_request_accepts_custom_bot_deck_draft() {
+        let custom = crate::deck::preset("hunters-return").unwrap();
+        let req = MatchRequest {
+            mode: "duel".into(),
+            deck: MatchDeck::Id("veil-sanctuary".into()),
+            bot_deck: Some(MatchDeck::Draft(custom)),
+            bot_difficulty: None,
+            name: "Tester".into(),
+            allow_bots: true,
+            bot_after_seconds: 0,
+            ticket: None,
+        };
+        let entrant = req.entrant(7).unwrap();
+        let room = matchmaking::open("r2".into(), "INV2".into(), "duel".into(), vec![entrant], 7).unwrap();
+        assert_eq!(room.game.status, "playing");
+    }
 }
