@@ -209,6 +209,11 @@ impl Game {
         let Some((_, host)) = self.board(&attachment.host_id) else {
             return false;
         };
+        if crate::effect_plan::plans().get(&attachment.card.definition).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::NonCoreCharacter)))
+            && crate::core_zone::is_core(&host.definition)
+        {
+            return false;
+        }
         // Remaining attached is a continuous condition, not a new targeting event:
         // barriers and shields never remove an already attached card.
         let kind = match spec.host.kind {

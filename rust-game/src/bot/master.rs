@@ -603,6 +603,7 @@ pub fn search(
     })
 }
 
+#[allow(dead_code)]
 pub fn choose(g: &Game, seat: usize) -> Option<Action> {
     choose_with_trace(g, seat).map(|(a, _)| a)
 }

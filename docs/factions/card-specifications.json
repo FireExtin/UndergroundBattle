@@ -84656,6 +84656,167 @@
       "activeFaceOnlyForTypeIconsAndAbilities": true,
       "identityNameAndSubtitleSharedWithPhysicalCard": true,
       "constructionRole": "transformedViewNotAdditionalDeckCard"
+    },
+    "BH04": {
+      "cardId": "BH04",
+      "batchId": "BH-B1A",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH04 幻灭实质.jpg",
+        "imageSha256": "863178d17404edead64a891367dce77c0764e603a0c3f264f7a1e21db4774c0d",
+        "evidenceId": "card-BH04",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "幻灭实质",
+        "colorKey": "黄",
+        "basicType": "事务",
+        "subtypes": [
+          "法术",
+          "命运"
+        ],
+        "printedCost": 2,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "隐秘：+3",
+          "快速行动：终止堆叠中的目标附属牌。预测2。"
+        ]
+      }
+    },
+    "BH07": {
+      "cardId": "BH07",
+      "batchId": "BH-B1A",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH07 拳击手.jpg",
+        "imageSha256": "362c81d3062ee3dbbc07a9a5235725ecac103ef635c780ab80dba29864349581",
+        "evidenceId": "card-BH07",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "拳击手",
+        "colorKey": "绿",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "运动员"
+        ],
+        "printedCost": 1,
+        "defense": 1,
+        "printedKeywords": [
+          "公开",
+          "威名"
+        ],
+        "printedRuleTextLines": [
+          "公开 威名",
+          "快速行动1：拳击手获得［黑刀］直到回合结束。"
+        ]
+      }
+    },
+    "BH18": {
+      "cardId": "BH18",
+      "batchId": "BH-B1A",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH18 异化鳄龟.jpg",
+        "imageSha256": "33de54717e84d0279112d9e0e469ca4aec9cf4d80d34ccac472fb20f7a5e54de",
+        "evidenceId": "card-BH18",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "异化鳄龟",
+        "colorKey": "蓝",
+        "basicType": "角色",
+        "subtypes": [
+          "鳄",
+          "龟",
+          "魔宠"
+        ],
+        "printedCost": 4,
+        "defense": 2,
+        "printedKeywords": [
+          "隐匿",
+          "袭击1",
+          "不能被装备结附"
+        ],
+        "printedRuleTextLines": [
+          "隐匿 袭击1 不能被装备结附",
+          "持续：若本地区有本方法师或吸血鬼角色，异化鳄龟获得［黑眼］［黑星］。",
+          "快速行动，弃一张名为鲜血的牌：潜伏。"
+        ]
+      }
+    },
+    "BH25": {
+      "cardId": "BH25",
+      "batchId": "BH-B1A",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH25 注定的危险.jpg",
+        "imageSha256": "0a17e1ed93c0cc8aa74e9b0a5b11369b26b6a57d338412485153f6cee46b0e2b",
+        "evidenceId": "card-BH25",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "注定的危险",
+        "colorKey": "红",
+        "basicType": "附属",
+        "subtypes": [
+          "命运"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标非核心角色",
+          "准备步骤强制触发：对所结附的角色造成1点创伤。若本地区已毁灭，抓一张牌。"
+        ]
+      }
+    },
+    "BH46": {
+      "cardId": "BH46",
+      "batchId": "BH-B1A",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH46 思绪水母.jpg",
+        "imageSha256": "d415f19d181f2c7cf4882b8b1d235b6113622e67b1277635168fee2c9ba6c1b3",
+        "evidenceId": "card-BH46",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "思绪水母",
+        "colorKey": "紫",
+        "basicType": "角色",
+        "subtypes": [
+          "水母",
+          "意识"
+        ],
+        "printedCost": 1,
+        "defense": 1,
+        "printedKeywords": [
+          "灵体"
+        ],
+        "printedRuleTextLines": [
+          "灵体",
+          "现身触发：将你的牌库顶牌封印在思绪水母上。",
+          "神秘学博弈2。（手牌行动2，从你手中弃掉此牌：进行一次隐秘对抗。）"
+        ]
+      }
     }
   },
   "acceptanceCaseScope": "除明确写四人流程或2V2的案例外，确定性场景以1V1为准；不声称复杂模块的多人解释已经全部核清。",

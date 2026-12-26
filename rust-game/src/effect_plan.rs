@@ -152,6 +152,7 @@ pub enum AttachmentHost {
     CharacterOrOwnSociety,
     OwnCharacter,
     Character,
+    NonCoreCharacter,
     Region,
     OwnSociety,
 }

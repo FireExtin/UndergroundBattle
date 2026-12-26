@@ -206,6 +206,11 @@ impl Game {
 
     pub(crate) fn attachment_restriction(&self, id: &str, attachment: &str) -> Option<&'static str> {
         let (_, host) = self.board(id).filter(|(_, c)| !c.face_down)?;
+        if crate::effect_plan::plans().get(attachment).is_some_and(|p| matches!(p.attach_to, Some(crate::effect_plan::AttachmentHost::NonCoreCharacter)))
+            && crate::core_zone::is_core(&host.definition)
+        {
+            return Some("该附属只能结附于非核心角色");
+        }
         let rules = self.text_rules(host);
         let types = &card(attachment).subtypes;
         if rules.modifiers.iter().any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::AttachmentHost { except })

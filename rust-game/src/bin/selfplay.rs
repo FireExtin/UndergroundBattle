@@ -497,7 +497,7 @@ mod tests {
         use hegemony_server::catalog::catalog;
         let mut prints = BTreeSet::new();
         let mut societies = BTreeSet::new();
-        for seed in 0..512 {
+        for seed in 0..1024 {
             let draft = hegemony_server::deck::validate(setup::draft(seed, 0)).unwrap();
             assert_eq!(draft.cards.iter().map(|e| e.count).sum::<usize>(), hegemony_server::deck::MINIMUM_CARDS);
             prints.extend(draft.cards.into_iter().map(|e| e.card_id));

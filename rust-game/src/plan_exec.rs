@@ -14,7 +14,7 @@ impl CardPlan {
         if let Some(host) = &self.attach_to {
             let (zone, kind, relation) = match host {
                 AttachmentHost::OwnCharacter | AttachmentHost::OwnCharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::ControlledByActor),
-                AttachmentHost::OnEnterCharacter | AttachmentHost::Character | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
+                AttachmentHost::OnEnterCharacter | AttachmentHost::Character | AttachmentHost::NonCoreCharacter | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
                 AttachmentHost::Attachment => (Zone::Board, EntityKind::Attachment, Relation::Any),
                 AttachmentHost::Region => (Zone::Region, EntityKind::Any, Relation::Any),
                 AttachmentHost::OwnSociety => (Zone::Society, EntityKind::Any, Relation::ControlledByActor),

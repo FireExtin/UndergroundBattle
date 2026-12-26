@@ -3413,5 +3413,30 @@
     "url": "/cards/BQ117.jpg",
     "source": "resource/ymsj-fun.github.io/cards/BQ117 失控的小镇.jpg",
     "sha256": "3cf2148cb1b236af1ddcc4f0051156ed0cbd24d79764dad3bd3682e961bba7c9"
+  },
+  "BH04": {
+    "url": "/cards/BH04.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH04 幻灭实质.jpg",
+    "sha256": "863178d17404edead64a891367dce77c0764e603a0c3f264f7a1e21db4774c0d"
+  },
+  "BH07": {
+    "url": "/cards/BH07.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH07 拳击手.jpg",
+    "sha256": "362c81d3062ee3dbbc07a9a5235725ecac103ef635c780ab80dba29864349581"
+  },
+  "BH18": {
+    "url": "/cards/BH18.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH18 异化鳄龟.jpg",
+    "sha256": "33de54717e84d0279112d9e0e469ca4aec9cf4d80d34ccac472fb20f7a5e54de"
+  },
+  "BH25": {
+    "url": "/cards/BH25.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH25 注定的危险.jpg",
+    "sha256": "0a17e1ed93c0cc8aa74e9b0a5b11369b26b6a57d338412485153f6cee46b0e2b"
+  },
+  "BH46": {
+    "url": "/cards/BH46.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH46 思绪水母.jpg",
+    "sha256": "d415f19d181f2c7cf4882b8b1d235b6113622e67b1277635168fee2c9ba6c1b3"
   }
 }

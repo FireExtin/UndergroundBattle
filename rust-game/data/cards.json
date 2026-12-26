@@ -11181,11 +11181,214 @@
         "normalization": "Purple +X is the existing mystic value symbol; prior research prose calling it regional influence is not used."
       }
     },
-    {"id": "XQ35", "name": "白骨仆人", "kind": "character", "type": "不死生物/骨骼/奴仆", "cost": 0, "costAppearance": "dash", "loyalty": [], "color": "黑", "magic": "死亡", "subtypes": ["不死生物", "骨骼", "奴仆"], "text": "白骨仆人不能正面打出或付费现身。墓地行动1，将你墓地中的另一张角色牌封印在本方秘社上：将白骨仆人从你的墓地移回场上并横置，且置于地区一。该能力每回合只能发动一次。", "defense": 1, "keywords": [], "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ35", "image": "resource/ymsj-fun.github.io/cards/XQ35 白骨仆人.jpg", "imageSha256": "16848181852ab99f7caa29cf84b65a1a018c644da3ad6b4e1aa0bb635c7920b3"}},
-    {"id": "BQ084", "name": "战栗凶灵", "kind": "character", "subtypes": ["梦境", "幽灵"], "cost": 5, "loyalty": ["黑色"], "color": "黑", "magic": "星辰", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 1, "influence": 0}}, "defense": 1, "text": "非资产；灵体\n进场触发 你可以将一张封印在本方秘社上且名为精神锚点的牌洗入其拥有者的牌库，若你如此做，将你墓地中的目标角色牌放置进场并置于本地区。", "keywords": ["非资产", "灵体"], "unique": false, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ084", "image": "resource/ymsj-fun.github.io/cards/BQ084 战栗凶灵.jpg", "imageSha256": "c6e661db496bbde8718a5af312ec64704f597d41bce424f9a0034132a16080af"}},
-    {"id": "CQ10", "name": "朱苏德拉·纳匹什提姆", "subtitle": "永劫的智者", "kind": "character", "subtypes": ["吸血鬼", "学者"], "cost": 8, "loyalty": ["蓝色", "蓝色", "蓝色", "蓝色"], "color": "蓝", "society": "王座会", "magic": "鲜血", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 2}, "temporary": {"investigation": 1, "combat": 0, "influence": 1}}, "defense": 4, "text": "公开〔日形〕领袖\n进场触发 你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个隐秘〔月形〕标志，就重复一次该过程。\n准备步骤触发 若你的手牌数量比所有其他玩家都多，在目标地区上放置一个本方势力标志。", "keywords": ["公开〔日形〕领袖"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ10", "image": "resource/ymsj-fun.github.io/cards/CQ10 朱苏德拉·纳匹什提姆.jpg", "imageSha256": "034b75bf01c010c74474f8357d089862603cfe27fc537b0dd2f537e541e7e2bb"}},
-    {"id": "CQ09", "name": "依莲娜·弗朗索瓦", "subtitle": "午夜魅影", "kind": "character", "subtypes": ["吸血鬼", "法师"], "cost": 6, "loyalty": ["蓝色"], "color": "蓝", "society": "王座会", "magic": "死亡", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 1}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 3, "text": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的吸血鬼、法师或魔宠牌获得隐秘+3。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，将你墓地中印刷费用小于或等于③的目标吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。", "keywords": [], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "CQ09", "image": "resource/ymsj-fun.github.io/cards/CQ09 依莲娜·弗朗索瓦.jpg", "imageSha256": "2822860ecfd29ee98df34cb8f6a1ede534faae6b6b1d9ebc7fc5eec712984143"}},
-    {"id": "BQ086", "name": "雅加达的萨迪金", "subtitle": "黄衣死神", "kind": "character", "subtypes": ["人类", "法师", "罪犯"], "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "死亡", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 1}, "temporary": {"investigation": 2, "combat": 0, "influence": 0}}, "defense": 3, "text": "创伤1\n触发 当一个本方角色死亡时，目标敌方玩家牺牲一个角色或暗藏者。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标本方研究附属上。", "keywords": ["创伤1"], "unique": true, "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ086", "image": "resource/ymsj-fun.github.io/cards/BQ086 雅加达的萨迪金.jpg", "imageSha256": "0a1ba46138c000ee4025aadf1b365048d1536fbb7f3feb0a7c536c9a3d100407"}},
+    {
+      "id": "XQ35",
+      "name": "白骨仆人",
+      "kind": "character",
+      "type": "不死生物/骨骼/奴仆",
+      "cost": 0,
+      "costAppearance": "dash",
+      "loyalty": [],
+      "color": "黑",
+      "magic": "死亡",
+      "subtypes": [
+        "不死生物",
+        "骨骼",
+        "奴仆"
+      ],
+      "text": "白骨仆人不能正面打出或付费现身。墓地行动1，将你墓地中的另一张角色牌封印在本方秘社上：将白骨仆人从你的墓地移回场上并横置，且置于地区一。该能力每回合只能发动一次。",
+      "defense": 1,
+      "keywords": [],
+      "supported": true,
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ35",
+        "image": "resource/ymsj-fun.github.io/cards/XQ35 白骨仆人.jpg",
+        "imageSha256": "16848181852ab99f7caa29cf84b65a1a018c644da3ad6b4e1aa0bb635c7920b3"
+      }
+    },
+    {
+      "id": "BQ084",
+      "name": "战栗凶灵",
+      "kind": "character",
+      "subtypes": [
+        "梦境",
+        "幽灵"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "黑色"
+      ],
+      "color": "黑",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "非资产；灵体\n进场触发 你可以将一张封印在本方秘社上且名为精神锚点的牌洗入其拥有者的牌库，若你如此做，将你墓地中的目标角色牌放置进场并置于本地区。",
+      "keywords": [
+        "非资产",
+        "灵体"
+      ],
+      "unique": false,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ084",
+        "image": "resource/ymsj-fun.github.io/cards/BQ084 战栗凶灵.jpg",
+        "imageSha256": "c6e661db496bbde8718a5af312ec64704f597d41bce424f9a0034132a16080af"
+      }
+    },
+    {
+      "id": "CQ10",
+      "name": "朱苏德拉·纳匹什提姆",
+      "subtitle": "永劫的智者",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼",
+        "学者"
+      ],
+      "cost": 8,
+      "loyalty": [
+        "蓝色",
+        "蓝色",
+        "蓝色",
+        "蓝色"
+      ],
+      "color": "蓝",
+      "society": "王座会",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 4,
+      "text": "公开〔日形〕领袖\n进场触发 你抓一张牌，目标玩家弃一张手牌。你的秘社上每有一个隐秘〔月形〕标志，就重复一次该过程。\n准备步骤触发 若你的手牌数量比所有其他玩家都多，在目标地区上放置一个本方势力标志。",
+      "keywords": [
+        "公开〔日形〕领袖"
+      ],
+      "unique": true,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ10",
+        "image": "resource/ymsj-fun.github.io/cards/CQ10 朱苏德拉·纳匹什提姆.jpg",
+        "imageSha256": "034b75bf01c010c74474f8357d089862603cfe27fc537b0dd2f537e541e7e2bb"
+      }
+    },
+    {
+      "id": "CQ09",
+      "name": "依莲娜·弗朗索瓦",
+      "subtitle": "午夜魅影",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼",
+        "法师"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "蓝色"
+      ],
+      "color": "蓝",
+      "society": "王座会",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 3,
+      "text": "现身触发 进行一次隐秘对抗。本次隐秘对抗中你所展示的吸血鬼、法师或魔宠牌获得隐秘+3。\n结束步骤触发 本回合中，若你曾赢得隐秘对抗，将你墓地中印刷费用小于或等于③的目标吸血鬼、法师或魔宠角色牌放置进场，并置于本地区。",
+      "keywords": [],
+      "unique": true,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ09",
+        "image": "resource/ymsj-fun.github.io/cards/CQ09 依莲娜·弗朗索瓦.jpg",
+        "imageSha256": "2822860ecfd29ee98df34cb8f6a1ede534faae6b6b1d9ebc7fc5eec712984143"
+      }
+    },
+    {
+      "id": "BQ086",
+      "name": "雅加达的萨迪金",
+      "subtitle": "黄衣死神",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "罪犯"
+      ],
+      "cost": 6,
+      "loyalty": [
+        "黑色",
+        "黑色",
+        "黑色"
+      ],
+      "color": "黑",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 3,
+      "text": "创伤1\n触发 当一个本方角色死亡时，目标敌方玩家牺牲一个角色或暗藏者。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标本方研究附属上。",
+      "keywords": [
+        "创伤1"
+      ],
+      "unique": true,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ086",
+        "image": "resource/ymsj-fun.github.io/cards/BQ086 雅加达的萨迪金.jpg",
+        "imageSha256": "0a1ba46138c000ee4025aadf1b365048d1536fbb7f3feb0a7c536c9a3d100407"
+      }
+    },
     {
       "id": "BQ046",
       "name": "探巡者莫佳娜",
@@ -11602,239 +11805,239 @@
       "text": "【隐秘】护盾1。行动2，横置一个本方触手角色：消灭其上有锁定标志的目标角色或暗藏者，你获得1名誉点。核心：在目标角色或暗藏者上放置一个锁定标志。遏制1。",
       "supported": true
     },
-{
-  "id": "BQ061",
-  "name": "钻研故纸堆",
-  "kind": "spell",
-  "subtypes": [
-    "策略"
-  ],
-  "cost": 1,
-  "loyalty": [
-    "灰色"
-  ],
-  "color": "灰",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+    {
+      "id": "BQ061",
+      "name": "钻研故纸堆",
+      "kind": "spell",
+      "subtypes": [
+        "策略"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "灰色"
+      ],
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘+5\n行动 将你墓地中的计划、任务或命令牌置于你的手中。",
+      "keywords": [],
+      "unique": false,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ061",
+        "image": "resource/ymsj-fun.github.io/cards/BQ061 钻研故纸堆.jpg",
+        "imageSha256": "deb8fe256760006dfe44627f8fbe769d7ff39be3d193e09cf78724e706e2ee69"
+      }
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "text": "隐秘+5\n行动 将你墓地中的计划、任务或命令牌置于你的手中。",
-  "keywords": [],
-  "unique": false,
-  "supported": true,
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "BQ061",
-    "image": "resource/ymsj-fun.github.io/cards/BQ061 钻研故纸堆.jpg",
-    "imageSha256": "deb8fe256760006dfe44627f8fbe769d7ff39be3d193e09cf78724e706e2ee69"
-  }
-},
-{
-  "id": "BQ049",
-  "name": "吞噬蔓延",
-  "kind": "spell",
-  "subtypes": [
-    "命令",
-    "强化"
-  ],
-  "cost": 2,
-  "loyalty": [
-    "红色"
-  ],
-  "color": "红",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+    {
+      "id": "BQ049",
+      "name": "吞噬蔓延",
+      "kind": "spell",
+      "subtypes": [
+        "命令",
+        "强化"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "红色"
+      ],
+      "color": "红",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "快速行动 选择一项：牺牲一个角色，你获得4名誉点；本方核心角色和触手角色获得机动直到回合结束，你获得1名誉点；在目标地区生成一个触手指示物角色，若该地区是本方任务地区，在该地区上放置一个本方势力标志。",
+      "keywords": [],
+      "unique": false,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ049",
+        "image": "resource/ymsj-fun.github.io/cards/BQ049 吞噬蔓延.jpg",
+        "imageSha256": "ed1844a377f715735b62f542eef25255475f756accbffe452c598aa355bd4f36"
+      }
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "text": "快速行动 选择一项：牺牲一个角色，你获得4名誉点；本方核心角色和触手角色获得机动直到回合结束，你获得1名誉点；在目标地区生成一个触手指示物角色，若该地区是本方任务地区，在该地区上放置一个本方势力标志。",
-  "keywords": [],
-  "unique": false,
-  "supported": true,
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "BQ049",
-    "image": "resource/ymsj-fun.github.io/cards/BQ049 吞噬蔓延.jpg",
-    "imageSha256": "ed1844a377f715735b62f542eef25255475f756accbffe452c598aa355bd4f36"
-  }
-},
-{
-  "id": "BQ065",
-  "name": "计划：修格斯",
-  "kind": "attachment",
-  "subtypes": [
-    "策略",
-    "计划",
-    "命令"
-  ],
-  "cost": 1,
-  "loyalty": [
-    "灰色"
-  ],
-  "loyaltyText": "灰",
-  "color": "灰",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+    {
+      "id": "BQ065",
+      "name": "计划：修格斯",
+      "kind": "attachment",
+      "subtypes": [
+        "策略",
+        "计划",
+        "命令"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社；【隐秘】秘密计划；可推进\n强制触发 达成推进X时，牺牲计划：修格斯，将你的副名为修格斯的核心角色从本方核心区放置进场并置于目标地区，你可以在该角色上额外放置一个护盾标志。X等于该角色牌的印刷费用。",
+      "keywords": [
+        "隐秘条件：秘密计划",
+        "可推进"
+      ],
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ065",
+        "image": "resource/ymsj-fun.github.io/cards/BQ065 计划：修格斯.jpg",
+        "imageSha256": "353de36848cdae74af860cc046822f109d88f5d57df4a9a4b940df4220d3bee4"
+      },
+      "unique": false,
+      "society": "",
+      "supported": true
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "defense": null,
-  "text": "结附于本方秘社；【隐秘】秘密计划；可推进\n强制触发 达成推进X时，牺牲计划：修格斯，将你的副名为修格斯的核心角色从本方核心区放置进场并置于目标地区，你可以在该角色上额外放置一个护盾标志。X等于该角色牌的印刷费用。",
-  "keywords": [
-    "隐秘条件：秘密计划",
-    "可推进"
-  ],
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "BQ065",
-    "image": "resource/ymsj-fun.github.io/cards/BQ065 计划：修格斯.jpg",
-    "imageSha256": "353de36848cdae74af860cc046822f109d88f5d57df4a9a4b940df4220d3bee4"
-  },
-  "unique": false,
-  "society": "",
-  "supported": true
-},
-{
-  "id": "BQ067",
-  "name": "拟态",
-  "kind": "attachment",
-  "subtypes": [
-    "命令",
-    "进化"
-  ],
-  "cost": 2,
-  "loyalty": [
-    "灰色"
-  ],
-  "loyaltyText": "灰",
-  "color": "灰",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+    {
+      "id": "BQ067",
+      "name": "拟态",
+      "kind": "attachment",
+      "subtypes": [
+        "命令",
+        "进化"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n持续 本方核心角色获得防御+1，然后本方核心区每有一个休整标志，就额外获得防御+1。\n快速行动 支付1名誉点，牺牲拟态：本方核心角色获得屏障直到回合结束。",
+      "keywords": [],
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ067",
+        "image": "resource/ymsj-fun.github.io/cards/BQ067 拟态.jpg",
+        "imageSha256": "841cff95c3d76d7bfc9975665c43570dc66bc1fdf9c17f91728e2ade23ff093f"
+      },
+      "unique": false,
+      "society": "",
+      "supported": true
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "defense": null,
-  "text": "结附于本方秘社\n持续 本方核心角色获得防御+1，然后本方核心区每有一个休整标志，就额外获得防御+1。\n快速行动 支付1名誉点，牺牲拟态：本方核心角色获得屏障直到回合结束。",
-  "keywords": [],
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "BQ067",
-    "image": "resource/ymsj-fun.github.io/cards/BQ067 拟态.jpg",
-    "imageSha256": "841cff95c3d76d7bfc9975665c43570dc66bc1fdf9c17f91728e2ade23ff093f"
-  },
-  "unique": false,
-  "society": "",
-  "supported": true
-},
-{
-  "id": "BQ060",
-  "requiredSociety": "修格斯",
-  "name": "裂变",
-  "kind": "spell",
-  "subtypes": [
-    "命令",
-    "精神"
-  ],
-  "cost": 1,
-  "loyalty": [
-    "灰色"
-  ],
-  "color": "灰",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+    {
+      "id": "BQ060",
+      "requiredSociety": "修格斯",
+      "name": "裂变",
+      "kind": "spell",
+      "subtypes": [
+        "命令",
+        "精神"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "灰色"
+      ],
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "修格斯秘社限定\n【快速】行动　选择一项：\n• 在本方核心角色上放置一个护盾标志。\n• 进行一次隐秘对抗。\n• 在目标地区生成一个触手指示物角色。",
+      "keywords": [],
+      "unique": false,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ060",
+        "image": "resource/ymsj-fun.github.io/cards/BQ060 裂变.jpg",
+        "imageSha256": "5be1ef3265c68c9c67395331146db754291bd553f8554f898c84cd2ee9a735c1"
+      }
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "text": "修格斯秘社限定\n【快速】行动　选择一项：\n• 在本方核心角色上放置一个护盾标志。\n• 进行一次隐秘对抗。\n• 在目标地区生成一个触手指示物角色。",
-  "keywords": [],
-  "unique": false,
-  "supported": true,
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "BQ060",
-    "image": "resource/ymsj-fun.github.io/cards/BQ060 裂变.jpg",
-    "imageSha256": "5be1ef3265c68c9c67395331146db754291bd553f8554f898c84cd2ee9a735c1"
-  }
-},
-{
-  "id": "BQ062",
-  "name": "信息灌注",
-  "kind": "spell",
-  "subtypes": [
-    "命令",
-    "研究",
-    "隐秘对抗"
-  ],
-  "cost": 2,
-  "loyalty": [
-    "灰色"
-  ],
-  "color": "灰",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+    {
+      "id": "BQ062",
+      "name": "信息灌注",
+      "kind": "spell",
+      "subtypes": [
+        "命令",
+        "研究",
+        "隐秘对抗"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "灰色"
+      ],
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "行动：选择一项：\n·在本方核心角色或触手角色上放置一个［黑眼］能力图标标志。预测2。\n·在目标角色或暗藏者上放置一个锁定标志。抓一张牌。\n·进行一次隐秘对抗，在本次隐秘对抗中你所展示的命令牌获得+4。",
+      "keywords": [],
+      "unique": false,
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ062",
+        "image": "resource/ymsj-fun.github.io/cards/BQ062 信息灌注.jpg",
+        "imageSha256": "6853c20e6b934b8733472e8fd1a5b50c8d90cc01250dc026fcbac2010d47fcdd"
+      }
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "text": "行动：选择一项：\n·在本方核心角色或触手角色上放置一个［黑眼］能力图标标志。预测2。\n·在目标角色或暗藏者上放置一个锁定标志。抓一张牌。\n·进行一次隐秘对抗，在本次隐秘对抗中你所展示的命令牌获得+4。",
-  "keywords": [],
-  "unique": false,
-  "supported": true,
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "BQ062",
-    "image": "resource/ymsj-fun.github.io/cards/BQ062 信息灌注.jpg",
-    "imageSha256": "6853c20e6b934b8733472e8fd1a5b50c8d90cc01250dc026fcbac2010d47fcdd"
-  }
-},
     {
       "id": "CQ11",
       "name": "暴乱煽动者",
@@ -12102,113 +12305,113 @@
       "loyaltyText": "黑色 黑色",
       "defense": 1
     },
-{
-    "id": "JC097",
-    "name": "阿斯旺",
-    "unique": false,
-    "kind": "character",
-    "cost": 3,
-    "color": "黑",
-    "magic": "死亡",
-    "icons": {
+    {
+      "id": "JC097",
+      "name": "阿斯旺",
+      "unique": false,
+      "kind": "character",
+      "cost": 3,
+      "color": "黑",
+      "magic": "死亡",
+      "icons": {
         "permanent": {
-            "investigation": 0,
-            "combat": 1,
-            "influence": 0
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
         },
         "temporary": {
-            "investigation": 0,
-            "combat": 1,
-            "influence": 0
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
         }
-    },
-    "subtypes": [
+      },
+      "subtypes": [
         "不死生物",
         "食尸鬼"
-    ],
-    "text": "隐匿（该角色不能正面打出，只能以秘密派遣方式作为暗藏者进场。） 袭击X，X等于你墓地中角色牌的数量。",
-    "supported": true,
-    "keywords": [
+      ],
+      "text": "隐匿（该角色不能正面打出，只能以秘密派遣方式作为暗藏者进场。） 袭击X，X等于你墓地中角色牌的数量。",
+      "supported": true,
+      "keywords": [
         "隐匿",
         "袭击X"
-    ],
-    "loyalty": [],
-    "loyaltyText": "",
-    "defense": 1
-},
-{
-    "id": "JC028",
-    "name": "鲜血奴仆",
-    "unique": false,
-    "kind": "character",
-    "cost": 1,
-    "color": "蓝",
-    "society": "王座会",
-    "magic": "鲜血",
-    "icons": {
+      ],
+      "loyalty": [],
+      "loyaltyText": "",
+      "defense": 1
+    },
+    {
+      "id": "JC028",
+      "name": "鲜血奴仆",
+      "unique": false,
+      "kind": "character",
+      "cost": 1,
+      "color": "蓝",
+      "society": "王座会",
+      "magic": "鲜血",
+      "icons": {
         "permanent": {
-            "investigation": 0,
-            "combat": 1,
-            "influence": 0
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
         },
         "temporary": {
-            "investigation": 0,
-            "combat": 0,
-            "influence": 0
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
         }
-    },
-    "subtypes": [
+      },
+      "subtypes": [
         "吸血鬼",
         "奴仆"
-    ],
-    "text": "快速行动 牺牲鲜血奴仆：将鲜血奴仆移回场上，成为一个名为鲜血的附属并结附于目标吸血鬼角色。鲜血不具有能力图标和防御力，且具有“受此结附的角色获得+1防御和额外的永久战斗1”的能力。",
-    "supported": true,
-    "keywords": [],
-    "loyalty": [
+      ],
+      "text": "快速行动 牺牲鲜血奴仆：将鲜血奴仆移回场上，成为一个名为鲜血的附属并结附于目标吸血鬼角色。鲜血不具有能力图标和防御力，且具有“受此结附的角色获得+1防御和额外的永久战斗1”的能力。",
+      "supported": true,
+      "keywords": [],
+      "loyalty": [
         "蓝色"
-    ],
-    "loyaltyText": "蓝",
-    "defense": 1
-},
-{
-  "id": "JC053",
-  "name": "鸣钟教派徽记",
-  "subtitle": "末日钟之印",
-  "kind": "attachment",
-  "subtypes": [
-    "徽章"
-  ],
-  "cost": 2,
-  "loyalty": [
-    "红色"
-  ],
-  "loyaltyText": "红色",
-  "color": "红",
-  "magic": "",
-  "icons": {
-    "permanent": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
+      ],
+      "loyaltyText": "蓝",
+      "defense": 1
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "defense": null,
-  "text": "结附于本方秘社。快速行动，横置：本回合中你下一张正面打出或翻面的鸣钟教派牌的所需费用减少1。快速行动2，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。",
-  "keywords": [],
-  "unique": true,
-  "society": "鸣钟教派",
-  "supported": true,
-  "source": {
-    "file": "docs/factions/card-specifications.json",
-    "record": "JC053",
-    "image": "resource/ymsj-fun.github.io/cards/JC053 鸣钟教派徽记.jpg"
-  }
-},
+    {
+      "id": "JC053",
+      "name": "鸣钟教派徽记",
+      "subtitle": "末日钟之印",
+      "kind": "attachment",
+      "subtypes": [
+        "徽章"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红色",
+      "color": "红",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社。快速行动，横置：本回合中你下一张正面打出或翻面的鸣钟教派牌的所需费用减少1。快速行动2，横置：本回合中，若有敌方势力标志曾被移除，你可以抓一张牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "鸣钟教派",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JC053",
+        "image": "resource/ymsj-fun.github.io/cards/JC053 鸣钟教派徽记.jpg"
+      }
+    },
     {
       "id": "XQ13",
       "name": "焚血之道",
@@ -12333,38 +12536,78 @@
       "society": "鸣钟教派",
       "supported": true
     },
-    {"id": "WM031", "name": "凌虐恶魔", "kind": "character", "subtypes": ["恶魔", "异界"], "cost": 2, "loyalty": ["红色"], "loyaltyText": "红", "color": "红", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 1}}, "defense": 1, "text": "创伤1；暴露：混乱。\n强制触发：本回合中当首次有指示物标志置于凌虐恶魔上时，每位玩家各选择一个其所操控的角色，凌虐恶魔对这些角色各造成1点创伤。", "keywords": ["创伤1"], "source": {"file": "docs/factions/card-specifications.json", "record": "WM031", "image": "resource/ymsj-fun.github.io/cards/WM031 凌虐恶魔.jpg"}, "unique": false, "society": "鸣钟教派", "supported": true},
-{
-  "id": "BQ044",
-  "name": "夷灭者厄贝尼亚",
-  "subtitle": "修格斯",
-  "kind": "character",
-  "cost": 3,
-  "loyalty": [
-    "红色"
-  ],
-  "color": "红",
-  "magic": "鲜血",
-  "icons": {
-    "permanent": {
-      "investigation": 1,
-      "combat": 1,
-      "influence": 1
+    {
+      "id": "WM031",
+      "name": "凌虐恶魔",
+      "kind": "character",
+      "subtypes": [
+        "恶魔",
+        "异界"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "红",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "创伤1；暴露：混乱。\n强制触发：本回合中当首次有指示物标志置于凌虐恶魔上时，每位玩家各选择一个其所操控的角色，凌虐恶魔对这些角色各造成1点创伤。",
+      "keywords": [
+        "创伤1"
+      ],
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM031",
+        "image": "resource/ymsj-fun.github.io/cards/WM031 凌虐恶魔.jpg"
+      },
+      "unique": false,
+      "society": "鸣钟教派",
+      "supported": true
     },
-    "temporary": {
-      "investigation": 0,
-      "combat": 0,
-      "influence": 0
-    }
-  },
-  "defense": 1,
-  "subtypes": [
-    "突变体"
-  ],
-  "unique": true,
-  "text": "触发：当你牺牲一个角色时，你可以支付3，若你如此做，敌方玩家牺牲一个角色或附属。本方秘社上每有一个失控标志，你可以少支付1。核心：牺牲一个角色，抓一张牌，遏制1。",
-  "supported": true
-},
+    {
+      "id": "BQ044",
+      "name": "夷灭者厄贝尼亚",
+      "subtitle": "修格斯",
+      "kind": "character",
+      "cost": 3,
+      "loyalty": [
+        "红色"
+      ],
+      "color": "红",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "subtypes": [
+        "突变体"
+      ],
+      "unique": true,
+      "text": "触发：当你牺牲一个角色时，你可以支付3，若你如此做，敌方玩家牺牲一个角色或附属。本方秘社上每有一个失控标志，你可以少支付1。核心：牺牲一个角色，抓一张牌，遏制1。",
+      "supported": true
+    },
     {
       "id": "WM026",
       "name": "古妮薇尔",
@@ -12434,8 +12677,69 @@
       "abilities": [],
       "costAppearance": "absent"
     },
-    {"id": "BQ095", "name": "圣甲虫药业集团总部", "subtitle": "圣甲虫产业", "kind": "attachment", "cost": 6, "loyalty": ["黑色", "黑色", "黑色"], "color": "黑", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "subtypes": ["设施", "研究"], "unique": true, "text": "结附于本方秘社。进场触发 为本方秘社创建一个名为集团总部的区域。将本方墓地中的所有牌置于集团总部区。本局游戏中，你所拥有的卡牌上注明本方墓地的，改为集团总部区，将被置入本方墓地的，改为置入集团总部区。准备步骤触发 抓两张牌，然后弃一张牌。", "supported": true},
-    {"id":"WM063","name":"黑市","kind":"attachment","cost":2,"loyalty":["黑色"],"color":"黑","magic":"","icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"subtypes":["设施","罪犯"],"unique":false,"supported":true,"text":"结附于本方秘社（项目裁定）。持续 若敌方秘社上有隐秘，则敌方玩家也可以发动黑市的能力。行动2，弃一张事务牌：抓一张牌。行动1，弃一张角色牌：遏制2。行动1，弃一张附属牌：在目标角色上放置一个永久战斗能力图标标志。"},
+    {
+      "id": "BQ095",
+      "name": "圣甲虫药业集团总部",
+      "subtitle": "圣甲虫产业",
+      "kind": "attachment",
+      "cost": 6,
+      "loyalty": [
+        "黑色",
+        "黑色",
+        "黑色"
+      ],
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "subtypes": [
+        "设施",
+        "研究"
+      ],
+      "unique": true,
+      "text": "结附于本方秘社。进场触发 为本方秘社创建一个名为集团总部的区域。将本方墓地中的所有牌置于集团总部区。本局游戏中，你所拥有的卡牌上注明本方墓地的，改为集团总部区，将被置入本方墓地的，改为置入集团总部区。准备步骤触发 抓两张牌，然后弃一张牌。",
+      "supported": true
+    },
+    {
+      "id": "WM063",
+      "name": "黑市",
+      "kind": "attachment",
+      "cost": 2,
+      "loyalty": [
+        "黑色"
+      ],
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "subtypes": [
+        "设施",
+        "罪犯"
+      ],
+      "unique": false,
+      "supported": true,
+      "text": "结附于本方秘社（项目裁定）。持续 若敌方秘社上有隐秘，则敌方玩家也可以发动黑市的能力。行动2，弃一张事务牌：抓一张牌。行动1，弃一张角色牌：遏制2。行动1，弃一张附属牌：在目标角色上放置一个永久战斗能力图标标志。"
+    },
     {
       "id": "BQ047",
       "name": "灭世魔",
@@ -12479,12 +12783,260 @@
         "imageSha256": "14880ec17c29501d6b10eca7edded6b3c287ca1713acc5eda5482472aff65a29"
       }
     },
-    {"id": "JZ42", "name": "末日钟降临", "kind": "spell", "cost": 19, "loyalty": ["红色", "红色", "红色", "红色", "红色"], "color": "红", "magic": "", "society": "鸣钟教派", "subtypes": ["灾难", "永恒意志"], "text": "唯一；末日钟降临不能被响应；额外费用 每有一个已毁灭的地区，打出末日钟降临的所需费用减少④。；额外费用 自本方卡牌上移除X个时间标志，使打出末日钟降临的所需费用减少X。；行动 将你的秘社牌替换为末日钟。", "defense": null, "keywords": ["唯一", "不能被响应", "非资产"], "unique": true, "supported": true, "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "source": {"file": "docs/factions/card-specifications.json", "record": "JZ42", "image": "resource/ymsj-fun.github.io/cards/JZ42 末日钟降临.jpg", "imageSha256": "a1e754694aa8b45153a678f49fbfa7139d3bdaa0be55d88da7216ca88efb90f2"}},
-    {"id": "TK009", "name": "钟摆祭司", "kind": "character", "subtypes": ["人类", "法师", "邪教徒"], "cost": 0, "loyalty": [], "color": "红", "magic": "", "icons": {"permanent": {"investigation": 1, "combat": 2, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。", "keywords": ["非资产"], "unique": false, "society": "鸣钟教派", "defense": 2, "supported": true, "costAppearance": "absent"},
-    {"id":"CQ13","name":"命定的薇儿丹迪","subtitle":"裁断众生者","kind":"character","type":"角色","cost":7,"loyalty":["红色","红色","红色","红色"],"color":"红","society":"鸣钟教派","magic":"鲜血","subtypes":["人类","圣者","灾难"],"text":"进场触发 若本方秘社为末日钟，毁灭目标地区，或在目标已毁灭的地区上放置一个本方势力标志。快速行动③：进行一次隐秘对抗。若你赢得本次隐秘对抗，令命定的薇儿丹迪闪烁。离场强制触发 消灭本地区上的所有其他角色。","defense":1,"unique":true,"supported":true,"icons":{"permanent":{"investigation":2,"combat":0,"influence":2},"temporary":{"investigation":1,"combat":0,"influence":1}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ13","image":"resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg","imageSha256":"393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"}},
-    {"id":"CQ12","name":"深渊惧影盖罗涅","subtitle":"心之魔音","kind":"character","type":"角色","cost":5,"loyalty":["红色","红色"],"color":"红","society":"鸣钟教派","magic":"心灵","subtypes":["梦魇","灾难"],"text":"手牌行动 先兆（从手中展示此牌），②：若你的资产区具有红红，在本地区生成一个邪教徒角色指示物。该能力只能在准备步骤发动且每回合只能发动一次。额外费用 牺牲X个角色。打出或付费现身深渊惧影盖罗涅的所需费用减少X。","defense":3,"unique":true,"supported":true,"icons":{"permanent":{"investigation":1,"combat":1,"influence":1},"temporary":{"investigation":1,"combat":0,"influence":0}},"source":{"file":"docs/factions/card-specifications.json","record":"CQ12","image":"resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg","imageSha256":"a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"}},
-    {"id":"CQ14","name":"盖罗涅的召令","kind":"spell","type":"事务","cost":3,"loyalty":["红色","红色"],"color":"红","society":"鸣钟教派","magic":"","subtypes":["法术","异界"],"text":"持续 若你操控名为盖罗涅的角色，你可以从墓地中打出盖罗涅的召令，如同其在你手中一样，但需要弃一张红色牌作为额外费用。 行动 在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。","unique":false,"supported":true,"icons":{"permanent":{"investigation":0,"combat":0,"influence":0},"temporary":{"investigation":0,"combat":0,"influence":0}},"source":{"status":"completeGameplayFieldsForPinnedImage","basis":"directOriginalImageReview","imagePath":"resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg","imageSha256":"61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422","evidenceId":"card-CQ14","scope":"完整原图人工核对游戏字段；单独登记版次、模式、规则时序疑点。不从定位JSON转写规则。","blockingFields":[]}},
-    {"id":"LC04","name":"卡德兰大王","subtitle":"残戮沙阿","kind":"character","type":"角色","cost":7,"loyalty":["鲜血","鲜血","鲜血"],"color":"红","society":"王座会","magic":"鲜血","subtypes":["吸血鬼"],"text":"领袖；混乱。进场强制触发 每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。","defense":3,"unique":true,"keywords":["领袖","混乱"],"supported":true,"icons":{"permanent":{"investigation":1,"combat":3,"influence":0},"temporary":{"investigation":0,"combat":1,"influence":2}},"source":{"file":"docs/factions/card-specifications.json","record":"LC04","image":"resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg","imageSha256":"482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"}},
+    {
+      "id": "JZ42",
+      "name": "末日钟降临",
+      "kind": "spell",
+      "cost": 19,
+      "loyalty": [
+        "红色",
+        "红色",
+        "红色",
+        "红色",
+        "红色"
+      ],
+      "color": "红",
+      "magic": "",
+      "society": "鸣钟教派",
+      "subtypes": [
+        "灾难",
+        "永恒意志"
+      ],
+      "text": "唯一；末日钟降临不能被响应；额外费用 每有一个已毁灭的地区，打出末日钟降临的所需费用减少④。；额外费用 自本方卡牌上移除X个时间标志，使打出末日钟降临的所需费用减少X。；行动 将你的秘社牌替换为末日钟。",
+      "defense": null,
+      "keywords": [
+        "唯一",
+        "不能被响应",
+        "非资产"
+      ],
+      "unique": true,
+      "supported": true,
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ42",
+        "image": "resource/ymsj-fun.github.io/cards/JZ42 末日钟降临.jpg",
+        "imageSha256": "a1e754694aa8b45153a678f49fbfa7139d3bdaa0be55d88da7216ca88efb90f2"
+      }
+    },
+    {
+      "id": "TK009",
+      "name": "钟摆祭司",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "邪教徒"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "color": "红",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "【触发】每当一个角色死去时，在钟摆祭司上放置一个时间标志。\n【持续】在其上每有一个时间标志，钟摆祭司就获得一个【永久势力】。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "鸣钟教派",
+      "defense": 2,
+      "supported": true,
+      "costAppearance": "absent"
+    },
+    {
+      "id": "CQ13",
+      "name": "命定的薇儿丹迪",
+      "subtitle": "裁断众生者",
+      "kind": "character",
+      "type": "角色",
+      "cost": 7,
+      "loyalty": [
+        "红色",
+        "红色",
+        "红色",
+        "红色"
+      ],
+      "color": "红",
+      "society": "鸣钟教派",
+      "magic": "鲜血",
+      "subtypes": [
+        "人类",
+        "圣者",
+        "灾难"
+      ],
+      "text": "进场触发 若本方秘社为末日钟，毁灭目标地区，或在目标已毁灭的地区上放置一个本方势力标志。快速行动③：进行一次隐秘对抗。若你赢得本次隐秘对抗，令命定的薇儿丹迪闪烁。离场强制触发 消灭本地区上的所有其他角色。",
+      "defense": 1,
+      "unique": true,
+      "supported": true,
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 2
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ13",
+        "image": "resource/ymsj-fun.github.io/cards/CQ13 命定的薇儿丹迪.jpg",
+        "imageSha256": "393d38a51b63e1fcb59fff63f05e28a5531179f0de3bd63e52b5779e0c7ad968"
+      }
+    },
+    {
+      "id": "CQ12",
+      "name": "深渊惧影盖罗涅",
+      "subtitle": "心之魔音",
+      "kind": "character",
+      "type": "角色",
+      "cost": 5,
+      "loyalty": [
+        "红色",
+        "红色"
+      ],
+      "color": "红",
+      "society": "鸣钟教派",
+      "magic": "心灵",
+      "subtypes": [
+        "梦魇",
+        "灾难"
+      ],
+      "text": "手牌行动 先兆（从手中展示此牌），②：若你的资产区具有红红，在本地区生成一个邪教徒角色指示物。该能力只能在准备步骤发动且每回合只能发动一次。额外费用 牺牲X个角色。打出或付费现身深渊惧影盖罗涅的所需费用减少X。",
+      "defense": 3,
+      "unique": true,
+      "supported": true,
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "CQ12",
+        "image": "resource/ymsj-fun.github.io/cards/CQ12 深渊惧影盖罗涅.jpg",
+        "imageSha256": "a14fdc90817629bfee0e7865ea26254bd75b9c2765a49e6856d42b29216f720d"
+      }
+    },
+    {
+      "id": "CQ14",
+      "name": "盖罗涅的召令",
+      "kind": "spell",
+      "type": "事务",
+      "cost": 3,
+      "loyalty": [
+        "红色",
+        "红色"
+      ],
+      "color": "红",
+      "society": "鸣钟教派",
+      "magic": "",
+      "subtypes": [
+        "法术",
+        "异界"
+      ],
+      "text": "持续 若你操控名为盖罗涅的角色，你可以从墓地中打出盖罗涅的召令，如同其在你手中一样，但需要弃一张红色牌作为额外费用。 行动 在至多三个目标地区上生成至多三个邪教徒角色指示物，令这些角色横置进场。",
+      "unique": false,
+      "supported": true,
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "source": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/CQ14 盖罗涅的召令.jpg",
+        "imageSha256": "61fc824fb7543d22664b7589c39ea8d659ca3af5de626033a42579be3d237422",
+        "evidenceId": "card-CQ14",
+        "scope": "完整原图人工核对游戏字段；单独登记版次、模式、规则时序疑点。不从定位JSON转写规则。",
+        "blockingFields": []
+      }
+    },
+    {
+      "id": "LC04",
+      "name": "卡德兰大王",
+      "subtitle": "残戮沙阿",
+      "kind": "character",
+      "type": "角色",
+      "cost": 7,
+      "loyalty": [
+        "鲜血",
+        "鲜血",
+        "鲜血"
+      ],
+      "color": "红",
+      "society": "王座会",
+      "magic": "鲜血",
+      "subtypes": [
+        "吸血鬼"
+      ],
+      "text": "领袖；混乱。进场强制触发 每位玩家各弃一张手牌，然后各牺牲一个角色，一个附属，一个暗藏者和一个资产。",
+      "defense": 3,
+      "unique": true,
+      "keywords": [
+        "领袖",
+        "混乱"
+      ],
+      "supported": true,
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 3,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 2
+        }
+      },
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "LC04",
+        "image": "resource/ymsj-fun.github.io/cards/LC04 卡德兰大王.jpg",
+        "imageSha256": "482c2967d5aa28c4f268b5491d9c2e0611a440d6bce2aa37c8502ce0b6cc020d"
+      }
+    },
     {
       "id": "BQ058",
       "name": "控制小组",
@@ -24165,40 +24717,1618 @@
         "imageSha256": "f8b62e0825091b38bd73099e8253cd83d73b9e6836db08f2422cf4a5e86c0def"
       }
     },
-    {"id": "XG09", "name": "第四千三百二十次尝试", "kind": "spell", "subtypes": ["策略"], "cost": 3, "loyalty": ["绿色", "星辰"], "loyaltyText": "绿星辰", "color": "绿", "magic": "星辰", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "隐秘：在本次隐秘对抗后，自你的牌库中寻找一张名为余弦切的牌，将你的牌库洗牌，然后将其展示并将其置于你的牌库顶。\n快速行动：消灭目标法师或非人类角色。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XG09", "image": "resource/ymsj-fun.github.io/cards/XG09 第四千三百二十次尝试.jpg", "imageSha256": "5d591a1e9b01b5a1c158fd27187c345bc90f5a74047121d96ca829ecb07f614f"}},
-    {"id": "XQ10", "name": "邪物克星", "kind": "character", "subtypes": ["人类", "猎手"], "cost": 4, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 2, "influence": 1}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "撤回\n手牌触发：当对手的卡牌或能力令你弃掉邪物克星时，你可以将其放置进场，且置于地区一。", "keywords": ["撤回"], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ10", "image": "resource/ymsj-fun.github.io/cards/XQ10 邪物克星.jpg", "imageSha256": "43a47e8760c1aa31ea29ce2448c0ade3ee06a70db61779f10e2c3635c1be89ad"}, "defense": 2},
-    {"id": "XQ09", "name": "临时征召", "kind": "spell", "subtypes": ["策略"], "cost": 4, "loyalty": ["绿色", "绿色"], "loyaltyText": "绿绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "快速行动：将目标本方暗藏者翻面，且不需要支付其费用。在回合结束时，若因此效果进场的角色仍然在场，将其潜伏。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ09", "image": "resource/ymsj-fun.github.io/cards/XQ09 临时征召.jpg", "imageSha256": "b4fe2621527fa776ddccfce6d1111b644f78f6be81cb77fa178a94d0c8cdf78c"}},
-    {"id": "WM015", "name": "神探雷蒙德·哈米特", "kind": "character", "subtypes": ["人类", "猎手", "罪犯"], "cost": 3, "loyalty": ["绿色", "绿色"], "loyaltyText": "绿绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "持续：在对抗阶段，若本方秘社上没有【暴露】，则神探雷蒙德·哈米特上的所有［黑刀］能力图标可视作［黑眼］和［黑星］，所有［白刀］能力图标可视作［白眼］和［白星］。", "keywords": [], "unique": true, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM015", "image": "resource/ymsj-fun.github.io/cards/WM015 神探雷蒙德·哈米特.jpg", "imageSha256": "313c076add6bc29eb8806cfbde08308010a54a5b817cae50bb66960c52530ee8"}, "defense": 1, "subtitle": "黑暗正义"},
-    {"id": "WM018", "name": "镇魂曲", "kind": "attachment", "subtypes": ["结界"], "cost": 1, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "神圣", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "隐秘：+4\n结附于本方秘社\n持续：所有墓地中的牌不能成为卡牌或能力的目标，不能在墓地中发动行动和触发能力。角色或附属不能从墓地进场。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM018", "image": "resource/ymsj-fun.github.io/cards/WM018 镇魂曲.jpg", "imageSha256": "e3233b72fe583489e60dc1d7b4c972bfd57a17c222ba8027d868133e1a94c11f"}},
-    {"id": "WM020", "name": "奥德修斯E型外骨骼", "kind": "attachment", "subtypes": ["装备", "武器"], "cost": 2, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "结附于目标人类角色\n持续：受此结附的角色获得［黑刀］［黑刀］和+1防御力，并获得【隐秘】机动和【暴露】护卫2。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM020", "image": "resource/ymsj-fun.github.io/cards/WM020 奥德修斯E型外骨骼.jpg", "imageSha256": "1befb46a8c82208ecb3fc25c74a71c037886da5b7721e82f742a89ca0d6c6e70"}},
-    {"id": "XQ08", "name": "银弹爆头", "kind": "spell", "subtypes": ["战术"], "cost": 3, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "只能在行动阶段打出\n快速行动：消灭目标非人类角色。若因此效果消灭的角色是吸血鬼，则你可以在其所在地区上放置一个本方势力标志。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ08", "image": "resource/ymsj-fun.github.io/cards/XQ08 银弹爆头.jpg", "imageSha256": "1c906d7848aa0ad019e0cfa10ce4d0a13375eff772de5a553a6dd52d25473ff4"}},
-    {"id": "WM019", "name": "火力压制", "kind": "attachment", "subtypes": ["攻击", "策略"], "cost": 2, "loyalty": ["绿色", "绿色"], "loyaltyText": "绿绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "结附于本方秘社\n准备步骤触发：若本方角色的［黑刀］与［白刀］图标数量之和大于敌方，抓一张牌；若小于或等于敌方，则你可以支付2然后在目标本方角色上放置一个［黑刀］能力图标标志。", "keywords": [], "unique": true, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM019", "image": "resource/ymsj-fun.github.io/cards/WM019 火力压制.jpg", "imageSha256": "3a0b9c9a052b25e28d0779cee1bd1c6754030dd26e704d46d66e5d57f2f5d8e1"}, "subtitle": "“猛禽”战术小组"},
-    {"id": "XG08", "name": "杀意浸染", "kind": "spell", "subtypes": ["阴谋", "攻击"], "cost": 2, "loyalty": ["绿色", "绿色"], "loyaltyText": "绿绿", "color": "绿", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "行动：选择目标地区，在该地区进行一次战斗对抗。若本方秘社上没有【暴露】，参与此次战斗对抗的目标本方角色获得［黑刀］直到回合结束。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XG08", "image": "resource/ymsj-fun.github.io/cards/XG08 杀意浸染.jpg", "imageSha256": "b4cc00d4398443fd6f7ddfefb5b7f22c3673826814476aa67e6ad52aa08296bd"}},
-    {"id": "WM017", "name": "砰！", "kind": "spell", "subtypes": ["攻击"], "cost": 1, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "传闻\n行动：选择一个本方角色，该角色对本地区的另一个目标角色造成X点伤害，X等于该本方角色的［黑刀］和［白刀］能力图标数量之和。", "keywords": ["传闻"], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM017", "image": "resource/ymsj-fun.github.io/cards/WM017 砰！.jpg", "imageSha256": "63f9eae3196882740793d5d2bc8d3e1bb10e21a2e43d0392ae04592ed44a96a5"}},
-    {"id": "XG07", "name": "余弦切", "kind": "character", "subtypes": ["人类", "猎手", "超能力者"], "cost": 4, "loyalty": ["绿色", "星辰"], "loyaltyText": "绿星辰", "color": "绿", "magic": "星辰", "icons": {"permanent": {"investigation": 0, "combat": 2, "influence": 0}, "temporary": {"investigation": 0, "combat": 1, "influence": 0}}, "text": "隐秘：+3\n【隐秘】时间标志1\n触发：每当本地区的一个敌方角色死亡时，抓一张牌。\n死亡触发：若其上有时间标志，你可以改为将余弦切置于你的牌库顶。", "keywords": ["隐秘〔月形〕时间标志1"], "unique": true, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XG07", "image": "resource/ymsj-fun.github.io/cards/XG07 余弦切.jpg", "imageSha256": "396ec126bed2d25beaa07bd006f21b293f7e355f49e4686f5fcf1d068f7080ff"}, "defense": 2, "subtitle": "时间追猎者"},
-    {"id": "WM016", "name": "跟踪", "kind": "spell", "subtypes": ["侦察"], "cost": 1, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "隐秘：在本次隐秘对抗后，目标猎手或仙灵角色获得［白眼］直到回合结束。\n【隐秘】传闻\n快速行动：从目标秘社上移除至多两个【隐秘】标志。", "keywords": ["隐秘〔月形〕传闻"], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM016", "image": "resource/ymsj-fun.github.io/cards/WM016 跟踪.jpg", "imageSha256": "5d1d4c4bf1dddd4808135fb4d48f63c4f70c46c712c010b37803afff1c78a446"}},
-    {"id": "JZ68", "name": "潜行伏击者", "kind": "character", "subtypes": ["人类", "宿主"], "cost": 2, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "隐匿 非资产\n触发：当潜行伏击者在暗藏者状态被敌方玩家检视或消灭时，该玩家选择本地区中其所操控的一个角色，潜行伏击者对该角色造成1点创伤。", "keywords": ["隐匿", "非资产"], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "JZ68", "image": "resource/ymsj-fun.github.io/cards/JZ68 潜行伏击者.jpg", "imageSha256": "dd204316d8ad27e53daab0c3bc85a7130e1e8c5d214fef007b92137671b5ca78"}, "defense": 1},
-    {"id": "XQ11", "name": "伊丽莎白，“知更鸟”", "kind": "character", "subtypes": ["人类", "猎手"], "cost": 3, "loyalty": ["绿色"], "loyaltyText": "绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "撤回 杀伤1\n触发：当伊丽莎白，“知更鸟”进入一个地区时，你可以将其横置，若你如此做，消灭位于本地区，且防御力大于或等于3的目标角色。", "keywords": ["撤回", "杀伤1"], "unique": true, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XQ11", "image": "resource/ymsj-fun.github.io/cards/XQ11 伊丽莎白，“知更鸟”.jpg", "imageSha256": "e98b9c77d065322251657f393e0ce9f61835dd8e90728f7221a702c579f2bd6c"}, "defense": 1, "subtitle": "“猛禽”战术小组"},
-    {"id": "WM014", "name": "执行部特遣组", "kind": "character", "subtypes": ["人类", "猎手"], "cost": 3, "loyalty": ["绿色", "绿色"], "loyaltyText": "绿绿", "color": "绿", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 3, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "text": "持续：若本方秘社为S．P．T执行部，或本方分数少于敌方，则执行部特遣组获得+1防御力，杀伤1和撤回。\n触发：当你赢得执行部特遣组所参与的战斗对抗时，你可以不造成战斗伤害，改为消灭本地区的目标暗藏者。", "keywords": [], "unique": false, "society": "猎魔人", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM014", "image": "resource/ymsj-fun.github.io/cards/WM014 执行部特遣组.jpg", "imageSha256": "f008c3298a2320e26b993d0d853c0b968112dfe22dcf28826ee8311607804d13"}, "defense": 1},
-    {"id": "TEST015", "name": "鼠群密探", "kind": "character", "subtypes": ["鼠", "奴仆", "魔宠"], "cost": 2, "loyalty": ["蓝色"], "loyaltyText": "蓝", "color": "蓝", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 1, "text": "不能被装备结附\n进场强制触发 每位玩家各弃一张手牌。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）", "keywords": [], "unique": false, "society": "王座会", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "TEST015", "image": "resource/ymsj-fun.github.io/cards/TEST015 鼠群密探.jpg", "imageSha256": "73aed851e2997daa4b39da5a770331c9db7480a432ed1456eda2eb754a60caba"}},
-    {"id": "TEST033", "name": "无形的星野", "kind": "character", "subtypes": ["吸血鬼", "法师"], "cost": 2, "loyalty": ["蓝色", "蓝色"], "loyaltyText": "蓝蓝", "color": "蓝", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 1}, "temporary": {"investigation": 0, "combat": 1, "influence": 0}}, "defense": 1, "text": "【隐秘标志】灵体\n持续 若有附属结附于其上，无形的星野获得屏障。\n快速行动②：横置无形的星野。本回合中其不能被消灭（该角色不会因致命伤害或其他消灭效应而死亡）。", "keywords": [], "unique": true, "society": "王座会", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "TEST033", "image": "resource/ymsj-fun.github.io/cards/TEST033 无形的星野.jpg", "imageSha256": "bd0c2dc1243a3ae083f0160e3ce8c15c34850c8667a75b26400cb79ea15a5dcc"}, "subtitle": "不灭者"},
-    {"id": "TEST052", "name": "实验体管理员", "kind": "character", "subtypes": ["人类", "雇员"], "cost": 1, "loyalty": ["黑色"], "loyaltyText": "黑", "color": "黑", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 1}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": 1, "text": "持续 在进行隐秘对抗时，你所展示的牌获得【隐秘对抗+X】，X等于封印在本方角色或附属上名为无名尸体的牌的数量之和。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标副名为圣甲虫产业的本方附属上。", "keywords": [], "unique": false, "society": "方碑序列", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "TEST052", "image": "resource/ymsj-fun.github.io/cards/TEST052 实验体管理员.jpg", "imageSha256": "da5339fc6423d3706fceb66b7cc1c2b511c4a50866fb48029aa63fe6b26e5714"}},
-    {"id": "BQ105", "name": "精算师爱娃", "kind": "character", "subtypes": ["人类", "雇员"], "cost": 2, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 1}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": 1, "text": "非资产\n持续 你所打出的设施附属牌或副名为圣甲虫产业的附属牌，其所需费用减少①。", "keywords": ["非资产"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ105", "image": "resource/ymsj-fun.github.io/cards/BQ105 精算师爱娃.jpg", "imageSha256": "9c989c6012e2bb46b5a1917e8c4a8867336ae677b0e0416ab13d01cd0e175083"}, "subtitle": "运营总监"},
-    {"id": "WM079", "name": "张角", "kind": "character", "subtypes": ["病毒", "互联网"], "cost": 3, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 1}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": 2, "text": "混乱\n准备步骤触发 从你的牌库中寻找一张名为无知路人的角色牌，将该角色放置于目标地区，然后将你的牌库洗牌。\n持续 若任一地区上有名为无知路人的本方角色，张角参与该地区的势力对抗。", "keywords": ["混乱"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM079", "image": "resource/ymsj-fun.github.io/cards/WM079 张角.jpg", "imageSha256": "54160c4c90d815e811c04142180ed14a1bfcb7611fc8e046194052345c5033e4"}, "subtitle": "天公将军.BETA"},
-    {"id": "WM085", "name": "冒失的召唤", "kind": "spell", "subtypes": ["召唤", "仪式"], "cost": 2, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "隐秘+3\n额外费用 牺牲四个角色。\n行动 选择目标地区，从你的牌库中寻找一张异界角色牌，将该角色放置进场并置于该地区，然后将你的牌库洗牌。", "keywords": [], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM085", "image": "resource/ymsj-fun.github.io/cards/WM085 冒失的召唤.jpg", "imageSha256": "88f8e978c2a5fc4b40145162ff6e1fa7dfa5cf7b3a05981e95123082c84621b8"}},
-    {"id": "XG40", "name": "海啸", "kind": "attachment", "subtypes": ["灾难"], "cost": 3, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "结附于目标地区\n进场强制触发 毁灭受此结附的地区。然后若你的隐秘等级高于敌方玩家，抓一张牌。\n持续 受此结附的地区额外具有水域类别。", "keywords": [], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "XG40", "image": "resource/ymsj-fun.github.io/cards/XG40 海啸.jpg", "imageSha256": "384acfa7ea580b0309d6bba6991316ee5825a192b55cf2dce8fa4c549d72c246"}},
-    {"id": "WM091", "name": "灌顶宝瓶", "kind": "attachment", "subtypes": ["法器"], "cost": 0, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "结附于本方秘社\n触发 当一个本方角色死亡时，将其上所有指示物标志移动到灌顶宝瓶上。\n行动 牺牲灌顶宝瓶：将灌顶宝瓶上的所有指示物标志移动到目标角色上。", "keywords": [], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM091", "image": "resource/ymsj-fun.github.io/cards/WM091 灌顶宝瓶.jpg", "imageSha256": "953a826c9fb06bf9a39231775600c8b68082e9dd52509aabb15cc82ac2fd3877"}},
-    {"id": "WM097", "name": "衰变计时器", "kind": "attachment", "subtypes": ["法器"], "cost": 2, "loyalty": ["红色"], "loyaltyText": "红", "color": "中立", "magic": "鲜血", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "结附于本方秘社\n快速行动 横置：在衰变计时器上放置一个时间标志。\n快速行动 横置：将衰变计时器上的所有时间标志移动到目标角色或附属上。你只能在本方秘社上有隐秘标志时才能发动本能力。", "keywords": [], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "WM097", "image": "resource/ymsj-fun.github.io/cards/WM097 衰变计时器.jpg", "imageSha256": "07ac714d98d6c6e12daaaf6f6206512e0e9db4f22fef87be003b75dcf37e21be"}},
-    {"id": "BQ043", "name": "繁荣者伊森哈德", "kind": "character", "subtypes": ["突变体"], "cost": 3, "loyalty": ["灰色"], "loyaltyText": "灰", "color": "红", "magic": "鲜血", "icons": {"permanent": {"investigation": 1, "combat": 1, "influence": 1}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": 1, "text": "进场触发 从你的牌库中寻找一张任务牌，洗牌后展示该牌并将其置于你的牌库顶。\n触发 当你赢得一个任务地区时，抓一张牌，并获得1名誉点。\n核心能力图标：在随机地区生成一个触手指示物角色。", "keywords": [], "unique": true, "society": "国家机构", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ043", "image": "resource/ymsj-fun.github.io/cards/BQ043 繁荣者伊森哈德.jpg", "imageSha256": "3256002199d5398dacb466768283961c225fac37cb472abfb14346aabb3cbef5"}, "subtitle": "修格斯"},
-    {"id": "BQ066", "name": "接头线人", "kind": "attachment", "subtypes": ["人脉"], "cost": 2, "loyalty": ["灰色"], "loyaltyText": "灰", "color": "灰", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "修格斯秘社限定\n结附于本方秘社\n进场触发 从你的牌库中寻找一张任务牌，将该牌放置进场，然后洗牌。\n强制触发 当本方核心角色进入一个任务地区时，牺牲接头线人，在该地区上放置一个本方势力标志。", "keywords": ["修格斯秘社限定"], "unique": false, "society": "国家机构", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ066", "image": "resource/ymsj-fun.github.io/cards/BQ066 接头线人.jpg", "imageSha256": "a9a035a9c6bccfbe7890e49ad264365d70bd4873995fd2fc1748da2e925cc0ee"}},
-    {"id": "BQ107", "name": "古语专家佩德罗", "kind": "character", "subtypes": ["人类", "法师", "特工"], "cost": 4, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "心灵", "icons": {"permanent": {"investigation": 0, "combat": 1, "influence": 1}, "temporary": {"investigation": 1, "combat": 0, "influence": 0}}, "defense": 2, "text": "修格斯秘社限定\n进场触发 若本方核心角色牌位于核心区，从游戏外选择另一张副名为修格斯的角色牌并将其替换为你的新核心角色。\n触发 当你发动一次核心能力时，你可以支付1名誉点然后抓一张牌。", "keywords": ["修格斯秘社限定"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ107", "image": "resource/ymsj-fun.github.io/cards/BQ107 古语专家佩德罗.jpg", "imageSha256": "23d4dd5b502c004d9a8108a05913f46f878f4ae10e30391b54d1b524d51c5176"}, "subtitle": "监管者"},
-    {"id": "BQ109", "name": "基础测试", "kind": "attachment", "subtypes": ["命令", "行动"], "cost": 1, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "行动 选择一项：\n重置本方核心角色。将其移动至目标地区。\n本方核心角色上获得防御+1直到回合结束，抓一张牌。\n在目标任务地区上放置一个本方势力标志。", "keywords": [], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ109", "image": "resource/ymsj-fun.github.io/cards/BQ109 基础测试.jpg", "imageSha256": "edee52d612f6127e5931b56bdac3adb5609cb29f40d6d4b853023451c0490677"}},
-    {"id": "BQ112", "name": "冰封古陵寝", "kind": "region", "subtypes": ["极地", "遗迹"], "cost": 1, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "修格斯秘社限定　唯一　非资产\n【进场触发】抓一张牌，你可以将本方核心角色移动至本地区。\n【赢取触发】你获得【名誉点2】。你可以将本方核心角色从核心区放置进场，并位于地区一。在本方核心角色上放置一个护盾标志。", "keywords": ["唯一", "非资产"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ112", "image": "resource/ymsj-fun.github.io/cards/BQ112 冰封古陵寝.jpg", "imageSha256": "50955f6b3f6e8f2617a842fc62f8e70b502ffa69bc521fe63c030fc47ed1fe5b"}, "subtitle": "我们从何而来", "additionalKinds": ["task"], "threshold": 4, "points": null},
-    {"id": "BQ113", "name": "蝉屋", "kind": "region", "subtypes": ["异界"], "cost": 1, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "修格斯秘社限定　非资产\n【进场触发】进行一次隐秘对抗。你可以将本方核心角色移动至本地区。\n【持续】若蝉屋在本方计分区中，在进行隐秘对抗时你所展示的牌获得【隐秘对抗+1】，在赢得隐秘对抗后你可以发动一次【核心】能力。", "keywords": ["非资产"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ113", "image": "resource/ymsj-fun.github.io/cards/BQ113 蝉屋.jpg", "imageSha256": "dce6125247cecaddd7dce8615417c2a7f35a3f5f3c7220ce78cbd3268bfb2ecc"}, "subtitle": "泥土中有位来访的客人", "additionalKinds": ["task"], "threshold": 4, "points": null},
-    {"id": "BQ114", "name": "冻原哨所", "kind": "region", "subtypes": ["极地"], "cost": 1, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "修格斯秘社限定　唯一　非资产\n【进场触发】你获得【名誉点1】，你可以将本方核心角色移动至本地区。\n【持续】若冻原哨所在本方计分区中，本方核心角色获得【永久调查】【永久势力】和【防御+1】，且本方秘社上每有一个失控标志，其就额外获得【永久战斗】。", "keywords": ["唯一", "非资产"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ114", "image": "resource/ymsj-fun.github.io/cards/BQ114 冻原哨所.jpg", "imageSha256": "4eda8ce55d36fa7bfc54e7948bc03e460bfb00aa4446d46f27ced1b8bb5e9ca7"}, "subtitle": "求救信息来自无人的站点", "additionalKinds": ["task"], "threshold": 4, "points": null},
-    {"id": "BQ115", "name": "水没镇区", "kind": "region", "subtypes": ["城市", "水域"], "cost": 1, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "修格斯秘社限定　唯一　非资产\n【进场触发】发动一次【核心】能力。你可以将本方核心角色移动至本地区。\n【持续】当你发动一次【核心】能力时，若水没镇区在本方计分区中，你可以抓一张牌。", "keywords": ["唯一", "非资产"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ115", "image": "resource/ymsj-fun.github.io/cards/BQ115 水没镇区.jpg", "imageSha256": "b7b602671ecd6c142fb4a1a72e9f9e68778c5cbbf6878271071bca594329cea3"}, "subtitle": "同类相食", "additionalKinds": ["task"], "threshold": 4, "points": null},
-    {"id": "BQ116", "name": "流浪者聚居地", "kind": "region", "subtypes": ["荒野"], "cost": 2, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "非资产\n【进场触发】发动一次【核心】能力。你可以将本方核心角色移动至本地区。\n【持续】若流浪者聚居地在本方计分区中，打出或付费现身本方核心角色的费用减少1，且该角色牌不能被响应。", "keywords": ["非资产"], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ116", "image": "resource/ymsj-fun.github.io/cards/BQ116 流浪者聚居地.jpg", "imageSha256": "21e2eb4298cf418b2d2fe23503159a823a7827e64a75f99f889a3ce8c3150783"}, "subtitle": "生命的意义是什么", "additionalKinds": ["task"], "threshold": 4, "points": null},
-    {"id": "BQ117", "name": "失控的小镇", "kind": "region", "subtypes": ["城市", "灾难"], "cost": 2, "loyalty": ["黑色"], "loyaltyText": "黑", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "【进场触发】你可以横置X个本方研究附属，然后在目标地区上生成X个行尸指示物角色。\n【赢取触发】在目标地区上每有一个本方不死生物角色，就在该地区上放置一个本方势力标志。", "keywords": [], "unique": false, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "BQ117", "image": "resource/ymsj-fun.github.io/cards/BQ117 失控的小镇.jpg", "imageSha256": "c5384eb6975f6a60a5aeb819f770d9b79244591897db0af8f3f0b06053de8d22"}, "subtitle": "丧尸围城", "additionalKinds": ["task"], "threshold": 3, "points": null}
+    {
+      "id": "XG09",
+      "name": "第四千三百二十次尝试",
+      "kind": "spell",
+      "subtypes": [
+        "策略"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色",
+        "星辰"
+      ],
+      "loyaltyText": "绿星辰",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：在本次隐秘对抗后，自你的牌库中寻找一张名为余弦切的牌，将你的牌库洗牌，然后将其展示并将其置于你的牌库顶。\n快速行动：消灭目标法师或非人类角色。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG09",
+        "image": "resource/ymsj-fun.github.io/cards/XG09 第四千三百二十次尝试.jpg",
+        "imageSha256": "5d591a1e9b01b5a1c158fd27187c345bc90f5a74047121d96ca829ecb07f614f"
+      }
+    },
+    {
+      "id": "XQ10",
+      "name": "邪物克星",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "撤回\n手牌触发：当对手的卡牌或能力令你弃掉邪物克星时，你可以将其放置进场，且置于地区一。",
+      "keywords": [
+        "撤回"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ10",
+        "image": "resource/ymsj-fun.github.io/cards/XQ10 邪物克星.jpg",
+        "imageSha256": "43a47e8760c1aa31ea29ce2448c0ade3ee06a70db61779f10e2c3635c1be89ad"
+      },
+      "defense": 2
+    },
+    {
+      "id": "XQ09",
+      "name": "临时征召",
+      "kind": "spell",
+      "subtypes": [
+        "策略"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "快速行动：将目标本方暗藏者翻面，且不需要支付其费用。在回合结束时，若因此效果进场的角色仍然在场，将其潜伏。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ09",
+        "image": "resource/ymsj-fun.github.io/cards/XQ09 临时征召.jpg",
+        "imageSha256": "b4fe2621527fa776ddccfce6d1111b644f78f6be81cb77fa178a94d0c8cdf78c"
+      }
+    },
+    {
+      "id": "WM015",
+      "name": "神探雷蒙德·哈米特",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手",
+        "罪犯"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续：在对抗阶段，若本方秘社上没有【暴露】，则神探雷蒙德·哈米特上的所有［黑刀］能力图标可视作［黑眼］和［黑星］，所有［白刀］能力图标可视作［白眼］和［白星］。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM015",
+        "image": "resource/ymsj-fun.github.io/cards/WM015 神探雷蒙德·哈米特.jpg",
+        "imageSha256": "313c076add6bc29eb8806cfbde08308010a54a5b817cae50bb66960c52530ee8"
+      },
+      "defense": 1,
+      "subtitle": "黑暗正义"
+    },
+    {
+      "id": "WM018",
+      "name": "镇魂曲",
+      "kind": "attachment",
+      "subtypes": [
+        "结界"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "神圣",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：+4\n结附于本方秘社\n持续：所有墓地中的牌不能成为卡牌或能力的目标，不能在墓地中发动行动和触发能力。角色或附属不能从墓地进场。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM018",
+        "image": "resource/ymsj-fun.github.io/cards/WM018 镇魂曲.jpg",
+        "imageSha256": "e3233b72fe583489e60dc1d7b4c972bfd57a17c222ba8027d868133e1a94c11f"
+      }
+    },
+    {
+      "id": "WM020",
+      "name": "奥德修斯E型外骨骼",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "武器"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于目标人类角色\n持续：受此结附的角色获得［黑刀］［黑刀］和+1防御力，并获得【隐秘】机动和【暴露】护卫2。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM020",
+        "image": "resource/ymsj-fun.github.io/cards/WM020 奥德修斯E型外骨骼.jpg",
+        "imageSha256": "1befb46a8c82208ecb3fc25c74a71c037886da5b7721e82f742a89ca0d6c6e70"
+      }
+    },
+    {
+      "id": "XQ08",
+      "name": "银弹爆头",
+      "kind": "spell",
+      "subtypes": [
+        "战术"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "只能在行动阶段打出\n快速行动：消灭目标非人类角色。若因此效果消灭的角色是吸血鬼，则你可以在其所在地区上放置一个本方势力标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ08",
+        "image": "resource/ymsj-fun.github.io/cards/XQ08 银弹爆头.jpg",
+        "imageSha256": "1c906d7848aa0ad019e0cfa10ce4d0a13375eff772de5a553a6dd52d25473ff4"
+      }
+    },
+    {
+      "id": "WM019",
+      "name": "火力压制",
+      "kind": "attachment",
+      "subtypes": [
+        "攻击",
+        "策略"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "结附于本方秘社\n准备步骤触发：若本方角色的［黑刀］与［白刀］图标数量之和大于敌方，抓一张牌；若小于或等于敌方，则你可以支付2然后在目标本方角色上放置一个［黑刀］能力图标标志。",
+      "keywords": [],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM019",
+        "image": "resource/ymsj-fun.github.io/cards/WM019 火力压制.jpg",
+        "imageSha256": "3a0b9c9a052b25e28d0779cee1bd1c6754030dd26e704d46d66e5d57f2f5d8e1"
+      },
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "XG08",
+      "name": "杀意浸染",
+      "kind": "spell",
+      "subtypes": [
+        "阴谋",
+        "攻击"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "行动：选择目标地区，在该地区进行一次战斗对抗。若本方秘社上没有【暴露】，参与此次战斗对抗的目标本方角色获得［黑刀］直到回合结束。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG08",
+        "image": "resource/ymsj-fun.github.io/cards/XG08 杀意浸染.jpg",
+        "imageSha256": "b4cc00d4398443fd6f7ddfefb5b7f22c3673826814476aa67e6ad52aa08296bd"
+      }
+    },
+    {
+      "id": "WM017",
+      "name": "砰！",
+      "kind": "spell",
+      "subtypes": [
+        "攻击"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "传闻\n行动：选择一个本方角色，该角色对本地区的另一个目标角色造成X点伤害，X等于该本方角色的［黑刀］和［白刀］能力图标数量之和。",
+      "keywords": [
+        "传闻"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM017",
+        "image": "resource/ymsj-fun.github.io/cards/WM017 砰！.jpg",
+        "imageSha256": "63f9eae3196882740793d5d2bc8d3e1bb10e21a2e43d0392ae04592ed44a96a5"
+      }
+    },
+    {
+      "id": "XG07",
+      "name": "余弦切",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手",
+        "超能力者"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色",
+        "星辰"
+      ],
+      "loyaltyText": "绿星辰",
+      "color": "绿",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：+3\n【隐秘】时间标志1\n触发：每当本地区的一个敌方角色死亡时，抓一张牌。\n死亡触发：若其上有时间标志，你可以改为将余弦切置于你的牌库顶。",
+      "keywords": [
+        "隐秘〔月形〕时间标志1"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG07",
+        "image": "resource/ymsj-fun.github.io/cards/XG07 余弦切.jpg",
+        "imageSha256": "396ec126bed2d25beaa07bd006f21b293f7e355f49e4686f5fcf1d068f7080ff"
+      },
+      "defense": 2,
+      "subtitle": "时间追猎者"
+    },
+    {
+      "id": "WM016",
+      "name": "跟踪",
+      "kind": "spell",
+      "subtypes": [
+        "侦察"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐秘：在本次隐秘对抗后，目标猎手或仙灵角色获得［白眼］直到回合结束。\n【隐秘】传闻\n快速行动：从目标秘社上移除至多两个【隐秘】标志。",
+      "keywords": [
+        "隐秘〔月形〕传闻"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM016",
+        "image": "resource/ymsj-fun.github.io/cards/WM016 跟踪.jpg",
+        "imageSha256": "5d1d4c4bf1dddd4808135fb4d48f63c4f70c46c712c010b37803afff1c78a446"
+      }
+    },
+    {
+      "id": "JZ68",
+      "name": "潜行伏击者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "宿主"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "隐匿 非资产\n触发：当潜行伏击者在暗藏者状态被敌方玩家检视或消灭时，该玩家选择本地区中其所操控的一个角色，潜行伏击者对该角色造成1点创伤。",
+      "keywords": [
+        "隐匿",
+        "非资产"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "JZ68",
+        "image": "resource/ymsj-fun.github.io/cards/JZ68 潜行伏击者.jpg",
+        "imageSha256": "dd204316d8ad27e53daab0c3bc85a7130e1e8c5d214fef007b92137671b5ca78"
+      },
+      "defense": 1
+    },
+    {
+      "id": "XQ11",
+      "name": "伊丽莎白，“知更鸟”",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "撤回 杀伤1\n触发：当伊丽莎白，“知更鸟”进入一个地区时，你可以将其横置，若你如此做，消灭位于本地区，且防御力大于或等于3的目标角色。",
+      "keywords": [
+        "撤回",
+        "杀伤1"
+      ],
+      "unique": true,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XQ11",
+        "image": "resource/ymsj-fun.github.io/cards/XQ11 伊丽莎白，“知更鸟”.jpg",
+        "imageSha256": "e98b9c77d065322251657f393e0ce9f61835dd8e90728f7221a702c579f2bd6c"
+      },
+      "defense": 1,
+      "subtitle": "“猛禽”战术小组"
+    },
+    {
+      "id": "WM014",
+      "name": "执行部特遣组",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色",
+        "绿色"
+      ],
+      "loyaltyText": "绿绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 3,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "text": "持续：若本方秘社为S．P．T执行部，或本方分数少于敌方，则执行部特遣组获得+1防御力，杀伤1和撤回。\n触发：当你赢得执行部特遣组所参与的战斗对抗时，你可以不造成战斗伤害，改为消灭本地区的目标暗藏者。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM014",
+        "image": "resource/ymsj-fun.github.io/cards/WM014 执行部特遣组.jpg",
+        "imageSha256": "f008c3298a2320e26b993d0d853c0b968112dfe22dcf28826ee8311607804d13"
+      },
+      "defense": 1
+    },
+    {
+      "id": "TEST015",
+      "name": "鼠群密探",
+      "kind": "character",
+      "subtypes": [
+        "鼠",
+        "奴仆",
+        "魔宠"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "不能被装备结附\n进场强制触发 每位玩家各弃一张手牌。\n神秘学博弈②。（手牌行动②，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [],
+      "unique": false,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TEST015",
+        "image": "resource/ymsj-fun.github.io/cards/TEST015 鼠群密探.jpg",
+        "imageSha256": "73aed851e2997daa4b39da5a770331c9db7480a432ed1456eda2eb754a60caba"
+      }
+    },
+    {
+      "id": "TEST033",
+      "name": "无形的星野",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "蓝色",
+        "蓝色"
+      ],
+      "loyaltyText": "蓝蓝",
+      "color": "蓝",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【隐秘标志】灵体\n持续 若有附属结附于其上，无形的星野获得屏障。\n快速行动②：横置无形的星野。本回合中其不能被消灭（该角色不会因致命伤害或其他消灭效应而死亡）。",
+      "keywords": [],
+      "unique": true,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TEST033",
+        "image": "resource/ymsj-fun.github.io/cards/TEST033 无形的星野.jpg",
+        "imageSha256": "bd0c2dc1243a3ae083f0160e3ce8c15c34850c8667a75b26400cb79ea15a5dcc"
+      },
+      "subtitle": "不灭者"
+    },
+    {
+      "id": "TEST052",
+      "name": "实验体管理员",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "雇员"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "持续 在进行隐秘对抗时，你所展示的牌获得【隐秘对抗+X】，X等于封印在本方角色或附属上名为无名尸体的牌的数量之和。\n进场触发 将你墓地中名为无名尸体的目标牌封印在目标副名为圣甲虫产业的本方附属上。",
+      "keywords": [],
+      "unique": false,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TEST052",
+        "image": "resource/ymsj-fun.github.io/cards/TEST052 实验体管理员.jpg",
+        "imageSha256": "da5339fc6423d3706fceb66b7cc1c2b511c4a50866fb48029aa63fe6b26e5714"
+      }
+    },
+    {
+      "id": "BQ105",
+      "name": "精算师爱娃",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "雇员"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "非资产\n持续 你所打出的设施附属牌或副名为圣甲虫产业的附属牌，其所需费用减少①。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ105",
+        "image": "resource/ymsj-fun.github.io/cards/BQ105 精算师爱娃.jpg",
+        "imageSha256": "9c989c6012e2bb46b5a1917e8c4a8867336ae677b0e0416ab13d01cd0e175083"
+      },
+      "subtitle": "运营总监"
+    },
+    {
+      "id": "WM079",
+      "name": "张角",
+      "kind": "character",
+      "subtypes": [
+        "病毒",
+        "互联网"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "混乱\n准备步骤触发 从你的牌库中寻找一张名为无知路人的角色牌，将该角色放置于目标地区，然后将你的牌库洗牌。\n持续 若任一地区上有名为无知路人的本方角色，张角参与该地区的势力对抗。",
+      "keywords": [
+        "混乱"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM079",
+        "image": "resource/ymsj-fun.github.io/cards/WM079 张角.jpg",
+        "imageSha256": "54160c4c90d815e811c04142180ed14a1bfcb7611fc8e046194052345c5033e4"
+      },
+      "subtitle": "天公将军.BETA"
+    },
+    {
+      "id": "WM085",
+      "name": "冒失的召唤",
+      "kind": "spell",
+      "subtypes": [
+        "召唤",
+        "仪式"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘+3\n额外费用 牺牲四个角色。\n行动 选择目标地区，从你的牌库中寻找一张异界角色牌，将该角色放置进场并置于该地区，然后将你的牌库洗牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM085",
+        "image": "resource/ymsj-fun.github.io/cards/WM085 冒失的召唤.jpg",
+        "imageSha256": "88f8e978c2a5fc4b40145162ff6e1fa7dfa5cf7b3a05981e95123082c84621b8"
+      }
+    },
+    {
+      "id": "XG40",
+      "name": "海啸",
+      "kind": "attachment",
+      "subtypes": [
+        "灾难"
+      ],
+      "cost": 3,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标地区\n进场强制触发 毁灭受此结附的地区。然后若你的隐秘等级高于敌方玩家，抓一张牌。\n持续 受此结附的地区额外具有水域类别。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "XG40",
+        "image": "resource/ymsj-fun.github.io/cards/XG40 海啸.jpg",
+        "imageSha256": "384acfa7ea580b0309d6bba6991316ee5825a192b55cf2dce8fa4c549d72c246"
+      }
+    },
+    {
+      "id": "WM091",
+      "name": "灌顶宝瓶",
+      "kind": "attachment",
+      "subtypes": [
+        "法器"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n触发 当一个本方角色死亡时，将其上所有指示物标志移动到灌顶宝瓶上。\n行动 牺牲灌顶宝瓶：将灌顶宝瓶上的所有指示物标志移动到目标角色上。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM091",
+        "image": "resource/ymsj-fun.github.io/cards/WM091 灌顶宝瓶.jpg",
+        "imageSha256": "953a826c9fb06bf9a39231775600c8b68082e9dd52509aabb15cc82ac2fd3877"
+      }
+    },
+    {
+      "id": "WM097",
+      "name": "衰变计时器",
+      "kind": "attachment",
+      "subtypes": [
+        "法器"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "中立",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n快速行动 横置：在衰变计时器上放置一个时间标志。\n快速行动 横置：将衰变计时器上的所有时间标志移动到目标角色或附属上。你只能在本方秘社上有隐秘标志时才能发动本能力。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "WM097",
+        "image": "resource/ymsj-fun.github.io/cards/WM097 衰变计时器.jpg",
+        "imageSha256": "07ac714d98d6c6e12daaaf6f6206512e0e9db4f22fef87be003b75dcf37e21be"
+      }
+    },
+    {
+      "id": "BQ043",
+      "name": "繁荣者伊森哈德",
+      "kind": "character",
+      "subtypes": [
+        "突变体"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "红",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "进场触发 从你的牌库中寻找一张任务牌，洗牌后展示该牌并将其置于你的牌库顶。\n触发 当你赢得一个任务地区时，抓一张牌，并获得1名誉点。\n核心能力图标：在随机地区生成一个触手指示物角色。",
+      "keywords": [],
+      "unique": true,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ043",
+        "image": "resource/ymsj-fun.github.io/cards/BQ043 繁荣者伊森哈德.jpg",
+        "imageSha256": "3256002199d5398dacb466768283961c225fac37cb472abfb14346aabb3cbef5"
+      },
+      "subtitle": "修格斯"
+    },
+    {
+      "id": "BQ066",
+      "name": "接头线人",
+      "kind": "attachment",
+      "subtypes": [
+        "人脉"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "修格斯秘社限定\n结附于本方秘社\n进场触发 从你的牌库中寻找一张任务牌，将该牌放置进场，然后洗牌。\n强制触发 当本方核心角色进入一个任务地区时，牺牲接头线人，在该地区上放置一个本方势力标志。",
+      "keywords": [
+        "修格斯秘社限定"
+      ],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ066",
+        "image": "resource/ymsj-fun.github.io/cards/BQ066 接头线人.jpg",
+        "imageSha256": "a9a035a9c6bccfbe7890e49ad264365d70bd4873995fd2fc1748da2e925cc0ee"
+      }
+    },
+    {
+      "id": "BQ107",
+      "name": "古语专家佩德罗",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "特工"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "修格斯秘社限定\n进场触发 若本方核心角色牌位于核心区，从游戏外选择另一张副名为修格斯的角色牌并将其替换为你的新核心角色。\n触发 当你发动一次核心能力时，你可以支付1名誉点然后抓一张牌。",
+      "keywords": [
+        "修格斯秘社限定"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ107",
+        "image": "resource/ymsj-fun.github.io/cards/BQ107 古语专家佩德罗.jpg",
+        "imageSha256": "23d4dd5b502c004d9a8108a05913f46f878f4ae10e30391b54d1b524d51c5176"
+      },
+      "subtitle": "监管者"
+    },
+    {
+      "id": "BQ109",
+      "name": "基础测试",
+      "kind": "attachment",
+      "subtypes": [
+        "命令",
+        "行动"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "行动 选择一项：\n重置本方核心角色。将其移动至目标地区。\n本方核心角色上获得防御+1直到回合结束，抓一张牌。\n在目标任务地区上放置一个本方势力标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ109",
+        "image": "resource/ymsj-fun.github.io/cards/BQ109 基础测试.jpg",
+        "imageSha256": "edee52d612f6127e5931b56bdac3adb5609cb29f40d6d4b853023451c0490677"
+      }
+    },
+    {
+      "id": "BQ112",
+      "name": "冰封古陵寝",
+      "kind": "region",
+      "subtypes": [
+        "极地",
+        "遗迹"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "修格斯秘社限定　唯一　非资产\n【进场触发】抓一张牌，你可以将本方核心角色移动至本地区。\n【赢取触发】你获得【名誉点2】。你可以将本方核心角色从核心区放置进场，并位于地区一。在本方核心角色上放置一个护盾标志。",
+      "keywords": [
+        "唯一",
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ112",
+        "image": "resource/ymsj-fun.github.io/cards/BQ112 冰封古陵寝.jpg",
+        "imageSha256": "50955f6b3f6e8f2617a842fc62f8e70b502ffa69bc521fe63c030fc47ed1fe5b"
+      },
+      "subtitle": "我们从何而来",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 4,
+      "points": null
+    },
+    {
+      "id": "BQ113",
+      "name": "蝉屋",
+      "kind": "region",
+      "subtypes": [
+        "异界"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "修格斯秘社限定　非资产\n【进场触发】进行一次隐秘对抗。你可以将本方核心角色移动至本地区。\n【持续】若蝉屋在本方计分区中，在进行隐秘对抗时你所展示的牌获得【隐秘对抗+1】，在赢得隐秘对抗后你可以发动一次【核心】能力。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ113",
+        "image": "resource/ymsj-fun.github.io/cards/BQ113 蝉屋.jpg",
+        "imageSha256": "dce6125247cecaddd7dce8615417c2a7f35a3f5f3c7220ce78cbd3268bfb2ecc"
+      },
+      "subtitle": "泥土中有位来访的客人",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 4,
+      "points": null
+    },
+    {
+      "id": "BQ114",
+      "name": "冻原哨所",
+      "kind": "region",
+      "subtypes": [
+        "极地"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "修格斯秘社限定　唯一　非资产\n【进场触发】你获得【名誉点1】，你可以将本方核心角色移动至本地区。\n【持续】若冻原哨所在本方计分区中，本方核心角色获得【永久调查】【永久势力】和【防御+1】，且本方秘社上每有一个失控标志，其就额外获得【永久战斗】。",
+      "keywords": [
+        "唯一",
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ114",
+        "image": "resource/ymsj-fun.github.io/cards/BQ114 冻原哨所.jpg",
+        "imageSha256": "4eda8ce55d36fa7bfc54e7948bc03e460bfb00aa4446d46f27ced1b8bb5e9ca7"
+      },
+      "subtitle": "求救信息来自无人的站点",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 4,
+      "points": null
+    },
+    {
+      "id": "BQ115",
+      "name": "水没镇区",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "水域"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "修格斯秘社限定　唯一　非资产\n【进场触发】发动一次【核心】能力。你可以将本方核心角色移动至本地区。\n【持续】当你发动一次【核心】能力时，若水没镇区在本方计分区中，你可以抓一张牌。",
+      "keywords": [
+        "唯一",
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ115",
+        "image": "resource/ymsj-fun.github.io/cards/BQ115 水没镇区.jpg",
+        "imageSha256": "b7b602671ecd6c142fb4a1a72e9f9e68778c5cbbf6878271071bca594329cea3"
+      },
+      "subtitle": "同类相食",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 4,
+      "points": null
+    },
+    {
+      "id": "BQ116",
+      "name": "流浪者聚居地",
+      "kind": "region",
+      "subtypes": [
+        "荒野"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "非资产\n【进场触发】发动一次【核心】能力。你可以将本方核心角色移动至本地区。\n【持续】若流浪者聚居地在本方计分区中，打出或付费现身本方核心角色的费用减少1，且该角色牌不能被响应。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ116",
+        "image": "resource/ymsj-fun.github.io/cards/BQ116 流浪者聚居地.jpg",
+        "imageSha256": "21e2eb4298cf418b2d2fe23503159a823a7827e64a75f99f889a3ce8c3150783"
+      },
+      "subtitle": "生命的意义是什么",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 4,
+      "points": null
+    },
+    {
+      "id": "BQ117",
+      "name": "失控的小镇",
+      "kind": "region",
+      "subtypes": [
+        "城市",
+        "灾难"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【进场触发】你可以横置X个本方研究附属，然后在目标地区上生成X个行尸指示物角色。\n【赢取触发】在目标地区上每有一个本方不死生物角色，就在该地区上放置一个本方势力标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BQ117",
+        "image": "resource/ymsj-fun.github.io/cards/BQ117 失控的小镇.jpg",
+        "imageSha256": "c5384eb6975f6a60a5aeb819f770d9b79244591897db0af8f3f0b06053de8d22"
+      },
+      "subtitle": "丧尸围城",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 3,
+      "points": null
+    },
+    {
+      "id": "BH04",
+      "name": "幻灭实质",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "命运"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘：+3\n快速行动：终止堆叠中的目标附属牌。预测2。",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH04",
+        "image": "resource/ymsj-fun.github.io/cards/BH04 幻灭实质.jpg",
+        "imageSha256": "863178d17404edead64a891367dce77c0764e603a0c3f264f7a1e21db4774c0d"
+      }
+    },
+    {
+      "id": "BH07",
+      "name": "拳击手",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "运动员"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "公开 威名\n快速行动1：拳击手获得［黑刀］直到回合结束。",
+      "keywords": [
+        "公开",
+        "威名"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH07",
+        "image": "resource/ymsj-fun.github.io/cards/BH07 拳击手.jpg",
+        "imageSha256": "362c81d3062ee3dbbc07a9a5235725ecac103ef635c780ab80dba29864349581"
+      }
+    },
+    {
+      "id": "BH18",
+      "name": "异化鳄龟",
+      "kind": "character",
+      "subtypes": [
+        "鳄",
+        "龟",
+        "魔宠"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "隐匿 袭击1 不能被装备结附\n持续：若本地区有本方法师或吸血鬼角色，异化鳄龟获得［黑眼］［黑星］。\n快速行动，弃一张名为鲜血的牌：潜伏。",
+      "keywords": [
+        "隐匿",
+        "袭击1",
+        "不能被装备结附"
+      ],
+      "unique": false,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH18",
+        "image": "resource/ymsj-fun.github.io/cards/BH18 异化鳄龟.jpg",
+        "imageSha256": "33de54717e84d0279112d9e0e469ca4aec9cf4d80d34ccac472fb20f7a5e54de"
+      }
+    },
+    {
+      "id": "BH25",
+      "name": "注定的危险",
+      "kind": "attachment",
+      "subtypes": [
+        "命运"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "红",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标非核心角色\n准备步骤强制触发：对所结附的角色造成1点创伤。若本地区已毁灭，抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "鸣钟教派",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH25",
+        "image": "resource/ymsj-fun.github.io/cards/BH25 注定的危险.jpg",
+        "imageSha256": "0a17e1ed93c0cc8aa74e9b0a5b11369b26b6a57d338412485153f6cee46b0e2b"
+      }
+    },
+    {
+      "id": "BH46",
+      "name": "思绪水母",
+      "kind": "character",
+      "subtypes": [
+        "水母",
+        "意识"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "灵体\n现身触发：将你的牌库顶牌封印在思绪水母上。\n神秘学博弈2。（手牌行动2，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH46",
+        "image": "resource/ymsj-fun.github.io/cards/BH46 思绪水母.jpg",
+        "imageSha256": "d415f19d181f2c7cf4882b8b1d235b6113622e67b1277635168fee2c9ba6c1b3"
+      }
+    }
   ],
   "decks": [
     {
@@ -25394,7 +27524,11 @@
       "supported": true,
       "text": "准备步骤强制触发：每位玩家牺牲一个角色，然后若场上没有角色，转变。",
       "startingHand": 0,
-      "deckConstraints": [{"kind": "notStartingSociety"}],
+      "deckConstraints": [
+        {
+          "kind": "notStartingSociety"
+        }
+      ],
       "source": {
         "file": "docs/factions/card-specifications.json",
         "record": "ZHMSJZ02",
@@ -25495,7 +27629,97 @@
         }
       ]
     },
-    {"id": "MSLC03", "name": "洛杉矶警察局", "kind": "society", "subtypes": ["机构"], "cost": 0, "loyalty": [], "loyaltyText": "", "color": "灰", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "【持续】构筑时你的牌组中只能包含【灰】和【中立】派系的牌。\n【触发】在每局游戏开始时，你获得【名誉点1】。当你放弃一局游戏时，你失去【名誉点1】。\n【行动】1，【横置】：将支援牌库洗牌。\n【行动】支付【名誉点2】或3，【横置】：选择目标城市地区，若该地区没有本方角色，则在该地区生成一个警察指示物角色。", "keywords": [], "unique": true, "society": "国家机构", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "MSLC03", "image": "resource/ymsj-fun.github.io/cards/MSLC03 洛杉矶警察局.jpg", "imageSha256": "b74f2e8d5b5da9ba911455d0d4357128c00ca4731bfb0425d8a2277f70a2ee86"}, "subtitle": "LAPD", "costAppearance": "absent", "startingHand": 6, "deckConstraints": [{"kind": "colorNeutral", "color": "灰"}]},
-    {"id": "MSLC06", "name": "居民武装", "kind": "society", "subtypes": ["团体"], "cost": 0, "loyalty": [], "loyaltyText": "", "color": "中立", "magic": "", "icons": {"permanent": {"investigation": 0, "combat": 0, "influence": 0}, "temporary": {"investigation": 0, "combat": 0, "influence": 0}}, "defense": null, "text": "【持续】构筑时你的牌组中只能包含【中立】派系的牌。\n【行动】1，【横置】：自你的牌库中寻找一张名为无知路人的牌，将该牌放置进场且位于目标城市地区，然后将你的牌库洗牌。\n【行动】2，【横置】：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个【永久战斗】或【防御+1】能力图标标志。", "keywords": [], "unique": true, "society": "", "supported": true, "source": {"file": "docs/factions/card-specifications.json", "record": "MSLC06", "image": "resource/ymsj-fun.github.io/cards/MSLC06 居民武装.jpg", "imageSha256": "dfa8d7a5f1becde0e7d25e54f7305d948136dbe15a3d0041ae88e505216eaecc"}, "subtitle": "自发组织", "costAppearance": "absent", "startingHand": 6, "deckConstraints": [{"kind": "colorNeutral", "color": "中立"}]}
+    {
+      "id": "MSLC03",
+      "name": "洛杉矶警察局",
+      "kind": "society",
+      "subtypes": [
+        "机构"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】构筑时你的牌组中只能包含【灰】和【中立】派系的牌。\n【触发】在每局游戏开始时，你获得【名誉点1】。当你放弃一局游戏时，你失去【名誉点1】。\n【行动】1，【横置】：将支援牌库洗牌。\n【行动】支付【名誉点2】或3，【横置】：选择目标城市地区，若该地区没有本方角色，则在该地区生成一个警察指示物角色。",
+      "keywords": [],
+      "unique": true,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSLC03",
+        "image": "resource/ymsj-fun.github.io/cards/MSLC03 洛杉矶警察局.jpg",
+        "imageSha256": "b74f2e8d5b5da9ba911455d0d4357128c00ca4731bfb0425d8a2277f70a2ee86"
+      },
+      "subtitle": "LAPD",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "colorNeutral",
+          "color": "灰"
+        }
+      ]
+    },
+    {
+      "id": "MSLC06",
+      "name": "居民武装",
+      "kind": "society",
+      "subtypes": [
+        "团体"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【持续】构筑时你的牌组中只能包含【中立】派系的牌。\n【行动】1，【横置】：自你的牌库中寻找一张名为无知路人的牌，将该牌放置进场且位于目标城市地区，然后将你的牌库洗牌。\n【行动】2，【横置】：选择不具有魔法领域图标的目标本方人类角色，在该角色上放置一个【永久战斗】或【防御+1】能力图标标志。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "MSLC06",
+        "image": "resource/ymsj-fun.github.io/cards/MSLC06 居民武装.jpg",
+        "imageSha256": "dfa8d7a5f1becde0e7d25e54f7305d948136dbe15a3d0041ae88e505216eaecc"
+      },
+      "subtitle": "自发组织",
+      "costAppearance": "absent",
+      "startingHand": 6,
+      "deckConstraints": [
+        {
+          "kind": "colorNeutral",
+          "color": "中立"
+        }
+      ]
+    }
   ]
 }

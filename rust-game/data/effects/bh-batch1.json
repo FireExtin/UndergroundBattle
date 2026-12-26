@@ -1,0 +1,114 @@
+[
+  {
+    "id": "BH04",
+    "traits": [{"mysticBonus": 3}],
+    "abilities": [
+      {
+        "key": "counter",
+        "label": "终止堆叠中的目标附属牌并预测2",
+        "activation": "play",
+        "timing": "Fast",
+        "input": {"op": "printed"},
+        "targets": [{"zone": "StackCard", "kind": "Any", "relation": "Any", "filter": {"op": "kind", "value": "attachment"}}],
+        "ops": [
+          {"op": "apply", "effects": [{"op": "terminate", "slot": 0}]},
+          {"op": "forecast", "count": 2, "actorOnly": true}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH07",
+    "traits": ["public", "renown"],
+    "abilities": [
+      {
+        "key": "pump",
+        "label": "拳击手获得黑刀直到回合结束",
+        "activation": "activate",
+        "timing": "Fast",
+        "input": {"op": "printed"},
+        "costs": [{"op": "assets", "count": 1}],
+        "ops": [
+          {"op": "apply", "effects": [{"op": "untilTurnEnd", "entity": {"op": "source"}, "blackCombat": 1}]}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH18",
+    "traits": ["stealth", "cannotBeEquipped"],
+    "grants": [
+      {
+        "op": "icons",
+        "to": {"selfWhen": {"op": "any", "conditions": [{"op": "localSubtype", "value": "法师"}, {"op": "localSubtype", "value": "吸血鬼"}]}},
+        "permanent": {"investigation": 1, "influence": 1}
+      }
+    ],
+    "abilities": [
+      {
+        "key": "raid-1",
+        "label": "袭击1",
+        "activation": "reveal",
+        "timing": "Fast",
+        "targets": [{"zone": "Board", "kind": "Character", "relation": "Any", "range": "SourceRegion"}],
+        "ops": [
+          {"op": "apply", "effects": [{"op": "damage", "entity": {"op": "target", "slot": 0}, "amount": 1}]}
+        ]
+      },
+      {
+        "key": "lurk",
+        "label": "弃一张鲜血：潜伏",
+        "activation": "activate",
+        "timing": "Fast",
+        "input": {"op": "printed"},
+        "costs": [{"op": "discardHand", "filter": {"op": "name", "value": "鲜血"}}],
+        "ops": [
+          {"op": "apply", "effects": [{"op": "hideUntilPrepare", "entity": {"op": "source"}}]}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH25",
+    "attachTo": "nonCoreCharacter",
+    "captureRegion": true,
+    "captureHost": true,
+    "abilities": [
+      {
+        "key": "doom",
+        "label": "准备步骤强制触发：对宿主造成1点创伤，若本地区已毁灭则抓1张牌",
+        "activation": "prepare",
+        "timing": "Fast",
+        "mandatory": true,
+        "ops": [
+          {"op": "apply", "effects": [{"op": "wound", "entity": {"op": "host"}}]},
+          {"op": "draw", "count": 1, "condition": {"op": "regionDestroyed"}}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH46",
+    "traits": ["spirit"],
+    "abilities": [
+      {
+        "key": "seal-top",
+        "label": "现身触发：将牌库顶牌封印在思绪水母上",
+        "activation": "reveal",
+        "timing": "Fast",
+        "ops": [
+          {"op": "seal", "from": "deckTop", "host": {"op": "source"}}
+        ]
+      },
+      {
+        "key": "gambit",
+        "label": "神秘学博弈②",
+        "activation": "hand",
+        "timing": "Standard",
+        "input": {"op": "printed"},
+        "costs": [{"op": "assets", "count": 2}, {"op": "discardSource"}],
+        "ops": [{"op": "mysticContest"}]
+      }
+    ]
+  }
+]
