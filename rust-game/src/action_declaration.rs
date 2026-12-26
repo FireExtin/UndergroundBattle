@@ -52,7 +52,7 @@ fn group_cost(cost: &Cost) -> bool {
     match cost {
         Cost::MSJC12ExhaustTrio | Cost::BQ052SacrificeThree | Cost::TK008SacrificeThree | Cost::MSWM03Payment => true,
         Cost::Plan(r) => {
-            matches!(r.cost(), PlanCost::SealCards { count: 2, .. } | PlanCost::BottomSeals { count: 2, .. })
+            matches!(r.cost(), PlanCost::SealCards { count: 2, .. } | PlanCost::BottomSeals { count: 2, .. } | PlanCost::RemoveTime { source: false, count: Some(_) } | PlanCost::ExhaustAttachment { name: None })
         }
         _ => false,
     }
@@ -199,12 +199,13 @@ impl Game {
             .find(|s| Some(&s.key) == a.ability_id.as_ref())
             .unwrap();
         let mode = spec.modes.iter().find(|m| Some(&m.key) == a.option.as_ref());
-        if !spec.modes.is_empty() && mode.is_none() {
+        let maximum_modes = crate::plan_exec::ability_plan(&c.definition, &spec.key).and_then(|p| p.maximum_modes);
+        if !spec.modes.is_empty() && mode.is_none() && (maximum_modes.is_none() || a.selected.is_none()) {
             return Some(Pick {
-                field: Mode,
+                field: if maximum_modes.is_some() { Selected } else { Mode },
                 title: "选择模式".into(),
-                min: 1,
-                max: 1,
+                min: usize::from(maximum_modes.is_none()),
+                max: maximum_modes.unwrap_or(1),
                 options: spec
                     .modes
                     .iter()
@@ -279,6 +280,14 @@ impl Game {
             return None;
         }
         let cost = spec.costs.iter().find(|c| group_cost(c))?;
+        if let Cost::Plan(reference) = cost {
+            if let PlanCost::RemoveTime { count: Some(count), .. } = reference.cost() {
+                return a.cost_selected.is_none().then(|| Pick {
+                    field: Payment, title: "选择移除的时间标志".into(), options: self.time_cost_options(seat, true),
+                    min: *count, max: *count,
+                });
+            }
+        }
         let (field, cards, n, title) = match cost {
             Cost::MSWM03Payment => match a.cost_selected.as_deref().unwrap_or_default().len() {
                 0 => (NextCost, self.players[seat].hand.iter().collect(), 1, "选择要弃的手牌"),
@@ -289,6 +298,8 @@ impl Game {
             Cost::MSJC12ExhaustTrio => (Payment, self.msjc12_candidates(seat, &spec.key), 3, "选择要横置的三个角色"),
             Cost::BQ052SacrificeThree => (Payment, self.bq052_tentacles(seat), 3, "选择要牺牲的三个触手"),
             Cost::TK008SacrificeThree => (Payment, self.cq11_cultists(seat), 3, "选择要牺牲的三个邪教徒"),
+            Cost::Plan(r) if matches!(r.cost(), PlanCost::ExhaustAttachment { .. }) =>
+                (Payment, self.plan_cost_cards(r.cost(), seat, &source), 1, "选择要横置的附属"),
             Cost::Plan(r) => (Payment, self.plan_cost_cards(r.cost(), seat, &source), 2, "选择两张支付费用的牌"),
             _ => return None,
         };

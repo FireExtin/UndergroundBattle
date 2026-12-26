@@ -44,14 +44,19 @@ impl SearchSpec {
             })
             .collect()
     }
-    fn bounds(&self, hits: usize, secrecy: u32) -> (usize, usize) {
+    fn bounds(&self, game: &Game, frame: &ResolutionFrame, hits: usize) -> (usize, usize) {
+        let seat = self.player(frame);
+        let secrecy = game.players[seat].society_zone.secrecy;
+        let (min, max) = self.bounds_if.as_ref().filter(|b| game.plan_condition(&b.condition, seat, &frame.source, frame.chosen_region))
+            .map_or((self.min, self.max), |b| (b.min, b.max));
+        let extra = if self.extra_on_mystic_win > 0 && game.won_frame_mystic(frame) { self.extra_on_mystic_win } else { 0 };
         if let Some(n) = self.count_with_secrecy.filter(|_| secrecy > 0) { return (n.min(hits), n.min(hits)); }
         (
-            self.min.min(hits),
+            (min + extra).min(hits),
             if self.fixed_max {
-                self.max
+                max + extra
             } else {
-                self.max.min(hits)
+                (max + extra).min(hits)
             },
         )
     }
@@ -86,9 +91,6 @@ impl Game {
         reference: PlanRef,
         spec: &SearchSpec,
     ) -> RuleResult<()> {
-        if matches!(frame.source.search_event.as_deref(), Some(SearchEvent::Prepare(_))) {
-            self.mark_preparation_resolved(&frame);
-        }
         let actor = spec.player(&frame);
         if self.players[actor].eliminated || spec.condition.as_ref().is_some_and(|c|
             !self.plan_condition(c, actor, &frame.source, None)) {
@@ -104,7 +106,9 @@ impl Game {
         if self.skip_own_search(actor) {
             return self.resolve_frame(frame);
         }
-        let limit = if spec.cost_by_society_seals {
+        let limit = if spec.advancement_as_top_and_cost {
+            Some(frame.source.card.advancement_markers as usize)
+        } else if spec.cost_by_society_seals {
             let (base, options) = self.society_seal_weights(actor, None);
             if !options.is_empty() {
                 let n = options.len();
@@ -125,6 +129,8 @@ impl Game {
         let actor = spec.player(&frame);
         let event = frame.source.search_event.take();
         let skip = match &spec.destination {
+            SearchDestination::OriginalRegion { target: Some(slot), missing: MissingRegion::Cancel {}, .. }
+                if !self.valid_bound_target(actor, &frame.source, &frame.targets[*slot]) => return self.resolve_frame(frame),
             SearchDestination::OriginalRegion {
                 missing: MissingRegion::SkipAndShuffle { journal },
                 ..
@@ -154,7 +160,7 @@ impl Game {
             return self.resolve_frame(frame);
         }
         let top = spec.top_if_higher_secrecy.filter(|_| self.plan_condition(
-            &crate::effect_plan::PlanCondition::HigherSecrecy {}, actor, &frame.source, None)).or(spec.top);
+            &crate::effect_plan::PlanCondition::HigherSecrecy {}, actor, &frame.source, None)).or(spec.top).or_else(|| spec.advancement_as_top_and_cost.then(|| cost_limit.unwrap()));
         let inspected_ids = deck
             .iter()
             .take(top.unwrap_or(0))
@@ -175,7 +181,7 @@ impl Game {
         } else {
             spec.description.as_ref()
         };
-        let (min, max) = spec.bounds(hits.len(), self.players[actor].society_zone.secrecy);
+        let (min, max) = spec.bounds(self, &frame, hits.len());
         let options = hits
             .into_iter()
             .map(|c| self.option(c, actor, None, None))
@@ -200,7 +206,7 @@ impl Game {
             },
         );
         let prompt = &mut self.pending.as_mut().unwrap().choice;
-        prompt.allow_decline = Some(spec.allow_decline);
+        prompt.allow_decline = Some(spec.allow_decline || spec.bounds_if.is_some() && min == 0);
         if let Some(description) = description {
             prompt.description.clone_from(description);
         }
@@ -236,8 +242,8 @@ impl Game {
             }
             _ => None,
         };
-        let hits = spec.candidates(self, frame, spec.top.map(|_| inspected), cost_limit, graveyard);
-        let (min, max) = spec.bounds(hits.len(), self.players[actor].society_zone.secrecy);
+        let hits = spec.candidates(self, frame, (spec.top.is_some() || spec.advancement_as_top_and_cost || spec.top_if_higher_secrecy.is_some() && !inspected.is_empty()).then_some(inspected), cost_limit, graveyard);
+        let (min, max) = spec.bounds(self, &frame, hits.len());
         if !(min..=max).contains(&selected.len()) {
             return Err("请选择提示数量的牌".into());
         }
@@ -321,6 +327,10 @@ impl Game {
                     }
                     if let Some(r) = region {
                         let c = self.players[actor].deck.remove(i);
+                        if spec.advancement_as_top_and_cost {
+                            self.place_character(c, actor, r, false, false);
+                            continue;
+                        }
                         let mut c = self.reset_zone_card(c);
                         c.controller = actor;
                         c.face_down = *hidden;
@@ -372,7 +382,17 @@ impl Game {
         for (definition, id) in entered {
             self.enter_triggers(actor, &definition, &id, false);
         }
-        if !graveyard { self.shuffle_player(actor); }
+        match &spec.remainder {
+            Some(crate::effect_plan::SearchRemainder::Graveyard) =>
+                self.mill_cards_with_cause(actor, inspected.len() - selected.len(), Some(frame))?,
+            Some(crate::effect_plan::SearchRemainder::RandomBottom) => {
+                let mut remainder: Vec<_> = self.players[actor].deck.drain(..inspected.len() - selected.len()).collect();
+                self.shuffle(&mut remainder);
+                self.players[actor].deck.extend(remainder);
+            }
+            None if !graveyard => self.shuffle_player(actor),
+            None => {}
+        }
         if let Some((c, reveal)) = top_after_shuffle {
             if let Some(message) = reveal { self.note(message); }
             self.players[actor].deck.insert(0, c);

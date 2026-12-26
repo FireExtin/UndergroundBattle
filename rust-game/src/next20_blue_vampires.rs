@@ -381,7 +381,7 @@ impl Game {
         if let Some(i) = self
             .stack
             .iter()
-            .position(|s| s.id == tx && crate::plan_continuous::can_terminate(s))
+            .position(|s| s.id == tx && s.card.is_some() && self.can_terminate(s))
         {
             self.bury_stack_card(i);
         }

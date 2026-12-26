@@ -171,6 +171,7 @@ pub enum Zone {
     Society,
     AttachmentOrAsset,
     CharacterAttachmentOrAsset,
+    BoardOrOwnSociety,
     Board,
     Graveyard,
     Player,

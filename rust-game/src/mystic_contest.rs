@@ -507,6 +507,11 @@ impl Game {
         }
         Ok(())
     }
+    pub(crate) fn won_frame_mystic(&self, frame: &ResolutionFrame) -> bool {
+        self.mystic_history.iter().any(|o| o.frame_id == frame.frame_id
+            && o.winner_team == Some(self.team(frame.actor)))
+    }
+
     pub(crate) fn mystic_finish_nested(&mut self) {
         self.mystic_contest = self.mystic_contest.take().unwrap().parent.map(|p| *p);
     }

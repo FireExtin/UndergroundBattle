@@ -387,3 +387,371 @@ fn bh59_deploys_at_the_task_and_the_winner_may_take_their_own_core() {
         assert_eq!(core.map(|c| c.shield), take.then_some(0));
     }
 }
+
+fn deck(g: &mut Game, cards: &[&str]) -> Vec<String> {
+    g.players[0].deck = cards.iter().map(|id| g.make_card(id, 0)).collect();
+    g.players[0].deck.iter().map(|c| c.id.clone()).collect()
+}
+
+fn cast(g: &mut Game, id: &str, target: Option<String>) {
+    act(g, 0, Action { card_id: Some(id.into()), target_id: target, ..Action::new("play") });
+    top(g);
+}
+
+fn activate(g: &mut Game, id: &str, ability: &str) {
+    act(g, 0, Action { card_id: Some(id.into()), ability_id: Some(ability.into()), ..Action::new("activate") });
+}
+
+fn contests(g: &mut Game) {
+    while let Some(p) = g.pending.as_ref() {
+        match p.choice.kind.as_str() {
+            "mystic-reward" => choose(g, vec![]),
+            crate::mystic_contest::COMMIT_KIND => {
+                let id = p.choice.options[0].id.clone();
+                choose(g, vec![id]);
+            }
+            _ => break,
+        }
+    }
+}
+
+#[test]
+fn bh09_top_four_stays_private_and_mills_remainder_with_or_without_glory() {
+    for glory in [false, true] {
+        let mut g = game();
+        let ids = deck(&mut g, &["JC125", "BH04", "JC073", "BH27", "JC125", "BH24"]);
+        if glory { field(&mut g, "BH07", 0); } else { field(&mut g, "BH07", 1); }
+        fund(&mut g, 0, "JC014", 2);
+        let poet = held(&mut g, "BH09", 0);
+        act(&mut g, 0, Action { card_id: Some(poet), region: Some(0), ..Action::new("deploy") });
+        top(&mut g);
+        accept(&mut g);
+        let p = g.pending.as_ref().unwrap();
+        assert_eq!((p.seat, p.choice.min, p.choice.max), (0, Some(usize::from(!glory)), Some(if glory { 2 } else { 1 })));
+        assert_eq!(p.choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(), vec![&ids[0], &ids[2], &ids[3]]);
+        let picked = if glory { vec![ids[0].clone(), ids[3].clone()] } else { vec![ids[2].clone()] };
+        choose(&mut g, picked.clone());
+        assert_eq!(g.players[0].hand.len(), picked.len());
+        assert_eq!(g.players[0].graveyard.len(), 4 - picked.len());
+        assert_eq!(g.players[0].deck.iter().map(|c| &c.id).collect::<Vec<_>>(), vec![&ids[4], &ids[5]]);
+    }
+}
+
+#[test]
+fn bh12_draws_without_stack_for_winning_covert_host_and_falls_off_on_reveal() {
+    let mut g = game();
+    fund(&mut g, 0, "JC014", 1);
+    let face_up = field(&mut g, "BH07", 0);
+    let hidden = g.make_card("BH27", 0);
+    g.place_character(hidden, 0, 0, true, false);
+    let host = g.regions[0].cards.iter().find(|c| c.face_down).unwrap().id.clone();
+    let staff = held(&mut g, "BH12", 0);
+    reject(&mut g, 0, Action { card_id: Some(staff.clone()), target_id: Some(face_up), ..Action::new("play") });
+    cast(&mut g, &staff, Some(host.clone()));
+    g.begin_window(Window::Before(0, 2));
+    for _ in 0..4 { pass(&mut g); }
+    assert_eq!(g.players[0].hand.len(), 1);
+    assert!(g.stack.is_empty() && g.pending.is_none());
+    fund(&mut g, 0, "JC056", 2);
+    act(&mut g, 0, Action { card_id: Some(host), ..Action::new("reveal") });
+    top(&mut g);
+    assert!(g.attachments.is_empty());
+    assert!(g.players[0].graveyard.iter().any(|c| c.definition == "BH12"));
+}
+
+#[test]
+fn bh23_declares_distinct_modes_and_spends_exactly_four_time_across_cards() {
+    let mut g = game();
+    let hugo = field(&mut g, "BH23", 0);
+    g.enter_triggers(0, "BH23", &hugo, false);
+    assert_eq!(g.board(&hugo).unwrap().1.time_markers, 2);
+    g.players[0].society_zone.secrecy = 1;
+    let second = crate::jc029_tests::board(&mut g, "BH23", 0, 1);
+    g.enter_triggers(0, "BH23", &second, false);
+    assert_eq!(g.board(&second).unwrap().1.time_markers, 4);
+    // Use a second carrier supplied by normal marker placement rather than a second unique character.
+    g.remove_dead(&second, RemovalCause::Sacrifice);
+    g.drive().unwrap();
+    let carrier = field(&mut g, "BH27", 0);
+    g.place_board_markers(&carrier, crate::batch4_markers::MarkerKind::Time, 2);
+    let enemy = field(&mut g, "BH27", 2);
+    let mut action = Action { card_id: Some(hugo.clone()), ability_id: Some("time-modes".into()),
+        selected: Some(vec!["top".into(), "top".into()]), ..Action::new("activate") };
+    reject(&mut g, 0, action.clone());
+    action.selected = Some(vec!["top".into()]);
+    action.cost_selected = Some(vec![format!("{hugo}:0")]);
+    reject(&mut g, 0, action);
+    activate(&mut g, &hugo, "time-modes");
+    assert_eq!(g.pending.as_ref().unwrap().choice.max, Some(2));
+    choose(&mut g, vec!["damage".into(), "top".into()]);
+    let p = g.pending.as_ref().unwrap();
+    assert_eq!((p.choice.min, p.choice.max), (Some(4), Some(4)));
+    let payment = p.choice.options.iter().map(|o| o.id.clone()).collect();
+    choose(&mut g, payment);
+    assert_eq!(g.board(&carrier).unwrap().1.time_markers, 0);
+    top(&mut g);
+    assert_eq!(g.players[0].deck[0].definition, "BH23");
+    assert!(g.board(&hugo).is_none());
+    assert_eq!(g.board(&enemy).unwrap().1.damage, 1);
+}
+
+#[test]
+fn bh24_marks_on_either_outcome_and_destroys_only_on_its_own_win() {
+    for win in [false, true] {
+        let mut g = game();
+        fund(&mut g, 0, "JC042", 2);
+        let host = field(&mut g, "BH27", 2);
+        for seat in 0..4 {
+            held(&mut g, if seat == 0 && win { "BH24" } else if seat >= 2 { "JC056" } else { "JC125" }, seat);
+        }
+        let spell = held(&mut g, "BH24", 0);
+        act(&mut g, 0, Action { card_id: Some(spell), selected: Some(vec![host.clone(), "region:0".into()]), ..Action::new("play") });
+        top(&mut g);
+        contests(&mut g);
+        top(&mut g);
+        assert_eq!(g.regions[0].destroyed, win);
+        assert_eq!(g.board(&host).unwrap().1.time_markers, 2);
+        let shown = g.mystic_history.last().unwrap().shown.iter().find(|c| c.seat == 0).unwrap();
+        assert_eq!(shown.value, if win { 5 } else { 0 });
+    }
+}
+
+#[test]
+fn bh27_spends_one_loss_control_wounds_and_draw_is_optional() {
+    for draw in [false, true] {
+        let mut g = game();
+        let sergeant = field(&mut g, "BH27", 0);
+        g.players[0].society_zone.loss_control = 2;
+        g.effect(Effect::NextTurn).unwrap();
+        g.drive().unwrap();
+        choose(&mut g, vec![sergeant.clone()]);
+        top(&mut g);
+        assert_eq!(g.board(&sergeant).unwrap().1.wounds, 1);
+        assert_eq!(g.players[0].society_zone.loss_control, 1);
+        choose(&mut g, if draw { vec!["draw".into()] } else { vec![] });
+        assert_eq!(g.players[0].hand.len(), usize::from(draw));
+    }
+}
+
+#[test]
+fn bh29_observes_own_real_enemy_locks_and_pays_honor_to_invoke_core() {
+    let mut g = game();
+    g.players[0].society_zone.secrecy = 1;
+    let team = field(&mut g, "BH29", 0);
+    g.enter_triggers(0, "BH29", &team, false);
+    assert_eq!(g.board(&team).unwrap().1.shield, 1);
+    let enemy = crate::jc029_tests::board(&mut g, "BH27", 2, 1);
+    let ally = field(&mut g, "BH27", 1);
+    let lock = crate::batch4_markers::MarkerKind::Lock;
+    g.place_markers_as(1, &enemy, lock, 1);
+    g.place_markers_as(0, &ally, lock, 1);
+    g.place_markers_as(0, &enemy, lock, 0);
+    g.drive().unwrap();
+    assert!(g.pending.is_none());
+    g.place_markers_as(0, &enemy, lock, 2);
+    g.drive().unwrap();
+    accept(&mut g);
+    assert!(g.pending.is_none());
+    assert_eq!(g.regions[0].influence[0], 1);
+    assert_eq!(g.regions[1].influence[0], 0);
+    assert_eq!(g.players[0].honor, 1);
+    park_core(&mut g, 0);
+    let action = Action { card_id: Some(team.clone()), ability_id: Some("invoke".into()), ..Action::new("activate") };
+    reject(&mut g, 0, action.clone());
+    g.players[0].honor += 1;
+    act(&mut g, 0, action);
+    top(&mut g);
+    assert_eq!(g.players[0].honor, 0);
+    assert_eq!(g.pending.as_ref().unwrap().choice.kind, "investigation");
+}
+
+#[test]
+fn bh32_secret_plan_sacrifices_before_stack_and_uses_prior_advancement() {
+    let mut g = game();
+    g.players[0].society_zone.secrecy = 1;
+    fund(&mut g, 0, "JC056", 4);
+    let plan = held(&mut g, "BH32", 0);
+    act(&mut g, 0, Action { card_id: Some(plan), option: Some("secret-plan".into()),
+        target_id: Some("society:p0".into()), ..Action::new("play") });
+    top(&mut g);
+    let plan = g.attachments[0].card.id.clone();
+    assert!(g.attachments[0].card.face_down);
+    for _ in 0..2 {
+        activate(&mut g, &plan, crate::batch4_plans::ADVANCE);
+        top(&mut g);
+    }
+    let ids = deck(&mut g, &["BH23", "BH27", "BH07", "BH24"]);
+    act(&mut g, 0, Action { card_id: Some(plan), ability_id: Some("genesis".into()), region: Some(1), ..Action::new("activate") });
+    assert!(g.attachments.is_empty());
+    assert_eq!(g.players[0].graveyard.last().unwrap().definition, "BH32");
+    top(&mut g);
+    let p = g.pending.as_ref().unwrap();
+    assert_eq!(p.choice.options.iter().map(|o| &o.id).collect::<Vec<_>>(), vec![&ids[1]]);
+    choose(&mut g, vec![ids[1].clone()]);
+    assert!(g.regions[1].cards.iter().any(|c| c.definition == "BH27"));
+    assert_eq!(g.players[0].deck.iter().map(|c| &c.id).collect::<Vec<_>>(), vec![&ids[2], &ids[3], &ids[0]]);
+}
+
+#[test]
+fn bh36_wards_controlled_attachments_assets_and_stack_and_pays_gambit_cost() {
+    let mut g = game();
+    let ward = field(&mut g, "BH36", 0);
+    fund(&mut g, 0, "JC042", 4);
+    fund(&mut g, 2, "JC001", 2);
+    let host = field(&mut g, "BH27", 0);
+    let attach = held(&mut g, "BH25", 0);
+    act(&mut g, 0, Action { card_id: Some(attach), target_id: Some(host), ..Action::new("play") });
+    let item = g.stack.last().unwrap().id.clone();
+    assert!(!g.can_terminate(g.stack.last().unwrap()));
+    let counter = held(&mut g, "BH04", 2);
+    pass(&mut g);
+    pass(&mut g);
+    act(&mut g, 2, Action { card_id: Some(counter), target_id: Some(item), ..Action::new("play") });
+    top(&mut g);
+    assert_eq!(g.pending.as_ref().unwrap().choice.kind, "investigation");
+    resolve_choice(&mut g);
+    top(&mut g);
+    let attachment = g.attachments[0].card.id.clone();
+    assert!(!g.targetable(2, &g.attachments[0].card));
+    assert!(!g.targetable(2, &g.players[0].assets[0]));
+    assert!(g.targetable(2, g.board(&ward).unwrap().1));
+    let gambit = held(&mut g, "BH36", 0);
+    activate(&mut g, &gambit, "gambit");
+    choose(&mut g, vec![attachment.clone()]);
+    assert!(g.attachments[0].card.exhausted);
+    assert!(g.players[0].graveyard.iter().any(|c| c.definition == "BH36"));
+    assert!(!g.can_terminate(g.stack.last().unwrap()));
+    g.remove_dead(&ward, RemovalCause::Sacrifice);
+    assert!(g.can_terminate(g.stack.last().unwrap()));
+}
+
+#[test]
+fn bh41_upkeep_counts_only_character_departures_and_empty_grave_sacrifices() {
+    for payment in [None, Some("BH04"), Some("BH27")] {
+        let mut g = game();
+        let ghoul = field(&mut g, "BH41", 0);
+        let payment = payment.map(|id| (id, grave(&mut g, id, 0)));
+        g.effect(Effect::NextTurn).unwrap();
+        g.drive().unwrap();
+        choose(&mut g, vec![ghoul.clone()]);
+        top(&mut g);
+        if let Some((id, instance)) = payment {
+            choose(&mut g, vec![instance]);
+            assert_eq!(g.players[0].deck.last().unwrap().definition, id);
+            g.begin_window(Window::End);
+            g.drive().unwrap();
+            top(&mut g);
+            assert_eq!(g.players[0].hand.len(), usize::from(id == "BH27"));
+        } else {
+            assert!(g.board(&ghoul).is_none());
+        }
+    }
+}
+
+#[test]
+fn bh51_star_bonus_and_exact_win_count_seal_to_own_society_and_preserve_deck_suffix() {
+    for win in [false, true] {
+        let mut g = game();
+        fund(&mut g, 0, "BH51", 3);
+        for seat in 0..4 {
+            held(&mut g, if seat == 0 && win { "BH51" } else if seat >= 2 { "JC056" } else { "JC125" }, seat);
+        }
+        deck(&mut g, &["BH23", "BH24", "BH27", "BH29", "BH32", "BH36", "BH41", "JC125", "BH07"]);
+        let flame = held(&mut g, "BH51", 0);
+        reject(&mut g, 0, Action { card_id: Some(flame.clone()), target_id: Some("society:p1".into()), ..Action::new("play") });
+        cast(&mut g, &flame, Some("society:p0".into()));
+        contests(&mut g);
+        let n = if win { 2 } else { 1 };
+        let p = g.pending.as_ref().unwrap();
+        assert_eq!((p.choice.min, p.choice.max, p.choice.options.len()), (Some(n), Some(n), 7));
+        let picked = p.choice.options.iter().take(n).map(|o| o.id.clone()).collect();
+        let suffix: Vec<_> = g.players[0].deck.iter().skip(7).map(|c| c.id.clone()).collect();
+        choose(&mut g, picked);
+        assert_eq!(g.sealed_cards.len(), n);
+        assert!(g.sealed_cards.iter().all(|s| s.host_id == "society:p0"));
+        assert!(g.players[0].deck.iter().map(|c| &c.id).take(suffix.len()).eq(suffix.iter()));
+    }
+}
+
+#[test]
+fn bh23_can_sacrifice_assets_and_destroy_the_region_in_the_same_activation() {
+    let mut g = game();
+    g.players[0].society_zone.secrecy = 1;
+    let hugo = field(&mut g, "BH23", 0);
+    g.enter_triggers(0, "BH23", &hugo, false);
+    fund(&mut g, 0, "JC042", 1);
+    fund(&mut g, 2, "JC056", 1);
+    let cost = (0..4).map(|i| format!("{hugo}:{i}")).collect();
+    act(&mut g, 0, Action { card_id: Some(hugo), ability_id: Some("time-modes".into()),
+        selected: Some(vec!["destroy".into(), "sacrifice".into()]), cost_selected: Some(cost), ..Action::new("activate") });
+    top(&mut g);
+    while let Some(p) = &g.pending {
+        let id = p.choice.options[0].id.clone();
+        choose(&mut g, vec![id]);
+    }
+    assert!(g.players.iter().all(|p| p.assets.is_empty()));
+    assert_eq!(g.players[0].graveyard[0].definition, "JC042");
+    assert_eq!(g.players[2].graveyard[0].definition, "JC056");
+    assert!(g.regions[0].destroyed);
+}
+
+#[test]
+fn bh24_winning_contest_still_destroys_the_declared_region_when_marker_target_leaves() {
+    let mut g = game();
+    fund(&mut g, 0, "JC042", 2);
+    let target = field(&mut g, "BH27", 2);
+    for seat in 0..4 {
+        held(&mut g, if seat == 0 { "BH23" } else { "JC125" }, seat);
+    }
+    let spell = held(&mut g, "BH24", 0);
+    g.players[0].society_zone.exposure = 1;
+    reject(&mut g, 0, Action { card_id: Some(spell.clone()), ..Action::new("asset") });
+    act(&mut g, 0, Action { card_id: Some(spell), selected: Some(vec![target.clone(), "region:1".into()]),
+        ..Action::new("play") });
+    g.remove_dead(&target, RemovalCause::Sacrifice);
+    top(&mut g);
+    contests(&mut g);
+    assert!(g.regions[1].destroyed);
+    assert!(!g.regions[0].destroyed);
+}
+
+#[test]
+fn bh41_end_step_also_draws_for_a_local_controlled_scarab_attachment() {
+    for mine in [false, true] {
+        let mut g = game();
+        field(&mut g, "BH41", 0);
+        let scarab = g.make_card("BQ091", if mine { 0 } else { 1 });
+        let host = g.regions[0].card.id.clone();
+        g.attach_card(scarab, &host);
+        g.begin_window(Window::End);
+        g.drive().unwrap();
+        top(&mut g);
+        assert_eq!(g.players[0].hand.len(), usize::from(mine));
+    }
+}
+
+#[test]
+fn bh24_places_time_on_a_secret_plan_without_revealing_it() {
+    let mut g = game();
+    g.players[2].society_zone.secrecy = 1;
+    fund(&mut g, 2, "JC056", 1);
+    let plan = held(&mut g, "BH32", 2);
+    g.begin_window(Window::Action(1));
+    act(&mut g, 2, Action { card_id: Some(plan), option: Some("secret-plan".into()),
+        target_id: Some("society:p2".into()), ..Action::new("play") });
+    top(&mut g);
+    g.begin_window(Window::Action(0));
+    fund(&mut g, 0, "JC042", 2);
+    for seat in 0..4 {
+        held(&mut g, if seat >= 2 { "JC056" } else { "JC125" }, seat);
+    }
+    let spell = held(&mut g, "BH24", 0);
+    let plan = g.attachments[0].card.id.clone();
+    act(&mut g, 0, Action { card_id: Some(spell),
+        selected: Some(vec![plan, "region:0".into()]), ..Action::new("play") });
+    top(&mut g);
+    contests(&mut g);
+    assert!(g.attachments[0].card.face_down);
+    assert_eq!(g.attachments[0].card.time_markers, 2);
+    assert!(!g.regions[0].destroyed);
+}

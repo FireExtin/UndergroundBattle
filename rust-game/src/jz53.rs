@@ -16,6 +16,7 @@ impl Game{
  }
  pub(crate) fn jz53_observe_departure(&mut self,c:&Card,seat:usize,headquarters:Option<String>) {
     if catalog::card(&c.definition).kind!="character"||self.players[seat].eliminated{return;}
+    self.character_left_grave[seat] = true;
     let destination=headquarters.as_ref().map_or(crate::bq095::Destination::Graveyard(seat),|id|crate::bq095::Destination::Headquarters(id.clone()));
     let sources=self.in_play_cards().into_iter().filter(|(_,s)|self.printed_as(s, ID)&&!s.face_down&&!self.players[s.controller].eliminated&&self.bq095_own_reference(s)==destination).map(|(r,s)|self.source_snapshot(s,r)).collect::<Vec<_>>();
     if sources.is_empty(){return;}

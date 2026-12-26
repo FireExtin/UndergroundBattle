@@ -84983,6 +84983,563 @@
         "influenceThreshold": 3,
         "points": null
       }
+    },
+    "BH09": {
+      "cardId": "BH09",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH09 弦琴诗人.jpg",
+        "imageSha256": "3b2bc3d91a076bc59e647f8cdf8513f07cb19134f597032c1308f7f3b49b272a",
+        "evidenceId": "card-BH09",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "弦琴诗人",
+        "colorKey": "绿",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "艺术家"
+        ],
+        "printedCost": 2,
+        "defense": 1,
+        "printedKeywords": [
+          "非资产"
+        ],
+        "printedRuleTextLines": [
+          "非资产",
+          "进场触发：自你牌库顶的四张牌中寻找一张角色或装备牌，将该牌置于你的手中，将其余牌置于本方墓地。若本地区有本方威名角色，改为寻找至多两张。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "绿",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "09/59"
+      }
+    },
+    "BH12": {
+      "cardId": "BH12",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH12 夜班员工.jpg",
+        "imageSha256": "8ecd2bf7e8a4c63beaac537763972434a13bba06a4d1fa250ecff887311a826f",
+        "evidenceId": "card-BH12",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "夜班员工",
+        "colorKey": "绿",
+        "basicType": "附属",
+        "subtypes": [
+          "身份",
+          "伪装"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标本方暗藏者",
+          "持续：当你赢得受此结附的暗藏者所参与的势力对抗时，抓一张牌。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "绿",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "12/59"
+      }
+    },
+    "BH23": {
+      "cardId": "BH23",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH23 雨果·劳伦斯.jpg",
+        "imageSha256": "00c4892a65f41b49c6542f60c4706182960edb96670c598a0d0abdbdc4463db1",
+        "evidenceId": "card-BH23",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "雨果·劳伦斯",
+        "colorKey": "红",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "法师",
+          "罪犯"
+        ],
+        "printedCost": 4,
+        "defense": 2,
+        "printedKeywords": [
+          "时间标志2",
+          "隐秘条件：时间标志2"
+        ],
+        "printedRuleTextLines": [
+          "时间标志2 【隐秘】时间标志2",
+          "快速行动，自本方卡牌上移除四个时间标志，选择至多两项：",
+          "·将雨果·劳伦斯置于你的牌库顶。",
+          "·对本地区的所有角色造成1点伤害。",
+          "·每位玩家各牺牲一个资产。",
+          "·毁灭本地区。"
+        ],
+        "subtitle": "时间大盗",
+        "nameInk": "gold",
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "红",
+            "count": 3
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        },
+        "printedCollectorCode": "23/59",
+        "uniqueName": "雨果·劳伦斯"
+      }
+    },
+    "BH24": {
+      "cardId": "BH24",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH24 雨果的时间流.jpg",
+        "imageSha256": "7cd99511aa2360434a09523f4947ec93ce8884cfa779c2c5691af21fedef8102",
+        "evidenceId": "card-BH24",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对；魔法领域依原图为星辰",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "雨果的时间流",
+        "colorKey": "红",
+        "basicType": "事务",
+        "subtypes": [
+          "法术",
+          "时间",
+          "隐秘对抗"
+        ],
+        "printedCost": 2,
+        "defense": null,
+        "printedKeywords": [
+          "暴露条件：非资产"
+        ],
+        "printedRuleTextLines": [
+          "【暴露】非资产",
+          "行动：进行一次隐秘对抗。本次隐秘对抗中你所展示的【红】牌获得+3。在目标角色或附属上放置两个时间标志。若你赢得本次隐秘对抗，毁灭目标地区。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "红",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "24/59"
+      }
+    },
+    "BH27": {
+      "cardId": "BH27",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH27 决绝的士官.jpg",
+        "imageSha256": "de90bd0c16af5d6a6d197a42b670f6dfcd1e14d386ce916da7698594b70b6370",
+        "evidenceId": "card-BH27",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "决绝的士官",
+        "colorKey": "灰",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "士兵"
+        ],
+        "printedCost": 2,
+        "defense": 2,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "准备步骤强制触发：若本方秘社上有失控标志，则对决绝的士官造成1点创伤并移除一个失控标志，然后你可以抓一张牌。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "27/59"
+      }
+    },
+    "BH29": {
+      "cardId": "BH29",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH29 异体支援组.jpg",
+        "imageSha256": "aeffacb737fe59e7692682f06c82e5e71f9d4e754de75ebc4abe7b4853a3f9c8",
+        "evidenceId": "card-BH29",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "异体支援组",
+        "colorKey": "灰",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "特工",
+          "桑狄亚姆"
+        ],
+        "printedCost": 5,
+        "defense": 2,
+        "printedKeywords": [
+          "灵体",
+          "隐秘条件：护盾1"
+        ],
+        "printedRuleTextLines": [
+          "灵体 【隐秘】护盾1",
+          "触发：当你在一个敌方角色或暗藏者上放置锁定标志时，在本地区上放置一个本方势力标志。你获得1【名誉点】。",
+          "行动，支付2【名誉点】：发动一次【核心】能力。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "29/59"
+      }
+    },
+    "BH32": {
+      "cardId": "BH32",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH32 计划：创世纪.jpg",
+        "imageSha256": "4a360a4b1e1b4555f4b35f1036721f6ef07c3c99dd19aefe7653e3c8cd43f8e8",
+        "evidenceId": "card-BH32",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "计划：创世纪",
+        "colorKey": "灰",
+        "basicType": "附属",
+        "subtypes": [
+          "策略",
+          "计划"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [
+          "隐秘条件：秘密计划",
+          "可推进"
+        ],
+        "printedRuleTextLines": [
+          "结附于本方秘社 【隐秘】秘密计划 可推进",
+          "行动：牺牲计划：创世纪：自你牌库顶的X张牌中寻找一个印刷费用小于或等于X的角色牌，将该角色放置进场并置于目标地区，将其余牌以随机顺序置于你的牌库底。X等于本附属上的推进标志数量。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "32/59"
+      }
+    },
+    "BH36": {
+      "cardId": "BH36",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH36 赛伊拉，遮蔽者.jpg",
+        "imageSha256": "18438e25171e1c1a367f2179806b11d99a70318b9372059c6efaa0f4393600e1",
+        "evidenceId": "card-BH36",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "赛伊拉，遮蔽者",
+        "colorKey": "白",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "法师"
+        ],
+        "printedCost": 4,
+        "defense": 2,
+        "printedKeywords": [
+          "神秘学博弈"
+        ],
+        "printedRuleTextLines": [
+          "持续：所有本方附属和资产获得屏障。",
+          "持续：堆叠中的本方卡牌或能力不能被终止。",
+          "神秘学博弈·横置一个本方附属（手牌行动，横置一个本方附属，从你手中弃掉此牌：进行一次隐秘对抗。）"
+        ],
+        "subtitle": "穹界柱廊之主",
+        "nameInk": "gold",
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "白",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        },
+        "printedCollectorCode": "36/59",
+        "uniqueName": "赛伊拉"
+      }
+    },
+    "BH41": {
+      "cardId": "BH41",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH41 突变食尸鬼.jpg",
+        "imageSha256": "be4aa2fec635cccce28fbb51ee95e1ec2b89ef352232ebbc09397db597e5c4a0",
+        "evidenceId": "card-BH41",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对；结束步骤为强制触发，依原图",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "突变食尸鬼",
+        "colorKey": "黑",
+        "basicType": "角色",
+        "subtypes": [
+          "不死生物",
+          "食尸鬼"
+        ],
+        "printedCost": 3,
+        "defense": 1,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "准备步骤强制触发：将你墓地中的一张牌置于你的牌库底，否则牺牲突变食尸鬼。",
+          "结束步骤强制触发：若本地区有副名为圣甲虫产业的本方附属，或本回合中有一张或更多角色牌离开你的墓地，抓一张牌。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黑",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "death",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "41/59"
+      }
+    },
+    "BH51": {
+      "cardId": "BH51",
+      "batchId": "BH-B1C",
+      "reviewedAt": "2026-12-26",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "directOriginalImageReview",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH51 原初烈焰赠礼.jpg",
+        "imageSha256": "ce526858d99e3337b465e81996f8bb99278665a8144665d4299123ee6a1b5c2b",
+        "evidenceId": "card-BH51",
+        "scope": "Card.xml 与 UnderWorldPro .tres 及原图交叉核对",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "原初烈焰赠礼",
+        "colorKey": "紫",
+        "basicType": "事务",
+        "subtypes": [
+          "宁芙",
+          "法术",
+          "异界"
+        ],
+        "printedCost": 3,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "行动：进行一次隐秘对抗。本次隐秘对抗中你所展示的【星】牌获得+3。自你牌库顶的七张牌中寻找一张牌，将该牌封印在目标角色、附属或本方秘社上，将其余牌以随机顺序置于你的牌库底。若你赢得本次隐秘对抗，则改为寻找两张牌。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "紫",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "nameInk": "white",
+        "printedCollectorCode": "51/59"
+      }
     }
   },
   "acceptanceCaseScope": "除明确写四人流程或2V2的案例外，确定性场景以1V1为准；不声称复杂模块的多人解释已经全部核清。",

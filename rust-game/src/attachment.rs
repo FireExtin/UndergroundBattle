@@ -218,6 +218,7 @@ impl Game {
         // barriers and shields never remove an already attached card.
         let kind = match spec.host.kind {
             EntityKind::Character => !host.face_down && host.is_character(),
+            EntityKind::Hidden => host.face_down && !crate::batch4_plans::is_plan(host),
             _ => false,
         };
         let relation = match spec.host.relation {

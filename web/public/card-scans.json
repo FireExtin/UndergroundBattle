@@ -3463,5 +3463,55 @@
     "url": "/cards/BH59.jpg",
     "source": "resource/ymsj-fun.github.io/cards/BH59 佩德罗的藏身处.jpg",
     "sha256": "03cf7a3d6be0e962ed0ac8787e08337ff8ad2408925c23715159247787f6b020"
+  },
+  "BH09": {
+    "url": "/cards/BH09.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH09 弦琴诗人.jpg",
+    "sha256": "3b2bc3d91a076bc59e647f8cdf8513f07cb19134f597032c1308f7f3b49b272a"
+  },
+  "BH12": {
+    "url": "/cards/BH12.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH12 夜班员工.jpg",
+    "sha256": "8ecd2bf7e8a4c63beaac537763972434a13bba06a4d1fa250ecff887311a826f"
+  },
+  "BH23": {
+    "url": "/cards/BH23.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH23 雨果·劳伦斯.jpg",
+    "sha256": "00c4892a65f41b49c6542f60c4706182960edb96670c598a0d0abdbdc4463db1"
+  },
+  "BH24": {
+    "url": "/cards/BH24.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH24 雨果的时间流.jpg",
+    "sha256": "7cd99511aa2360434a09523f4947ec93ce8884cfa779c2c5691af21fedef8102"
+  },
+  "BH27": {
+    "url": "/cards/BH27.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH27 决绝的士官.jpg",
+    "sha256": "de90bd0c16af5d6a6d197a42b670f6dfcd1e14d386ce916da7698594b70b6370"
+  },
+  "BH29": {
+    "url": "/cards/BH29.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH29 异体支援组.jpg",
+    "sha256": "aeffacb737fe59e7692682f06c82e5e71f9d4e754de75ebc4abe7b4853a3f9c8"
+  },
+  "BH32": {
+    "url": "/cards/BH32.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH32 计划：创世纪.jpg",
+    "sha256": "4a360a4b1e1b4555f4b35f1036721f6ef07c3c99dd19aefe7653e3c8cd43f8e8"
+  },
+  "BH36": {
+    "url": "/cards/BH36.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH36 赛伊拉，遮蔽者.jpg",
+    "sha256": "18438e25171e1c1a367f2179806b11d99a70318b9372059c6efaa0f4393600e1"
+  },
+  "BH41": {
+    "url": "/cards/BH41.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH41 突变食尸鬼.jpg",
+    "sha256": "be4aa2fec635cccce28fbb51ee95e1ec2b89ef352232ebbc09397db597e5c4a0"
+  },
+  "BH51": {
+    "url": "/cards/BH51.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH51 原初烈焰赠礼.jpg",
+    "sha256": "ce526858d99e3337b465e81996f8bb99278665a8144665d4299123ee6a1b5c2b"
   }
 }
