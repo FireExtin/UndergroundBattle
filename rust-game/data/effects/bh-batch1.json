@@ -231,5 +231,174 @@
         "ops": [{"op": "gainHonor", "amount": 2}, {"op": "draw", "count": 1}, {"op": "coreToHand"}]
       }
     ]
+  },
+  {
+    "id": "BH09",
+    "traits": ["nonAsset"],
+    "abilities": [
+      {
+        "key": "ballad",
+        "label": "从牌库顶四张寻找角色或装备，其余入墓地",
+        "activation": "enter",
+        "timing": "Fast",
+        "ops": [
+          {"op": "search", "spec": {"filter": {"op": "any", "items": [{"op": "kind", "value": "character"}, {"op": "subtype", "value": "装备"}]}, "min": 1, "max": 1, "choiceMeta": {"kind": "search", "title": "寻找角色或装备"}, "destination": {"op": "actorHand", "reveal": "展示{card}并置于手中"}, "top": 4, "remainder": "graveyard", "boundsIf": {"condition": {"op": "localControlled", "filter": {"op": "all", "items": [{"op": "kind", "value": "character"}, {"op": "glory"}]}}, "min": 0, "max": 2}}}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH12",
+    "attachTo": "ownHidden",
+    "grants": [{"op": "hostInfluenceWinDraw"}]
+  },
+  {
+    "id": "BH23",
+    "captureRegion": true,
+    "traits": [{"time": 2}],
+    "grants": [{"op": "keyword", "keyword": {"time": 2}, "to": "selfWithSecrecy"}],
+    "abilities": [
+      {
+        "key": "time-modes",
+        "label": "移除四个时间标志，选择至多两项",
+        "activation": "activate",
+        "timing": "Fast",
+        "input": {"op": "printed"},
+        "costs": [{"op": "removeTime", "count": 4}],
+        "maximumModes": 2,
+        "modes": [
+          {"key": "top", "label": "将雨果·劳伦斯置于你的牌库顶", "ops": [{"op": "apply", "effects": [{"op": "move", "entity": {"op": "source"}, "to": {"op": "actorDeckTop"}}]}]},
+          {"key": "damage", "label": "对本地区的所有角色造成1点伤害", "ops": [{"op": "apply", "effects": [{"op": "regionCharacters", "effect": {"damage": 1}}]}]},
+          {"key": "sacrifice", "label": "每位玩家各牺牲一个资产", "ops": [{"op": "eachPlayer", "choices": ["sacrificeAsset"]}]},
+          {"key": "destroy", "label": "毁灭本地区", "ops": [{"op": "apply", "effects": [{"op": "destroyRegion", "region": "original"}]}]}
+        ],
+        "ops": []
+      }
+    ]
+  },
+  {
+    "id": "BH24",
+    "grants": [{"op": "keyword", "keyword": "nonAsset", "to": "selfWithExposure"}],
+    "abilities": [
+      {
+        "key": "time-flow",
+        "label": "隐秘对抗、放置时间标志，获胜时毁灭目标地区",
+        "activation": "play",
+        "timing": "Standard",
+        "independentTargets": true,
+        "input": {"op": "printed"},
+        "targets": [{"zone": "Board", "kind": "Any", "relation": "Any", "filter": {"op": "any", "items": [{"op": "kind", "value": "character"}, {"op": "kind", "value": "attachment"}, {"op": "secretPlan"}]}}, {"zone": "Region", "kind": "Any", "relation": "Any"}],
+        "ops": [{"op": "mysticContest", "shownBonus": {"filter": {"op": "color", "value": "红"}, "amount": 3}}, {"op": "apply", "effects": [{"op": "markSurvivingTarget", "slot": 0, "marker": "Time", "count": 2}]}, {"op": "destroyTargetRegionOnMysticWin", "slot": 1}]
+      }
+    ]
+  },
+  {
+    "id": "BH27",
+    "abilities": [
+      {
+        "key": "resolve",
+        "label": "准备步骤强制触发：承受创伤、移除失控标志，可以抓一张牌",
+        "activation": "prepare",
+        "timing": "Fast",
+        "mandatory": true,
+        "condition": {"op": "lossControl"},
+        "ops": [{"op": "apply", "effects": [{"op": "wound", "entity": {"op": "source"}}, {"op": "removeLossControl"}]}, {"op": "optionalDraw"}]
+      }
+    ]
+  },
+  {
+    "id": "BH29",
+    "captureRegion": true,
+    "traits": ["spirit"],
+    "grants": [{"op": "keyword", "keyword": {"shield": 1}, "to": "selfWithSecrecy"}],
+    "abilities": [
+      {
+        "key": "lock-support",
+        "label": "锁定敌方角色或暗藏者时，在本地区放置势力并获得名誉点",
+        "activation": {"observed": [{"event": "lockPlaced", "subject": {"op": "enemy"}}]},
+        "timing": "Fast",
+        "ops": [{"op": "apply", "effects": [{"op": "placeInfluence", "region": "original", "amount": {"op": "const", "value": 1}}]}, {"op": "gainHonor", "amount": 1}]
+      },
+      {
+        "key": "invoke",
+        "label": "支付2名誉点，发动一次核心能力",
+        "activation": "activate",
+        "timing": "Standard",
+        "input": {"op": "printed"},
+        "costs": [{"op": "honor", "count": 2}],
+        "ops": [{"op": "invokeCore"}]
+      }
+    ]
+  },
+  {
+    "id": "BH32",
+    "attachTo": "ownSociety",
+    "traits": ["secretPlan"],
+    "abilities": [
+      {
+        "key": "genesis",
+        "label": "牺牲此计划，从牌库顶按推进数寻找角色进入目标地区",
+        "activation": "activate",
+        "timing": "Standard",
+        "input": {"op": "printed"},
+        "costs": [{"op": "sacrificeSource"}],
+        "targets": [{"zone": "Region", "kind": "Any", "relation": "Any"}],
+        "ops": [
+          {"op": "search", "spec": {"filter": {"op": "kind", "value": "character"}, "min": 1, "max": 1, "choiceMeta": {"kind": "search", "title": "寻找费用不高于推进数的角色"}, "destination": {"op": "originalRegion", "target": 0, "hidden": false, "reveal": true, "missing": {"op": "cancel"}}, "advancementAsTopAndCost": true, "remainder": "randomBottom", "skipEmptyDeck": true}}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH36",
+    "continuous": [{"forbid": "terminateControlledStack"}],
+    "grants": [{"op": "keyword", "keyword": "barrier", "to": "controlledAttachmentsAndAssets"}],
+    "abilities": [
+      {
+        "key": "gambit",
+        "label": "横置一个本方附属并弃掉此牌，进行隐秘对抗",
+        "activation": "hand",
+        "timing": "Standard",
+        "input": {"op": "printed"},
+        "costs": [{"op": "exhaustAttachment"}, {"op": "discardSource"}],
+        "ops": [{"op": "mysticContest"}]
+      }
+    ]
+  },
+  {
+    "id": "BH41",
+    "abilities": [
+      {
+        "key": "upkeep",
+        "label": "准备步骤强制触发：将一张墓地牌置底，否则牺牲此角色",
+        "activation": "prepare",
+        "timing": "Fast",
+        "mandatory": true,
+        "ops": [{"op": "bottomGraveOrSacrifice"}]
+      },
+      {
+        "key": "scavenge",
+        "label": "结束步骤强制触发：满足条件则抓一张牌",
+        "activation": "endStep",
+        "timing": "Fast",
+        "mandatory": true,
+        "condition": {"op": "any", "conditions": [{"op": "localControlled", "filter": {"op": "all", "items": [{"op": "kind", "value": "attachment"}, {"op": "subtitle", "value": "圣甲虫产业"}]}}, {"op": "characterLeftOwnGrave"}]},
+        "ops": [{"op": "draw", "count": 1, "condition": {"op": "any", "conditions": [{"op": "localControlled", "filter": {"op": "all", "items": [{"op": "kind", "value": "attachment"}, {"op": "subtitle", "value": "圣甲虫产业"}]}}, {"op": "characterLeftOwnGrave"}]}}]
+      }
+    ]
+  },
+  {
+    "id": "BH51",
+    "abilities": [
+      {
+        "key": "flame",
+        "label": "隐秘对抗，寻找牌库顶七张牌中的一张或两张并封印",
+        "activation": "play",
+        "timing": "Standard",
+        "input": {"op": "printed"},
+        "targets": [{"zone": "BoardOrOwnSociety", "kind": "Any", "relation": "Any", "filter": {"op": "any", "items": [{"op": "kind", "value": "character"}, {"op": "kind", "value": "attachment"}]}}],
+        "ops": [{"op": "mysticContest", "shownBonus": {"filter": {"op": "domain", "value": "stars"}, "amount": 3}}, {"op": "search", "spec": {"filter": {"op": "all", "items": []}, "min": 1, "max": 1, "choiceMeta": {"kind": "search", "title": "选择要封印的牌"}, "destination": {"op": "sealed", "host": {"op": "target", "slot": 0}, "missing": {"op": "cancel"}}, "top": 7, "extraOnMysticWin": 1, "remainder": "randomBottom"}}]
+      }
+    ]
   }
 ]

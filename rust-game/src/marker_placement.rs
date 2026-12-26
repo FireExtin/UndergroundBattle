@@ -37,6 +37,34 @@ impl Game {
         let first = self.marker_events(&event, repeat);
         Some((event, first))
     }
+    fn observe_lock_placement(&mut self, actor: usize, carrier: &Card) {
+        if !self.is_enemy(actor, carrier) || crate::batch4_plans::is_plan(carrier)
+            || !(carrier.face_down || carrier.is_character()) { return; }
+        let declarations = self.plan_observers(crate::effect_plan::ObservedEvent::LockPlaced, carrier, None, false);
+        for declaration in declarations.into_iter().filter(|d| d.actor == actor) {
+            self.effects.push_back(Effect::Declare { declaration });
+        }
+    }
+
+    pub(crate) fn place_markers_as(&mut self, actor: usize, id: &str, kind: MarkerKind, amount: u32)
+        -> Option<(MarkerPlacement, bool)>
+    {
+        let result = self.place_board_markers(id, kind, amount)?;
+        if kind == MarkerKind::Lock { self.observe_lock_placement(actor, &result.0.carrier); }
+        Some(result)
+    }
+
+    pub(crate) fn record_lock_write(&mut self, actor: usize, id: &str, before: u32) {
+        let carrier = self.in_play(id).unwrap().1;
+        let placed = carrier.lock_markers - before;
+        if placed > 0 {
+            let carrier = carrier.clone();
+            let event = MarkerPlacement { turn: self.turn, carrier, kind: MarkerKind::Lock, before, placed };
+            self.marker_events(&event, true);
+            self.observe_lock_placement(actor, &event.carrier);
+        }
+    }
+
     /// Called only after an atomic marker batch has finished writing all carriers.
     pub(crate) fn record_marker_placement(&mut self, event: MarkerPlacement) -> bool {
         self.marker_events(&event, true)

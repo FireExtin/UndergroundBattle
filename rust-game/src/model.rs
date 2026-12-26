@@ -976,6 +976,8 @@ pub enum FrameChoice {
     InspectCrisis,
     MostEnemies { card: String },
     OptionalContest,
+    OptionalDraw,
+    BottomGraveOrSacrifice,
     PlaceSeal,
     DestroyLowest,
     SealFaceDown { host: String },
@@ -1359,6 +1361,8 @@ pub struct Game {
     pub wm026_pending: Vec<SourceSnapshot>,
     #[serde(default,skip_serializing_if="Vec::is_empty")]
     pub wm031_observations: Vec<crate::wm031::Observation>,
+    #[serde(default)]
+    pub(crate) character_left_grave: [bool; 4],
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub first_marker_placements: Vec<crate::marker_placement::MarkerPlacement>,
     #[serde(default,skip_serializing_if="Vec::is_empty")]

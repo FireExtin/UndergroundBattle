@@ -117,6 +117,7 @@ pub enum Prohibition {
     FlipLocked {},
     InfluenceIconsLocked {},
     TerminatePlay {},
+    TerminateControlledStack {},
     Domains { affected: DomainScope, #[serde(default, rename = "sourceReady")] source_ready: bool },
     HostAbilities {},
     HostMovement {},
@@ -151,6 +152,7 @@ pub enum AttachmentHost {
     OwnCharacterOrOwnSociety,
     CharacterOrOwnSociety,
     OwnCharacter,
+    OwnHidden,
     Character,
     NonCoreCharacter,
     Region,
@@ -204,6 +206,7 @@ pub enum Grant {
     IgnorePurpleLoyalty {},
     CombatPerSeal {},
     ExtraInfluenceContest {},
+    HostInfluenceWinDraw {},
     ExtraRenown {},
     PlaySealed { cards: SealedPermission },
     DiscountPerSocietySeal {},
@@ -224,7 +227,7 @@ pub enum DamageSubject { Host, Local(PlanFilter) }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Time(u32), Kill(u32), Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
+pub enum GrantedKeyword { Shield(u32), Time(u32), Kill(u32), Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -234,7 +237,7 @@ pub enum SealedPermission { OwnedCharacter, SelfCard, SelfAnyHost }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub enum Recipients { AllCharacters, Local(PlanFilter), Host, HostWhen(PlanCondition), SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>) }
+pub enum Recipients { AllCharacters, Local(PlanFilter), Host, HostWhen(PlanCondition), SelfWhen(PlanCondition), LocalHidden, SelfWithExposure, SelfWithSecrecy, RegionCharacters, OwnedSubtypes(Vec<String>), ControlledAttachmentsAndAssets }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -283,6 +286,9 @@ pub struct AbilityPlan {
     pub ops: Vec<PlanOp>,
     #[serde(default)]
     pub modes: Vec<PlanMode>,
+    pub maximum_modes: Option<usize>,
+    #[serde(default)]
+    pub independent_targets: bool,
 }
 impl AbilityPlan {
     pub(crate) fn moves_departed_markers(&self, source: MarkerSource) -> bool {
@@ -382,6 +388,7 @@ pub struct Observation {
 #[serde(rename_all = "camelCase")]
 pub enum ObservedEvent {
     GloryPlaced,
+    LockPlaced,
     TerrorMove,
     Exhaust,
     WouldReveal,
@@ -413,12 +420,12 @@ pub enum PlanCost {
     DiscardSource {},
     RevealSource {},
     DiscardHand { filter: Option<PlanFilter> },
-    RemoveTime { #[serde(default)] source: bool },
+    RemoveTime { #[serde(default)] source: bool, count: Option<usize> },
     RemoveRevival {},
     BottomSeals { count: usize, #[serde(rename="shuffleNamed")] shuffle_named: Option<String> },
     BottomGrave { filter: PlanFilter },
     SealCards { from: CostZone, count: usize, subtype: Option<String>, #[serde(default, rename = "onSource")] on_source: bool },
-    ExhaustAttachment { name: String },
+    ExhaustAttachment { name: Option<String> },
     ExhaustCharacter { seats: CostSeats, count: Option<usize>, #[serde(default)] renown: bool, #[serde(default)] local: bool, name: Option<String>, subtype: Option<String>, #[serde(default, rename = "discountEach")] discount_each: bool, #[serde(default)] optional: bool },
     SacrificeSource {},
     SacrificeAsset {},
@@ -519,6 +526,9 @@ pub enum PlanCondition {
     LocalSubtype { value: String },
     RegionAttachment { subtype: String },
     LocalEnemy { filter: PlanFilter },
+    LocalControlled { filter: PlanFilter },
+    LossControl {},
+    CharacterLeftOwnGrave {},
     OwnSocietyHost {},
     CharacterHost {},
     GraveAtLeast { count: usize },
@@ -600,6 +610,9 @@ pub enum Entity {
 )]
 pub enum PlanOp {
     InvokeCore {},
+    OptionalDraw {},
+    BottomGraveOrSacrifice {},
+    DestroyTargetRegionOnMysticWin { slot: usize },
     MoveCore { target: Option<usize>, #[serde(default)] ready: bool },
     DeployCore { region: usize },
     DeployCoreHere {},
@@ -709,6 +722,8 @@ pub enum Effect {
     GiveControl { player: Option<usize> },
     Draw { count: usize },
     ClearSocietyMarks {},
+    RemoveLossControl {},
+    MarkSurvivingTarget { slot: usize, marker: crate::batch4_markers::MarkerKind, count: u32 },
     ClearInfluence { target: usize },
     RemoveWound { entity: Entity },
     ClearRegionMarkers {},
@@ -839,6 +854,12 @@ pub struct SearchSpec {
     pub filter: PlanFilter,
     pub min: usize,
     pub max: usize,
+    pub bounds_if: Option<SearchBounds>,
+    #[serde(default)]
+    pub extra_on_mystic_win: usize,
+    #[serde(default)]
+    pub advancement_as_top_and_cost: bool,
+    pub remainder: Option<SearchRemainder>,
     #[serde(default)]
     pub fixed_max: bool,
     pub count_with_secrecy: Option<usize>,
@@ -900,6 +921,7 @@ pub enum SearchDestination {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum MissingRegion {
+    Cancel {},
     KeepInDeck {},
     KeepUnrevealed {},
     Skip { journal: String, error: String },
@@ -912,10 +934,23 @@ pub enum MissingHost {
     SkipAndShuffle { journal: String },
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchBounds {
+    pub condition: PlanCondition,
+    pub min: usize,
+    pub max: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SearchRemainder { Graveyard, RandomBottom }
+
 impl PlanOp {
     fn fits(&self, slots: usize) -> bool {
         match self {
-            PlanOp::KeywordUntilEnd { slot, .. } => *slot < slots,
+            PlanOp::KeywordUntilEnd { slot, .. } | PlanOp::DestroyTargetRegionOnMysticWin { slot } => *slot < slots,
+            PlanOp::OptionalDraw {} | PlanOp::BottomGraveOrSacrifice {} => true,
             PlanOp::DiscountNext { society, equipment_host_subtitle, .. } => society.is_some() != equipment_host_subtitle.is_some(),
             PlanOp::ChooseRegion { move_target, .. } => move_target.is_none_or(|i| i < slots),
             PlanOp::Apply { effects, revival_if_exhausted, continue_if_destroyed, draw_instead_if, .. } => {
@@ -996,6 +1031,8 @@ impl Effect {
                     MoveGroup::Graveyard { .. } => matches!(to, Some(MoveDestination::ActorHand {})),
                     _ => matches!(to, Some(MoveDestination::OwnerHand {})),
                 },
+            Self::MarkSurvivingTarget { slot, .. } => *slot < slots,
+            Self::RemoveLossControl {} => true,
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
             Self::MarkEnemiesInRegions { .. } | Self::DestroyRegion { .. } | Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::BottomToHand { .. } => true,
         }
@@ -1053,7 +1090,7 @@ fn load(
                     }
                     shared_costs.push((id.to_owned(), index, provider.clone()));
                 }
-                if !keys.insert(&a.key) || (!a.ops.is_empty() && !a.modes.is_empty() || a.ops.is_empty() && a.modes.is_empty() && a.activation != Activation::Play) {
+                if !keys.insert(&a.key) || a.maximum_modes.is_some_and(|max| max == 0 || max > a.modes.len() || !a.targets.is_empty() || a.modes.iter().any(|m| !m.targets.is_empty())) || (!a.ops.is_empty() && !a.modes.is_empty() || a.ops.is_empty() && a.modes.is_empty() && a.activation != Activation::Play) {
                     return Err(format!("{id}: duplicate or empty ability {}", a.key));
                 }
                 if a.targets.iter().enumerate().any(|(i, t)| t.host_of.is_some_and(|slot| slot >= i)) {

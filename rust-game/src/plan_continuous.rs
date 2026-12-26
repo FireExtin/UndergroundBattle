@@ -13,12 +13,28 @@ pub(crate) fn discounts_society_seals(c: &Card) -> bool {
     grants(c).iter().any(|g| matches!(g, Grant::DiscountPerSocietySeal {}))
 }
 
-pub(crate) fn can_terminate(item: &crate::model::StackItem) -> bool {
-    item.card.as_ref().is_some_and(|c| !rules::definition(&c.definition).modifiers.iter()
-        .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::TerminatePlay {}))))
-}
-
 impl Game {
+    pub(crate) fn can_terminate(&self, item: &crate::model::StackItem) -> bool {
+        item.card.as_ref().is_none_or(|c| !rules::definition(&c.definition).modifiers.iter()
+            .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::TerminatePlay {}))))
+            && !self.stack_warded(item.controller)
+    }
+
+    fn stack_warded(&self, controller: usize) -> bool {
+        self.in_play_cards().into_iter().any(|(_, c)| c.controller == controller && !c.face_down
+            && self.text_rules(c).modifiers.iter()
+                .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::TerminateControlledStack {}))))
+    }
+
+    pub(crate) fn entry_marker_grant(&self, c: &Card, marker: crate::batch4_markers::MarkerKind) -> u32 {
+        use crate::batch4_markers::MarkerKind;
+        grants(c).iter().filter_map(|grant| match (marker, grant) {
+            (MarkerKind::Time, Grant::Keyword { keyword: GrantedKeyword::Time(n), to: Recipients::SelfWithSecrecy, lose: false })
+            | (MarkerKind::Shield, Grant::Keyword { keyword: GrantedKeyword::Shield(n), to: Recipients::SelfWithSecrecy, lose: false }) => Some(*n),
+            _ => None,
+        }).filter(|_| !c.face_down && self.players.get(c.controller).is_some_and(|p| p.society_zone.secrecy > 0) && !self.text_blanked(c)).sum()
+    }
+
     pub(crate) fn graveyard_locked(&self) -> bool {
         self.attachments.iter().any(|a| !a.card.face_down && self.text_rules(&a.card).modifiers.iter()
             .any(|m| matches!(m, StaticModifier::Prohibit(Prohibition::Graveyard {}))))
@@ -283,7 +299,10 @@ impl Game {
                     Grant::Keyword { keyword: GrantedKeyword::Slow, to: Recipients::Local(filter), lose: false }
                         if !self.text_blanked(s) && filter.matches(self, s, c, false))))),
             GrantedKeyword::Retreat => self.active_form(c).is_some_and(|f| f.retreat),
-            GrantedKeyword::Kill(_) | GrantedKeyword::Time(_) | GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Barrier | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Barrier => (self.asset_location(&c.id).is_some() || self.attachments.iter().any(|a| a.card.id == c.id))
+                && self.in_play_cards().into_iter().any(|(_, source)| source.controller == c.controller && !source.face_down
+                    && !self.text_blanked(source) && gives(source, &Recipients::ControlledAttachmentsAndAssets)),
+            GrantedKeyword::Shield(_) | GrantedKeyword::Kill(_) | GrantedKeyword::Time(_) | GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)

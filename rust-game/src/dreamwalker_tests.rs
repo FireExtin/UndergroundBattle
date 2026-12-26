@@ -226,7 +226,7 @@ fn behemoth_cast_keeps_its_response_window_and_prohibits_termination() {
     fund(&mut g, 0, "JZ62", 6);
     let id = held(&mut g, "BQ099", 0);
     act(&mut g, 0, Action { card_id: Some(id), ..Action::new("deploy") });
-    assert!(!crate::plan_continuous::can_terminate(g.stack.last().unwrap()));
+    assert!(!g.can_terminate(g.stack.last().unwrap()));
     assert!(g.legal_actions(2).iter().any(|a| a.action.kind == "pass")
         || g.legal_actions(0).iter().any(|a| a.action.kind == "pass"));
 }

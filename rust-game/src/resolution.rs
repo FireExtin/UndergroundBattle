@@ -468,7 +468,7 @@ impl Game {
                 Zone::CharacterAttachmentOrAsset => self.in_play(&target.id).is_some() || self.asset_location(&target.id).is_some(),
                 Zone::StackCard | Zone::StackItem => self.stack.iter().any(|s| s.id == target.id),
                 Zone::SourceSeals | Zone::SocietySeals => self.sealed_cards.iter().any(|s| s.card.id == target.id),
-                Zone::Board => self.in_play(&target.id).is_some(),
+                Zone::Board | Zone::BoardOrOwnSociety => self.in_play(&target.id).is_some() || self.society_host_seat(&target.id).is_some(),
                 Zone::Society => self.society_host_seat(&target.id).is_some(),
                 Zone::Graveyard => self.bq095_target_graves(&frame.source.card,&target.spec).iter().any(|c|c.id==target.id),
                 Zone::Region => target.id.strip_prefix("region:")
@@ -722,7 +722,15 @@ impl Game {
         .ok_or("该牌无可发动的行动能力")?;
         let mut spec = spec.clone();
         crate::society::ensure_activation_condition(definition, &spec.key)?;
-        if !spec.modes.is_empty() {
+        if let Some(maximum) = crate::plan_exec::ability_plan(definition, &spec.key).and_then(|p| p.maximum_modes) {
+            let selected = a.selected.as_deref().ok_or("请选择模式")?;
+            let chosen: Vec<_> = spec.modes.iter().filter(|m| selected.contains(&m.key)).collect();
+            if selected.len() > maximum || selected.len() != chosen.len() {
+                return Err("请选择规定数量的不同模式".into());
+            }
+            spec.ops = chosen.into_iter().flat_map(|m| m.ops.clone()).collect();
+            spec.modes.clear();
+        } else if !spec.modes.is_empty() {
             let mode = spec
                 .modes
                 .iter()
@@ -758,6 +766,9 @@ impl Game {
             return self.cq24_host_binding(actor, source, spec, id);
         }
         if spec.predicate == Some(TargetPredicate::Next20XG25AdjacentEnemy) { return self.xg25_adjacent_target(actor,source,id); }
+        if spec.zone == Zone::BoardOrOwnSociety && self.society_host_seat(id) == Some(actor) {
+            return true;
+        }
         match spec.zone {
             Zone::StackCard => self.stack.iter().find(|s| s.id == id).is_some_and(|s| s.card.as_ref().is_some_and(|c|
                 !c.face_down && !crate::plan_exec::hand_ability(&c.definition, &s.frame.as_ref().unwrap().ability_key)
@@ -776,11 +787,11 @@ impl Game {
                 if let Some(TargetPredicate::Plan(reference)) = &spec.predicate {
                     return self.asset_location(id).is_some_and(|(seat, index)| {
                         let c = &self.players[seat].assets[index];
-                        reference.filter().matches(self, &source.card, c, seat == actor && c.controller == actor)
+                        self.targetable(actor, c) && reference.filter().matches(self, &source.card, c, seat == actor && c.controller == actor)
                     });
                 }
                 self.asset_location(id)
-                    .is_some_and(|(s, i)| !self.players[s].assets[i].face_down && magic(&self.players[s].assets[i]))
+                    .is_some_and(|(s, i)| !self.players[s].assets[i].face_down && magic(&self.players[s].assets[i]) && self.targetable(actor, &self.players[s].assets[i]))
                     || self.board(id).is_some_and(|(_, c)| magic(c) && !c.face_down && (c.definition == "BQ026" || spec.zone == Zone::CharacterAttachmentOrAsset && c.is_character()) && self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c))
                     || self
                         .attachments
@@ -827,8 +838,8 @@ impl Game {
             Zone::StackItem => self.stack.iter().any(|s| s.id == id),
             Zone::SocietySeals => self.sealed_cards.iter().any(|s| s.card.id == id && self.society_host_seat(&s.host_id) == Some(actor)),
             Zone::SourceSeals => self.sealed_cards.iter().any(|s| s.card.id == id && s.host_id == source.card.id),
-            Zone::Board | Zone::Graveyard => {
-                let located = if spec.zone == Zone::Board {
+            Zone::Board | Zone::BoardOrOwnSociety | Zone::Graveyard => {
+                let located = if spec.zone != Zone::Graveyard {
                     self.in_play(id)
                 } else {
                     self.bq095_target_graves(&source.card,spec).into_iter()
@@ -956,7 +967,7 @@ impl Game {
                                     .subtypes_any
                                     .iter()
                                     .any(|s| self.target_subtypes(c, spec).contains(s))))
-                        && (spec.zone != Zone::Board || (self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c)))
+                        && (spec.zone == Zone::Graveyard || (self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c)))
                 })
             }
         }
@@ -993,10 +1004,13 @@ impl Game {
                         .map(|c| self.option(c, actor, None, Some("asset"))),
                 )
                 .collect(),
-            Zone::Board => self
+            Zone::Board | Zone::BoardOrOwnSociety => self
                 .in_play_cards()
                 .into_iter()
                 .map(|(r, c)| self.option(c, actor, r, None))
+                .chain((spec.zone == Zone::BoardOrOwnSociety).then(|| ChoiceOption {
+                    id: format!("society:p{actor}"), label: "本方秘社".into(), card: None,
+                }))
                 .collect(),
             Zone::Graveyard => self.bq095_target_graves(&source.card,spec).into_iter()
                 .map(|c| self.option(c, actor, None, None))
@@ -1124,7 +1138,9 @@ impl Game {
                     return Err("不能原地移动".into());
                 }
                 let public = self.public_target(actor, source, &slot, &id);
-                if multiple && slot.range != Range::OtherThanTargets && slot.zone == Zone::Region && self.board(&a.selected.as_ref().unwrap()[0]).map(|(r, _)| r) == public.region {
+                if multiple && slot.range != Range::OtherThanTargets && slot.zone == Zone::Region
+                    && !crate::plan_exec::ability_plan(&source.card.definition, &spec.key).is_some_and(|p| p.independent_targets)
+                    && self.board(&a.selected.as_ref().unwrap()[0]).map(|(r, _)| r) == public.region {
                     return Err("不能原地移动".into());
                 }
                 Ok(BoundTarget {
@@ -1987,18 +2003,22 @@ impl Game {
     pub(crate) fn accept_frame_guard(&mut self, frame: &mut ResolutionFrame) -> bool {
         use crate::effect_plan::{Activation, PlanCondition};
         if matches!(frame.guard, GuardState::Unchecked) {
-            if frame
+            let plan = crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key);
+            let independent = plan.is_some_and(|a| a.independent_targets);
+            if !independent && frame
                 .targets
                 .iter()
                 .any(|t| !self.valid_bound_target(frame.actor, &frame.source, t))
-                || crate::plan_exec::ability_plan(&frame.source.card.definition, &frame.ability_key)
+                || plan
                     .filter(|a| a.activation == Activation::HostDeath && matches!(a.condition, Some(PlanCondition::SourceReady {}))
                         || matches!(a.activation, Activation::AfterBattle | Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
-                        || matches!(a.condition, Some(PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
+                        || matches!(a.condition, Some(PlanCondition::LossControl {} | PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
                         || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {} | PlanCondition::NoExposure {}))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
                     .and_then(|a| a.condition.as_ref())
                     .is_some_and(|c| !self.plan_condition(c, frame.actor, &frame.source, frame.chosen_region))
+                || plan.is_some_and(|a| matches!(a.condition, Some(PlanCondition::LossControl {})))
+                    && self.in_play(&frame.source.card.id).is_none()
                 || !self.xg19_targets_current(frame)
                 || frame.source.card.definition == "XQ20" && !self.xq20_pair_current(frame)
             {
@@ -2016,8 +2036,8 @@ impl Game {
                 ));
                 return false;
             }
-            for target in &frame.targets {
-                if matches!(target.spec.zone, Zone::Board | Zone::AttachmentOrAsset | Zone::CharacterAttachmentOrAsset)
+            for target in frame.targets.iter().filter(|_| !independent) {
+                if matches!(target.spec.zone, Zone::Board | Zone::BoardOrOwnSociety | Zone::AttachmentOrAsset | Zone::CharacterAttachmentOrAsset)
                     && self.shield_stops(frame.actor, &target.id)
                 {
                     frame.guard = GuardState::Cancelled;
@@ -2104,6 +2124,8 @@ impl Game {
 
     pub(crate) fn continue_frame(&mut self, mut frame: ResolutionFrame, mut hidden_offered: bool) -> RuleResult<()> {
 
+        let preparing = matches!(frame.guard, GuardState::Unchecked)
+            && matches!(frame.source.search_event.as_deref(), Some(SearchEvent::Prepare(_)));
         if !self.accept_frame_guard(&mut frame) {
             self.cancel_pregrave_frame(&frame);
             self.jc035_cancel_guarded_frame(&frame);
@@ -2112,6 +2134,7 @@ impl Game {
             }
             return Ok(());
         }
+        if preparing { self.mark_preparation_resolved(&frame); }
         while frame.cursor < frame.steps.len() && self.status == "playing" {
             let before_deaths = self.death_instances();
             let step = frame.steps[frame.cursor].clone();
@@ -2182,6 +2205,35 @@ impl Game {
                         self.check_win();
                     }
                     crate::effect_plan::PlanOp::PlayerGraveBarrier {} => self.players[frame.actor].grave_barrier = true,
+                    crate::effect_plan::PlanOp::OptionalDraw {} => {
+                        self.choice(frame.actor, "optionalDraw", "可以抓一张牌".into(),
+                            vec![ChoiceOption { id: "draw".into(), label: "抓一张牌".into(), card: None }], 0, 1, None,
+                            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::OptionalDraw });
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::BottomGraveOrSacrifice {} => {
+                        let id = &frame.source.card.id;
+                        if self.in_play(id).is_some() {
+                            let options: Vec<_> = self.bq095_reference_cards(&frame.source.card).iter()
+                                .filter(|_| !self.locked_grave_reference(&frame.source.card))
+                                .map(|c| self.option(c, frame.actor, None, None)).collect();
+                            if options.is_empty() {
+                                self.remove_dead(id, RemovalCause::Sacrifice);
+                            } else {
+                                self.choice(frame.actor, "graveToBottom", "将一张墓地牌置于牌库底，否则牺牲此角色".into(),
+                                    options, 0, 1, None, ChoiceResolution::Frame {
+                                        frame: Box::new(frame), choice: FrameChoice::BottomGraveOrSacrifice,
+                                    });
+                                return Ok(());
+                            }
+                        }
+                    }
+                    crate::effect_plan::PlanOp::DestroyTargetRegionOnMysticWin { slot } => {
+                        let target = &frame.targets[*slot];
+                        if self.won_frame_mystic(&frame) && self.valid_bound_target(frame.actor, &frame.source, target) {
+                            self.regions[target.public.region.unwrap()].destroyed = true;
+                        }
+                    }
                     crate::effect_plan::PlanOp::InvokeCore {} => return self.invoke_core(frame),
                     crate::effect_plan::PlanOp::MoveCore { target, ready } => return self.move_mission_core(frame, *target, *ready),
                     crate::effect_plan::PlanOp::DrinkBlood {} => {
@@ -2680,13 +2732,13 @@ impl Game {
                 Op::JC040RepressDiscard { .. } => return self.batch20_repress_start(frame),
                 Op::JC038GrantedRaid { grants } => self.jc038_raid_resolve(&frame, &grants)?,
                 Op::CQ16LockLocalCharacter => {
-                    if let Some(c) = frame.targets.first().and_then(|t| self.board_mut(&t.id)) { let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before); }
+                    if let Some(c) = frame.targets.first().and_then(|t| self.board_mut(&t.id)) { let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_lock_write(frame.actor, &placement_id, placement_before); }
                 }
                 Op::BQ080HideForAttachment { .. } => { self.hide_in_place(&frame.source.card.id); }
                 Op::JZ57MillAndOptionalDraw => return self.jz57_resolve(frame),
                 Op::BQ054LockTarget => {
                     if let Some(c) = frame.targets.first().and_then(|t| self.board_mut(&t.id)) {
-                        let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before);
+                        let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_lock_write(frame.actor, &placement_id, placement_before);
                     }
                 }
                 Op::JZ26Trap { .. } => self.jz26_resolve(&frame)?,
@@ -2885,9 +2937,9 @@ impl Game {
                         amount,
                     )]))?;
                 }
-                Op::WM043Lock => { if let Some(t) = frame.targets.first() { self.wm043_lock(&t.id); } },
+                Op::WM043Lock => { if let Some(t) = frame.targets.first() { self.wm043_lock(frame.actor, &t.id); } },
                 Op::SentinelLock => {
-                    if let Some(c) = frame.targets.first().and_then(|t| self.board_mut(&t.id)) { let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before); }
+                    if let Some(c) = frame.targets.first().and_then(|t| self.board_mut(&t.id)) { let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_lock_write(frame.actor, &placement_id, placement_before); }
                 }
                 Op::SentinelMove => {
                     let mover = &frame.targets[0].id;
@@ -2896,7 +2948,7 @@ impl Game {
                 Op::JC069LockTarget => {
                     let target = &frame.targets[0];
                     if let Some(c) = self.board_mut(&target.id) {
-                        let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before);
+                        let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_lock_write(frame.actor, &placement_id, placement_before);
                     }
                 }
                 Op::JZ43LockOrDamageLocalTarget => {
@@ -2904,7 +2956,7 @@ impl Game {
                     if self.board(&target.id).is_some_and(|(_, c)| self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0) {
                         self.damage(BTreeMap::from([(target.id.clone(), 1)]))?;
                     } else if let Some(c) = self.board_mut(&target.id) {
-                        let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_board_marker_write(&placement_id, crate::batch4_markers::MarkerKind::Lock, placement_before);
+                        let placement_before = c.lock_markers; let placement_id = c.id.clone(); c.lock_markers = c.lock_markers.saturating_add(1); self.record_lock_write(frame.actor, &placement_id, placement_before);
                     }
                 }
                 Op::JC069ChaseLockedTarget => {
@@ -3571,6 +3623,18 @@ impl Game {
             }
             FrameChoice::BQ078CorpseReturn => {
                 self.bq078_return_complete(&frame, chooser, &selected)?;
+            }
+            FrameChoice::OptionalDraw => {
+                if !selected.is_empty() && self.draw_with_frame(chooser, 1, false, &frame) { return Ok(()); }
+            }
+            FrameChoice::BottomGraveOrSacrifice => {
+                if let Some(id) = selected.first() {
+                    let c = self.bq095_take_reference(&frame.source.card, id)?;
+                    let c = self.reset_zone_card(c);
+                    self.players[chooser].deck.push(c);
+                } else {
+                    self.remove_dead(&frame.source.card.id, RemovalCause::Sacrifice);
+                }
             }
             FrameChoice::OptionalContest => if !selected.is_empty() { return self.mystic_contest_start(*frame, 0); },
             FrameChoice::PlaceSeal => if let Some(id) = selected.first() {

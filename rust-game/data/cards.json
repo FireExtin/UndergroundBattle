@@ -26539,6 +26539,430 @@
       ],
       "threshold": 3,
       "points": null
+    },
+    {
+      "id": "BH09",
+      "name": "弦琴诗人",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "艺术家"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "非资产\n进场触发：自你牌库顶的四张牌中寻找一张角色或装备牌，将该牌置于你的手中，将其余牌置于本方墓地。若本地区有本方威名角色，改为寻找至多两张。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH09",
+        "image": "resource/ymsj-fun.github.io/cards/BH09 弦琴诗人.jpg",
+        "imageSha256": "3b2bc3d91a076bc59e647f8cdf8513f07cb19134f597032c1308f7f3b49b272a"
+      }
+    },
+    {
+      "id": "BH12",
+      "name": "夜班员工",
+      "kind": "attachment",
+      "subtypes": [
+        "身份",
+        "伪装"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标本方暗藏者\n持续：当你赢得受此结附的暗藏者所参与的势力对抗时，抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH12",
+        "image": "resource/ymsj-fun.github.io/cards/BH12 夜班员工.jpg",
+        "imageSha256": "8ecd2bf7e8a4c63beaac537763972434a13bba06a4d1fa250ecff887311a826f"
+      }
+    },
+    {
+      "id": "BH23",
+      "name": "雨果·劳伦斯",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师",
+        "罪犯"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "红色",
+        "红色",
+        "红色"
+      ],
+      "loyaltyText": "红红红",
+      "color": "红",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "时间标志2 【隐秘】时间标志2\n快速行动，自本方卡牌上移除四个时间标志，选择至多两项：\n·将雨果·劳伦斯置于你的牌库顶。\n·对本地区的所有角色造成1点伤害。\n·每位玩家各牺牲一个资产。\n·毁灭本地区。",
+      "keywords": [
+        "时间标志2",
+        "隐秘条件：时间标志2"
+      ],
+      "unique": true,
+      "society": "鸣钟教派",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH23",
+        "image": "resource/ymsj-fun.github.io/cards/BH23 雨果·劳伦斯.jpg",
+        "imageSha256": "00c4892a65f41b49c6542f60c4706182960edb96670c598a0d0abdbdc4463db1"
+      },
+      "subtitle": "时间大盗"
+    },
+    {
+      "id": "BH24",
+      "name": "雨果的时间流",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "时间",
+        "隐秘对抗"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "红",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【暴露】非资产\n行动：进行一次隐秘对抗。本次隐秘对抗中你所展示的【红】牌获得+3。在目标角色或附属上放置两个时间标志。若你赢得本次隐秘对抗，毁灭目标地区。",
+      "keywords": [
+        "暴露条件：非资产"
+      ],
+      "unique": false,
+      "society": "鸣钟教派",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH24",
+        "image": "resource/ymsj-fun.github.io/cards/BH24 雨果的时间流.jpg",
+        "imageSha256": "7cd99511aa2360434a09523f4947ec93ce8884cfa779c2c5691af21fedef8102"
+      }
+    },
+    {
+      "id": "BH27",
+      "name": "决绝的士官",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "士兵"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "准备步骤强制触发：若本方秘社上有失控标志，则对决绝的士官造成1点创伤并移除一个失控标志，然后你可以抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH27",
+        "image": "resource/ymsj-fun.github.io/cards/BH27 决绝的士官.jpg",
+        "imageSha256": "de90bd0c16af5d6a6d197a42b670f6dfcd1e14d386ce916da7698594b70b6370"
+      }
+    },
+    {
+      "id": "BH29",
+      "name": "异体支援组",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "特工",
+        "桑狄亚姆"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "灵体 【隐秘】护盾1\n触发：当你在一个敌方角色或暗藏者上放置锁定标志时，在本地区上放置一个本方势力标志。你获得1【名誉点】。\n行动，支付2【名誉点】：发动一次【核心】能力。",
+      "keywords": [
+        "灵体",
+        "隐秘条件：护盾1"
+      ],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH29",
+        "image": "resource/ymsj-fun.github.io/cards/BH29 异体支援组.jpg",
+        "imageSha256": "aeffacb737fe59e7692682f06c82e5e71f9d4e754de75ebc4abe7b4853a3f9c8"
+      }
+    },
+    {
+      "id": "BH32",
+      "name": "计划：创世纪",
+      "kind": "attachment",
+      "subtypes": [
+        "策略",
+        "计划"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社 【隐秘】秘密计划 可推进\n行动：牺牲计划：创世纪：自你牌库顶的X张牌中寻找一个印刷费用小于或等于X的角色牌，将该角色放置进场并置于目标地区，将其余牌以随机顺序置于你的牌库底。X等于本附属上的推进标志数量。",
+      "keywords": [
+        "隐秘条件：秘密计划",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH32",
+        "image": "resource/ymsj-fun.github.io/cards/BH32 计划：创世纪.jpg",
+        "imageSha256": "4a360a4b1e1b4555f4b35f1036721f6ef07c3c99dd19aefe7653e3c8cd43f8e8"
+      }
+    },
+    {
+      "id": "BH36",
+      "name": "赛伊拉，遮蔽者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "持续：所有本方附属和资产获得屏障。\n持续：堆叠中的本方卡牌或能力不能被终止。\n神秘学博弈·横置一个本方附属（手牌行动，横置一个本方附属，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [
+        "神秘学博弈"
+      ],
+      "unique": true,
+      "society": "圣贤",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH36",
+        "image": "resource/ymsj-fun.github.io/cards/BH36 赛伊拉，遮蔽者.jpg",
+        "imageSha256": "18438e25171e1c1a367f2179806b11d99a70318b9372059c6efaa0f4393600e1"
+      },
+      "subtitle": "穹界柱廊之主",
+      "uniqueName": "赛伊拉"
+    },
+    {
+      "id": "BH41",
+      "name": "突变食尸鬼",
+      "kind": "character",
+      "subtypes": [
+        "不死生物",
+        "食尸鬼"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "准备步骤强制触发：将你墓地中的一张牌置于你的牌库底，否则牺牲突变食尸鬼。\n结束步骤强制触发：若本地区有副名为圣甲虫产业的本方附属，或本回合中有一张或更多角色牌离开你的墓地，抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH41",
+        "image": "resource/ymsj-fun.github.io/cards/BH41 突变食尸鬼.jpg",
+        "imageSha256": "be4aa2fec635cccce28fbb51ee95e1ec2b89ef352232ebbc09397db597e5c4a0"
+      }
+    },
+    {
+      "id": "BH51",
+      "name": "原初烈焰赠礼",
+      "kind": "spell",
+      "subtypes": [
+        "宁芙",
+        "法术",
+        "异界"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "行动：进行一次隐秘对抗。本次隐秘对抗中你所展示的【星】牌获得+3。自你牌库顶的七张牌中寻找一张牌，将该牌封印在目标角色、附属或本方秘社上，将其余牌以随机顺序置于你的牌库底。若你赢得本次隐秘对抗，则改为寻找两张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "仙灵",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH51",
+        "image": "resource/ymsj-fun.github.io/cards/BH51 原初烈焰赠礼.jpg",
+        "imageSha256": "ce526858d99e3337b465e81996f8bb99278665a8144665d4299123ee6a1b5c2b"
+      }
     }
   ],
   "decks": [
