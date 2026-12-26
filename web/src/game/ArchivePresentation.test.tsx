@@ -22,6 +22,21 @@ describe('archival table artwork authorization', () => {
     expect(container.querySelector('.hg-archive-sigil')).toHaveTextContent('资');
   });
 
+  it('shows the asset origin without character stats and hides face-down print even from its controller', () => {
+    const definition = { ...testCatalog.cards[0], defense: 2, temporaryIcons: testCard.icons };
+    const asset = { ...testCard, kind: 'asset', wounds: 1, text: undefined };
+    const read = (faceDown: boolean) => <ArchivePresentation.Provider value><ReadModal card={{ ...asset, faceDown }} definition={definition} viewerId="p0" onClose={vi.fn()} /></ArchivePresentation.Provider>;
+    const { container, rerender } = render(read(false));
+    expect(screen.getByText(testCard.name)).toBeVisible();
+    expect(screen.getByText('原牌文字：' + definition.text)).toBeVisible();
+    expect(container.querySelector('img')).toHaveAttribute('src', '/cards/JC125.jpg');
+    expect(container.querySelector('.hg-icons')).toBeNull();
+    expect(screen.queryByText(/防御|创伤/)).toBeNull();
+    rerender(read(true));
+    expect(container.querySelector('img, .hg-icons, [data-art-card]')).toBeNull();
+    expect(screen.queryByText(/无知路人|真实印刷文字|原始牌面/)).toBeNull();
+  });
+
   it('uses the exact admitted card ID, falls back on load failure, and resets on a replacement card', () => {
     const content = (cardId: string) => <ArchivePresentation.Provider value><CardTile card={{ ...testCard, cardId }} viewerId="p0" compact /></ArchivePresentation.Provider>;
     const { container, rerender } = render(content('LC24'));

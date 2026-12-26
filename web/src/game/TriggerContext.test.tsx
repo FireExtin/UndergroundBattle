@@ -30,6 +30,18 @@ describe('printed trigger context from the room catalog', () => {
     expect(submit).toHaveBeenCalledExactlyOnceWith({ ...action, choiceId: choice.id, selected: accept ? ['accept'] : [] });
   });
 
+  it.each(['accept', 'trigger'])('preselects the relic trigger and submits its actual option ID %s', id => {
+    const submit = vi.fn();
+    const choice = { ...testChoice, kind: 'trigger', title: '磁欧石残片遗物：选择一种魔法领域',
+      min: 0, allowDecline: true, options: [{ id, label: '发动触发能力' }] };
+    render(<ChoicePanel choice={choice} action={action} definitions={new Map()} busy={false} onSubmit={submit} />);
+    fireEvent.click(screen.getByRole('button', { name: '确认选择' }));
+    expect(submit).toHaveBeenCalledExactlyOnceWith({ ...action, choiceId: choice.id, selected: [id] });
+    fireEvent.click(screen.getByRole('button', { name: '发动触发能力' }));
+    fireEvent.click(screen.getByRole('button', { name: '确认选择' }));
+    expect(submit).toHaveBeenLastCalledWith({ ...action, choiceId: choice.id, selected: [] });
+  });
+
   it('does not guess a trigger source from a partial or ambiguous printed name', () => {
     const source = { id: 'world-a', name: '切尔诺贝利', kind: 'region', cost: 0, text: '不可误显示的甲版本效果' };
     const definitions = new Map([[source.id, source], ['world-b', { ...source, id: 'world-b', text: '不可误显示的乙版本效果' }]]);

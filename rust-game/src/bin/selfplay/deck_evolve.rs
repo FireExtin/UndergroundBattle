@@ -1,14 +1,13 @@
-//! Evolutionary AI Deckbuilder (`deck-evolve`): breeds legal 50-card constructed decks + societies
-//! across the entire 645-card pool using 28-thread parallel tournaments & per-card win-rate signals.
-use super::{step_rng, Result};
+//! Society and cost-curve champions from parallel tournaments and per-card win rates.
+use super::{setup, step_rng, Result};
 use hegemony_server::{
     bot::{self, Difficulty, Rng},
-    catalog::{self, CardDefinition, DeckEntry},
+    catalog::{self, DeckEntry},
     deck::{self, DeckDraft},
     model::{Action, Game},
 };
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{HashMap, HashSet},
     fs,
     io::Write,
     path::Path,
@@ -17,7 +16,6 @@ use std::{
 };
 
 const THREADS: usize = 28;
-const COLORS: [&str; 8] = ["红", "黑", "蓝", "灰", "黄", "绿", "白", "紫"];
 
 fn hw1_code(d: &DeckDraft) -> String {
     let cards: Vec<String> = d
@@ -33,223 +31,105 @@ fn hw1_code(d: &DeckDraft) -> String {
     )
 }
 
-fn color_of(c: &CardDefinition) -> &str {
-    c.color.trim().trim_end_matches('色')
-}
-
-fn eligible_cards_for_colors(colors: &[&str]) -> Vec<&'static CardDefinition> {
-    catalog::catalog()
-        .cards
-        .iter()
-        .filter(|c| {
-            if !deck::is_player_card(c) {
-                return false;
-            }
-            let col = color_of(c);
-            col == "中立" || col == "褐" || col.is_empty() || colors.contains(&col)
-        })
-        .collect()
-}
-
-fn copy_cap(c: &CardDefinition, society_id: Option<&str>) -> usize {
-    if c.unique || c.keywords.iter().any(|k| k == "唯一") {
-        1
-    } else if c.rule_traits.unlimited_copies
-        || (society_id.is_some() && society_id == c.unlimited_copies_with.as_deref())
-    {
-        6
-    } else {
-        c.deck_copy_limit.unwrap_or(3).min(3)
-    }
-}
-
-fn build_fresh_deck(name: String, colors: &[&str], society_id: Option<String>, rng: &mut Rng) -> Option<DeckDraft> {
-    let pool = eligible_cards_for_colors(colors);
-    if pool.is_empty() {
-        return None;
-    }
-    let chars_low: Vec<_> = pool.iter().copied().filter(|c| c.kind == "character" && c.cost <= 3).collect();
-    let chars_hi: Vec<_> = pool.iter().copied().filter(|c| c.kind == "character" && c.cost >= 4).collect();
-    let spells: Vec<_> = pool.iter().copied().filter(|c| c.kind == "spell").collect();
-    let emblems: Vec<_> = pool.iter().copied().filter(|c| c.subtypes.iter().any(|s| s == "徽章")).collect();
-    let attaches: Vec<_> = pool.iter().copied().filter(|c| c.kind == "attachment").collect();
-
-    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-    let mut name_counts: HashMap<String, usize> = HashMap::new();
-    let mut total = 0usize;
-
-    let mut add_from = |bucket: &[&CardDefinition], target: usize, rng: &mut Rng| {
-        if bucket.is_empty() {
-            return;
+pub(super) fn load_seeds(path: Option<&str>) -> Result<Vec<DeckDraft>> {
+    let mut seeds = Vec::new();
+    if let Some(path) = path {
+        let raw = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+        let decks: Vec<DeckDraft> = serde_json::from_slice(&raw).map_err(|e| format!("{path}: {e}"))?;
+        for draft in decks {
+            seeds.push(deck::validate(draft)?);
         }
-        for _ in 0..240 {
-            if total >= target {
-                break;
-            }
-            let c = bucket[rng.index(bucket.len())];
-            let cap = copy_cap(c, society_id.as_deref());
-            let cur_name = *name_counts.get(&c.name).unwrap_or(&0);
-            if cur_name >= cap {
-                continue;
-            }
-            let want = (cap - cur_name).min(target - total).min(if cap == 1 { 1 } else { 1 + rng.index(cap) });
-            if want == 0 {
-                continue;
-            }
-            *counts.entry(c.id.clone()).or_insert(0) += want;
-            *name_counts.entry(c.name.clone()).or_insert(0) += want;
-            total += want;
-        }
+    }
+    seeds.extend(catalog::catalog().decks.iter().filter_map(|d| deck::preset(&d.id).ok()));
+    Ok(seeds)
+}
+
+fn bucket(d: &DeckDraft) -> (Option<&str>, &'static str) {
+    let size: usize = d.cards.iter().map(|e| e.count).sum();
+    let cheap: usize = d.cards.iter().filter(|e| catalog::card(&e.card_id).cost <= 2).map(|e| e.count).sum();
+    let curve = match cheap * 100 / size {
+        0..=40 => "高费",
+        60.. => "低费",
+        _ => "中速",
     };
-
-    // Prioritize matching emblems, healthy low-cost character curve, spells, and top-end.
-    add_from(&emblems, 3, rng);
-    add_from(&chars_low, 24, rng);
-    add_from(&chars_hi, 34, rng);
-    add_from(&spells, 45, rng);
-    add_from(&attaches, 48, rng);
-    add_from(&pool, 50, rng);
-
-    let cards: Vec<DeckEntry> = counts
-        .into_iter()
-        .map(|(card_id, count)| DeckEntry { card_id, count })
-        .collect();
-    let draft = DeckDraft {
-        id: format!("ai-evo-{}", rng.next() & 0xffff_ffff),
-        name,
-        description: format!("AI进化构筑 · {}", colors.join("")),
-        society_id,
-        core_card_id: None,
-        cards,
-        rules_version: catalog::RULES_VERSION.into(),
-        card_pool_version: catalog::POOL_VERSION.into(),
-        engine_version: catalog::ENGINE_VERSION.into(),
-        updated_at: String::new(),
-    };
-    deck::validate(draft).ok()
+    (d.society_id.as_deref(), curve)
 }
 
-fn dominant_colors(d: &DeckDraft) -> Vec<&'static str> {
-    let mut freq: HashMap<&str, usize> = HashMap::new();
-    for e in &d.cards {
-        let col = color_of(catalog::card(&e.card_id));
-        if let Some(&c) = COLORS.iter().find(|&&x| x == col) {
-            *freq.entry(c).or_insert(0) += e.count;
+pub(super) fn population(seeds: &[DeckDraft], size: usize, rng: &mut Rng) -> Result<Vec<DeckDraft>> {
+    let mut pop = seeds.to_vec();
+    let societies = setup::starting_societies();
+    for cheap in [36, 25, 14] {
+        for society in &societies {
+            if pop.len() >= size {
+                return Ok(pop);
+            }
+            let mut d = setup::draft_for(rng, pop.len(), Some(society), Some(cheap));
+            d.id = format!("ai-{}-{cheap}", society.card.id);
+            d.name = format!("{}·{}", society.card.name, bucket(&d).1);
+            pop.push(deck::validate(d)?);
         }
     }
-    let mut ranked: Vec<_> = freq.into_iter().collect();
-    ranked.sort_by(|a, b| b.1.cmp(&a.1));
-    let out: Vec<&'static str> = ranked.into_iter().take(2).map(|(c, _)| c).collect();
-    if out.is_empty() {
-        vec!["红", "黑"]
-    } else {
-        out
+    let parents = pop.len();
+    while pop.len() < size {
+        let slot = pop.len() - parents;
+        let parent = &pop[slot % parents];
+        let mut child = mutate(parent, 4 + rng.index(5), None, rng)
+            .unwrap_or_else(|| parent.clone());
+        child.id = format!("ai-g1-{slot}");
+        pop.push(child);
     }
+    Ok(pop)
 }
 
-fn mutate_deck(
+// Swap copies with the same resource symbols and loyalty requirements, including domain loyalty.
+pub(super) fn mutate(
     parent: &DeckDraft,
-    card_wr: &HashMap<String, f64>,
-    gen: usize,
-    slot: usize,
+    swaps: usize,
+    win_rates: Option<&HashMap<String, f64>>,
     rng: &mut Rng,
-) -> DeckDraft {
-    let colors = dominant_colors(parent);
-    let pool = eligible_cards_for_colors(&colors);
-    let mut map: BTreeMap<String, usize> = parent.cards.iter().map(|e| (e.card_id.clone(), e.count)).collect();
-    let mut total: usize = map.values().sum();
-
-    // Drop 2-5 copies biased toward lower win-rate cards.
-    let swaps = 2 + rng.index(4);
-    for _ in 0..swaps {
-        if map.is_empty() {
-            break;
-        }
-        let keys: Vec<String> = map.keys().cloned().collect();
-        // Tournament-pick a weaker card from 3 random candidates in the deck.
-        let mut worst = keys[rng.index(keys.len())].clone();
-        let mut worst_wr = *card_wr.get(&worst).unwrap_or(&0.5);
-        for _ in 0..2 {
-            let cand = &keys[rng.index(keys.len())];
-            let wr = *card_wr.get(cand).unwrap_or(&0.5);
-            if wr < worst_wr {
-                worst = cand.clone();
-                worst_wr = wr;
-            }
-        }
-        if let Some(c) = map.get_mut(&worst) {
-            *c -= 1;
-            total -= 1;
-            if *c == 0 {
-                map.remove(&worst);
-            }
-        }
+) -> Option<DeckDraft> {
+    let rate = |id: &str| win_rates.and_then(|rates| rates.get(id)).copied().unwrap_or(0.5);
+    let originals: Vec<_> = parent.cards.iter().map(|e| catalog::card(&e.card_id)).collect();
+    let mut names: HashSet<_> = originals.iter().map(|c| &c.name).collect();
+    if let Some(core) = &parent.core_card_id {
+        names.insert(&catalog::card(core).name);
     }
-
-    // Optionally experiment with a compatible society (15% chance, avoiding MSBQ02 50+1 core rule).
-    let mut society_id = parent.society_id.clone();
-    if rng.index(100) < 15 {
-        let socs: Vec<_> = catalog::catalog()
-            .societies
-            .iter()
-            .filter(|s| s.card.supported && s.card.id != "MSBQ02")
-            .collect();
-        if !socs.is_empty() {
-            if rng.index(3) == 0 {
-                society_id = None;
-            } else {
-                let s = socs[rng.index(socs.len())];
-                society_id = Some(s.card.id.clone());
-            }
-        }
+    let mut slots: Vec<_> = parent.cards.iter().enumerate()
+        .flat_map(|(i, e)| std::iter::repeat_n(i, e.count)).collect();
+    rng.shuffle(&mut slots);
+    if win_rates.is_some() {
+        slots.sort_by(|&a, &b| rate(&originals[a].id).total_cmp(&rate(&originals[b].id)));
     }
-
-    // Refill to 50 cards biased toward higher win-rate candidates in matching colors.
-    let mut name_counts: HashMap<String, usize> = HashMap::new();
-    for (id, &cnt) in &map {
-        *name_counts.entry(catalog::card(id).name.clone()).or_insert(0) += cnt;
-    }
-    for _ in 0..240 {
-        if total >= 50 {
-            break;
-        }
-        let mut best_c = pool[rng.index(pool.len())];
-        let mut best_wr = *card_wr.get(&best_c.id).unwrap_or(&0.5);
-        for _ in 0..3 {
-            let cand = pool[rng.index(pool.len())];
-            let wr = *card_wr.get(&cand.id).unwrap_or(&0.5);
-            if wr > best_wr {
-                best_c = cand;
-                best_wr = wr;
-            }
-        }
-        let cap = copy_cap(best_c, society_id.as_deref());
-        let cur = *name_counts.get(&best_c.name).unwrap_or(&0);
-        if cur >= cap {
+    let mut next = parent.clone();
+    let mut added = 0;
+    for i in slots {
+        let old = originals[i];
+        let candidates: Vec<_> = catalog::catalog().cards.iter().filter(|c|
+            c.color == old.color && c.magic == old.magic && c.loyalty == old.loyalty
+            && deck::is_player_card(c) && !names.contains(&c.name)
+        ).collect();
+        if candidates.is_empty() {
             continue;
         }
-        *map.entry(best_c.id.clone()).or_insert(0) += 1;
-        *name_counts.entry(best_c.name.clone()).or_insert(0) += 1;
-        total += 1;
+        let mut new = candidates[rng.index(candidates.len())];
+        if win_rates.is_some() {
+            for _ in 0..3 {
+                let other = candidates[rng.index(candidates.len())];
+                if rate(&other.id) > rate(&new.id) {
+                    new = other;
+                }
+            }
+        }
+        names.insert(&new.name);
+        next.cards[i].count -= 1;
+        next.cards.push(DeckEntry { card_id: new.id.clone(), count: 1 });
+        added += 1;
+        if added == swaps {
+            next.cards.retain(|e| e.count > 0);
+            return deck::validate(next).ok();
+        }
     }
-
-    let cards: Vec<DeckEntry> = map
-        .into_iter()
-        .map(|(card_id, count)| DeckEntry { card_id, count })
-        .collect();
-    let cand = DeckDraft {
-        id: format!("ai-g{gen}-{slot}"),
-        name: format!("AI进化G{gen}#{}·{}", slot + 1, colors.join("")),
-        description: format!("由 {} 进化而来", parent.name),
-        society_id,
-        core_card_id: None,
-        cards,
-        rules_version: catalog::RULES_VERSION.into(),
-        card_pool_version: catalog::POOL_VERSION.into(),
-        engine_version: catalog::ENGINE_VERSION.into(),
-        updated_at: String::new(),
-    };
-    deck::validate(cand).unwrap_or_else(|_| parent.clone())
+    None
 }
 
 pub fn run_for_pool(
@@ -257,34 +137,17 @@ pub fn run_for_pool(
     gens: usize,
     pop_n: usize,
     matches_n: usize,
+    seeds: &[DeckDraft],
     seed_offset: u64,
     model: Option<std::sync::Arc<hegemony_server::bot::NnModel>>,
 ) -> Result<Vec<DeckDraft>> {
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
     let mut rng = Rng(0x2026_dec4_0001 ^ seed_offset);
-    let presets: Vec<DeckDraft> = catalog::catalog()
-        .decks
-        .iter()
-        .filter_map(|d| deck::preset(&d.id).ok())
-        .collect();
-    let mut pop: Vec<DeckDraft> = presets.clone();
-    let pairs = [
-        ["红", "黑"], ["蓝", "灰"], ["黄", "绿"], ["白", "紫"],
-        ["黄", "白"], ["绿", "黑"], ["蓝", "紫"], ["红", "灰"],
-        ["红", "白"], ["黑", "紫"], ["蓝", "绿"], ["黄", "灰"],
-    ];
-    let mut idx = 0usize;
-    while pop.len() < pop_n.max(presets.len()) {
-        let cols = pairs[idx % pairs.len()];
-        idx += 1;
-        if let Some(d) = build_fresh_deck(format!("AI初创#{}·{}{}", pop.len() + 1, cols[0], cols[1]), &cols, None, &mut rng) {
-            pop.push(d);
-        }
-    }
+    let mut pop = population(seeds, pop_n, &mut rng)?;
 
     let t0 = Instant::now();
     println!(
-        "=== AI Co-Evolution Deckbuilder (per-color champions): pop={}, gens={}, matches/deck={}, nn={} ===",
+        "=== AI Co-Evolution Deckbuilder (society/curve champions): pop={}, gens={}, matches/deck={}, nn={} ===",
         pop.len(),
         gens,
         matches_n,
@@ -366,17 +229,9 @@ pub fn run_for_pool(
             rb.total_cmp(&ra)
         });
 
-        // Per-color-pair diversity: keep the #1 champion from EVERY dominant 2-color combo!
-        let mut seen_color_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let mut elites: Vec<usize> = Vec::new();
-        for &i in &ranked {
-            let mut cols = dominant_colors(&pop[i]);
-            cols.sort();
-            let key = cols.join("");
-            if seen_color_keys.insert(key) {
-                elites.push(i);
-            }
-        }
+        let mut seen = HashSet::new();
+        let mut elites: Vec<_> = ranked.iter().copied().filter(|&i| seen.insert(bucket(&pop[i]))).collect();
+        let champions = elites.len();
         let target_elite = (pop.len() * 2 / 5).max(8);
         for &i in &ranked {
             if elites.len() >= target_elite {
@@ -388,26 +243,26 @@ pub fn run_for_pool(
         }
 
         println!(
-            "--- DeckGen {gen}/{gens} ({:.1}s, {} games, color_diverse_elites={}) ---",
+            "--- DeckGen {gen}/{gens} ({:.1}s, {} games, society_curve_buckets={}) ---",
             gt.elapsed().as_secs_f64(),
             fixtures.len(),
-            seen_color_keys.len()
+            champions
         );
         for (rank, &i) in elites.iter().take(6).enumerate() {
             let wr = wins[i] as f64 * 100.0 / played[i].max(1) as f64;
             println!(
-                "  #{}: {} | {}/{} ({:.1}%) | colors={}",
+                "  #{}: {} | {}/{} ({:.1}%) | curve={}",
                 rank + 1,
                 pop[i].name,
                 wins[i],
                 played[i],
                 wr,
-                dominant_colors(&pop[i]).join("")
+                bucket(&pop[i]).1
             );
         }
         let _ = std::io::stdout().flush();
 
-        final_champions = elites.iter().take(12).map(|&i| pop[i].clone()).collect();
+        final_champions = elites.iter().take(champions).map(|&i| pop[i].clone()).collect();
         fs::write(
             Path::new(out_dir).join("top-decks.json"),
             serde_json::to_string_pretty(&final_champions).unwrap(),
@@ -424,7 +279,11 @@ pub fn run_for_pool(
             let mut slot = 0usize;
             while next_pop.len() < pop.len() {
                 let parent = &next_pop[rng.index(elites.len())];
-                next_pop.push(mutate_deck(parent, &card_wr, gen + 1, slot, &mut rng));
+                let mut child = mutate(parent, 2 + rng.index(4), Some(&card_wr), &mut rng)
+                    .unwrap_or_else(|| parent.clone());
+                child.id = format!("ai-g{}-{slot}", gen + 1);
+                child.name = format!("AI进化G{}#{}·{}", gen + 1, slot, bucket(&child).1);
+                next_pop.push(child);
                 slot += 1;
             }
             pop = next_pop;
@@ -492,13 +351,44 @@ fn play_duel(d0: &DeckDraft, d1: &DeckDraft, seed: u64, model: Option<&hegemony_
 
 pub(super) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
-    let usage = "deck-evolve <out-dir> <generations> <pop-size> <matches-per-deck>";
-    let [out_dir, gens, pop_n, matches_n] = args.as_slice() else {
-        return Err(usage.into());
-    };
+    let usage = "deck-evolve <out-dir> <generations> <pop-size> <matches-per-deck> [--seed-decks <json>]";
+    let [out_dir, gens, pop_n, matches_n, rest @ ..] = args.as_slice() else { return Err(usage.into()); };
+    let seeds = load_seeds(match rest {
+        [] => None,
+        [flag, path] if flag == "--seed-decks" => Some(path),
+        _ => return Err(usage.into()),
+    })?;
     let gens: usize = gens.parse().map_err(|_| usage)?;
     let pop_n: usize = pop_n.parse().map_err(|_| usage)?;
     let matches_n: usize = matches_n.parse().map_err(|_| usage)?;
-    let _ = run_for_pool(out_dir, gens, pop_n, matches_n, 0, None)?;
+    if gens == 0 || matches_n == 0 { return Err(usage.into()); }
+    run_for_pool(out_dir, gens, pop_n, matches_n, &seeds, 0, None)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_starting_society_gets_three_legal_curves() {
+        let societies = setup::starting_societies();
+        let pool = population(&[], societies.len() * 3, &mut Rng(7)).unwrap();
+        let buckets: HashSet<_> = pool.iter().map(bucket).collect();
+        assert!(buckets.len() >= 100);
+        for s in societies {
+            for curve in ["低费", "中速", "高费"] {
+                assert!(buckets.contains(&(Some(s.card.id.as_str()), curve)), "{} {curve}", s.card.id);
+            }
+        }
+    }
+
+    #[test]
+    fn external_seed_enters_the_population_before_presets() {
+        let d = setup::draft(21, 0);
+        let path = tempfile::NamedTempFile::new().unwrap();
+        serde_json::to_writer(&path, &[&d]).unwrap();
+        let seeds = load_seeds(path.path().to_str()).unwrap();
+        assert_eq!(population(&seeds, 20, &mut Rng(42)).unwrap()[0], d);
+    }
 }
