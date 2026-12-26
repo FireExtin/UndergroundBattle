@@ -26328,6 +26328,217 @@
         "image": "resource/ymsj-fun.github.io/cards/BH46 思绪水母.jpg",
         "imageSha256": "d415f19d181f2c7cf4882b8b1d235b6113622e67b1277635168fee2c9ba6c1b3"
       }
+    },
+    {
+      "id": "BH10",
+      "name": "默契搭档",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "威名\n触发：当你因威名能力在一个地区上放置本方势力标志时，额外放置一个本方势力标志。",
+      "keywords": [
+        "威名"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH10",
+        "image": "resource/ymsj-fun.github.io/cards/BH10 默契搭档.jpg",
+        "imageSha256": "5a9bf12acc2a523d3ad8a2b2863b132978e20206ca296abf61073988580ce706"
+      }
+    },
+    {
+      "id": "BH11",
+      "name": "窥秘灵能者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "超能力者"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "威名\n触发：当你因威名能力在一个地区上放置本方势力标志时，抓一张牌。\n持续：若你的资产区内有【心心】，所有本方威名角色获得［白眼］。",
+      "keywords": [
+        "威名"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH11",
+        "image": "resource/ymsj-fun.github.io/cards/BH11 窥秘灵能者.jpg",
+        "imageSha256": "8462a0d2b9988208c3b135601edf9ae5af2ccb555993ffc89513ee8df5b7daf6"
+      }
+    },
+    {
+      "id": "BH16",
+      "name": "堕落神父",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼",
+        "僧侣"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【隐秘】屏障\n进场触发：若本方秘社上有【隐秘】，饮血1。\n持续：若有其他附属结附于其上，堕落神父获得［黑眼］。",
+      "keywords": [
+        "隐秘条件：屏障"
+      ],
+      "unique": false,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH16",
+        "image": "resource/ymsj-fun.github.io/cards/BH16 堕落神父.jpg",
+        "imageSha256": "bae340c4a0b30962b72b83c176ff150a1ac00d45cc6ad1cb02278c5d17e5be18"
+      }
+    },
+    {
+      "id": "BH31",
+      "name": "水下作业",
+      "kind": "spell",
+      "subtypes": [
+        "命令",
+        "策略"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "快速行动：选择一项：\n·本方核心角色获得+1防御力和屏障直到回合结束。\n·在位于水域地区的所有敌方角色和暗藏者上各放置一个锁定标志。你获得2【名誉点】。\n·进行一次隐秘对抗，在本次隐秘对抗中你所展示的【国家机构】牌获得+3。你获得1【名誉点】。",
+      "keywords": [],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH31",
+        "image": "resource/ymsj-fun.github.io/cards/BH31 水下作业.jpg",
+        "imageSha256": "57ccc9f66bbd59e4d6d267719c2e080b59339b98fc2ce348a709418bf2ce01b4"
+      }
+    },
+    {
+      "id": "BH59",
+      "name": "佩德罗的藏身处",
+      "kind": "region",
+      "subtypes": [
+        "荒野"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "修格斯秘社限定 非资产\n进场触发：将你的核心角色从本方核心区放置进场并置于本地区。\n赢取触发：你获得2【名誉点】，抓一张牌。你可以将本方核心角色从核心区置于你的手上。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH59",
+        "image": "resource/ymsj-fun.github.io/cards/BH59 佩德罗的藏身处.jpg",
+        "imageSha256": "03cf7a3d6be0e962ed0ac8787e08337ff8ad2408925c23715159247787f6b020"
+      },
+      "subtitle": "我曾在那宏伟的柱廊下久居",
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 3,
+      "points": null
     }
   ],
   "decks": [

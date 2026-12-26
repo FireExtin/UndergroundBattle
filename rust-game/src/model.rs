@@ -955,6 +955,7 @@ pub enum FrameChoice {
     ExhaustForInfluence,
     MoveCore { region: usize },
     DeployCore { region: usize },
+    CoreToHand,
     ReplaceCore,
     PayHonorDraw { honor: u32 },
     ExhaustForTokens { region: usize, token: crate::generated::GeneratedKind },

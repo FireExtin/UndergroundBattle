@@ -2184,7 +2184,23 @@ impl Game {
                     crate::effect_plan::PlanOp::PlayerGraveBarrier {} => self.players[frame.actor].grave_barrier = true,
                     crate::effect_plan::PlanOp::InvokeCore {} => return self.invoke_core(frame),
                     crate::effect_plan::PlanOp::MoveCore { target, ready } => return self.move_mission_core(frame, *target, *ready),
+                    crate::effect_plan::PlanOp::DrinkBlood {} => {
+                        self.self_feed_start(frame);
+                        return Ok(());
+                    }
                     crate::effect_plan::PlanOp::DeployCore { region } => return self.offer_core_entry(frame, *region),
+                    crate::effect_plan::PlanOp::DeployCoreHere {} => {
+                        if let Some(region) = self.original_region(&frame.source) {
+                            if let Some(core) = self.take_parked_core(frame.actor) {
+                                self.place_character(core, frame.actor, region, false, false);
+                            }
+                        }
+                    }
+                    crate::effect_plan::PlanOp::CoreToHand {} => {
+                        if self.parked_core(frame.actor).is_some() {
+                            return self.core_option(frame, "coreToHand", "可以将核心从核心区置于手中", FrameChoice::CoreToHand);
+                        }
+                    }
                     crate::effect_plan::PlanOp::ShieldCore {} => self.shield_core(frame.actor),
                     crate::effect_plan::PlanOp::ReplaceCore {} => return self.offer_core_replacement(frame),
                     crate::effect_plan::PlanOp::PayHonorDraw { honor } => {
@@ -2675,7 +2691,12 @@ impl Game {
                 }
                 Op::JZ26Trap { .. } => self.jz26_resolve(&frame)?,
                 Op::BQ026Attach { .. } => self.attach_character(&frame, &frame.targets[0].id),
-                Op::BQ029SelfFeed { observation } => { self.bq029_feed_start(frame, observation.unwrap().extra.is_some()); return Ok(()); },
+                Op::BQ029SelfFeed { observation } => {
+                    if observation.unwrap().extra.is_some() || self.players[frame.actor].society_zone.secrecy > 0 {
+                        self.self_feed_start(frame);
+                    }
+                    return Ok(());
+                }
                 Op::BQ037FeedPair { observation } => { self.bq037_feed_start(frame, observation.unwrap().entered); return Ok(()); }
                 Op::BQ037RevealVampire => { self.bq037_reveal_start(frame); return Ok(()); },
                 Op::XQ26Name => { self.xq26_name_start(frame); return Ok(()); },
@@ -3021,6 +3042,13 @@ impl Game {
                             .is_some_and(|r| !r.vacant && r.card.id == region_instance)
                     }) {
                         self.place_influence(frame.actor, region, amount);
+                        if frame.ability_key == rules::COMBAT_GLORY {
+                            for mut declaration in self.plan_observers(crate::effect_plan::ObservedEvent::GloryPlaced, &frame.source.card, None, false) {
+                                declaration.source.region = Some(region);
+                                declaration.source.source_region_instance = Some(region_instance.clone());
+                                self.effects.push_back(Effect::Declare { declaration });
+                            }
+                        }
                     }
                 }
                 Op::IfTargetExhausted {
@@ -3764,9 +3792,15 @@ impl Game {
             }
             FrameChoice::DeployCore { region } => {
                 if !selected.is_empty() {
-                    let zone = self.core_zones.iter_mut().find(|z| z.owner == frame.actor).unwrap();
-                    let card = zone.card.take().unwrap();
+                    let card = self.take_parked_core(frame.actor).unwrap();
                     self.place_character(card, frame.actor, region, false, false);
+                }
+            }
+            FrameChoice::CoreToHand => {
+                if !selected.is_empty() {
+                    let core = self.take_parked_core(frame.actor).unwrap();
+                    let core = self.reset_zone_card(core);
+                    self.players[frame.actor].hand.push(core);
                 }
             }
             FrameChoice::PayHonorDraw { honor } => {

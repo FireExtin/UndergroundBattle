@@ -1212,12 +1212,13 @@ fn jc089_definition() -> Definition {
         ..Definition::default()
     }
 }
+pub(crate) const COMBAT_GLORY: &str = "jc089-combat-glory";
 pub(crate) fn jc089_combat_glory_ability(region_instance: &str) -> AbilitySpec {
     AbilitySpec {
         observed_subject: None,
         play_only: false,
         activation_only: false,
-        key: "jc089-combat-glory".into(),
+        key: COMBAT_GLORY.into(),
         label: "威名：战斗获胜，在本地区放置一个本方势力标志".into(),
         timing: Timing::Fast,
         response_policy: ResponsePolicy::Respondable,

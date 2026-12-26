@@ -85,6 +85,10 @@ impl Game {
         self.core_zones.iter().find(|z| z.owner == actor)?.card.as_ref()
     }
 
+    pub(crate) fn take_parked_core(&mut self, actor: usize) -> Option<Card> {
+        self.core_zones.iter_mut().find(|z| z.owner == actor)?.card.take()
+    }
+
     pub(crate) fn field_core(&self, actor: usize) -> Option<(usize, &Card)> {
         self.regions.iter().enumerate().filter(|(_, r)| !r.vacant)
             .find_map(|(r, district)| district.cards.iter().find(|c| c.owner == actor && c.controller == actor

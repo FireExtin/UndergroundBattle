@@ -3438,5 +3438,30 @@
     "url": "/cards/BH46.jpg",
     "source": "resource/ymsj-fun.github.io/cards/BH46 思绪水母.jpg",
     "sha256": "d415f19d181f2c7cf4882b8b1d235b6113622e67b1277635168fee2c9ba6c1b3"
+  },
+  "BH10": {
+    "url": "/cards/BH10.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH10 默契搭档.jpg",
+    "sha256": "5a9bf12acc2a523d3ad8a2b2863b132978e20206ca296abf61073988580ce706"
+  },
+  "BH11": {
+    "url": "/cards/BH11.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH11 窥秘灵能者.jpg",
+    "sha256": "8462a0d2b9988208c3b135601edf9ae5af2ccb555993ffc89513ee8df5b7daf6"
+  },
+  "BH16": {
+    "url": "/cards/BH16.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH16 堕落神父.jpg",
+    "sha256": "bae340c4a0b30962b72b83c176ff150a1ac00d45cc6ad1cb02278c5d17e5be18"
+  },
+  "BH31": {
+    "url": "/cards/BH31.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH31 水下作业.jpg",
+    "sha256": "57ccc9f66bbd59e4d6d267719c2e080b59339b98fc2ce348a709418bf2ce01b4"
+  },
+  "BH59": {
+    "url": "/cards/BH59.jpg",
+    "source": "resource/ymsj-fun.github.io/cards/BH59 佩德罗的藏身处.jpg",
+    "sha256": "03cf7a3d6be0e962ed0ac8787e08337ff8ad2408925c23715159247787f6b020"
   }
 }

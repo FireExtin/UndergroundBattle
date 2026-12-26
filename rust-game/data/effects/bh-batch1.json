@@ -19,7 +19,8 @@
   },
   {
     "id": "BH07",
-    "traits": ["public", "renown"],
+    "traits": ["public"],
+    "grants": [{"op": "keyword", "keyword": "glory", "to": {"selfWhen": {"op": "sourceAlive"}}}],
     "abilities": [
       {
         "key": "pump",
@@ -108,6 +109,126 @@
         "input": {"op": "printed"},
         "costs": [{"op": "assets", "count": 2}, {"op": "discardSource"}],
         "ops": [{"op": "mysticContest"}]
+      }
+    ]
+  },
+  {
+    "id": "BH10",
+    "captureRegion": true,
+    "grants": [{"op": "keyword", "keyword": "glory", "to": {"selfWhen": {"op": "sourceAlive"}}}],
+    "abilities": [
+      {
+        "key": "partner",
+        "label": "因威名放置势力标志时，在该地区额外放置一个本方势力标志",
+        "activation": {"observed": [{"event": "gloryPlaced", "subject": {"op": "controlled"}}]},
+        "timing": "Fast",
+        "ops": [
+          {"op": "apply", "effects": [{"op": "placeInfluence", "region": "original", "amount": {"op": "const", "value": 1}}]}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "BH11",
+    "grants": [
+      {"op": "keyword", "keyword": "glory", "to": {"selfWhen": {"op": "sourceAlive"}}},
+      {
+        "op": "icons",
+        "to": {"controlled": {"op": "glory"}},
+        "condition": {"op": "assetDomain", "value": "Mind", "minimum": 2},
+        "temporary": {"investigation": 1}
+      }
+    ],
+    "abilities": [
+      {
+        "key": "insight",
+        "label": "因威名放置势力标志时，抓一张牌",
+        "activation": {"observed": [{"event": "gloryPlaced", "subject": {"op": "controlled"}}]},
+        "timing": "Fast",
+        "ops": [{"op": "draw", "count": 1}]
+      }
+    ]
+  },
+  {
+    "id": "BH16",
+    "traits": ["secrecyBarrier"],
+    "grants": [
+      {"op": "icons", "to": {"selfWhen": {"op": "attachedSubtype"}}, "permanent": {"investigation": 1}}
+    ],
+    "abilities": [
+      {
+        "key": "feed",
+        "label": "进场触发：若本方秘社上有隐秘标志，饮血1",
+        "activation": "enter",
+        "timing": "Fast",
+        "condition": {"op": "secrecy"},
+        "ops": [{"op": "drinkBlood"}]
+      }
+    ]
+  },
+  {
+    "id": "BH31",
+    "abilities": [
+      {
+        "key": "command",
+        "label": "选择水下作业的模式",
+        "activation": "play",
+        "timing": "Fast",
+        "input": {"op": "printed"},
+        "modes": [
+          {
+            "key": "defense",
+            "label": "本方核心角色获得+1防御力和屏障直到回合结束",
+            "ops": [{"op": "apply", "effects": [{"op": "untilTurnEnd", "entity": {"controlled": {"op": "ownCore"}}, "defense": 1, "barrier": true}]}]
+          },
+          {
+            "key": "lock",
+            "label": "锁定水域地区的所有敌方角色和暗藏者，获得2名誉点",
+            "ops": [
+              {"op": "apply", "effects": [{"op": "markEnemiesInRegions", "subtype": "水域", "marker": "Lock"}]},
+              {"op": "gainHonor", "amount": 2}
+            ]
+          },
+          {
+            "key": "contest",
+            "label": "进行隐秘对抗，本人展示的国家机构牌获得+3，获得1名誉点",
+            "ops": [
+              {"op": "mysticContest", "shownBonus": {"filter": {"op": "society", "value": "国家机构"}, "amount": 3}},
+              {"op": "gainHonor", "amount": 1}
+            ]
+          }
+        ],
+        "ops": []
+      }
+    ]
+  },
+  {
+    "id": "BH59",
+    "captureRegion": true,
+    "traits": ["nonAsset"],
+    "grants": [{"op": "requiresSociety", "faction": "修格斯"}],
+    "abilities": [
+      {
+        "key": "task",
+        "label": "打出任务地区",
+        "activation": "play",
+        "timing": "Standard",
+        "input": {"op": "printed"},
+        "ops": []
+      },
+      {
+        "key": "arrival",
+        "label": "进场触发：将本方核心角色从核心区放置进场并置于本地区",
+        "activation": "enter",
+        "timing": "Fast",
+        "ops": [{"op": "deployCoreHere"}]
+      },
+      {
+        "key": "won",
+        "label": "赢取触发：获得2名誉点，抓一张牌，可以将本方核心角色从核心区置于手中",
+        "activation": "regionWon",
+        "timing": "Fast",
+        "ops": [{"op": "gainHonor", "amount": 2}, {"op": "draw", "count": 1}, {"op": "coreToHand"}]
       }
     ]
   }

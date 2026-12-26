@@ -212,7 +212,7 @@ pub enum Grant {
     DiscountPerEnemy { filter: PlanFilter },
     UniqueLoyalty { colors: Vec<String> },
     ConcealWithSocietyMarks {},
-    Icons { to: IconRecipients, permanent: Option<PlanIcons>, temporary: Option<PlanIcons> },
+    Icons { to: IconRecipients, condition: Option<PlanCondition>, permanent: Option<PlanIcons>, temporary: Option<PlanIcons> },
     HostSubtypes { values: Vec<String> },
     ScoredAttachment { subtypes: Vec<String> },
     Keyword { keyword: GrantedKeyword, to: Recipients, #[serde(default)] lose: bool },
@@ -381,6 +381,7 @@ pub struct Observation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ObservedEvent {
+    GloryPlaced,
     TerrorMove,
     Exhaust,
     WouldReveal,
@@ -481,6 +482,7 @@ pub enum PlanFilter {
     Owned {},
     Enemy {},
     Renown {},
+    Glory {},
     CombatIcon { #[serde(default, rename = "blackOrWhite")] black_or_white: bool },
     InvestigationIcon {},
     FitsSourceHost {},
@@ -600,6 +602,9 @@ pub enum PlanOp {
     InvokeCore {},
     MoveCore { target: Option<usize>, #[serde(default)] ready: bool },
     DeployCore { region: usize },
+    DeployCoreHere {},
+    CoreToHand {},
+    DrinkBlood {},
     ShieldCore {},
     ReplaceCore {},
     PayHonorDraw { honor: u32 },
@@ -694,6 +699,7 @@ pub enum Effect {
     WoundMatching { filter: PlanFilter, #[serde(default, rename = "allRegions")] all_regions: bool, amount: Option<WoundAmount> },
     Wound { entity: Entity, #[serde(default, rename = "onKill")] on_kill: bool, #[serde(default, rename = "eventAmount")] event_amount: bool, #[serde(rename = "sealsOnLocalAttachments")] seals_on_local_attachments: Option<String> },
     Sacrifice { entity: Entity },
+    MarkEnemiesInRegions { subtype: String, marker: crate::batch4_markers::MarkerKind },
     AddMarker { entity: Entity, count: Option<u32>, marker: crate::batch4_markers::MarkerKind, #[serde(default, rename = "paidX")] paid_x: bool },
     TransferInfluenceIcons { entity: Entity },
     MoveMarkers { from: MarkerSource, to: Entity, marker: Option<crate::batch4_markers::MarkerKind> },
@@ -932,7 +938,7 @@ impl PlanOp {
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
             PlanOp::MoveCore { target, .. } => target.is_none_or(|i| i < slots),
             PlanOp::ExhaustForTokens { target, .. } => *target < slots,
-            PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
+            PlanOp::DrinkBlood {} | PlanOp::DeployCoreHere {} | PlanOp::CoreToHand {} | PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
             PlanOp::ChooseMarker { target, markers } => *target < slots && !markers.is_empty(),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Repress { player, count, local_characters } => player.is_none_or(|i| i < slots) && [player.is_some(), count.is_some(), local_characters.is_some()].into_iter().filter(|used| *used).count() <= 1,
@@ -991,7 +997,7 @@ impl Effect {
                     _ => matches!(to, Some(MoveDestination::OwnerHand {})),
                 },
             Self::If { then, .. } => then.iter().all(|effect| effect.fits(slots)),
-            Self::DestroyRegion { .. } | Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::BottomToHand { .. } => true,
+            Self::MarkEnemiesInRegions { .. } | Self::DestroyRegion { .. } | Self::Draw { .. } | Self::RevealSelf {} | Self::AddDivination {} | Self::Transform { .. } | Self::WoundMatching { .. } | Self::AddRevival {} | Self::RegionUntilTurnEnd { .. } | Self::ClearSocietyMarks {} | Self::ClearRegionMarkers {} | Self::HostDefenseUntilTurnEnd { .. } | Self::BottomToHand { .. } => true,
         }
     }
 }
