@@ -10,8 +10,9 @@ from hwn_codec import ACTION_BASE, MAX_CARDS, POL_CTX, SHAPES, STATE_BASE, read_
 class HWN4TorchNet(nn.Module):
     """Rust's row-major HWN4 parameters, with the bias added in the context projection."""
 
-    def __init__(self):
+    def __init__(self, dropout=0.0):
         super().__init__()
+        self.dropout = nn.Dropout(dropout)
         for name, shape in SHAPES.items():
             self.register_parameter(name, nn.Parameter(torch.empty(shape)))
         for name, weight in self.named_parameters():
@@ -44,8 +45,8 @@ class HWN4TorchNet(nn.Module):
         sizes = (board >= 0).sum(dim=-1, keepdim=True).clamp_min(1)
         pooled = (self.embed(board).sum(dim=-2) / sizes).flatten(1)
         state = torch.cat((state_base, pooled), dim=-1)
-        value = F.silu(F.linear(state, self.val_w1, self.val_b1))
-        value = F.silu(F.linear(value, self.val_w2, self.val_b2))
+        value = self.dropout(F.silu(F.linear(state, self.val_w1, self.val_b1)))
+        value = self.dropout(F.silu(F.linear(value, self.val_w2, self.val_b2)))
         value = F.linear(value, self.val_w3, self.val_b3).squeeze(-1).tanh()
 
         context = F.silu(F.linear(state, self.pol_ctx_w, self.pol_ctx_b))
@@ -53,17 +54,27 @@ class HWN4TorchNet(nn.Module):
         action = F.silu(F.linear(action, self.pol_act_w, self.pol_act_b))
         ctx_projection = F.linear(context, self.pol_h_w[:, :POL_CTX], self.pol_h_b)
         act_projection = F.linear(action, self.pol_h_w[:, POL_CTX:])
-        hidden = F.silu(ctx_projection.unsqueeze(1) + act_projection)
+        hidden = self.dropout(F.silu(ctx_projection.unsqueeze(1) + act_projection))
         logits = F.linear(hidden, self.pol_out_w, self.pol_out_b).squeeze(-1)
         return value, logits
 
 
+class LayerNorm(nn.LayerNorm):
+    def forward(self, inputs):
+        if torch.version.hip and inputs.is_cuda:
+            # ROCm BF16 LayerNorm backward can produce non-finite gradients.
+            inputs = inputs.float()
+            variance, mean = torch.var_mean(inputs, dim=-1, correction=0, keepdim=True)
+            return (inputs - mean) * torch.rsqrt(variance + self.eps) * self.weight + self.bias
+        return super().forward(inputs)
+
+
 class ResidualBlock(nn.Module):
-    def __init__(self, width):
+    def __init__(self, width, dropout):
         super().__init__()
         self.branch = nn.Sequential(
-            nn.LayerNorm(width), nn.Linear(width, 2 * width),
-            nn.SiLU(), nn.Linear(2 * width, width),
+            LayerNorm(width), nn.Linear(width, 2 * width),
+            nn.SiLU(), nn.Dropout(dropout), nn.Linear(2 * width, width),
         )
 
     def forward(self, inputs):
@@ -73,18 +84,18 @@ class ResidualBlock(nn.Module):
 class HWN5ResAttentionNet(nn.Module):
     """Zone-aware set attention and a residual trunk shared by value and policy."""
 
-    def __init__(self):
+    def __init__(self, dropout=0.0):
         super().__init__()
         width = 256
         self.card_emb = nn.Embedding(MAX_CARDS, width)
         self.zone_emb = nn.Parameter(torch.zeros(4, width))
         self.state_proj = nn.Linear(STATE_BASE, width)
-        self.attn_norm = nn.LayerNorm(width)
-        self.attention = nn.MultiheadAttention(width, num_heads=8, batch_first=True)
-        self.trunk = nn.Sequential(*(ResidualBlock(width) for _ in range(5)), nn.LayerNorm(width))
+        self.attn_norm = LayerNorm(width)
+        self.attention = nn.MultiheadAttention(width, num_heads=8, dropout=dropout, batch_first=True)
+        self.trunk = nn.Sequential(*(ResidualBlock(width, dropout) for _ in range(5)), LayerNorm(width))
         self.value = nn.Linear(width, 1)
         self.action_proj = nn.Linear(ACTION_BASE + 2 * width, width)
-        self.policy = nn.Sequential(ResidualBlock(width), nn.LayerNorm(width), nn.Linear(width, 1))
+        self.policy = nn.Sequential(ResidualBlock(width, dropout), LayerNorm(width), nn.Linear(width, 1))
 
     def forward(self, state_base, state_ids, action_bases, action_ids):
         token = self.state_proj(state_base).unsqueeze(1)

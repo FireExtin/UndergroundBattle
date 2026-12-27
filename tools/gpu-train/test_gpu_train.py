@@ -142,7 +142,7 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual([a[8] for a in s.action_bases], [1.0, -0.5])
         self.assertEqual(s.action_ids, [(-1, 512), (-1, -1)])
         self.assertEqual(s.state_ids[3], [512])
-        self.assertEqual(s.value, 1.0)
+        self.assertAlmostEqual(s.value, 0.4)
         self.assertEqual(dataset.sample(trace).value, -0.5)
 
     def test_flat_and_nested_traces_preserve_scores_and_share_outcomes(self):
@@ -169,7 +169,7 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(first.value, -1.0)
         self.assertEqual(second.game, ("", "nested"))
         self.assertEqual([a[8] for a in second.action_bases], [1.0, -0.5])
-        self.assertEqual(second.value, 0.0)
+        self.assertAlmostEqual(second.value, -0.2)
         self.assertEqual(api_sample.game, ("", "api"))
         flat["search"] = dict(candidate_indices=[1, 0], visit_probs=[0.75, 0.25])
         self.assertEqual([a[8] for a in dataset.sample(flat).action_bases], [0.5, -1.5])
@@ -187,8 +187,9 @@ class DatasetTests(unittest.TestCase):
             (root / "rooms.jsonl").write_text("\n".join(map(json.dumps, rooms)))
             paths, winners = dataset.sources(dataset.data_files(root))
             samples = list(dataset.iter_samples(paths, winners=winners))
-        self.assertEqual([(s.game, s.value) for s in samples],
-                         [(('aliyun', 'test-room'), 1.0), (('sites', 'test-room'), -1.0)])
+        self.assertEqual([s.game for s in samples], [('aliyun', 'test-room'), ('sites', 'test-room')])
+        self.assertAlmostEqual(samples[0].value, 0.4)
+        self.assertAlmostEqual(samples[1].value, -0.8)
 
 
 class ModuleTests(unittest.TestCase):
@@ -259,6 +260,7 @@ class TorchTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "decisions.jsonl"
+            cache = Path(tmp) / "batches.pt"
             out = Path(tmp) / "run"
             rows = [live_trace(f"game-{i}") for i in range(12)]
             rows[0]["search"] = None
@@ -270,13 +272,14 @@ class TorchTests(unittest.TestCase):
             command = [
                 sys.executable, str(HERE / "train_gpu.py"), "--arch", "hwn4", "--data", str(path),
                 "--out-dir", str(out), "--init-hwn4", str(hwn.WEIGHT_FILE), "--batch-size", "3",
-                "--epochs", "1", "--val-split", "0.5",
+                "--epochs", "1", "--val-split", "0.5", "--tensor-cache", str(cache),
             ]
             failed = subprocess.run(command + ["--require-gpu"], env=env, capture_output=True, text=True)
             self.assertNotEqual(failed.returncode, 0)
             self.assertIn("PyTorch cannot access", failed.stderr)
             self.assertFalse(out.exists())
-            subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+            built = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+            self.assertIn("tensor cache built", built.stdout)
             original = (out / "hwn4.bin").read_bytes()
             teacher = Path(tmp) / "teacher"
             subprocess.run([sys.executable, str(HERE / "train_gpu.py"), "--arch", "hwn5", "--data", str(path),
@@ -285,6 +288,7 @@ class TorchTests(unittest.TestCase):
             teacher = teacher / "best.pt"
             run = subprocess.run(command + ["--distill-from", str(teacher)], env=env, check=True,
                                  capture_output=True, text=True)
+            self.assertIn("tensor cache hit", run.stdout)
             self.assertRegex(run.stdout, r"load=\d+\.\d+s featurize=\d+\.\d+s fit=\d+\.\d+s eval=\d+\.\d+s")
             checkpoint = torch.load(out / "best.pt", map_location="cpu", weights_only=True)
             self.assertEqual(checkpoint["epoch"], 1)

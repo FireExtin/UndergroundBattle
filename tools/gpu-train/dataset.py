@@ -374,10 +374,13 @@ def sample(row, winners=None):
             value = 1.0 if row["team"] == winner else -1.0
         elif "winnerTeam" in row or (winners and room in winners):
             value = 0.0
-        elif "root_q" in trace:
-            value = trace["root_q"] * (1 if row["team"] == trace["value_team"] else -1)
     if value is not None and not -1 <= value <= 1:
-        raise ValueError("value target must be in [-1, 1]")
+        raise ValueError("outcome must be in [-1, 1]")
+    if "root_q" in trace:
+        search_value = trace["root_q"] * (1 if row["team"] == trace["value_team"] else -1)
+        if not -1 <= search_value <= 1:
+            raise ValueError("search root value must be in [-1, 1]")
+        value = search_value if value is None else 0.6 * value + 0.4 * search_value
     return Sample(room_key(row), *extract_features(view, actions, scores), policy, value)
 
 

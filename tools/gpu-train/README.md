@@ -42,17 +42,19 @@ python tools/gpu-train/train_gpu.py --arch hwn4 --data ./training-data \
   --epochs 10 --batch-size 128 --lr 0.0003 --val-split 0.1
 
 python tools/gpu-train/train_gpu.py --arch hwn5 --require-gpu \
-  --data '/home/ddd/Documents/Codex/hidden-world/jobs/master-ai/rick-arena-200/clean-194.jsonl' \
-  --out-dir ./runs/hwn5 --epochs 10 --batch-size 256 --lr 0.0003 --val-split 0.1
+  --data ./training-data \
+  --out-dir ./runs/hwn5 --epochs 10 --batch-size 256 --tensor-cache ./runs/features.pt
 
 python tools/gpu-train/train_gpu.py --arch hwn4 --data ./training-data \
   --distill-from ./runs/hwn5/best.pt --init-hwn4 rust-game/src/bot/master_weights.bin \
-  --out-dir ./runs/hwn4-distilled
+  --out-dir ./runs/hwn4-distilled --batch-size 256 --tensor-cache ./runs/features.pt
 ```
 
-Policy targets use search visits when logged and the executed or chosen action otherwise. Value targets use the decision's outcome, the finished winner, or the search estimate in that order. Rejected live decisions are skipped. Rule scores from the decision or search trace are kept, with zero for missing scores. Deck and other optional view features use the data present in each export.
+Policy targets use search visits when logged and the executed or chosen action otherwise. Value targets blend 60% final outcome and 40% side-adjusted search root Q when both are present. Decisions with one source use that value. Rejected live decisions are skipped. Rule scores from the decision or search trace are kept, with zero for missing scores. Deck and other optional view features use the data present in each export.
 
-Training streams features, shuffles a bounded buffer, pads each batch to its largest card and action sets, and splits by `(source, roomId)`. Decision deduplication adds the revision and seat to that identity. Epoch logs report wall time for loading, featurizing, fitting, and evaluation. With `--distill-from`, the frozen HWN5 teacher supplies a policy over the same candidates and a value. The HWN4 student weights teacher and logged targets equally. For rows without a value label, distillation uses the teacher value. The teacher must come from an HWN5 run using the stable slot manifest. Each run selects `best.pt` using held-out logged targets. HWN4 also writes `hwn4.bin`, ready to use as `rust-game/src/bot/master_weights.bin` at the next Rust build.
+Training splits by `(source, roomId)` and deduplicates decisions by revision and seat. With `--tensor-cache`, it featurizes in one pass and saves padded batches to a memory-mapped `.pt` file. Matching inputs, batch size and validation split reuse those batches across runs. Training reshuffles batch order each epoch. Without a cache it streams and reshuffles individual decisions each epoch. Logs report time spent loading, featurizing, fitting and evaluating.
+
+AdamW uses `--weight-decay` and a cosine learning-rate schedule. `--dropout` applies during training. Fine-tuning with `--init-hwn4` defaults to a learning rate of 0.0001. With `--distill-from`, the frozen HWN5 teacher supplies policy and value targets. `--distill-temperature` softens both policies for distillation, and `--distill-alpha` sets the teacher loss weight. The teacher must use compatible card slots. Each run selects `best.pt` on held-out policy cross-entropy plus value MSE and stops after `--patience` epochs without improvement. HWN4 also exports the best checkpoint to `hwn4.bin`.
 
 ## HWN4 layout
 
