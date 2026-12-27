@@ -170,6 +170,7 @@ impl CardPlan {
                 Activation::HostSpellTarget => Some(Event::HostSpellTarget),
                 Activation::MarkedDeath => Some(Event::MarkedDeath),
                 Activation::DiscardObserved => Some(Event::DiscardObserved),
+                Activation::DiscardedToGrave => Some(Event::DiscardedToGrave),
                 Activation::Play | Activation::Activate | Activation::Action => None,
             };
             let mut spec = rules::ability(&a.key, &a.label, a.timing, costs, targets(&a.targets, None), ops(&a.ops, None), event);
@@ -610,7 +611,7 @@ impl Game {
                 if event == ObservedEvent::Sealed && printed.is_some_and(|p| p.ops.iter().any(|op| matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e| matches!(e, Effect::Exhaust { entity: Entity::Host {}, .. }))))) {
                     source.attachment_host_instance = host.map(|c| c.id.clone());
                 }
-                if matches!(event, ObservedEvent::Death | ObservedEvent::PlayFromHand) || printed.is_some_and(|p| p.ops.iter().any(|op|
+                if matches!(event, ObservedEvent::Death | ObservedEvent::PlayFromHand | ObservedEvent::Move) || printed.is_some_and(|p| p.ops.iter().any(|op|
                     matches!(op, PlanOp::Apply { effects, .. } if effects.iter().any(|e|
                         matches!(e, Effect::UntilTurnEnd {entity: TurnRecipients::One(Entity::Observed {}), ..}))))) {
                     source.observed_instance = Some(subject.id.clone());
@@ -894,6 +895,8 @@ impl Game {
             }),
             PlanCondition::ControlAtLeast { count, filter } => self.controlled_count(&source.card, actor, filter, false) >= *count,
             PlanCondition::SourceAlive {} => self.source_region_now(source).is_some(),
+            PlanCondition::SourceSubtype { value } => self.board(&source.card.id)
+                .is_some_and(|(_, c)| self.current_subtypes(c).contains(value)),
         }
     }
     pub(crate) fn controlled_count(&self, source: &Card, actor: usize, filter: &PlanFilter, other: bool) -> usize {
@@ -996,9 +999,16 @@ impl Game {
                         *marker.field(&mut region.card) = 0;
                     }
                 }
-                Effect::Terminate { slot, targets_controlled_character } => {
+                Effect::Terminate { slot, targets_controlled_character, within_discarded_cost } => {
                     let id = &f.targets[*slot].id;
+                    let max_cost = within_discarded_cost.then(|| f.already_paid.iter().find_map(|cost| {
+                        match cost {
+                            crate::model::PaidCost::Discarded { printed_cost, .. } => Some(*printed_cost),
+                            _ => None,
+                        }
+                    }).unwrap());
                     if let Some(i) = self.stack.iter().position(|s| s.id == *id && self.can_terminate(s)
+                        && max_cost.is_none_or(|max| s.card.as_ref().is_some_and(|c| card(&c.definition).cost <= max))
                         && (!targets_controlled_character || s.frame.as_ref().is_some_and(|original| original.targets.iter().any(|t|
                             self.valid_bound_target(original.actor, &original.source, t) && self.in_play(&t.id)
                                 .is_some_and(|(_,c)| !c.face_down && c.controller == f.actor && c.is_character()))))) {
@@ -1218,7 +1228,7 @@ impl Game {
                     if let Some(r) = self.plan_region(*region, &f.source, f.chosen_region) { self.regions[r].destroyed = true; }
                 }
                 Effect::SealDying { host } => self.seal_pregrave(f.source.observed_instance.as_deref().unwrap(), f.actor, host.id(f)),
-                Effect::UntilTurnEnd { entity, black_combat, white_combat, white_investigation, death, protect_if_attached, prevent_destruction, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
+                Effect::UntilTurnEnd { entity, black_combat, white_combat, white_investigation, black_investigation, death, protect_if_attached, prevent_destruction, blank_text, lose_icons, spirit, mobility, influence_to_combat, barrier, prevent_damage, renown, defense, icons } => {
                     let ids = match entity {
                         TurnRecipients::One(e) => self.in_play(e.id(f)).filter(|(_, c)| !c.face_down)
                             .map(|(_, c)| c.id.clone()).into_iter().collect::<Vec<_>>(),
@@ -1230,7 +1240,7 @@ impl Game {
                         let prevents_destruction = *prevent_destruction || *protect_if_attached && self.attachments.iter().any(|a| a.host_id == id);
                         let grants_barrier = *barrier && !self.loses_keyword(self.in_play(&id).unwrap().1, GrantedKeyword::Barrier);
                         self.turn_attribute_modifiers.push(crate::model::TurnAttributeModifier {
-                            prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, white_investigation: *white_investigation, death_benefit: *death,
+                            prevents_destruction, black_combat: *black_combat, white_combat: *white_combat, white_investigation: *white_investigation, black_investigation: *black_investigation, death_benefit: *death,
                             target_instance: id, expires_turn: self.turn, grants_spirit: *spirit, grants_mobility: *mobility,
                             blank_text: *blank_text, lose_icons: *lose_icons, influence_to_combat: *influence_to_combat, grants_barrier, prevents_damage: *prevent_damage, grants_renown: *renown,
                             defense_bonus: *defense, ordinary_icons: icons.unwrap_or_default().into(), ..Default::default()

@@ -40,6 +40,10 @@ impl Game {
             }
             self.regions[region].cards.push(c);
         }
+        for &id in ids {
+            let moved = self.board(id).unwrap().1.clone();
+            self.observe_plan_event(crate::effect_plan::ObservedEvent::Move, &moved);
+        }
         for id in entered {
             let (_, c) = self.board(&id).unwrap();
             self.emit_event(c.controller, self.source_snapshot(c, Some(region)), Event::EnterRegion);
@@ -1818,6 +1822,7 @@ impl Game {
     }
     fn discard_hand_card_unobserved(&mut self, holder: usize, id: &str, allow_rumor: bool) -> RuleResult<PaidCost> {
         let c = self.remove_hand(holder, id)?;
+        let printed_cost = card(&c.definition).cost;
         let owner = c.owner;
         let old_instance = c.id.clone();
         let mut source = self.source_snapshot(&c, None);
@@ -1833,13 +1838,19 @@ impl Game {
             });
         } else {
             let c = self.reset_zone_card(c);
+            let discarded = crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::DiscardedToGrave)
+                .map(|_| c.id.clone());
             self.commit_owner_grave(c, None);
+            if let Some(card) = discarded.and_then(|id| self.players[owner].graveyard.iter().find(|c| c.id == id)) {
+                self.emit_event(holder, self.source_snapshot(card, None), Event::DiscardedToGrave);
+            }
         }
         self.emit_event(holder, source, Event::HandDiscard);
         Ok(PaidCost::Discarded {
             old_instance,
             holder,
             owner,
+            printed_cost,
         })
     }
     fn frame_player(
@@ -2012,7 +2023,7 @@ impl Game {
                 || plan
                     .filter(|a| a.activation == Activation::HostDeath && matches!(a.condition, Some(PlanCondition::SourceReady {}))
                         || matches!(a.activation, Activation::AfterBattle | Activation::Sealed | Activation::EnemyDraw | Activation::ShownAfter)
-                        || matches!(a.condition, Some(PlanCondition::LossControl {} | PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. }))
+                        || matches!(a.condition, Some(PlanCondition::LossControl {} | PlanCondition::GraveAtLeast { .. } | PlanCondition::SecrecyAtLeast { .. } | PlanCondition::NamedSeal { .. } | PlanCondition::SourceSubtype { .. }))
                         || a.activation == Activation::Enter && matches!(a.condition, Some(PlanCondition::AssetDomain { .. } | PlanCondition::Secrecy {} | PlanCondition::NoExposure {}))
                         || a.activation == Activation::EndStep && a.ops.iter().any(|op| matches!(op, crate::effect_plan::PlanOp::WinRegion {})))
                     .and_then(|a| a.condition.as_ref())
@@ -2239,6 +2250,26 @@ impl Game {
                     crate::effect_plan::PlanOp::DrinkBlood {} => {
                         self.self_feed_start(frame);
                         return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::OutsideToGrave { card, count } => {
+                        for _ in 0..*count {
+                            let card = self.make_card(card, frame.actor);
+                            self.commit_owner_grave(card, None);
+                        }
+                    }
+                    crate::effect_plan::PlanOp::EnterTransformed { target, face } => {
+                        let region = frame.targets[*target].public.region.unwrap();
+                        if let Some(index) = self.attachments.iter().position(|a| {
+                            a.card.id == frame.source.card.id
+                                && a.card.controller == frame.actor
+                                && Some(&a.host_id) == frame.source.attachment_host_instance.as_ref()
+                        }) {
+                            let mut card = self.attachments.remove(index).card;
+                            card.copy_original = Some(std::mem::replace(&mut card.definition, face.clone()));
+                            self.enter_placed_character(card, frame.actor, region, false, false);
+                        } else {
+                            return Ok(());
+                        }
                     }
                     crate::effect_plan::PlanOp::DeployCore { region } => return self.offer_core_entry(frame, *region),
                     crate::effect_plan::PlanOp::DeployCoreHere {} => {

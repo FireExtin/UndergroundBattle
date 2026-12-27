@@ -22,10 +22,11 @@ test('workerd serves every published card image at its original URL', async t =>
   t.after(() => mf.dispose());
   const faces = new URL('../../web/public/cards/', import.meta.url);
   const files = readdirSync(faces);
+  const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
   for (const name of files) {
     const response = await mf.dispatchFetch('http://localhost/cards/' + name);
     assert.equal(response.status, 200, name);
-    assert.equal(response.headers.get('content-type'), name.endsWith('.png') ? 'image/png' : 'image/jpeg', name);
+    assert.equal(response.headers.get('content-type'), mime[path.extname(name)], name);
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(new URL(name, faces)), name);
   }
   t.diagnostic(`${files.length} card images matched the published files`);

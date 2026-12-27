@@ -302,7 +302,7 @@ impl Game {
             GrantedKeyword::Barrier => (self.asset_location(&c.id).is_some() || self.attachments.iter().any(|a| a.card.id == c.id))
                 && self.in_play_cards().into_iter().any(|(_, source)| source.controller == c.controller && !source.face_down
                     && !self.text_blanked(source) && gives(source, &Recipients::ControlledAttachmentsAndAssets)),
-            GrantedKeyword::Shield(_) | GrantedKeyword::Kill(_) | GrantedKeyword::Time(_) | GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
+            GrantedKeyword::Shield(_) | GrantedKeyword::Kill(_) | GrantedKeyword::Time(_) | GrantedKeyword::PreventWound | GrantedKeyword::Public | GrantedKeyword::Glory | GrantedKeyword::Cunning | GrantedKeyword::Guard(_) | GrantedKeyword::Stealth | GrantedKeyword::Leader | GrantedKeyword::NonAsset | GrantedKeyword::Wound | GrantedKeyword::Renown => false,
             GrantedKeyword::Spirit => self.regions.iter().enumerate().any(|(r, region)| {
                 !region.vacant
                     && gives(&region.card, &Recipients::RegionCharacters)
@@ -371,6 +371,11 @@ impl Game {
         use crate::effect_plan::IconRecipients;
         *black = black.add(self.character_attachment_bonus(c).0).add(self.per_controlled_bonus(c).0);
         black.combat += self.exposure_bonus(c).0;
+        if !c.face_down && !self.text_blanked(c)
+            && grants(c).iter().any(|g| matches!(g, Grant::InvestigationPerAdvancement {}))
+        {
+            white.investigation += self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Advancement);
+        }
         if let Some(f) = self.active_form(c) {
             *black = black.add(f.permanent.into());
             *white = white.add(f.temporary.into());

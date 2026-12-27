@@ -12,6 +12,8 @@ pub enum GeneratedKind {
     Nightmare,
     #[serde(rename = "TK002")]
     Twilight,
+    #[serde(rename = "TK012")]
+    Website,
 }
 impl GeneratedKind {
     pub(crate) fn definition(self) -> &'static str {
@@ -25,6 +27,7 @@ impl GeneratedKind {
             Self::PendulumPriest => "TK009",
             Self::Twilight => "TK002",
             Self::Nightmare => "TK005",
+            Self::Website => "TK012",
         }
     }
 }

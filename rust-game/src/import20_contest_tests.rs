@@ -120,7 +120,7 @@ fn import20_bq090_hand_pays2_discards_only_original_without_printed_loyalty() {
     assert!(!g.players[0].hand.iter().any(|c| c.id == source));
     assert_eq!(g.players[0].graveyard.iter().filter(|c| c.definition == "BQ090").count(), 1);
     let f = g.stack.last().unwrap().frame.as_ref().unwrap();
-    assert!(matches!(&f.already_paid[1], PaidCost::Discarded { old_instance, holder: 0, owner: 0 } if old_instance == &source));
+    assert!(matches!(&f.already_paid[1], PaidCost::Discarded { old_instance, holder: 0, owner: 0, .. } if old_instance == &source));
     reject(&mut g, 0, hand(&source));
 }
 

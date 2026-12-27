@@ -103,6 +103,7 @@ pub enum Event {
     VampireCombatWon,
     AttachmentEntered,
     HandDiscard,
+    DiscardedToGrave,
     Enter,
     Leave,
     EnterRegion,

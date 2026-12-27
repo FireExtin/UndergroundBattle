@@ -3513,5 +3513,65 @@
     "url": "/cards/BH51.jpg",
     "source": "resource/ymsj-fun.github.io/cards/BH51 原初烈焰赠礼.jpg",
     "sha256": "ce526858d99e3337b465e81996f8bb99278665a8144665d4299123ee6a1b5c2b"
+  },
+  "BH01": {
+    "url": "/cards/BH01.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH01 虚拟浪游者.webp",
+    "sha256": "568d86776a3cc37eb357631ceaf50fe6bb3d8bdd1cd28bca959b5ab223b22db3"
+  },
+  "BH02": {
+    "url": "/cards/BH02.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH02 天才玛格丽特.webp",
+    "sha256": "40d00660115b4aa2d2571df40c4abc2b112a22ebc9d6129abdcd226088075c58"
+  },
+  "BH03": {
+    "url": "/cards/BH03.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH03 玛格丽特的能量灌注.webp",
+    "sha256": "2858aae881d846a5017d3aafc4e879913405b9dd8f86bfc87226154432d7796c"
+  },
+  "BH05": {
+    "url": "/cards/BH05.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
+    "sha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0"
+  },
+  "BH06": {
+    "url": "/cards/BH06.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH06 水晶球.webp",
+    "sha256": "ddf88bebda6e5c12d9c2bef34741331aaaadf96b1d0c56a7d603ae71224585e1"
+  },
+  "BH08": {
+    "url": "/cards/BH08.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH08 追踪高手.webp",
+    "sha256": "830711f640613b4ce911df3e1f2bd35672b49e8d0abedc11ba155a4963db189e"
+  },
+  "BH13": {
+    "url": "/cards/BH13.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH13 星野的决意.webp",
+    "sha256": "ee3254d58065409731f8f0499ba42d388895f1bad2c42007cb6ad351e8f7fcbd"
+  },
+  "BH14": {
+    "url": "/cards/BH14.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH14 不动明王纹身.webp",
+    "sha256": "e0ea3d1efbc07ca2d3e2f898842b67433ba7089069fc689b94b3dea391d675b4"
+  },
+  "BH15": {
+    "url": "/cards/BH15.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH15 野心学徒.webp",
+    "sha256": "8bc9332525c1139aa7af5b3f048e23d9cffd0bc6eaaf9bdcb05fdbf2b61d3da6"
+  },
+  "BH17": {
+    "url": "/cards/BH17.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH17 觅血者.webp",
+    "sha256": "768640729e67e3da7abb4e5c7ecc9ba57bbe176a021a458f2ad7254371a53e97"
+  },
+  "TK012": {
+    "url": "/cards/TK012.webp",
+    "source": "resource/ymsj-fun.github.io/cards/TK012 网站.webp",
+    "sha256": "e2d8a67732539ccb0fe3dba2241892c63e55c15f173c3bcc9ff555dafd57bb2a"
+  },
+  "ZHBH05": {
+    "url": "/cards/ZHBH05.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
+    "sha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0"
   }
 }

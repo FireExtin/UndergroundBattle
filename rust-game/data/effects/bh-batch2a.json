@@ -1,0 +1,109 @@
+[
+  {
+    "id": "BH01", "captureRegion": true,
+    "grants": [{"op":"keyword","keyword":"cunning","to":{"selfWhen":{"op":"sourceAlive"}}}],
+    "abilities": [
+      {"key":"website","label":"在本地区生成一个网站","activation":"enter","timing":"Fast",
+       "ops":[{"op":"apply","effects":[{"op":"generate","token":"TK012","region":"original"}]}]}
+    ]
+  },
+  {
+    "id": "BH02",
+    "grants": [{"op":"keyword","keyword":"cunning","to":{"selfWhen":{"op":"sourceAlive"}}}],
+    "abilities": [
+      {"key":"counter","label":"弃一张牌，终止印刷费用不超过所弃牌的目标卡牌","activation":"activate","timing":"Fast",
+       "input":{"op":"printed"},"costs":[{"op":"assets","count":3},{"op":"discardHand"}],
+       "targets":[{"zone":"StackCard","kind":"Any","relation":"Any"}],
+       "ops":[{"op":"apply","effects":[{"op":"terminate","slot":0,"withinDiscardedCost":true}]}]}
+    ]
+  },
+  {
+    "id": "BH03", "traits": [{"mysticBonus":3}],
+    "abilities": [
+      {"key":"infuse","label":"目标角色本回合获得战斗或防御","activation":"play","timing":"Fast","input":{"op":"printed"},
+       "modes":[
+         {"key":"combat","label":"获得两个黑刀","targets":[{"zone":"Board","kind":"Character","relation":"Any"}],
+          "ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"target","slot":0},"blackCombat":2}]}]},
+         {"key":"defense","label":"获得+2防御力","targets":[{"zone":"Board","kind":"Character","relation":"Any"}],
+          "ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"op":"target","slot":0},"defense":2}]}]}
+       ]}
+    ]
+  },
+  {
+    "id": "BH05", "attachTo":"ownSociety", "traits":["secretPlan"],
+    "abilities":[
+      {"key":"complete","label":"达成推进2：在目标地区进场并转变，然后抓一张牌",
+       "activation":{"planReached":2},"timing":"Fast","mandatory":true,
+       "targets":[{"zone":"Region","kind":"Any","relation":"Any"}],
+       "ops":[{"op":"enterTransformed","target":0,"face":"ZHBH05"},{"op":"draw","count":1}]}
+    ]
+  },
+  {
+    "id":"ZHBH05",
+    "grants":[{"op":"keyword","keyword":"cunning","to":{"selfWhen":{"op":"sourceAlive"}}},{"op":"investigationPerAdvancement"}],
+    "abilities":[
+      {"key":"advance","label":"推进1","activation":"activate","timing":"Standard","input":{"op":"printed"},
+       "costs":[{"op":"assets","count":1}],
+       "ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"source"},"marker":"Advancement"}]}]}
+    ]
+  },
+  {
+    "id":"BH06","attachTo":"ownCharacter",
+    "grants":[{"op":"keyword","keyword":"cunning","to":"host"}],
+    "abilities":[
+      {"key":"loot","label":"抓一张牌，然后弃一张牌","activation":"enter","timing":"Fast",
+       "ops":[{"op":"draw","count":1},{"op":"discard","count":1}]}
+    ]
+  },
+  {
+    "id":"BH08",
+    "grants":[{"op":"keyword","keyword":"mobility","to":{"selfWhen":{"op":"initiative"}}}],
+    "abilities":[
+      {"key":"track","label":"锁定移动的敌方角色或暗藏者，本回合获得一个黑眼","timing":"Fast",
+       "activation":{"observed":[{"event":"move","subject":{"op":"all","items":[{"op":"enemy"},{"op":"any","items":[{"op":"kind","value":"character"},{"op":"hidden"}]}]}}]},
+       "ops":[{"op":"apply","effects":[{"op":"addMarker","entity":{"op":"observed"},"marker":"Lock"},{"op":"untilTurnEnd","entity":{"op":"source"},"blackInvestigation":1}]}]}
+    ]
+  },
+  {
+    "id":"BH13","attachTo":"ownCharacter","hostDefense":2,
+    "grants":[{"op":"icons","to":{"host":{"op":"kind","value":"character"}},"permanent":{"combat":1}},
+              {"op":"keyword","keyword":"renown","to":"host"}],
+    "abilities":[
+      {"key":"recover","label":"从墓地放置本牌进场，结附于目标本方角色","activation":"discardedToGrave","timing":"Fast",
+       "targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor"}],
+       "ops":[{"op":"apply","effects":[{"op":"move","entity":{"op":"source"},"to":{"op":"attached","host":{"op":"target","slot":0}}}]}]}
+    ]
+  },
+  {
+    "id":"BH14","attachTo":"ownCharacter","hostDefense":1,
+    "grants":[{"op":"icons","to":{"host":{"op":"kind","value":"character"}},"permanent":{"influence":1}},
+              {"op":"keyword","keyword":"renown","to":"host"},
+              {"op":"keyword","keyword":"barrier","to":{"hostWhen":{"op":"initiative"}}},
+              {"op":"hostSubtypes","values":["猎手"]}],
+    "abilities":[
+      {"key":"protect","label":"牺牲一个猎手，本回合所有本方角色不能被消灭","activation":"activate","timing":"Fast",
+       "input":{"op":"printed"},"costs":[{"op":"assets","count":1},{"op":"exhaustSource"},
+          {"op":"sacrificeCharacters","count":1,"filter":{"op":"subtype","value":"猎手","current":true}}],
+       "ops":[{"op":"apply","effects":[{"op":"untilTurnEnd","entity":{"controlled":{"op":"kind","value":"character"}},"preventDestruction":true}]}]}
+    ]
+  },
+  {
+    "id":"BH15",
+    "abilities":[
+      {"key":"vampire","label":"成为吸血鬼，然后饮血1","activation":"activate","timing":"Fast","input":{"op":"printed"},
+       "costs":[{"op":"assets","count":2}],
+       "ops":[{"op":"form","subtypes":["吸血鬼"],"temporary":{"combat":1}},{"op":"drinkBlood"}]},
+      {"key":"mage","label":"成为吸血鬼/法师，然后抓一张牌","activation":"activate","timing":"Fast","input":{"op":"printed"},
+       "condition":{"op":"sourceSubtype","value":"吸血鬼"},"costs":[{"op":"assets","count":3}],
+       "ops":[{"op":"form","subtypes":["吸血鬼","法师"],"permanent":{"investigation":2,"combat":1},"defense":1},{"op":"draw","count":1}]}
+    ]
+  },
+  {
+    "id":"BH17","traits":[{"mysticBonus":2}],
+    "abilities":[
+      {"key":"blood","label":"从游戏外将两张鲜血置入本方墓地","activation":"reveal","timing":"Fast",
+       "ops":[{"op":"outsideToGrave","card":"XQ14","count":2}]}
+    ]
+  },
+  {"id":"TK012","attachTo":"region"}
+]

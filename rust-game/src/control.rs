@@ -64,7 +64,8 @@ impl Game {
         if c.face_down {
             return vec![];
         }
-        let mut result = card(&c.definition).subtypes.clone();
+        let mut result = self.active_form(c).and_then(|form| form.subtypes.clone())
+            .unwrap_or_else(|| card(&c.definition).subtypes.clone());
         if let Some(subtype) = c.form.as_ref().and_then(|f| f.character.as_ref()) { result.push(subtype.clone()); }
         if let Some(subtype) = &c.added_subtype {
             if !result.contains(subtype) { result.push(subtype.clone()); }

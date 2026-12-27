@@ -651,6 +651,7 @@ impl Game {
         }
         for m in self.turn_attribute_modifiers.iter().filter(|m| m.target_instance == c.id && m.expires_turn == self.turn) {
             permanent_result.combat += m.black_combat;
+            permanent_result.investigation += m.black_investigation;
             temporary_result.combat += m.white_combat;
             temporary_result.investigation += m.white_investigation;
         }
@@ -2400,6 +2401,12 @@ impl Game {
             }
         } else if contest == 0 {
             self.note(format!("{result}（预测至多 {amount} 张，抽 1 张）"));
+            let cunning: Vec<_> = self.region_characters(region)
+                .filter(|c| !c.exhausted && seats.contains(&c.controller)
+                    && self.contest_icons(c, region).investigation > 0
+                    && self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Cunning))
+                .map(|c| c.controller).collect();
+            for seat in cunning { self.place_influence(seat, region, 1); }
             let scholars = self.region_characters(region)
                 .filter(|c| !c.face_down && if self.team(c.controller) == team {
                     !c.exhausted && crate::plan_exec::event_plan(&c.definition, crate::effect_plan::Activation::InvestigationWin).is_some()

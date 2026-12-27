@@ -626,3 +626,5 @@ mod bq058_tests;
 mod uw_fixes_tests;
 #[cfg(test)]
 mod bh_batch1_tests;
+#[cfg(test)]
+mod bh_batch2a_tests;

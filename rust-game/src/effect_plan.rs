@@ -21,6 +21,8 @@ pub struct PlanIcons {
 pub struct Form {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub character: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subtypes: Option<Vec<String>>,
     pub permanent: PlanIcons,
     pub temporary: PlanIcons,
     pub guard: u32,
@@ -162,6 +164,7 @@ pub enum AttachmentHost {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Grant {
+    InvestigationPerAdvancement {},
     DefenseAndShownPerOther { filter: PlanFilter },
     DiscountIfHost { subtype: String, amount: u32 },
     DiscountIfControlled { filter: PlanFilter, amount: u32 },
@@ -227,7 +230,7 @@ pub enum DamageSubject { Host, Local(PlanFilter) }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum GrantedKeyword { Shield(u32), Time(u32), Kill(u32), Public, Glory, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
+pub enum GrantedKeyword { Shield(u32), Time(u32), Kill(u32), Public, Glory, Cunning, Guard(u32), Stealth, Barrier, Rumor, Spirit, Renown, Leader, Slow, NonAsset, Wound, Retreat, Mobility, PreventWound }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum IconRecipients { Controlled(PlanFilter), Region(PlanFilter), SelfWhen(PlanCondition), SelfWithSocietySeals(usize), OtherControlledSpirits, Host(PlanFilter) }
@@ -334,6 +337,7 @@ pub enum Activation {
     SecretAffected,
     GraveMysticWin,
     Hand,
+    DiscardedToGrave,
     EndStep,
     InvestigationWin,
     ConditionMet,
@@ -393,6 +397,7 @@ pub enum ObservedEvent {
     Exhaust,
     WouldReveal,
     EnterRegion,
+    Move,
     RegionWon,
     SideStoryCompleted,
     Play,
@@ -539,6 +544,7 @@ pub enum PlanCondition {
     AttachedSubtype { value: Option<String> },
     ResourcesAtLeast { count: u32 },
     SourceReady {},
+    SourceSubtype { value: String },
     RegionHasInfluence { region: Region, minimum: u32 },
     EnemiesOutnumberActor {},
     PrepareStep {},
@@ -618,6 +624,8 @@ pub enum PlanOp {
     DeployCoreHere {},
     CoreToHand {},
     DrinkBlood {},
+    OutsideToGrave { card: String, count: usize },
+    EnterTransformed { target: usize, face: String },
     ShieldCore {},
     ReplaceCore {},
     PayHonorDraw { honor: u32 },
@@ -692,6 +700,7 @@ pub enum Effect {
         #[serde(default, rename = "blackCombat")] black_combat: u32,
         #[serde(default, rename = "whiteCombat")] white_combat: u32,
         #[serde(default, rename = "whiteInvestigation")] white_investigation: u32,
+        #[serde(default, rename = "blackInvestigation")] black_investigation: u32,
         #[serde(default, rename = "protectIfAttached")] protect_if_attached: bool,
         #[serde(default, rename = "preventDestruction")] prevent_destruction: bool,
         death: Option<DeathBenefit>,
@@ -727,7 +736,8 @@ pub enum Effect {
     ClearInfluence { target: usize },
     RemoveWound { entity: Entity },
     ClearRegionMarkers {},
-    Terminate { slot: usize, #[serde(default, rename="targetsControlledCharacter")] targets_controlled_character: bool },
+    Terminate { slot: usize, #[serde(default, rename="targetsControlledCharacter")] targets_controlled_character: bool,
+        #[serde(default, rename = "withinDiscardedCost")] within_discarded_cost: bool },
     Blink { entity: Entity },
     RevealSelf {},
     RevealUntilEnd { entity: Entity },
@@ -973,7 +983,8 @@ impl PlanOp {
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
             PlanOp::MoveCore { target, .. } => target.is_none_or(|i| i < slots),
             PlanOp::ExhaustForTokens { target, .. } => *target < slots,
-            PlanOp::DrinkBlood {} | PlanOp::DeployCoreHere {} | PlanOp::CoreToHand {} | PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
+            PlanOp::DrinkBlood {} | PlanOp::OutsideToGrave { .. } | PlanOp::DeployCoreHere {} | PlanOp::CoreToHand {} | PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
+            PlanOp::EnterTransformed { target, .. } => *target < slots,
             PlanOp::ChooseMarker { target, markers } => *target < slots && !markers.is_empty(),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Repress { player, count, local_characters } => player.is_none_or(|i| i < slots) && [player.is_some(), count.is_some(), local_characters.is_some()].into_iter().filter(|used| *used).count() <= 1,

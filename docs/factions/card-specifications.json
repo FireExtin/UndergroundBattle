@@ -85540,6 +85540,620 @@
         "nameInk": "white",
         "printedCollectorCode": "51/59"
       }
+    },
+    "BH01": {
+      "cardId": "BH01",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH01 虚拟浪游者.webp",
+        "imageSha256": "568d86776a3cc37eb357631ceaf50fe6bb3d8bdd1cd28bca959b5ab223b22db3",
+        "evidenceId": "card-BH01",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "虚拟浪游者",
+        "colorKey": "黄",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "工程师"
+        ],
+        "printedCost": 3,
+        "defense": 1,
+        "printedKeywords": [
+          "智谋"
+        ],
+        "printedRuleTextLines": [
+          "智谋",
+          "进场触发：在本地区生成一个网站指示物附属。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黄",
+            "count": 2
+          }
+        ],
+        "domains": [
+          {
+            "id": "mind",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH02": {
+      "cardId": "BH02",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH02 天才玛格丽特.webp",
+        "imageSha256": "40d00660115b4aa2d2571df40c4abc2b112a22ebc9d6129abdcd226088075c58",
+        "evidenceId": "card-BH02",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "天才玛格丽特",
+        "colorKey": "黄",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "法师"
+        ],
+        "printedCost": 5,
+        "defense": 2,
+        "printedKeywords": [
+          "智谋"
+        ],
+        "printedRuleTextLines": [
+          "智谋",
+          "快速行动3，弃一张牌：若堆叠中的目标卡牌之印刷费用小于或等于你所弃的牌，则终止之。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黄",
+            "count": 4
+          }
+        ],
+        "domains": [
+          {
+            "id": "mind",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 2,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH03": {
+      "cardId": "BH03",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH03 玛格丽特的能量灌注.webp",
+        "imageSha256": "2858aae881d846a5017d3aafc4e879913405b9dd8f86bfc87226154432d7796c",
+        "evidenceId": "card-BH03",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "玛格丽特的能量灌注",
+        "colorKey": "黄",
+        "basicType": "事务",
+        "subtypes": [
+          "法术",
+          "元素"
+        ],
+        "printedCost": 2,
+        "defense": null,
+        "printedKeywords": [
+          "隐秘：+3"
+        ],
+        "printedRuleTextLines": [
+          "隐秘：+3",
+          "快速行动：目标角色获得［黑刀］［黑刀］或+2防御力直到回合结束。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黄",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "mind",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH05": {
+      "cardId": "BH05",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
+        "imageSha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0",
+        "evidenceId": "card-BH05",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "计划：虚拟导师",
+        "colorKey": "黄",
+        "basicType": "附属",
+        "subtypes": [
+          "计划",
+          "互联网"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [
+          "隐秘条件：秘密计划",
+          "可推进"
+        ],
+        "printedRuleTextLines": [
+          "结附于本方秘社 【隐秘】秘密计划 可推进",
+          "强制触发：达成推进2时，进入目标地区并转变，然后抓一张牌。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黄",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH06": {
+      "cardId": "BH06",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH06 水晶球.webp",
+        "imageSha256": "ddf88bebda6e5c12d9c2bef34741331aaaadf96b1d0c56a7d603ae71224585e1",
+        "evidenceId": "card-BH06",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "水晶球",
+        "colorKey": "黄",
+        "basicType": "附属",
+        "subtypes": [
+          "法器"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标本方角色",
+          "进场触发：抓一张牌，然后弃一张牌。",
+          "持续：受此结附的角色获得智谋。（当你赢得此角色所参与的调查对抗时，在本地区放置一个本方势力标志。）"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黄",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH08": {
+      "cardId": "BH08",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH08 追踪高手.webp",
+        "imageSha256": "830711f640613b4ce911df3e1f2bd35672b49e8d0abedc11ba155a4963db189e",
+        "evidenceId": "card-BH08",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "追踪高手",
+        "colorKey": "绿",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "猎手"
+        ],
+        "printedCost": 2,
+        "defense": 1,
+        "printedKeywords": [
+          "先手机动"
+        ],
+        "printedRuleTextLines": [
+          "【先手】机动",
+          "触发：当一个敌方角色或暗藏者移动时，在其上放置一个锁定标志，追踪高手获得［黑眼］直到回合结束。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "绿",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH13": {
+      "cardId": "BH13",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH13 星野的决意.webp",
+        "imageSha256": "ee3254d58065409731f8f0499ba42d388895f1bad2c42007cb6ad351e8f7fcbd",
+        "evidenceId": "card-BH13",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "星野的决意",
+        "colorKey": "绿",
+        "basicType": "附属",
+        "subtypes": [
+          "状态"
+        ],
+        "printedCost": 2,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标本方角色",
+          "持续：受此结附的角色获得［黑刀］和+2防御力，并获得威名。",
+          "手牌触发：当你从手中弃掉星野的决意时，你可以将其从墓地放置进场并结附于目标本方角色上。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "绿",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH14": {
+      "cardId": "BH14",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH14 不动明王纹身.webp",
+        "imageSha256": "e0ea3d1efbc07ca2d3e2f898842b67433ba7089069fc689b94b3dea391d675b4",
+        "evidenceId": "card-BH14",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "不动明王纹身",
+        "colorKey": "绿",
+        "basicType": "附属",
+        "subtypes": [
+          "纹身"
+        ],
+        "printedCost": 3,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标本方角色",
+          "持续：受此结附的角色获得［黑星］和+1防御力，并获得威名和【先手】屏障，且额外具有猎手类别。",
+          "快速行动1，横置，牺牲一个猎手角色：本回合中，所有本方角色不能被消灭。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "绿",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH15": {
+      "cardId": "BH15",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH15 野心学徒.webp",
+        "imageSha256": "8bc9332525c1139aa7af5b3f048e23d9cffd0bc6eaaf9bdcb05fdbf2b61d3da6",
+        "evidenceId": "card-BH15",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "野心学徒",
+        "colorKey": "蓝",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "奴仆"
+        ],
+        "printedCost": 1,
+        "defense": 1,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "快速行动2：野心学徒成为吸血鬼角色，具有［白刀］［黑星］和1防御力，然后饮血1。",
+          "快速行动3：若野心学徒是吸血鬼角色，则成为吸血鬼/法师角色，具有［黑眼］［黑眼］［黑刀］［黑星］和2防御力，然后抓一张牌。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "蓝",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "death",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH17": {
+      "cardId": "BH17",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH17 觅血者.webp",
+        "imageSha256": "768640729e67e3da7abb4e5c7ecc9ba57bbe176a021a458f2ad7254371a53e97",
+        "evidenceId": "card-BH17",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "觅血者",
+        "colorKey": "蓝",
+        "basicType": "角色",
+        "subtypes": [
+          "吸血鬼",
+          "猎手"
+        ],
+        "printedCost": 3,
+        "defense": 1,
+        "printedKeywords": [
+          "隐秘：+2"
+        ],
+        "printedRuleTextLines": [
+          "隐秘：+2",
+          "现身触发：从游戏外寻找两张名为鲜血的牌，将这些牌置于本方墓地。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "蓝",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "blood",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      }
+    },
+    "TK012": {
+      "cardId": "TK012",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/TK012 网站.webp",
+        "imageSha256": "e2d8a67732539ccb0fe3dba2241892c63e55c15f173c3bcc9ff555dafd57bb2a",
+        "evidenceId": "card-TK012",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "网站",
+        "colorKey": "",
+        "basicType": "附属",
+        "subtypes": [
+          "互联网"
+        ],
+        "printedCost": 0,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标地区"
+        ],
+        "loyalty": [],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "ZHBH05": {
+      "cardId": "ZHBH05",
+      "batchId": "BH-B2A",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
+        "imageSha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0",
+        "evidenceId": "card-ZHBH05",
+        "scope": "Card.xml 背面规则，UnderWorldPro 正面图临时代用",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "计划：虚拟导师",
+        "colorKey": "黄",
+        "basicType": "角色",
+        "subtypes": [
+          "人工智能",
+          "互联网"
+        ],
+        "printedCost": 1,
+        "defense": 1,
+        "printedKeywords": [
+          "智谋",
+          "可推进"
+        ],
+        "printedRuleTextLines": [
+          "智谋 可推进",
+          "持续：计划：虚拟导师上每有一个推进标志，就获得额外的［白眼］。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "黄",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
     }
   },
   "acceptanceCaseScope": "除明确写四人流程或2V2的案例外，确定性场景以1V1为准；不声称复杂模块的多人解释已经全部核清。",

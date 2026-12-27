@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.129-final",
-  "engineVersion": "rust-v0.2.140-final",
+  "cardPoolVersion": "limited-v2.130-bh",
+  "engineVersion": "rust-v0.2.141-bh",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -26962,6 +26962,501 @@
         "record": "BH51",
         "image": "resource/ymsj-fun.github.io/cards/BH51 原初烈焰赠礼.jpg",
         "imageSha256": "ce526858d99e3337b465e81996f8bb99278665a8144665d4299123ee6a1b5c2b"
+      }
+    },
+    {
+      "id": "BH01",
+      "name": "虚拟浪游者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "工程师"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "智谋\n进场触发：在本地区生成一个网站指示物附属。",
+      "keywords": [
+        "智谋"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH01",
+        "image": "resource/ymsj-fun.github.io/cards/BH01 虚拟浪游者.webp",
+        "imageSha256": "568d86776a3cc37eb357631ceaf50fe6bb3d8bdd1cd28bca959b5ab223b22db3"
+      }
+    },
+    {
+      "id": "BH02",
+      "name": "天才玛格丽特",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "黄色",
+        "黄色",
+        "黄色",
+        "黄色"
+      ],
+      "loyaltyText": "黄黄黄黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 2,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "智谋\n快速行动3，弃一张牌：若堆叠中的目标卡牌之印刷费用小于或等于你所弃的牌，则终止之。",
+      "keywords": [
+        "智谋"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH02",
+        "image": "resource/ymsj-fun.github.io/cards/BH02 天才玛格丽特.webp",
+        "imageSha256": "40d00660115b4aa2d2571df40c4abc2b112a22ebc9d6129abdcd226088075c58"
+      }
+    },
+    {
+      "id": "BH03",
+      "name": "玛格丽特的能量灌注",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "元素"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "心灵",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘：+3\n快速行动：目标角色获得［黑刀］［黑刀］或+2防御力直到回合结束。",
+      "keywords": [
+        "隐秘：+3"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH03",
+        "image": "resource/ymsj-fun.github.io/cards/BH03 玛格丽特的能量灌注.webp",
+        "imageSha256": "2858aae881d846a5017d3aafc4e879913405b9dd8f86bfc87226154432d7796c"
+      }
+    },
+    {
+      "id": "BH05",
+      "name": "计划：虚拟导师",
+      "kind": "attachment",
+      "subtypes": [
+        "计划",
+        "互联网"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社 【隐秘】秘密计划 可推进\n强制触发：达成推进2时，进入目标地区并转变，然后抓一张牌。",
+      "keywords": [
+        "隐秘条件：秘密计划",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH05",
+        "image": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
+        "imageSha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0"
+      }
+    },
+    {
+      "id": "BH06",
+      "name": "水晶球",
+      "kind": "attachment",
+      "subtypes": [
+        "法器"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标本方角色\n进场触发：抓一张牌，然后弃一张牌。\n持续：受此结附的角色获得智谋。（当你赢得此角色所参与的调查对抗时，在本地区放置一个本方势力标志。）",
+      "keywords": [],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH06",
+        "image": "resource/ymsj-fun.github.io/cards/BH06 水晶球.webp",
+        "imageSha256": "ddf88bebda6e5c12d9c2bef34741331aaaadf96b1d0c56a7d603ae71224585e1"
+      }
+    },
+    {
+      "id": "BH08",
+      "name": "追踪高手",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "猎手"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【先手】机动\n触发：当一个敌方角色或暗藏者移动时，在其上放置一个锁定标志，追踪高手获得［黑眼］直到回合结束。",
+      "keywords": [
+        "先手机动"
+      ],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH08",
+        "image": "resource/ymsj-fun.github.io/cards/BH08 追踪高手.webp",
+        "imageSha256": "830711f640613b4ce911df3e1f2bd35672b49e8d0abedc11ba155a4963db189e"
+      }
+    },
+    {
+      "id": "BH13",
+      "name": "星野的决意",
+      "kind": "attachment",
+      "subtypes": [
+        "状态"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标本方角色\n持续：受此结附的角色获得［黑刀］和+2防御力，并获得威名。\n手牌触发：当你从手中弃掉星野的决意时，你可以将其从墓地放置进场并结附于目标本方角色上。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH13",
+        "image": "resource/ymsj-fun.github.io/cards/BH13 星野的决意.webp",
+        "imageSha256": "ee3254d58065409731f8f0499ba42d388895f1bad2c42007cb6ad351e8f7fcbd"
+      }
+    },
+    {
+      "id": "BH14",
+      "name": "不动明王纹身",
+      "kind": "attachment",
+      "subtypes": [
+        "纹身"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "绿色"
+      ],
+      "loyaltyText": "绿",
+      "color": "绿",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标本方角色\n持续：受此结附的角色获得［黑星］和+1防御力，并获得威名和【先手】屏障，且额外具有猎手类别。\n快速行动1，横置，牺牲一个猎手角色：本回合中，所有本方角色不能被消灭。",
+      "keywords": [],
+      "unique": false,
+      "society": "猎魔人",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH14",
+        "image": "resource/ymsj-fun.github.io/cards/BH14 不动明王纹身.webp",
+        "imageSha256": "e0ea3d1efbc07ca2d3e2f898842b67433ba7089069fc689b94b3dea391d675b4"
+      }
+    },
+    {
+      "id": "BH15",
+      "name": "野心学徒",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "奴仆"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "快速行动2：野心学徒成为吸血鬼角色，具有［白刀］［黑星］和1防御力，然后饮血1。\n快速行动3：若野心学徒是吸血鬼角色，则成为吸血鬼/法师角色，具有［黑眼］［黑眼］［黑刀］［黑星］和2防御力，然后抓一张牌。",
+      "keywords": [],
+      "unique": false,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH15",
+        "image": "resource/ymsj-fun.github.io/cards/BH15 野心学徒.webp",
+        "imageSha256": "8bc9332525c1139aa7af5b3f048e23d9cffd0bc6eaaf9bdcb05fdbf2b61d3da6"
+      }
+    },
+    {
+      "id": "BH17",
+      "name": "觅血者",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼",
+        "猎手"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "隐秘：+2\n现身触发：从游戏外寻找两张名为鲜血的牌，将这些牌置于本方墓地。",
+      "keywords": [
+        "隐秘：+2"
+      ],
+      "unique": false,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH17",
+        "image": "resource/ymsj-fun.github.io/cards/BH17 觅血者.webp",
+        "imageSha256": "768640729e67e3da7abb4e5c7ecc9ba57bbe176a021a458f2ad7254371a53e97"
+      }
+    },
+    {
+      "id": "TK012",
+      "name": "网站",
+      "kind": "attachment",
+      "subtypes": [
+        "互联网"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标地区",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TK012",
+        "image": "resource/ymsj-fun.github.io/cards/TK012 网站.webp",
+        "imageSha256": "e2d8a67732539ccb0fe3dba2241892c63e55c15f173c3bcc9ff555dafd57bb2a"
+      },
+      "costAppearance": "dash"
+    },
+    {
+      "id": "ZHBH05",
+      "name": "计划：虚拟导师",
+      "kind": "character",
+      "subtypes": [
+        "人工智能",
+        "互联网"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黄色"
+      ],
+      "loyaltyText": "黄",
+      "color": "黄",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "智谋 可推进\n持续：计划：虚拟导师上每有一个推进标志，就获得额外的［白眼］。",
+      "keywords": [
+        "智谋",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "帷幕守望",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "ZHBH05",
+        "image": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
+        "imageSha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0"
       }
     }
   ],
