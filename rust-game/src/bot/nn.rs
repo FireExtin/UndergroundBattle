@@ -1202,11 +1202,20 @@ mod tests {
                 target_id: Some(655),
             },
         ];
-        let model = embedded().unwrap();
-        let logits = model.policy_logits(&state, &actions);
+        // Deterministic synthetic HWN4 weights keep Rust/Python forward parity stable across champion updates.
+        let synthetic = Model {
+            w: (0..WEIGHT_COUNT)
+                .map(|i| ((i % 29) as i32 - 14) as f32 / 128.0)
+                .collect(),
+        };
+        let logits = synthetic.policy_logits(&state, &actions);
         assert_eq!(
-            [model.value(&state).to_bits(), logits[0].to_bits(), logits[1].to_bits()],
-            [0xbeb2f52f, 0x3f110394, 0x3eaaa189]
+            [synthetic.value(&state).to_bits(), logits[0].to_bits(), logits[1].to_bits()],
+            [0x3cb698ce, 0x3e2aed6c, 0x3e397d79]
         );
+        for model in [embedded().unwrap(), embedded_teams().unwrap()] {
+            assert!(model.value(&state).is_finite());
+            assert!(model.policy_logits(&state, &actions).iter().all(|v| v.is_finite()));
+        }
     }
 }

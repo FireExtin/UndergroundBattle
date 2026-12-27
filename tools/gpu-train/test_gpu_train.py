@@ -1,3 +1,4 @@
+import struct
 import gzip
 import importlib.util
 import json
@@ -67,10 +68,15 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(hwn.rust_half(70_000), 0x7BFF)
 
     def test_reference_against_rust_forward(self):
-        value, logits = hwn.reference_forward(hwn.read_hwn4(hwn.WEIGHT_FILE), *model_inputs())
-        # Same f32 bits as nn.rs::tests::embedded_forward_fixture.
+        flat = [
+            struct.unpack("<e", struct.pack("<H", hwn.rust_half(((i % 29) - 14) / 128.0)))[0]
+            for i in range(hwn.WEIGHT_COUNT)
+        ]
+        synthetic = {name: flat[start:end] for name, (start, end) in hwn.OFFSETS.items()}
+        value, logits = hwn.reference_forward(synthetic, *model_inputs())
+        # Same f32 bits as nn.rs::tests::embedded_forward_fixture (independent of live champion updates).
         bits = [hwn.U32.unpack(hwn.F32.pack(x))[0] for x in (value, *logits)]
-        self.assertEqual(bits, [0xBEB2F52F, 0x3F110394, 0x3EAAA189])
+        self.assertEqual(bits, [0x3CB698CE, 0x3E2AED6C, 0x3E397D79])
 
     def test_remap_reorders_embeddings_without_reencoding(self):
         start = hwn.HEADER.size + hwn.OFFSETS["card_emb"][0] * 2
