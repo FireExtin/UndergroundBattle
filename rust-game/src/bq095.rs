@@ -158,6 +158,9 @@ impl Game {
             if crate::rules::definition(&card.definition).traits.reincarnation && !self.graveyard_locked() {
                 self.effects.push_back(crate::model::Effect::Reincarnate { owner: card.owner, instance: card.id.clone(), sealed: false });
             }
+            if crate::plan_exec::event_plan(&card.definition, crate::effect_plan::Activation::ArrivedInGrave).is_some() {
+                self.emit_event(card.owner, self.source_snapshot(&card, None), crate::rules::Event::ArrivedInGrave);
+            }
             self.players[card.owner].graveyard.push(card);
         }
     }

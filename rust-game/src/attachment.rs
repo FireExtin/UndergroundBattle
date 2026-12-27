@@ -6,6 +6,15 @@ use crate::{
     rules::{self, EntityKind, HostLeaveDestination, Relation, Zone},
 };
 
+pub(crate) fn scarab_industry(c: &Card) -> bool {
+    crate::catalog::has_kind(card(&c.definition), "attachment")
+        && card(&c.definition).subtitle.as_deref() == Some("圣甲虫产业")
+}
+
+pub(crate) fn own_character_or_industry(c: &Card, actor: usize) -> bool {
+    !c.face_down && c.controller == actor && (c.is_character() || scarab_industry(c))
+}
+
 impl Game {
     pub(crate) fn attach_card(&mut self, c: Card, host_id: &str) {
         if self.attachment_restriction(host_id, &c.definition).is_some() {
@@ -64,6 +73,10 @@ impl Game {
                 }
             }
         }
+        permanent.investigation += self.attachments.iter().filter(|a| a.host_id == c.id && !a.card.face_down
+            && !self.text_blanked(&a.card) && self.attachment_host_valid(a)
+            && crate::plan_continuous::grants(&a.card).iter().any(|g|
+                matches!(g, crate::effect_plan::Grant::HostAttachmentInvestigation {}))).count() as u32;
         permanent.influence += self.msbq03_influence(c);
         if self.printed_as(c, "BQ091") && self.bq095_reference_cards(c).len() >= 7 { permanent.investigation += 1; }
         permanent.add(if self.team(c.controller) == self.first_team {
@@ -211,6 +224,11 @@ impl Game {
                     Relation::FriendlyTeam => self.team(seat) == self.team(attachment.card.controller),
                     Relation::EnemyTeam => self.team(seat) != self.team(attachment.card.controller),
                 });
+        }
+        if matches!(spec.host.predicate, Some(rules::TargetPredicate::OwnCharacterOrIndustry)) {
+            return self.board(&attachment.host_id).is_some_and(|(_, host)|
+                own_character_or_industry(host, attachment.card.controller)
+                    && self.attachment_restriction(&host.id, &attachment.card.definition).is_none());
         }
         if spec.host.kind == EntityKind::Attachment {
             return self.in_play(&attachment.host_id).is_some_and(|(_, c)|

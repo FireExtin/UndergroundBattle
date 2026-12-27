@@ -14,6 +14,7 @@ impl CardPlan {
         if let Some(host) = &self.attach_to {
             let (zone, kind, relation) = match host {
                 AttachmentHost::OwnHidden => (Zone::Board, EntityKind::Hidden, Relation::ControlledByActor),
+                AttachmentHost::OwnCharacterOrIndustry => (Zone::Board, EntityKind::Any, Relation::Any),
                 AttachmentHost::OwnCharacter | AttachmentHost::OwnCharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::ControlledByActor),
                 AttachmentHost::OnEnterCharacter | AttachmentHost::Character | AttachmentHost::EnemyCharacter | AttachmentHost::NonCoreCharacter | AttachmentHost::CharacterOrOwnSociety => (Zone::Board, EntityKind::Character, Relation::Any),
                 AttachmentHost::Attachment => (Zone::Board, EntityKind::Attachment, Relation::Any),
@@ -23,6 +24,9 @@ impl CardPlan {
             let mut target = rules::target(zone, kind, relation, Range::Anywhere);
             target.subtype.clone_from(&self.host_subtype);
             target.subtypes_any.clone_from(&self.host_subtypes);
+            if matches!(host, AttachmentHost::OwnCharacterOrIndustry) {
+                target.predicate = Some(TargetPredicate::OwnCharacterOrIndustry);
+            }
             *d = rules::attachment_definition(target);
             if matches!(host, AttachmentHost::EnemyCharacter) {
                 d.abilities[0].targets[0].relation = Relation::EnemyTeam;
@@ -172,6 +176,9 @@ impl CardPlan {
                 Activation::HostMarker => Some(Event::HostMarker),
                 Activation::LocalRegionWon => Some(Event::LocalRegionWon),
                 Activation::HostSpellTarget => Some(Event::HostSpellTarget),
+                Activation::HostEnemyTargeted => Some(Event::HostEnemyTargeted),
+                Activation::ArrivedInGrave => Some(Event::ArrivedInGrave),
+                Activation::RivalEntered => Some(Event::RivalEntered),
                 Activation::MarkedDeath => Some(Event::MarkedDeath),
                 Activation::DiscardObserved => Some(Event::DiscardObserved),
                 Activation::DiscardedToGrave => Some(Event::DiscardedToGrave),
@@ -193,6 +200,10 @@ impl CardPlan {
 
 pub(crate) fn ability_plan(id: &str, key: &str) -> Option<&'static AbilityPlan> {
     plans().get(id)?.abilities.iter().find(|a| a.key == key)
+}
+
+pub(crate) fn grave_play_only(id: &str) -> bool {
+    plans().get(id).is_some_and(|plan| plan.grave_play_only)
 }
 
 pub(crate) fn hand_ability(id: &str, key: &str) -> bool {
@@ -838,6 +849,9 @@ impl Game {
             PlanCondition::NamedSeal { name, on_society } => if *on_society {
                 self.has_named_seal(&format!("society:p{actor}"), name)
             } else { self.has_named_seal(&source.card.id, name) },
+            PlanCondition::ControlsIndustry {} => self.attachments.iter().any(|a| !a.card.face_down
+                && a.card.controller == actor && crate::attachment::scarab_industry(&a.card)
+                && self.attachment_host_valid(a)),
             PlanCondition::HandAtLeast { count } => self.players[actor].hand.len() >= *count,
             PlanCondition::OwnSociety { id, unless } => self.players[actor].society_zone.card.as_ref().is_some_and(|c| c.definition == *id) != *unless,
             PlanCondition::GraveAtLeast { count } => self.bq095_reference_cards(&source.card).len() >= *count,

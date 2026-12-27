@@ -3678,5 +3678,50 @@
     "url": "/cards/TK013.webp",
     "source": "resource/ymsj-fun.github.io/cards/TK013 野狼.webp",
     "sha256": "078a48252a3535ffad46915662b199af26a5a555b7ad5dc53676b1a801dc6e96"
+  },
+  "BH38": {
+    "url": "/cards/BH38.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH38 三个愿望.webp",
+    "sha256": "654d9d0b828ac44c49fd05297c36b21958c3aa65cf735d6a27f51c77fc44b745"
+  },
+  "BH39": {
+    "url": "/cards/BH39.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH39 运河畔的流浪儿.webp",
+    "sha256": "50db2271f6c04b931efb82cc1cea22cba487472dd2a9141aab6bfde3db431b46"
+  },
+  "BH43": {
+    "url": "/cards/BH43.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH43 蒂亚戈.webp",
+    "sha256": "7e654a32e0b764aa4d7720a1ce9927bcaad164112b16f5029f98d70794a1d442"
+  },
+  "BH44": {
+    "url": "/cards/BH44.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH44 免疫体样本.webp",
+    "sha256": "ba8d541c418db233c1daf8a2f8f6d0d7e187ea7dcad9f8aa568370cd92790a11"
+  },
+  "BH49": {
+    "url": "/cards/BH49.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH49 迷途老者.webp",
+    "sha256": "6ad6d20243cd325366335864c0119d2808af2203f0d5acdf3e6adf095a4b21b8"
+  },
+  "BH54": {
+    "url": "/cards/BH54.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH54 阿黛尔的救赎.webp",
+    "sha256": "e7effeeeaef3c094c99de41463d2a401d6f619238956015390fa08c6d8750645"
+  },
+  "BH55": {
+    "url": "/cards/BH55.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH55 名利场.webp",
+    "sha256": "22b30ac849de62f589b4841d656ce71eafc8e2aedfce948f40f7438e8b577e9d"
+  },
+  "BH56": {
+    "url": "/cards/BH56.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH56 纠缠结构.webp",
+    "sha256": "4c8e8b03d3f9da5d5d7ca32ff3a0f9b58cc3b3903abe093e0b3b8804dd074ffd"
+  },
+  "BH57": {
+    "url": "/cards/BH57.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH57 远古宿敌.webp",
+    "sha256": "45c540532eed084630aadd21f907ae854da8d1f15b815f0f5d7ae5190e52563a"
   }
 }

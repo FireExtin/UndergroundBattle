@@ -633,3 +633,7 @@ mod bh_batch2b_tests;
 
 #[cfg(test)]
 mod bh_batch2c_tests;
+mod bh_batch2d;
+
+#[cfg(test)]
+mod bh_batch2d_tests;

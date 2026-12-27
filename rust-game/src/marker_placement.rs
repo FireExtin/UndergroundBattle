@@ -25,6 +25,9 @@ impl Game {
     pub(crate) fn place_markers(&mut self, id: &str, kind: MarkerKind, amount: u32, repeat: bool)
         -> Option<(MarkerPlacement, bool)>
     {
+        if kind == MarkerKind::Lock && self.in_play(id).is_some_and(|(_, c)| self.bars_lock(c)) {
+            return None;
+        }
         let turn = self.turn;
         let c = self.board_mut(id)?;
         let before = kind.count(c);
@@ -54,8 +57,17 @@ impl Game {
         Some(result)
     }
 
+    fn bars_lock(&self, c: &Card) -> bool {
+        !c.face_down && self.text_rules(c).modifiers.iter().any(|modifier| matches!(modifier,
+            crate::rules::StaticModifier::Prohibit(crate::effect_plan::Prohibition::LockPlacement {})))
+    }
+
     pub(crate) fn record_lock_write(&mut self, actor: usize, id: &str, before: u32) {
         let carrier = self.in_play(id).unwrap().1;
+        if self.bars_lock(carrier) {
+            self.board_mut(id).unwrap().lock_markers = before;
+            return;
+        }
         let placed = carrier.lock_markers - before;
         if placed > 0 {
             let carrier = carrier.clone();

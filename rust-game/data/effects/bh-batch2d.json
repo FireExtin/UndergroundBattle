@@ -1,0 +1,37 @@
+[
+  {"id":"BH38","traits":["rumor"],"abilities":[
+    {"key":"wishes","label":"依次猜测三张库顶牌的类别","activation":"play","timing":"Standard","input":{"op":"printed"},
+      "ops":[{"op":"guessKind"},{"op":"guessKind"},{"op":"guessKind"}]}]},
+  {"id":"BH39","grants":[{"op":"whiteInvestigationPerSecrecy"}],"abilities":[
+    {"key":"influence","label":"进入墓地时，若操控圣甲虫产业，在目标地区放置本方势力","activation":"arrivedInGrave","timing":"Fast",
+      "condition":{"op":"controlsIndustry"},"targets":[{"zone":"Region","kind":"Any","relation":"Any"}],
+      "ops":[{"op":"apply","effects":[{"op":"placeInfluence","region":{"target":0},"amount":{"op":"const","value":1}}]}]}]},
+  {"id":"BH43","continuous":[{"forbid":"lockPlacement"}],
+    "grants":[{"op":"keyword","keyword":"cunning","to":{"selfWhen":{"op":"sourceAlive"}}},
+      {"op":"convertWhiteInvestigation","filter":{"op":"all","items":[{"op":"kind","value":"character"},{"op":"any","items":[{"op":"color","value":"黑"},{"op":"subtype","value":"罪犯","current":true}]}]}}],
+    "abilities":[{"key":"hide","label":"横置并弃一张手牌：潜伏","activation":"activate","timing":"Fast","input":{"op":"printed"},
+      "costs":[{"op":"exhaustSource"},{"op":"discardHand"}],"ops":[{"op":"apply","effects":[{"op":"hide","entity":{"op":"source"}}]}]}]},
+  {"id":"BH44","gravePlayOnly":true,"attachTo":"ownCharacterOrIndustry","hostDefense":1,
+    "continuous":[{"forbid":"hostDeathDomainTarget"}],"grants":[{"op":"hostAttachmentInvestigation"}]},
+  {"id":"BH49","traits":["nonAsset"],"abilities":[
+    {"key":"split","label":"展示库顶三张，分别入手、封印及置入墓地","activation":"death","timing":"Fast",
+      "targets":[{"zone":"Board","kind":"Character","relation":"Any"}],"ops":[{"op":"splitRevealedTop","target":0}]}]},
+  {"id":"BH54","attachTo":"ownCharacter","captureHost":true,"abilities":[
+    {"key":"protect","label":"宿主成为敌方卡牌或能力目标时闪烁","activation":"hostEnemyTargeted","timing":"Fast","mandatory":true,
+      "ops":[{"op":"apply","effects":[{"op":"blink","entity":{"op":"host"}}]}]},
+    {"key":"blink","label":"支付2并弃掉本牌：若有隐秘令目标本方角色闪烁","activation":"hand","timing":"Fast","input":{"op":"printed"},
+      "costs":[{"op":"assets","count":2},{"op":"discardSource"}],"targets":[{"zone":"Board","kind":"Character","relation":"ControlledByActor"}],
+      "ops":[{"op":"apply","effects":[{"op":"if","condition":{"op":"secrecy"},"then":[{"op":"blink","entity":{"op":"target","slot":0}}]}]}]}]},
+  {"id":"BH55","attachTo":"ownSociety","abilities":[
+    {"key":"profit","label":"因声望或威名放置本方势力后，将库顶牌横置为资产","timing":"Fast",
+      "activation":{"observed":[{"event":"renownPlaced","subject":{"op":"controlled"}},{"event":"gloryPlaced","subject":{"op":"controlled"}}]},
+      "ops":[{"op":"topToAsset"}]}]},
+  {"id":"BH56","attachTo":"ownSociety","traits":["nonAsset",{"time":2}],"abilities":[
+    {"key":"upkeep","label":"移除时间标志，或展示库顶直到设施进场并重放时间标志","activation":"endStep","timing":"Fast","mandatory":true,
+      "ops":[{"op":"facilityUpkeep"}]}]},
+  {"id":"BH57","attachTo":"ownSociety","abilities":[
+    {"key":"rivals","label":"双方各选择一个角色类别","activation":"enter","timing":"Fast","mandatory":true,
+      "ops":[{"op":"chooseRivalSubtypes"}]},
+    {"key":"payment","label":"所选类别角色进场：其敌方玩家可支付1抓一张牌","activation":"rivalEntered","timing":"Fast","mandatory":true,
+      "ops":[{"op":"apply","optionalAssets":1,"effects":[{"op":"draw","count":1}]}]}]}
+]

@@ -40,6 +40,9 @@ pub enum Event {
     HostMarker,
     LocalRegionWon,
     HostSpellTarget,
+    HostEnemyTargeted,
+    ArrivedInGrave,
+    RivalEntered,
     MarkedDeath,
     InvestigationWin,
     SecretAffected,
@@ -210,6 +213,7 @@ pub enum AttachmentHostCondition {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetPredicate {
+    OwnCharacterOrIndustry,
     BattleParticipants(Vec<String>),
     PrintedCost(u32),
     OutsideRegionsOf(Vec<String>),

@@ -952,6 +952,8 @@ impl Game {
                                 rules::TargetPredicate::XQ18CharacterOrAttachment => {
                                     self.xq18_character_or_attachment(source, c)
                                 }
+                                rules::TargetPredicate::OwnCharacterOrIndustry =>
+                                    crate::attachment::own_character_or_industry(c, actor),
                                 rules::TargetPredicate::JZ45LockedLocalTarget => {
                                     source.card.definition == "JZ45" && self.effective_marker_count(c, crate::batch4_markers::MarkerKind::Lock) > 0
                                 }
@@ -973,7 +975,7 @@ impl Game {
                                     .subtypes_any
                                     .iter()
                                     .any(|s| self.target_subtypes(c, spec).contains(s))))
-                        && (spec.zone == Zone::Graveyard || (self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c)))
+                        && (spec.zone == Zone::Graveyard || (self.targetable(actor, c) && self.bq026_spell_targetable(actor, source, c) && self.host_domain_targetable(source, c)))
                 })
             }
         }
@@ -1438,6 +1440,7 @@ impl Game {
         self.push_stack(actor, label, transaction, None, false, target);
         frame.frame_id = self.stack.last().unwrap().id.clone();
         if observe_spell { self.cq07_observe_spell_targets(&frame); }
+        self.observe_plan_host_targets(&frame);
         if observe_disaster { self.msbq02_observe_play(&frame); self.pete_observe_attachment(&frame); self.wm058_observe_card(&frame); self.bq034_observe_card(&frame); self.observe_batch4_disaster(&frame); }
         self.bq038_observe_raid(&frame);
         self.batch3_register_entry_order(&frame.frame_id, previous);
@@ -1493,6 +1496,7 @@ impl Game {
                 if transaction.as_ref().is_some_and(|c| card(&c.definition).kind == "spell") {
                     self.cq07_observe_spell_targets(&frame);
                 }
+                self.observe_plan_host_targets(&frame);
                 self.reset_passes();
                 self.note(format!("立即结算（不可响应）：{label}"));
                 if let Some(card) = transaction {
@@ -1511,6 +1515,7 @@ impl Game {
         }
         if event == Event::Enter {
             self.observe_bq056_core_entry(&source);
+            self.observe_rival_entry(&source.card);
             self.observe_plan_event(crate::effect_plan::ObservedEvent::Enter, &source.card);
         }
         if actor == crate::encounter::INDEPENDENT { return; }
@@ -2387,6 +2392,22 @@ impl Game {
                             .find(|a| a.event == Some(Event::InvestigationWin)).unwrap().clone();
                         self.players[frame.actor].investigation_rewards.push(Declaration { actor: frame.actor, source: frame.source.clone(), ability });
                     }
+                    crate::effect_plan::PlanOp::GuessKind {} => {
+                        if self.players[frame.actor].deck.is_empty() { continue; }
+                        self.choose_printed_kind(frame);
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::SplitRevealedTop { target } => return self.offer_revealed_top_split(frame, *target),
+                    crate::effect_plan::PlanOp::TopToAsset {} => self.put_top_in_assets(frame.actor),
+                    crate::effect_plan::PlanOp::FacilityUpkeep {} => return self.facility_upkeep(frame),
+                    crate::effect_plan::PlanOp::ChooseRivalSubtypes {} => {
+                        if self.in_play(&frame.source.card.id).is_some() {
+                            let actor = frame.actor;
+                            let enemy = self.living(1 - self.team(actor)).first().copied();
+                            self.choose_rival_subtype(frame, actor, enemy);
+                            return Ok(());
+                        }
+                    }
                     crate::effect_plan::PlanOp::GuessCost {} => {
                         self.choice(frame.actor, "guessCost", "猜一个非负印刷费用".into(), vec![], 0, 0, None,
                             ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::GuessCost });
@@ -3222,8 +3243,13 @@ impl Game {
                             .is_some_and(|r| !r.vacant && r.card.id == region_instance)
                     }) {
                         self.place_influence(frame.actor, region, amount);
-                        if frame.ability_key == rules::COMBAT_GLORY {
-                            for mut declaration in self.plan_observers(crate::effect_plan::ObservedEvent::GloryPlaced, &frame.source.card, None, false) {
+                        let placed = match frame.ability_key.as_str() {
+                            rules::COMBAT_GLORY => Some(crate::effect_plan::ObservedEvent::GloryPlaced),
+                            "renown" => Some(crate::effect_plan::ObservedEvent::RenownPlaced),
+                            _ => None,
+                        };
+                        if let Some(event) = placed {
+                            for mut declaration in self.plan_observers(event, &frame.source.card, None, false) {
                                 declaration.source.region = Some(region);
                                 declaration.source.source_region_instance = Some(region_instance.clone());
                                 self.effects.push_back(Effect::Declare { declaration });
@@ -3667,6 +3693,49 @@ impl Game {
                 if let Some(host) = selected.first() {
                     let card = self.players[chooser].deck.remove(0);
                     self.seal_card_on_valid_host(card, chooser, host);
+                }
+            }
+            FrameChoice::GuessKind => {
+                let top = &self.players[chooser].deck[0];
+                let guessed = crate::catalog::has_kind(card(&top.definition), &selected[0]);
+                self.note(format!("展示库顶的{}", top.name()));
+                if guessed {
+                    let top = self.players[chooser].deck.remove(0);
+                    let top = self.reset_zone_card(top);
+                    self.players[chooser].hand.push(top);
+                } else {
+                    self.effects.push_front(Effect::Frame { frame: frame.clone() });
+                    return self.mill_cards_with_cause(chooser, 1, Some(&frame));
+                }
+            }
+            FrameChoice::SplitTopHand { target, shown } => {
+                let deck = &mut self.players[chooser].deck;
+                let i = deck.iter().position(|c| c.id == selected[0]).unwrap();
+                let c = deck.remove(i);
+                let c = self.reset_zone_card(c);
+                self.players[chooser].hand.push(c);
+                return self.choose_revealed_split_seal(*frame, target, shown - 1);
+            }
+            FrameChoice::SplitTopSeal { target, shown } => {
+                let deck = &mut self.players[chooser].deck;
+                let i = deck.iter().position(|c| c.id == selected[0]).unwrap();
+                let c = deck.remove(i);
+                self.seal_card_on_valid_host(c, chooser, &frame.targets[target].id);
+                self.effects.push_front(Effect::Frame { frame: frame.clone() });
+                return self.mill_cards_with_cause(chooser, shown - 1, Some(&frame));
+            }
+            FrameChoice::PlaceFacility { index } => {
+                let c = self.players[chooser].deck.remove(index);
+                let c = self.reset_zone_card(c);
+                self.attach_card(c, &selected[0]);
+                self.finish_facility_upkeep(&frame, index);
+            }
+            FrameChoice::RivalSubtype { next } => {
+                self.note(format!("{}为远古宿敌选择{}", self.players[chooser].name, selected[0]));
+                self.board_mut(&frame.source.card.id).unwrap().rival_subtypes.push(selected[0].clone());
+                if let Some(seat) = next {
+                    self.choose_rival_subtype(*frame, seat, None);
+                    return Ok(());
                 }
             }
             FrameChoice::GuessCost => {

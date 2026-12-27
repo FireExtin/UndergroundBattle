@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.132-bh",
-  "engineVersion": "rust-v0.2.143-bh",
+  "cardPoolVersion": "limited-v2.133-bh",
+  "engineVersion": "rust-v0.2.144-bh",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -28327,6 +28327,371 @@
         "imageSha256": "078a48252a3535ffad46915662b199af26a5a555b7ad5dc53676b1a801dc6e96"
       },
       "costAppearance": "dash"
+    },
+    {
+      "id": "BH38",
+      "name": "三个愿望",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "命运"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "传闻\n行动：选择角色、附属或事务牌。展示你的牌库顶牌。若所展示的牌是你所选择的类别，将该牌置于你的手中，否则将该牌置于本方墓地。将该过程再重复两次。",
+      "keywords": [
+        "传闻"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH38",
+        "image": "resource/ymsj-fun.github.io/cards/BH38 三个愿望.webp",
+        "imageSha256": "654d9d0b828ac44c49fd05297c36b21958c3aa65cf735d6a27f51c77fc44b745"
+      }
+    },
+    {
+      "id": "BH39",
+      "name": "运河畔的流浪儿",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "罪犯"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "持续：本方秘社上每有一个【隐秘】，运河畔的流浪儿获得一个［白眼］。\n触发：当运河畔的流浪儿从任意区域置于本方墓地时，若你操控一个或更多副名为圣甲虫产业的本方附属，在目标地区上放置一个本方势力标志。",
+      "keywords": [],
+      "unique": false,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH39",
+        "image": "resource/ymsj-fun.github.io/cards/BH39 运河畔的流浪儿.webp",
+        "imageSha256": "50db2271f6c04b931efb82cc1cea22cba487472dd2a9141aab6bfde3db431b46"
+      }
+    },
+    {
+      "id": "BH43",
+      "name": "蒂亚戈",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "罪犯"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 2,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 3,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "智谋 不能被锁定\n持续：若本方秘社上有【隐秘】，则所有本方【黑】角色和罪犯角色的［白眼］能力图标替换为［黑眼］。\n快速行动，横置，弃一张牌：潜伏。",
+      "keywords": [
+        "智谋",
+        "不能被锁定"
+      ],
+      "unique": true,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH43",
+        "image": "resource/ymsj-fun.github.io/cards/BH43 蒂亚戈.webp",
+        "imageSha256": "7e654a32e0b764aa4d7720a1ce9927bcaad164112b16f5029f98d70794a1d442"
+      },
+      "subtitle": "犯罪大师"
+    },
+    {
+      "id": "BH44",
+      "name": "免疫体样本",
+      "kind": "attachment",
+      "subtypes": [
+        "样本",
+        "研究"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "黑色",
+        "黑色"
+      ],
+      "loyaltyText": "黑黑",
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "只能从墓地中打出免疫体样本。\n结附于目标本方角色或目标副名为圣甲虫产业的本方附属\n持续：受此结附的角色获得+1防御力，且不能成为【死】卡牌或能力的目标。\n持续：受此结附的附属获得［黑眼］。",
+      "keywords": [],
+      "unique": false,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH44",
+        "image": "resource/ymsj-fun.github.io/cards/BH44 免疫体样本.webp",
+        "imageSha256": "ba8d541c418db233c1daf8a2f8f6d0d7e187ea7dcad9f8aa568370cd92790a11"
+      }
+    },
+    {
+      "id": "BH49",
+      "name": "迷途老者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "宿主"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "非资产\n死亡触发：展示你牌库顶的三张牌，将其中一张置于你的手中，另一张封印在目标角色上，将余下一张置于你的墓地。",
+      "keywords": [
+        "非资产"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH49",
+        "image": "resource/ymsj-fun.github.io/cards/BH49 迷途老者.webp",
+        "imageSha256": "6ad6d20243cd325366335864c0119d2808af2203f0d5acdf3e6adf095a4b21b8"
+      }
+    },
+    {
+      "id": "BH54",
+      "name": "阿黛尔的救赎",
+      "kind": "attachment",
+      "subtypes": [
+        "状态",
+        "祝福"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标本方角色\n强制触发：当受此结附的角色成为敌方卡牌或能力的目标时，令其闪烁。\n快速手牌行动2，从你手中弃掉阿黛尔的救赎：若本方秘社上有【隐秘】，令目标本方角色闪烁。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH54",
+        "image": "resource/ymsj-fun.github.io/cards/BH54 阿黛尔的救赎.webp",
+        "imageSha256": "e7effeeeaef3c094c99de41463d2a401d6f619238956015390fa08c6d8750645"
+      }
+    },
+    {
+      "id": "BH55",
+      "name": "名利场",
+      "kind": "attachment",
+      "subtypes": [
+        "政治"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n触发：当你因声望或威名能力在一个地区上放置本方势力标志时，将你牌库顶的一张牌正面横置置入你的资产区作为一个资产。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH55",
+        "image": "resource/ymsj-fun.github.io/cards/BH55 名利场.webp",
+        "imageSha256": "22b30ac849de62f589b4841d656ce71eafc8e2aedfce948f40f7438e8b577e9d"
+      }
+    },
+    {
+      "id": "BH56",
+      "name": "纠缠结构",
+      "kind": "attachment",
+      "subtypes": [
+        "设施"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社 非资产 时间标志2\n结束步骤强制触发：从纠缠结构上移除一个时间标志。若你无法如此做，则从你的牌库顶展示牌，直到展示出一张设施附属牌，将该牌放置进场并结附于合法目标，将其余展示的牌以随机顺序置于你的牌库底，然后在纠缠结构上放置两个时间标志。",
+      "keywords": [
+        "非资产",
+        "时间标志2"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH56",
+        "image": "resource/ymsj-fun.github.io/cards/BH56 纠缠结构.webp",
+        "imageSha256": "4c8e8b03d3f9da5d5d7ca32ff3a0f9b58cc3b3903abe093e0b3b8804dd074ffd"
+      },
+      "subtitle": "圣甲虫产业"
+    },
+    {
+      "id": "BH57",
+      "name": "远古宿敌",
+      "kind": "attachment",
+      "subtypes": [
+        "局势"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n进场触发：双方玩家各选择一个角色类别。\n强制触发：每当一个所选类别的角色进场时，其操控者的敌方玩家可以支付1，然后抓一张牌。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH57",
+        "image": "resource/ymsj-fun.github.io/cards/BH57 远古宿敌.webp",
+        "imageSha256": "45c540532eed084630aadd21f907ae854da8d1f15b815f0f5d7ae5190e52563a"
+      },
+      "subtitle": "深知彼此"
     }
   ],
   "decks": [

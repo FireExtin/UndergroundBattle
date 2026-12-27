@@ -66,6 +66,8 @@ pub struct CardPlan {
     #[serde(default)]
     pub capture_region: bool,
     #[serde(default)]
+    pub grave_play_only: bool,
+    #[serde(default)]
     pub capture_host: bool,
     pub fragment: Option<NativeFragment>,
     #[serde(default)]
@@ -114,6 +116,8 @@ pub enum Prohibition {
         source_ready: bool,
     },
     LocalCharacterAbilities { #[serde(rename = "sourceReady")] source_ready: bool },
+    LockPlacement {},
+    HostDeathDomainTarget {},
     AttachmentHost { #[serde(default, skip_serializing_if = "Vec::is_empty")] except: Vec<String> },
     NonCombatDamage {},
     SearchOwnDeck {},
@@ -156,6 +160,7 @@ pub enum AttachmentHost {
     OwnCharacterOrOwnSociety,
     CharacterOrOwnSociety,
     OwnCharacter,
+    OwnCharacterOrIndustry,
     EnemyCharacter,
     OwnHidden,
     Character,
@@ -170,6 +175,9 @@ pub enum Grant {
     InvestigationPerAdvancement {},
     PerSecrecy { permanent: PlanIcons, defense: u32 },
     InvestigationPerSeal {},
+    WhiteInvestigationPerSecrecy {},
+    ConvertWhiteInvestigation { filter: PlanFilter },
+    HostAttachmentInvestigation {},
     IndustryRegionIcons { permanent: PlanIcons },
     PerLocalControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     ShownBonus { filter: PlanFilter, amount: u32 },
@@ -372,6 +380,9 @@ pub enum Activation {
     LocalRegionWon,
     MarkedDeath,
     HostSpellTarget,
+    HostEnemyTargeted,
+    ArrivedInGrave,
+    RivalEntered,
     DiscardObserved,
     Death,
     Observed(Vec<Observation>),
@@ -404,6 +415,7 @@ pub struct Observation {
 #[serde(rename_all = "camelCase")]
 pub enum ObservedEvent {
     GloryPlaced,
+    RenownPlaced,
     LockPlaced,
     TerrorMove,
     Exhaust,
@@ -566,6 +578,7 @@ pub enum PlanCondition {
     MoreHandThanEnemies {},
     NamedSeal { name: String, #[serde(default, rename = "onSociety")] on_society: bool },
     HandAtLeast { count: usize },
+    ControlsIndustry {},
     OwnSociety { id: String, #[serde(default, skip_serializing_if = "crate::model::is_false")] unless: bool },
     EnemyHandAtMost { count: usize },
     ControlAtLeast { count: usize, filter: PlanFilter },
@@ -655,6 +668,11 @@ pub enum PlanOp {
     ShooterDamage { target: usize },
     ChooseMarker { target: usize, markers: Vec<crate::batch4_markers::MarkerKind> },
     GuessCost {},
+    GuessKind {},
+    SplitRevealedTop { target: usize },
+    TopToAsset {},
+    FacilityUpkeep {},
+    ChooseRivalSubtypes {},
     AdjustExposure { target: usize },
     RemoveSecrecy { target: usize, maximum: u32 },
     NextInvestigationWin {},
@@ -1008,6 +1026,7 @@ impl PlanOp {
                     }
             }
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
+            PlanOp::SplitRevealedTop { target } => *target < slots,
             PlanOp::MoveCore { target, .. } => target.is_none_or(|i| i < slots),
             PlanOp::ExhaustForTokens { target, .. } => *target < slots,
             PlanOp::DrinkBlood { .. } | PlanOp::RemoveCoreRest {} | PlanOp::SacrificeForSecrecy {} | PlanOp::HideControlled { .. } | PlanOp::OutsideToGrave { .. } | PlanOp::DeployCoreHere {} | PlanOp::CoreToHand {} | PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
@@ -1025,7 +1044,8 @@ impl PlanOp {
             | PlanOp::MoveToSourceRegion { target: slot } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
             PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. }
-            | PlanOp::RedrawHand {} | PlanOp::SkipNextExtraDraw {} | PlanOp::SealRevealedTop {} | PlanOp::ExhaustAndBarHidden {} => true,
+            | PlanOp::RedrawHand {} | PlanOp::SkipNextExtraDraw {} | PlanOp::SealRevealedTop {} | PlanOp::ExhaustAndBarHidden {}
+            | PlanOp::GuessKind {} | PlanOp::TopToAsset {} | PlanOp::FacilityUpkeep {} | PlanOp::ChooseRivalSubtypes {} => true,
         }
     }
 

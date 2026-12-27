@@ -467,6 +467,8 @@ pub struct Card {
     pub named_character: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_subtype: Option<crate::batch4_night::UndeadKind>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rival_subtypes: Vec<String>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub permanent_combat_markers: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -1030,6 +1032,11 @@ pub enum FrameChoice {
     CQ15Search { search: crate::import20_swords::SwordSearch },
     XG20Number,
     GuessCost,
+    GuessKind,
+    SplitTopHand { target: usize, shown: usize },
+    SplitTopSeal { target: usize, shown: usize },
+    PlaceFacility { index: usize },
+    RivalSubtype { next: Option<usize> },
     SealRevealedTop,
     AdjustExposure { seat: usize },
     RemoveSecrecy { seat: usize },

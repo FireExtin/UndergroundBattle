@@ -193,6 +193,7 @@ impl Game {
         c.hide_at_end = false;
         c.chosen_number = None;
         c.chosen_subtype = None;
+        c.rival_subtypes.clear();
         c.form = None;
         c.time_markers = 0;
         c.charge_markers = 0;
@@ -262,6 +263,7 @@ impl Game {
             hide_at_end: false,
             chosen_number: None,
             chosen_subtype: None,
+            rival_subtypes: vec![],
             copy_original: None,
             form: None,
             permanent_combat_markers: 0,
@@ -1241,10 +1243,16 @@ impl Game {
                 if let Some(c)=self.bq095_self_grave_sources(seat).into_iter().find(|c|c.id==id&&c.definition=="CQ14").cloned(){return self.cq14_begin(seat,c,true,false,&a);}
                 let hand = self.players[seat].hand.iter().find(|c| c.id == id);
                 let from_hand = hand.is_some();
-                let c = free.or(hand).cloned().or_else(|| self.players[seat].assets.iter()
+                let grave = self.bq095_self_grave_sources(seat).into_iter().find(|c|
+                    c.id == id && crate::plan_exec::grave_play_only(&c.definition));
+                let from_grave = grave.is_some();
+                let c = free.or(hand).or(grave).cloned().or_else(|| self.players[seat].assets.iter()
                     .find(|c| c.id == id && self.plays_from_assets(seat, c))
                     .map(|c| Card { exhausted: false, face_down: false, ..c.clone() }))
                     .ok_or("手牌引用已失效")?;
+                if crate::plan_exec::grave_play_only(&c.definition) && !from_grave {
+                    return Err("该牌只能从墓地打出".into());
+                }
                 if c.definition=="CQ14" {return self.cq14_begin(seat,c,false,free.is_some(),&a);}
                 if c.definition=="CQ28" && a.option.is_none() { return self.cq28_begin(seat,&c,&a,free.is_some()); }
                 if let Some(spec) = crate::action_declaration::opening(&c, &a) {
@@ -1282,7 +1290,8 @@ impl Game {
                 let mut c = c;
                 self.plan_play_spec(seat, &mut c, &a, &mut spec)?;
                 let mut source = self.source_snapshot(&c, None);
-                if free.is_some() && !from_hand { source.play_source = Some(PlaySource::FreeSealed); }
+                if from_grave { source.play_source = Some(PlaySource::Graveyard); }
+                else if free.is_some() && !from_hand { source.play_source = Some(PlaySource::FreeSealed); }
                 if spec.targets.first().is_some_and(|t| t.range == rules::Range::ShooterRegion) {
                     let Some([id]) = a.selected.as_deref() else { return Err("须公开选择一个本方射手".into()); };
                     source.observed_instance = Some(id.clone());
@@ -1373,7 +1382,8 @@ impl Game {
                     paid.extend(self.pay_ability_costs(seat, &source, &spec, &a)?);
                     paid
                 };
-                let mut c = if from_hand { self.remove_hand(seat, id)? }
+                let mut c = if from_grave { self.bq095_take_reference(&c, id)? }
+                    else if from_hand { self.remove_hand(seat, id)? }
                     else if free.is_some() { self.take_sealed(id) }
                     else { self.take_play_asset(seat, id) };
                 if free_cost { c.controller = seat; c.face_down = false; }
@@ -4145,6 +4155,9 @@ impl Game {
             }
             candidates.push((Action::new("privilege"), "先手特权（支付1）".into()));
             for c in self.bq095_self_grave_sources(seat).into_iter().filter(|c|c.definition=="CQ14"){candidates.push((Action{card_id:Some(c.id.clone()),..Action::new("play")},"墓地重打盖罗涅的召令".into()));}
+            for c in self.bq095_self_grave_sources(seat).into_iter().filter(|c| crate::plan_exec::grave_play_only(&c.definition)) {
+                candidates.extend(self.rule_action_candidates(seat, c, None, "play", false));
+            }
             let board = self
                 .regions
                 .iter()

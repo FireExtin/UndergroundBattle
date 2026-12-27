@@ -213,6 +213,12 @@ impl Game {
         self.players[seat].society_zone.card.as_ref().filter(|c| !self.text_blanked(c)).map_or(&[], grants)
     }
 
+    pub(crate) fn host_domain_targetable(&self, source: &crate::model::SourceSnapshot, target: &Card) -> bool {
+        (card(&source.card.definition).magic_icon != rules::MagicIcon::Death
+            && self.granted_domain(&source.card) != Some("死亡"))
+            || !target.is_character() || !self.host_prohibited(&target.id, |p| matches!(p, Prohibition::HostDeathDomainTarget {}))
+    }
+
     pub(crate) fn host_abilities_suppressed(&self, id: &str) -> bool {
         self.host_prohibited(id, |p| matches!(p, Prohibition::HostAbilities {}))
     }
@@ -408,6 +414,8 @@ impl Game {
         if !c.face_down && !self.text_blanked(c) {
             for grant in grants(c) {
                 match grant {
+                    Grant::WhiteInvestigationPerSecrecy {} =>
+                        white.investigation += self.players[c.controller].society_zone.secrecy,
                     Grant::InvestigationPerSeal {} =>
                         black.investigation += self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32,
                     _ => {}
@@ -425,6 +433,7 @@ impl Game {
         }
         let district = &self.regions[region].card;
         let attachments = self.attachments.iter().filter(|a| a.host_id == c.id || a.card.id == c.id).map(|a| &a.card);
+        let mut convert = false;
         for source in self
             .regions
             .iter()
@@ -435,6 +444,11 @@ impl Game {
             .filter(|s| !s.face_down)
         {
             for grant in grants(source) {
+                if let Grant::ConvertWhiteInvestigation { filter } = grant {
+                    convert |= source.controller == c.controller && !self.text_blanked(source)
+                        && self.players[c.controller].society_zone.secrecy > 0
+                        && filter.matches(self, source, c, false);
+                }
                 if let Grant::Icons {
                     to,
                     condition,
@@ -463,6 +477,9 @@ impl Game {
                     }
                 }
             }
+        }
+        if convert {
+            black.investigation += std::mem::take(&mut white.investigation);
         }
     }
 
