@@ -7,9 +7,10 @@ from hashlib import blake2b
 from itertools import islice
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import perf_counter
 
 from dataset import data_files, iter_samples, sources
-from hwn_codec import ACTION_BASE
+from hwn_codec import ACTION_BASE, CARD_SLOTS
 
 
 def validation_game(game, fraction):
@@ -57,27 +58,45 @@ def collate(samples):
     )
 
 
-def pass_epoch(model, stream, batch_size, device, dtype, *, optimizer=None, scaler=None):
+def pass_epoch(model, stream, batch_size, device, dtype, timings, *,
+               optimizer=None, scaler=None, teacher=None):
     import torch
 
     training = optimizer is not None
     model.train(training)
     totals = torch.zeros(3, device=device)
     count = 0
+    start = perf_counter()
+    input_time = timings["load"] + timings["featurize"]
     with torch.set_grad_enabled(training):
         while samples := list(islice(stream, batch_size)):
-            inputs = [tensor.to(device) for tensor in collate(samples)]
+            collate_start = perf_counter()
+            batch = collate(samples)
+            timings["featurize"] += perf_counter() - collate_start
+            inputs = [tensor.to(device) for tensor in batch]
             legal, policy, value, labeled = inputs[4:]
             if training:
                 optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device_type=device.type, dtype=dtype, enabled=dtype is not None):
                 pred, logits = model(*inputs[:4])
+                if teacher is not None:
+                    with torch.no_grad():
+                        teacher_value, teacher_logits = teacher(*inputs[:4])
             logp = logits.float().masked_fill(~legal, -torch.inf).log_softmax(dim=-1)
-            ce = -(policy * logp.masked_fill(~legal, 0)).sum()
-            se = ((pred.float() - value).square() * labeled).sum()
+            logp = logp.masked_fill(~legal, 0)
+            ce = -(policy * logp).sum()
+            value_errors = (pred.float() - value).square()
+            se = (value_errors * labeled).sum()
             labeled_count = labeled.sum()
             if training:
-                loss = ce / len(samples) + se / labeled_count.clamp_min(1)
+                if teacher is None:
+                    loss = ce / len(samples) + se / labeled_count.clamp_min(1)
+                else:
+                    soft_policy = teacher_logits.float().masked_fill(~legal, -torch.inf).softmax(dim=-1)
+                    soft_ce = -(soft_policy * logp).sum() / len(samples)
+                    soft_se = (pred.float() - teacher_value.float()).square()
+                    value_loss = torch.where(labeled, (value_errors + soft_se) / 2, soft_se)
+                    loss = (ce / len(samples) + soft_ce) / 2 + value_loss.mean()
                 scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -89,6 +108,9 @@ def pass_epoch(model, stream, batch_size, device, dtype, *, optimizer=None, scal
         split = "training" if training else "validation"
         raise ValueError(f"empty {split} split; use more games or adjust --val-split")
     ce, se, labels = totals.tolist()
+    timings["fit" if training else "eval"] = (
+        perf_counter() - start - (timings["load"] + timings["featurize"] - input_time)
+    )
     return ce / count, se / max(1, labels), count
 
 
@@ -107,6 +129,16 @@ def train(args, paths, winners):
     if args.init_hwn4:
         model.load_hwn4(args.init_hwn4)
     model.to(device)
+    teacher = None
+    if args.distill_from:
+        checkpoint = torch.load(args.distill_from, map_location="cpu", weights_only=True)
+        slots = checkpoint.get("card_slots")
+        if (checkpoint.get("arch") != "hwn5" or not slots
+                or any(CARD_SLOTS.get(card_id) != slot for card_id, slot in slots.items())):
+            raise ValueError("--distill-from requires an HWN5 checkpoint trained with the stable slot manifest")
+        teacher = HWN5ResAttentionNet()
+        teacher.load_state_dict(checkpoint["model"])
+        teacher.to(device).eval().requires_grad_(False)
     params = sum(p.numel() for p in model.parameters())
     print(f"{args.arch} {params:,} parameters | {device} | {dtype or torch.float32}", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=5e-4)
@@ -120,13 +152,17 @@ def train(args, paths, winners):
 
     for epoch in range(1, args.epochs + 1):
         order = rng.sample(paths, k=len(paths))
-        train_set = iter_samples(order, winners=winners, include=lambda game: not held_out(game))
+        timings = dict(load=0.0, featurize=0.0)
+        train_set = iter_samples(order, winners=winners, include=lambda game: not held_out(game), timings=timings)
         train_set = shuffled(train_set, 8 * args.batch_size, rng)
-        val_set = iter_samples(paths, winners=winners, include=held_out)
+        val_set = iter_samples(paths, winners=winners, include=held_out, timings=timings)
         train_ce, train_mse, n_train = pass_epoch(
-            model, train_set, args.batch_size, device, dtype, optimizer=optimizer, scaler=scaler
+            model, train_set, args.batch_size, device, dtype, timings,
+            optimizer=optimizer, scaler=scaler, teacher=teacher
         )
-        val_ce, val_mse, n_val = pass_epoch(model, val_set, args.batch_size, device, dtype)
+        val_ce, val_mse, n_val = pass_epoch(
+            model, val_set, args.batch_size, device, dtype, timings
+        )
         loss = val_ce + val_mse
         improved = loss < best
         if improved:
@@ -134,7 +170,8 @@ def train(args, paths, winners):
             with TemporaryDirectory(dir=args.out_dir) as tmp:
                 checkpoint = Path(tmp) / "best.pt"
                 torch.save({
-                    "arch": args.arch, "epoch": epoch, "val_loss": loss, "model": model.state_dict(),
+                    "arch": args.arch, "epoch": epoch, "val_loss": loss,
+                    "card_slots": CARD_SLOTS, "model": model.state_dict(),
                 }, checkpoint)
                 if args.arch == "hwn4":
                     binary = Path(tmp) / "hwn4.bin"
@@ -143,15 +180,17 @@ def train(args, paths, winners):
                 checkpoint.replace(args.out_dir / checkpoint.name)
         print(f"epoch {epoch}/{args.epochs}  train n={n_train} ce={train_ce:.5f} mse={train_mse:.5f}"
               f"  val n={n_val} ce={val_ce:.5f} mse={val_mse:.5f}"
-              f"{'  best' if improved else ''}", flush=True)
+              f"{'  best' if improved else ''}  "
+              + " ".join(f"{stage}={seconds:.3f}s" for stage, seconds in timings.items()), flush=True)
         scheduler.step()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arch", choices=("hwn4", "hwn5"), required=True)
-    parser.add_argument("--data", required=True, help="JSONL file, directory, or quoted glob")
+    parser.add_argument("--data", required=True, help="JSONL shard, live JSON file, directory, or quoted glob")
     parser.add_argument("--init-hwn4", type=Path)
+    parser.add_argument("--distill-from", type=Path, help="HWN5 best.pt teacher for an HWN4 student")
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=128)
@@ -160,13 +199,17 @@ def main():
     args = parser.parse_args()
     if args.init_hwn4 and args.arch != "hwn4":
         parser.error("--init-hwn4 applies to --arch hwn4")
+    if args.distill_from and args.arch != "hwn4":
+        parser.error("--distill-from applies to --arch hwn4")
     if args.epochs < 1 or args.batch_size < 1 or not 0 < args.lr < float("inf"):
         parser.error("--epochs, --batch-size, and --lr must be positive and finite")
     if not 0 < args.val_split < 1:
         parser.error("--val-split must be between 0 and 1")
+    scan_start = perf_counter()
     paths, winners = sources(data_files(args.data))
     if not paths:
         parser.error("--data must include decision rows with views and legal actions")
+    print(f"source scan load={perf_counter() - scan_start:.3f}s", flush=True)
     try:
         train(args, paths, winners)
     except ModuleNotFoundError as error:
