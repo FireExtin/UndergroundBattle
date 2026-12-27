@@ -22,7 +22,7 @@ try {
   const files = git(source, 'ls-files', '-z', '--',
     'sites/src', 'sites/db', 'sites/drizzle', 'sites/test', 'sites/scripts', 'sites/README.md',
     'sites/package*.json', 'sites/wrangler.jsonc', 'sites/drizzle.config.ts',
-    'Cargo.*', 'rust-toolchain.toml', 'rust-game/build.rs', 'rust-game/data/cards.json', 'rust-game/data/effects',
+    'Cargo.*', 'rust-toolchain.toml', 'rust-game/build.rs', 'rust-game/data/cards.json', 'rust-game/data/nn-card-slots.json', 'rust-game/data/effects',
     'rust-game*/Cargo.toml', 'rust-game/src', 'rust-game/examples', 'rust-game/tests',
     'rust-game-wasm/src', 'rust-game-wasm/tests', 'rust-game-wasm/build.sh',
     'web/src', 'web/public', 'web/package*.json', 'web/index.html', 'web/*config*.ts', 'web/tsconfig*.json',
