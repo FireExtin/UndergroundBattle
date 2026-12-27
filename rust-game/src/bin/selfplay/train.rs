@@ -488,6 +488,7 @@ fn finish_decision(decision: Decision, outcome: f32, writer: Option<&Mutex<impl 
 fn generate_selfplay(
     start_id: u64,
     games: u64,
+    train_mode: &str,
     model: &NnModel,
     pool: &[DeckDraft],
     writer: Option<&Mutex<impl Write + Send>>,
@@ -500,7 +501,11 @@ fn generate_selfplay(
             handles.push(scope.spawn(move || -> Result<Vec<nn_train::Sample>> {
                 let mut out = Vec::new();
                 for &gid in chunk {
-                    let mode = if gid % 8 < 3 { "teams" } else { "duel" };
+                    let mode = match train_mode {
+                        "duel" => "duel",
+                        "teams" => "teams",
+                        _ => if gid % 8 < 3 { "teams" } else { "duel" },
+                    };
                     let vs_standard = gid % 20 < 7;
                     let master_team = (gid as usize) % 2;
                     let seed = Rng(gid.wrapping_mul(0xbf58_476d1ce4_e5b9) ^ 0xfeed_face).next();
@@ -556,16 +561,16 @@ fn generate_selfplay(
 }
 
 fn generate_shard(
-    start: u64, games: u64, model: &NnModel, pool: &[DeckDraft], export: Option<&File>,
+    start: u64, games: u64, train_mode: &str, model: &NnModel, pool: &[DeckDraft], export: Option<&File>,
 ) -> Result<Vec<nn_train::Sample>> {
     let Some(file) = export else {
-        return generate_selfplay(start, games, model, pool, None::<&Mutex<io::Sink>>);
+        return generate_selfplay(start, games, train_mode, model, pool, None::<&Mutex<io::Sink>>);
     };
     let mut gzip = Command::new("gzip").arg("-c")
         .stdin(Stdio::piped()).stdout(file.try_clone().map_err(|e| e.to_string())?)
         .spawn().map_err(|e| format!("gzip: {e}"))?;
     let writer = Mutex::new(BufWriter::new(gzip.stdin.take().unwrap()));
-    let samples = generate_selfplay(start, games, model, pool, Some(&writer));
+    let samples = generate_selfplay(start, games, train_mode, model, pool, Some(&writer));
     let flushed = writer.into_inner().unwrap().flush().map_err(|e| e.to_string());
     let status = gzip.wait().map_err(|e| format!("gzip: {e}"))?;
     flushed?;
@@ -651,7 +656,7 @@ fn promote_combined(deltas: [Option<f64>; 2]) -> bool {
 
 pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
-    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json] [init-weights] [start-gen] [--decision-shard <jsonl[.gz]>]... [--export-decisions <jsonl.gz>] (use 0 epochs for export only)";
+    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json] [init-weights] [start-gen] [--mode duel|teams|mixed] [--decision-shard <jsonl[.gz]>]... [--export-decisions <jsonl.gz>] (use 0 epochs for export only)";
     let end = args.iter().position(|s| s.starts_with("--")).unwrap_or(args.len());
     let [out_dir, gens, games, epochs, positional @ ..] = &args[..end] else {
         return Err(usage.into());
@@ -662,12 +667,14 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let gens: usize = gens.parse().map_err(|_| usage)?;
     let games: u64 = games.parse().map_err(|_| usage)?;
     let epochs: usize = epochs.parse().map_err(|_| usage)?;
+    let mut train_mode = "mixed";
     let mut shards = Vec::new();
     let mut export = None;
     let mut flags = args[end..].iter();
     while let Some(flag) = flags.next() {
         let value = flags.next().ok_or(usage)?;
         match flag.as_str() {
+            "--mode" if matches!(value.as_str(), "duel" | "teams" | "mixed") => train_mode = value.as_str(),
             "--decision-shard" => shards.push(value.as_str()),
             "--export-decisions" if export.is_none() && value.ends_with(".jsonl.gz") => export = Some(value),
             _ => return Err(usage.into()),
@@ -702,7 +709,7 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         let path = initial.unwrap_or_else(|| Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bot/master_weights.bin")));
         let model = read_model(path)?;
         for gen in start_gen..=gens {
-            let samples = generate_shard(game_id(gen), games, &model, &pool, export.as_ref())?;
+            let samples = generate_shard(game_id(gen), games, train_mode, &model, &pool, export.as_ref())?;
             println!("Gen {gen}: exported {} decisions", samples.len());
         }
         return Ok(());
@@ -722,27 +729,29 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
             read_model(&best_path)?
         }
     };
-    println!("HWN4 train: threads={THREADS} deck_pool={} start_gen={start_gen} end_gen={gens} resumed={resumed}", pool.len());
+    println!("HWN4 train: mode={train_mode} threads={THREADS} deck_pool={} start_gen={start_gen} end_gen={gens} resumed={resumed}", pool.len());
     let t0 = Instant::now();
     let catalog = frozen_catalog()?;
-    let schedules = [
-        schedule("duel", 1000, 32, &catalog)?,
-        schedule("teams", 2000, 18, &catalog)?,
-    ];
-    let modes = ["duel", "teams"];
-    let mode_paths = [out_dir.join("best-duel.bin"), out_dir.join("best-teams.bin")];
-    let mut champion = [
-        evaluate_frozen(&schedules[0], &current, EVAL_STEPS)?,
-        evaluate_frozen(&schedules[1], &current, EVAL_STEPS)?,
-    ];
+    let active: Vec<(&str, Vec<Game>, std::path::PathBuf)> = match train_mode {
+        "duel" => vec![("duel", schedule("duel", 1000, 50, &catalog)?, out_dir.join("best-duel.bin"))],
+        "teams" => vec![("teams", schedule("teams", 2000, 20, &catalog)?, out_dir.join("best-teams.bin"))],
+        _ => vec![
+            ("duel", schedule("duel", 1000, 32, &catalog)?, out_dir.join("best-duel.bin")),
+            ("teams", schedule("teams", 2000, 18, &catalog)?, out_dir.join("best-teams.bin")),
+        ],
+    };
+    let mut champion: Vec<EvalStats> = active
+        .iter()
+        .map(|(_, sched, _)| evaluate_frozen(sched, &current, EVAL_STEPS))
+        .collect::<Result<_>>()?;
     let mut mode_best = champion.clone();
-    for i in 0..2 {
-        print_eval(&format!("Baseline {} vs Standard", modes[i]), &champion[i], None);
-        if mode_paths[i].try_exists().map_err(|e| e.to_string())? {
-            let model = read_model(&mode_paths[i])?;
-            mode_best[i] = evaluate_frozen(&schedules[i], &model, EVAL_STEPS)?;
+    for (i, (m, sched, mp)) in active.iter().enumerate() {
+        print_eval(&format!("Baseline {m} vs Standard"), &champion[i], None);
+        if mp.try_exists().map_err(|e| e.to_string())? {
+            let model = read_model(mp)?;
+            mode_best[i] = evaluate_frozen(sched, &model, EVAL_STEPS)?;
         } else {
-            copy_champion(&best_path, &mode_paths[i])?;
+            copy_champion(&best_path, mp)?;
         }
     }
     let mut replay = Vec::new();
@@ -757,7 +766,7 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         }
         let gt = Instant::now();
         let fresh = if games == 0 { Vec::new() } else {
-            generate_shard(game_id(gen), games, &current, &pool, export.as_ref())?
+            generate_shard(game_id(gen), games, train_mode, &current, &pool, export.as_ref())?
         };
         let fresh_n = fresh.len();
         replay.extend(fresh);
@@ -783,21 +792,26 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         println!("Gen {gen}/{gens} ({:.1}s, fresh={fresh_n}, buf={}, lr={lr:.2e}, vmse={:.4}, pce={:.4})",
             gt.elapsed().as_secs_f64(), replay.len(), report.value_mse, report.policy_ce);
         let serialized = read_model(&gen_path)?;
-        let results = [
-            evaluate_frozen(&schedules[0], &serialized, EVAL_STEPS)?,
-            evaluate_frozen(&schedules[1], &serialized, EVAL_STEPS)?,
-        ];
-        let mut deltas = [None; 2];
-        for i in 0..2 {
-            print_eval(&format!("Gen{gen} {} vs Standard", modes[i]), &results[i], Some(&champion[i]));
-            deltas[i] = promotion_delta(&results[i], &champion[i]);
+        let results: Vec<EvalStats> = active
+            .iter()
+            .map(|(_, sched, _)| evaluate_frozen(sched, &serialized, EVAL_STEPS))
+            .collect::<Result<_>>()?;
+        let mut deltas = Vec::with_capacity(active.len());
+        for (i, (m, _, mp)) in active.iter().enumerate() {
+            print_eval(&format!("Gen{gen} {m} vs Standard"), &results[i], Some(&champion[i]));
+            deltas.push(promotion_delta(&results[i], &champion[i]));
             if promotion_delta(&results[i], &mode_best[i]).is_some_and(|d| d > 0.0) {
-                copy_champion(&gen_path, &mode_paths[i])?;
+                copy_champion(&gen_path, mp)?;
                 mode_best[i] = results[i].clone();
-                println!("Promoted {}", mode_paths[i].display());
+                println!("Promoted {}", mp.display());
             }
         }
-        if promote_combined(deltas) {
+        let promoted = match deltas.as_slice() {
+            [d] => d.is_some_and(|v| v > 0.0),
+            [d0, d1] => promote_combined([*d0, *d1]),
+            _ => false,
+        };
+        if promoted {
             copy_champion(&gen_path, &best_path)?;
             champion = results;
             current = serialized;

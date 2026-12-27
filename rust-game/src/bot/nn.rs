@@ -297,10 +297,20 @@ fn f32_to_f16(v: f32) -> u16 {
 }
 
 static EMBEDDED_BYTES: &[u8] = include_bytes!("master_weights.bin");
+static EMBEDDED_TEAMS_BYTES: &[u8] = include_bytes!("master_weights_teams.bin");
 
 pub fn embedded() -> Option<&'static Model> {
     static MODEL: OnceLock<Option<Model>> = OnceLock::new();
     MODEL.get_or_init(|| Model::from_bytes(EMBEDDED_BYTES)).as_ref()
+}
+
+pub fn embedded_teams() -> Option<&'static Model> {
+    static MODEL: OnceLock<Option<Model>> = OnceLock::new();
+    MODEL.get_or_init(|| Model::from_bytes(EMBEDDED_TEAMS_BYTES)).as_ref()
+}
+
+pub fn embedded_for_mode(teams: bool) -> Option<&'static Model> {
+    if teams { embedded_teams().or_else(embedded) } else { embedded() }
 }
 
 fn card_slot(id: &str) -> Option<u16> {

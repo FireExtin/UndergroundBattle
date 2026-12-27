@@ -651,7 +651,8 @@ pub fn choose_with_trace(g: &Game, seat: usize) -> Option<(Action, Option<Search
         .wrapping_mul(0x9e3779b97f4a7c15)
         .wrapping_add(g.version.wrapping_mul(0xbf58476d1ce4e5b9))
         ^ ((seat as u64 + 1).wrapping_mul(0x94d049bb133111eb));
-    search(g, seat, nn::embedded(), Budget::live(g.players.len() > 2), seed)
+    let teams = g.players.len() > 2;
+    search(g, seat, nn::embedded_for_mode(teams), Budget::live(teams), seed)
         .map(|r| (r.action, r.trace))
 }
 
