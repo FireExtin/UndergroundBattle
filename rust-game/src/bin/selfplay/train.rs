@@ -1,20 +1,37 @@
 //! Self-play training and paired evaluation for the Master bot.
-use super::{deck_evolve, setup, step_rng, Result};
+use super::{deck_evolve, setup, Result};
 use hegemony_server::{
     bot::{self, nn, nn_train, Difficulty, MasterBudget, NnModel, Rng},
     deck::DeckDraft,
-    model::{Action, Game},
+    model::{Action, Game, LegalAction, View},
 };
+use serde::Deserialize;
+use serde_json::{json, Value};
 use std::{
-    fs,
-    io::Write,
+    collections::HashSet,
+    fs::{self, File},
+    io::{self, BufRead, BufReader, BufWriter, Write},
     path::Path,
-    sync::Arc,
+    process::{Command, Stdio},
+    sync::{Arc, Mutex},
     thread,
     time::Instant,
 };
 
 const THREADS: usize = 30;
+const EVAL_STEPS: usize = 4000;
+
+fn read_model(path: &Path) -> Result<Arc<NnModel>> {
+    let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    NnModel::from_bytes(&bytes).map(Arc::new)
+        .ok_or_else(|| format!("{}: invalid HWN4 weights", path.display()))
+}
+
+fn search_seed(game: &Game, seat: usize) -> u64 {
+    game.seed.wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        .wrapping_add(game.version.wrapping_mul(0xbf58_476d1ce4_e5b9))
+        ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb1331_11eb))
+}
 
 fn distinct_pool(decks: impl IntoIterator<Item = DeckDraft>) -> Vec<DeckDraft> {
     let mut pool: Vec<DeckDraft> = Vec::new();
@@ -69,11 +86,11 @@ fn opening_pool(mode: &str, pair: u64, seed: u64, pool: &[DeckDraft], training: 
     Ok(game)
 }
 
-fn next_seat(game: &Game, seed: u64, steps: usize) -> usize {
+fn next_seat(game: &Game) -> usize {
     if let Some(p) = &game.pending {
         return p.seat;
     }
-    let mut rng = step_rng(seed, steps);
+    let mut rng = Rng(game.seed ^ game.version.wrapping_mul(0xd134_2543_de82_ef95));
     let seats: Vec<_> = game
         .players
         .iter()
@@ -87,161 +104,444 @@ fn next_seat(game: &Game, seed: u64, steps: usize) -> usize {
     seats[rng.index(seats.len())]
 }
 
+#[derive(Clone, Copy)]
+enum Outcome {
+    Win,
+    Loss,
+    Draw,
+    Truncated,
+}
+
+impl Outcome {
+    fn of(game: &Game, team: usize) -> Self {
+        match game.winner_team {
+            Some(w) if w == team => Self::Win,
+            Some(_) => Self::Loss,
+            None if game.status == "finished" => Self::Draw,
+            None => Self::Truncated,
+        }
+    }
+
+    fn score(self) -> Option<f64> {
+        match self {
+            Self::Win => Some(1.0),
+            Self::Loss => Some(0.0),
+            Self::Draw => Some(0.5),
+            Self::Truncated => None,
+        }
+    }
+}
+
+#[derive(Clone, Default)]
 struct EvalStats {
-    wins: usize,
-    losses: usize,
-    draws: usize,
-    turns_sum: u64,
+    outcomes: Vec<Outcome>,
     micros: Vec<u64>,
 }
 
+impl EvalStats {
+    fn truncations(&self) -> usize {
+        self.outcomes.iter().filter(|o| matches!(o, Outcome::Truncated)).count()
+    }
+
+    fn paired_delta(&self, reference: Option<&Self>) -> (Option<f64>, usize) {
+        let (mut sum, mut count) = (0.0, 0);
+        let pair_score = |pair: &[Outcome]| Some((pair[0].score()? + pair[1].score()?) / 2.0);
+        for (i, pair) in self.outcomes.chunks_exact(2).enumerate() {
+            let baseline = reference.map_or(Some(0.5), |r| pair_score(&r.outcomes[2*i..2*i+2]));
+            if let (Some(a), Some(b)) = (pair_score(pair), baseline) {
+                sum += a - b;
+                count += 1;
+            }
+        }
+        ((count > 0).then(|| sum / count as f64), count)
+    }
+}
+
+fn schedule(mode: &str, start: u64, pairs: u64, catalog: &[DeckDraft]) -> Result<Vec<Game>> {
+    (start..start + pairs).map(|pair| {
+        let seed = Rng(pair.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x1234_5678).next();
+        opening_pool(mode, pair, seed, catalog, false)
+    }).collect()
+}
+
+fn frozen_catalog() -> Result<Vec<DeckDraft>> {
+    let presets = deck_evolve::load_seeds(None)?;
+    let seeded = (0..32).map(|i| setup::draft(0xf202_6122_6000 + i, i as usize));
+    Ok(distinct_pool(presets.into_iter().chain(seeded)))
+}
+
 fn eval_vs_standard(
-    mode: &str,
-    start_pair: u64,
-    pairs: u64,
-    model: Option<Arc<NnModel>>,
+    schedule: &[Game],
+    model: Option<&NnModel>,
     budget: MasterBudget,
-    pool: &[DeckDraft],
-    threads: usize,
+    max_steps: usize,
 ) -> Result<EvalStats> {
-    let tasks: Vec<(u64, usize)> = (0..pairs)
-        .flat_map(|i| {
-            let pair = start_pair + i;
-            [(pair, 0usize), (pair, 1usize)]
-        })
-        .collect();
-    let chunk_size = tasks.len().div_ceil(threads.max(1));
-    let results = thread::scope(|scope| {
+    let tasks: Vec<_> = schedule.iter().flat_map(|game| [(game, 0), (game, 1)]).collect();
+    let chunk_size = tasks.len().div_ceil(THREADS);
+    thread::scope(|scope| {
         let mut handles = Vec::new();
         for chunk in tasks.chunks(chunk_size) {
-            let m = model.clone();
             handles.push(scope.spawn(move || -> Result<EvalStats> {
-                let mut st = EvalStats {
-                    wins: 0,
-                    losses: 0,
-                    draws: 0,
-                    turns_sum: 0,
-                    micros: Vec::new(),
-                };
-                for &(pair, master_team) in chunk {
-                    let seed = Rng(pair.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x1234_5678).next();
-                    let mut game = opening_pool(mode, pair, seed, pool, false)?;
-                    let mut steps = 0usize;
-                    while game.status == "playing" && steps < 4000 {
-                        let seat = next_seat(&game, seed, steps);
+                let mut st = EvalStats::default();
+                for &(opening, master_team) in chunk {
+                    let mut game = opening.clone();
+                    for _ in 0..max_steps {
+                        if game.status != "playing" {
+                            break;
+                        }
+                        let seat = next_seat(&game);
                         let action = if game.team(seat) == master_team {
                             let t0 = Instant::now();
-                            let s_seed = game
-                                .seed
-                                .wrapping_mul(0x9e37_79b9_7f4a_7c15)
-                                .wrapping_add(game.version.wrapping_mul(0xbf58_476d1ce4_e5b9))
-                                ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb1331_11eb));
-                            let a = bot::master_search(&game, seat, m.as_deref(), budget, s_seed)
-                                .unwrap()
-                                .action;
+                            let a = bot::master_search(&game, seat, model, budget, search_seed(&game, seat))
+                                .unwrap().action;
                             st.micros.push(t0.elapsed().as_micros() as u64);
                             a
                         } else {
                             bot::action_with_difficulty(&game, seat, Difficulty::Standard).unwrap()
                         };
                         game.apply(seat, action)?;
-                        steps += 1;
                     }
-                    st.turns_sum += game.turn as u64;
-                    match game.winner_team {
-                        Some(w) if w == master_team => st.wins += 1,
-                        Some(_) => st.losses += 1,
-                        None => st.draws += 1,
-                    }
+                    st.outcomes.push(Outcome::of(&game, master_team));
                 }
                 Ok(st)
             }));
         }
-        let mut total = EvalStats {
-            wins: 0,
-            losses: 0,
-            draws: 0,
-            turns_sum: 0,
-            micros: Vec::new(),
-        };
+        let mut total = EvalStats::default();
         for h in handles {
             let part = h.join().unwrap()?;
-            total.wins += part.wins;
-            total.losses += part.losses;
-            total.draws += part.draws;
-            total.turns_sum += part.turns_sum;
+            total.outcomes.extend(part.outcomes);
             total.micros.extend(part.micros);
         }
-        Ok::<_, String>(total)
-    })?;
-    Ok(results)
+        Ok(total)
+    })
+}
+
+fn evaluate_frozen(schedule: &[Game], serialized: &NnModel, max_steps: usize) -> Result<EvalStats> {
+    let budget = MasterBudget::fast_eval(schedule[0].mode == "teams");
+    eval_vs_standard(schedule, Some(serialized), budget, max_steps)
+}
+
+fn wilson(wins: usize, finished: usize) -> Option<(f64, f64)> {
+    if finished == 0 {
+        return None;
+    }
+    let n = finished as f64;
+    let p = wins as f64 / n;
+    let z = 1.959_963_984_54_f64;
+    let d = 1.0 + z*z / n;
+    let center = (p + z*z / (2.0*n)) / d;
+    let radius = z * (p * (1.0 - p) / n + z*z / (4.0*n*n)).sqrt() / d;
+    Some(((center - radius).max(0.0), (center + radius).min(1.0)))
+}
+
+fn print_eval(label: &str, st: &EvalStats, reference: Option<&EvalStats>) {
+    let wins = st.outcomes.iter().filter(|o| matches!(o, Outcome::Win)).count();
+    let losses = st.outcomes.iter().filter(|o| matches!(o, Outcome::Loss)).count();
+    let draws = st.outcomes.iter().filter(|o| matches!(o, Outcome::Draw)).count();
+    let interval = wilson(wins, wins + losses + draws)
+        .map(|(lo, hi)| format!("{:.1}%–{:.1}%", 100.0 * lo, 100.0 * hi))
+        .unwrap_or_else(|| "n/a".into());
+    let (delta, pairs) = st.paired_delta(reference);
+    let delta = delta.map(|d| format!("{:+.2} pp", 100.0 * d)).unwrap_or_else(|| "n/a".into());
+    let mut micros = st.micros.clone();
+    micros.sort_unstable();
+    let percentile = |p| micros.get((micros.len() * p as usize).div_ceil(100).saturating_sub(1))
+        .copied().unwrap_or(0) as f64 / 1000.0;
+    let avg = micros.iter().sum::<u64>() as f64 / micros.len().max(1) as f64 / 1000.0;
+    println!(
+        "{label}: wins={wins} losses={losses} draws={draws} truncations={} Wilson 95% CI (win rate)={interval} paired delta={delta} ({pairs}/{} complete pairs) think p50={:.2}ms p95={:.2}ms avg={avg:.2}ms",
+        st.truncations(), st.outcomes.len() / 2, percentile(50), percentile(95)
+    );
+}
+
+fn td_target(outcome: f32, root_q: Option<f32>) -> f32 {
+    root_q.map_or(outcome, |q| 0.60 * outcome + 0.40 * q.clamp(-1.0, 1.0))
+}
+
+#[derive(Deserialize)]
+struct Features {
+    state_base: Vec<f32>,
+    state_ids: [Vec<u16>; 3],
+    action_bases: Vec<Vec<f32>>,
+    action_ids: Vec<[Option<u16>; 2]>,
+}
+
+impl Features {
+    fn into_inputs(self) -> Result<(nn::StateInput, Vec<nn::ActionInput>)> {
+        let [hand_ids, my_board_ids, op_board_ids] = self.state_ids;
+        if self.action_bases.len() != self.action_ids.len()
+            || hand_ids.iter().chain(&my_board_ids).chain(&op_board_ids)
+                .chain(self.action_ids.iter().flatten().flatten())
+                .any(|&slot| slot as usize >= nn::MAX_CARDS)
+        {
+            return Err("invalid feature slots or action shape".into());
+        }
+        let state = nn::StateInput {
+            base: self.state_base.try_into().map_err(|_| "invalid state feature length")?,
+            hand_ids, my_board_ids, op_board_ids,
+        };
+        let actions = self.action_bases.into_iter().zip(self.action_ids)
+            .map(|(base, [card_id, target_id])| Ok(nn::ActionInput {
+                base: base.try_into().map_err(|_| "invalid action feature length")?,
+                card_id, target_id,
+            }))
+            .collect::<Result<_>>()?;
+        Ok((state, actions))
+    }
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct ExternalSearch {
+    candidate_indices: Vec<usize>,
+    visit_probs: Vec<f32>,
+    rule_scores: Option<Vec<i32>>,
+    root_q: Option<f32>,
+    value_team: Option<usize>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExternalDecision {
+    room_id: Option<String>,
+    game_index: Option<u64>,
+    version: Option<Value>,
+    revision: Option<Value>,
+    seat: Option<usize>,
+    team: Option<usize>,
+    accepted: Option<bool>,
+    outcome: Option<f32>,
+    winner_team: Option<usize>,
+    #[serde(rename = "root_q")]
+    root_q: Option<f32>,
+    visits: Option<Vec<u32>>,
+    features: Option<Features>,
+    view: Option<View>,
+    legal_actions: Option<Vec<LegalAction>>,
+    chosen_index: Option<usize>,
+    executed_index: Option<usize>,
+    #[serde(alias = "rule_scores")]
+    rule_scores: Option<Vec<i32>>,
+    search: Option<ExternalSearch>,
+}
+
+impl ExternalDecision {
+    fn sample(self) -> Result<Option<nn_train::Sample>> {
+        if self.accepted == Some(false) {
+            return Ok(None);
+        }
+        let search = self.search.unwrap_or_default();
+        let outcome = self.outcome.or_else(|| Some(if self.team? == self.winner_team? { 1.0 } else { -1.0 }));
+        let q = self.root_q.or_else(|| search.root_q.map(|q| {
+            if self.team.zip(search.value_team).is_some_and(|(a, b)| a != b) { -q } else { q }
+        }));
+        if outcome.into_iter().chain(q).any(|v| !(-1.0..=1.0).contains(&v)) {
+            return Err("outcome and root_q must be in [-1, 1]".into());
+        }
+        let Some(target_value) = outcome.map(|v| td_target(v, q)).or(q) else {
+            return Ok(None);
+        };
+        let mut probs = self.visits.map_or(search.visit_probs, |counts| {
+            counts.into_iter().map(|n| n as f32).collect()
+        });
+        let (state, actions) = if let Some(features) = self.features {
+            features.into_inputs()?
+        } else {
+            let view = self.view.ok_or("expected view or features")?;
+            let legal = self.legal_actions.as_deref().unwrap_or(&view.legal_actions);
+            let chosen = self.executed_index.or(self.chosen_index);
+            if chosen.is_some_and(|i| i >= legal.len()) {
+                return Err("chosen or executed index is out of range".into());
+            }
+            let mut scores = self.rule_scores.unwrap_or_else(|| vec![0; legal.len()]);
+            if scores.len() != legal.len() {
+                return Err("rule scores must align with legal actions".into());
+            }
+            let indices = if probs.is_empty() {
+                let Some(chosen) = chosen else { return Ok(None) };
+                if legal.len() < 2 {
+                    return Ok(None);
+                }
+                if target_value > 0.0 {
+                    probs = vec![0.25 / (legal.len() - 1) as f32; legal.len()];
+                    probs[chosen] = 0.75;
+                } else {
+                    // shortcut: unscored source rows get neutral priors until they include rule scores.
+                    let top = *scores.iter().max().unwrap() as f32;
+                    probs = scores.iter().map(|&s| ((s as f32 - top) / 32.0).exp()).collect();
+                }
+                (0..legal.len()).collect()
+            } else {
+                let indices = search.candidate_indices;
+                if indices.iter().any(|&i| i >= legal.len())
+                    || indices.iter().collect::<HashSet<_>>().len() != indices.len()
+                {
+                    return Err("search candidates must identify distinct legal actions".into());
+                }
+                if let Some(ranked_scores) = search.rule_scores {
+                    if ranked_scores.len() != indices.len() {
+                        return Err("search scores must align with candidates".into());
+                    }
+                    for (&i, score) in indices.iter().zip(ranked_scores) {
+                        scores[i] = score;
+                    }
+                }
+                indices
+            };
+            let actions = indices.into_iter()
+                .map(|i| nn::extract_action(&view, &legal[i].action, scores[i])).collect();
+            (nn::extract_state(&view), actions)
+        };
+        let sum: f32 = probs.iter().sum();
+        if probs.len() != actions.len() || !sum.is_finite() || sum <= 0.0
+            || probs.iter().any(|&p| p < 0.0)
+        {
+            return Err("visits must have positive total and align with actions".into());
+        }
+        probs.iter_mut().for_each(|p| *p /= sum);
+        Ok(Some(nn_train::Sample { state, actions, target_probs: probs, target_value }))
+    }
+}
+
+fn read_decisions(
+    reader: impl BufRead,
+    seen: &mut HashSet<(String, u64, String, usize)>,
+) -> Result<Vec<nn_train::Sample>> {
+    let mut out = Vec::new();
+    for (i, line) in reader.lines().enumerate() {
+        let location = |e| format!("line {}: {e}", i + 1);
+        let line = line.map_err(|e| location(e.to_string()))?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let row: ExternalDecision = serde_json::from_str(&line).map_err(|e| location(e.to_string()))?;
+        let key = row.room_id.clone().zip(row.seat).and_then(|(room, seat)| {
+            let version = row.version.as_ref().or(row.revision.as_ref()).map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
+                .or_else(|| row.view.as_ref().map(|v| v.version.to_string()))?;
+            Some((room, row.game_index.unwrap_or(0), version, seat))
+        });
+        if key.as_ref().is_some_and(|key| seen.contains(key)) {
+            continue;
+        }
+        if let Some(sample) = row.sample().map_err(location)? {
+            seen.extend(key);
+            out.push(sample);
+        }
+    }
+    Ok(out)
+}
+
+fn load_decisions(paths: &[&str]) -> Result<Vec<nn_train::Sample>> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for &path in paths {
+        let rows = if path.ends_with(".gz") {
+            let mut gzip = Command::new("gzip").args(["-dc", "--", path])
+                .stdout(Stdio::piped()).spawn().map_err(|e| format!("gzip: {e}"))?;
+            let rows = read_decisions(BufReader::new(gzip.stdout.take().unwrap()), &mut seen);
+            let status = gzip.wait().map_err(|e| format!("gzip: {e}"))?;
+            if rows.is_ok() && !status.success() {
+                return Err(format!("{path}: gzip exited with {status}"));
+            }
+            rows
+        } else {
+            let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+            read_decisions(BufReader::new(file), &mut seen)
+        }.map_err(|e| format!("{path}: {e}"))?;
+        println!("Loaded {} decisions from {path}", rows.len());
+        out.extend(rows);
+    }
+    Ok(out)
+}
+
+struct Decision {
+    team: usize,
+    state: nn::StateInput,
+    actions: Vec<nn::ActionInput>,
+    visit_probs: Vec<f32>,
+    root_q: f32,
+    export: Option<Value>,
+}
+
+fn finish_decision(decision: Decision, outcome: f32, writer: Option<&Mutex<impl Write>>) -> Result<nn_train::Sample> {
+    let Decision { state, actions, visit_probs, root_q, export, .. } = decision;
+    if let Some(mut row) = export {
+        row["outcome"] = json!(outcome);
+        row["root_q"] = json!(root_q);
+        let total = row["search"]["visits"].as_u64().unwrap() as f32;
+        row["visits"] = json!(visit_probs.iter().map(|p| (p * total).round() as u32).collect::<Vec<_>>());
+        row["features"] = json!({
+            "state_base": &state.base[..],
+            "state_ids": [&state.hand_ids, &state.my_board_ids, &state.op_board_ids],
+            "action_bases": actions.iter().map(|a| &a.base[..]).collect::<Vec<_>>(),
+            "action_ids": actions.iter().map(|a| [a.card_id, a.target_id]).collect::<Vec<_>>(),
+        });
+        let mut writer = writer.unwrap().lock().unwrap();
+        serde_json::to_writer(&mut *writer, &row).map_err(|e| e.to_string())?;
+        writer.write_all(b"\n").map_err(|e| e.to_string())?;
+    }
+    Ok(nn_train::Sample {
+        state, actions, target_probs: visit_probs, target_value: td_target(outcome, Some(root_q)),
+    })
 }
 
 fn generate_selfplay(
     start_id: u64,
     games: u64,
-    model: Option<Arc<NnModel>>,
+    model: &NnModel,
     pool: &[DeckDraft],
-    threads: usize,
+    writer: Option<&Mutex<impl Write + Send>>,
 ) -> Result<Vec<nn_train::Sample>> {
     let ids: Vec<u64> = (0..games).map(|i| start_id + i).collect();
-    let chunk_size = ids.len().div_ceil(threads.max(1));
-    let has_model = model.is_some();
+    let chunk_size = ids.len().div_ceil(THREADS);
     thread::scope(|scope| {
         let mut handles = Vec::new();
         for chunk in ids.chunks(chunk_size) {
-            let m = model.clone();
             handles.push(scope.spawn(move || -> Result<Vec<nn_train::Sample>> {
                 let mut out = Vec::new();
                 for &gid in chunk {
-                    // 37.5% 2v2 teams, 62.5% duel across full preset + co-evolved constructed pool.
                     let mode = if gid % 8 < 3 { "teams" } else { "duel" };
-                    // Mix ~35% vs-Standard games into each generation to prevent pure self-play drift.
-                    let vs_standard = has_model && (gid % 20 < 7);
+                    let vs_standard = gid % 20 < 7;
                     let master_team = (gid as usize) % 2;
                     let seed = Rng(gid.wrapping_mul(0xbf58_476d1ce4_e5b9) ^ 0xfeed_face).next();
                     let mut game = opening_pool(mode, gid, seed, pool, true)?;
-                    let mut steps = 0usize;
-                    let b = MasterBudget::selfplay(mode == "teams");
-                    let mut trace: Vec<(usize, nn::StateInput, Vec<nn::ActionInput>, Vec<f32>, f32)> = Vec::new();
-                    while game.status == "playing" && steps < 3500 {
-                        let seat = next_seat(&game, seed, steps);
-                        let action = if vs_standard && game.team(seat) != master_team {
+                    let budget = MasterBudget::selfplay(mode == "teams");
+                    let mut trace = Vec::new();
+                    for _ in 0..3500 {
+                        if game.status != "playing" {
+                            break;
+                        }
+                        let seat = next_seat(&game);
+                        let team = game.team(seat);
+                        let action = if vs_standard && team != master_team {
                             bot::action_with_difficulty(&game, seat, Difficulty::Standard).unwrap()
                         } else {
-                            let s_seed = game
-                                .seed
-                                .wrapping_mul(0x9e37_79b9_7f4a_7c15)
-                                .wrapping_add(game.version.wrapping_mul(0xbf58_476d1ce4_e5b9))
-                                ^ ((seat as u64 + 1).wrapping_mul(0x94d0_49bb1331_11eb));
-                            let res = bot::master_search(&game, seat, m.as_deref(), b, s_seed).unwrap();
-                            if let Some(sf) = res.state_feat {
-                                if !res.action_feats.is_empty() {
-                                    trace.push((
-                                        game.team(seat),
-                                        sf,
-                                        res.action_feats,
-                                        res.visit_probs,
-                                        res.root_q,
-                                    ));
-                                }
+                            let res = bot::master_search(&game, seat, Some(model), budget, search_seed(&game, seat)).unwrap();
+                            if let Some(state) = res.state_feat {
+                                let export = writer.map(|_| {
+                                    let mut view = game.view(seat);
+                                    let executed = view.legal_actions.iter().position(|a| a.action == res.action).unwrap();
+                                    view.log.clear();
+                                    view.your_deck = None;
+                                    json!({
+                                        "roomId": view.room_id, "gameIndex": gid, "version": view.version,
+                                        "mode": mode, "seat": seat, "team": team, "executedIndex": executed,
+                                        "view": view, "search": res.trace,
+                                    })
+                                });
+                                trace.push(Decision {
+                                    team, state, actions: res.action_feats, visit_probs: res.visit_probs,
+                                    root_q: res.root_q, export,
+                                });
                             }
                             res.action
                         };
                         game.apply(seat, action)?;
-                        steps += 1;
                     }
-                    let Some(winner) = game.winner_team else {
-                        continue;
-                    };
-                    for (team, state, actions, probs, root_q) in trace {
-                        let outcome = if team == winner { 1.0f32 } else { -1.0f32 };
-                        out.push(nn_train::Sample {
-                            state,
-                            actions,
-                            target_probs: probs,
-                            target_value: 0.75 * outcome + 0.25 * root_q,
-                        });
+                    for decision in trace {
+                        if let Some(score) = Outcome::of(&game, decision.team).score() {
+                            out.push(finish_decision(decision, (2.0 * score - 1.0) as f32, writer)?);
+                        }
                     }
                 }
                 Ok(out)
@@ -255,177 +555,262 @@ fn generate_selfplay(
     })
 }
 
-fn print_eval(label: &str, st: &mut EvalStats) {
-    let total = st.wins + st.losses + st.draws;
-    st.micros.sort_unstable();
-    let p50 = st.micros.get(st.micros.len() / 2).copied().unwrap_or(0);
-    let p95 = st
-        .micros
-        .get(st.micros.len() * 95 / 100)
-        .copied()
-        .unwrap_or(0);
-    let avg = if st.micros.is_empty() {
-        0.0
-    } else {
-        st.micros.iter().sum::<u64>() as f64 / st.micros.len() as f64
+fn generate_shard(
+    start: u64, games: u64, model: &NnModel, pool: &[DeckDraft], export: Option<&File>,
+) -> Result<Vec<nn_train::Sample>> {
+    let Some(file) = export else {
+        return generate_selfplay(start, games, model, pool, None::<&Mutex<io::Sink>>);
     };
-    println!(
-        "{label}: {}/{} ({:.1}%) losses={} draws={} avg_turn={:.2} think p50={:.2}ms p95={:.2}ms avg={:.2}ms",
-        st.wins,
-        total,
-        if total > 0 { st.wins as f64 * 100.0 / total as f64 } else { 0.0 },
-        st.losses,
-        st.draws,
-        if total > 0 { st.turns_sum as f64 / total as f64 } else { 0.0 },
-        p50 as f64 / 1000.0,
-        p95 as f64 / 1000.0,
-        avg / 1000.0,
-    );
-    let _ = std::io::stdout().flush();
+    let mut gzip = Command::new("gzip").arg("-c")
+        .stdin(Stdio::piped()).stdout(file.try_clone().map_err(|e| e.to_string())?)
+        .spawn().map_err(|e| format!("gzip: {e}"))?;
+    let writer = Mutex::new(BufWriter::new(gzip.stdin.take().unwrap()));
+    let samples = generate_selfplay(start, games, model, pool, Some(&writer));
+    let flushed = writer.into_inner().unwrap().flush().map_err(|e| e.to_string());
+    let status = gzip.wait().map_err(|e| format!("gzip: {e}"))?;
+    flushed?;
+    if !status.success() {
+        return Err(format!("decision export: gzip exited with {status}"));
+    }
+    samples
 }
 
 pub(super) fn run_eval(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
     let usage = "train-eval <duel|teams> <start-pair> <pairs> [weights-path]";
-    let [mode, start, pairs] = args.get(..3).ok_or(usage)? else {
+    let [mode, start, pairs, weights @ ..] = args.as_slice() else {
         return Err(usage.into());
     };
     let start: u64 = start.parse().map_err(|_| usage)?;
     let pairs: u64 = pairs.parse().map_err(|_| usage)?;
-    let model = match args.get(3) {
-        Some(path) => {
-            let bytes = fs::read(path).map_err(|e| format!("read {path}: {e}"))?;
-            Some(Arc::new(
-                NnModel::from_bytes(&bytes).ok_or("invalid weights file")?,
-            ))
-        }
-        None => None,
-    };
-    let pool = deck_evolve::load_seeds(None)?;
-    let mut st = eval_vs_standard(mode, start, pairs, model, MasterBudget::live(mode == "teams"), &pool, THREADS)?;
-    print_eval(&format!("Master-HWN3({mode}) vs Standard"), &mut st);
+    if !matches!(mode.as_str(), "duel" | "teams") || pairs == 0 || start.checked_add(pairs).is_none() || weights.len() > 1 {
+        return Err(usage.into());
+    }
+    let model = weights.first().map(|path| read_model(Path::new(path))).transpose()?;
+    let schedule = schedule(mode, start, pairs, &deck_evolve::load_seeds(None)?)?;
+    let stats = eval_vs_standard(&schedule, model.as_deref(), MasterBudget::live(mode == "teams"), EVAL_STEPS)?;
+    print_eval(&format!("Master({mode}) vs Standard"), &stats, None);
     Ok(())
+}
+
+pub(super) fn run_frozen_eval(mut args: impl Iterator<Item = String>) -> Result<()> {
+    let usage = "frozen-eval <weights.bin> [pairs-per-mode] [--reference <weights.bin>] [--max-steps <n>]";
+    let weights = args.next().ok_or(usage)?;
+    let mut args = args.peekable();
+    let pairs: u64 = if args.peek().is_some_and(|s| !s.starts_with("--")) {
+        args.next().unwrap().parse().map_err(|_| usage)?
+    } else {
+        32
+    };
+    let mut reference = None;
+    let mut max_steps = EVAL_STEPS;
+    while let Some(flag) = args.next() {
+        let value = args.next().ok_or(usage)?;
+        match flag.as_str() {
+            "--reference" => reference = Some(value),
+            "--max-steps" => max_steps = value.parse().map_err(|_| usage)?,
+            _ => return Err(usage.into()),
+        }
+    }
+    if pairs == 0 || pairs > u64::MAX - 20_000_000 || max_steps == 0 {
+        return Err(usage.into());
+    }
+    println!("Frozen release vs Standard: weights={weights} reference={} pairs/mode={pairs} max_steps={max_steps}",
+        reference.as_deref().unwrap_or("50% neutral score"));
+    let model = read_model(Path::new(&weights))?;
+    let reference = reference.as_ref().map(|path| read_model(Path::new(path))).transpose()?;
+    let catalog = frozen_catalog()?;
+    for (mode, start) in [("duel", 10_000_000), ("teams", 20_000_000)] {
+        let schedule = schedule(mode, start, pairs, &catalog)?;
+        let stats = evaluate_frozen(&schedule, &model, max_steps)?;
+        let baseline = reference.as_deref().map(|m| evaluate_frozen(&schedule, m, max_steps)).transpose()?;
+        if let Some(st) = &baseline {
+            print_eval(&format!("{mode} reference"), st, None);
+        }
+        print_eval(mode, &stats, baseline.as_ref());
+    }
+    Ok(())
+}
+
+fn copy_champion(source: &Path, target: &Path) -> Result<()> {
+    let tmp = target.with_extension(format!("bin.{}.tmp", std::process::id()));
+    fs::copy(source, &tmp).and_then(|_| fs::rename(tmp, target))
+        .map_err(|e| format!("{}: {e}", target.display()))
+}
+
+fn promotion_delta(candidate: &EvalStats, champion: &EvalStats) -> Option<f64> {
+    if candidate.truncations() > champion.truncations() {
+        return None;
+    }
+    candidate.paired_delta(Some(champion)).0
+}
+
+fn promote_combined(deltas: [Option<f64>; 2]) -> bool {
+    matches!(deltas, [Some(duel), Some(teams)] if duel >= 0.0 && teams >= 0.0 && (duel > 0.0 || teams > 0.0))
 }
 
 pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
-    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json] [init-weights] [start-gen]";
-    let [out_dir, gens, games, epochs] = args.get(..4).ok_or(usage)? else {
+    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json] [init-weights] [start-gen] [--decision-shard <jsonl[.gz]>]... [--export-decisions <jsonl.gz>] (use 0 epochs for export only)";
+    let end = args.iter().position(|s| s.starts_with("--")).unwrap_or(args.len());
+    let [out_dir, gens, games, epochs, positional @ ..] = &args[..end] else {
         return Err(usage.into());
     };
+    if positional.len() > 3 {
+        return Err(usage.into());
+    }
     let gens: usize = gens.parse().map_err(|_| usage)?;
     let games: u64 = games.parse().map_err(|_| usage)?;
     let epochs: usize = epochs.parse().map_err(|_| usage)?;
-    let extra_decks = args.get(4).map(String::as_str).filter(|s| !s.is_empty());
-    let init_model = match args.get(5).filter(|s| !s.is_empty()) {
-        Some(path) => {
-            let bytes = fs::read(path).map_err(|e| format!("read {path}: {e}"))?;
-            Some(Arc::new(
-                NnModel::from_bytes(&bytes).ok_or("invalid init weights file")?,
-            ))
+    let mut shards = Vec::new();
+    let mut export = None;
+    let mut flags = args[end..].iter();
+    while let Some(flag) = flags.next() {
+        let value = flags.next().ok_or(usage)?;
+        match flag.as_str() {
+            "--decision-shard" => shards.push(value.as_str()),
+            "--export-decisions" if export.is_none() && value.ends_with(".jsonl.gz") => export = Some(value),
+            _ => return Err(usage.into()),
         }
-        None => None,
-    };
-    let start_gen: usize = match args.get(6) {
-        Some(s) => s.parse().map_err(|_| usage)?,
-        None => 1,
-    };
+    }
+    let extra_decks = positional.first().map(String::as_str).filter(|s| !s.is_empty());
+    let init = positional.get(1).filter(|s| !s.is_empty()).map(Path::new);
+    let start_gen: usize = positional.get(2).map_or(Ok(1), |s| s.parse().map_err(|_| usage))?;
+    if start_gen == 0 || gens < start_gen || (epochs == 0 && export.is_none())
+        || (export.is_some() && games == 0)
+    {
+        return Err(usage.into());
+    }
+
+    let external = load_decisions(&shards)?;
+    if games == 0 && external.is_empty() {
+        return Err("training needs self-play games or external decisions".into());
+    }
     let seeds = deck_evolve::load_seeds(extra_decks)?;
     let size = seeds.len() + 3 * setup::starting_societies().len();
     let mut pool = distinct_pool(deck_evolve::population(&seeds, size, &mut Rng(0x2026_dec4_0001))?);
+    let out_dir = Path::new(out_dir);
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
-    println!(
-        "HWN4 AlphaZero Co-Evo: threads={THREADS}, weights={} ({:.1} KB f16), state_base={}, deck_pool={}, start_gen={start_gen}, end_gen={gens}, resumed={}",
-        nn::WEIGHT_COUNT,
-        (8 + nn::WEIGHT_COUNT * 2) as f64 / 1024.0,
-        nn::STATE_BASE,
-        pool.len(),
-        init_model.is_some()
-    );
-    let _ = std::io::stdout().flush();
+    let best_path = out_dir.join("best.bin");
+    let have_best = best_path.try_exists().map_err(|e| e.to_string())?;
+    let initial = if have_best { Some(best_path.as_path()) } else { init };
+    let resumed = initial.is_some();
+    let export = export.map(|path| File::create_new(path).map_err(|e| format!("{path}: {e}"))).transpose()?;
+    let game_id = |gen| 4_000_000 + (gen as u64) * 10_000;
 
+    if epochs == 0 {
+        let path = initial.unwrap_or_else(|| Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bot/master_weights.bin")));
+        let model = read_model(path)?;
+        for gen in start_gen..=gens {
+            let samples = generate_shard(game_id(gen), games, &model, &pool, export.as_ref())?;
+            println!("Gen {gen}: exported {} decisions", samples.len());
+        }
+        return Ok(());
+    }
+
+    let mut current = match initial {
+        Some(path) => {
+            let model = read_model(path)?;
+            if !have_best {
+                copy_champion(path, &best_path)?;
+            }
+            model
+        }
+        None => {
+            let initial = NnModel::random_init(0x2026_1225_0004 + start_gen as u64);
+            fs::write(&best_path, initial.to_bytes()).map_err(|e| e.to_string())?;
+            read_model(&best_path)?
+        }
+    };
+    println!("HWN4 train: threads={THREADS} deck_pool={} start_gen={start_gen} end_gen={gens} resumed={resumed}", pool.len());
     let t0 = Instant::now();
-    // 100-game promotion benchmark (64 duel + 36 teams) for lower variance.
-    let mut gen0_duel = eval_vs_standard("duel", 1000, 32, init_model.clone(), MasterBudget::fast_eval(false), &pool, THREADS)?;
-    print_eval("Baseline duel vs Standard", &mut gen0_duel);
-    let mut gen0_teams = eval_vs_standard("teams", 2000, 18, init_model.clone(), MasterBudget::fast_eval(true), &pool, THREADS)?;
-    print_eval("Baseline teams vs Standard", &mut gen0_teams);
-
-    let mut current: Option<Arc<NnModel>> = init_model;
-    let mut best_score = gen0_duel.wins + gen0_teams.wins;
-    let mut prev_samples: Vec<nn_train::Sample> = Vec::new();
+    let catalog = frozen_catalog()?;
+    let schedules = [
+        schedule("duel", 1000, 32, &catalog)?,
+        schedule("teams", 2000, 18, &catalog)?,
+    ];
+    let modes = ["duel", "teams"];
+    let mode_paths = [out_dir.join("best-duel.bin"), out_dir.join("best-teams.bin")];
+    let mut champion = [
+        evaluate_frozen(&schedules[0], &current, EVAL_STEPS)?,
+        evaluate_frozen(&schedules[1], &current, EVAL_STEPS)?,
+    ];
+    let mut mode_best = champion.clone();
+    for i in 0..2 {
+        print_eval(&format!("Baseline {} vs Standard", modes[i]), &champion[i], None);
+        if mode_paths[i].try_exists().map_err(|e| e.to_string())? {
+            let model = read_model(&mode_paths[i])?;
+            mode_best[i] = evaluate_frozen(&schedules[i], &model, EVAL_STEPS)?;
+        } else {
+            copy_champion(&best_path, &mode_paths[i])?;
+        }
+    }
+    let mut replay = Vec::new();
 
     for gen in start_gen..=gens {
-        if gen > 1 && gen % 3 == 1 {
-            let co_dir = format!("{out_dir}/co-decks-g{gen}");
-            let champs = deck_evolve::run_for_pool(&co_dir, 4, 2 * size, 6, &seeds, gen as u64 * 997, current.clone())?;
+        if gen > 1 && gen % 3 == 1 && games > 0 {
+            let co_dir = out_dir.join(format!("co-decks-g{gen}"));
+            let champs = deck_evolve::run_for_pool(co_dir.to_str().unwrap(), 4, 2 * size, 6,
+                &seeds, gen as u64 * 997, Some(current.clone()))?;
             pool = distinct_pool(seeds.iter().cloned().chain(champs));
-            println!("  -> Co-evolved deck pool updated: {} decks", pool.len());
-            let _ = std::io::stdout().flush();
+            println!("Co-evolved training deck pool: {} decks", pool.len());
         }
         let gt = Instant::now();
-        let start_id = 4_000_000 + (gen as u64) * 10_000;
-        let fresh = generate_selfplay(start_id, games, current.clone(), &pool, THREADS)?;
+        let fresh = if games == 0 { Vec::new() } else {
+            generate_shard(game_id(gen), games, &current, &pool, export.as_ref())?
+        };
         let fresh_n = fresh.len();
-        let mut combined: Vec<nn_train::Sample> = Vec::with_capacity(prev_samples.len() + fresh.len());
-        combined.extend(prev_samples);
-        combined.extend(fresh);
-        let total_n = combined.len();
+        replay.extend(fresh);
+        let replay_n = replay.len();
+        replay.extend(external.iter().map(|s| nn_train::Sample {
+            state: s.state.clone(), actions: s.actions.clone(),
+            target_probs: s.target_probs.clone(), target_value: s.target_value,
+        }));
 
-        let mut candidate = current
-            .as_deref()
-            .cloned()
-            .unwrap_or_else(|| NnModel::random_init(0x2026_1225_0004 + gen as u64));
-        let lr = if gen == 1 {
+        let mut candidate = (*current).clone();
+        let lr = if resumed {
+            if gen - start_gen < 5 { 3.5e-4 } else { 2.0e-4 }
+        } else if gen == 1 {
             1.4e-3
         } else if gen <= 6 {
             9e-4
         } else {
             5e-4
         };
-        let report = nn_train::fit(
-            &mut candidate,
-            &combined,
-            epochs,
-            lr,
-            256,
-            0xdead_0000 + gen as u64,
-        );
-        let gen_path = Path::new(out_dir).join(format!("gen-{gen}.bin"));
+        let report = nn_train::fit(&mut candidate, &replay, epochs, lr, 256, 0xdead_0000 + gen as u64);
+        let gen_path = out_dir.join(format!("gen-{gen}.bin"));
         fs::write(&gen_path, candidate.to_bytes()).map_err(|e| e.to_string())?;
-
-        let arc_cand = Arc::new(candidate.clone());
-        let mut d_st = eval_vs_standard("duel", 1000, 32, Some(arc_cand.clone()), MasterBudget::fast_eval(false), &pool, THREADS)?;
-        let mut t_st = eval_vs_standard("teams", 2000, 18, Some(arc_cand.clone()), MasterBudget::fast_eval(true), &pool, THREADS)?;
-        println!(
-            "=== Gen {gen}/{gens} ({:.1}s, fresh={fresh_n}, buf={total_n}, vmse={:.4}, pce={:.4}) ===",
-            gt.elapsed().as_secs_f64(),
-            report.value_mse,
-            report.policy_ce
-        );
-        print_eval(&format!("Gen{gen} duel vs Standard"), &mut d_st);
-        print_eval(&format!("Gen{gen} teams vs Standard"), &mut t_st);
-
-        let score = d_st.wins + t_st.wins;
-        if score >= best_score {
-            best_score = score;
-            let best_path = Path::new(out_dir).join("best.bin");
-            fs::write(&best_path, candidate.to_bytes()).map_err(|e| e.to_string())?;
-            println!("  -> NEW BEST saved to {} (combined {best_score}/100)", best_path.display());
-        } else {
-            println!("  -> kept previous best ({best_score}/100), continuing progression");
+        println!("Gen {gen}/{gens} ({:.1}s, fresh={fresh_n}, buf={}, lr={lr:.2e}, vmse={:.4}, pce={:.4})",
+            gt.elapsed().as_secs_f64(), replay.len(), report.value_mse, report.policy_ce);
+        let serialized = read_model(&gen_path)?;
+        let results = [
+            evaluate_frozen(&schedules[0], &serialized, EVAL_STEPS)?,
+            evaluate_frozen(&schedules[1], &serialized, EVAL_STEPS)?,
+        ];
+        let mut deltas = [None; 2];
+        for i in 0..2 {
+            print_eval(&format!("Gen{gen} {} vs Standard", modes[i]), &results[i], Some(&champion[i]));
+            deltas[i] = promotion_delta(&results[i], &champion[i]);
+            if promotion_delta(&results[i], &mode_best[i]).is_some_and(|d| d > 0.0) {
+                copy_champion(&gen_path, &mode_paths[i])?;
+                mode_best[i] = results[i].clone();
+                println!("Promoted {}", mode_paths[i].display());
+            }
         }
-        let _ = std::io::stdout().flush();
-        current = Some(arc_cand);
+        if promote_combined(deltas) {
+            copy_champion(&gen_path, &best_path)?;
+            champion = results;
+            current = serialized;
+            println!("Promoted {}", best_path.display());
+        } else {
+            println!("Kept {}", best_path.display());
+        }
 
-        // Keep most recent 4 generations in rolling buffer (cap 220,000 samples).
-        let keep_from = combined.len().saturating_sub((fresh_n * 4).min(220_000));
-        prev_samples = combined.split_off(keep_from);
+        replay.truncate(replay_n);
+        let keep_from = replay.len().saturating_sub((fresh_n * 4).min(220_000));
+        replay = replay.split_off(keep_from);
     }
-    println!(
-        "HWN4 AlphaZero Co-Evo complete in {:.1}s, best combined = {best_score}/100",
-        t0.elapsed().as_secs_f64()
-    );
+    println!("HWN4 training complete in {:.1}s", t0.elapsed().as_secs_f64());
     Ok(())
 }
 
@@ -433,6 +818,69 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
 mod tests {
     use super::*;
     use hegemony_server::deck;
+
+    #[test]
+    fn frozen_prefix_matches_openings_and_keeps_both_seat_assignments() {
+        let catalog = frozen_catalog().unwrap();
+        for (mode, start) in [("duel", 1000), ("teams", 2000)] {
+            let short = schedule(mode, start, 2, &catalog).unwrap();
+            let long = schedule(mode, start, 3, &frozen_catalog().unwrap()).unwrap();
+            assert_eq!(serde_json::to_vec(&short).unwrap(), serde_json::to_vec(&long[..2]).unwrap());
+            assert!(short.iter().all(|g| g.players.len() == if mode == "duel" { 2 } else { 4 }));
+            let stats = eval_vs_standard(&short, None, MasterBudget::fast_eval(mode == "teams"), 1).unwrap();
+            assert_eq!(stats.truncations(), 4);
+            assert_eq!(stats.micros.len(), 2);
+        }
+    }
+
+    #[test]
+    fn paired_deltas_use_complete_pairs_and_gate_each_mode() {
+        use Outcome::*;
+        let stats = |outcomes| EvalStats { outcomes, ..EvalStats::default() };
+        let champion = stats(vec![Win, Loss, Win, Loss, Draw, Truncated]);
+        let better = stats(vec![Win, Win, Loss, Draw, Win, Loss]);
+        assert_eq!(better.paired_delta(Some(&champion)), (Some(0.125), 2));
+        assert_eq!(promotion_delta(&better, &champion), Some(0.125));
+        assert_eq!(promotion_delta(&champion, &better), None);
+        assert!(promote_combined([Some(0.125), Some(0.0)]));
+        assert!(!promote_combined([Some(0.125), Some(-0.01)]));
+        assert!(!promote_combined([Some(0.0), Some(0.0)]));
+        assert_eq!(wilson(0, 0), None);
+        let (lo, hi) = wilson(64, 100).unwrap();
+        assert!((0.54..0.55).contains(&lo) && (0.72..0.73).contains(&hi));
+    }
+
+    #[test]
+    fn rust_feature_export_round_trips_through_gzip_without_duplicate_samples() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("decisions.jsonl.gz");
+        let plain_path = dir.path().join("decisions.jsonl");
+        let writer = Mutex::new(Vec::new());
+        let view = opening_pool("duel", 1, 100, &frozen_catalog().unwrap(), false).unwrap().view(0);
+        let action = nn::extract_action(&view, &Action::new("pass"), 0);
+        let sample = finish_decision(Decision {
+            team: 0,
+            state: nn::extract_state(&view),
+            actions: vec![action.clone(), action],
+            visit_probs: vec![0.75, 0.25],
+            root_q: -0.5,
+            export: Some(json!({
+                "roomId": view.room_id, "seat": 0, "version": view.version,
+                "view": view, "search": {"visits": 8}
+            })),
+        }, 1.0, Some(&writer)).unwrap();
+        fs::write(&plain_path, writer.into_inner().unwrap()).unwrap();
+        let status = Command::new("gzip").arg("-c").arg(&plain_path)
+            .stdout(File::create(&path).unwrap()).status().unwrap();
+        assert!(status.success());
+        let loaded = load_decisions(&[path.to_str().unwrap(), plain_path.to_str().unwrap()]).unwrap();
+        assert_eq!(loaded.len(), 1);
+        assert_eq!(loaded[0].target_probs, sample.target_probs);
+        assert_eq!(loaded[0].target_value, sample.target_value);
+        assert!((loaded[0].target_value - 0.4).abs() < 1e-6);
+        assert_eq!(loaded[0].state.base, sample.state.base);
+        assert_eq!(loaded[0].actions[0].base, sample.actions[0].base);
+    }
 
     #[test]
     fn no_opposing_mirrors_even_in_small_team_pools() {
