@@ -53,7 +53,9 @@ impl Game {
         if !is_plan(c) { return Ok(()); }
         if a.option.as_deref() == Some("secret-plan") {
             let concealment = self.players[actor].society_zone.secrecy;
-            if concealment == 0 { return Err("秘密计划需要本人秘社上的隐秘标志".into()); }
+            if concealment == 0 && !crate::effect_plan::plans().get(&c.definition).is_some_and(|p| p.secret_without_secrecy) {
+                return Err("秘密计划需要本人秘社上的隐秘标志".into());
+            }
             c.face_down = true;
             spec.ops = vec![Op::PlanPlayed { secrecy: Some(SecretPlay { turn: self.turn, controller: actor, concealment }) }];
         }

@@ -73,6 +73,8 @@ impl Game {
             let (n, permanent, per) = match grant {
                 Grant::PerControlled { filter, permanent, defense } =>
                     (self.controlled_count(c, c.controller, filter, false), permanent, defense),
+                Grant::PerSecrecy { permanent, defense } =>
+                    (self.players[c.controller].society_zone.secrecy as usize, permanent, defense),
                 Grant::PerCharacterAttachment { on_self: Some(filter), permanent, defense } =>
                     (self.attachments.iter().filter(|a| a.host_id == c.id && !a.card.face_down
                         && filter.matches(self, c, &a.card, false)).count(), permanent, defense),
@@ -149,6 +151,31 @@ impl Game {
     }
 
     pub(crate) fn hand_discount(&mut self, actor: usize, c: &Card, action: &crate::model::Action) -> crate::engine::RuleResult<Option<u32>> {
+        if let Some((name, amount)) = grants(c).iter().find_map(|g| match g {
+            Grant::SacrificePlayDiscount { name, amount } => Some((name.as_str(), *amount)),
+            _ => None,
+        }) {
+            let eligible = self.attachments.iter().filter(|a| a.card.controller == actor && !a.card.face_down
+                && a.card.name() == name && !self.text_rules(&a.card).traits.eternal);
+            if let Some(ids) = &action.cost_selected {
+                let eligible: std::collections::BTreeSet<_> = eligible.map(|a| &a.card.id).collect();
+                if ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len()
+                    || ids.iter().any(|id| !eligible.contains(id)) {
+                    return Err("请选择不同的本方鲜血附属".into());
+                }
+                for id in ids { self.remove_dead(id, crate::model::RemovalCause::Sacrifice); }
+                return Ok(Some(amount * ids.len() as u32));
+            }
+            let options: Vec<_> = eligible.map(|a| self.option(&a.card, actor, self.attachment_region(a), None)).collect();
+            if options.is_empty() { return Ok(Some(0)); }
+            let cost = if action.kind == "reveal" { self.paid_reveal_cost(actor, c) } else { self.effective_cost(actor, c) };
+            let min = cost.saturating_sub(self.resources(actor)).div_ceil(amount) as usize;
+            let max = options.len();
+            if min > max { return Err("可用费用与可牺牲鲜血不足".into()); }
+            self.choice(actor, "sacrificeCost", "选择本次牺牲的鲜血附属".into(), options, min, max, None,
+                crate::model::ChoiceResolution::PlanCostSelection { action: action.clone() });
+            return Ok(None);
+        }
         let Some(filter) = grants(c).iter().find_map(|g| match g { Grant::RevealHandDiscount { filter } => Some(filter), _ => None })
             else { return Ok(Some(0)); };
         let hand = &self.players[actor].hand;

@@ -13,8 +13,10 @@ impl SeatAction {
             Self::WoundLocalCharacter => "选择原地区中本人操控的一个角色受到一点创伤",
             Self::WoundCharacter => "选择本人操控的一个角色受到一点创伤",
             Self::ReturnOtherCharacter => "将其他地区的一个本方角色移回拥有者手中",
+            Self::HideCharacter => "令一个本方角色潜伏",
             Self::SealPermanent => "将本方的一个角色或附属封印在来源上",
             Self::SacrificeCharacter => "牺牲一个角色",
+            Self::SacrificeForSecrecy => "牺牲一个角色，放置一个隐秘标志",
             Self::SacrificeHidden => "牺牲一个暗藏者",
             Self::SacrificeAsset => "牺牲一个资产",
             Self::RemoveInfluence(_) => "移除本队势力",
@@ -81,7 +83,8 @@ impl Game {
                     SeatAction::WoundLocalCharacter => character && region.is_some() && *region == self.original_region(&frame.source),
                     SeatAction::WoundCharacter => character,
                     SeatAction::SacrificeHidden => c.face_down && self.board(&c.id).is_some(),
-                    SeatAction::SacrificeCharacter => character && region.is_some() && !self.text_rules(c).traits.eternal,
+                    SeatAction::SacrificeCharacter | SeatAction::SacrificeForSecrecy => character && region.is_some() && !self.text_rules(c).traits.eternal,
+                    SeatAction::HideCharacter => character && self.board(&c.id).is_some(),
                     SeatAction::ReturnOtherCharacter => {
                         character && region.is_some() && *region != frame.source.region
                     }
@@ -248,6 +251,11 @@ impl Game {
             }
             SeatAction::WoundLocalCharacter | SeatAction::WoundCharacter => { self.place_wounds([(id.clone(), 1)].into())?; }
             SeatAction::ReturnOtherCharacter => self.return_hand(id),
+            SeatAction::HideCharacter => { self.hide_in_place(id); }
+            SeatAction::SacrificeForSecrecy => {
+                self.remove_dead(id, RemovalCause::Sacrifice);
+                self.add_society_markers(seat, 0, 1);
+            }
             SeatAction::SealPermanent => {
                 let (_, c) = self.leave_in_play(id).unwrap();
                 if frame.source.card.definition != "CQ33" || !c.is_character() || !self.generated_disappears(&c) {

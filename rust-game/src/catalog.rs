@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 pub const RULES_VERSION: &str = "hegemony-pdf-v1";
-pub const POOL_VERSION: &str = "limited-v2.130-bh";
-pub const ENGINE_VERSION: &str = "rust-v0.2.141-bh";
+pub const POOL_VERSION: &str = "limited-v2.131-bh";
+pub const ENGINE_VERSION: &str = "rust-v0.2.142-bh";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all="lowercase")]

@@ -3573,5 +3573,55 @@
     "url": "/cards/ZHBH05.webp",
     "source": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
     "sha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0"
+  },
+  "BH19": {
+    "url": "/cards/BH19.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH19 幽影少女阿黛尔.webp",
+    "sha256": "357e470d6049e3b1a8e9228a7e1260bd6c4161ab1b925b0d8ca7da352bfa0a74"
+  },
+  "BH20": {
+    "url": "/cards/BH20.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH20 计划：避世密约.webp",
+    "sha256": "2017b1f67b97ea0365054dff89d8c588d9240e85cc7298f26868bff15adc148f"
+  },
+  "BH21": {
+    "url": "/cards/BH21.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH21 “发条”.webp",
+    "sha256": "3626cc8f255310e868a12df751e53ac084568489dabdd151ad767005f3d81df4"
+  },
+  "BH22": {
+    "url": "/cards/BH22.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH22 修正者提嘉.webp",
+    "sha256": "e7046e2f650512a322d8209690e3039ffe52fc9b70574cb1ead210152d80c993"
+  },
+  "BH26": {
+    "url": "/cards/BH26.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH26 雨果的溯时装置.webp",
+    "sha256": "8c4b5714507d38bfb824deed027bd72da06d147e82ef4404d572e40916790ce8"
+  },
+  "BH28": {
+    "url": "/cards/BH28.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH28 数据窃取者.webp",
+    "sha256": "d000f9ecf4a349722a4e83a72deda49047bfb1b56a20596d099a75fdddd8edf3"
+  },
+  "BH30": {
+    "url": "/cards/BH30.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH30 引咎辞职.webp",
+    "sha256": "3d3dd32c635852a49c84887a665ebbdcc502e95d17dc75fc5e3cddcf85c34ed1"
+  },
+  "BH33": {
+    "url": "/cards/BH33.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH33 物种管控中心.webp",
+    "sha256": "13d77d8db29aae87cddcfbcfa7204f63aad61554edb0a2d5da7dce3d77173715"
+  },
+  "BH34": {
+    "url": "/cards/BH34.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH34 思维同步仪.webp",
+    "sha256": "f60111ec499ca96a0bf17c8bb2e213bbfdc0df1de2a57a992eff051766f8c5b1"
+  },
+  "BH35": {
+    "url": "/cards/BH35.webp",
+    "source": "resource/ymsj-fun.github.io/cards/BH35 看护哈拉和林的乌都干.webp",
+    "sha256": "c05cd63e9c200d8a07eee5233c42f68e3ac66b6849a374b69bf4ac0616911c36"
   }
 }

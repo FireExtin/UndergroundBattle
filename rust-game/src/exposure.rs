@@ -126,6 +126,11 @@ impl Game {
         z.exposure = sun.saturating_sub(moon).min(u64::from(u32::MAX)) as u32;
         z.secrecy = moon.saturating_sub(sun).min(u64::from(u32::MAX)) as u32;
     }
+    pub(crate) fn take_secrecy(&mut self, actor: usize, seat: usize) {
+        let secrecy = &mut self.players[seat].society_zone.secrecy;
+        *secrecy = secrecy.saturating_sub(1);
+        self.add_society_markers(actor, 0, 1);
+    }
     pub(crate) fn current_public(&self, c: &Card, actor: usize) -> bool {
         !self.text_blanked(c) && (rules::definition(&c.definition).traits.public
             || self.gained_keyword(c, crate::effect_plan::GrantedKeyword::Public)

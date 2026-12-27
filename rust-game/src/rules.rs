@@ -23,6 +23,7 @@ pub enum ResponsePolicy {
 pub enum Event {
     TaskWon,
     CoreInvoked,
+    SelectedCore,
     AfterBattle,
     BeforeBattleDamage,
     TimedDeath,

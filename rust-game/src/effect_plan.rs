@@ -55,6 +55,8 @@ pub struct CardPlan {
     #[serde(default)]
     pub advance_response: crate::rules::ResponsePolicy,
     #[serde(default)]
+    pub secret_without_secrecy: bool,
+    #[serde(default)]
     pub grants: Vec<Grant>,
     pub insert_at: Option<usize>,
     #[serde(default)]
@@ -154,6 +156,7 @@ pub enum AttachmentHost {
     OwnCharacterOrOwnSociety,
     CharacterOrOwnSociety,
     OwnCharacter,
+    EnemyCharacter,
     OwnHidden,
     Character,
     NonCoreCharacter,
@@ -165,6 +168,9 @@ pub enum AttachmentHost {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Grant {
     InvestigationPerAdvancement {},
+    PerSecrecy { permanent: PlanIcons, defense: u32 },
+    ShownBonus { filter: PlanFilter, amount: u32 },
+    SacrificePlayDiscount { name: String, amount: u32 },
     DefenseAndShownPerOther { filter: PlanFilter },
     DiscountIfHost { subtype: String, amount: u32 },
     DiscountIfControlled { filter: PlanFilter, amount: u32 },
@@ -290,6 +296,7 @@ pub struct AbilityPlan {
     #[serde(default)]
     pub modes: Vec<PlanMode>,
     pub maximum_modes: Option<usize>,
+    pub maximum_targets: Option<usize>,
     #[serde(default)]
     pub independent_targets: bool,
 }
@@ -316,6 +323,7 @@ pub enum Activation {
     CoreInZoneEnter,
     TaskWon,
     CoreInvoked,
+    SelectedCore,
     ScoredCoreInvoked,
     ScoredMysticWin,
     Play,
@@ -417,6 +425,7 @@ pub enum InputShape {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum PlanCost {
     Assets { count: u32 },
+    Secrecy {},
     AssetsX {},
     Honor { count: u32 },
     Influence { count: usize },
@@ -481,6 +490,7 @@ pub enum PlanFilter {
     CostAtMost { value: u32 },
     CostWithinSecrecy { extra: u32 },
     CostEquals { value: u32 },
+    CostMoreThanControllerAssets {},
     IconsAtMost { value: u32 },
     NoMagic {},
     Unique {},
@@ -556,6 +566,7 @@ pub enum PlanCondition {
     EnemyHandAtMost { count: usize },
     ControlAtLeast { count: usize, filter: PlanFilter },
     SourceAlive {},
+    SourceInPlay {},
     SourceSeals { minimum: usize },
     HigherSecrecy {},
     All { conditions: Vec<PlanCondition> },
@@ -585,7 +596,7 @@ pub enum WoundAmount { InvestigationPlusOne }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum SeatAction { EvenTopAsset, WoundCharacter, WoundLocalCharacter, ReturnOtherCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, SacrificeHidden, RemoveInfluence(usize), SacrificeDraw, CharacterAsset, InfluenceRecover }
+pub enum SeatAction { EvenTopAsset, WoundCharacter, WoundLocalCharacter, ReturnOtherCharacter, HideCharacter, SealPermanent, SacrificeAttachment, SacrificeAsset, SacrificeCharacter, SacrificeHidden, RemoveInfluence(usize), SacrificeDraw, SacrificeForSecrecy, CharacterAsset, InfluenceRecover }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -623,7 +634,12 @@ pub enum PlanOp {
     DeployCore { region: usize },
     DeployCoreHere {},
     CoreToHand {},
-    DrinkBlood {},
+    DrinkBlood { #[serde(default)] targets: bool },
+    RemoveCoreRest {},
+    SacrificeForSecrecy {},
+    HideControlled { maximum: usize, minimum_advancement: u32 },
+    PlaceTopCharacterUntilEnd { target: usize },
+    TakeSecrecyUnlessPaid { target: usize, assets: u32 },
     OutsideToGrave { card: String, count: usize },
     EnterTransformed { target: usize, face: String },
     ShieldCore {},
@@ -742,6 +758,8 @@ pub enum Effect {
     RevealSelf {},
     RevealUntilEnd { entity: Entity },
     HideUntilPrepare { entity: Entity },
+    Hide { entity: Entity },
+    ControlLockedHost {},
     Destroy { entity: Entity },
     DestroyRegion { region: Region },
     Exhaust { entity: Entity, #[serde(default)] ready: bool, #[serde(default, rename = "destroySeals")] destroy_seals: bool },
@@ -983,8 +1001,8 @@ impl PlanOp {
             PlanOp::Seal { from, host, .. } => (!matches!(from, SealFrom::SourceSeal | SealFrom::Target) || slots > 0) && !matches!(host, SealHost::Target { slot } | SealHost::TargetOwnerSociety { slot } if *slot >= slots),
             PlanOp::MoveCore { target, .. } => target.is_none_or(|i| i < slots),
             PlanOp::ExhaustForTokens { target, .. } => *target < slots,
-            PlanOp::DrinkBlood {} | PlanOp::OutsideToGrave { .. } | PlanOp::DeployCoreHere {} | PlanOp::CoreToHand {} | PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
-            PlanOp::EnterTransformed { target, .. } => *target < slots,
+            PlanOp::DrinkBlood { .. } | PlanOp::RemoveCoreRest {} | PlanOp::SacrificeForSecrecy {} | PlanOp::HideControlled { .. } | PlanOp::OutsideToGrave { .. } | PlanOp::DeployCoreHere {} | PlanOp::CoreToHand {} | PlanOp::InvokeCore {} | PlanOp::ReplaceCore {} | PlanOp::DeployCore { .. } | PlanOp::ShieldCore {} | PlanOp::PayHonorDraw { .. } => true,
+            PlanOp::EnterTransformed { target, .. } | PlanOp::PlaceTopCharacterUntilEnd { target } | PlanOp::TakeSecrecyUnlessPaid { target, .. } => *target < slots,
             PlanOp::ChooseMarker { target, markers } => *target < slots && !markers.is_empty(),
             PlanOp::Discard { player, .. } => player.is_none_or(|i| i < slots),
             PlanOp::Repress { player, count, local_characters } => player.is_none_or(|i| i < slots) && [player.is_some(), count.is_some(), local_characters.is_some()].into_iter().filter(|used| *used).count() <= 1,
@@ -1024,7 +1042,8 @@ impl Effect {
                 && !matches!(attachments, Some(AttachmentGroup::EnemyOnTarget(i)) if *i >= slots),
             Self::GiveControl { player } => player.is_none_or(|i| i < slots),
             Self::ClearInfluence { target: player } => *player < slots,
-            Self::RevealUntilEnd { entity } | Self::HideUntilPrepare { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::RevealUntilEnd { entity } | Self::HideUntilPrepare { entity } | Self::Hide { entity } | Self::Sacrifice { entity } | Self::Destroy { entity } | Self::Blink { entity } | Self::AddMarker { entity, .. } | Self::TransferInfluenceIcons { entity } | Self::Wound { entity, .. } | Self::RemoveWound { entity } | Self::SealDying { host: entity } | Self::Damage { entity, .. } | Self::Exhaust { entity, .. } => entity.fits(slots),
+            Self::ControlLockedHost {} => true,
             Self::Generate { region, .. } | Self::PlaceInfluence { region, .. } => !matches!(region, EffectRegion::Target { target } if *target >= slots),
             Self::MoveMarkers { to, .. } => to.fits(slots),
             Self::UntilTurnEnd { entity, .. } => match entity {
@@ -1106,6 +1125,9 @@ fn load(
                 }
                 if a.targets.iter().enumerate().any(|(i, t)| t.host_of.is_some_and(|slot| slot >= i)) {
                     return Err(format!("{id}/{}: invalid attachment slot", a.key));
+                }
+                if a.maximum_targets.is_some_and(|max| max == 0 || a.targets.len() != 1 || a.targets[0].zone != Zone::Board) {
+                    return Err(format!("{id}/{}: invalid board target count", a.key));
                 }
                 for (op, slots) in a.ops.iter().map(|op| (op, a.targets.len())).chain(
                     a.modes.iter().flat_map(|m| m.ops.iter().map(|op| (op, m.targets.len())))) {

@@ -86154,6 +86154,525 @@
           "influence": 0
         }
       }
+    },
+    "BH19": {
+      "cardId": "BH19",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH19 幽影少女阿黛尔.webp",
+        "imageSha256": "357e470d6049e3b1a8e9228a7e1260bd6c4161ab1b925b0d8ca7da352bfa0a74",
+        "evidenceId": "card-BH19",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "幽影少女阿黛尔",
+        "colorKey": "蓝",
+        "basicType": "角色",
+        "subtypes": [
+          "吸血鬼"
+        ],
+        "printedCost": 5,
+        "defense": 1,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "额外费用：牺牲任意数量名为鲜血的附属。你每牺牲一个鲜血，幽影少女阿黛尔的所需费用减少2。",
+          "死亡触发：至多两个目标本方吸血鬼角色饮血1。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "蓝",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "blood",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "subtitle": "压轴出场",
+        "uniqueName": "阿黛尔"
+      }
+    },
+    "BH20": {
+      "cardId": "BH20",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH20 计划：避世密约.webp",
+        "imageSha256": "2017b1f67b97ea0365054dff89d8c588d9240e85cc7298f26868bff15adc148f",
+        "evidenceId": "card-BH20",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "计划：避世密约",
+        "colorKey": "蓝",
+        "basicType": "附属",
+        "subtypes": [
+          "阴谋",
+          "计划"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [
+          "秘密计划",
+          "可推进"
+        ],
+        "printedRuleTextLines": [
+          "结附于本方秘社 秘密计划 可推进",
+          "持续：在进行隐秘对抗时，你所展示的吸血鬼和阴谋牌获得+2。（在秘密计划状态下此能力不生效。）",
+          "快速行动，牺牲计划：避世密约：若本计划达成推进3，将至多三个本方角色潜伏。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "蓝",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH21": {
+      "cardId": "BH21",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH21 “发条”.webp",
+        "imageSha256": "3626cc8f255310e868a12df751e53ac084568489dabdd151ad767005f3d81df4",
+        "evidenceId": "card-BH21",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "“发条”",
+        "colorKey": "红",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "邪教徒"
+        ],
+        "printedCost": 1,
+        "defense": 1,
+        "printedKeywords": [
+          "时间标志2"
+        ],
+        "printedRuleTextLines": [
+          "时间标志2",
+          "死亡触发：自本方核心区上移除一个休整标志。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "红",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH22": {
+      "cardId": "BH22",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH22 修正者提嘉.webp",
+        "imageSha256": "e7046e2f650512a322d8209690e3039ffe52fc9b70574cb1ead210152d80c993",
+        "evidenceId": "card-BH22",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "修正者提嘉",
+        "colorKey": "红",
+        "basicType": "角色",
+        "subtypes": [
+          "神话生物",
+          "克隆体"
+        ],
+        "printedCost": 3,
+        "defense": 1,
+        "printedKeywords": [
+          "核心"
+        ],
+        "printedRuleTextLines": [
+          "持续：本方秘社上每有一个【隐秘】，修正者提嘉就获得［黑眼］和+1防御力。",
+          "快速行动，从本方秘社上移除一个【隐秘】：修正者提嘉获得屏障直到回合结束。",
+          "【核心】牺牲一个角色，然后在本方秘社上放置一个【隐秘】标志。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "blood",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "subtitle": "修格斯",
+        "uniqueName": "提嘉"
+      }
+    },
+    "BH26": {
+      "cardId": "BH26",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH26 雨果的溯时装置.webp",
+        "imageSha256": "8c4b5714507d38bfb824deed027bd72da06d147e82ef4404d572e40916790ce8",
+        "evidenceId": "card-BH26",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "雨果的溯时装置",
+        "subtitle": "来自1890年",
+        "uniqueName": "雨果的溯时装置",
+        "colorKey": "红",
+        "basicType": "附属",
+        "subtypes": [
+          "机械",
+          "时间"
+        ],
+        "printedCost": 3,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于本方秘社",
+          "准备步骤触发：在雨果的溯时装置上放置一个时间标志。",
+          "行动，1，横置，自本方卡牌上移除两个时间标志：展示你的牌库顶牌。若该牌是角色牌，你可以将其放置进场并位于目标地区。在回合结束时令该角色潜伏。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "红",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "stars",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH28": {
+      "cardId": "BH28",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH28 数据窃取者.webp",
+        "imageSha256": "d000f9ecf4a349722a4e83a72deda49047bfb1b56a20596d099a75fdddd8edf3",
+        "evidenceId": "card-BH28",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "数据窃取者",
+        "colorKey": "灰",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "工程师"
+        ],
+        "printedCost": 3,
+        "defense": 1,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "进场触发：除非目标玩家支付2，否则从其秘社上移除一个【隐秘】标志，然后在本方秘社上放置一个【隐秘】标志。",
+          "快速行动，支付2【名誉点】：潜伏。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH30": {
+      "cardId": "BH30",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH30 引咎辞职.webp",
+        "imageSha256": "3d3dd32c635852a49c84887a665ebbdcc502e95d17dc75fc5e3cddcf85c34ed1",
+        "evidenceId": "card-BH30",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "引咎辞职",
+        "colorKey": "灰",
+        "basicType": "事务",
+        "subtypes": [
+          "策略"
+        ],
+        "printedCost": 1,
+        "defense": null,
+        "printedKeywords": [
+          "隐秘：+2"
+        ],
+        "printedRuleTextLines": [
+          "隐秘：+2",
+          "快速行动：目标敌方玩家选择一个其所操控的角色，令该角色潜伏。你获得1【名誉点】。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH33": {
+      "cardId": "BH33",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH33 物种管控中心.webp",
+        "imageSha256": "13d77d8db29aae87cddcfbcfa7204f63aad61554edb0a2d5da7dce3d77173715",
+        "evidenceId": "card-BH33",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "物种管控中心",
+        "colorKey": "灰",
+        "basicType": "附属",
+        "subtypes": [
+          "机构"
+        ],
+        "printedCost": 2,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于本方秘社",
+          "强制触发：当一个角色进场时，若该角色的印刷费用大于其操控者的资产数量，牺牲物种管控中心，然后消灭该角色。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH34": {
+      "cardId": "BH34",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH34 思维同步仪.webp",
+        "imageSha256": "f60111ec499ca96a0bf17c8bb2e213bbfdc0df1de2a57a992eff051766f8c5b1",
+        "evidenceId": "card-BH34",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "思维同步仪",
+        "colorKey": "灰",
+        "basicType": "附属",
+        "subtypes": [
+          "装备",
+          "机械"
+        ],
+        "printedCost": 3,
+        "defense": null,
+        "printedKeywords": [],
+        "printedRuleTextLines": [
+          "结附于目标敌方角色",
+          "进场触发：选择一项：",
+          "·在所结附的角色上放置一个锁定标志，抓一张牌。",
+          "·若所结附的角色上有锁定标志，你获得该角色的操控权直到思维同步仪离场。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "灰",
+            "count": 1
+          }
+        ],
+        "domains": [],
+        "permanentIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
+    },
+    "BH35": {
+      "cardId": "BH35",
+      "batchId": "BH-B2B",
+      "reviewedAt": "2026-12-27",
+      "sourceVerification": {
+        "status": "completeGameplayFieldsForPinnedImage",
+        "basis": "Card.xmlAndUnderWorldPro",
+        "imagePath": "resource/ymsj-fun.github.io/cards/BH35 看护哈拉和林的乌都干.webp",
+        "imageSha256": "c05cd63e9c200d8a07eee5233c42f68e3ac66b6849a374b69bf4ac0616911c36",
+        "evidenceId": "card-BH35",
+        "scope": "Card.xml 与 RETORETO/UnderWorldPro .tres 交叉核对；授权 JPEG 无损转 WebP",
+        "blockingFields": []
+      },
+      "fields": {
+        "name": "看护哈拉和林的乌都干",
+        "colorKey": "白",
+        "basicType": "角色",
+        "subtypes": [
+          "人类",
+          "法师"
+        ],
+        "printedCost": 2,
+        "defense": 1,
+        "printedKeywords": [
+          "暴露条件：非资产"
+        ],
+        "printedRuleTextLines": [
+          "【暴露】非资产",
+          "现身触发：从游戏外寻找一张名为无名尸体的牌，将该牌置于本方墓地。"
+        ],
+        "loyalty": [
+          {
+            "kind": "color",
+            "value": "白",
+            "count": 1
+          }
+        ],
+        "domains": [
+          {
+            "id": "blood",
+            "count": 1
+          }
+        ],
+        "permanentIcons": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporaryIcons": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      }
     }
   },
   "acceptanceCaseScope": "除明确写四人流程或2V2的案例外，确定性场景以1V1为准；不声称复杂模块的多人解释已经全部核清。",

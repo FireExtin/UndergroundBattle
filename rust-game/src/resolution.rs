@@ -1647,6 +1647,17 @@ impl Game {
             crate::batch3_trap::source_label(&declaration.source),
             spec.label
         );
+        if let Some(max) = crate::plan_exec::ability_plan(&declaration.source.card.definition, &spec.key)
+            .and_then(|a| a.maximum_targets)
+        {
+            let options = self.binding_options(actor, &declaration.source, &spec.targets[0]);
+            let max = max.min(options.len());
+            if max > 0 {
+                self.choice(actor, "trigger", title, options, 0, max, None,
+                    ChoiceResolution::Declare { declaration, stage: DeclareChoice::MultipleTargets });
+            }
+            return Ok(());
+        }
         let (options, stage) = if !spec.modes.is_empty() {
             (
                 spec.modes
@@ -1708,6 +1719,13 @@ impl Game {
         if declaration.source.card.definition=="BQ065" && selected.len()!=1 {return Err("修格斯计划强制选择一个原地区目标".into());}
         let targets = match (stage, selected.first()) {
             (DeclareChoice::AttachmentOrder, _) => return self.bq030_choose(declaration, selected),
+            (DeclareChoice::MultipleTargets, Some(_)) => {
+                let slot = &declaration.ability.targets[0];
+                selected.iter().map(|id| BoundTarget {
+                    id: id.clone(), spec: slot.clone(), region_instance: None,
+                    public: self.public_target(declaration.actor, &declaration.source, slot, id),
+                }).collect()
+            }
             (DeclareChoice::Accept, _) if crate::bq030::is_attachment_declaration(&declaration) => return self.bq030_choose(declaration, selected),
             (DeclareChoice::BQ086Host { corpse }, _) => return self.bq086_choose_entry(declaration, Some(corpse), selected),
             (DeclareChoice::Target, _) if crate::bq086::seals_grave_target(&declaration.ability) => return self.bq086_choose_entry(declaration, None, selected),
@@ -2247,9 +2265,66 @@ impl Game {
                     }
                     crate::effect_plan::PlanOp::InvokeCore {} => return self.invoke_core(frame),
                     crate::effect_plan::PlanOp::MoveCore { target, ready } => return self.move_mission_core(frame, *target, *ready),
-                    crate::effect_plan::PlanOp::DrinkBlood {} => {
-                        self.self_feed_start(frame);
+                    crate::effect_plan::PlanOp::DrinkBlood { targets } => {
+                        if *targets {
+                            let recipients = frame.targets.iter()
+                                .filter(|t| self.valid_bound_target(frame.actor, &frame.source, t))
+                                .map(|t| t.id.clone()).collect();
+                            self.blood_feed_start(frame, crate::batch3_blood::BloodFeedCursor {
+                                recipients, cursor: 0, completed: vec![],
+                            });
+                        } else {
+                            self.self_feed_start(frame);
+                        }
                         return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::RemoveCoreRest {} => {
+                        if let Some(zone) = self.core_zones.iter_mut().find(|z| z.owner == frame.actor) {
+                            zone.rest = zone.rest.saturating_sub(1);
+                        }
+                    }
+                    crate::effect_plan::PlanOp::SacrificeForSecrecy {} => {
+                        if self.seat_modes(&frame, frame.actor, &[crate::effect_plan::SeatAction::SacrificeForSecrecy], false) {
+                            return Ok(());
+                        }
+                    }
+                    crate::effect_plan::PlanOp::HideControlled { maximum, minimum_advancement } => {
+                        if frame.source.card.advancement_markers >= *minimum_advancement {
+                            let options: Vec<_> = self.regions.iter().enumerate().flat_map(|(r, region)| {
+                                region.cards.iter().map(move |c| (r, c))
+                            }).filter(|(_, c)| !c.face_down && c.is_character() && c.controller == frame.actor)
+                                .map(|(r, c)| self.option(c, frame.actor, Some(r), None)).collect();
+                            let max = options.len().min(*maximum);
+                            if max > 0 {
+                                self.choice(frame.actor, "hide", "选择要潜伏的本方角色".into(), options, 0, max, None,
+                                    ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::HideControlled });
+                                return Ok(());
+                            }
+                        }
+                    }
+                    crate::effect_plan::PlanOp::PlaceTopCharacterUntilEnd { target } => {
+                        if let Some(card) = self.players[frame.actor].deck.first() {
+                            let name = card.name().clone();
+                            let options = card.is_character().then(|| self.option(card, frame.actor, None, None));
+                            self.note(format!("{} 展示库顶：{name}", self.players[frame.actor].name));
+                            if let Some(option) = options {
+                                let region = frame.targets[*target].public.region.unwrap();
+                                self.choice(frame.actor, "place", "可将展示的角色置入目标地区".into(), vec![option], 0, 1, None,
+                                    ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::PlaceTopCharacterUntilEnd { region } });
+                                return Ok(());
+                            }
+                        }
+                    }
+                    crate::effect_plan::PlanOp::TakeSecrecyUnlessPaid { target, assets } => {
+                        let seat = frame.targets[*target].id.strip_prefix('p').unwrap().parse::<usize>().unwrap();
+                        if self.resources(seat) >= *assets {
+                            self.choice(seat, "pay", format!("可支付{assets}阻止窃取隐秘"),
+                                vec![ChoiceOption { id: "pay".into(), label: format!("支付{assets}"), card: None }],
+                                0, 1, None, ChoiceResolution::Frame { frame: Box::new(frame),
+                                    choice: FrameChoice::TakeSecrecyUnlessPaid { assets: *assets } });
+                            return Ok(());
+                        }
+                        self.take_secrecy(frame.actor, seat);
                     }
                     crate::effect_plan::PlanOp::OutsideToGrave { card, count } => {
                         for _ in 0..*count {
@@ -3654,6 +3729,21 @@ impl Game {
             }
             FrameChoice::BQ078CorpseReturn => {
                 self.bq078_return_complete(&frame, chooser, &selected)?;
+            }
+            FrameChoice::HideControlled => {
+                for id in &selected { self.hide_in_place(id); }
+            }
+            FrameChoice::PlaceTopCharacterUntilEnd { region } => {
+                if !selected.is_empty() {
+                    let c = self.players[chooser].deck.remove(0);
+                    let mut c = self.reset_zone_card(c);
+                    c.hide_at_end = true;
+                    self.enter_placed_character(c, chooser, region, false, false);
+                }
+            }
+            FrameChoice::TakeSecrecyUnlessPaid { assets } => {
+                if selected.is_empty() { self.take_secrecy(frame.actor, chooser); }
+                else { self.capture_money(chooser, assets, PaidCost::Assets)?; }
             }
             FrameChoice::OptionalDraw => {
                 if !selected.is_empty() && self.draw_with_frame(chooser, 1, false, &frame) { return Ok(()); }

@@ -38,6 +38,10 @@ impl Game {
                 }
                 attachment.card.controller
             }
+            ControlLifetime::AttachmentLeaves { source_instance } => {
+                self.attachments.iter().find(|a| a.card.id == *source_instance && a.host_id == target.id)?;
+                effect.recipient
+            }
             ControlLifetime::SourceLeaves { source_instance } => {
                 let (_, source) = self.board(source_instance)?;
                 if source.face_down {

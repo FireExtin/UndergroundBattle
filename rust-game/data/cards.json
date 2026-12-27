@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.130-bh",
-  "engineVersion": "rust-v0.2.141-bh",
+  "cardPoolVersion": "limited-v2.131-bh",
+  "engineVersion": "rust-v0.2.142-bh",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -27457,6 +27457,420 @@
         "record": "ZHBH05",
         "image": "resource/ymsj-fun.github.io/cards/BH05 计划：虚拟导师.webp",
         "imageSha256": "0a4dbb8054414fe7347037a27f9ef8d39c2282f8cf4d204b2b806e8f476d64f0"
+      }
+    },
+    {
+      "id": "BH19",
+      "name": "幽影少女阿黛尔",
+      "kind": "character",
+      "subtypes": [
+        "吸血鬼"
+      ],
+      "cost": 5,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "额外费用：牺牲任意数量名为鲜血的附属。你每牺牲一个鲜血，幽影少女阿黛尔的所需费用减少2。\n死亡触发：至多两个目标本方吸血鬼角色饮血1。",
+      "keywords": [],
+      "unique": true,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH19",
+        "image": "resource/ymsj-fun.github.io/cards/BH19 幽影少女阿黛尔.webp",
+        "imageSha256": "357e470d6049e3b1a8e9228a7e1260bd6c4161ab1b925b0d8ca7da352bfa0a74"
+      },
+      "subtitle": "压轴出场",
+      "uniqueName": "阿黛尔"
+    },
+    {
+      "id": "BH20",
+      "name": "计划：避世密约",
+      "kind": "attachment",
+      "subtypes": [
+        "阴谋",
+        "计划"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "蓝色"
+      ],
+      "loyaltyText": "蓝",
+      "color": "蓝",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社 秘密计划 可推进\n持续：在进行隐秘对抗时，你所展示的吸血鬼和阴谋牌获得+2。（在秘密计划状态下此能力不生效。）\n快速行动，牺牲计划：避世密约：若本计划达成推进3，将至多三个本方角色潜伏。",
+      "keywords": [
+        "秘密计划",
+        "可推进"
+      ],
+      "unique": false,
+      "society": "王座会",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH20",
+        "image": "resource/ymsj-fun.github.io/cards/BH20 计划：避世密约.webp",
+        "imageSha256": "2017b1f67b97ea0365054dff89d8c588d9240e85cc7298f26868bff15adc148f"
+      }
+    },
+    {
+      "id": "BH21",
+      "name": "“发条”",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "邪教徒"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "红",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "时间标志2\n死亡触发：自本方核心区上移除一个休整标志。",
+      "keywords": [
+        "时间标志2"
+      ],
+      "unique": false,
+      "society": "鸣钟教派",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH21",
+        "image": "resource/ymsj-fun.github.io/cards/BH21 “发条”.webp",
+        "imageSha256": "3626cc8f255310e868a12df751e53ac084568489dabdd151ad767005f3d81df4"
+      }
+    },
+    {
+      "id": "BH22",
+      "name": "修正者提嘉",
+      "kind": "character",
+      "subtypes": [
+        "神话生物",
+        "克隆体"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "红",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 1,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "持续：本方秘社上每有一个【隐秘】，修正者提嘉就获得［黑眼］和+1防御力。\n快速行动，从本方秘社上移除一个【隐秘】：修正者提嘉获得屏障直到回合结束。\n【核心】牺牲一个角色，然后在本方秘社上放置一个【隐秘】标志。",
+      "keywords": [
+        "核心"
+      ],
+      "unique": true,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH22",
+        "image": "resource/ymsj-fun.github.io/cards/BH22 修正者提嘉.webp",
+        "imageSha256": "e7046e2f650512a322d8209690e3039ffe52fc9b70574cb1ead210152d80c993"
+      },
+      "subtitle": "修格斯",
+      "uniqueName": "提嘉"
+    },
+    {
+      "id": "BH26",
+      "name": "雨果的溯时装置",
+      "kind": "attachment",
+      "subtypes": [
+        "机械",
+        "时间"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "红色"
+      ],
+      "loyaltyText": "红",
+      "color": "红",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n准备步骤触发：在雨果的溯时装置上放置一个时间标志。\n行动，1，横置，自本方卡牌上移除两个时间标志：展示你的牌库顶牌。若该牌是角色牌，你可以将其放置进场并位于目标地区。在回合结束时令该角色潜伏。",
+      "keywords": [],
+      "unique": true,
+      "subtitle": "来自1890年",
+      "uniqueName": "雨果的溯时装置",
+      "society": "鸣钟教派",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH26",
+        "image": "resource/ymsj-fun.github.io/cards/BH26 雨果的溯时装置.webp",
+        "imageSha256": "8c4b5714507d38bfb824deed027bd72da06d147e82ef4404d572e40916790ce8"
+      }
+    },
+    {
+      "id": "BH28",
+      "name": "数据窃取者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "工程师"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "进场触发：除非目标玩家支付2，否则从其秘社上移除一个【隐秘】标志，然后在本方秘社上放置一个【隐秘】标志。\n快速行动，支付2【名誉点】：潜伏。",
+      "keywords": [],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH28",
+        "image": "resource/ymsj-fun.github.io/cards/BH28 数据窃取者.webp",
+        "imageSha256": "d000f9ecf4a349722a4e83a72deda49047bfb1b56a20596d099a75fdddd8edf3"
+      }
+    },
+    {
+      "id": "BH30",
+      "name": "引咎辞职",
+      "kind": "spell",
+      "subtypes": [
+        "策略"
+      ],
+      "cost": 1,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘：+2\n快速行动：目标敌方玩家选择一个其所操控的角色，令该角色潜伏。你获得1【名誉点】。",
+      "keywords": [
+        "隐秘：+2"
+      ],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH30",
+        "image": "resource/ymsj-fun.github.io/cards/BH30 引咎辞职.webp",
+        "imageSha256": "3d3dd32c635852a49c84887a665ebbdcc502e95d17dc75fc5e3cddcf85c34ed1"
+      }
+    },
+    {
+      "id": "BH33",
+      "name": "物种管控中心",
+      "kind": "attachment",
+      "subtypes": [
+        "机构"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于本方秘社\n强制触发：当一个角色进场时，若该角色的印刷费用大于其操控者的资产数量，牺牲物种管控中心，然后消灭该角色。",
+      "keywords": [],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH33",
+        "image": "resource/ymsj-fun.github.io/cards/BH33 物种管控中心.webp",
+        "imageSha256": "13d77d8db29aae87cddcfbcfa7204f63aad61554edb0a2d5da7dce3d77173715"
+      }
+    },
+    {
+      "id": "BH34",
+      "name": "思维同步仪",
+      "kind": "attachment",
+      "subtypes": [
+        "装备",
+        "机械"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "灰色"
+      ],
+      "loyaltyText": "灰",
+      "color": "灰",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "结附于目标敌方角色\n进场触发：选择一项：\n·在所结附的角色上放置一个锁定标志，抓一张牌。\n·若所结附的角色上有锁定标志，你获得该角色的操控权直到思维同步仪离场。",
+      "keywords": [],
+      "unique": false,
+      "society": "国家机构",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH34",
+        "image": "resource/ymsj-fun.github.io/cards/BH34 思维同步仪.webp",
+        "imageSha256": "f60111ec499ca96a0bf17c8bb2e213bbfdc0df1de2a57a992eff051766f8c5b1"
+      }
+    },
+    {
+      "id": "BH35",
+      "name": "看护哈拉和林的乌都干",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "鲜血",
+      "icons": {
+        "permanent": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【暴露】非资产\n现身触发：从游戏外寻找一张名为无名尸体的牌，将该牌置于本方墓地。",
+      "keywords": [
+        "暴露条件：非资产"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH35",
+        "image": "resource/ymsj-fun.github.io/cards/BH35 看护哈拉和林的乌都干.webp",
+        "imageSha256": "c05cd63e9c200d8a07eee5233c42f68e3ac66b6849a374b69bf4ac0616911c36"
       }
     }
   ],

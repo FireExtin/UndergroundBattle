@@ -134,6 +134,9 @@ impl Game {
         if core.card.text_was_blank { return self.resolve_frame(frame); }
         let previous = self.effects.len();
         self.emit_plan_step(crate::effect_plan::Activation::CoreInvoked, crate::rules::Event::CoreInvoked, None, |s| s == actor);
+        if crate::plan_exec::event_plan(&core.card.definition, crate::effect_plan::Activation::SelectedCore).is_some() {
+            self.emit_event(actor, core.clone(), crate::rules::Event::SelectedCore);
+        }
         self.batch3_register_entry_order(&format!("{}:{}", frame.frame_id, frame.cursor), previous);
         match core.card.definition.as_str() {
             crate::bq044::ID => self.bq044_core_start(frame, Box::new(core)),

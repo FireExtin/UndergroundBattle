@@ -305,6 +305,8 @@ impl Game {
                             .count() as i64),
                         crate::effect_plan::Grant::ShownPrintedCombat { filter } if filter.matches(self, c, &shown.card, false) =>
                             Some(i64::from(printed.permanent_icons.combat + printed.temporary_icons.combat)),
+                        crate::effect_plan::Grant::ShownBonus { filter, amount } if filter.matches(self, c, &shown.card, false) =>
+                            Some(i64::from(*amount)),
                         crate::effect_plan::Grant::DefenseAndShownPerOther { .. } => Some(i64::from(self.defense_and_shown_bonus(c))),
                         crate::effect_plan::Grant::ShownModifier { amount, initiative_only, society, color, on_society, self_when: None } if
                             (!on_society || self.attachments.iter().any(|a| a.card.id == c.id && self.society_host_seat(&a.host_id) == Some(c.controller)))

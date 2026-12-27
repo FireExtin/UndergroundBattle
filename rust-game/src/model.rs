@@ -838,6 +838,7 @@ pub enum PaidCost {
     SacrificedAsset { instance: String, printed_cost: u32 },
     RevealedSource,
     RemovedRevival,
+    RemovedSecrecy,
     ScoredSource { instance: String, removed: u32 },
     SealedCards(Vec<String>),
     BottomGrave(String),
@@ -939,6 +940,7 @@ pub struct Declaration {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum DeclareChoice {
+    MultipleTargets,
     RaidTargets { chosen: Vec<BoundTarget>, limit: usize },
     BQ086Host { corpse: Box<BoundTarget> },
     AttachmentOrder,
@@ -949,6 +951,9 @@ pub enum DeclareChoice {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FrameChoice {
     PayToContinue,
+    HideControlled,
+    PlaceTopCharacterUntilEnd { region: usize },
+    TakeSecrecyUnlessPaid { assets: u32 },
     XG12Host,
     ExhaustSource { reference: crate::effect_plan::PlanRef },
     PlaceHidden,
@@ -1238,6 +1243,7 @@ pub enum ControlLifetime {
     CQ24Attachment { source_instance: String, event_id: String, turn: u32 },
     TurnEnd { turn: u32 },
     Attached { source_instance: String },
+    AttachmentLeaves { source_instance: String },
     SourceLeaves { source_instance: String },
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
