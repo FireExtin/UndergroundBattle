@@ -303,8 +303,8 @@ struct ExternalSearch {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ExternalDecision {
+    source: Option<String>,
     room_id: Option<String>,
-    game_index: Option<u64>,
     version: Option<Value>,
     revision: Option<Value>,
     seat: Option<usize>,
@@ -405,7 +405,7 @@ impl ExternalDecision {
 
 fn read_decisions(
     reader: impl BufRead,
-    seen: &mut HashSet<(String, u64, String, usize)>,
+    seen: &mut HashSet<(String, String, String, usize)>,
 ) -> Result<Vec<nn_train::Sample>> {
     let mut out = Vec::new();
     for (i, line) in reader.lines().enumerate() {
@@ -416,9 +416,9 @@ fn read_decisions(
         }
         let row: ExternalDecision = serde_json::from_str(&line).map_err(|e| location(e.to_string()))?;
         let key = row.room_id.clone().zip(row.seat).and_then(|(room, seat)| {
-            let version = row.version.as_ref().or(row.revision.as_ref()).map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
+            let version = row.revision.as_ref().or(row.version.as_ref()).map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
                 .or_else(|| row.view.as_ref().map(|v| v.version.to_string()))?;
-            Some((room, row.game_index.unwrap_or(0), version, seat))
+            Some((row.source.clone().unwrap_or_default(), room, version, seat))
         });
         if key.as_ref().is_some_and(|key| seen.contains(key)) {
             continue;
@@ -883,12 +883,21 @@ mod tests {
                 "view": view, "search": {"visits": 8}
             })),
         }, 1.0, Some(&writer)).unwrap();
-        fs::write(&plain_path, writer.into_inner().unwrap()).unwrap();
+        let plain = writer.into_inner().unwrap();
+        fs::write(&plain_path, &plain).unwrap();
         let status = Command::new("gzip").arg("-c").arg(&plain_path)
             .stdout(File::create(&path).unwrap()).status().unwrap();
         assert!(status.success());
-        let loaded = load_decisions(&[path.to_str().unwrap(), plain_path.to_str().unwrap()]).unwrap();
-        assert_eq!(loaded.len(), 1);
+        let other_source = dir.path().join("other-source.jsonl");
+        let mut row: Value = serde_json::from_slice(&plain).unwrap();
+        row["revision"] = json!(row["version"].to_string());
+        fs::write(&other_source, format!("{row}\n")).unwrap();
+        let files = [path.to_str().unwrap(), plain_path.to_str().unwrap(), other_source.to_str().unwrap()];
+        assert_eq!(load_decisions(&files).unwrap().len(), 1);
+        row["source"] = json!("sites");
+        fs::write(&other_source, format!("{row}\n")).unwrap();
+        let loaded = load_decisions(&files).unwrap();
+        assert_eq!(loaded.len(), 2);
         assert_eq!(loaded[0].target_probs, sample.target_probs);
         assert_eq!(loaded[0].target_value, sample.target_value);
         assert!((loaded[0].target_value - 0.4).abs() < 1e-6);

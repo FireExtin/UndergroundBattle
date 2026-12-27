@@ -20,7 +20,18 @@ python3 tools/r2-arena-sync.py --env-file "$R2_ENV_FILE" pull \
   --prefix "$R2_DECISION_PREFIX" --dest ./training-data
 ```
 
-Decision JSONL or gzip JSONL contains one pre-decision `view` per line with `legalActions` and an `executedIndex` or `chosenIndex`. Training also reads `botTraces` nested in finished-room exports and accepts a live API JSON array as an explicit `--data bot-traces.json` input. Include matching finished-room JSONL exports to join `winnerTeam` by `roomId`.
+Decision JSONL or gzip JSONL contains one pre-decision `view` per line with `legalActions` and an `executedIndex` or `chosenIndex`. Live decision exports carry a source and the final outcome. Training also reads nested `botTraces` and explicit API JSON arrays. If the decisions lack outcomes, include finished-room exports from the same source.
+
+Export from a native SQLite backup or a local SQLite database restored from a D1 export. Keep the outbox across hourly runs so a failed upload can resume even when the source snapshot changes.
+
+```bash
+python3 tools/r2-arena-sync.py --env-file "$R2_ENV_FILE" sync-sqlite \
+  --db "$ARENA_SNAPSHOT" --source aliyun --outbox ./arena-outbox
+```
+
+Use `--source sites` for the overseas D1 snapshot. The finished revision is journaled before a room can restart. The producer uses immutable keys under `meta/live/<source>/`, `meta/decisions/<source>/`, and `meta/decks/<source>/`. For local verification, `export-sqlite --source ... --out-decisions ...` generates a flat shard without reading R2 credentials. Rust `selfplay train-loop --decision-shard` and the GPU trainer both accept the flat shard.
+
+For paired arena matches, `python3 tools/hw_arena_client.py --server "$ARENA_URL" --source sites --mode duel --swap-sides --games 2 --game-seed 19 --out decisions.jsonl` keeps the decks, seed, and opening team fixed within each pair. Use `--mode teams` to swap opposing seats within the same positional role. The CLI reports capped games separately and prints decision coverage, throughput, and external bot thinking percentiles.
 
 ```bash
 python3 tools/r2-arena-sync.py --env-file "$R2_ENV_FILE" pull \
@@ -30,7 +41,7 @@ python tools/gpu-train/train_gpu.py --arch hwn4 --data ./training-data \
   --init-hwn4 rust-game/src/bot/master_weights.bin --out-dir ./runs/hwn4 \
   --epochs 10 --batch-size 128 --lr 0.0003 --val-split 0.1
 
-python tools/gpu-train/train_gpu.py --arch hwn5 \
+python tools/gpu-train/train_gpu.py --arch hwn5 --require-gpu \
   --data '/home/ddd/Documents/Codex/hidden-world/jobs/master-ai/rick-arena-200/clean-194.jsonl' \
   --out-dir ./runs/hwn5 --epochs 10 --batch-size 256 --lr 0.0003 --val-split 0.1
 
@@ -41,7 +52,7 @@ python tools/gpu-train/train_gpu.py --arch hwn4 --data ./training-data \
 
 Policy targets use search visits when logged and the executed or chosen action otherwise. Value targets use the decision's outcome, the finished winner, or the search estimate in that order. Rejected live decisions are skipped. Rule scores from the decision or search trace are kept, with zero for missing scores. Deck and other optional view features use the data present in each export.
 
-Training streams features, shuffles a bounded buffer, pads each batch to its largest card and action sets, and splits by `(roomId, gameIndex)`. Epoch logs report wall time for loading, featurizing, fitting, and evaluation. With `--distill-from`, the frozen HWN5 teacher supplies a policy over the same candidates and a value. The HWN4 student weights teacher and logged targets equally. For rows without a value label, distillation uses the teacher value. The teacher must come from an HWN5 run using the stable slot manifest. Each run selects `best.pt` using held-out logged targets. HWN4 also writes `hwn4.bin`, ready to use as `rust-game/src/bot/master_weights.bin` at the next Rust build.
+Training streams features, shuffles a bounded buffer, pads each batch to its largest card and action sets, and splits by `(source, roomId)`. Decision deduplication adds the revision and seat to that identity. Epoch logs report wall time for loading, featurizing, fitting, and evaluation. With `--distill-from`, the frozen HWN5 teacher supplies a policy over the same candidates and a value. The HWN4 student weights teacher and logged targets equally. For rows without a value label, distillation uses the teacher value. The teacher must come from an HWN5 run using the stable slot manifest. Each run selects `best.pt` using held-out logged targets. HWN4 also writes `hwn4.bin`, ready to use as `rust-game/src/bot/master_weights.bin` at the next Rust build.
 
 ## HWN4 layout
 

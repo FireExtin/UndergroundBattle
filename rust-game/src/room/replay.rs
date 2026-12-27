@@ -15,6 +15,8 @@ pub enum Journal {
         events: Vec<SessionEvent>,
         #[serde(rename = "practiceBefore", skip_serializing_if = "Option::is_none")]
         practice_before: Option<String>,
+        #[serde(rename = "arenaFinish", skip_serializing_if = "Option::is_none")]
+        arena_finish: Option<String>,
     },
 }
 

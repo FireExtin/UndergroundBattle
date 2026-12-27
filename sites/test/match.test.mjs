@@ -21,6 +21,54 @@ function matchApi(fetchApi) {
   return { call, join };
 }
 
+test('the D1 room records committed Master actions once and exposes them only after finish', async t => {
+  const h = await harness(t);
+  const found = await h.api('/api/match', { name: '训练局', mode: 'duel', deck: 'watchers',
+    botDeck: 'watchers', botDifficulty: 'master', allowBots: true, botAfterSeconds: 0, gameSeed: 1, firstTeam: 0 });
+  const { body: session } = await h.api(`/api/match/${found.body.ticket}`);
+  const room = `/api/rooms/${session.roomId}`;
+  assert.equal((await h.api(`${room}/bot-traces`, undefined, session)).status, 400);
+
+  for (let i = 0; i < 8; i++) {
+    await h.api(`${room}/state`, undefined, session);
+    const stored = await h.store().room(session.roomId);
+    const command = JSON.parse(kernel.botCommand(stored.state, session.seat));
+    command.commandId = `human-${i}`;
+    const response = await h.api(`${room}/commands`, command, session);
+    assert.equal(response.status, 200);
+    if (i === 0) assert.deepEqual(await h.api(`${room}/commands`, command, session), response);
+  }
+
+  const { body: view } = await h.api(`${room}/state`, undefined, session);
+  const finished = await h.api(`${room}/commands`, { commandId: 'finish', expectedVersion: view.version,
+    action: { kind: 'concede' } }, session);
+  assert.equal(finished.body.status, 'finished');
+  await h.reopen();
+  const traces = await h.api(`${room}/bot-traces`, undefined, session);
+  assert.equal(traces.status, 200);
+  const entries = await h.store().journal(session.roomId, finished.body.version);
+  const expected = entries.flatMap(entry => JSON.parse(entry).SessionEvents?.events || [])
+    .filter(({ Command }) => Command && Command.seat !== session.seat && Command.command.action.kind !== 'beginResponse')
+    .map(({ Command }) => Command.command.expectedVersion);
+  assert.deepEqual(traces.body.map(trace => trace.version), expected);
+  assert.ok(traces.body.some(trace => trace.executedIndex !== null));
+  assert.deepEqual(await h.api(`${room}/bot-traces?invite=${session.inviteCode}`), traces);
+
+  const restarted = await h.api(`${room}/commands`, { commandId: 'restart', expectedVersion: finished.body.version,
+    action: { kind: 'game', action: { kind: 'restart' } } }, session);
+  assert.equal(restarted.body.status, 'playing');
+  const { body: current } = await h.api(`${room}/state`, undefined, session);
+  const second = await h.api(`${room}/commands`, { commandId: 'finish-again', expectedVersion: current.version,
+    action: { kind: 'concede' } }, session);
+  assert.equal(second.body.status, 'finished');
+  const latest = await h.api(`${room}/bot-traces`, undefined, session);
+  assert.equal(latest.status, 200);
+  assert.ok(latest.body.every(trace => trace.version >= restarted.body.version));
+  const rounds = (await h.store().journal(session.roomId, second.body.version))
+    .filter(entry => JSON.parse(entry).SessionEvents?.arenaFinish);
+  assert.equal(rounds.length, 2);
+});
+
 async function contract(fetchApi) {
   const { call, join } = matchApi(fetchApi);
   const queue = await join('取消');

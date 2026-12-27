@@ -8,6 +8,8 @@ import runpy
 import sqlite3
 import tempfile
 import unittest
+import subprocess
+import sys
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
@@ -23,14 +25,16 @@ def response(data, status=200, remaining=0):
 
 
 class ExportTests(unittest.TestCase):
-    def test_finished_traces_are_ordered_and_redacted_and_old_databases_still_export(self):
+    def test_finished_traces_are_flat_redacted_and_exclude_begin_response(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            db, log, decks = (root / name for name in ("arena.sqlite3", "rooms.jsonl.gz", "decks.json"))
+            db, log, decks, decisions = (root / name for name in
+                ("arena.sqlite3", "rooms.jsonl.gz", "decks.json", "decisions.jsonl.gz"))
             with closing(sqlite3.connect(db)) as conn:
                 conn.executescript("""
                     CREATE TABLE rooms(id, revision, updated_ms, state);
                     CREATE TABLE commands(room_id, command_id, seat, expected_version, action);
+                    CREATE TABLE journal(room_id, version, entry);
                 """)
                 player_name = "私人昵称"
                 game = dict(players=[dict(seat=0, name=player_name, deck_id="watchers")],
@@ -55,25 +59,87 @@ class ExportTests(unittest.TestCase):
                             pendingChoice=dict(options=[dict(label=f"选择 {player_name}")]),
                             log=[dict(text=f"{player_name} 使用 私人牌组")])
                 for room_id, version in (("finished", 2), ("unfinished", 1), ("finished", 1)):
-                    trace = dict(version=version, view=view, chosenAction=dict(kind="choose", token=private),
+                    trace = dict(version=version, seat=0, team=1, accepted=True, executedIndex=0,
+                                 view=view, chosenAction=dict(kind="choose", token=private),
                                  legalActions=[dict(kind="choose", label=f"选择 {player_name}")], search=dict(visits=3))
                     conn.execute("INSERT INTO bot_traces VALUES (?, ?, ?, 1)", (room_id, version, json.dumps(trace)))
+                conn.execute("INSERT INTO commands VALUES ('finished','open-response',0,1,?)",
+                             (json.dumps(dict(kind="beginResponse")),))
                 conn.commit()
-            sync["export_sqlite"](db, log, decks)
-            with gzip.open(log, "rt", encoding="utf-8") as file:
+            subprocess.run([sys.executable, str(Path(__file__).with_name("r2-arena-sync.py")),
+                            "export-sqlite", "--db", str(db), "--out-jsonl", str(log),
+                            "--out-decks", str(decks), "--out-decisions", str(decisions),
+                            "--source", "aliyun"], check=True, capture_output=True)
+            with gzip.open(decisions, "rt", encoding="utf-8") as file:
                 exported = file.read()
             for value in (private, player_name, "私人牌组", '"inviteCode"', '"token"'):
                 self.assertNotIn(value, exported)
-            records = [json.loads(line) for line in exported.splitlines()]
+            with gzip.open(log, "rt", encoding="utf-8") as file:
+                records = [json.loads(line) for line in file]
             self.assertEqual(records[1:], legacy[1:])
-            traces = records[0].pop("botTraces")
-            self.assertEqual(records[0], legacy[0])
-            self.assertEqual([trace["version"] for trace in traces], [1, 2])
+            self.assertTrue(all("botTraces" not in record for record in records))
+            traces = [json.loads(line) for line in exported.splitlines()]
+            self.assertEqual([(row["source"], row["roomId"], row["revision"], row["seat"], row["outcome"])
+                              for row in traces], [("aliyun", "finished", "2", 0, 1)])
             self.assertEqual(traces[0]["chosenAction"], {"kind": "choose"})
             self.assertEqual(traces[0]["search"], {"visits": 3})
             self.assertEqual(traces[0]["view"]["yourDeck"], {"cards": []})
             self.assertEqual(traces[0]["view"]["log"], [{"text": "p0 使用 牌组"}])
             self.assertEqual(traces[0]["legalActions"][0]["label"], "选择 p0")
+
+    def test_sites_journal_shards_survive_an_interrupted_upload(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            db, outbox = root / "sites.sqlite3", root / "outbox"
+            with closing(sqlite3.connect(db)) as conn:
+                conn.executescript("""
+                    CREATE TABLE rooms(id, version, updated_ms, state);
+                    CREATE TABLE journal(room_id, version, entry);
+                """)
+                game = dict(status="finished", version=8, mode="duel", seed=1, versions={}, first_team=0,
+                            winner_team=None, turn=2, chronicle=[],
+                            players=[dict(name="Guest", seat=0, deck_id="watchers")])
+                conn.execute("INSERT INTO rooms VALUES ('same-room',9,200,?)",
+                             (json.dumps(dict(game=dict(game, status="playing", version=9))),))
+                trace = dict(version=7, seat=0, team=0, accepted=True, executedIndex=0,
+                             view=dict(players=[dict(name="Guest", seat=0)]))
+                entry = dict(SessionEvents=dict(events=[dict(Command=dict(seat=0, command=dict(
+                    commandId="bot:0:7", expectedVersion=7, action=dict(kind="passResponse"))))], botTrace=trace,
+                    arenaFinish=json.dumps(dict(game=game, pacing=dict(lastServerNowMs=100)))))
+                conn.execute("INSERT INTO journal VALUES ('same-room',8,?)", (json.dumps(entry),))
+                restart = dict(SessionEvents=dict(events=[dict(Command=dict(seat=0, command=dict(
+                    commandId="restart", expectedVersion=8, action=dict(kind="game", action=dict(kind="restart")))))]))
+                conn.execute("INSERT INTO journal VALUES ('same-room',9,?)", (json.dumps(restart),))
+                conn.commit()
+
+            sync["queue_sqlite"](db, outbox, "sites")
+            [shard] = list((outbox / "meta/decisions").rglob("*.jsonl.gz"))
+            with gzip.open(shard, "rt", encoding="utf-8") as file:
+                row = json.loads(file.readline())
+            self.assertEqual((row["source"], row["revision"], row["outcome"]), ("sites", "7", 0))
+            self.assertNotIn("Guest", json.dumps(row))
+            self.assertEqual(len(list((outbox / "meta/live").rglob("*.jsonl.gz"))), 1)
+
+            remote, attempts = set(), []
+
+            class InterruptedR2:
+                def keys(self, prefix):
+                    return [key for key in remote if key.startswith(prefix)]
+
+                def push(self, path, key):
+                    attempts.append(key)
+                    if len(attempts) == 2:
+                        raise OSError("connection lost")
+                    remote.add(key)
+
+            r2 = InterruptedR2()
+            with self.assertRaises(OSError):
+                sync["sync_outbox"](r2, outbox, "sites")
+            sync["queue_sqlite"](db, outbox, "sites")
+            sync["sync_outbox"](r2, outbox, "sites")
+            sync["sync_outbox"](r2, outbox, "sites")
+            self.assertEqual(len(remote), 2)
+            self.assertEqual(attempts, [attempts[0], attempts[1], attempts[1]])
 
 
 class SyncTests(unittest.TestCase):

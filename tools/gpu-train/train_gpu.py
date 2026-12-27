@@ -122,6 +122,8 @@ def train(args, paths, winners):
     torch.manual_seed(0)
     rng = random.Random(0)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if args.require_gpu and device.type != "cuda":
+        raise SystemExit("GPU training requested, but PyTorch cannot access a CUDA or ROCm device")
     dtype = None
     if device.type == "cuda":
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
@@ -192,6 +194,7 @@ def main():
     parser.add_argument("--init-hwn4", type=Path)
     parser.add_argument("--distill-from", type=Path, help="HWN5 best.pt teacher for an HWN4 student")
     parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--require-gpu", action="store_true", help="Exit if CUDA or ROCm is unavailable")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--lr", type=float, default=3e-4)

@@ -82,10 +82,12 @@ export class RoomService {
     const passHistory = records.map(({ record, version }) => publicPassRecord(record, version)).filter(Boolean);
     return passHistory.length ? { ...view, passHistory } : view;
   }
-  sessionEntry(state, next) {
+  sessionEntry(state, next, botTrace) {
     const publicPasses = capturePasses(this.kernel, state, next);
     const entry = JSON.stringify({ SessionEvents: { events: next.journal,
       ...(next.savePractice ? { practiceBefore: state } : {}),
+      ...(botTrace ? { botTrace } : {}),
+      ...(next.view.status === 'finished' ? { arenaFinish: next.state } : {}),
       ...(publicPasses.length ? { publicPasses } : {}) } });
     return { entry, pruneThrough: next.prunePracticeThrough };
   }
@@ -187,6 +189,12 @@ export class RoomService {
     const entries = await this.store.journal(id, room.version);
     return call(() => this.kernel.replay(room.state, room.initial_state, entries));
   }
+  async botTraces(id, authorization, invite) {
+    const seat = invite === null ? await this.authenticated(id, authorization) : 0;
+    const room = invite === null ? await this.store.room(id) : await this.invited(id, invite);
+    if (this.view(room.state, seat).status !== 'finished') bad('仅可读取已结束牌桌的人机轨迹');
+    return this.store.botTraces(id, room.version);
+  }
   async spectate(id, invite, afterVersion) {
     const room = await this.invited(id, invite);
     const view = JSON.parse(this.kernel.spectatorView(room.state, String(this.now())));
@@ -225,14 +233,15 @@ export class RoomService {
   async runBots(room, view) {
     const viewer = view.players.find(p => p.id === view.you).seat;
     for (let step = 0; step < 8; step++) {
-      const move = JSON.parse(this.kernel.nextBot(room.state));
+      const move = JSON.parse(this.kernel.nextBotDecision(room.state));
       if (!move) break;
-      const [seat, command] = move, { commandId, expectedVersion, action } = command;
+      const [seat, command, trace] = move, { commandId, expectedVersion, action } = command;
       const next = JSON.parse(this.kernel.applyRoom(room.state, seat, JSON.stringify(command), String(view.serverNowMs)));
+      const accepted = next.outcome === 'accepted';
       const values = { id: room.id, expectedVersion: room.version, state: next.state, version: next.version,
-        nonce: secure(16), ...this.sessionEntry(room.state, next) };
+        nonce: secure(16), ...this.sessionEntry(room.state, next, accepted && trace) };
       // A deadline may expire between choosing and committing the move.
-      const committed = next.outcome === 'accepted'
+      const committed = accepted
         ? await this.store.command({ ...values, seat, commandId, intentHash: await intent({ seat, expectedVersion, action }), response: JSON.stringify(next.view) })
         : await this.store.system(values);
       room = committed ? { ...room, state: next.state, version: next.version } : await this.store.room(room.id);

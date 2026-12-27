@@ -224,6 +224,12 @@ pub fn next_bot(state: &str) -> Result<String, JsValue> {
         .map_err(|e| error(e.to_string()))
 }
 
+#[wasm_bindgen(js_name = nextBotDecision)]
+pub fn next_bot_decision(state: &str) -> Result<String, JsValue> {
+    serde_json::to_string(&hegemony_server::matchmaking::next_bot_decision(&decode(state)?))
+        .map_err(|e| error(e.to_string()))
+}
+
 #[wasm_bindgen(js_name = replay)]
 pub fn replay(state: &str, initial: &str, journal: Vec<String>) -> Result<String, JsValue> {
     decode(state)?.require_finished().map_err(error)?;

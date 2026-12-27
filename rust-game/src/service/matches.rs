@@ -375,7 +375,7 @@ mod tests {
 
         drop(store);
         let store = Store::open(file.path()).unwrap();
-        let response = router(store).oneshot(endpoint()).await.unwrap();
+        let response = router(store.clone()).oneshot(endpoint()).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.headers()["cache-control"], "no-store");
         let body = response.into_body().collect().await.unwrap().to_bytes();
@@ -384,6 +384,75 @@ mod tests {
         assert_eq!(traces[0]["seat"], 1);
         assert_eq!(traces[0]["decisionType"], "choice");
         assert!(traces[0]["chosenAction"].is_object());
+
+        let revision = store.stored_room(&session.room_id).unwrap().revision;
+        store.command_at_now(&session.room_id, &session.token, RoomCommand {
+            command_id: "restart".into(), expected_version: revision, action: crate::model::Action::new("restart").into(),
+        }, 3000).await.unwrap();
+        let revision = store.stored_room(&session.room_id).unwrap().revision;
+        store.command_at_now(&session.room_id, &session.token, RoomCommand {
+            command_id: "concede-again".into(), expected_version: revision, action: SessionAction::Concede,
+        }, 4000).await.unwrap();
+        let rounds = store.inner.db.lock().unwrap().query_row(
+            "SELECT count(*) FROM journal WHERE room_id=?1 AND json_type(entry,'$.SessionEvents.arenaFinish')='text'",
+            [&session.room_id], |row| row.get::<_, usize>(0)).unwrap();
+        assert_eq!(rounds, 2);
+        let response = router(store).oneshot(endpoint()).await.unwrap();
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let latest: Vec<Value> = serde_json::from_slice(&body).unwrap();
+        assert!(latest.iter().all(|trace| trace["version"].as_u64().unwrap() > traces[0]["version"].as_u64().unwrap()));
+    }
+
+    #[tokio::test]
+    async fn two_seats_reconnect_at_the_same_committed_version() {
+        use axum::{body::Body, http::Request};
+        use http_body_util::BodyExt;
+        use tower::ServiceExt;
+
+        async fn call(app: axum::Router, path: &str, token: &str, body: Option<Value>) -> (StatusCode, Value) {
+            let mut request = Request::builder().uri(path).header("authorization", format!("Bearer {token}"));
+            let body = if let Some(body) = body {
+                request = request.method("POST").header("content-type", "application/json");
+                Body::from(body.to_string())
+            } else {
+                Body::empty()
+            };
+            let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
+            let status = response.status();
+            let bytes = response.into_body().collect().await.unwrap().to_bytes();
+            (status, if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap() })
+        }
+
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let app = router(Store::open(file.path()).unwrap());
+        let (_, a) = call(app.clone(), "/api/rooms", "", Some(json!({"name":"A","mode":"duel","deckId":"watchers"}))).await;
+        let (_, b) = call(app.clone(), "/api/rooms/join", "", Some(json!({
+            "name":"B", "inviteCode":a["inviteCode"], "deckId":"responders",
+        }))).await;
+        let a_token = a["token"].as_str().unwrap();
+        let b_token = b["token"].as_str().unwrap();
+        let room = a["roomId"].as_str().unwrap();
+        let command = format!("/api/rooms/{room}/commands");
+        let state = format!("/api/rooms/{room}/state");
+        let ready = |id, version| json!({"commandId":id,"expectedVersion":version,"action":{"kind":"game","action":{"kind":"ready"}}});
+        let a_ready = ready("ready-a", &b["view"]["version"]);
+        let (status, original) = call(app.clone(), &command, a_token, Some(a_ready.clone())).await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, peer) = call(app.clone(), &state, b_token, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(peer["version"], original["version"]);
+        let (status, latest) = call(app, &command, b_token, Some(ready("ready-b", &peer["version"]))).await;
+        assert_eq!(status, StatusCode::OK);
+
+        let app = router(Store::open(file.path()).unwrap());
+        let (status, recovered) = call(app.clone(), &command, a_token, Some(a_ready)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(recovered, original);
+        let (status, current) = call(app.clone(), &format!("{state}?afterVersion={}", original["version"]), a_token, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(current["version"], latest["version"]);
+        let (status, _) = call(app, &format!("{state}?afterVersion={}", current["version"]), b_token, None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
     }
 
     #[tokio::test]

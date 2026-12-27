@@ -17,6 +17,14 @@ export class RoomStore {
     const rows = await this.stmt('SELECT entry FROM journal WHERE room_id=? AND version<=? ORDER BY version', id, version).all();
     return rows.results.map(row => row.entry);
   }
+  async botTraces(id, version) {
+    const rows = await this.stmt(`SELECT json_extract(entry,'$.SessionEvents.botTrace') AS trace FROM journal
+      WHERE room_id=?1 AND version<=?2 AND json_type(entry,'$.SessionEvents.botTrace')='object'
+      AND version>coalesce((SELECT max(j.version) FROM journal j, json_each(j.entry,'$.SessionEvents.events') e
+        WHERE j.room_id=?1 AND j.version<=?2 AND json_extract(e.value,'$.Command.command.action.action.kind')='restart'),0)
+      ORDER BY version`, id, version).all();
+    return rows.results.map(row => JSON.parse(row.trace));
+  }
   async publicPasses(id, version) {
     // Metadata is committed in the existing journal CAS transaction. Older rows
     // remain unchanged; no schema migration or opaque-state rewrite is needed.

@@ -163,16 +163,32 @@ class DatasetTests(unittest.TestCase):
             self.assertEqual(paths, [shard, rooms])
             first, second = dataset.iter_samples(paths, winners=winners)
             [api_sample] = dataset.iter_samples(dataset.data_files(api))
-        self.assertEqual(first.game, ("flat", 0))
+        self.assertEqual(first.game, ("", "flat"))
         self.assertEqual(first.policy, [1.0, 0.0, 0.0])
         self.assertEqual([a[8] for a in first.action_bases], [-1.5, 0.5, 0.0])
         self.assertEqual(first.value, -1.0)
-        self.assertEqual(second.game, ("nested", 0))
+        self.assertEqual(second.game, ("", "nested"))
         self.assertEqual([a[8] for a in second.action_bases], [1.0, -0.5])
         self.assertEqual(second.value, 0.0)
-        self.assertEqual(api_sample.game, ("api", 0))
+        self.assertEqual(api_sample.game, ("", "api"))
         flat["search"] = dict(candidate_indices=[1, 0], visit_probs=[0.75, 0.25])
         self.assertEqual([a[8] for a in dataset.sample(flat).action_bases], [0.5, -1.5])
+
+    def test_source_scopes_winners_and_replayed_revisions(self):
+        a = dict(live_trace(), source="aliyun", seat=0)
+        a["view"]["version"] = 123
+        retry = dict(a, revision="123", gameIndex=7)
+        b = dict(a, source="sites")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "decisions.jsonl").write_text("\n".join(map(json.dumps, (a, retry, b))))
+            rooms = [dict(source=row["source"], roomId=row["roomId"], winnerTeam=team, commands=[])
+                     for row, team in ((a, 0), (b, 1))]
+            (root / "rooms.jsonl").write_text("\n".join(map(json.dumps, rooms)))
+            paths, winners = dataset.sources(dataset.data_files(root))
+            samples = list(dataset.iter_samples(paths, winners=winners))
+        self.assertEqual([(s.game, s.value) for s in samples],
+                         [(('aliyun', 'test-room'), 1.0), (('sites', 'test-room'), -1.0)])
 
 
 class ModuleTests(unittest.TestCase):
@@ -239,7 +255,7 @@ class TorchTests(unittest.TestCase):
 
     def test_training_cli_saves_best_hwn4(self):
         import torch
-        from models import HWN4TorchNet, HWN5ResAttentionNet
+        from models import HWN4TorchNet
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "decisions.jsonl"
@@ -256,11 +272,17 @@ class TorchTests(unittest.TestCase):
                 "--out-dir", str(out), "--init-hwn4", str(hwn.WEIGHT_FILE), "--batch-size", "3",
                 "--epochs", "1", "--val-split", "0.5",
             ]
+            failed = subprocess.run(command + ["--require-gpu"], env=env, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("PyTorch cannot access", failed.stderr)
+            self.assertFalse(out.exists())
             subprocess.run(command, env=env, check=True, capture_output=True, text=True)
             original = (out / "hwn4.bin").read_bytes()
-            teacher = Path(tmp) / "teacher.pt"
-            torch.save({"arch": "hwn5", "card_slots": hwn.CARD_SLOTS,
-                        "model": HWN5ResAttentionNet().state_dict()}, teacher)
+            teacher = Path(tmp) / "teacher"
+            subprocess.run([sys.executable, str(HERE / "train_gpu.py"), "--arch", "hwn5", "--data", str(path),
+                            "--out-dir", str(teacher), "--batch-size", "3", "--epochs", "1", "--val-split", "0.5"],
+                           env=env, check=True, capture_output=True, text=True)
+            teacher = teacher / "best.pt"
             run = subprocess.run(command + ["--distill-from", str(teacher)], env=env, check=True,
                                  capture_output=True, text=True)
             self.assertRegex(run.stdout, r"load=\d+\.\d+s featurize=\d+\.\d+s fit=\d+\.\d+s eval=\d+\.\d+s")

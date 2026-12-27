@@ -13,10 +13,12 @@ import shutil
 import sqlite3
 import tempfile
 import xml.etree.ElementTree as ET
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
+
+from arena_records import redact_bot_trace
 
 
 @contextmanager
@@ -31,98 +33,151 @@ def output(path):
         Path(temp.name).unlink(missing_ok=True)
 
 
-def redact_bot_trace(trace):
-    view = trace["view"]
-    names = {player["name"]: f"p{player['seat']}" for player in view["players"]}
-    for player in view["players"]:
-        player["name"] = f"p{player['seat']}"
-        deck_name = player.pop("deckName", "")
-        if deck_name:
-            names.setdefault(deck_name, "牌组")
-    if view.get("yourDeck") is not None:
-        for key in ("id", "name", "description", "updatedAt"):
-            view["yourDeck"].pop(key, None)
-    pattern = re.compile("|".join(map(re.escape, sorted(names, key=len, reverse=True)))) if names else None
-
-    def redact(value):
-        if isinstance(value, dict):
-            for key in ("inviteCode", "token", "tokenHash", "authorization", "deckDraft"):
-                value.pop(key, None)
-            for key, item in value.items():
-                if pattern and key in ("text", "title", "label", "description", "playerName", "invalidReason") and isinstance(item, str):
-                    value[key] = pattern.sub(lambda match: names[match[0]], item)
-                else:
-                    redact(item)
-        elif isinstance(value, list):
-            for item in value:
-                redact(item)
-
-    redact(trace)
-    return trace
+def json_line(record):
+    return json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
-def export_sqlite(db, out_jsonl, out_decks):
-    if len({p.resolve() for p in (db, out_jsonl, out_decks)}) != 3:
+@contextmanager
+def jsonl_output(path):
+    with output(path) as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as compressed:
+        yield lambda row: compressed.write(json_line(row).encode())
+
+
+def finished_rows(conn, source, decks):
+    native = any(row[1] == "revision" for row in conn.execute("PRAGMA table_info(rooms)"))
+    revision_column = "revision" if native else "version"
+    has_bot_traces = native and conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bot_traces'"
+    ).fetchone()
+    for room_id, revision, updated, state in conn.execute(
+        f"SELECT id, {revision_column}, updated_ms, state FROM rooms "
+        "WHERE json_extract(state, '$.game.status') = 'finished' AND NOT EXISTS ("
+        f"SELECT 1 FROM journal WHERE room_id=rooms.id AND version=rooms.{revision_column} "
+        "AND json_type(entry,'$.SessionEvents.arenaFinish')='text') "
+        "UNION ALL SELECT room_id, version, NULL, json_extract(entry,'$.SessionEvents.arenaFinish') "
+        "FROM journal WHERE json_type(entry,'$.SessionEvents.arenaFinish')='text' ORDER BY 1,2"
+    ):
+        envelope = json.loads(state)
+        game = envelope["game"]
+        if updated is None:
+            updated = envelope["pacing"]["lastServerNowMs"]
+        (start,) = conn.execute(
+            "SELECT coalesce(max(j.version),0) FROM journal j, json_each(j.entry,'$.SessionEvents.events') e "
+            "WHERE j.room_id=? AND j.version<=? AND json_extract(e.value,'$.Command.command.action.action.kind')='restart'",
+            (room_id, revision),
+        ).fetchone()
+        players = []
+        names = {}
+        for player in game["players"]:
+            seat = player["seat"]
+            names[player["name"]] = f"p{seat}"
+            kind = player.get("seat_kind", "Human")
+            deck_id = player["deck_id"]
+            if kind == "Human" and deck_id == "custom":
+                draft = player["deck_snapshot"]
+                identity = dict(societyId=draft["societyId"], coreCardId=draft.get("coreCardId"),
+                                cards=draft["cards"])
+                deck_id = "human-" + hashlib.sha256(json_line(identity).encode()).hexdigest()
+                decks[deck_id] = dict(identity, id=deck_id, name="Human deck", description="", updatedAt="")
+            players.append(dict(seat=seat, kind=kind, deckId=deck_id))
+        pattern = re.compile("|".join(map(re.escape, sorted(names, key=len, reverse=True))))
+        for entry in game["chronicle"]:
+            entry["text"] = pattern.sub(lambda match: names[match[0]], entry["text"])
+
+        if native:
+            actions = [dict(commandId=command_id, seat=seat, expectedVersion=version, action=json.loads(action))
+                       for command_id, seat, version, action in conn.execute(
+                           "SELECT command_id, seat, expected_version, action FROM commands "
+                           "WHERE room_id=? AND expected_version>=? AND expected_version<? ORDER BY expected_version, rowid",
+                           (room_id, start, revision))]
+            traces = [json.loads(row[0]) for row in conn.execute(
+                "SELECT traces_json FROM bot_traces WHERE room_id=? AND version>=? AND version<? ORDER BY version",
+                (room_id, start, revision))] if has_bot_traces else []
+        else:
+            actions, traces = [], []
+            for (entry,) in conn.execute(
+                "SELECT entry FROM journal WHERE room_id=? AND version>? AND version<=? ORDER BY version",
+                (room_id, start, revision),
+            ):
+                events = json.loads(entry).get("SessionEvents", {})
+                for event in events.get("events", ()):
+                    if command := event.get("Command"):
+                        actions.append(dict(command["command"], seat=command["seat"]))
+                if trace := events.get("botTrace"):
+                    traces.append(trace)
+        for command in actions:
+            command["action"].get("action", {}).pop("deckDraft", None)
+            command["action"].pop("deckDraft", None)
+        record = dict(source=source, roomId=room_id, revision=revision, version=game["version"], updatedMs=updated,
+                      status=game["status"], mode=game["mode"], seed=str(game["seed"]),
+                      versions=game["versions"], firstTeam=game["first_team"], winnerTeam=game["winner_team"],
+                      turn=game["turn"], players=players, chronicle=game["chronicle"], commands=actions)
+        began = {(int(c["expectedVersion"]), c["seat"]) for c in actions if c["action"]["kind"] == "beginResponse"}
+        winner = game["winner_team"]
+        decisions = [dict(redact_bot_trace(trace), source=source, roomId=room_id,
+                          revision=str(trace["version"]), winnerTeam=winner,
+                          outcome=0 if winner is None else 1 if trace["team"] == winner else -1)
+                     for trace in traces if trace.get("accepted", True)
+                     and (int(trace["version"]), trace["seat"]) not in began]
+        yield record, decisions
+
+
+def export_sqlite(db, out_jsonl, out_decks, out_decisions=None, source="aliyun"):
+    paths = [db, out_jsonl, out_decks] + ([out_decisions] if out_decisions else [])
+    if len({p.resolve() for p in paths}) != len(paths):
         raise ValueError("database and output paths must be distinct")
     decks = {}
-    rooms = commands = 0
-    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn, \
-            output(out_jsonl) as raw, gzip.open(raw, "wt", encoding="utf-8") as log:
-        has_bot_traces = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bot_traces'"
-        ).fetchone()
-        for room_id, revision, updated, state in conn.execute(
-            "SELECT id, revision, updated_ms, state FROM rooms "
-            "WHERE json_extract(state, '$.game.status') = 'finished' ORDER BY id"
-        ):
-            game = json.loads(state)["game"]
-            players = []
-            names = {}
-            for player in game["players"]:
-                seat = player["seat"]
-                names[player["name"]] = f"p{seat}"
-                kind = player.get("seat_kind", "Human")
-                deck_id = player["deck_id"]
-                # The kernel stores the admitted, sorted DeckDraft at game start.
-                if kind == "Human" and deck_id == "custom":
-                    draft = player["deck_snapshot"]
-                    key = (draft["societyId"], draft.get("coreCardId"),
-                           tuple((e["cardId"], e["count"]) for e in draft["cards"]))
-                    if key not in decks:
-                        number = len(decks) + 1
-                        decks[key] = dict(draft, id=f"human-{number}", name=f"Human {number}",
-                                          description="", updatedAt="")
-                    deck_id = decks[key]["id"]
-                players.append(dict(seat=seat, kind=kind, deckId=deck_id))
-            pattern = re.compile("|".join(map(re.escape, sorted(names, key=len, reverse=True))))
-            for entry in game["chronicle"]:
-                entry["text"] = pattern.sub(lambda match: names[match[0]], entry["text"])
-            actions = []
-            for command_id, seat, version, action in conn.execute(
-                "SELECT command_id, seat, expected_version, action FROM commands "
-                "WHERE room_id = ? ORDER BY expected_version, rowid", (room_id,)
-            ):
-                action = json.loads(action)
-                action.get("action", {}).pop("deckDraft", None)
-                actions.append(dict(commandId=command_id, seat=seat, expectedVersion=version, action=action))
-            record = dict(roomId=room_id, revision=revision, version=game["version"], updatedMs=updated,
-                          status=game["status"], mode=game["mode"], seed=str(game["seed"]),
-                          versions=game["versions"],
-                          firstTeam=game["first_team"], winnerTeam=game["winner_team"], turn=game["turn"],
-                          players=players, chronicle=game["chronicle"], commands=actions)
-            if has_bot_traces:
-                traces = [redact_bot_trace(json.loads(row[0])) for row in conn.execute(
-                    "SELECT traces_json FROM bot_traces WHERE room_id=? AND version<? ORDER BY version",
-                    (room_id, revision),
-                )]
-                if traces:
-                    record["botTraces"] = traces
-            log.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+    rooms = commands = decisions = 0
+    with ExitStack() as stack:
+        conn = stack.enter_context(closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)))
+        conn.execute("BEGIN")
+        write_room = stack.enter_context(jsonl_output(out_jsonl))
+        write_decision = stack.enter_context(jsonl_output(out_decisions)) if out_decisions else None
+        for record, traces in finished_rows(conn, source, decks):
+            if write_decision:
+                for row in traces:
+                    write_decision(row)
+            elif traces:
+                record["botTraces"] = traces
+            write_room(record)
             rooms += 1
-            commands += len(actions)
+            commands += len(record["commands"])
+            decisions += len(traces)
     with output(out_decks) as file:
         file.write(json.dumps(list(decks.values()), ensure_ascii=False, indent=2).encode())
-    print(f"{rooms} finished rooms, {commands} commands, {len(decks)} human decks")
+    print(f"{rooms} finished rooms, {commands} commands, {decisions} decisions, {len(decks)} human decks")
+
+
+def queue_sqlite(db, outbox, source):
+    decks = {}
+    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        conn.execute("BEGIN")
+        for room, decisions in finished_rows(conn, source, decks):
+            room_key = hashlib.sha256(room["roomId"].encode()).hexdigest()
+            shard = f'{source}/{room_key}/{room["revision"]}.jsonl.gz'
+            for prefix, rows in (("live", [room]), ("decisions", decisions)):
+                path = outbox / "meta" / prefix / shard
+                if rows and not path.is_file():
+                    with jsonl_output(path) as write:
+                        for row in rows:
+                            write(row)
+    for deck_id, deck in decks.items():
+        path = outbox / "meta" / "decks" / source / f"{deck_id}.json"
+        if not path.is_file():
+            with output(path) as file:
+                file.write(json_line([deck]).encode())
+
+
+def sync_outbox(r2, outbox, source):
+    for kind in ("live", "decisions", "decks"):
+        prefix = f"meta/{kind}/{source}/"
+        existing = set(r2.keys(prefix))
+        suffix = "*.json" if kind == "decks" else "*.jsonl.gz"
+        for path in sorted((outbox / prefix).rglob(suffix)):
+            if path.is_file():
+                key = path.relative_to(outbox).as_posix()
+                if key not in existing:
+                    r2.push(path, key)
 
 
 def settings(env_file):
@@ -226,18 +281,29 @@ def main():
     export = commands.add_parser("export-sqlite")
     for flag in ("--db", "--out-jsonl", "--out-decks"):
         export.add_argument(flag, type=Path, required=True)
+    export.add_argument("--out-decisions", type=Path)
+    export.add_argument("--source", default="aliyun")
+    sync = commands.add_parser("sync-sqlite", help="Queue finished shards and upload missing R2 objects")
+    sync.add_argument("--db", required=True, type=Path)
+    sync.add_argument("--outbox", required=True, type=Path)
+    sync.add_argument("--source", required=True)
     push = commands.add_parser("push", help="Upload a new object, skipping an existing key")
     push.add_argument("--file", type=Path, required=True)
     push.add_argument("--key", required=True)
     pull = commands.add_parser("pull", help="Download missing files under DEST/<full key>")
     pull.add_argument("--prefix", required=True)
     pull.add_argument("--dest", type=Path, required=True)
-    for sub in (push, pull):
+    for sub in (push, pull, sync):
         sub.add_argument("--env-file", type=Path, default=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
+        if hasattr(args, "source") and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.source):
+            raise ValueError("source must contain lowercase letters, digits or hyphens")
         if args.command == "export-sqlite":
-            export_sqlite(args.db, args.out_jsonl, args.out_decks)
+            export_sqlite(args.db, args.out_jsonl, args.out_decks, args.out_decisions, args.source)
+        elif args.command == "sync-sqlite":
+            queue_sqlite(args.db, args.outbox, args.source)
+            sync_outbox(R2(settings(args.env_file)), args.outbox, args.source)
         elif args.command == "push":
             R2(settings(args.env_file)).push(args.file, args.key)
         else:

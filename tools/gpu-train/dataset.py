@@ -312,7 +312,7 @@ def sources(paths):
                 has_traces = False
                 for row in chain((first,), with_rows):
                     if "winnerTeam" in row:
-                        winners[row["roomId"]] = row["winnerTeam"]
+                        winners[room_key(row)] = row["winnerTeam"]
                     has_traces |= bool(row.get("botTraces"))
                 if has_traces:
                     live.append(path)
@@ -321,8 +321,8 @@ def sources(paths):
     return decisions + live, winners
 
 
-def game_key(row):
-    return row["roomId"], row.get("gameIndex", 0)
+def room_key(row):
+    return row.get("source", ""), row["roomId"]
 
 
 def sample(row, winners=None):
@@ -366,18 +366,19 @@ def sample(row, winners=None):
 
     value = row.get("outcome")
     if value is None:
+        room = room_key(row)
         winner = row.get("winnerTeam", view.get("winnerTeam"))
-        if winner is None and winners and row["roomId"] in winners:
-            winner = winners[row["roomId"]]
+        if "winnerTeam" not in row and winner is None and winners:
+            winner = winners.get(room)
         if winner is not None:
             value = 1.0 if row["team"] == winner else -1.0
-        elif "winnerTeam" in row or (winners and row["roomId"] in winners):
+        elif "winnerTeam" in row or (winners and room in winners):
             value = 0.0
         elif "root_q" in trace:
             value = trace["root_q"] * (1 if row["team"] == trace["value_team"] else -1)
     if value is not None and not -1 <= value <= 1:
         raise ValueError("value target must be in [-1, 1]")
-    return Sample(game_key(row), *extract_features(view, actions, scores), policy, value)
+    return Sample(room_key(row), *extract_features(view, actions, scores), policy, value)
 
 
 def iter_samples(paths, *, winners=None, include=None, timings=None):
@@ -387,14 +388,14 @@ def iter_samples(paths, *, winners=None, include=None, timings=None):
             if "view" in record:
                 rows = (record,)
             else:
-                context = {k: record[k] for k in ("roomId", "gameIndex", "winnerTeam") if k in record}
+                context = {k: record[k] for k in ("source", "roomId", "gameIndex", "winnerTeam") if k in record}
                 rows = ({**context, **trace} for trace in record.get("botTraces", ()))
             for row in rows:
-                game = game_key(row)
+                game = room_key(row)
                 if include is not None and not include(game):
                     continue
-                revision = row.get("version", row.get("revision"))
-                key = (*game, revision, row.get("seat"))
+                revision = row.get("revision", row.get("version", row["view"].get("version")))
+                key = (*game, str(revision), row.get("seat"))
                 if revision is not None and key in seen:
                     continue
                 start = perf_counter()

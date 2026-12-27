@@ -466,6 +466,7 @@ impl Store {
         if let [SessionEvent::PracticeRestore { step, .. }] = transition.journal.as_slice() {
             // Keep the command IDs reserved. A retried command must never return an abandoned view.
             tx.execute("DELETE FROM journal WHERE room_id=?1 AND version>?2", params![id,step])?;
+            tx.execute("DELETE FROM bot_traces WHERE room_id=?1 AND version>=?2", params![id,step])?;
             tx.execute("UPDATE commands SET response='null' WHERE room_id=?1 AND json_extract(response,'$.version')>?2", params![id,step])?;
         }
         if let Some(through) = transition.prune_practice_through {
@@ -476,6 +477,8 @@ impl Store {
         let entry = serde_json::to_string(&Journal::SessionEvents {
             events: transition.journal.clone(),
             practice_before: transition.save_practice.then(|| serde_json::to_string(prior)).transpose()?,
+            arena_finish: (transition.view.status == "finished" && prior.status != "finished")
+                .then(|| transition.state.clone()),
         })?;
         tx.execute(
             "INSERT INTO journal(room_id,version,entry) VALUES(?1,?2,?3)",
@@ -488,8 +491,7 @@ impl Store {
         }
         if let Some(trace) = bot_trace {
             tx.execute(
-                "INSERT INTO bot_traces(room_id,version,traces_json,updated_at) SELECT ?1,?2,?3,?4
-                 WHERE NOT EXISTS (SELECT 1 FROM bot_traces WHERE room_id=?1 LIMIT 1 OFFSET 3999)",
+                "INSERT INTO bot_traces(room_id,version,traces_json,updated_at) VALUES (?1,?2,?3,?4)",
                 params![id, prior.revision, serde_json::to_string(&trace)?, now],
             )?;
         }
@@ -498,38 +500,11 @@ impl Store {
     }
     fn run_bots(&self, id: &str, current: &mut RoomEnvelope, target: &Room, now: u64) -> Result<(),ApiError> {
         for _ in 0..8 {
-            let Some((seat, command, raw_action, trace)) = crate::matchmaking::next_bot_with_trace(current) else { break };
-            let record_trace = trace.is_some()
-                || current.players.get(seat).is_some_and(|p| p.bot_difficulty == crate::bot::Difficulty::Master);
+            let Some((seat, command, trace)) = crate::matchmaking::next_bot_decision(current) else { break };
             let next = current.transition(seat,Some(command.clone()),now).map_err(ApiError::bad)?;
             let accepted = next.outcome == "accepted";
             let receipt = accepted.then_some(&command);
-            let bot_trace = record_trace.then(|| {
-                let view = current.game.view(seat);
-                let decision_type = if view.pending_choice.is_some() {
-                    "choice"
-                } else if current.pacing.window.is_some() {
-                    "response"
-                } else {
-                    "action"
-                };
-                let chosen_idx = view.legal_actions.iter().position(|l| l.action == raw_action);
-                serde_json::json!({
-                    "roomId": id,
-                    "version": current.revision,
-                    "seat": seat,
-                    "team": current.game.team(seat),
-                    "decisionType": decision_type,
-                    "view": view,
-                    "legalActions": view.legal_actions,
-                    "chosenAction": raw_action,
-                    "chosenIndex": chosen_idx,
-                    "executedIndex": if accepted { chosen_idx } else { None },
-                    "accepted": accepted,
-                    "fallback": false,
-                    "search": trace,
-                })
-            });
+            let bot_trace = if accepted { trace } else { None };
             if self.persist(id,current,&next,receipt,bot_trace)? {
                 *current = serde_json::from_str(&next.state)?;
                 let _ = target.sender.send(current.revision);
@@ -867,7 +842,10 @@ async fn get_bot_traces(
         ).optional()?.ok_or_else(ApiError::missing)?;
         let room = RoomEnvelope::from_persisted(&current).map_err(ApiError::room_state)?;
         room.require_finished().map_err(ApiError::bad)?;
-        let mut statement = db.prepare("SELECT traces_json FROM bot_traces WHERE room_id=?1 AND version<?2 ORDER BY version")?;
+        let mut statement = db.prepare("SELECT traces_json FROM bot_traces WHERE room_id=?1 AND version<?2
+            AND version>=coalesce((SELECT max(j.version) FROM journal j, json_each(j.entry,'$.SessionEvents.events') e
+              WHERE j.room_id=?1 AND j.version<=?2 AND json_extract(e.value,'$.Command.command.action.action.kind')='restart'),0)
+            ORDER BY version")?;
         let rows = statement.query_map(params![id, room.revision], |row| row.get::<_, String>(0))?;
         rows.collect::<Result<Vec<_>, _>>()?
     };

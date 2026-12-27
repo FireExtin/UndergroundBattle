@@ -4,7 +4,7 @@ use crate::{
     deck::{self, DeckDraft},
     engine::RuleResult,
     model::{Game, Player},
-    room::{RoomCommand, RoomEnvelope},
+    room::{RoomCommand, RoomEnvelope, SessionAction},
 };
 use serde::{Deserialize, Serialize};
 
@@ -313,7 +313,40 @@ pub fn open(
 pub fn next_bot(room: &RoomEnvelope) -> Option<(usize, RoomCommand)> {
     next_bot_with_trace(room).map(|(s, c, _, _)| (s, c))
 }
-pub fn next_bot_with_trace(
+
+pub fn next_bot_decision(room: &RoomEnvelope) -> Option<(usize, RoomCommand, Option<serde_json::Value>)> {
+    let (seat, command, action, search) = next_bot_with_trace(room)?;
+    let trace = (!matches!(&command.action, SessionAction::BeginResponse { .. })
+        && room.players[seat].bot_difficulty == bot::Difficulty::Master).then(|| {
+        let view = room.game.view(seat);
+        let decision_type = if view.pending_choice.is_some() {
+            "choice"
+        } else if room.pacing.window.is_some() {
+            "response"
+        } else {
+            "action"
+        };
+        let index = view.legal_actions.iter().position(|legal| legal.action == action);
+        serde_json::json!({
+            "roomId": room.game.room_id,
+            "version": room.revision,
+            "seat": seat,
+            "team": room.game.team(seat),
+            "decisionType": decision_type,
+            "view": view,
+            "legalActions": view.legal_actions,
+            "chosenAction": action,
+            "chosenIndex": index,
+            "executedIndex": index,
+            "accepted": true,
+            "fallback": false,
+            "search": search,
+        })
+    });
+    Some((seat, command, trace))
+}
+
+fn next_bot_with_trace(
     room: &RoomEnvelope,
 ) -> Option<(usize, RoomCommand, crate::model::Action, Option<bot::master::SearchTrace>)> {
     if let Some(p) = &room.pending {
