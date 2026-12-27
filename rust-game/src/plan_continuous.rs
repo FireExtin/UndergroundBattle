@@ -73,6 +73,13 @@ impl Game {
             let (n, permanent, per) = match grant {
                 Grant::PerControlled { filter, permanent, defense } =>
                     (self.controlled_count(c, c.controller, filter, false), permanent, defense),
+                Grant::PerLocalControlled { filter, permanent, defense } => {
+                    let count = self.board(&c.id).map_or(0, |(region, _)| {
+                        self.region_characters(region).filter(|other| !other.face_down
+                            && other.controller == c.controller && filter.matches(self, c, other, false)).count()
+                    });
+                    (count, permanent, defense)
+                }
                 Grant::PerSecrecy { permanent, defense } =>
                     (self.players[c.controller].society_zone.secrecy as usize, permanent, defense),
                 Grant::PerCharacterAttachment { on_self: Some(filter), permanent, defense } =>
@@ -398,6 +405,15 @@ impl Game {
         use crate::effect_plan::IconRecipients;
         *black = black.add(self.character_attachment_bonus(c).0).add(self.per_controlled_bonus(c).0);
         black.combat += self.exposure_bonus(c).0;
+        if !c.face_down && !self.text_blanked(c) {
+            for grant in grants(c) {
+                match grant {
+                    Grant::InvestigationPerSeal {} =>
+                        black.investigation += self.sealed_cards.iter().filter(|s| s.host_id == c.id).count() as u32,
+                    _ => {}
+                }
+            }
+        }
         if !c.face_down && !self.text_blanked(c)
             && grants(c).iter().any(|g| matches!(g, Grant::InvestigationPerAdvancement {}))
         {

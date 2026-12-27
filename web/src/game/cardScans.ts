@@ -725,6 +725,17 @@ const scans: Record<string, string> = {
   "BH30": "/cards/BH30.webp",
   "BH33": "/cards/BH33.webp",
   "BH34": "/cards/BH34.webp",
-  "BH35": "/cards/BH35.webp"
+  "BH35": "/cards/BH35.webp",
+  "BH37": "/cards/BH37.webp",
+  "BH40": "/cards/BH40.webp",
+  "BH42": "/cards/BH42.webp",
+  "BH45": "/cards/BH45.webp",
+  "BH47": "/cards/BH47.webp",
+  "BH48": "/cards/BH48.webp",
+  "BH50": "/cards/BH50.webp",
+  "BH52": "/cards/BH52.webp",
+  "BH53": "/cards/BH53.webp",
+  "BH58": "/cards/BH58.webp",
+  "TK013": "/cards/TK013.webp"
 };
 export const cardScanUrl = (cardId?: string) => cardId ? scans[cardId] : undefined;

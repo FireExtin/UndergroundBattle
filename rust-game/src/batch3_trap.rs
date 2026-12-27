@@ -146,7 +146,7 @@ pub enum HiddenResume {
 
 impl Game {
     pub(crate) fn may_reveal_hidden(&self, c: &Card) -> bool {
-        !self.players[c.controller].eliminated && self.meets_loyalty(c.controller, &c.definition, true)
+        !self.hidden_reveal_barred && !self.players[c.controller].eliminated && self.meets_loyalty(c.controller, &c.definition, true)
             && !self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))
     }
 

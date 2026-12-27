@@ -1082,7 +1082,7 @@ impl Game {
                 Effect::RevealUntilEnd { entity } => {
                     let id = entity.id(f);
                     let (_, c) = self.board(id).unwrap();
-                    if !self.locked_prohibition(c, |p| matches!(p, Prohibition::FlipLocked {})) {
+                    if !self.hidden_reveal_barred && !self.locked_prohibition(c, |p| matches!(p, Prohibition::FlipLocked {})) {
                         let (region, mut c) = self.remove_board(id).unwrap();
                         c.hide_at_end = true;
                         let label = format!("{} 免费现身，回合结束时潜伏", c.name());

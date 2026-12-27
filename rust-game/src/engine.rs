@@ -81,6 +81,8 @@ impl Game {
             msjz03_zero_scores: vec![],
             modifiers: vec![],
             turn_attribute_modifiers: vec![],
+            skip_extra_draws: 0,
+            hidden_reveal_barred: false,
             cq28_defense_reductions: vec![],
             politician_auras: vec![],
             wm058_receipts: vec![],
@@ -1195,6 +1197,7 @@ impl Game {
                 if self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {})) {
                     return Err("有锁定标志，不能翻面".into());
                 }
+                if self.hidden_reveal_barred { return Err("本回合暗藏者不能现身".into()); }
                 if free.is_none() {
                     if let Some(reason) = self.paid_reveal_restriction(c) { return Err(reason.into()); }
                 }
@@ -1533,8 +1536,9 @@ impl Game {
         }
         Ok(())
     }
-    pub(crate) fn push_observed_reveal(&mut self, source: SourceSnapshot, card: Card, seat: usize, region: usize,
+    pub(crate) fn push_observed_reveal(&mut self, mut source: SourceSnapshot, card: Card, seat: usize, region: usize,
         paid: Vec<PaidCost>, observers: Vec<Declaration>, effect_label: Option<String>) {
+        source.source_region_instance = Some(self.regions[region].card.id.clone());
         let name = crate::catalog::card(&card.definition).name.clone();
         let hide_at_end = card.hide_at_end;
         let mut c = self.fresh(card);
@@ -1583,6 +1587,8 @@ impl Game {
         self.status = "playing".into();
         self.modifiers.clear();
         self.turn_attribute_modifiers.clear();
+        self.skip_extra_draws = 0;
+        self.hidden_reveal_barred = false;
         self.cq28_defense_reductions.clear();
         self.politician_auras.clear();
         self.wm058_receipts.clear();
@@ -1733,6 +1739,11 @@ impl Game {
     }
     pub(crate) fn draw_before(&mut self, seat: usize, count: usize, bottom: bool, resume: impl FnOnce() -> Option<Effect>) -> bool {
         if count == 0 || !self.draw_allowed(seat) { return false; }
+        if self.window != Some(Window::Draw) && self.skip_extra_draws > 0 {
+            self.skip_extra_draws -= 1;
+            self.note(format!("{} 略过此次抓牌", self.players[seat].name));
+            return false;
+        }
         let observers = self.attachments.iter().filter(|a| a.card.controller == seat && !a.card.face_down
             && self.sealed_cards.iter().any(|s| s.host_id == a.card.id))
             .filter_map(|a| self.text_rules(&a.card).abilities.iter().find(|p| p.event == Some(Event::BeforeDraw))
@@ -1939,6 +1950,18 @@ impl Game {
     pub(crate) fn resolve_stack_with_core_region(&mut self, mut item: StackItem, core_region:Option<usize>) -> RuleResult<()> {
 
         self.step_resources.retain(|credit| credit.response_to.as_ref() != Some(&item.id));
+        if item.reveal && self.hidden_reveal_barred {
+            let frame = item.frame.unwrap();
+            let region = self.original_region(&frame.source);
+            let mut c = frame.source.card;
+            if let Some(region) = region {
+                c.exhausted = true;
+                self.regions[region].cards.push(c);
+            } else {
+                self.effects.push_front(Effect::Bury { card: c });
+            }
+            return Ok(());
+        }
         if item.reveal && item.frame.as_ref().unwrap().ability_key == "freeReveal" {
             let c = item.card.unwrap();
             if let Some(r) = self.original_region(&item.frame.unwrap().source) {
@@ -3017,6 +3040,8 @@ impl Game {
                 self.industry_bonuses.clear();
                 self.bq049_grants.clear();self.bq067_grants.clear();
                 self.turn += 1;
+                self.skip_extra_draws = 0;
+                self.hidden_reveal_barred = false;
                 for a in &mut self.attachments {
                     if a.card.form.as_ref().is_some_and(|f| f.character.is_some()) { a.card.form = None; }
                 }

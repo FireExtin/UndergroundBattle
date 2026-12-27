@@ -17,6 +17,20 @@ impl Game {
         self.board(host_id).is_some_and(|(_, c)| !c.face_down && c.is_character())
     }
 
+    pub(crate) fn choose_revealed_top_seal(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
+        let seat = frame.actor;
+        let Some(top) = self.players[seat].deck.first() else { return self.resolve_frame(frame) };
+        self.note(format!("展示库顶的{}", top.name()));
+        let mut options: Vec<_> = self.in_play_cards().into_iter()
+            .filter(|(_, c)| !c.face_down && (c.is_character() || catalog::card(&c.definition).kind == "attachment")
+                && self.seal_host_valid(&c.id))
+            .map(|(r, c)| self.option(c, seat, r, None)).collect();
+        options.push(ChoiceOption { id: format!("society:p{seat}"), label: "本方秘社".into(), card: None });
+        self.choice(seat, "sealRevealedTop", "可选择一个封印载体".into(), options, 0, 1, None,
+            ChoiceResolution::Frame { frame: Box::new(frame), choice: FrameChoice::SealRevealedTop });
+        Ok(())
+    }
+
     pub(crate) fn choose_hand_seal(&mut self, frame: ResolutionFrame) -> RuleResult<()> {
         let seat = frame.actor;
         let host_id = frame.targets.first().ok_or("缺少封印载体目标")?.id.clone();

@@ -17,6 +17,7 @@ impl Game {
             .filter(|(_, c)| {
                 c.controller == seat
                     && c.face_down
+                    && !self.hidden_reveal_barred
                     && !self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {}))
                     && (!require_loyalty || self.loyalty(seat, &c.definition))
             })
@@ -44,6 +45,10 @@ impl Game {
         true
     }
     pub(crate) fn reveal_from_effect(&mut self, seat: usize, region: usize, mut card: Card, label: String) {
+        if self.hidden_reveal_barred {
+            self.regions[region].cards.push(card);
+            return;
+        }
         card.controller = seat;
         let observers = self.plan_observers(crate::effect_plan::ObservedEvent::WouldReveal, &card, None, false);
         if observers.is_empty() && !card.hide_at_end {
@@ -80,7 +85,7 @@ impl Game {
             .board(id)
             .filter(|(_, c)| c.controller == seat && c.face_down)
             .ok_or("免费翻面角色已失效")?;
-        if self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {})) { return Ok(()); }
+        if self.hidden_reveal_barred || self.locked_prohibition(c, |p| matches!(p, crate::effect_plan::Prohibition::FlipLocked {})) { return Ok(()); }
         if require_loyalty && !self.loyalty(seat, &c.definition) {
             return Err("忠诚不足".into());
         }

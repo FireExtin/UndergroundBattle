@@ -593,6 +593,8 @@ impl Game {
         self.scored_core_discount(actor, c) + self.regions.iter().flat_map(|r| &r.cards)
             .filter(|s| s.controller == actor && !s.face_down && !self.text_blanked(s))
             .flat_map(|s| crate::plan_continuous::grants(s).iter().filter_map(|g| match g {
+                crate::effect_plan::Grant::DiscountPlayOrReveal { filter, amount }
+                    if filter.matches(self, s, c, false) => Some(*amount),
                 crate::effect_plan::Grant::DiscountPlay { filter, amount, first_at_least, first_subtype, first_subtitle, condition }
                     if first_at_least.map_or(first_subtitle.is_some() || !reveal, |n| self.highest_played_cost.unwrap()[actor] < n && card(&c.definition).cost >= n)
                         && first_subtitle.as_ref().is_none_or(|s| !self.played_subtitles[s][actor] && card(&c.definition).subtitle.as_ref() == Some(s))
@@ -2508,6 +2510,26 @@ impl Game {
                     }
                     crate::effect_plan::PlanOp::Inspect { from } => return self.inspect_plan_target(frame, *from),
                     crate::effect_plan::PlanOp::Shuffle { .. } => self.shuffle_player(frame.targets[0].id[1..].parse().unwrap()),
+                    crate::effect_plan::PlanOp::RedrawHand {} => {
+                        let seat = frame.actor;
+                        let ids: Vec<_> = self.players[seat].hand.iter().map(|c| c.id.clone()).collect();
+                        self.effects.push_front(Effect::Frame { frame: Box::new(frame.clone()) });
+                        self.discard_effect_cards(seat, &ids, &frame, true)?;
+                        return Ok(());
+                    }
+                    crate::effect_plan::PlanOp::SkipNextExtraDraw {} => self.skip_extra_draws += 1,
+                    crate::effect_plan::PlanOp::SealRevealedTop {} => return self.choose_revealed_top_seal(frame),
+                    crate::effect_plan::PlanOp::ExhaustAndBarHidden {} => {
+                        self.hidden_reveal_barred = true;
+                        let ids: Vec<_> = self.regions.iter().flat_map(|r| &r.cards)
+                            .filter(|c| c.face_down).map(|c| c.id.clone()).collect();
+                        for id in ids { self.orient_card(frame.actor, &id, true); }
+                    }
+                    crate::effect_plan::PlanOp::MoveToSourceRegion { target } => {
+                        if let Some(region) = self.original_region(&frame.source) {
+                            self.move_on_board_instance(&frame.targets[*target].id, region);
+                        }
+                    }
                     crate::effect_plan::PlanOp::DiscardRedraw {} => {
                         frame.steps.insert(frame.cursor, Step { context: step.context, op: Op::Discard {
                             player: PlayerRef::Context, count: None, optional: true, redraw: true } });
@@ -3641,6 +3663,12 @@ impl Game {
                 Some("remove") => self.players[seat].society_zone.exposure -= 1,
                 _ => {}
             },
+            FrameChoice::SealRevealedTop => {
+                if let Some(host) = selected.first() {
+                    let card = self.players[chooser].deck.remove(0);
+                    self.seal_card_on_valid_host(card, chooser, host);
+                }
+            }
             FrameChoice::GuessCost => {
                 let guess = a.option.as_deref().filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
                     .ok_or("须提交一个非负整数")?;

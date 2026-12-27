@@ -1030,6 +1030,7 @@ pub enum FrameChoice {
     CQ15Search { search: crate::import20_swords::SwordSearch },
     XG20Number,
     GuessCost,
+    SealRevealedTop,
     AdjustExposure { seat: usize },
     RemoveSecrecy { seat: usize },
     PetePay,
@@ -1463,6 +1464,10 @@ pub struct Game {
     pub modifiers: Vec<CostModifier>,
     #[serde(default)]
     pub turn_attribute_modifiers: Vec<TurnAttributeModifier>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub skip_extra_draws: u32,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hidden_reveal_barred: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cq28_defense_reductions: Vec<crate::import20_gate::GateDefense>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

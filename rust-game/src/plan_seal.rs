@@ -306,6 +306,11 @@ impl Game {
                 c.added_subtype = subtype.map(str::to_owned);
                 self.enter_placed_character(c, actor, region, false, false);
             }
+            PlaceFrom::LocalHiddenGraveTarget { slot } => {
+                if let Some(region) = self.original_region(&frame.source) {
+                    self.black_grave_entry(&frame.source.card, actor, &frame.targets[slot].id, region, true, false)?;
+                }
+            }
             PlaceFrom::GraveSource if region.is_some() => {
                 let src = &frame.source.card;
                 if let Some(r) = self.original_region(&frame.source) {

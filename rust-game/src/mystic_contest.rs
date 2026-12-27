@@ -267,7 +267,7 @@ impl Game {
         let (bonus, penalty) = match contest {
             Some(crate::effect_plan::PlanOp::MysticContest { shown_bonus, enemy_penalty, .. }) => {
                 let bonus = shown_bonus.as_ref().filter(|b| shown.seat == actor
-                    && b.filter.matches(self, &origin.card, &shown.card, false));
+                    && b.filter.as_ref().is_none_or(|filter| filter.matches(self, &origin.card, &shown.card, false)));
                 (bonus.map_or(0, |b| b.amount), *enemy_penalty)
             }
             _ => (0, 0),

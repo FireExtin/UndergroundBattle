@@ -630,3 +630,6 @@ mod bh_batch1_tests;
 mod bh_batch2a_tests;
 #[cfg(test)]
 mod bh_batch2b_tests;
+
+#[cfg(test)]
+mod bh_batch2c_tests;

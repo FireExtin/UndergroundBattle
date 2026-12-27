@@ -1,7 +1,7 @@
 {
   "rulesVersion": "hegemony-pdf-v1",
-  "cardPoolVersion": "limited-v2.131-bh",
-  "engineVersion": "rust-v0.2.142-bh",
+  "cardPoolVersion": "limited-v2.132-bh",
+  "engineVersion": "rust-v0.2.143-bh",
   "sourceSha256": "bd9e0bcd70a7fce7b27439fe02e48baa6a86b59b2e57109d35bd04d832da91c2",
   "cards": [
     {
@@ -27872,6 +27872,461 @@
         "image": "resource/ymsj-fun.github.io/cards/BH35 看护哈拉和林的乌都干.webp",
         "imageSha256": "c05cd63e9c200d8a07eee5233c42f68e3ac66b6849a374b69bf4ac0616911c36"
       }
+    },
+    {
+      "id": "BH37",
+      "name": "赛伊拉的运势风暴",
+      "kind": "spell",
+      "subtypes": [
+        "法术",
+        "命运"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "白色"
+      ],
+      "loyaltyText": "白",
+      "color": "白",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "隐秘：若你的手牌数量等于或大于四张，+3\n行动：弃掉你的手牌，然后抓等量的牌。若本方秘社上有【隐秘】，额外抓一张牌。",
+      "keywords": [
+        "隐秘条件：手牌至少四张，+3"
+      ],
+      "unique": false,
+      "society": "圣贤",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH37",
+        "image": "resource/ymsj-fun.github.io/cards/BH37 赛伊拉的运势风暴.webp",
+        "imageSha256": "33353ff4e0ad344acd895f12d19d86e87663282d1cf54fb1fc65017075b81fd7"
+      }
+    },
+    {
+      "id": "BH40",
+      "name": "西哈努克唤灵者",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "法师"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "死亡",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 1,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "现身触发：将你墓地中的目标不死生物角色牌以暗藏者状态置于本地区。\n神秘学博弈·横置一个角色（手牌行动，横置一个角色，从你手中弃掉此牌：进行一次隐秘对抗。）",
+      "keywords": [],
+      "unique": false,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH40",
+        "image": "resource/ymsj-fun.github.io/cards/BH40 西哈努克唤灵者.webp",
+        "imageSha256": "c734fc7e66ff857c4daa808c003413548bc0c46f3376d0934e24c7cae26cd956"
+      }
+    },
+    {
+      "id": "BH42",
+      "name": "威廉夫妇",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "罪犯"
+      ],
+      "cost": 4,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 2,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 2,
+      "text": "声望 【隐秘】撤回\n持续：所有结附于地区上，且副名为圣甲虫产业的本方附属获得［黑眼］［黑星］。",
+      "keywords": [
+        "声望",
+        "隐秘条件：撤回"
+      ],
+      "unique": true,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH42",
+        "image": "resource/ymsj-fun.github.io/cards/BH42 威廉夫妇.webp",
+        "imageSha256": "66e9b120f6db34d4be8dc38ff7422dd6ad8f196a933342333e57d78aaecfacbe"
+      },
+      "subtitle": "投资人"
+    },
+    {
+      "id": "BH45",
+      "name": "走私船",
+      "kind": "attachment",
+      "subtypes": [
+        "设施",
+        "研究"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "黑色"
+      ],
+      "loyaltyText": "黑",
+      "color": "黑",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "【隐秘】撤回\n结附于目标地区\n进场触发：进行一次隐秘对抗。本次隐秘对抗中你所展示的牌获得+2。\n触发：当你赢得一次隐秘对抗时，将你墓地中的目标角色或附属牌置于你的手上。",
+      "keywords": [
+        "隐秘条件：撤回"
+      ],
+      "unique": false,
+      "society": "方碑序列",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH45",
+        "image": "resource/ymsj-fun.github.io/cards/BH45 走私船.webp",
+        "imageSha256": "219deefe4db21d04b56b97b3e708b38223f5a98d5be892bbfbf436ca0bcbb3fc"
+      },
+      "subtitle": "圣甲虫产业"
+    },
+    {
+      "id": "BH47",
+      "name": "失眠症患者互助组",
+      "kind": "character",
+      "subtypes": [
+        "人类"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "隐秘：+1\n公开 非资产\n持续：你所打出或付费翻面的【梦境行者】牌，其所需费用减少1。",
+      "keywords": [
+        "隐秘：+1",
+        "公开",
+        "非资产"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH47",
+        "image": "resource/ymsj-fun.github.io/cards/BH47 失眠症患者互助组.webp",
+        "imageSha256": "238965702917833887c82ad5bc0b68e767a33928c7cfebd1defa9fb020677e07"
+      }
+    },
+    {
+      "id": "BH48",
+      "name": "桑狄亚姆吞忆怪",
+      "kind": "character",
+      "subtypes": [
+        "桑狄亚姆"
+      ],
+      "cost": 2,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "星辰",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【暴露】非资产 灵体\n现身触发：本回合中，当有玩家下一次将在非抓牌步骤抓牌时，略过该次抓牌。",
+      "keywords": [
+        "暴露条件：非资产",
+        "灵体"
+      ],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH48",
+        "image": "resource/ymsj-fun.github.io/cards/BH48 桑狄亚姆吞忆怪.webp",
+        "imageSha256": "241d133e71b41370862b49a3e664a535e0940f99003c5e2ce977c51c520daa64"
+      }
+    },
+    {
+      "id": "BH50",
+      "name": "摩登女郎",
+      "kind": "character",
+      "subtypes": [
+        "人类",
+        "艺术家"
+      ],
+      "cost": 3,
+      "loyalty": [
+        "紫色"
+      ],
+      "loyaltyText": "紫",
+      "color": "紫",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 1
+        }
+      },
+      "defense": 1,
+      "text": "进场触发：展示你的牌库顶牌，你可以将该牌封印在目标角色、附属或本方秘社上。\n持续：每有一张卡牌封印在其上，摩登女郎获得一个额外的［黑眼］。",
+      "keywords": [],
+      "unique": false,
+      "society": "梦境行者",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH50",
+        "image": "resource/ymsj-fun.github.io/cards/BH50 摩登女郎.webp",
+        "imageSha256": "54c441b285b2aefd79e818ecceb50aad88c91c2ee1b5c01c25359a00dd3f2c00"
+      }
+    },
+    {
+      "id": "BH52",
+      "name": "头狼灰霜",
+      "kind": "character",
+      "subtypes": [
+        "狼"
+      ],
+      "cost": 4,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "【隐秘】机动 不能被装备结附\n现身触发：在本地区生成两个野狼指示物角色。\n持续：本地区每有一个其他本方狼角色，头狼灰霜获得额外的［黑星］和+1防御力。",
+      "keywords": [
+        "隐秘条件：机动",
+        "不能被装备结附"
+      ],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH52",
+        "image": "resource/ymsj-fun.github.io/cards/BH52 头狼灰霜.webp",
+        "imageSha256": "1a1e120fd36752f5a715e02bef05f525841e8110903deda7dca97249a09afa32"
+      },
+      "uniqueName": "灰霜"
+    },
+    {
+      "id": "BH53",
+      "name": "晨光熹微",
+      "kind": "spell",
+      "subtypes": [
+        "时间"
+      ],
+      "cost": 2,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "晨光熹微不能被响应。\n快速行动：横置所有暗藏者。本回合中，所有暗藏者不能现身。",
+      "keywords": [],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH53",
+        "image": "resource/ymsj-fun.github.io/cards/BH53 晨光熹微.webp",
+        "imageSha256": "290d1e8eb554da23fcc0d26013eed51e4d68b34675a6ac06754c8a534f7ae82d"
+      }
+    },
+    {
+      "id": "BH58",
+      "name": "荒郊加油站",
+      "kind": "region",
+      "subtypes": [
+        "荒野"
+      ],
+      "cost": 1,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "中立",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": null,
+      "text": "1分值\n进场触发：你可以将目标本方暗藏者移动至本地区。",
+      "keywords": [],
+      "unique": true,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "BH58",
+        "image": "resource/ymsj-fun.github.io/cards/BH58 荒郊加油站.webp",
+        "imageSha256": "79007c75b08ed08f7586cfcbb151d911d960b112cb149edf52d3d6fe3f502615"
+      },
+      "additionalKinds": [
+        "task"
+      ],
+      "threshold": 3,
+      "points": 1,
+      "subtitle": "不期而遇的故人"
+    },
+    {
+      "id": "TK013",
+      "name": "野狼",
+      "kind": "character",
+      "subtypes": [
+        "狼"
+      ],
+      "cost": 0,
+      "loyalty": [],
+      "loyaltyText": "",
+      "color": "",
+      "magic": "",
+      "icons": {
+        "permanent": {
+          "investigation": 0,
+          "combat": 1,
+          "influence": 0
+        },
+        "temporary": {
+          "investigation": 0,
+          "combat": 0,
+          "influence": 0
+        }
+      },
+      "defense": 1,
+      "text": "不能被装备结附",
+      "keywords": [
+        "不能被装备结附"
+      ],
+      "unique": false,
+      "society": "",
+      "supported": true,
+      "source": {
+        "file": "docs/factions/card-specifications.json",
+        "record": "TK013",
+        "image": "resource/ymsj-fun.github.io/cards/TK013 野狼.webp",
+        "imageSha256": "078a48252a3535ffad46915662b199af26a5a555b7ad5dc53676b1a801dc6e96"
+      },
+      "costAppearance": "dash"
     }
   ],
   "decks": [

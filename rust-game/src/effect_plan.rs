@@ -169,6 +169,9 @@ pub enum AttachmentHost {
 pub enum Grant {
     InvestigationPerAdvancement {},
     PerSecrecy { permanent: PlanIcons, defense: u32 },
+    InvestigationPerSeal {},
+    IndustryRegionIcons { permanent: PlanIcons },
+    PerLocalControlled { filter: PlanFilter, permanent: PlanIcons, defense: u32 },
     ShownBonus { filter: PlanFilter, amount: u32 },
     SacrificePlayDiscount { name: String, amount: u32 },
     DefenseAndShownPerOther { filter: PlanFilter },
@@ -176,6 +179,7 @@ pub enum Grant {
     DiscountIfControlled { filter: PlanFilter, amount: u32 },
     RevealHandDiscount { filter: PlanFilter },
     DiscountPlay { filter: Option<PlanFilter>, amount: u32, #[serde(rename = "firstAtLeast")] first_at_least: Option<u32>, #[serde(rename = "firstSubtype")] first_subtype: Option<String>, #[serde(rename = "firstSubtitle")] first_subtitle: Option<String>, condition: Option<PlanCondition> },
+    DiscountPlayOrReveal { filter: PlanFilter, amount: u32 },
     DiscountChosenDomain { filter: PlanFilter, amount: u32 },
     ShownModifier { amount: i32, #[serde(rename = "selfWhen")] self_when: Option<PlanCondition>, color: Option<String>, #[serde(default, rename="onSociety")] on_society: bool, society: Option<String>, #[serde(default, rename = "initiativeOnly")] initiative_only: bool },
     EnemyInspection {},
@@ -681,6 +685,11 @@ pub enum PlanOp {
     ProhibitDraw {},
     EachPlayer { choices: Vec<SeatAction>, player: Option<usize>, #[serde(default, rename = "observedPlayer")] observed_player: bool, #[serde(default)] choose_one: bool },
     DiscardRedraw {},
+    RedrawHand {},
+    SkipNextExtraDraw {},
+    SealRevealedTop {},
+    ExhaustAndBarHidden {},
+    MoveToSourceRegion { target: usize },
     Inspect { from: InspectZone },
     Shuffle { #[serde(default)] graveyard_and_self: bool },
     WinRegion {},
@@ -844,7 +853,7 @@ pub enum MoveGroup { TurnDeaths { filter: PlanFilter }, Graveyard { filter: Plan
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShownBonus {
-    pub filter: PlanFilter,
+    pub filter: Option<PlanFilter>,
     pub amount: u32,
 }
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -855,7 +864,7 @@ pub enum SealHost { TargetOwnerSociety { slot: usize }, Source {}, Target { slot
 pub enum SealFrom { MatchingCharacters, Resolving, PlayedSpell, Target, ObservedRumor, Shown, SourceSeal, DeckTop, Source, Graveyard, GraveSource, Hand, HandFaceDown }
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum PlaceFrom { EachHand, Hand, HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize } }
+pub enum PlaceFrom { EachHand, Hand, HandHidden, FirstDeckCharacter, DeadHost, MarkedGrave, SocietySeals, GraveSource, GraveTarget { slot: usize }, LocalHiddenGraveTarget { slot: usize } }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1012,9 +1021,11 @@ impl PlanOp {
             PlanOp::Forecast { count, divination_draw, divination, .. } => usize::from(count.is_some()) + usize::from(*divination_draw) + usize::from(*divination) == 1,
             PlanOp::WaiveBattleDamage {} | PlanOp::NextInvestigationWin {} | PlanOp::PlayerGraveBarrier {} | PlanOp::GainHonor { .. } | PlanOp::ReduceWinScore { .. } | PlanOp::ReduceThreat {} | PlanOp::ExhaustForInfluence { .. } | PlanOp::GuessCost {} | PlanOp::GainResource { .. } | PlanOp::AddSecrecy { .. } | PlanOp::ShuffleSeals { .. } => true,
             PlanOp::ShooterDamage { target } | PlanOp::RegionBattle { target } | PlanOp::RemoveSecrecy { target, .. } | PlanOp::AdjustExposure { target } | PlanOp::ReturnOnDeath { target } | PlanOp::ReturnRegionDeaths { target } => *target < slots,
-            PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot }, .. } => *slot < slots,
+            PlanOp::PlaceCharacter { from: PlaceFrom::GraveTarget { slot } | PlaceFrom::LocalHiddenGraveTarget { slot }, .. }
+            | PlanOp::MoveToSourceRegion { target: slot } => *slot < slots,
             PlanOp::PlaceCharacter { region: Some(PlaceRegion::Target), .. } => slots > 0,
-            PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. } => true,
+            PlanOp::ReplaceDraw {} | PlanOp::RepeatHostMarker {} | PlanOp::NextShownBonus { .. } | PlanOp::CopySpell {} | PlanOp::ChooseDomain {} | PlanOp::PayToReady { .. } | PlanOp::CollectOnSociety {} | PlanOp::RevealLockPayment {} | PlanOp::Form(_) | PlanOp::ProhibitDraw {} | PlanOp::WinRegion {} | PlanOp::DiscardRedraw {} | PlanOp::Draw { .. } | PlanOp::PlaceCharacter { .. } | PlanOp::DestroyLowest {} | PlanOp::PlayOneSealed {} | PlanOp::ExchangeDyingSeal { .. } | PlanOp::FreePlayByRevival {} | PlanOp::ChooseHostReadiness { .. } | PlanOp::MysticContest { .. }
+            | PlanOp::RedrawHand {} | PlanOp::SkipNextExtraDraw {} | PlanOp::SealRevealedTop {} | PlanOp::ExhaustAndBarHidden {} => true,
         }
     }
 

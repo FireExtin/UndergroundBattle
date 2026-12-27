@@ -53,6 +53,17 @@ impl Game {
         let d = card(&c.definition);
         let mut permanent = d.permanent_icons;
         permanent.investigation += self.industry_investigation(c);
+        if d.subtitle.as_deref() == Some("圣甲虫产业") && self.attachments.iter().any(|a|
+            a.card.id == c.id && a.host_id == self.regions[region].card.id) {
+            for source in self.regions.iter().flat_map(|r| &r.cards)
+                .filter(|s| s.controller == c.controller && !s.face_down && !self.text_blanked(s)) {
+                for grant in crate::plan_continuous::grants(source) {
+                    if let crate::effect_plan::Grant::IndustryRegionIcons { permanent: bonus } = grant {
+                        permanent = permanent.add((*bonus).into());
+                    }
+                }
+            }
+        }
         permanent.influence += self.msbq03_influence(c);
         if self.printed_as(c, "BQ091") && self.bq095_reference_cards(c).len() >= 7 { permanent.investigation += 1; }
         permanent.add(if self.team(c.controller) == self.first_team {
