@@ -8,17 +8,11 @@ from functools import cache
 from glob import glob
 from itertools import chain
 from pathlib import Path
+from time import perf_counter
 
-from hwn_codec import ACTION_BASE, STATE_BASE
+from hwn_codec import ACTION_BASE, CARD_SLOTS, RUST_GAME, STATE_BASE, f32
 
-CATALOG_PATH = Path(__file__).resolve().parents[2] / "rust-game/data/cards.json"
-# These precede the printed societies in society::definitions().
-BUILTIN_SOCIETIES = (
-    "MSJC09", "MSJC01", "MSJC07", "MSJC06", "MSJC08", "MSJC11", "MSJC02",
-    "MSJC03", "MSJC04", "MSJC05", "MSJC13", "MSJC14", "MSBQ02", "MSJZ04",
-    "MSBQ01", "MSJC12", "MSWM01", "MSWM02", "MSBQ03", "MSCQ02", "MSJC16",
-    "MSWM03", "MSJZ03",
-)
+CATALOG_PATH = RUST_GAME / "data/cards.json"
 TAG_TEXT = (
     ("快速", "响应"), ("终止", "无效", "取消", "防止"), ("消灭", "伤害", "创伤", "牺牲"),
     ("抽", "检视", "检索", "预测", "搜寻"), ("弃", "碾磨"), ("暗藏", "翻面", "隐蔽", "背面"),
@@ -61,15 +55,9 @@ def card_tags(card):
 def catalog():
     raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     cards = raw["cards"]
-    slots = {card["id"]: i for i, card in enumerate(cards)}
-    next_slot = len(cards)
-    for cid in chain(BUILTIN_SOCIETIES, (card["id"] for card in raw["societies"])):
-        if cid not in slots:
-            slots[cid] = next_slot
-            next_slot += 1
     tags = {card["id"]: card_tags(card) for card in cards}
     definitions = {card["id"]: card for card in chain(cards, raw["societies"])}
-    return slots, tags, definitions
+    return CARD_SLOTS, tags, definitions
 
 
 def clip(number, low=-2.0, high=2.0):
@@ -113,7 +101,7 @@ def extract_features(view, actions, scores):
                and "徽章" in definitions.get(c.get("cardId"), {}).get("subtypes", ())]
     thresholds = view.get("teamWinScores") or [view["winScore"]] * 2
     own_score, enemy_score = (
-        sum(p["score"] for p in players.values() if p["team"] == t) / max(1, thresholds[t])
+        f32(sum(p["score"] for p in players.values() if p["team"] == t) / max(1, thresholds[t]))
         for t in (team, enemy)
     )
     state = [0.0] * STATE_BASE
@@ -126,8 +114,8 @@ def extract_features(view, actions, scores):
         min(len(my_assets) / 8, 2), min(money / 8, 2), min(len(hand) / 7, 2),
         min(max(0, hand_limit - len(hand)) / 7, 2), min(me["deckCount"] / 40, 1.5),
         min(len(emblems) / 3, 2), min(sum(not c["exhausted"] for c in emblems) / 3, 2),
-        sum(p["handCount"] for p in enemies) / enemy_count / 7,
-        sum(p["deckCount"] for p in enemies) / enemy_count / 40,
+        f32(sum(p["handCount"] for p in enemies) / enemy_count) / 7,
+        f32(sum(p["deckCount"] for p in enemies) / enemy_count) / 40,
         min(sum(p["handCount"] for p in mates) / 7, 2),
         min(sum(side(c["controller"]) == 0 for c in characters) / 8, 2),
         min(len(enemy_assets) / enemy_count / 8, 2),
@@ -177,7 +165,8 @@ def extract_features(view, actions, scores):
             for idx, tag in enumerate(tags.get(cid, ZERO_TAGS)):
                 deck_tags[idx] += count * tag
         if remaining:
-            state[86:102] = [n / remaining for n in deck_tags]
+            inv = f32(1 / remaining)
+            state[86:102] = [n * inv for n in deck_tags]
 
     public_count = [0, 0]
     for card in chain(assets, graveyard, attachments, visible):
@@ -284,34 +273,52 @@ def extract_features(view, actions, scores):
 
 def data_files(pattern):
     root = Path(pattern).expanduser()
+    if root.suffix == ".json" and root.is_file():
+        return [root.resolve()]
     paths = root.rglob("*") if root.is_dir() else map(Path, glob(str(root), recursive=True))
     return sorted({p.resolve() for p in paths if p.name.endswith((".jsonl", ".jsonl.gz")) and p.is_file()})
 
 
-def records(path):
+def records(path, timings=None):
     path = Path(path)
     open_text = gzip.open if path.suffix == ".gz" else open
+    start = perf_counter()
     with open_text(path, "rt", encoding="utf-8") as source:
+        if path.suffix == ".json":
+            data = json.load(source)
+            if timings is not None:
+                timings["load"] += perf_counter() - start
+            yield from data if isinstance(data, list) else (data,)
+            return
         for line in source:
             if line.strip():
-                yield json.loads(line)
+                row = json.loads(line)
+                if timings is not None:
+                    timings["load"] += perf_counter() - start
+                yield row
+                start = perf_counter()
 
 
 def sources(paths):
-    """Separate decision shards from the finished-room exports used to label live traces."""
-    decisions, winners = [], {}
+    """Find decision shards and live room exports, and collect finished-room winners."""
+    decisions, live, winners = [], [], {}
     for path in paths:
         with_rows = records(path)
         try:
             first = next(with_rows, {})
-            if "commands" in first and "view" not in first:
-                for row in chain((first,), with_rows):
-                    winners[row["roomId"]] = row.get("winnerTeam")
-            elif "view" in first:
+            if "view" in first:
                 decisions.append(path)
+            elif "commands" in first or "botTraces" in first:
+                has_traces = False
+                for row in chain((first,), with_rows):
+                    if "winnerTeam" in row:
+                        winners[row["roomId"]] = row["winnerTeam"]
+                    has_traces |= bool(row.get("botTraces"))
+                if has_traces:
+                    live.append(path)
         finally:
             with_rows.close()
-    return decisions, winners
+    return decisions + live, winners
 
 
 def game_key(row):
@@ -324,49 +331,77 @@ def sample(row, winners=None):
     view = row["view"]
     legal = row.get("legalActions", view.get("legalActions"))
     trace = row.get("search") or {}
-    chosen = row.get("chosenIndex")
+    chosen = row.get("executedIndex", row.get("chosenIndex"))
     if chosen is not None and (type(chosen) is not int or not 0 <= chosen < len(legal)):
-        raise ValueError("chosenIndex must identify a legal action")
-    # shortcut: unlogged scores are neutral, use search traces for scored candidates.
+        raise ValueError("executedIndex or chosenIndex must identify a legal action")
+    indices = trace.get("candidate_indices", ())
+    if (any(type(i) is not int or not 0 <= i < len(legal) for i in indices)
+            or len(set(indices)) != len(indices)):
+        raise ValueError("search candidates must identify distinct legal actions")
+    # shortcut: unlogged scores are neutral, use scored exports for full features.
+    scores = row.get("rule_scores", row.get("ruleScores"))
+    if scores is None:
+        scores = [0] * len(legal)
+    if len(scores) != len(legal):
+        raise ValueError("row rule scores must align with legal actions")
+    if (search_scores := trace.get("rule_scores")) is not None:
+        if len(search_scores) != len(indices):
+            raise ValueError("search rule scores must align with search candidates")
+        scores = list(scores)
+        for i, score in zip(indices, search_scores):
+            scores[i] = score
     if trace.get("visit_probs"):
-        indices = trace["candidate_indices"]
-        if any(type(i) is not int or not 0 <= i < len(legal) for i in indices):
-            raise ValueError("search candidate index must identify a legal action")
         actions = [legal[i] for i in indices]
         policy = trace["visit_probs"]
-        scores = trace["rule_scores"]
         total = sum(policy)
-        if (len(actions) != len(policy) or len(actions) != len(scores)
-                or len(set(indices)) != len(indices) or any(not 0 <= p <= 1 for p in policy)
-                or total <= 0):
-            raise ValueError("search candidates, probabilities, and rule scores must align")
+        if len(actions) != len(policy) or any(not 0 <= p <= 1 for p in policy) or total <= 0:
+            raise ValueError("search probabilities must align with search candidates")
         policy = [p / total for p in policy]
+        scores = [scores[i] for i in indices]
     elif chosen is not None:
         actions = legal
         policy = [float(i == chosen) for i in range(len(legal))]
-        scores = [0] * len(legal)
     else:
         return None
 
     value = row.get("outcome")
     if value is None:
         winner = row.get("winnerTeam", view.get("winnerTeam"))
-        if winner is None and row["roomId"] in (winners or {}):
+        if winner is None and winners and row["roomId"] in winners:
             winner = winners[row["roomId"]]
-            if winner is None:
-                value = 0.0
         if winner is not None:
             value = 1.0 if row["team"] == winner else -1.0
-        elif value is None and "root_q" in trace:
+        elif "winnerTeam" in row or (winners and row["roomId"] in winners):
+            value = 0.0
+        elif "root_q" in trace:
             value = trace["root_q"] * (1 if row["team"] == trace["value_team"] else -1)
     if value is not None and not -1 <= value <= 1:
         raise ValueError("value target must be in [-1, 1]")
     return Sample(game_key(row), *extract_features(view, actions, scores), policy, value)
 
 
-def iter_samples(paths, *, winners=None, include=None):
+def iter_samples(paths, *, winners=None, include=None, timings=None):
+    seen = set()
     for path in paths:
-        for row in records(path):
-            if include is None or include(game_key(row)):
-                if item := sample(row, winners):
+        for record in records(path, timings):
+            if "view" in record:
+                rows = (record,)
+            else:
+                context = {k: record[k] for k in ("roomId", "gameIndex", "winnerTeam") if k in record}
+                rows = ({**context, **trace} for trace in record.get("botTraces", ()))
+            for row in rows:
+                game = game_key(row)
+                if include is not None and not include(game):
+                    continue
+                revision = row.get("version", row.get("revision"))
+                key = (*game, revision, row.get("seat"))
+                if revision is not None and key in seen:
+                    continue
+                start = perf_counter()
+                item = sample(row, winners)
+                if timings is not None:
+                    timings["featurize"] += perf_counter() - start
+                if item is not None:
+                    if revision is not None:
+                        seen.add(key)
                     yield item

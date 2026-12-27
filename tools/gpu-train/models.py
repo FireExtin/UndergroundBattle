@@ -35,7 +35,7 @@ class HWN4TorchNet(nn.Module):
         write_hwn4(path, weights)
 
     def embed(self, ids):
-        return F.embedding(ids.clamp(0, MAX_CARDS - 1), self.card_emb).masked_fill(
+        return F.embedding(ids.clamp_min(0), self.card_emb).masked_fill(
             ids.unsqueeze(-1) < 0, 0
         )
 
@@ -73,12 +73,10 @@ class ResidualBlock(nn.Module):
 class HWN5ResAttentionNet(nn.Module):
     """Zone-aware set attention and a residual trunk shared by value and policy."""
 
-    MAX_CARDS = 1024
-
     def __init__(self):
         super().__init__()
         width = 256
-        self.card_emb = nn.Embedding(self.MAX_CARDS, width)
+        self.card_emb = nn.Embedding(MAX_CARDS, width)
         self.zone_emb = nn.Parameter(torch.zeros(4, width))
         self.state_proj = nn.Linear(STATE_BASE, width)
         self.attn_norm = nn.LayerNorm(width)
@@ -90,7 +88,7 @@ class HWN5ResAttentionNet(nn.Module):
 
     def forward(self, state_base, state_ids, action_bases, action_ids):
         token = self.state_proj(state_base).unsqueeze(1)
-        cards = self.card_emb(state_ids.clamp(0, self.MAX_CARDS - 1))
+        cards = self.card_emb(state_ids.clamp_min(0))
         cards = (cards + self.zone_emb[:, None, :]).flatten(1, 2)
         tokens = self.attn_norm(torch.cat((token, cards), dim=1))
         # The state token stays visible even when every card set is empty.
@@ -100,7 +98,7 @@ class HWN5ResAttentionNet(nn.Module):
         context = self.trunk((token + attended).squeeze(1))
         value = self.value(context).squeeze(-1).tanh()
 
-        cards = self.card_emb(action_ids.clamp(0, self.MAX_CARDS - 1))
+        cards = self.card_emb(action_ids.clamp_min(0))
         cards = cards.masked_fill(action_ids.unsqueeze(-1) < 0, 0)
         action = self.action_proj(torch.cat((action_bases, cards.flatten(-2)), dim=-1))
         logits = self.policy(action + context.unsqueeze(1)).squeeze(-1)

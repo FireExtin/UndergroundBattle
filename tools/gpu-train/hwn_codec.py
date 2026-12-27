@@ -1,12 +1,16 @@
 """HWN4 f16 weights and a scalar reference for rust-game/src/bot/nn.rs."""
 
+import json
 from array import array
 from itertools import accumulate, chain
 from math import exp, prod, tanh
 from pathlib import Path
 from struct import Struct
 
-MAX_CARDS, EMB_DIM = 700, 16
+RUST_GAME = Path(__file__).resolve().parents[2] / "rust-game"
+_manifest = json.loads((RUST_GAME / "data/nn-card-slots.json").read_text(encoding="utf-8"))
+MAX_CARDS, EMB_DIM = _manifest["max_cards"], 16
+CARD_SLOTS = _manifest["slots"]
 STATE_BASE, ACTION_BASE = 126, 46
 STATE_DIM = STATE_BASE + 3 * EMB_DIM
 ACTION_DIM = ACTION_BASE + 2 * EMB_DIM
@@ -31,13 +35,13 @@ HEADER = Struct("<4sI")
 HALVES = Struct(f"<{WEIGHT_COUNT}e")
 F32 = Struct("<f")
 U32 = Struct("<I")
-WEIGHT_FILE = Path(__file__).resolve().parents[2] / "rust-game/src/bot/master_weights.bin"
+WEIGHT_FILE = RUST_GAME / "src/bot/master_weights.bin"
 
 
 def decode(data):
     """Return named flat float32 arrays in Rust row-major order."""
     if len(data) != HEADER.size + HALVES.size or HEADER.unpack_from(data) != (MAGIC, WEIGHT_COUNT):
-        raise ValueError("expected HWN4 with 170882 little-endian f16 weights")
+        raise ValueError(f"expected HWN4 with {WEIGHT_COUNT:,} little-endian f16 weights")
     flat = array("f", HALVES.unpack_from(data, HEADER.size))
     return {name: flat[start:end] for name, (start, end) in OFFSETS.items()}
 
@@ -104,7 +108,7 @@ def linear(inputs, weights, biases, *, stride=None, offset=0):
 def reference_forward(weights, state_base, state_ids, action_bases, action_ids):
     """Return (value, logits); state IDs are hand/own board/enemy board, -1 means absent."""
     def embedding(slot):
-        start = min(slot, MAX_CARDS - 1) * EMB_DIM
+        start = slot * EMB_DIM
         return weights["card_emb"][start:start + EMB_DIM] if slot >= 0 else [0.0] * EMB_DIM
 
     state = [f32(x) for x in state_base]

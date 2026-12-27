@@ -11,6 +11,7 @@ from pathlib import Path
 
 import dataset
 import hwn_codec as hwn
+import remap_hwn4
 import train_gpu
 
 HERE = Path(__file__).resolve().parent
@@ -21,10 +22,10 @@ HAS_TORCH = importlib.util.find_spec("torch") is not None
 
 def model_inputs():
     return (
-        [(i % 17 - 8) / 256 for i in range(hwn.STATE_BASE)],
-        ([0, 14, 14, 750], [], [42, 695]),
-        [[(i % 5 - 2) / 4 for i in range(hwn.ACTION_BASE)], [0.0] * hwn.ACTION_BASE],
-        [(42, -1), (-1, 750)],
+        [((i + 16) % 17 - 8) / 256 for i in range(hwn.STATE_BASE)],
+        ([0, 14, 14, 655], [], [42, 692]),
+        [[((i + 1) % 5 - 2) / 4 for i in range(hwn.ACTION_BASE)], [0.0] * hwn.ACTION_BASE],
+        [(42, -1), (702, 655)],
     )
 
 
@@ -44,11 +45,12 @@ def live_trace(room="test-room"):
 class CodecTests(unittest.TestCase):
     def test_real_binary_round_trip_and_offsets(self):
         expected = (0, 44544, 44800, 77568, 77696, 77824, 77825, 105665, 105825,
-                    118305, 118465, 159425, 159553, 159681, 159682, 170882)
+                    118305, 118465, 159425, 159553, 159681, 159682, 176066)
         self.assertEqual(hwn.BOUNDARIES, expected)
-        self.assertEqual(hwn.WEIGHT_COUNT, 170882)
-        self.assertEqual(hwn.HEADER.unpack_from(hwn.WEIGHT_FILE.read_bytes()), (b"HWN4", 170882))
-        self.assertEqual(hwn.WEIGHT_FILE.stat().st_size, 341772)
+        self.assertEqual(hwn.MAX_CARDS, 1024)
+        self.assertEqual(hwn.WEIGHT_COUNT, 176066)
+        self.assertEqual(hwn.HEADER.unpack_from(hwn.WEIGHT_FILE.read_bytes()), (b"HWN4", 176066))
+        self.assertEqual(hwn.WEIGHT_FILE.stat().st_size, 352140)
         weights = hwn.read_hwn4(hwn.WEIGHT_FILE)
         for name, (start, end) in hwn.OFFSETS.items():
             self.assertEqual(len(weights[name]), end - start, name)
@@ -66,13 +68,38 @@ class CodecTests(unittest.TestCase):
 
     def test_reference_against_rust_forward(self):
         value, logits = hwn.reference_forward(hwn.read_hwn4(hwn.WEIGHT_FILE), *model_inputs())
-        # Golden values from nn.rs Model::value and Model::policy_logits.
-        self.assertAlmostEqual(value, -0.3842796, places=6)
-        self.assertAlmostEqual(logits[0], 0.98602676, places=6)
-        self.assertAlmostEqual(logits[1], -0.67863965, places=6)
+        # Same f32 bits as nn.rs::tests::embedded_forward_fixture.
+        bits = [hwn.U32.unpack(hwn.F32.pack(x))[0] for x in (value, *logits)]
+        self.assertEqual(bits, [0xBEB2F52F, 0x3F110394, 0x3EAAA189])
+
+    def test_remap_reorders_embeddings_without_reencoding(self):
+        start = hwn.HEADER.size + hwn.OFFSETS["card_emb"][0] * 2
+        row_bytes = hwn.EMB_DIM * 2
+        source = bytearray(start + 700 * row_bytes)
+        hwn.HEADER.pack_into(source, 0, b"HWN4", 170882)
+        source[hwn.HEADER.size:start] = b"\x01\x80" * hwn.OFFSETS["card_emb"][0]
+        source[start:start + 2 * row_bytes] = b"\x01\x00" * hwn.EMB_DIM + b"\x00\x80" * hwn.EMB_DIM
+        with self.assertRaises(ValueError):
+            hwn.decode(source)
+        result = remap_hwn4.remap(source, ["MSLC06", "MSJC09"])
+        self.assertEqual(result[hwn.HEADER.size:start], source[hwn.HEADER.size:start])
+        rows = [bytes(row_bytes)] * 1024
+        rows[692] = source[start:start + row_bytes]
+        rows[655] = source[start + row_bytes:start + 2 * row_bytes]
+        self.assertEqual(result[start:], b"".join(rows))
 
 
 class DatasetTests(unittest.TestCase):
+    def test_manifest_keeps_societies_and_appends_bh_cards(self):
+        slots, _, definitions = dataset.catalog()
+        self.assertEqual(sorted(slots.values()), list(range(len(slots))))
+        self.assertLessEqual(len(slots), hwn.MAX_CARDS)
+        self.assertEqual(slots["MSJC09"], 655)
+        self.assertEqual(slots["MSLC06"], 692)
+        bh = "BH09 BH12 BH23 BH24 BH27 BH29 BH32 BH36 BH41 BH51".split()
+        self.assertEqual([slots[card_id] for card_id in bh], list(range(693, 703)))
+        self.assertTrue(definitions.keys() <= slots.keys())
+
     def test_first_100_clean_decisions(self):
         samples = list(islice(dataset.iter_samples([CLEAN]), 100))
         self.assertEqual(len(samples), 100)
@@ -112,6 +139,35 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(s.value, 1.0)
         self.assertEqual(dataset.sample(trace).value, -0.5)
 
+    def test_flat_and_nested_traces_preserve_scores_and_share_outcomes(self):
+        flat = dict(live_trace("flat"), version=123, seat=0, search=None, executedIndex=0,
+                    rule_scores=[-75, 25, 0])
+        nested = dict(live_trace("nested"), version=124, seat=0)
+        del nested["roomId"]
+        with tempfile.TemporaryDirectory() as tmp:
+            shard = Path(tmp) / "shard.jsonl"
+            rooms = Path(tmp) / "rooms.jsonl.gz"
+            api = Path(tmp) / "live-api.json"
+            shard.write_text(json.dumps(flat) + "\n", encoding="utf-8")
+            api.write_text(json.dumps([live_trace("api")], indent=2), encoding="utf-8")
+            with gzip.open(rooms, "wt", encoding="utf-8") as output:
+                output.write(json.dumps(dict(roomId="flat", winnerTeam=1, botTraces=[flat])) + "\n")
+                output.write(json.dumps(dict(roomId="nested", winnerTeam=None, botTraces=[nested])) + "\n")
+            paths, winners = dataset.sources(dataset.data_files(tmp))
+            self.assertEqual(paths, [shard, rooms])
+            first, second = dataset.iter_samples(paths, winners=winners)
+            [api_sample] = dataset.iter_samples(dataset.data_files(api))
+        self.assertEqual(first.game, ("flat", 0))
+        self.assertEqual(first.policy, [1.0, 0.0, 0.0])
+        self.assertEqual([a[8] for a in first.action_bases], [-1.5, 0.5, 0.0])
+        self.assertEqual(first.value, -1.0)
+        self.assertEqual(second.game, ("nested", 0))
+        self.assertEqual([a[8] for a in second.action_bases], [1.0, -0.5])
+        self.assertEqual(second.value, 0.0)
+        self.assertEqual(api_sample.game, ("api", 0))
+        flat["search"] = dict(candidate_indices=[1, 0], visit_probs=[0.75, 0.25])
+        self.assertEqual([a[8] for a in dataset.sample(flat).action_bases], [0.5, -1.5])
+
 
 class ModuleTests(unittest.TestCase):
     def test_syntax_and_imports_without_site_packages(self):
@@ -129,6 +185,7 @@ except ModuleNotFoundError as error:
         result = subprocess.run([sys.executable, "-S", str(HERE / "train_gpu.py"), "--help"],
                                 check=True, capture_output=True, text=True)
         self.assertIn("--init-hwn4", result.stdout)
+        self.assertIn("--distill-from", result.stdout)
 
 
 @unittest.skipUnless(HAS_TORCH, "PyTorch is optional")
@@ -176,24 +233,37 @@ class TorchTests(unittest.TestCase):
 
     def test_training_cli_saves_best_hwn4(self):
         import torch
-        from models import HWN4TorchNet
+        from models import HWN4TorchNet, HWN5ResAttentionNet
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "decisions.jsonl"
             out = Path(tmp) / "run"
-            path.write_text("".join(json.dumps(live_trace(f"game-{i}")) + "\n" for i in range(12)),
-                            encoding="utf-8")
+            rows = [live_trace(f"game-{i}") for i in range(12)]
+            rows[0]["search"] = None
+            rows[0]["view"]["legalActions"] = rows[0]["legalActions"] = [{"kind": "pass"}]
+            rows[0]["chosenIndex"] = 0
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
             env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
                        CUDA_VISIBLE_DEVICES="", HIP_VISIBLE_DEVICES="")
-            subprocess.run([
+            command = [
                 sys.executable, str(HERE / "train_gpu.py"), "--arch", "hwn4", "--data", str(path),
                 "--out-dir", str(out), "--init-hwn4", str(hwn.WEIGHT_FILE), "--batch-size", "3",
                 "--epochs", "1", "--val-split", "0.5",
-            ], env=env, check=True, capture_output=True, text=True)
+            ]
+            subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+            original = (out / "hwn4.bin").read_bytes()
+            teacher = Path(tmp) / "teacher.pt"
+            torch.save({"arch": "hwn5", "card_slots": hwn.CARD_SLOTS,
+                        "model": HWN5ResAttentionNet().state_dict()}, teacher)
+            run = subprocess.run(command + ["--distill-from", str(teacher)], env=env, check=True,
+                                 capture_output=True, text=True)
+            self.assertRegex(run.stdout, r"load=\d+\.\d+s featurize=\d+\.\d+s fit=\d+\.\d+s eval=\d+\.\d+s")
             checkpoint = torch.load(out / "best.pt", map_location="cpu", weights_only=True)
             self.assertEqual(checkpoint["epoch"], 1)
             self.assertLess(checkpoint["val_loss"], float("inf"))
             self.assertNotEqual((out / "hwn4.bin").read_bytes(), hwn.WEIGHT_FILE.read_bytes())
+            self.assertNotEqual((out / "hwn4.bin").read_bytes(), original)
+            self.assertTrue(hwn.round_trip_matches(out / "hwn4.bin"))
             net = HWN4TorchNet()
             net.load_state_dict(checkpoint["model"])
             copied = out / "from-checkpoint.bin"

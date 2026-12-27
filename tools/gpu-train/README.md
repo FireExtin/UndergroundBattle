@@ -20,7 +20,7 @@ python3 tools/r2-arena-sync.py --env-file "$R2_ENV_FILE" pull \
   --prefix "$R2_DECISION_PREFIX" --dest ./training-data
 ```
 
-Decision JSONL or gzip JSONL contains one pre-decision `view` with `legalActions` and a `chosenIndex` per line, as in `clean-194.jsonl`. Live Master traces also support `search.candidate_indices`, `visit_probs`, `rule_scores`, and `root_q`. If saved directly from the API as a JSON array, use `jq -c '.[]' bot-traces.json > training-data/live.jsonl`. Include matching finished-room JSONL exports in the input directory to join `winnerTeam` by `roomId`.
+Decision JSONL or gzip JSONL contains one pre-decision `view` per line with `legalActions` and an `executedIndex` or `chosenIndex`. Training also reads `botTraces` nested in finished-room exports and accepts a live API JSON array as an explicit `--data bot-traces.json` input. Include matching finished-room JSONL exports to join `winnerTeam` by `roomId`.
 
 ```bash
 python3 tools/r2-arena-sync.py --env-file "$R2_ENV_FILE" pull \
@@ -33,15 +33,25 @@ python tools/gpu-train/train_gpu.py --arch hwn4 --data ./training-data \
 python tools/gpu-train/train_gpu.py --arch hwn5 \
   --data '/home/ddd/Documents/Codex/hidden-world/jobs/master-ai/rick-arena-200/clean-194.jsonl' \
   --out-dir ./runs/hwn5 --epochs 10 --batch-size 256 --lr 0.0003 --val-split 0.1
+
+python tools/gpu-train/train_gpu.py --arch hwn4 --data ./training-data \
+  --distill-from ./runs/hwn5/best.pt --init-hwn4 rust-game/src/bot/master_weights.bin \
+  --out-dir ./runs/hwn4-distilled
 ```
 
-The finished-room files made by `r2-arena-sync.py export-sqlite` supply outcome labels. Training also needs decision views and legal actions from an enriched export or a trace shard. Policy targets use search visits when logged and the chosen action otherwise. Value targets use the decision's outcome, the finished winner, or the search estimate in that order. Missing value labels are excluded from the value loss. Rejected live decisions are skipped. Rule scores are zero when absent, including in `clean-194.jsonl`. Deck and other optional view features use the data present in each export.
+Policy targets use search visits when logged and the executed or chosen action otherwise. Value targets use the decision's outcome, the finished winner, or the search estimate in that order. Rejected live decisions are skipped. Rule scores from the decision or search trace are kept, with zero for missing scores. Deck and other optional view features use the data present in each export.
 
-Training streams features, shuffles a bounded buffer, pads each batch to its largest card and action sets, and splits by `(roomId, gameIndex)`. AdamW with cosine decay and gradient clipping minimizes policy cross-entropy plus value MSE. Each run saves the best validation epoch as `best.pt`. HWN4 also writes `hwn4.bin`, ready to use as `rust-game/src/bot/master_weights.bin` at the next Rust build. HWN5 uses a 1,024-slot card table, eight attention heads across hand, board, and stack, and a 2,284,546-parameter residual network. Its checkpoint is a PyTorch model.
+Training streams features, shuffles a bounded buffer, pads each batch to its largest card and action sets, and splits by `(roomId, gameIndex)`. Epoch logs report wall time for loading, featurizing, fitting, and evaluation. With `--distill-from`, the frozen HWN5 teacher supplies a policy over the same candidates and a value. The HWN4 student weights teacher and logged targets equally. For rows without a value label, distillation uses the teacher value. The teacher must come from an HWN5 run using the stable slot manifest. Each run selects `best.pt` using held-out logged targets. HWN4 also writes `hwn4.bin`, ready to use as `rust-game/src/bot/master_weights.bin` at the next Rust build.
 
-## HWN4 layout at eb9a074c
+## HWN4 layout
 
-The header is `HWN4` followed by the little-endian u32 count `170882`. The payload is 170,882 little-endian f16 values, for a total file size of 341,772 bytes. Weight matrices are row-major `[out, in]`. The Rust source uses state base/dim **126/174**, action base/dim **46/78**, value widths **256/128**, policy context/action/hidden widths **160/160/128**, and **700 × 16** card embeddings.
+The header is `HWN4` followed by the little-endian u32 count `176066`. The payload is 176,066 little-endian f16 values, for a total file size of 352,140 bytes. Weight matrices are row-major `[out, in]`. The Rust source uses state base/dim **126/174**, action base/dim **46/78**, value widths **256/128**, policy context/action/hidden widths **160/160/128**, and **1,024 × 16** card embeddings.
+
+Append new card IDs to `rust-game/data/nn-card-slots.json` starting at the next free slot. Leave every existing assignment in place. To migrate a 700-slot checkpoint, specify its historical catalog with `--source-ref eb9a074c` (Run 3), `--source-ref 8836ac20` (Run 2), or `--source-slots` with a JSON array of IDs in source slot order.
+
+```bash
+python3 tools/gpu-train/remap_hwn4.py old-hwn4.bin remapped-hwn4.bin --source-ref eb9a074c
+```
 
 | Array | Shape | Weight range `[start, end)` |
 | --- | --- | --- |
@@ -59,7 +69,7 @@ The header is `HWN4` followed by the little-endian u32 count `170882`. The paylo
 | pol_h_b | 128 | 159,425–159,553 |
 | pol_out_w | 1 × 128 | 159,553–159,681 |
 | pol_out_b | 1 | 159,681–159,682 |
-| card_emb | 700 × 16 | 159,682–170,882 |
+| card_emb | 1,024 × 16 | 159,682–176,066 |
 
 ## Verify
 

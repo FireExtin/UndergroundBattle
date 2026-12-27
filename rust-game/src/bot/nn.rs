@@ -1,4 +1,4 @@
-//! Large pure-Rust Card-Embedding + Value/Policy MLP v4 (`HWN4`, ~329 KB f16) for Master bot.
+//! Large pure-Rust Card-Embedding + Value/Policy MLP v4 (`HWN4`, ~344 KiB f16) for Master bot.
 //! Reads `&View` + public catalog only (strictly zero cheating). Zero external runtime dependencies.
 use crate::{
     catalog::{card, catalog, CardDefinition},
@@ -6,7 +6,7 @@ use crate::{
 };
 use std::{collections::HashMap, sync::OnceLock};
 
-pub const MAX_CARDS: usize = 700;
+pub const MAX_CARDS: usize = 1024;
 pub const EMB_DIM: usize = 16;
 pub const TAG_DIM: usize = 16;
 pub const COLOR_DIM: usize = 8;
@@ -36,6 +36,7 @@ pub const EMB_OFFSET: usize = VAL_WEIGHTS + POL_WEIGHTS;
 pub const WEIGHT_COUNT: usize = EMB_OFFSET + MAX_CARDS * EMB_DIM;
 
 const MAGIC: &[u8; 4] = b"HWN4";
+const SLOT_MANIFEST: &str = include_str!("../../data/nn-card-slots.json");
 
 #[derive(Clone)]
 pub struct StateInput {
@@ -111,7 +112,7 @@ impl Model {
 
     #[inline]
     fn emb(&self, id: u16) -> &[f32] {
-        let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+        let off = EMB_OFFSET + id as usize * EMB_DIM;
         &self.w[off..off + EMB_DIM]
     }
 
@@ -303,26 +304,15 @@ pub fn embedded() -> Option<&'static Model> {
 }
 
 fn card_slot(id: &str) -> Option<u16> {
+    #[derive(serde::Deserialize)]
+    struct Manifest<'a> {
+        #[serde(borrow)]
+        slots: HashMap<&'a str, u16>,
+    }
+
     static SLOTS: OnceLock<HashMap<&'static str, u16>> = OnceLock::new();
     SLOTS
-        .get_or_init(|| {
-            let cat = catalog();
-            let mut m = HashMap::with_capacity(cat.cards.len() + cat.societies.len());
-            let mut next = 0u16;
-            for c in &cat.cards {
-                if (next as usize) < MAX_CARDS {
-                    m.insert(c.id.as_str(), next);
-                    next += 1;
-                }
-            }
-            for s in &cat.societies {
-                if !m.contains_key(s.card.id.as_str()) && (next as usize) < MAX_CARDS {
-                    m.insert(s.card.id.as_str(), next);
-                    next += 1;
-                }
-            }
-            m
-        })
+        .get_or_init(|| serde_json::from_str::<Manifest<'_>>(SLOT_MANIFEST).unwrap().slots)
         .get(id)
         .copied()
 }
@@ -923,7 +913,7 @@ pub mod train {
         }
         let inv = 1.0 / ids.len() as f32;
         for &id in ids {
-            let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+            let off = EMB_OFFSET + id as usize * EMB_DIM;
             for k in 0..EMB_DIM {
                 grad[off + k] += d_slice[k] * inv;
             }
@@ -1105,13 +1095,13 @@ pub mod train {
                     }
                 }
                 if let Some(id) = s.actions[idx].card_id {
-                    let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+                    let off = EMB_OFFSET + id as usize * EMB_DIM;
                     for j in 0..EMB_DIM {
                         grad[off + j] += da_emb[j];
                     }
                 }
                 if let Some(id) = s.actions[idx].target_id {
-                    let off = EMB_OFFSET + (id as usize).min(MAX_CARDS - 1) * EMB_DIM;
+                    let off = EMB_OFFSET + id as usize * EMB_DIM;
                     for j in 0..EMB_DIM {
                         grad[off + j] += da_emb[EMB_DIM + j];
                     }
@@ -1143,5 +1133,70 @@ pub mod train {
             &d_state[STATE_BASE + 2 * EMB_DIM..STATE_BASE + 3 * EMB_DIM],
         );
         (vmse, pce, has_pol)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_slots_cover_catalog() {
+        let manifest: serde_json::Value = serde_json::from_str(SLOT_MANIFEST).unwrap();
+        assert_eq!(manifest["max_cards"], MAX_CARDS);
+        let slots = manifest["slots"].as_object().unwrap();
+        let mut indices: Vec<_> = slots.values().map(|slot| slot.as_u64().unwrap()).collect();
+        indices.sort_unstable();
+        assert!(indices.len() <= MAX_CARDS);
+        assert!(indices.into_iter().eq(0..slots.len() as u64));
+
+        let cat = catalog();
+        for c in cat.cards.iter().chain(cat.societies.iter().map(|s| &s.card)) {
+            assert!(card_slot(&c.id).is_some(), "missing NN slot for {}", c.id);
+        }
+        assert_eq!(card_slot("MSJC09"), Some(655));
+        assert_eq!(card_slot("MSLC06"), Some(692));
+        assert_eq!(card_slot("BH09"), Some(693));
+        assert_eq!(card_slot("BH51"), Some(702));
+    }
+
+    #[test]
+    fn embedded_accepts_only_current_hwn4_size() {
+        assert_eq!(embedded().unwrap().w.len(), WEIGHT_COUNT);
+        let old_count = EMB_OFFSET + 700 * EMB_DIM;
+        let mut old = vec![0; 8 + old_count * 2];
+        old[..4].copy_from_slice(MAGIC);
+        old[4..8].copy_from_slice(&(old_count as u32).to_le_bytes());
+        assert!(Model::from_bytes(&old).is_none());
+        #[cfg(feature = "bot-eval")]
+        assert_eq!(embedded().unwrap().to_bytes(), EMBEDDED_BYTES);
+    }
+
+    #[test]
+    fn embedded_forward_fixture() {
+        let state = StateInput {
+            base: std::array::from_fn(|i| ((i as i32 + 16) % 17 - 8) as f32 / 256.0),
+            hand_ids: vec![0, 14, 14, 655],
+            my_board_ids: vec![],
+            op_board_ids: vec![42, 692],
+        };
+        let actions = [
+            ActionInput {
+                base: std::array::from_fn(|i| ((i as i32 + 1) % 5 - 2) as f32 / 4.0),
+                card_id: Some(42),
+                target_id: None,
+            },
+            ActionInput {
+                base: [0.0; ACTION_BASE],
+                card_id: Some(702),
+                target_id: Some(655),
+            },
+        ];
+        let model = embedded().unwrap();
+        let logits = model.policy_logits(&state, &actions);
+        assert_eq!(
+            [model.value(&state).to_bits(), logits[0].to_bits(), logits[1].to_bits()],
+            [0xbeb2f52f, 0x3f110394, 0x3eaaa189]
+        );
     }
 }
