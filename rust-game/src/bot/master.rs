@@ -2,7 +2,7 @@
 use super::{nn, policy, Rng};
 use crate::{
     catalog,
-    model::{Action, Game, View},
+    model::{Action, Choice, Game, View},
 };
 
 #[derive(Clone, Copy)]
@@ -103,6 +103,23 @@ pub struct SearchResult {
     pub visit_probs: Vec<f32>,
     #[cfg(feature = "bot-eval")]
     pub root_q: f32,
+}
+
+impl SearchResult {
+    fn action_only(action: Action) -> Self {
+        Self {
+            action,
+            trace: None,
+            #[cfg(feature = "bot-eval")]
+            state_feat: None,
+            #[cfg(feature = "bot-eval")]
+            action_feats: vec![],
+            #[cfg(feature = "bot-eval")]
+            visit_probs: vec![],
+            #[cfg(feature = "bot-eval")]
+            root_q: 0.0,
+        }
+    }
 }
 
 /// Strictly non-cheating determinization: randomizes all hidden information unseen by `seat`.
@@ -240,38 +257,48 @@ pub fn eval_leaf(g: &Game, seat: usize, model: Option<&nn::Model>, budget: Budge
     }
 }
 
-fn rollout_action(g: &Game, seat: usize, _model: Option<&nn::Model>, _budget: Budget) -> Option<Action> {
-    // Fast AlphaZero inner rollout: keep NN focused on root PUCT priors + leaf value evaluation (10x faster).
-    let v = g.view(seat);
-    policy::choose(&v)
-}
-
-fn select_candidates(v: &View, max_candidates: usize, seed: u64) -> Vec<(i32, Action)> {
-    let ranked = policy::ranked_actions(v);
-    if ranked.len() <= max_candidates {
+fn prune_candidates(actions: Vec<(i32, Action)>, max_candidates: usize, seed: u64) -> Vec<(i32, Action)> {
+    let mut ranked = Vec::with_capacity(actions.len());
+    for candidate in actions {
+        if !ranked.iter().any(|(_, action)| action == &candidate.1) {
+            ranked.push(candidate);
+        }
+    }
+    if ranked.len() <= max_candidates || max_candidates <= 1 {
+        ranked.truncate(max_candidates);
         return ranked;
     }
-    let mut out: Vec<(i32, Action)> = ranked.iter().take(max_candidates).cloned().collect();
-    // Always preserve tactical "pass" and best "asset" so NN can learn patience & ramp lines.
-    for must_kind in ["pass", "asset"] {
-        if !out.iter().any(|(_, a)| a.kind == must_kind) {
-            if let Some(cand) = ranked.iter().find(|(_, a)| a.kind == must_kind) {
-                out.pop();
-                out.push(cand.clone());
+    let mut keep = vec![0];
+    for kind in ["pass", "asset"] {
+        if keep.len() < max_candidates {
+            if let Some(i) = ranked.iter().position(|(_, a)| a.kind == kind) {
+                if !keep.contains(&i) {
+                    keep.push(i);
+                }
             }
         }
     }
-    // Include 1 lower-ranked exploration move so NN can discover lines the rule-bot underrates.
-    if ranked.len() > max_candidates && out.len() >= 3 {
-        let mut rng = Rng(seed ^ 0x9e37_79b9_7f4a_7c15);
-        let extra = max_candidates + rng.index(ranked.len() - max_candidates);
-        let cand = &ranked[extra];
-        if !out.iter().any(|(_, a)| a == &cand.1) {
-            out.pop();
-            out.push(cand.clone());
+    if keep.len() < max_candidates && !keep.contains(&1) {
+        keep.push(1);
+    }
+    if keep.len() < max_candidates {
+        let tail: Vec<_> = (max_candidates..ranked.len()).filter(|i| !keep.contains(i)).collect();
+        if !tail.is_empty() {
+            let mut rng = Rng(seed ^ 0x9e37_79b9_7f4a_7c15);
+            keep.push(tail[rng.index(tail.len())]);
         }
     }
-    out
+    for i in 0..max_candidates {
+        if keep.len() == max_candidates {
+            break;
+        }
+        if !keep.contains(&i) {
+            keep.push(i);
+        }
+    }
+    ranked.into_iter().enumerate()
+        .filter_map(|(i, candidate)| keep.contains(&i).then_some(candidate))
+        .collect()
 }
 
 /// Cut 1: Let Master NN + determinized rollouts take over single-option `pending_choice`
@@ -332,7 +359,7 @@ fn search_pending_choice(
         for (i, act) in cands.iter().enumerate() {
             let mut sim = world.clone();
             if sim.apply(seat, act.clone()).is_ok() {
-                run_rollout(&mut sim, model, budget, max_turn);
+                run_rollout(&mut sim, budget.rollout_steps, max_turn);
                 scores[i] += eval_leaf(&sim, seat, model, budget);
             } else {
                 scores[i] -= 1.0;
@@ -349,32 +376,54 @@ fn next_actor(sim: &Game) -> Option<usize> {
     if let Some(p) = &sim.pending {
         return Some(p.seat);
     }
-    (0..sim.players.len()).find(|&s| {
-        sim.team(s) == sim.priority_team
-            && !sim.players[s].eliminated
-            && !sim.passed.contains(&s)
-    })
+    let mut eligible = sim.players.iter()
+        .filter(|p| sim.team(p.seat) == sim.priority_team
+            && !p.eliminated && !sim.passed.contains(&p.seat))
+        .map(|p| p.seat);
+    let first = eligible.next()?;
+    if let Some(second) = eligible.next() {
+        let mut rng = Rng(sim.seed ^ sim.version.wrapping_mul(0xd134_2543_de82_ef95));
+        if rng.index(2) == 1 {
+            return Some(second);
+        }
+    }
+    Some(first)
 }
 
-fn run_rollout(sim: &mut Game, model: Option<&nn::Model>, budget: Budget, max_turn: u32) {
-    for _ in 0..budget.rollout_steps {
+fn run_rollout(sim: &mut Game, steps: usize, max_turn: u32) {
+    for _ in 0..steps {
         if sim.status != "playing" || sim.turn > max_turn {
             break;
         }
-        let Some(ns) = next_actor(sim) else {
+        let Some((seat, action)) = next_actor(sim)
+            .and_then(|seat| Some((seat, policy::choose(&sim.view(seat))?))) else {
             break;
         };
-        let Some(act) = rollout_action(sim, ns, model, budget) else {
-            break;
-        };
-        if sim.apply(ns, act).is_err() {
+        if sim.apply(seat, action).is_err() {
             break;
         }
     }
 }
 
-/// Cut 2: True 2-ply minimax expansion on opponent's decision node —
-/// tests the opponent's top-2 counter-moves and scores our candidate against the WORST case.
+fn single_choice_counters(choice: &Choice, rule_pick: &Action) -> Vec<Action> {
+    // shortcut: complex payloads follow the rule policy until their alternatives can be ranked.
+    if choice.max != Some(1)
+        || matches!(choice.kind.as_str(), "order" | "investigation" | "damage" | "guessCost" | "import20-xg20-number")
+    {
+        return vec![rule_pick.clone()];
+    }
+    let selections = (choice.min.unwrap_or(0) == 0).then(Vec::new).into_iter()
+        .chain(choice.options.iter().map(|opt| vec![opt.id.clone()]));
+    std::iter::once(rule_pick.clone())
+        .chain(selections.map(|selected| Action {
+            choice_id: Some(choice.id.clone()),
+            selected: Some(selected),
+            ..Action::new("choose")
+        }).filter(|a| a != rule_pick))
+        .take(3)
+        .collect()
+}
+
 fn eval_with_2ply(
     world: &Game,
     seat: usize,
@@ -387,35 +436,56 @@ fn eval_with_2ply(
     if sim.apply(seat, action.clone()).is_err() {
         return eval_leaf(&sim, seat, model, budget);
     }
-    if sim.status != "playing" || sim.turn > max_turn {
-        return eval_leaf(&sim, seat, model, budget);
-    }
     let my_team = world.team(seat);
-    if let Some(ns) = next_actor(&sim) {
-        if sim.team(ns) != my_team {
-            let ov = sim.view(ns);
-            if ov.pending_choice.is_none() && ov.legal_actions.len() >= 2 {
-                let opp_ranked = policy::ranked_actions(&ov);
-                let expand = opp_ranked.len().min(2);
-                let mut worst = f32::INFINITY;
-                for (_, opp_act) in opp_ranked.into_iter().take(expand) {
-                    let mut branch = sim.clone();
-                    if branch.apply(ns, opp_act).is_ok() {
-                        run_rollout(&mut branch, model, budget, max_turn);
-                        let val = eval_leaf(&branch, seat, model, budget);
-                        if val < worst {
-                            worst = val;
-                        }
-                    }
-                }
-                if worst.is_finite() {
-                    return worst;
-                }
-            }
+    // shortcut: the rule policy plays intervening teammate turns; widen to teammate branches if needed.
+    let scan = budget.rollout_steps.min(6);
+    for step in 0..scan {
+        if sim.status != "playing" || sim.turn > max_turn {
+            return eval_leaf(&sim, seat, model, budget);
+        }
+        let Some(ns) = next_actor(&sim) else {
+            return eval_leaf(&sim, seat, model, budget);
+        };
+        let view = sim.view(ns);
+        let counters = if sim.team(ns) == my_team {
+            policy::choose(&view).into_iter().collect()
+        } else if let Some(choice) = &view.pending_choice {
+            single_choice_counters(choice, &policy::choose(&view).unwrap())
+        } else if view.legal_actions.len() <= 1 {
+            policy::choose(&view).into_iter().collect()
+        } else {
+            policy::ranked_actions(&view).into_iter().take(3).map(|(_, a)| a).collect()
+        };
+        if counters.len() > 1 {
+            let worst = counters.into_iter().filter_map(|counter| {
+                let mut branch = sim.clone();
+                branch.apply(ns, counter).ok()?;
+                run_rollout(&mut branch, budget.rollout_steps - step - 1, max_turn);
+                Some(eval_leaf(&branch, seat, model, budget))
+            }).min_by(f32::total_cmp);
+            return worst.unwrap_or_else(|| eval_leaf(&sim, seat, model, budget));
+        }
+        let Some(counter) = counters.into_iter().next() else {
+            return eval_leaf(&sim, seat, model, budget);
+        };
+        if sim.apply(ns, counter).is_err() {
+            return eval_leaf(&sim, seat, model, budget);
         }
     }
-    run_rollout(&mut sim, model, budget, max_turn);
+    run_rollout(&mut sim, budget.rollout_steps - scan, max_turn);
     eval_leaf(&sim, seat, model, budget)
+}
+
+fn rollout_batches(budget: Budget, candidates: usize) -> impl Iterator<Item = usize> {
+    let shared = budget.sims_per_world.min(candidates);
+    // Use one shared comparison, then leave room for PUCT to concentrate its visits.
+    let first = budget.worlds.min(1);
+    let rest = budget.worlds - first;
+    let focused = shared.min(candidates.div_ceil(2));
+    let extra = budget.worlds * budget.sims_per_world - first * shared - rest * focused;
+    std::iter::repeat_n(shared, first)
+        .chain(std::iter::repeat_n(focused, rest))
+        .chain(std::iter::repeat_n(1, extra))
 }
 
 pub fn search(
@@ -426,67 +496,24 @@ pub fn search(
     seed: u64,
 ) -> Option<SearchResult> {
     let v = g.view(seat);
+    let prior_only = budget.worlds <= 1 && budget.sims_per_world <= 1;
     if v.pending_choice.is_some() {
-        let action = search_pending_choice(g, seat, &v, model, budget, seed)?;
-        return Some(SearchResult {
-            action,
-            trace: None,
-            #[cfg(feature = "bot-eval")]
-            state_feat: None,
-            #[cfg(feature = "bot-eval")]
-            action_feats: vec![],
-            #[cfg(feature = "bot-eval")]
-            visit_probs: vec![],
-            #[cfg(feature = "bot-eval")]
-            root_q: 0.0,
-        });
+        let action = if prior_only {
+            policy::choose(&v)
+        } else {
+            search_pending_choice(g, seat, &v, model, budget, seed)
+        };
+        return action.map(SearchResult::action_only);
     }
     if v.legal_actions.len() <= 1 {
-        let action = policy::choose(&v)?;
-        return Some(SearchResult {
-            action,
-            trace: None,
-            #[cfg(feature = "bot-eval")]
-            state_feat: None,
-            #[cfg(feature = "bot-eval")]
-            action_feats: vec![],
-            #[cfg(feature = "bot-eval")]
-            visit_probs: vec![],
-            #[cfg(feature = "bot-eval")]
-            root_q: 0.0,
-        });
+        return policy::choose(&v).map(SearchResult::action_only);
     }
-    let candidates = select_candidates(&v, budget.max_candidates, seed);
+    let candidates = prune_candidates(policy::ranked_actions(&v), budget.max_candidates, seed);
     if candidates.len() <= 1 {
-        let action = candidates.into_iter().next()?.1;
-        return Some(SearchResult {
-            action,
-            trace: None,
-            #[cfg(feature = "bot-eval")]
-            state_feat: None,
-            #[cfg(feature = "bot-eval")]
-            action_feats: vec![],
-            #[cfg(feature = "bot-eval")]
-            visit_probs: vec![],
-            #[cfg(feature = "bot-eval")]
-            root_q: 0.0,
-        });
+        return candidates.into_iter().next().map(|(_, action)| SearchResult::action_only(action));
     }
-    // Cut 3: Raise blowout skip threshold (180 -> 320) so the brain thinks on tactical turns.
-    if candidates[0].0 - candidates[1].0 >= 320 {
-        let action = candidates[0].1.clone();
-        return Some(SearchResult {
-            action,
-            trace: None,
-            #[cfg(feature = "bot-eval")]
-            state_feat: None,
-            #[cfg(feature = "bot-eval")]
-            action_feats: vec![],
-            #[cfg(feature = "bot-eval")]
-            visit_probs: vec![],
-            #[cfg(feature = "bot-eval")]
-            root_q: 0.0,
-        });
+    if !prior_only && candidates[0].0 - candidates[1].0 >= 320 {
+        return Some(SearchResult::action_only(candidates[0].1.clone()));
     }
 
     let state_feat = nn::extract_state(&v);
@@ -502,6 +529,12 @@ pub fn search(
         .zip(&nn_logits)
         .map(|((s, _), &nl)| *s as f32 / 32.0 + budget.nn_policy_weight * nl)
         .collect();
+    if prior_only {
+        let best = (0..candidates.len())
+            .max_by(|&a, &b| raw_priors[a].total_cmp(&raw_priors[b]))
+            .unwrap();
+        return Some(SearchResult::action_only(candidates[best].1.clone()));
+    }
     let max_p = raw_priors.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     let exps: Vec<f32> = raw_priors.iter().map(|&x| (x - max_p).exp()).collect();
     let sum_e: f32 = exps.iter().sum::<f32>().max(1e-6);
@@ -528,11 +561,14 @@ pub fn search(
     let mut total_visits = 0u32;
     let max_turn = g.turn + budget.turn_horizon;
 
-    for _ in 0..budget.worlds {
+    // Spend overflow on fresh worlds, where PUCT can concentrate on promising moves.
+    for batch in rollout_batches(budget, k) {
         let world = determinize(g, seat, &mut rng);
-        for _ in 0..budget.sims_per_world {
+        let mut seen = vec![false; k];
+        for _ in 0..batch {
             let sqrt_n = ((total_visits + 1) as f32).sqrt();
             let chosen = (0..k)
+                .filter(|&i| !seen[i])
                 .max_by(|&a, &b| {
                     let qa = if visits[a] > 0 {
                         val_sum[a] / visits[a] as f32
@@ -551,6 +587,7 @@ pub fn search(
                 .unwrap();
 
             let leaf_v = eval_with_2ply(&world, seat, &candidates[chosen].1, model, budget, max_turn);
+            seen[chosen] = true;
             visits[chosen] += 1;
             val_sum[chosen] += leaf_v;
             total_visits += 1;
@@ -578,9 +615,9 @@ pub fn search(
     let root_q = val_sum.iter().sum::<f32>() / tot;
     let candidate_indices: Vec<usize> = candidates
         .iter()
-        .filter_map(|(_, a)| v.legal_actions.iter().position(|l| &l.action == a))
+        .map(|(_, a)| v.legal_actions.iter().position(|l| &l.action == a).unwrap())
         .collect();
-    let trace = (candidate_indices.len() == candidates.len()).then(|| SearchTrace {
+    let trace = Some(SearchTrace {
         candidate_indices,
         visit_probs: visit_probs.clone(),
         root_q,
@@ -616,4 +653,69 @@ pub fn choose_with_trace(g: &Game, seat: usize) -> Option<(Action, Option<Search
         ^ ((seat as u64 + 1).wrapping_mul(0x94d049bb133111eb));
     search(g, seat, nn::embedded(), Budget::live(g.players.len() > 2), seed)
         .map(|r| (r.action, r.trace))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::unit_support::{fund, game, held};
+
+    #[test]
+    fn pruning_keeps_ranked_leaders_and_all_three_tail_reservations() {
+        let ranked = ["deploy", "deploy", "play", "reveal", "activate", "pass", "asset", "conceal"]
+            .into_iter().enumerate()
+            .map(|(i, kind)| (10 - i as i32, Action::new(kind)))
+            .collect::<Vec<_>>();
+        let kept = prune_candidates(ranked.clone(), 5, 12);
+        let kinds: Vec<_> = kept.iter().map(|(_, a)| a.kind.as_str()).collect();
+        assert_eq!(kinds, ["deploy", "play", "pass", "asset", "conceal"]);
+        let tight = prune_candidates(ranked, 3, 12);
+        assert_eq!(tight.iter().map(|(_, a)| a.kind.as_str()).collect::<Vec<_>>(),
+                   ["deploy", "pass", "asset"]);
+    }
+
+    #[test]
+    fn pending_choices_and_unpassed_teammates_get_priority() {
+        let mut g = game();
+        let first = next_actor(&g).unwrap();
+        assert!(first < 2);
+        g.apply(first, Action::new("pass")).unwrap();
+        assert_eq!(next_actor(&g), Some(1 - first));
+        g.apply(1 - first, Action::new("pass")).unwrap();
+        assert!(next_actor(&g).is_some_and(|seat| g.pending.as_ref()
+            .map_or_else(|| g.team(seat) == g.priority_team, |p| seat == p.seat)));
+    }
+
+    #[test]
+    fn each_candidate_is_visited_once_in_a_shared_world() {
+        let mut g = game();
+        held(&mut g, "JC065", 0);
+        fund(&mut g, 0, "JC056", 2);
+        let mut budget = Budget::live(true);
+        budget.worlds = 1;
+        budget.max_candidates = 6;
+        budget.rollout_steps = 0;
+        let k = prune_candidates(policy::ranked_actions(&g.view(0)), budget.max_candidates, 77).len();
+        assert!(k > 1);
+        budget.sims_per_world = k;
+        let trace = search(&g, 0, None, budget, 77).unwrap().trace.unwrap();
+        assert_eq!(trace.visits as usize, k);
+        assert_eq!(trace.visit_probs, vec![1.0 / k as f32; k]);
+        budget.sims_per_world += 2;
+        assert_eq!(rollout_batches(budget, k).collect::<Vec<_>>(), [k, 1, 1]);
+        let trace = search(&g, 0, None, budget, 77).unwrap().trace.unwrap();
+        assert_eq!(trace.visits as usize, k + 2);
+        assert!(trace.visit_probs.iter().all(|&p| p > 0.0));
+        budget.worlds = 2;
+        budget.sims_per_world = k;
+        let batches = rollout_batches(budget, k).collect::<Vec<_>>();
+        assert_eq!(batches.iter().sum::<usize>(), 2 * k);
+        assert_eq!(&batches[..2], [k, k.div_ceil(2)]);
+
+        budget.worlds = 1;
+        budget.sims_per_world = 1;
+        let prior = search(&g, 0, None, budget, 77).unwrap();
+        assert!(prior.trace.is_none());
+        assert_eq!(prior.action, policy::ranked_actions(&g.view(0))[0].1);
+    }
 }

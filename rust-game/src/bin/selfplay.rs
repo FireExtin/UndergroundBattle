@@ -403,6 +403,8 @@ fn main() -> std::process::ExitCode {
         #[cfg(feature = "bot-eval")]
         Some("train-eval") => train::run_eval(args),
         #[cfg(feature = "bot-eval")]
+        Some("frozen-eval") => train::run_frozen_eval(args),
+        #[cfg(feature = "bot-eval")]
         Some("train-loop") => train::run_loop(args),
         #[cfg(feature = "bot-eval")]
         Some("deck-evolve") => deck_evolve::run(args),

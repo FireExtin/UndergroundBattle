@@ -145,12 +145,13 @@ pub fn run_for_pool(
     let mut rng = Rng(0x2026_dec4_0001 ^ seed_offset);
     let mut pop = population(seeds, pop_n, &mut rng)?;
 
+    let pairs_per_deck = if model.is_some() { matches_n } else { matches_n.div_ceil(2) };
     let t0 = Instant::now();
     println!(
-        "=== AI Co-Evolution Deckbuilder (society/curve champions): pop={}, gens={}, matches/deck={}, nn={} ===",
+        "=== AI Co-Evolution Deckbuilder (society/curve champions): pop={}, gens={}, pairs/deck={}, nn={} ===",
         pop.len(),
         gens,
-        matches_n,
+        pairs_per_deck,
         model.is_some()
     );
     let _ = std::io::stdout().flush();
@@ -163,10 +164,10 @@ pub fn run_for_pool(
         let gt = Instant::now();
         let mut fixtures: Vec<(usize, usize, bool, u64)> = Vec::new();
         for i in 0..pop.len() {
-            for m in 0..matches_n {
+            for m in 0..pairs_per_deck {
                 let opp = (i + 1 + rng.index(pop.len() - 1)) % pop.len();
                 let seed = Rng(((gen as u64) << 32) ^ ((i as u64) << 16) ^ (m as u64) ^ 0x9e37_79b9 ^ seed_offset).next();
-                fixtures.push((i, opp, m % 2 == 0, seed));
+                fixtures.extend([(i, opp, true, seed), (i, opp, false, seed)]);
             }
         }
         let chunk_size = fixtures.len().div_ceil(THREADS);
@@ -321,25 +322,20 @@ fn play_duel(d0: &DeckDraft, d1: &DeckDraft, seed: u64, model: Option<&hegemony_
             seats[rng.index(seats.len())]
         };
         let act = if let Some(m) = model {
-            // Fast 1-ply NN policy guidance using the latest co-evolving Master model.
-            let v = g.view(seat);
-            if v.pending_choice.is_some() || v.legal_actions.len() <= 1 {
-                bot::action_with_difficulty(&g, seat, Difficulty::Standard)?
-            } else {
-                let s_seed = g.seed.wrapping_mul(0x9e37_79b9_7f4a_7c15).wrapping_add(g.version);
-                let b = hegemony_server::bot::MasterBudget {
-                    worlds: 1,
-                    sims_per_world: 1,
-                    max_candidates: 6,
-                    rollout_steps: 4,
-                    turn_horizon: 0,
-                    c_puct: 1.0,
-                    nn_value_weight: 0.65,
-                    nn_policy_weight: 1.05,
-                    explore_noise: 0.0,
-                };
-                bot::master_search(&g, seat, Some(m), b, s_seed).map(|r| r.action)?
-            }
+            // The 1×1 budget selects directly from combined rule and NN priors.
+            let s_seed = g.seed.wrapping_mul(0x9e37_79b9_7f4a_7c15).wrapping_add(g.version);
+            let b = hegemony_server::bot::MasterBudget {
+                worlds: 1,
+                sims_per_world: 1,
+                max_candidates: 6,
+                rollout_steps: 4,
+                turn_horizon: 0,
+                c_puct: 1.0,
+                nn_value_weight: 0.65,
+                nn_policy_weight: 1.05,
+                explore_noise: 0.0,
+            };
+            bot::master_search(&g, seat, Some(m), b, s_seed)?.action
         } else {
             bot::action_with_difficulty(&g, seat, Difficulty::Standard)?
         };
