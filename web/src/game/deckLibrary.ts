@@ -31,6 +31,15 @@ export type DeckStorage = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'
 export const DECK_DRAFT_STORAGE_PREFIX = 'hegemony.deckDraft.v2.';
 export const DECK_DELETED_STORAGE_PREFIX = 'hegemony.deckDeleted.v2.';
 
+export type DeckFormat = { allowedSets?: ReadonlySet<string> };
+export function cardSet(id: string) {
+  return id.replace(/^(MS|DQ|ZH)/, '').match(/^[A-Z]{2}/)?.[0] ?? 'other';
+}
+export function matchesSet(id: string, selected: string, format?: DeckFormat) {
+  const set = cardSet(id);
+  return (selected === 'all' || selected === set) && (!format?.allowedSets || format.allowedSets.has(set));
+}
+
 const playerKinds = new Set(['character', 'spell', 'attachment', 'task']);
 export function cardKinds(card: CardDefinition) {
   return [card.kind, ...(card.additionalKinds ?? [])];

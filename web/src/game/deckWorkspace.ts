@@ -4,11 +4,11 @@ import type { DeckDraft } from './deckLibrary';
 export type CollectionFilters = {
   search: string; faction: string; kind: string; cost: string; feature: string;
   implementation: string; selectedOnly: boolean; sort: string;
-  density: 'compact' | 'comfortable';
+  expansion: string;
 };
 export const defaultCollectionFilters: CollectionFilters = {
   search: '', faction: 'all', kind: 'all', cost: 'all', feature: 'all',
-  implementation: 'implemented', selectedOnly: false, sort: 'catalog', density: 'compact',
+  implementation: 'implemented', selectedOnly: false, sort: 'catalog', expansion: 'all',
 };
 const WORKSPACE_KEY = 'hegemony.deckWorkspace.v1';
 const SELECTION_KEY = 'hegemony.lobbyDeckSelection.v1';
@@ -32,13 +32,12 @@ export function readDeckWorkspace(): Workspace | null {
   const draft = decodeDraft(value.draft);
   if (!draft || !record(value.filters) || typeof value.dirty !== 'boolean') return null;
   const filters = { ...defaultCollectionFilters };
-  for (const key of ['search', 'faction', 'kind', 'cost', 'feature'] as const) {
+  for (const key of ['search', 'expansion', 'faction', 'kind', 'cost', 'feature'] as const) {
     if (typeof value.filters[key] === 'string') filters[key] = value.filters[key].slice(0, 500);
   }
   if (['implemented', 'unavailable', 'all'].includes(String(value.filters.implementation))) filters.implementation = String(value.filters.implementation);
   if (['catalog', 'cost-up', 'cost-down', 'selected', 'name'].includes(String(value.filters.sort))) filters.sort = String(value.filters.sort);
   filters.selectedOnly = value.filters.selectedOnly === true;
-  filters.density = value.filters.density === 'comfortable' ? 'comfortable' : 'compact';
   return { draft, dirty: value.dirty, filters };
 }
 export function saveDeckWorkspace(value: Workspace): boolean {

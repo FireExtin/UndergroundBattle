@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { factions, neutral } from './factions';
-import { cardKinds, createDeckDraft, decodeDeckCode, encodeDeckCode, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
-import type { DeckCardDefinition, DeckCatalog, DeckDraft, DeckStorage, DeckIssue } from './deckLibrary';
+import { cardSet, matchesSet, cardKinds, createDeckDraft, decodeDeckCode, encodeDeckCode, deckCardAdmission, deckCopyLimit, isCoreCard, isDeckDraftDeleted, isEditableDeckCard, localDeckStorage, publicDeckDraft, readDeckLibrary, removeDeckDraft, sameDeckSnapshot, saveDeckDraft, selectableSocieties, setDraftCardCount, societyColorCount, validateDeckDraft } from './deckLibrary';
+import type { DeckFormat, DeckCardDefinition, DeckCatalog, DeckDraft, DeckStorage, DeckIssue } from './deckLibrary';
 import { DeckCardFace } from './DeckCardFace';
 import { DeckCardPreview } from './DeckCardPreview';
 import { moveCardGridFocus } from './cardGridNavigation';
@@ -49,8 +49,19 @@ function cardFeatures(card: DeckCardDefinition) {
   return [...(card.keywords || []).map(value => `keyword:${value}`), ...(card.subtypes || []).map(value => `subtype:${value}`), ...(card.magic ? [`magic:${card.magic}`] : [])];
 }
 
-export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selectedDraft, selectedDraftLabel = '已选择入席', storage, active = true, pageMode = false }: {
+const densityKey = 'hegemony.deckDensity';
+const setLabels: Record<string, string> = { JC: '基础', BH: 'BH 霸权回响', other: '其他' };
+function readDensity() {
+  try {
+    const value = localDeckStorage()?.getItem(densityKey);
+    if (value === 'comfortable' || value === 'standard') return value;
+  } catch { /* Storage may be blocked. */ }
+  return 'compact';
+}
+
+export function DeckLibrary({ catalog, format, disabled = false, onSelectDraft, selectedDraft, selectedDraftLabel = '已选择入席', storage, active = true, pageMode = false }: {
   catalog: DeckCatalog;
+  format?: DeckFormat;
   disabled?: boolean;
   onSelectDraft?: (draft: DeckDraft) => void;
   selectedDraft?: DeckDraft | null;
@@ -89,7 +100,12 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   const [feature, setFeature] = useState(filters.feature);
   const [selectedOnly, setSelectedOnly] = useState(filters.selectedOnly);
   const [sort, setSort] = useState(filters.sort);
-  const [density, setDensity] = useState<'compact' | 'comfortable'>(filters.density);
+  const [expansion, setExpansion] = useState(filters.expansion);
+  const [density, setDensity] = useState(readDensity);
+  function resize(value: ReturnType<typeof readDensity>) {
+    setDensity(value);
+    try { localDeckStorage()?.setItem(densityKey, value); } catch { /* Keep the in-memory choice. */ }
+  }
   const [showFilters, setShowFilters] = useState(false);
   const [showDeckSettings, setShowDeckSettings] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -113,9 +129,9 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   }, [active]);
   useEffect(() => {
     if (!pageMode) return;
-    const saved = saveDeckWorkspace({ draft, dirty, filters: { search, faction, kind, cost, feature, implementation, selectedOnly, sort, density } });
+    const saved = saveDeckWorkspace({ draft, dirty, filters: { search, faction, kind, cost, feature, implementation, selectedOnly, sort, expansion } });
     setWorkspaceWarning(saved ? null : '当前编辑进度无法自动恢复，请使用“保存牌组”保留构筑。');
-  }, [pageMode, draft, dirty, search, faction, kind, cost, feature, implementation, selectedOnly, sort, density]);
+  }, [pageMode, draft, dirty, search, faction, kind, cost, feature, implementation, selectedOnly, sort, expansion]);
   useEffect(() => {
     if (!active || !expanded) return;
     const previous = document.body.style.overflow;
@@ -159,7 +175,9 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
     return index < 0 ? current : previewSequence[index + delta] || current;
   });
   const query = search.trim().toLocaleLowerCase();
+  const sets = new Set(catalog.cards.map(card => cardSet(card.id)));
   const choices = catalog.cards.filter(card => {
+    if (!matchesSet(card.id, expansion, format)) return false;
     return (!query || (query === '徽记' && isEmblem(card.subtypes)) || `${card.name} ${card.id} ${card.text} ${card.subtypes?.join(' ') || ''} ${card.keywords?.join(' ') || ''} ${card.magic || ''}`.toLocaleLowerCase().includes(query)) && (faction === 'all' || factionId(card) === faction) && (kind === 'all' || cardKinds(card).includes(kind)) && (cost === 'all' || String(card.cost) === cost) && (feature === 'all' || cardFeatures(card).includes(feature)) && (!selectedOnly || (counts.get(card.id) || 0) > 0) && (implementation === 'all' || (implementation === 'implemented' ? isEditableDeckCard(card) : !isEditableDeckCard(card)));
   }).sort((a, b) => sort === 'cost-up' ? a.cost - b.cost : sort === 'cost-down' ? b.cost - a.cost
     : sort === 'selected' ? (counts.get(b.id) || 0) - (counts.get(a.id) || 0)
@@ -173,7 +191,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
   ].filter(Boolean);
   useLayoutEffect(() => {
     if (catalogGrid.current) catalogGrid.current.scrollTop = 0;
-  }, [search, faction, kind, cost, feature, implementation, selectedOnly, sort, density]);
+  }, [search, faction, kind, cost, feature, implementation, selectedOnly, sort, density, expansion]);
   const storageTarget = storage === undefined ? localDeckStorage() : storage;
   const edit = (next: DeckDraft | ((current: DeckDraft) => DeckDraft)) => { setDraft(next); setDirty(true); setNotice(''); };
   const rememberCountFocus = () => {
@@ -195,7 +213,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
     rememberCountFocus();
     edit(current => setDraftCardCount(current, cardId, count));
   };
-  const resetFilters = () => { setSearch(''); setFaction('all'); setKind('all'); setCost('all'); setFeature('all'); setSelectedOnly(false); setImplementation('implemented'); };
+  const resetFilters = () => { setSearch(''); setExpansion('all'); setFaction('all'); setKind('all'); setCost('all'); setFeature('all'); setSelectedOnly(false); setImplementation('implemented'); };
   const replace = (next: DeckDraft, unsaved = false) => { setDraft(next); setDirty(unsaved); setDeletedDraft(false); setNotice(''); };
   const copyCode = async () => {
     const code = encodeDeckCode(draft);
@@ -315,6 +333,11 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             <button type="button" aria-pressed={faction === 'all'} disabled={disabled} onClick={() => setFaction('all')}>全部</button>
             {quickFactions.map(item => <button type="button" key={item.id} className={`hg-faction-${item.id}`} aria-pressed={faction === item.id} disabled={disabled} onClick={() => setFaction(current => current === item.id ? 'all' : item.id)}><i className="hg-faction-swatch" aria-hidden="true" />{item.color} · {item.name}</button>)}
           </div>
+          <div className="hg-library-quick-factions hg-library-sets" role="group" aria-label="扩展包筛选">
+            <button type="button" aria-pressed={expansion === 'all'} disabled={disabled} onClick={() => setExpansion('all')}>全部扩展</button>
+            {[...sets].filter(set => !format?.allowedSets || format.allowedSets.has(set)).map(set =>
+              <button type="button" key={set} aria-pressed={expansion === set} disabled={disabled} onClick={() => setExpansion(set)}>{setLabels[set] ?? set}</button>)}
+          </div>
           <label className="hg-field hg-library-search"><span>检索卡牌</span><input ref={searchBox} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="名称、编号或规则文字" disabled={disabled} /></label>
           <div id={filtersId} className="hg-library-filters" hidden={(expanded || pageMode) && !showFilters}>
             <label className="hg-field">派系<select value={faction} onChange={event => setFaction(event.target.value)} disabled={disabled}><option value="all">全部派系</option>{[...factions, neutral].map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="unknown">颜色未标</option></select></label>
@@ -330,7 +353,7 @@ export function DeckLibrary({ catalog, disabled = false, onSelectDraft, selected
             <p className="hg-library-match-count" role="status">找到 {choices.length} 种卡牌<span> · 点击卡面放大</span></p><label className="hg-library-selected-filter"><input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} disabled={disabled} />只看已加入</label><button type="button" className="hg-button hg-button-quiet" onClick={resetFilters} disabled={disabled}>重置筛选</button></div>
           <div className="hg-library-view-controls">
             <label className="hg-field">卡牌排序<select value={sort} onChange={event => setSort(event.target.value)}><option value="catalog">目录顺序</option><option value="cost-up">费用从低到高</option><option value="cost-down">费用从高到低</option><option value="selected">已加入优先</option><option value="name">卡牌名称</option></select></label>
-            <div role="group" aria-label="卡面大小"><button type="button" aria-pressed={density === 'compact'} onClick={() => setDensity('compact')}>紧凑</button><button type="button" aria-pressed={density === 'comfortable'} onClick={() => setDensity('comfortable')}>舒展</button></div>
+            <div role="group" aria-label="卡面大小"><button type="button" aria-pressed={density === 'compact'} onClick={() => resize('compact')}>紧凑</button><button type="button" aria-pressed={density === 'standard'} onClick={() => resize('standard')}>标准</button><button type="button" aria-pressed={density === 'comfortable'} onClick={() => resize('comfortable')}>舒展</button></div>
           </div>
         </div>
         <ul ref={catalogGrid} className="hg-library-card-options" data-density={density} aria-label="卡面目录" aria-describedby={gridHintId}>{choices.map(card => {

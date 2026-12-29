@@ -219,3 +219,14 @@ it('finds emblem attachments by subtype even when the name is 方碑印记 and c
   fireEvent.click(filter);
   expect(search).toHaveValue('方碑');
 });
+
+it('combines expansion and search, then resets both', () => {
+  const bh = { ...catalog.cards[1], id: 'BH01' };
+  render(<DeckLibrary catalog={{ ...catalog, cards: [...catalog.cards, bh] }} />);
+  fireEvent.click(within(screen.getByRole('group', { name: '扩展包筛选' })).getByText('BH 霸权回响'));
+  expect(screen.getByText(/找到 1 种卡牌/)).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '无知' } });
+  expect(screen.getByText(/没有符合筛选/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '重置筛选' }));
+  expect(screen.getByText(/找到 4 种卡牌/)).toBeInTheDocument();
+});

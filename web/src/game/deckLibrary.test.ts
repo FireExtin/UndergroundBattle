@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, saveDeckDraft, validateDeckDraft } from './deckLibrary';
+import { matchesSet, createDeckDraft, DECK_DRAFT_STORAGE_PREFIX, readDeckLibrary, saveDeckDraft, validateDeckDraft } from './deckLibrary';
 import type { DeckCatalog, DeckDraft, DeckStorage } from './deckLibrary';
 
 const catalog: DeckCatalog = {
@@ -103,4 +103,12 @@ describe('browser deck library storage', () => {
     expect(saveDeckDraft(draft(), storage)).toContain('未能保存');
     expect(saveDeckDraft(draft(), null)).toContain('不可用');
   });
+});
+
+it('groups related prints and intersects the selection with format rules', () => {
+  const format = { allowedSets: new Set(['BH']) };
+  expect(matchesSet('ZHBH01', 'BH', format)).toBe(true);
+  expect(matchesSet('MSWM03', 'WM')).toBe(true);
+  expect(matchesSet('DQJC01', 'all', format)).toBe(false);
+  expect(matchesSet('BH01', 'XQ', format)).toBe(false);
 });

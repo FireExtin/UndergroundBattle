@@ -440,3 +440,16 @@ describe('card-face deck workspace', () => {
     expect(count('巨石阵看护人（JC002）')).toHaveValue(1);
   });
 });
+
+it('keeps zoom across visits independently of draft filters', () => {
+  const app = render(<DeckLibrary catalog={catalog} />);
+  expect(options()).toHaveAttribute('data-density', 'compact');
+  fireEvent.click(screen.getByRole('button', { name: '标准' }));
+  app.unmount();
+  render(<DeckLibrary catalog={catalog} />);
+  expect(options()).toHaveAttribute('data-density', 'standard');
+  const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  fireEvent.click(screen.getByRole('button', { name: '紧凑' }));
+  blocked.mockRestore();
+  expect(options()).toHaveAttribute('data-density', 'compact');
+});
