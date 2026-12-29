@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import hmac
 import http.client
+import io
 import json
 import os
 import re
@@ -180,6 +181,131 @@ def sync_outbox(r2, outbox, source):
                     r2.push(path, key)
 
 
+def selfplay_prefix(source, run):
+    if not all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", value) for value in (source, run)):
+        raise ValueError("self-play source and run must be lowercase identifiers")
+    return f"meta/selfplay/{source}/{run}/"
+
+
+def prepare_selfplay(path, outbox, source, run, games):
+    prefix = selfplay_prefix(source, run)
+    before = path.stat()
+    selected = {}
+    with gzip.open(path, "rt", encoding="utf-8") as file:
+        for line in file:
+            row = json.loads(line)
+            gid, mode = row["gameIndex"], row["mode"]
+            base = f"az-{mode}-{gid}"
+            if (row.get("source") not in (None, "selfplay") or mode not in ("duel", "teams")
+                    or row["roomId"] not in (base, f"{run}:{base}") or row.get("outcome") not in (-1, 0, 1)):
+                raise ValueError("expected an export of finished local self-play games for this run")
+            if gid not in selected and len(selected) == games:
+                continue
+            view = row["view"]
+            legal = view["legalActions"]
+            executed = row.get("executedIndex")
+            if executed is not None and (type(executed) is not int or not 0 <= executed < len(legal)):
+                raise ValueError("executedIndex must index the legal menu")
+            search = row.get("search")
+            if search is not None:
+                indexes, probs = search["candidate_indices"], search["visit_probs"]
+                if (len(indexes) != len(probs) or not indexes or len(set(indexes)) != len(indexes)
+                        or any(type(i) is not int or not 0 <= i < len(legal) for i in indexes)
+                        or executed not in indexes or any(not 0 <= p <= 1 for p in probs)
+                        or abs(sum(probs) - 1) > 1e-5 or not -1 <= search["root_q"] <= 1):
+                    raise ValueError("search candidates, visits or root value do not match the legal menu")
+            elif row.get("root_q") is not None or row.get("visits") is not None:
+                raise ValueError("an unsearched decision cannot have search labels")
+            row = {k: row[k] for k in ("gameIndex", "version", "mode", "seat", "team", "executedIndex",
+                   "menuIndex", "view", "search", "visits", "root_q", "features", "outcome", "winnerTeam",
+                   "chosenAction", "decisionType", "supervision", "difficulty", "generation") if k in row}
+            if "chosenAction" not in row:
+                row["chosenAction"] = {k: v for k, v in legal[executed].items()
+                                       if k not in ("id", "label", "description", "amountRange", "sourceZoneId")}
+            row.setdefault("generation", (gid - 4_000_000) // 10_000)
+            row.setdefault("decisionType", "response" if view.get("stack") else "action")
+            row.setdefault("supervision", "search" if search is not None else "behavior")
+            row.update(source=source, run=run, roomId=f"{run}:{base}", search_performed=search is not None)
+            view["roomId"] = row["roomId"]
+            view["log"] = []
+            view.pop("chronicle", None)
+            view.pop("yourDeck", None)
+            selected.setdefault(gid, {})[(row["version"], row["seat"])] = redact_bot_trace(row)
+    after = path.stat()
+    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or not selected:
+        raise ValueError("self-play input must be a nonempty, completed gzip export")
+
+    payload = io.BytesIO()
+    versions, coverage, pending_kinds = {}, {}, {}
+    rows = 0
+    with gzip.GzipFile(fileobj=payload, mode="wb", mtime=0) as compressed:
+        for _, game in sorted(selected.items()):
+            for _, row in sorted(game.items()):
+                compressed.write(json_line(row).encode())
+                versions[json.dumps(row["view"]["versions"], sort_keys=True)] = row["view"]["versions"]
+                label = f'{row["supervision"]}/{row["decisionType"]}'
+                coverage[label] = coverage.get(label, 0) + 1
+                if choice := row["view"].get("pendingChoice"):
+                    kind = choice["kind"]
+                    pending_kinds[kind] = pending_kinds.get(kind, 0) + 1
+                rows += 1
+    data = payload.getbuffer()
+    digest = hashlib.sha256(data).hexdigest()
+    key = prefix + digest + ".jsonl.gz"
+    manifest = dict(schema=1, source=source, run=run, key=key, sha256=digest,
+                    bytes=len(data), rows=rows, games=len(selected), coverage=coverage, pendingKinds=pending_kinds,
+                    versions=list(versions.values()))
+    with output(outbox / key) as file:
+        file.write(data)
+    path = outbox / (prefix + digest + ".manifest.json")
+    with output(path) as file:
+        file.write(json_line(manifest).encode())
+    return manifest
+
+
+def verify_selfplay(outbox, path):
+    manifest = json.loads(path.read_text())
+    prefix = selfplay_prefix(manifest["source"], manifest["run"])
+    digest = manifest["sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", digest) or manifest["key"] != prefix + digest + ".jsonl.gz":
+        raise ValueError("self-play object key must match the manifest digest")
+    shard = outbox / manifest["key"]
+    with shard.open("rb") as file:
+        actual = hashlib.file_digest(file, "sha256").hexdigest()
+    if actual != digest or shard.stat().st_size != manifest["bytes"]:
+        raise ValueError("self-play shard differs from the manifest")
+    rooms, rows = set(), 0
+    with gzip.open(shard, "rt", encoding="utf-8") as file:
+        for line in file:
+            row = json.loads(line)
+            expected = f'{manifest["run"]}:az-{row["mode"]}-{row["gameIndex"]}'
+            if (row["source"] != manifest["source"] or row["run"] != manifest["run"]
+                    or row["roomId"] != expected or row["outcome"] not in (-1, 0, 1)):
+                raise ValueError("self-play row does not match the manifest run")
+            rooms.add(row["roomId"])
+            rows += 1
+    if (len(rooms), rows) != (manifest["games"], manifest["rows"]):
+        raise ValueError("self-play counts differ from the manifest")
+    return manifest, shard
+
+
+def sync_selfplay(r2, outbox, path):
+    manifest, shard = verify_selfplay(outbox, path)
+    key = manifest["key"]
+    marker = key.removesuffix(".jsonl.gz") + ".manifest.json"
+    existing = set(r2.keys(key.rsplit("/", 1)[0] + "/"))
+    for item, object_key in ((shard, key), (path, marker)):
+        if object_key not in existing:
+            r2.push(item, object_key)
+        with r2.request("GET", object_key) as body, item.open("rb") as local:
+            remote = hashlib.sha256()
+            for chunk in iter(lambda: body.read(1024 * 1024), b""):
+                remote.update(chunk)
+            if remote.digest() != hashlib.file_digest(local, "sha256").digest():
+                raise OSError(f"R2 readback differs for {object_key}")
+    return manifest
+
+
 def settings(env_file):
     values = {}
     if env_file:
@@ -287,13 +413,24 @@ def main():
     sync.add_argument("--db", required=True, type=Path)
     sync.add_argument("--outbox", required=True, type=Path)
     sync.add_argument("--source", required=True)
+    prepare = commands.add_parser("prepare-selfplay", help="Stage completed games and a manifest locally")
+    prepare.add_argument("--file", required=True, type=Path)
+    prepare.add_argument("--outbox", required=True, type=Path)
+    prepare.add_argument("--source", required=True)
+    prepare.add_argument("--run", required=True)
+    prepare.add_argument("--games", type=int, default=8)
+    verify = commands.add_parser("verify-selfplay")
+    sync_training = commands.add_parser("sync-selfplay")
+    for sub in (verify, sync_training):
+        sub.add_argument("--outbox", required=True, type=Path)
+        sub.add_argument("--manifest", required=True, type=Path)
     push = commands.add_parser("push", help="Upload a new object, skipping an existing key")
     push.add_argument("--file", type=Path, required=True)
     push.add_argument("--key", required=True)
     pull = commands.add_parser("pull", help="Download missing files under DEST/<full key>")
     pull.add_argument("--prefix", required=True)
     pull.add_argument("--dest", type=Path, required=True)
-    for sub in (push, pull, sync):
+    for sub in (push, pull, sync, sync_training):
         sub.add_argument("--env-file", type=Path, default=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
@@ -304,11 +441,19 @@ def main():
         elif args.command == "sync-sqlite":
             queue_sqlite(args.db, args.outbox, args.source)
             sync_outbox(R2(settings(args.env_file)), args.outbox, args.source)
+        elif args.command == "prepare-selfplay":
+            if args.games < 1:
+                raise ValueError("--games must be positive")
+            print(json_line(prepare_selfplay(args.file, args.outbox, args.source, args.run, args.games)), end="")
+        elif args.command == "verify-selfplay":
+            print(json_line(verify_selfplay(args.outbox, args.manifest)[0]), end="")
+        elif args.command == "sync-selfplay":
+            print(json_line(sync_selfplay(R2(settings(args.env_file)), args.outbox, args.manifest)), end="")
         elif args.command == "push":
             R2(settings(args.env_file)).push(args.file, args.key)
         else:
             R2(settings(args.env_file)).pull(args.prefix, args.dest)
-    except (ValueError, OSError, sqlite3.Error, ET.ParseError, http.client.HTTPException) as error:
+    except (ValueError, KeyError, EOFError, OSError, sqlite3.Error, ET.ParseError, http.client.HTTPException) as error:
         parser.exit(1, f"{error}\n")
 
 

@@ -1,7 +1,7 @@
 //! Self-play training and paired evaluation for the Master bot.
 use super::{deck_evolve, setup, Result};
 use hegemony_server::{
-    bot::{self, nn, nn_train, Difficulty, MasterBudget, NnModel, Rng},
+    bot::{self, nn, nn_train, Difficulty, MasterBudget, NnModel, Rng, SearchTrace},
     deck::DeckDraft,
     model::{Action, Game, LegalAction, View},
 };
@@ -310,6 +310,7 @@ struct ExternalDecision {
     seat: Option<usize>,
     team: Option<usize>,
     accepted: Option<bool>,
+    supervision: Option<String>,
     outcome: Option<f32>,
     winner_team: Option<usize>,
     #[serde(rename = "root_q")]
@@ -327,7 +328,7 @@ struct ExternalDecision {
 
 impl ExternalDecision {
     fn sample(self) -> Result<Option<nn_train::Sample>> {
-        if self.accepted == Some(false) {
+        if self.accepted == Some(false) || self.supervision.as_deref() == Some("menu") {
             return Ok(None);
         }
         let search = self.search.unwrap_or_default();
@@ -359,10 +360,12 @@ impl ExternalDecision {
             }
             let indices = if probs.is_empty() {
                 let Some(chosen) = chosen else { return Ok(None) };
-                if legal.len() < 2 {
+                if self.supervision.as_deref() == Some("behavior") {
+                    probs = vec![0.0; legal.len()];
+                    probs[chosen] = 1.0;
+                } else if legal.len() < 2 {
                     return Ok(None);
-                }
-                if target_value > 0.0 {
+                } else if target_value > 0.0 {
                     probs = vec![0.25 / (legal.len() - 1) as f32; legal.len()];
                     probs[chosen] = 0.75;
                 } else {
@@ -454,35 +457,86 @@ fn load_decisions(paths: &[&str]) -> Result<Vec<nn_train::Sample>> {
     Ok(out)
 }
 
+pub(super) fn run_inspect_decisions(args: impl Iterator<Item = String>) -> Result<()> {
+    let paths: Vec<_> = args.collect();
+    if paths.is_empty() {
+        return Err("inspect-decisions <jsonl[.gz]>...".into());
+    }
+    let paths: Vec<_> = paths.iter().map(String::as_str).collect();
+    println!("Usable distinct training samples: {}", load_decisions(&paths)?.len());
+    Ok(())
+}
+
 struct Decision {
     team: usize,
     state: nn::StateInput,
     actions: Vec<nn::ActionInput>,
     visit_probs: Vec<f32>,
     root_q: f32,
-    export: Option<Value>,
 }
 
-fn finish_decision(decision: Decision, outcome: f32, writer: Option<&Mutex<impl Write>>) -> Result<nn_train::Sample> {
-    let Decision { state, actions, visit_probs, root_q, export, .. } = decision;
-    if let Some(mut row) = export {
-        row["outcome"] = json!(outcome);
-        row["root_q"] = json!(root_q);
-        let total = row["search"]["visits"].as_u64().unwrap() as f32;
-        row["visits"] = json!(visit_probs.iter().map(|p| (p * total).round() as u32).collect::<Vec<_>>());
-        row["features"] = json!({
-            "state_base": &state.base[..],
-            "state_ids": [&state.hand_ids, &state.my_board_ids, &state.op_board_ids],
-            "action_bases": actions.iter().map(|a| &a.base[..]).collect::<Vec<_>>(),
-            "action_ids": actions.iter().map(|a| [a.card_id, a.target_id]).collect::<Vec<_>>(),
-        });
-        let mut writer = writer.unwrap().lock().unwrap();
+fn decision_features(d: &Decision) -> Value {
+    json!({
+        "state_base": &d.state.base[..],
+        "state_ids": [&d.state.hand_ids, &d.state.my_board_ids, &d.state.op_board_ids],
+        "action_bases": d.actions.iter().map(|a| &a.base[..]).collect::<Vec<_>>(),
+        "action_ids": d.actions.iter().map(|a| [a.card_id, a.target_id]).collect::<Vec<_>>(),
+    })
+}
+
+fn decision_row(
+    game: &Game, seat: usize, action: &Action, search: Option<&SearchTrace>,
+    sample: Option<&Decision>, run: &str, generation: usize, gid: u64, difficulty: Difficulty,
+) -> Value {
+    let mut view = game.view(seat);
+    let executed = view.legal_actions.iter().position(|a| a.action == *action);
+    let decision_type = if view.pending_choice.is_some() {
+        "choice"
+    } else if !view.stack.is_empty() {
+        "response"
+    } else {
+        "action"
+    };
+    let supervision = match (search, executed, decision_type) {
+        (Some(_), _, _) => "search",
+        (None, Some(_), "action" | "response") => "behavior",
+        _ => "menu",
+    };
+    let menu_index = view.legal_actions.iter().position(|a| {
+        a.action.kind == "choose" && a.action.choice_id == action.choice_id
+    });
+    view.room_id = format!("{run}:{}", view.room_id);
+    view.invite_code.clear();
+    view.log.clear();
+    view.chronicle = None;
+    view.your_deck = None;
+    for player in &mut view.players {
+        player.name = player.id.clone();
+        player.deck_name.clear();
+    }
+    json!({
+        "source": "selfplay", "run": run, "generation": generation, "gameIndex": gid,
+        "roomId": view.room_id, "version": view.version, "mode": view.mode, "seat": seat,
+        "team": game.team(seat), "difficulty": difficulty, "decisionType": decision_type,
+        "supervision": supervision, "executedIndex": executed, "menuIndex": menu_index,
+        "chosenAction": action, "search_performed": search.is_some(), "search": search,
+        "root_q": search.map(|s| s.root_q),
+        "visits": search.map(|s| s.visit_probs.iter().map(|p| (p * s.visits as f32).round() as u32).collect::<Vec<_>>()),
+        "features": sample.map(decision_features), "view": view,
+    })
+}
+
+fn write_game_decisions(
+    game: &Game, rows: Vec<(usize, Value)>, writer: &Mutex<impl Write>,
+) -> Result<()> {
+    let mut writer = writer.lock().unwrap();
+    for (team, mut row) in rows {
+        row["outcome"] = json!(2.0 * Outcome::of(game, team).score().unwrap() - 1.0);
+        row["winnerTeam"] = json!(game.winner_team);
         serde_json::to_writer(&mut *writer, &row).map_err(|e| e.to_string())?;
         writer.write_all(b"\n").map_err(|e| e.to_string())?;
     }
-    Ok(nn_train::Sample {
-        state, actions, target_probs: visit_probs, target_value: td_target(outcome, Some(root_q)),
-    })
+    Ok(())
 }
 
 fn generate_selfplay(
@@ -491,7 +545,7 @@ fn generate_selfplay(
     train_mode: &str,
     model: &NnModel,
     pool: &[DeckDraft],
-    writer: Option<&Mutex<impl Write + Send>>,
+    export: Option<(&Mutex<impl Write + Send>, &str, usize)>,
 ) -> Result<Vec<nn_train::Sample>> {
     let ids: Vec<u64> = (0..games).map(|i| start_id + i).collect();
     let chunk_size = ids.len().div_ceil(THREADS);
@@ -512,41 +566,38 @@ fn generate_selfplay(
                     let mut game = opening_pool(mode, gid, seed, pool, true)?;
                     let budget = MasterBudget::selfplay(mode == "teams");
                     let mut trace = Vec::new();
+                    let mut rows = Vec::new();
                     for _ in 0..3500 {
                         if game.status != "playing" {
                             break;
                         }
                         let seat = next_seat(&game);
                         let team = game.team(seat);
-                        let action = if vs_standard && team != master_team {
-                            bot::action_with_difficulty(&game, seat, Difficulty::Standard).unwrap()
-                        } else {
-                            let res = bot::master_search(&game, seat, Some(model), budget, search_seed(&game, seat)).unwrap();
-                            if let Some(state) = res.state_feat {
-                                let export = writer.map(|_| {
-                                    let mut view = game.view(seat);
-                                    let executed = view.legal_actions.iter().position(|a| a.action == res.action).unwrap();
-                                    view.log.clear();
-                                    view.your_deck = None;
-                                    json!({
-                                        "roomId": view.room_id, "gameIndex": gid, "version": view.version,
-                                        "mode": mode, "seat": seat, "team": team, "executedIndex": executed,
-                                        "view": view, "search": res.trace,
-                                    })
+                        let difficulty = if vs_standard && team != master_team { Difficulty::Standard } else { Difficulty::Master };
+                        let (action, search, sample) = match difficulty {
+                            Difficulty::Standard => (bot::action_with_difficulty(&game, seat, difficulty).unwrap(), None, None),
+                            Difficulty::Master => {
+                                let res = bot::master_search(&game, seat, Some(model), budget, search_seed(&game, seat)).unwrap();
+                                let sample = res.state_feat.map(|state| Decision {
+                                    team, state, actions: res.action_feats, visit_probs: res.visit_probs, root_q: res.root_q,
                                 });
-                                trace.push(Decision {
-                                    team, state, actions: res.action_feats, visit_probs: res.visit_probs,
-                                    root_q: res.root_q, export,
-                                });
+                                (res.action, res.trace, sample)
                             }
-                            res.action
                         };
+                        if let Some((_, run, generation)) = export {
+                            rows.push((team, decision_row(&game, seat, &action, search.as_ref(), sample.as_ref(), run, generation, gid, difficulty)));
+                        }
+                        trace.extend(sample);
                         game.apply(seat, action)?;
                     }
-                    for decision in trace {
-                        if let Some(score) = Outcome::of(&game, decision.team).score() {
-                            out.push(finish_decision(decision, (2.0 * score - 1.0) as f32, writer)?);
+                    if game.status == "finished" {
+                        if let Some((writer, _, _)) = export {
+                            write_game_decisions(&game, rows, writer)?;
                         }
+                        out.extend(trace.into_iter().map(|d| nn_train::Sample {
+                            target_value: td_target((2.0 * Outcome::of(&game, d.team).score().unwrap() - 1.0) as f32, Some(d.root_q)),
+                            state: d.state, actions: d.actions, target_probs: d.visit_probs,
+                        }));
                     }
                 }
                 Ok(out)
@@ -561,16 +612,16 @@ fn generate_selfplay(
 }
 
 fn generate_shard(
-    start: u64, games: u64, train_mode: &str, model: &NnModel, pool: &[DeckDraft], export: Option<&File>,
+    start: u64, games: u64, train_mode: &str, model: &NnModel, pool: &[DeckDraft], export: Option<(&File, &str, usize)>,
 ) -> Result<Vec<nn_train::Sample>> {
-    let Some(file) = export else {
-        return generate_selfplay(start, games, train_mode, model, pool, None::<&Mutex<io::Sink>>);
+    let Some((file, run, generation)) = export else {
+        return generate_selfplay(start, games, train_mode, model, pool, None::<(&Mutex<io::Sink>, &str, usize)>);
     };
     let mut gzip = Command::new("gzip").arg("-c")
         .stdin(Stdio::piped()).stdout(file.try_clone().map_err(|e| e.to_string())?)
         .spawn().map_err(|e| format!("gzip: {e}"))?;
     let writer = Mutex::new(BufWriter::new(gzip.stdin.take().unwrap()));
-    let samples = generate_selfplay(start, games, train_mode, model, pool, Some(&writer));
+    let samples = generate_selfplay(start, games, train_mode, model, pool, Some((&writer, run, generation)));
     let flushed = writer.into_inner().unwrap().flush().map_err(|e| e.to_string());
     let status = gzip.wait().map_err(|e| format!("gzip: {e}"))?;
     flushed?;
@@ -656,7 +707,7 @@ fn promote_combined(deltas: [Option<f64>; 2]) -> bool {
 
 pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let args: Vec<_> = args.collect();
-    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json] [init-weights] [start-gen] [--mode duel|teams|mixed] [--decision-shard <jsonl[.gz]>]... [--export-decisions <jsonl.gz>] (use 0 epochs for export only)";
+    let usage = "train-loop <out-dir> <generations> <games-per-gen> <epochs> [extra-decks-json] [init-weights] [start-gen] [--mode duel|teams|mixed] [--decision-shard <jsonl[.gz]>]... [--export-decisions <jsonl.gz>] [--export-run <id>] (use 0 epochs for export only)";
     let end = args.iter().position(|s| s.starts_with("--")).unwrap_or(args.len());
     let [out_dir, gens, games, epochs, positional @ ..] = &args[..end] else {
         return Err(usage.into());
@@ -670,6 +721,7 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
     let mut train_mode = "mixed";
     let mut shards = Vec::new();
     let mut export = None;
+    let mut export_run = "local";
     let mut flags = args[end..].iter();
     while let Some(flag) = flags.next() {
         let value = flags.next().ok_or(usage)?;
@@ -677,6 +729,7 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
             "--mode" if matches!(value.as_str(), "duel" | "teams" | "mixed") => train_mode = value.as_str(),
             "--decision-shard" => shards.push(value.as_str()),
             "--export-decisions" if export.is_none() && value.ends_with(".jsonl.gz") => export = Some(value),
+            "--export-run" if !value.is_empty() && value.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') => export_run = value,
             _ => return Err(usage.into()),
         }
     }
@@ -709,8 +762,8 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         let path = initial.unwrap_or_else(|| Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bot/master_weights.bin")));
         let model = read_model(path)?;
         for gen in start_gen..=gens {
-            let samples = generate_shard(game_id(gen), games, train_mode, &model, &pool, export.as_ref())?;
-            println!("Gen {gen}: exported {} decisions", samples.len());
+            let samples = generate_shard(game_id(gen), games, train_mode, &model, &pool, export.as_ref().map(|file| (file, export_run, gen)))?;
+            println!("Gen {gen}: exported completed games with {} searched training rows", samples.len());
         }
         return Ok(());
     }
@@ -766,7 +819,7 @@ pub(super) fn run_loop(args: impl Iterator<Item = String>) -> Result<()> {
         }
         let gt = Instant::now();
         let fresh = if games == 0 { Vec::new() } else {
-            generate_shard(game_id(gen), games, train_mode, &current, &pool, export.as_ref())?
+            generate_shard(game_id(gen), games, train_mode, &current, &pool, export.as_ref().map(|file| (file, export_run, gen)))?
         };
         let fresh_n = fresh.len();
         replay.extend(fresh);
@@ -869,21 +922,17 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("decisions.jsonl.gz");
         let plain_path = dir.path().join("decisions.jsonl");
-        let writer = Mutex::new(Vec::new());
         let view = opening_pool("duel", 1, 100, &frozen_catalog().unwrap(), false).unwrap().view(0);
         let action = nn::extract_action(&view, &Action::new("pass"), 0);
-        let sample = finish_decision(Decision {
-            team: 0,
-            state: nn::extract_state(&view),
-            actions: vec![action.clone(), action],
-            visit_probs: vec![0.75, 0.25],
-            root_q: -0.5,
-            export: Some(json!({
-                "roomId": view.room_id, "seat": 0, "version": view.version,
-                "view": view, "search": {"visits": 8}
-            })),
-        }, 1.0, Some(&writer)).unwrap();
-        let plain = writer.into_inner().unwrap();
+        let sample = Decision {
+            team: 0, state: nn::extract_state(&view), actions: vec![action.clone(), action],
+            visit_probs: vec![0.75, 0.25], root_q: -0.5,
+        };
+        let plain = format!("{}\n", json!({
+            "roomId": view.room_id, "seat": 0, "version": view.version,
+            "view": view, "visits": [6, 2], "root_q": -0.5, "outcome": 1,
+            "features": decision_features(&sample),
+        })).into_bytes();
         fs::write(&plain_path, &plain).unwrap();
         let status = Command::new("gzip").arg("-c").arg(&plain_path)
             .stdout(File::create(&path).unwrap()).status().unwrap();
@@ -898,11 +947,55 @@ mod tests {
         fs::write(&other_source, format!("{row}\n")).unwrap();
         let loaded = load_decisions(&files).unwrap();
         assert_eq!(loaded.len(), 2);
-        assert_eq!(loaded[0].target_probs, sample.target_probs);
-        assert_eq!(loaded[0].target_value, sample.target_value);
+        assert_eq!(loaded[0].target_probs, sample.visit_probs);
         assert!((loaded[0].target_value - 0.4).abs() < 1e-6);
         assert_eq!(loaded[0].state.base, sample.state.base);
         assert_eq!(loaded[0].actions[0].base, sample.actions[0].base);
+    }
+
+    #[test]
+    fn pending_menu_keeps_the_applied_choice_without_search_labels() {
+        let mut game = opening_pool("duel", 1, 100, &frozen_catalog().unwrap(), false).unwrap();
+        let seat = next_seat(&game);
+        let action = bot::action_with_difficulty(&game, seat, Difficulty::Standard).unwrap();
+        let row = decision_row(&game, seat, &action, None, None, "test", 1, 1, Difficulty::Standard);
+        game.apply(seat, action.clone()).unwrap();
+        assert_eq!(row["view"]["pendingChoice"]["kind"], "mulligan");
+        assert_eq!(row["chosenAction"], json!(action));
+        assert_eq!(row["menuIndex"], 0);
+        assert!(row["search"].is_null() && row["root_q"].is_null() && row["visits"].is_null());
+        assert_eq!(row["search_performed"], false);
+        assert!(serde_json::from_value::<ExternalDecision>(row).unwrap().sample().unwrap().is_none());
+    }
+
+    #[test]
+    fn mobility_menu_retains_the_move_context_and_catalogued_options() {
+        let mut game = opening_pool("duel", 1, 100, &frozen_catalog().unwrap(), false).unwrap();
+        while let Some(choice) = &game.pending {
+            game.apply(choice.seat, Action {
+                choice_id: Some(choice.choice.id.clone()), selected: Some(vec![]), ..Action::new("choose")
+            }).unwrap();
+        }
+        let card = game.make_card("BQ026", 0);
+        game.regions[0].cards.push(card);
+        for _ in 0..24 {
+            let seat = next_seat(&game);
+            if game.pending.is_some() {
+                let action = bot::action_with_difficulty(&game, seat, Difficulty::Standard).unwrap();
+                let row = decision_row(&game, seat, &action, None, None, "test", 1, 1, Difficulty::Standard);
+                game.apply(seat, action.clone()).unwrap();
+                if row["view"]["choiceContext"]["kind"] == "move" {
+                    assert_eq!(row["view"]["step"], "mobility");
+                    assert!(!row["view"]["pendingChoice"]["options"].as_array().unwrap().is_empty());
+                    assert_eq!(row["chosenAction"], json!(action));
+                    assert_eq!(row["supervision"], "menu");
+                    return;
+                }
+            } else {
+                game.apply(seat, Action::new("pass")).unwrap();
+            }
+        }
+        panic!("the mobility window did not offer its move");
     }
 
     #[test]

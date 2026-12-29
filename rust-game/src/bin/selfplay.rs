@@ -407,6 +407,8 @@ fn main() -> std::process::ExitCode {
         #[cfg(feature = "bot-eval")]
         Some("train-loop") => train::run_loop(args),
         #[cfg(feature = "bot-eval")]
+        Some("inspect-decisions") => train::run_inspect_decisions(args),
+        #[cfg(feature = "bot-eval")]
         Some("deck-evolve") => deck_evolve::run(args),
         Some("audit") => caught(audit::replay),
         Some("decks") => caught(|| {

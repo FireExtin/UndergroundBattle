@@ -10,7 +10,7 @@ mod legacy;
 #[cfg(feature = "bot-eval")]
 pub use legacy::action as legacy_action;
 #[cfg(feature = "bot-eval")]
-pub use master::{search as master_search, Budget as MasterBudget};
+pub use master::{search as master_search, Budget as MasterBudget, SearchTrace};
 #[cfg(feature = "bot-eval")]
 pub use nn::{Model as NnModel, train as nn_train};
 use crate::{

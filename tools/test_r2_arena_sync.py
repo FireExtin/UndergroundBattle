@@ -24,6 +24,61 @@ def response(data, status=200, remaining=0):
     return stream
 
 
+class SelfplayTests(unittest.TestCase):
+    def test_whole_games_and_idempotent_publish_with_readback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / "decisions.jsonl.gz"
+            outbox = root / "outbox"
+            games = [4010000, 4010001]
+            records = []
+            for gid, version in ((games[0], 1), (games[1], 1), (games[0], 2)):
+                row = dict(roomId=f"az-duel-{gid}", gameIndex=gid, version=version, mode="duel", seat=0,
+                           team=0, outcome=1, executedIndex=1, root_q=0.25,
+                           search=dict(candidate_indices=[1, 0], visit_probs=[0.75, 0.25], root_q=0.25),
+                           view=dict(players=[dict(name="Secret name", seat=0)], inviteCode="secret-invite",
+                                     legalActions=[dict(kind="pass"), dict(kind="asset")], versions={"engine":"test"}))
+                records.append(row)
+            with gzip.open(archive, "wt", encoding="utf-8") as file:
+                for row in records:
+                    file.write(json.dumps(row) + "\n")
+            prepare = sync["prepare_selfplay"]
+            manifest = prepare(archive, outbox, "hidden-world", "run4", 1)
+            self.assertEqual((manifest["games"], manifest["rows"]), (1, 2))
+            self.assertEqual(prepare(archive, outbox, "hidden-world", "run4", 1), manifest)
+            shard = outbox / manifest["key"]
+            with gzip.open(shard, "rt", encoding="utf-8") as file:
+                text = file.read()
+            self.assertNotIn("secret", text.lower())
+            self.assertEqual([json.loads(line)["version"] for line in text.splitlines()], [1, 2])
+
+            class LocalR2:
+                objects = {}
+                pushes = []
+
+                def keys(self, prefix):
+                    return [key for key in self.objects if key.startswith(prefix)]
+
+                def push(self, path, key):
+                    self.pushes.append(key)
+                    self.objects[key] = path.read_bytes()
+
+                def request(self, method, key):
+                    return io.BytesIO(self.objects[key])
+
+            remote = LocalR2()
+            marker = shard.with_name(manifest["sha256"] + ".manifest.json")
+            sync["sync_selfplay"](remote, outbox, marker)
+            sync["sync_selfplay"](remote, outbox, marker)
+            self.assertEqual(remote.pushes, [manifest["key"], marker.relative_to(outbox).as_posix()])
+
+            records[0]["executedIndex"] = 5
+            with gzip.open(archive, "wt", encoding="utf-8") as file:
+                file.write(json.dumps(records[0]) + "\n")
+            with self.assertRaisesRegex(ValueError, "executedIndex"):
+                prepare(archive, outbox, "hidden-world", "run4", 1)
+
+
 class ExportTests(unittest.TestCase):
     def test_finished_traces_are_flat_redacted_and_exclude_begin_response(self):
         with tempfile.TemporaryDirectory() as temp:

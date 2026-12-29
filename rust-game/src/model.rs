@@ -366,6 +366,7 @@ pub struct View {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub core_zones: Vec<crate::core_zone::CoreZoneView>,
     pub room_id: String,
+    #[serde(default)]
     pub invite_code: String,
     pub version: u64,
     pub mode: String,

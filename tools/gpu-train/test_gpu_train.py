@@ -191,6 +191,12 @@ class DatasetTests(unittest.TestCase):
         self.assertAlmostEqual(samples[0].value, 0.4)
         self.assertAlmostEqual(samples[1].value, -0.8)
 
+    def test_behavior_uses_executed_action_but_parameterized_menu_stays_untrained(self):
+        row = dict(live_trace(), search=None, executedIndex=0, outcome=-1, supervision="behavior")
+        self.assertEqual(dataset.sample(row).policy, [1.0, 0.0, 0.0])
+        row["supervision"] = "menu"
+        self.assertIsNone(dataset.sample(row))
+
 
 class ModuleTests(unittest.TestCase):
     def test_syntax_and_imports_without_site_packages(self):

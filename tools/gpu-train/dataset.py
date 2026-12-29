@@ -326,7 +326,7 @@ def room_key(row):
 
 
 def sample(row, winners=None):
-    if row.get("accepted") is False:
+    if row.get("accepted") is False or row.get("supervision") == "menu":
         return None
     view = row["view"]
     legal = row.get("legalActions", view.get("legalActions"))

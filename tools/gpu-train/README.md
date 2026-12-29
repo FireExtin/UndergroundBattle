@@ -31,6 +31,27 @@ python3 tools/r2-arena-sync.py --env-file "$R2_ENV_FILE" sync-sqlite \
 
 Use `--source sites` for the overseas D1 snapshot. The finished revision is journaled before a room can restart. The producer uses immutable keys under `meta/live/<source>/`, `meta/decisions/<source>/`, and `meta/decks/<source>/`. For local verification, `export-sqlite --source ... --out-decisions ...` generates a flat shard without reading R2 credentials. Rust `selfplay train-loop --decision-shard` and the GPU trainer both accept the flat shard.
 
+For live exports, `meta/live/` contains room summaries and `meta/decisions/` contains pre-decision views with an attached final outcome. Consumers should use the outcome on each decision. A room may finish more than once after a restart. For consumers of the bundled format, omit `--out-decisions` from `export-sqlite` to retain `botTraces` in the finished-room rows.
+
+### Self-play delivery
+
+Use a distinct `--export-run` for each run. For example, write one complete local game with `selfplay train-loop ./smoke 1 1 0 --mode duel --export-run review-smoke --export-decisions ./smoke.jsonl.gz`. The export contains the acting seat's pre-action view, `view.legalActions`, actual `chosenAction`, and the final `outcome` from that seat's team perspective. A truncated game contributes no rows. Each row includes the run, generation, game, and rules/card-pool versions.
+
+- `supervision: search` carries real IS-MCTS counts and `root_q`. `search.candidate_indices[i]` points to the full legal menu entry for `search.visit_probs[i]`.
+- `supervision: behavior` carries an executed ordinary action indexed by `executedIndex`. `search`, `visits`, and `root_q` are null. Importers use the actual action as a behavior target.
+- `supervision: menu` keeps the parameterized choice in `chosenAction` and `view.pendingChoice`, including choice options and movement context. `menuIndex` points to the generic choose entry. For a parameterized action, `executedIndex` is null when the exact action is absent from the flat menu. Current policy loaders skip these rows. The search fields describe the IS-MCTS root, so a choice resolved through a short tactical lookahead also has null search fields.
+
+Prepare from a **closed** gzip export. The local producer reads through EOF and takes whole games. Use the generated manifest filename in the second command.
+
+```bash
+python3 tools/r2-arena-sync.py prepare-selfplay --file ./smoke.jsonl.gz \
+  --outbox ./arena-outbox --source hidden-world --run review-smoke --games 1
+python3 tools/r2-arena-sync.py verify-selfplay --outbox ./arena-outbox --manifest "$MANIFEST"
+selfplay inspect-decisions "$DECISION_SHARD"
+```
+
+Prepared files use `meta/selfplay/<source>/<run>/<sha256>.jsonl.gz` and a sibling `.manifest.json` with bytes, SHA-256, games, rows, coverage and versions. Repeating preparation on the same input yields the same object key. After approval to share, `sync-selfplay --outbox ... --manifest ... --env-file ...` verifies the local shard, uploads and reads back the data object, then publishes the manifest. Download both objects and run `verify-selfplay` before importing. Do not point preparation at an active run or use its partially written gzip as a delivery artifact. Preexisting Run4 exports contain searched decisions only.
+
 For paired arena matches, `python3 tools/hw_arena_client.py --server "$ARENA_URL" --source sites --mode duel --swap-sides --games 2 --game-seed 19 --out decisions.jsonl` keeps the decks, seed, and opening team fixed within each pair. Use `--mode teams` to swap opposing seats within the same positional role. The CLI reports capped games separately and prints decision coverage, throughput, and external bot thinking percentiles.
 
 ```bash
