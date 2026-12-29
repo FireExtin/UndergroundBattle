@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import sys
 from collections import Counter
 from dataclasses import dataclass
 from functools import cache
@@ -11,6 +12,9 @@ from pathlib import Path
 from time import perf_counter
 
 from hwn_codec import ACTION_BASE, CARD_SLOTS, RUST_GAME, STATE_BASE, f32
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from arena_records import local_decision
 
 CATALOG_PATH = RUST_GAME / "data/cards.json"
 TAG_TEXT = (
@@ -290,9 +294,17 @@ def records(path, timings=None):
                 timings["load"] += perf_counter() - start
             yield from data if isinstance(data, list) else (data,)
             return
+        header = None
         for line in source:
             if line.strip():
                 row = json.loads(line)
+                if row.get("recordFormat") == "UWProLocalArenaEvents-v1":
+                    header = row
+                    continue
+                if header is not None:
+                    row = local_decision(header, row)
+                    if row is None:
+                        continue
                 if timings is not None:
                     timings["load"] += perf_counter() - start
                 yield row

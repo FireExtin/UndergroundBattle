@@ -113,3 +113,9 @@ python3 -m py_compile tools/gpu-train/*.py
 ```
 
 Set `HWN_CLEAN_JSONL` if the arena fixture is stored elsewhere. The tests exercise the shipped weight file, a Rust forward-pass fixture, the first 100 arena decisions, and compressed live trace ingestion. With PyTorch installed, they also exercise both models, HWN4 export, and the training CLI.
+
+### UWPro local arena games
+
+The GPU dataset accepts a directory of UWProLocalArenaEvents-v1 files directly. For Rust, run
+`python3 tools/r2-arena-sync.py convert-local games/*.jsonl.gz --out-decisions decisions.jsonl.gz`
+and use the output with `selfplay inspect-decisions` or `train-loop --decision-shard`. Keep the output outside the input directory. Both loaders use the acting player's team and the room header's result. Only receipted decisions with multiple options and an exact legal action match become behavior targets.

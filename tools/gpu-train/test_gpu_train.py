@@ -191,6 +191,27 @@ class DatasetTests(unittest.TestCase):
         self.assertAlmostEqual(samples[0].value, 0.4)
         self.assertAlmostEqual(samples[1].value, -0.8)
 
+    def test_local_arena_header_and_committed_action(self):
+        view = live_trace()["view"]
+        view.update(you="p1", version=7)
+        view["players"][1]["seat"] = 1
+        chosen = dict(kind="play", targetId="s1")
+        command = dict(action=dict(kind="game", action=chosen))
+        event = dict(view=view, chosen=chosen, receipt=command, sent=command)
+        header = dict(recordFormat="UWProLocalArenaEvents-v1", roomId="room", winnerTeam=0)
+        rows = [header, dict(event, receipt=None), dict(event, chosen=dict(kind="pass")),
+                dict(event, view=dict(view, legalActions=[chosen])), event, dict(end=True)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "game.jsonl.gz"
+            with gzip.open(path, "wt") as file:
+                for row in rows:
+                    print(json.dumps(row), file=file)
+            paths, _ = dataset.sources([path])
+            record, = dataset.records(path)
+            self.assertEqual((record["roomId"], record["seat"], record["winnerTeam"]), ("room", 1, 0))
+            sample, = dataset.iter_samples(paths)
+            self.assertEqual((sample.policy, sample.value), ([0, 1, 0], -1))
+
     def test_behavior_uses_executed_action_but_parameterized_menu_stays_untrained(self):
         row = dict(live_trace(), search=None, executedIndex=0, outcome=-1, supervision="behavior")
         self.assertEqual(dataset.sample(row).policy, [1.0, 0.0, 0.0])

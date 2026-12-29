@@ -80,6 +80,24 @@ class SelfplayTests(unittest.TestCase):
 
 
 class ExportTests(unittest.TestCase):
+    def test_local_response_pass_uses_header_and_omits_intent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "local.jsonl.gz"
+            dest = Path(temp) / "out.jsonl.gz"
+            view = dict(version=2, you="p0", players=[dict(id="p0", seat=0, team=0, name="secret")],
+                        legalActions=[dict(kind="pass", label="Pass"), dict(kind="activate")])
+            with gzip.open(path, "wt") as file:
+                print(json.dumps(dict(recordFormat="UWProLocalArenaEvents-v1", roomId="a", winnerTeam=0)), file=file)
+                for kind in ("beginResponse", "cancelAndPass"):
+                    command = dict(action=dict(kind=kind))
+                    print(json.dumps(dict(view=view, chosen=dict(kind="pass"), sent=command, receipt=command)), file=file)
+            self.assertEqual(sync["convert_local"]([path], dest), 1)
+            with gzip.open(dest) as file:
+                row = json.load(file)
+            self.assertEqual((row["roomId"], row["outcome"], row["executedIndex"]), ("a", 1, 0))
+            self.assertNotIn("secret", str(row))
+
+
     def test_finished_traces_are_flat_redacted_and_exclude_begin_response(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

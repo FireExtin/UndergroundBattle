@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
 
-from arena_records import redact_bot_trace
+from arena_records import local_decision, redact_bot_trace
 
 
 @contextmanager
@@ -179,6 +179,22 @@ def sync_outbox(r2, outbox, source):
                 key = path.relative_to(outbox).as_posix()
                 if key not in existing:
                     r2.push(path, key)
+
+
+def convert_local(paths, dest):
+    count = 0
+    with jsonl_output(dest) as emit:
+        for path in paths:
+            with gzip.open(path, "rt", encoding="utf-8") as file:
+                header = json.loads(next(file))
+                if header.get("recordFormat") != "UWProLocalArenaEvents-v1":
+                    raise ValueError(f"{path}: expected UWProLocalArenaEvents-v1")
+                for line in file:
+                    if row := local_decision(header, json.loads(line)):
+                        row["view"]["log"] = []
+                        emit(redact_bot_trace(row))
+                        count += 1
+    return count
 
 
 def selfplay_prefix(source, run):
@@ -413,6 +429,9 @@ def main():
     sync.add_argument("--db", required=True, type=Path)
     sync.add_argument("--outbox", required=True, type=Path)
     sync.add_argument("--source", required=True)
+    local = commands.add_parser("convert-local", help="Convert UWPro arena games to a local training shard")
+    local.add_argument("paths", nargs="+", type=Path)
+    local.add_argument("--out-decisions", required=True, type=Path)
     prepare = commands.add_parser("prepare-selfplay", help="Stage completed games and a manifest locally")
     prepare.add_argument("--file", required=True, type=Path)
     prepare.add_argument("--outbox", required=True, type=Path)
@@ -441,6 +460,8 @@ def main():
         elif args.command == "sync-sqlite":
             queue_sqlite(args.db, args.outbox, args.source)
             sync_outbox(R2(settings(args.env_file)), args.outbox, args.source)
+        elif args.command == "convert-local":
+            print(f"{convert_local(args.paths, args.out_decisions)} decisions")
         elif args.command == "prepare-selfplay":
             if args.games < 1:
                 raise ValueError("--games must be positive")
