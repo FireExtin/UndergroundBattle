@@ -18,8 +18,10 @@ function RegionScore({ region, yourTeam, bonus }: { region: Region; yourTeam: nu
     const own = icons(team); const other = icons(team === yourTeam ? theirTeam : yourTeam);
     return <div className="hg-score-row" data-side={side}>
       <span className="hg-score-who">{side === 'mine' ? '我方' : '对方'}</span>
-      {keys.map(([key, glyph, label]) => <span key={key} className="hg-score-icon" title={label} data-lead={!!own && !!other && own[key] > other[key]}>{glyph}<b key={own?.[key]} data-forecast={side === 'mine' && !!bonus?.[key]}>{(own?.[key] ?? 0) + (side === 'mine' ? bonus?.[key] ?? 0 : 0)}</b></span>)}
-      <span className="hg-score-track" title="势力标志 / 控制阈值"><b style={{ width: `${Math.min(100, markers(team) / Math.max(1, region.threshold) * 100)}%` }} /></span>
+      {keys.map(([key, glyph, label]) => <span key={key} className="hg-score-icon" title={label} data-lead={(own?.[key] ?? 0) + (side === 'mine' ? bonus?.[key] ?? 0 : 0) > (other?.[key] ?? 0) + (side === 'theirs' ? bonus?.[key] ?? 0 : 0)}>{glyph}<b key={own?.[key]} data-forecast={side === 'mine' && !!bonus?.[key]}>{(own?.[key] ?? 0) + (side === 'mine' ? bonus?.[key] ?? 0 : 0)}</b></span>)}
+      <span className="hg-influence-pips" role="img" aria-label={`${side === 'mine' ? '我方' : '对方'}势力标志 ${markers(team)}，控制阈值 ${region.threshold}`}>
+        {Array.from({ length: region.threshold }, (_, index) => <i key={index} aria-hidden="true" data-lit={index < markers(team)} />)}
+      </span>
       <em key={markers(team)} data-token={markers(team) > 0}>{markers(team)}/{region.threshold}</em>
     </div>;
   };

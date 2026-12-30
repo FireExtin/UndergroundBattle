@@ -16,6 +16,7 @@ it('reads the complete JC060 printed face and its indexed image',()=>{
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC060.jpg'))).digest('hex')).toBe(publishedScanHash('JC060'));
   expect(cardScanUrl('JC060')).toBe('/cards/JC060.jpg');
   render(<ReadModal card={{...definition,cardId:'JC060',instanceId:'source-jc060',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent(record.text.replace(/\s+/g,' '));
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
   expect(screen.getByRole('img',{name:'神秘学顾问原始牌面'})).toHaveAttribute('src','/cards/JC060.jpg');

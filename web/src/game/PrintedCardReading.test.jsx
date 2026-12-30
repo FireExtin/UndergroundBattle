@@ -14,6 +14,7 @@ it("reads every printed field and the pinned original card face for the real reg
   expect(definition).toMatchObject({name:'传媒魔咒',cost:3,color:'蓝',loyalty:['蓝色'],magicIcon:'Mind',subtypes:['结界','媒体'],unique:false,temporaryIcons:{investigation:1,combat:0,influence:0}});
   render(<ReadModal card={card} definition={definition} viewerId='p0' onClose={vi.fn()}/>);
   const dialog=screen.getByRole('dialog');
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(dialog).toHaveTextContent('准备步骤');
   expect(dialog).toHaveTextContent('少于或等于三张');
   fireEvent.click(within(dialog).getByRole('button',{name:'原始牌面'}));
@@ -26,6 +27,7 @@ it("reads the complete original blue card and its water/compulsory text", () => 
   expect(definition).toMatchObject({name:'禁婆',cost:4,color:'蓝',loyalty:[],magicIcon:'Death',subtypes:['不死生物','尸鬼'],defense:1,unique:false,permanentIcons:{investigation:0,combat:1,influence:0},temporaryIcons:{investigation:0,combat:1,influence:1}});
   render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   const dialog=screen.getByRole('dialog');
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(dialog).toHaveTextContent('水域地区');
   expect(dialog).toHaveTextContent('每位玩家各弃一张手牌');
   fireEvent.click(within(dialog).getByRole('button',{name:'原始牌面'}));
@@ -82,6 +84,7 @@ it("reads all four rules of the complete pinned WM038 face and its cult discount
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/WM038.jpg'))).digest('hex')).toBe(publishedScanHash('WM038'));
   expect(cardScanUrl('WM038')).toBe('/cards/WM038.jpg');
   render(<ReadModal card={{...definition,cardId:'WM038',instanceId:'read-wm038',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent('邪教徒');
   expect(screen.getByRole('dialog')).toHaveTextContent('下一张鸣钟教派牌');
   expect(screen.getByRole('dialog')).toHaveTextContent('时间标志');
@@ -111,6 +114,7 @@ it("shows the complete printed XQ23 and its actual original scan before it becom
   expect(definition).toMatchObject({name:'谨慎的办事员',cost:1,color:'灰',loyalty:['灰色'],magicIcon:'None',subtypes:['人类','文员'],defense:1,unique:false,permanentIcons:{investigation:0,combat:0,influence:1}});
   render(<ReadModal card={card} definition={definition} viewerId='p0' onClose={vi.fn()}/>);
   const dialog=screen.getByRole('dialog');
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(dialog).toHaveTextContent('公开');
   expect(dialog).toHaveTextContent('撤回');
   expect(dialog).toHaveTextContent('拥有者手上');
@@ -131,6 +135,7 @@ it("reads the complete pinned XQ25 face with original temporary investigation an
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ25.jpg'))).digest('hex')).toBe(publishedScanHash('XQ25'));
   expect(cardScanUrl('XQ25')).toBe('/cards/XQ25.jpg');
   render(<ReadModal card={{...definition,cardId:'XQ25',instanceId:'read-xq25',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent('未横置');
   expect(screen.getByRole('dialog')).toHaveTextContent('额外增加1');
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
@@ -142,6 +147,7 @@ it('keeps both printed abilities, separate permanent/temporary combat icons and 
   expect(d.permanentIcons.combat).toBe(1);expect(d.temporaryIcons.combat).toBe(1);
   const card={instanceId:'jc054-reader',cardId:d.id,name:d.name,kind:d.kind,owner:'p0',controller:'p0',faceDown:false,exhausted:false};
   render(<ReadModal card={card} definition={d} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   const dialog=screen.getByRole('dialog');expect(dialog).toHaveTextContent('潜伏强制触发');expect(dialog).toHaveTextContent('结束步骤强制触发');
   fireEvent.click(within(dialog).getByRole('button',{name:'原始牌面'}));
   expect(screen.getByRole('img',{name:'蒙古死亡蠕虫原始牌面'})).toHaveAttribute('src','/cards/JC054.jpg');
@@ -152,6 +158,7 @@ it('the complete JZ46 face retains its region host, loyalty, domain, permanent i
   expect(definition).toMatchObject({cost:2,color:'灰',loyalty:['灰色'],magic:'神圣',permanentIcons:{influence:1},supported:true});
   const card={instanceId:'art-only',cardId:'JZ46',name:definition.name,kind:'attachment',owner:'p0',controller:'p0',exhausted:false,faceDown:false};
   render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent('检视');
   expect(screen.getByLabelText('图标：调查0，战斗0，势力1')).toBeVisible();
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
@@ -164,6 +171,7 @@ it('the entire original transaction remains readable with cost, black loyalty an
  expect(definition.subtypes).toEqual(['阴谋']);
  const card={instanceId:'read-art',cardId:'WM062',name:'跑路',kind:'spell',owner:'p0',controller:'p0',exhausted:false,faceDown:false};
  render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
  expect(screen.getByRole('dialog')).toHaveTextContent('相邻地区');
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
  expect(screen.getByRole('img',{name:'跑路原始牌面'})).toHaveAttribute('src','/cards/WM062.jpg');

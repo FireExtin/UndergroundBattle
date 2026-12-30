@@ -1,3 +1,4 @@
+import { usePressToRead } from './PressToRead';
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { NumericChoicePanel } from './NumericChoicePanel';
 import type { ReactNode, Ref } from 'react';
@@ -103,6 +104,10 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
   const scrollHintId = `${choice.id}-scroll-hint`;
   const selectionHintId = `${choice.id}-selection-hint`;
   const readCard = (card: Card) => onReadCard?.(viewerId ? visibleCard(card, viewerId) : card);
+  const mulliganPress = usePressToRead<HTMLButtonElement>(choice.kind === 'mulligan' && onReadCard ? target => {
+    const card = choice.options.find(option => option.id === target.dataset.choiceOption)?.card;
+    if (card) readCard(card);
+  } : undefined);
   const amount = choice.amount ?? 0;
   const canDecline = !!choice.allowDecline && !(damage && amount > 0);
   const assigned = Object.values(allocations).reduce((total, n) => total + n, 0);
@@ -237,7 +242,7 @@ function ChoicePanelContent({ choice, action, definitions, busy, onSubmit, onRea
         const atLimit = sameName || !isSelected && max !== 1 && selectionFull;
         const candidateNumber = option.card && option.card.region === undefined && choice.options.length > 1 ? index + 1 : undefined;
         const contextId = option.card && (candidateNumber || option.card.region !== undefined) ? `${choice.id}-option-context-${index}` : undefined;
-        return <div key={option.id} className="hg-choice-option-entry"><button type="button" data-choice-option={option.id} data-choice-target-number={option.card?.region === undefined ? undefined : index + 1} data-choice-candidate-number={candidateNumber} className={`hg-choice-option ${isSelected ? 'hg-selected' : ''}`} disabled={busy || atLimit} onKeyDown={event => moveCardGridFocus(event, optionsRegion.current, '.hg-choice-option')} onClick={() => choose(option.id)} aria-pressed={isSelected} aria-describedby={max > 0 ? selectionHintId : undefined}>
+        return <div key={option.id} className="hg-choice-option-entry"><button type="button" {...mulliganPress} data-choice-option={option.id} data-choice-target-number={option.card?.region === undefined ? undefined : index + 1} data-choice-candidate-number={candidateNumber} className={`hg-choice-option ${isSelected ? 'hg-selected' : ''}`} disabled={busy || atLimit} onKeyDown={event => moveCardGridFocus(event, optionsRegion.current, '.hg-choice-option')} onClick={() => choose(option.id)} aria-pressed={isSelected} aria-describedby={max > 0 ? selectionHintId : undefined}>
         <span className="hg-choice-selection-state" aria-hidden="true"><span className="hg-choice-check">{isSelected ? selectedIndex + 1 : '+'}</span><span>{isSelected ? '已选 · 再点取消' : sameName ? '已选同名牌' : atLimit ? '已达上限' : max === 1 && selected.length > 0 ? '换选此项' : choice.kind === 'mulligan' ? '换牌' : '点击选择'}</span></span>
         {candidateNumber && <span className="hg-choice-candidate" id={contextId}>候选 {candidateNumber}</span>}
         {option.card?.region !== undefined && <span className="hg-choice-target-context" id={contextId}><span className="hg-target-number" style={{ color: 'inherit', marginLeft: 0 }}>{triggerOrder ? '触发' : '目标'} {index + 1}</span>{' '}<small>{playerLabels?.[option.card.owner] || option.card.owner} 拥有{option.card.controller !== option.card.owner && ` · ${playerLabels?.[option.card.controller] || option.card.controller} 操控`} · 地区 {option.card.region + 1}{triggerOrder && ` · #${instanceTag(option.card.instanceId)}`}</small></span>}

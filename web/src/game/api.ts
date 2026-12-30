@@ -189,16 +189,16 @@ export function saveSession(session: SavedSession | null, capturedStorage?: Retu
   return false;
 }
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit, timeoutMs = 12_000): Promise<T> {
   let response: Response;
-  try { response = await fetch(path, { ...init, signal: timedSignal(init?.signal) }); }
+  try { response = await fetch(path, { ...init, signal: timedSignal(init?.signal, timeoutMs) }); }
   catch { throw new ApiError(0, '暂时无法连接牌桌服务，请检查连接后重试。'); }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiError(response.status, body.message || body.error || '操作未完成，请重试。', body.view, typeof body.error === 'string' ? body.error : undefined);
   return body as T;
 }
-function timedSignal(signal?: AbortSignal | null): AbortSignal {
-  const timeout = AbortSignal.timeout(12000);
+function timedSignal(signal?: AbortSignal | null, timeoutMs = 12_000): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 const headers = (session: SavedSession) => ({ Authorization: `Bearer ${session.token}` });

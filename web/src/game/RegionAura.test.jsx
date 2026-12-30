@@ -24,6 +24,7 @@ it('reads the complete real XQ43 program and indexed published JPEG scan', () =>
   expect(scans.XQ43).toEqual({ url: '/cards/XQ43.jpg', source: 'resource/ymsj-fun.github.io/cards/XQ43 具现化.jpg', sha256: hash });
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/XQ43.jpg'))).digest('hex')).toBe(hash);
   const m = render(<ReadModal card={aura} definition={definition} viewerId="p0" onClose={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent('所有临时调查、临时战斗、临时势力');
   fireEvent.click(screen.getByRole('button', { name: '原始牌面' }));
   expect(screen.getByRole('img', { name: '具现化原始牌面' })).toHaveAttribute('src', '/cards/XQ43.jpg'); m.unmount();

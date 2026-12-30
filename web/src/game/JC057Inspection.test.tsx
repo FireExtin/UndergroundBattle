@@ -29,6 +29,7 @@ it('reads authorized print separately while keeping the table hidden, and never 
   const hiddenTile = screen.getByRole('button', { name: /^查看暗藏者/ });
   const button = screen.getByRole('button', { name: /查看已检视暗藏者 .*监控员/ });
   fireEvent.click(button);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(within(screen.getByRole('dialog')).getByText(secret)).toBeInTheDocument();
   expect(within(screen.getByRole('dialog')).getByText('监控员检视 · 仅你可见 · 该牌仍为暗藏者')).toBeInTheDocument();
   expect(hiddenTile).not.toHaveTextContent(front.name);
@@ -66,6 +67,7 @@ it('keeps the read permission available inside the current choice without submit
     catalog={testCatalog} busy={false} onAction={onAction} />);
   const choiceDialog = screen.getByRole('dialog');
   fireEvent.click(within(choiceDialog).getByRole('button', { name: /查看已检视暗藏者 .*监控员/ }));
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByText(secret)).toBeInTheDocument();
   expect(onAction).not.toHaveBeenCalled();
 });

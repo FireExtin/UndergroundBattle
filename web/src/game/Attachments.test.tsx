@@ -96,6 +96,7 @@ describe('public attachment presentation', () => {
     const pendingChoice = { id: 'search', kind: 'search', title: '选择检索牌', description: '私人检索选择', playerId: 'p0', min: 1, max: 1, options: [{ id: 'search-option', label: optionCard.name, card: optionCard }] };
     const { rerender } = render(<Table view={{ ...view, pendingChoice, legalActions: [{ id: 'choose-search', kind: 'choose', choiceId: 'search', label: '确认检索' }] }} catalog={catalog} busy={false} onAction={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '放大阅读本人的检索牌' }));
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(within(screen.getByRole('dialog')).getByText(optionCard.text)).toBeInTheDocument();
     rerender(<Table view={{ ...view, version: 2 }} catalog={catalog} busy={false} onAction={vi.fn()} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

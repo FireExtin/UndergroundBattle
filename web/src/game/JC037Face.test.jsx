@@ -15,6 +15,7 @@ it('shows the entire continuous Leader face, three Blue loyalty and the indexed 
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JC037'));
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC037.jpg'))).digest('hex')).toBe(publishedScanHash('JC037'));expect(cardScanUrl('JC037')).toBe('/cards/JC037.jpg');
   render(<ReadModal card={{...definition,cardId:'JC037',instanceId:'source-jc052',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent(record.text.replace(/\s+/g,' '));
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'克里斯蒂娜·爱弗罗德原始牌面'})).toHaveAttribute('src','/cards/JC037.jpg');
 });

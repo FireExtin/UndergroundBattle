@@ -25,13 +25,14 @@ it('reads every public sealed card as blank and outside play without catalog fal
   expect(reader).not.toHaveAttribute('data-card-targeted');
   fireEvent.click(reader);
   const modal=screen.getByRole('dialog',{name:'放大阅读启迪之梦'});
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(within(modal).getByText('已封印 · 场外空白牌')).toBeInTheDocument();
   expect(within(modal).queryByText(dream.text)).not.toBeInTheDocument();
   expect(within(modal).queryByText(/防御 1|忠诚|星辰|白底图标/)).not.toBeInTheDocument();
   expect(modal.querySelector('.hg-cost')).toBeNull();expect(modal.querySelector('.hg-icons')).toBeNull();
   fireEvent.click(within(modal).getByRole('button',{name:'原始牌面'}));
   expect(within(modal).getByRole('img',{name:'启迪之梦原始牌面'})).toHaveAttribute('src','/cards/XQ41.jpg');
-  expect(within(modal).getByText('原图中的印刷能力和数值在封印期间不生效。')).toBeInTheDocument();
+  expect(within(modal).getByText(/此牌已封印，当前视为空白且在场外/)).toBeInTheDocument();
   expect(act).not.toHaveBeenCalled();
   // Payload returns under a fresh identity; an open sealed reader must close.
   rerender(<Table view={{...view,version:2,sealedCards:[],regions:[{...view.regions[0],characters:[]}],hand:[]}} catalog={catalog} busy={false} onAction={act} />);

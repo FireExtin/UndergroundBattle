@@ -16,6 +16,7 @@ for (const [id, sha, fields] of [
   expect(d).toMatchObject({ ...fields, kind: 'spell', color: '中立', magic: '', defense: null, unique: false, keywords: [], permanentIcons: { investigation: 0, combat: 0, influence: 0 }, temporaryIcons: { investigation: 0, combat: 0, influence: 0 } });
   expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);
   const m = render(<ReadModal card={{ ...d, cardId: id, instanceId: id, owner: 'p0', controller: 'p0', exhausted: false, faceDown: false }} definition={d} viewerId="p0" onClose={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   if (id === 'JC126') expect(screen.getByText(/忠诚.*蓝色/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '原始牌面' }));
   expect(screen.getByRole('img', { name: `${d.name}原始牌面` })).toHaveAttribute('src', `/cards/${id}.jpg`);

@@ -252,6 +252,8 @@ pub struct PlayerView {
     pub honor: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub step_resources: u32,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub asset_used: bool,
     pub id: String,
     pub seat: usize,
     pub name: String,

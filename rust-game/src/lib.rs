@@ -381,6 +381,7 @@ mod death_observer_tests;
 #[cfg(test)]
 mod control_tests;
 pub mod deck;
+pub mod deck_image;
 #[cfg(test)]
 mod unit_support;
 #[cfg(test)]

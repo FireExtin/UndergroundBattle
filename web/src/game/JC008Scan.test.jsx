@@ -81,6 +81,7 @@ it('reads the current WASM own-hand spell view and opens its original without in
   expect(card).toMatchObject({ owner: 'p0', controller: 'p0', kind: 'spell', cost: 2 });
   expect(Object.hasOwn(card, 'defense')).toBe(false);
   const rendered = render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog', { name: '放大阅读灵能激发' })).toHaveTextContent('普通战斗图标');
   expect(screen.queryByText(/^防御 /)).not.toBeInTheDocument();
   expect(screen.getByRole('dialog')).not.toHaveTextContent('null');

@@ -25,6 +25,7 @@ it('renders the current WASM own-hand view and opens the original card without r
  for(const [seat,kind] of [[0,'ready'],[1,'ready'],[0,'start']])room=JSON.parse(k.applyRoom(room.state,seat,JSON.stringify({commandId:'reader-'+seat+'-'+kind,expectedVersion:room.version,action:{kind:'game',action:{kind}}}),'1000'));
  const card=JSON.parse(k.view(room.state,0)).hand.find(c=>c.cardId==='JC029');expect(card).toMatchObject({owner:'p0',controller:'p0',cost:2});
  render(<ReadModal card={card} definition={d} viewerId="p0" onClose={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
  expect(screen.getByRole('dialog')).toHaveTextContent('袭击1');expect(screen.getByRole('dialog')).toHaveTextContent('1点伤害');
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));expect(screen.getByRole('img',{name:'新生血族原始牌面'})).toHaveAttribute('src','/cards/JC029.jpg');
 });

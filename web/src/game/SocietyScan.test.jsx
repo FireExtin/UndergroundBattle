@@ -45,6 +45,7 @@ it('reads the actual four-seat public society projection and opens its original 
     expect(card.faceDown).toBe(false);
     const reader = render(<ReadModal card={card} definition={society} viewerId={'p' + seat} onClose={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: '放大阅读秘社' });
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(dialog).toHaveTextContent('未知的聚会');
     expect(dialog).toHaveTextContent('起手 6 张');
     expect(dialog.querySelector('.hg-cost, .hg-icons')).toBeNull();
@@ -75,6 +76,7 @@ it('maps the complete JC004 definition to the exact reviewed original and reader
   expect(card).toMatchObject({ owner: 'p0', controller: 'p0', faceDown: false, cost: 4, defense: 2 });
   const reader = render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()} />);
   const dialog = screen.getByRole('dialog', { name: '放大阅读力场法师' });
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(dialog).toHaveTextContent('本地区的目标角色');
   expect(dialog).not.toHaveTextContent('或暗藏者');
   fireEvent.click(screen.getByRole('button', { name: '原始牌面' }));

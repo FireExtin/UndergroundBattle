@@ -199,6 +199,7 @@ it('distinguishes passing once with options from the only legal move when folded
   rerender(renderTable(true));
   expect(submit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'让过'}));
+  fireEvent.click(screen.getByRole('button',{name:'确认让过'}));
   expect(submit).toHaveBeenCalledExactlyOnceWith(action);
 });
 

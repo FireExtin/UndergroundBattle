@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CardContent, CardTile } from './CardTile';
 import { ChoicePanel } from './ChoicePanel';
@@ -19,6 +19,7 @@ describe('optional numeric card presentation', () => {
     const { container } = render(content);
     expect(screen.queryByText(/^防御 |^当前防御 /)).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/null|undefined/);
+    if (surface === 'reader') fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(screen.getByLabelText('费用 2')).toHaveTextContent('2');
     expect(container.querySelector('.hg-damage-marker,.hg-wound-marker,.hg-shield-marker')).toBeNull();
   });

@@ -16,6 +16,7 @@ it('reads the complete unique JC095 face, subtitle, Leader, Renown and original 
  expect(createHash('sha256').update(readFileSync(resolve('public/cards/JC095.jpg'))).digest('hex')).toBe(publishedScanHash('JC095'));
  expect(cardScanUrl('JC095')).toBe('/cards/JC095.jpg');
  render(<ReadModal card={{...definition,cardId:'JC095',instanceId:'source-jc095',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
  expect(screen.getByRole('dialog')).toHaveTextContent(record.text.replace(/\s+/g,' '));
  expect(screen.getByRole('dialog')).toHaveTextContent('波士顿之主');
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));

@@ -47,6 +47,7 @@ for (const [id, sha, fields] of [
   expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${id}.jpg`))).digest('hex')).toBe(sha);
   const rendered = render(<ReadModal card={{ ...d, cardId: id, instanceId: id, owner: 'p0', controller: 'p0',
     exhausted: false, faceDown: false }} definition={d} viewerId="p0" onClose={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   if (id === 'JC102') expect(screen.getByText('忠诚 紫色 · 鲜血')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '原始牌面' }));
   expect(screen.getByRole('img', { name: `${d.name}原始牌面` })).toHaveAttribute('src', `/cards/${id}.jpg`);

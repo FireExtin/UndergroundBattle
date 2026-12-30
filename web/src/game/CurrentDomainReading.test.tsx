@@ -18,6 +18,7 @@ describe('current domain reading', () => {
   it('reads each server count directly, including exhaustion, decreases and removal', () => {
     const reader = (card: Card) => <ReadModal card={card} definition={definitions.get(card.cardId!)} viewerId={viewerId} onClose={vi.fn()} />;
     const { rerender } = render(reader(cards.two));
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(screen.getByRole('group', { name: '领域对照' })).toHaveTextContent('当前领域心灵 ×2印刷领域：无');
     rerender(reader(cards.twoExhausted));
     expect(screen.getByRole('group', { name: '领域对照' })).toHaveTextContent('心灵 ×2');

@@ -15,6 +15,7 @@ it('shows the complete JZ35 source face, Mind identity and published image',()=>
   expect(createHash('sha256').update(original).digest('hex')).toBe(originalScanHash('JZ35'));
   expect(createHash('sha256').update(readFileSync(resolve('public/cards/JZ35.jpg'))).digest('hex')).toBe(publishedScanHash('JZ35'));expect(cardScanUrl('JZ35')).toBe('/cards/JZ35.jpg');
   render(<ReadModal card={{...definition,cardId:'JZ35',instanceId:'source-face',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent(record.text);
   fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));
   expect(screen.getByRole('img',{name:'思维湮灭原始牌面'})).toHaveAttribute('src','/cards/JZ35.jpg');

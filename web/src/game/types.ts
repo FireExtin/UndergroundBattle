@@ -84,6 +84,7 @@ export type Player = {
   ready: boolean; eliminated: boolean; handCount: number; deckCount: number; score: number;
   destructionMarkers?: number;
   stepResources?: number;
+  assetUsed?: boolean;
 };
 export type Region = {
   currentSubtypes?: string[];

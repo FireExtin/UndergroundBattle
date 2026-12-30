@@ -10,6 +10,7 @@ it('opens only the current private projection in the existing reader and drops i
  const {rerender}=render(<Table {...props} view={view}/>);
  expect(screen.queryByText(top.text!)).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'检视顶牌'}));
+ fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
  expect(within(screen.getByRole('dialog')).getByText(top.text!)).toBeInTheDocument();
  expect(within(screen.getByRole('dialog')).getByText('你的牌库顶牌 · 仅你可见')).toBeInTheDocument();
  rerender(<Table {...props} view={{...view,version:2,privateDeckTop:undefined,hand:[top]}}/>);
@@ -20,6 +21,7 @@ it('invalidates a reader on a changed top, even when the previous instance is no
  const next={...top,instanceId:'next-private',name:'新的顶牌',text:'最新顶牌文字'};
  rerender(<Table {...props} view={{...view,version:2,privateDeckTop:next,hand:[top]}}/>);
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'检视顶牌'}));
+ fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
  expect(within(screen.getByRole('dialog')).getByText(next.text)).toBeInTheDocument();expect(within(screen.getByRole('dialog')).queryByText(top.text!)).not.toBeInTheDocument();
 });
 it('clears private reading on room or viewer switches and omits the control for old projections or an empty deck',()=>{

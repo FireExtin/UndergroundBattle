@@ -11,6 +11,7 @@ const definition=catalog.cards.find(c=>c.id==='LC01');
 const card={...definition,cardId:'LC01',instanceId:'live-LC01',region:0,owner:'p2',controller:'p0',exhausted:false,faceDown:false,currentSubtypes:['法师','吸血鬼','奴仆']};
 it('shows authoritative current types while keeping printed types and original artwork unchanged',()=>{
  const rendered=render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
  expect(screen.getByText('角色 · 法师 · 吸血鬼 · 奴仆')).toBeInTheDocument();
  expect(definition.subtypes).toEqual(['人类','法师']);
  fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));

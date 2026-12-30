@@ -17,6 +17,7 @@ it('reads the whole pinned BQ035 print, including corrected blue loyalty and bot
   expect(createHash('sha256').update(face).digest('hex')).toBe(publishedScanHash('BQ035'));
   expect(cardScanUrl('BQ035')).toBe('/cards/BQ035.jpg');
   render(<ReadModal card={{...definition,cardId:'BQ035',instanceId:'knight',owner:'p0',controller:'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(screen.getByRole('dialog')).toHaveTextContent(record.text.replace(/\s+/g,' '));
   expect(screen.getByLabelText('图标：调查0，战斗2，势力1')).toBeInTheDocument();
   expect(screen.getByLabelText('先手图标：调查1，战斗0，势力0')).toBeInTheDocument();

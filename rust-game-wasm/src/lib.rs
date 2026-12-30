@@ -51,6 +51,15 @@ fn encode(game: RoomEnvelope, seat: usize) -> Result<String, JsValue> {
 pub fn catalog() -> Result<String, JsValue> {
     serde_json::to_string(definitions::catalog()).map_err(|_| error("Catalog serialization failed"))
 }
+#[wasm_bindgen(js_name = matchDeckImage)]
+pub fn match_deck_image(text: &str) -> Option<String> {
+    hegemony_server::deck_image::match_output(text).map(|result| serde_json::to_string(&result).unwrap())
+}
+
+#[wasm_bindgen(js_name = deckImagePrompt)]
+pub fn deck_image_prompt() -> String {
+    hegemony_server::deck_image::PROMPT.into()
+}
 
 #[wasm_bindgen(js_name = newGame)]
 pub fn new_game(

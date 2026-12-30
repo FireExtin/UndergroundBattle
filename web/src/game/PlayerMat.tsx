@@ -26,30 +26,39 @@ export function PlayerMat({ ownTeam, player, view, catalog, definitions, candida
     </details>;
   };
   return <section className={`hg-player-mat hg-team-${player.team}${mine ? ' hg-player-you' : ''}`} data-player-zone={player.id} data-team={player.team} data-side={player.team === ownTeam ? 'mine' : 'opponent'} aria-label={`${player.name}的玩家区`}>
-    <div className="hg-player-strip"><span className="hg-piece-avatar" aria-hidden="true">{player.seat + 1}</span>{targetIds.has(player.id) ? <button type="button" className="hg-player-target" data-player-target={player.id} aria-pressed={selectedIds.has(player.id)} onClick={() => onCard(player.id)}>选择玩家{player.name}</button> : <strong>{player.name}{view.you === 'spectator' ? ` · 团队 ${player.team + 1}` : mine ? ' · 你' : player.team === ownTeam ? ' · 队友' : ' · 对方'}</strong>}{player.isBot && <span className={`hg-bot-mark${player.botDifficulty === 'master' ? ' hg-bot-master' : ''}`}>{player.botDifficulty === 'master' ? '大师 AI' : '人机'}</span>}<small>席位 {player.seat + 1} · {player.deckName || catalog?.decks.find(deck => deck.id === player.deckId)?.name || '秘社'}{mine && view.yourDeck ? ` · 原始 ${view.yourDeck.cards.reduce((total, card) => total + card.count, 0)} 张` : ''}{player.eliminated ? ' · 已出局' : ''}</small>{(player.honor ?? 0) > 0 && <span aria-label={`${player.name}名誉点 ${player.honor}`}>名誉 {player.honor}</span>}<span className="hg-mat-resource" data-step-resources={stepResources}>费用 <b>{readyAssets + stepResources}</b>{stepResources > 0 ? <span> · 资产 {readyAssets} / {assets.length} · 本步骤费用 +{stepResources}</span> : <> / {assets.length}</>}</span></div>
+    <div className="hg-player-strip"><span className="hg-piece-avatar" aria-hidden="true">{player.seat + 1}</span>{targetIds.has(player.id) ? <button type="button" className="hg-player-target" data-player-target={player.id} aria-pressed={selectedIds.has(player.id)} onClick={() => onCard(player.id)}>选择玩家{player.name}</button> : <strong>{player.name}{view.you === 'spectator' ? ` · 团队 ${player.team + 1}` : mine ? ' · 你' : player.team === ownTeam ? ' · 队友' : ' · 对方'}</strong>}{player.isBot && <span className={`hg-bot-mark${player.botDifficulty === 'master' ? ' hg-bot-master' : ''}`}>{player.botDifficulty === 'master' ? '大师 AI' : '人机'}</span>}<small>席位 {player.seat + 1} · {player.deckName || catalog?.decks.find(deck => deck.id === player.deckId)?.name || '秘社'}{mine && view.yourDeck ? ` · 原始 ${view.yourDeck.cards.reduce((total, card) => total + card.count, 0)} 张` : ''}{player.eliminated ? ' · 已出局' : ''}</small>{(player.honor ?? 0) > 0 && <span aria-label={`${player.name}名誉点 ${player.honor}`}>名誉 {player.honor}</span>}</div>
     {societyZone && targetIds.has(societyZone.id) && <button type="button" className="hg-player-target" data-card-targeted="true" data-zone-target={societyZone.id} aria-pressed={selectedIds.has(societyZone.id)} onClick={() => onCard(societyZone.id)}>选择{player.name}的秘社</button>}
-    <div className="seat-public">
-      <Loyalty assets={assets} owner={player.name}/>
-      {!!badges.length && <div className="seat-emblems">{badges.map(item => <Emblem preview={responsePreview} key={item.instanceId} card={item} tag={tagFor(item)}
-        selected={selectedIds.has(item.instanceId)} targeted={targetIds.has(item.instanceId)}
-        hint={item.controller === view.you ? candidateHints.get(item.instanceId) : undefined} onCard={onCard} />)}</div>}
-    </div>
     <div className="hg-seat-zones">
-      <div className="hg-personal-piles"><div className="hg-table-pile hg-deck-pile" aria-label={`${player.name}的牌库，${player.deckCount}张`}><span>牌库</span><b>{player.deckCount}</b>{mine && view.privateDeckTop && <button type="button" className="hg-small-read" onClick={onReadDeckTop}>检视顶牌</button>}</div>{renderPile('graveyard', '墓地')}{view.headquarters?.some(zone => zone.playerId === player.id) && renderPile('headquarters', '集团总部')}{renderPile('scoreCards', '计分')}</div>
-      <details className="hg-mat-assets" data-empty={!assets.length} open={assets.some(card => targetIds.has(card.instanceId)) || undefined} aria-label={`${player.name}的资产`}><summary>资产 <b>{assets.length}</b></summary><div className="hg-assets">{assets.map(renderCard)}{!assets.length && <span className="hg-table-empty">尚无资产</span>}</div></details>
-      <section className="hg-society-zone" aria-label={`${player.name}的秘社区`} data-society-zone={societyZone?.id} data-society-player={player.id} data-default-society={(!societyZone?.card && !societyZone?.sideStory && !societyZone?.extraSideStory && !societyZone?.exposure && !societyZone?.secrecy && (societyZone?.handLimit === undefined || societyZone.handLimit === 7) && !otherAttachments.length && !player.destructionMarkers) || undefined}>
-        <strong>秘社区</strong>
-        {societyZone?.sideStory && <small>进行中的支线 · {societyZone.sideStory}</small>}
-        {societyZone?.extraSideStory && <small>额外支线 · {societyZone.extraSideStory}</small>}
-        {!!societyZone?.exposure && <small>暴露 {societyZone.exposure}</small>}
-        {!!societyZone?.secrecy && <small>隐秘 {societyZone.secrecy}</small>}
-        {societyZone?.handLimit !== undefined && <small>手牌上限 {societyZone.handLimit}</small>}
-        {societyZone?.card ? <><div className="hg-society-piece">{renderCard(societyZone.card)}</div><small>{societyZone.card.exhausted ? '已横置' : '未横置'}</small></> : <small className="empty-society">{!societyZone ? '未开放' : view.status === 'lobby' ? '开局时公开' : '未选择'}</small>}
-        {otherAttachments.length > 0 && <div className="hg-society-attachments" aria-label={`${player.name}的秘社附属`}>{otherAttachments.map(renderCard)}</div>}
-        {!!player.destructionMarkers && <small>毁灭标志 {player.destructionMarkers} · 已计入分数扣减</small>}
-      </section>
-      {coreZone && <section className="hg-society-zone" aria-label={`${player.name}的核心区`} data-core-player={player.id}><strong>核心区</strong>{coreZone.rest > 0 && <small>休整 {coreZone.rest} · 再派遣额外代价 {coreZone.rest * 2}（费用或名誉）</small>}{coreZone.card ? renderCard(coreZone.card) : <small>核心当前不在此区</small>}</section>}
+      <div className="hg-seat-counts" aria-label="玩家资源">
+        <div className={`hg-other-hand${mine ? ' hg-own-hand-count' : ''}`} aria-label={`${player.name}的手牌，${player.handCount}张${mine ? '' : '，身份隐藏'}`} data-hand-owner={player.id} data-hand-count={player.handCount}>手牌 <b>{player.handCount}</b></div>
+        <span className="hg-mat-resource" data-step-resources={stepResources}>费用 <b>{readyAssets + stepResources}</b><span className="hg-desktop-cost">{stepResources > 0 ? <span> · 资产 {readyAssets} / {assets.length} · 本步骤费用 +{stepResources}</span> : <> / {assets.length}</>}</span></span>
+        <details className="hg-mat-assets" data-empty={!assets.length} open={assets.some(card => targetIds.has(card.instanceId)) || undefined} aria-label={`${player.name}的资产`}><summary>资产 <b>{assets.length}</b></summary><div className="hg-assets">{assets.map(renderCard)}{!assets.length && <span className="hg-table-empty">尚无资产</span>}</div></details>
+        <div className="hg-table-pile hg-deck-pile" aria-label={`${player.name}的牌库，${player.deckCount}张`}><span>牌库</span><b>{player.deckCount}</b></div>
+        {renderPile('graveyard', '墓地')}
+        {renderPile('scoreCards', '计分')}
+        <Loyalty assets={assets} owner={player.name}/>
+      </div>
+      {mine && view.privateDeckTop && <button type="button" className="hg-small-read" onClick={onReadDeckTop}>检视顶牌</button>}
+      {view.headquarters?.some(zone => zone.playerId === player.id) && renderPile('headquarters', '集团总部')}
+      <div className="hg-seat-society">
+        <section className="hg-society-zone" aria-label={`${player.name}的秘社区`} data-society-zone={societyZone?.id} data-society-player={player.id} data-default-society={(!societyZone?.card && !societyZone?.sideStory && !societyZone?.extraSideStory && !societyZone?.exposure && !societyZone?.secrecy && (societyZone?.handLimit === undefined || societyZone.handLimit === 7) && !otherAttachments.length && !player.destructionMarkers) || undefined}>
+          <strong>秘社</strong>
+          {societyZone?.sideStory && <small>进行中的支线 · {societyZone.sideStory}</small>}
+          {societyZone?.extraSideStory && <small>额外支线 · {societyZone.extraSideStory}</small>}
+          {!!societyZone?.exposure && <small>暴露 {societyZone.exposure}</small>}
+          {!!societyZone?.secrecy && <small>隐秘 {societyZone.secrecy}</small>}
+          {societyZone?.card ? <><div className="hg-society-piece">{renderCard(societyZone.card)}</div><small>{societyZone.card.exhausted ? '已横置' : '未横置'}</small></> : <small className="empty-society">{!societyZone ? '未开放' : view.status === 'lobby' ? '开局时公开' : '未选择'}</small>}
+          {!!player.destructionMarkers && <small>毁灭标志 {player.destructionMarkers} · 已计入分数扣减</small>}
+          {societyZone?.handLimit !== undefined && <small className="hg-seat-hand-limit">手牌上限 {societyZone.handLimit}</small>}
+          {(badges.length > 0 || otherAttachments.length > 0) && <div className="hg-society-attachments" aria-label={`${player.name}的秘社附属`}>
+            {!!badges.length && <div className="seat-emblems">{badges.map(item => <Emblem preview={responsePreview} key={item.instanceId} card={item} tag={tagFor(item)}
+              selected={selectedIds.has(item.instanceId)} targeted={targetIds.has(item.instanceId)}
+              hint={item.controller === view.you ? candidateHints.get(item.instanceId) : undefined} onCard={onCard} />)}</div>}
+            {otherAttachments.map(renderCard)}
+          </div>}
+        </section>
+        {coreZone && <section className="hg-society-zone" aria-label={`${player.name}的核心区`} data-core-player={player.id}><strong>核心区</strong>{coreZone.rest > 0 && <small>休整 {coreZone.rest} · 再派遣额外代价 {coreZone.rest * 2}（费用或名誉）</small>}{coreZone.card ? renderCard(coreZone.card) : <small>核心当前不在此区</small>}</section>}
+      </div>
     </div>
-    {!mine && <div className="hg-other-hand" aria-label={`${player.name}的手牌，${player.handCount}张，身份隐藏`} data-hand-owner={player.id} data-hand-count={player.handCount}><span>手牌 {player.handCount}</span></div>}
   </section>;
 }

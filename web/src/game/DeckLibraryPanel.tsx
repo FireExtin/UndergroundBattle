@@ -8,6 +8,7 @@ import { moveCardGridFocus } from './cardGridNavigation';
 import { useDialogFocus } from './useDialogFocus';
 import { defaultCollectionFilters, readDeckWorkspace, saveDeckWorkspace } from './deckWorkspace';
 import { UwDeckImportPanel } from './UwDeckImportPanel';
+import { DeckImageImportPanel } from './DeckImageImportPanel';
 import { DeckTextImportPanel } from './DeckTextImportPanel';
 import { isEmblem } from './SeatResources';
 import './deck-library.css';
@@ -268,6 +269,13 @@ export function DeckLibrary({ catalog, format, disabled = false, onSelectDraft, 
           </div>
           {notice && <p className="hg-library-notice" role="status">{notice}</p>}
         </div>
+        <div className="hg-library-toolbar">
+          <button type="button" className="hg-button hg-button-primary" disabled={disabled} onClick={() => replace(createDeckDraft(catalog), true)}>新建空白牌组</button>
+          <DeckImageImportPanel disabled={disabled} draftId={draft.id}
+            nameOf={id => definitions.get(id)?.name ?? societies.find(card => card.id === id)?.name ?? id}
+            onApply={({ cards, societyId }) => edit({ ...draft, cards, societyId: societyId ?? draft.societyId,
+              coreCardId: societyId && societyId !== draft.societyId ? undefined : draft.coreCardId })} />
+        </div>
         <DeckTextImportPanel catalog={catalog} disabled={disabled} dirty={dirty} onImport={next => replace(next, true)} />
         <UwDeckImportPanel catalog={catalog} disabled={disabled} hasUnsavedChanges={dirty} onImport={next => { if (!disabled && !dirty) replace(next, true); }} />
         {selectedDraft && !sameDeckSnapshot(draft, selectedDraft) && <div className="hg-library-selection-load">
@@ -301,7 +309,7 @@ export function DeckLibrary({ catalog, format, disabled = false, onSelectDraft, 
         {(expanded || pageMode) && <button type="button" className="hg-button hg-button-quiet hg-library-settings-toggle" aria-expanded={showDeckSettings} aria-controls={settingsId} onClick={() => setShowDeckSettings(value => !value)}>{showDeckSettings ? '收起牌组设置' : '牌组设置与模板'}</button>}
         <div id={settingsId} hidden={(expanded || pageMode) && !showDeckSettings}>
         <div className="hg-library-toolbar">
-          <button type="button" className="hg-button hg-button-quiet" disabled={disabled} onClick={() => replace(createDeckDraft(catalog), true)}>新建空白牌组</button>
+
           <label className="hg-field">预组模板<select value={presetId} onChange={event => setPresetId(event.target.value)} disabled={disabled || !catalog.decks.length}><option value="">选择预组模板</option>{presetId && !catalog.decks.some(deck => deck.id === presetId) && <option value={presetId}>原模板已不在当前目录</option>}{catalog.decks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}</select></label>
           <button type="button" className="hg-button hg-button-quiet" disabled={disabled || !catalog.decks.some(deck => deck.id === presetId)} onClick={() => replace(createDeckDraft(catalog, catalog.decks.find(deck => deck.id === presetId)), true)}>复制为草稿</button>
         </div>

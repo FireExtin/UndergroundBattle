@@ -113,8 +113,8 @@ export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, dr
       suppressClick.current = false;
       const node = (event.target as Element).closest<HTMLElement>('[data-card-instance]');
       const card = view.hand.find(item => item.instanceId === node?.dataset.cardInstance);
-      if (!node || !card || disabled) return;
-      const actions = view.legalActions.filter(action => action.cardId === card.instanceId && (action.targetId
+      if (!node || !card || (disabled && event.pointerType !== 'touch')) return;
+      const actions = disabled ? [] : view.legalActions.filter(action => action.cardId === card.instanceId && (action.targetId
         ? (action.kind === 'play' || action.kind === 'activate') && action.region === undefined && !action.selected && !action.allocations &&
           (view.players.some(p => p.id === action.targetId) || view.regions.some(r => r.characters.some(c => c.instanceId === action.targetId)))
         : ['asset', 'deploy', 'conceal'].includes(action.kind) || action.kind === 'play' && action.region !== undefined));
@@ -172,6 +172,9 @@ export function useHandDrag(view: View, disabled: boolean, pick: (card: Card, dr
       if (drop) pick(from.card, drop);
     },
     onPointerCancel: cancel, onLostPointerCapture: cancel,
+    onContextMenu(event: React.MouseEvent) {
+      if (start.current || suppressClick.current) event.preventDefault();
+    },
     onClickCapture(event: React.MouseEvent) {
       if (suppressClick.current && event.detail) { event.stopPropagation(); suppressClick.current = false; }
     },

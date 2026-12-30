@@ -3925,6 +3925,7 @@ impl Game {
                     grave_barrier: p.grave_barrier,
                 honor: p.honor,
                     step_resources: self.step_resource_count(p.seat),
+                    asset_used: p.asset_used,
                     id: player_id(p.seat),
                     seat: p.seat,
                     name: p.name.clone(),
@@ -7019,6 +7020,30 @@ mod tests {
             .is_err());
         assert_eq!(serde_json::to_string(&g).unwrap(), before);
     }
+    #[test]
+    fn extra_influence_contest_offers_a_new_fast_window() {
+        let mut g = crate::unit_support::game();
+        g.regions[0].card = g.make_card("DQWM005", 0);
+        let hidden = crate::unit_support::field(&mut g, "JC125", 0);
+        g.board_mut(&hidden).unwrap().face_down = true;
+        let can_reveal = |g: &Game| g.legal_actions(0).iter().any(|legal|
+            legal.action.kind == "reveal" && legal.action.card_id.as_deref() == Some(hidden.as_str()));
+
+        g.open_region_contest(0, 2);
+        assert!(can_reveal(&g));
+        for _ in 0..4 { crate::unit_support::pass(&mut g); }
+        assert_eq!(g.window, Some(Window::After(0, 2)));
+        assert_eq!(g.influence_contests[0].completed, 1);
+        for _ in 0..4 { crate::unit_support::pass(&mut g); }
+        assert_eq!(g.window, Some(Window::Before(0, 2)));
+        assert_eq!(g.influence_contests[0].completed, 1);
+        assert!(can_reveal(&g));
+        crate::unit_support::act(&mut g, 0, Action { card_id: Some(hidden), ..Action::new("reveal") });
+        crate::unit_support::top(&mut g);
+        for _ in 0..4 { crate::unit_support::pass(&mut g); }
+        assert_eq!(g.influence_contests[0].completed, 2);
+    }
+
     #[test]
     fn empty_district_with_extra_influence_completes_both_contests() {
         let mut g = crate::unit_support::game();

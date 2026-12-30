@@ -28,6 +28,7 @@ describe('archival table artwork authorization', () => {
     const read = (faceDown: boolean) => <ArchivePresentation.Provider value><ReadModal card={{ ...asset, faceDown }} definition={definition} viewerId="p0" onClose={vi.fn()} /></ArchivePresentation.Provider>;
     const { container, rerender } = render(read(false));
     expect(screen.getByText(testCard.name)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(screen.getByText('原牌文字：' + definition.text)).toBeVisible();
     expect(container.querySelector('img')).toHaveAttribute('src', '/cards/JC125.jpg');
     expect(container.querySelector('.hg-icons')).toBeNull();
@@ -65,8 +66,7 @@ describe('archival table artwork authorization', () => {
     const card = { ...testCard, cardId: 'LC22', name: '退役军人', owner: 'p1', controller: 'p0', faceDown: true };
     const content = (viewerId: string) => <ArchivePresentation.Provider value><ReadModal key={viewerId} card={card} viewerId={viewerId} onClose={vi.fn()} /></ArchivePresentation.Provider>;
     const { container, rerender } = render(content('p0'));
-    expect(container.querySelector('img')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '原始牌面' }));
+    expect(screen.getByRole('button', { name: '原始牌面' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('img', { name: '退役军人原始牌面' })).toHaveAttribute('src', '/cards/LC22.jpg');
     rerender(content('p1'));
     expect(container.querySelector('img')).toBeNull();

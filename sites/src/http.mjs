@@ -1,5 +1,6 @@
 import { HttpError, RoomService } from './service.mjs';
 import { enqueue, matchStatus, cancelMatch } from './match.mjs';
+import { createDeckImageImporter } from './deck-image.mjs';
 import { storageFailure } from './storage-errors.mjs';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -15,7 +16,9 @@ async function body(request) {
     return value;
   } catch { throw new HttpError(400, '请求格式不正确'); }
 }
-export function createWorker(kernel, now = Date.now) { return {
+export function createWorker(kernel, now = Date.now, upstream = fetch) {
+  const importImage = createDeckImageImporter(kernel, now, upstream);
+  return {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
@@ -23,6 +26,7 @@ export function createWorker(kernel, now = Date.now) { return {
     try {
       if (request.method === 'GET' && url.pathname === '/api/health') return json({ ok: true, service: 'hegemony-worker', engineVersion: JSON.parse(kernel.catalog()).engineVersion, transport: 'polling' });
       if (request.method === 'GET' && url.pathname === '/api/catalog') return json({ ...JSON.parse(kernel.catalog()), transport: 'polling', entryIdempotency: true });
+      if (request.method === 'POST' && url.pathname === '/api/deck/import-image') return json(await importImage(request, env));
       // Ordinary DB binding queries go to the primary; no read-replica Sessions are used.
       service = new RoomService(env.DB, kernel, now);
       if (request.method === 'POST' && url.pathname === '/api/match') return json(await enqueue(service, await body(request)));

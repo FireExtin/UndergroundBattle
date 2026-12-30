@@ -1,5 +1,6 @@
 //! Authoritative persisted-before-ACK room service. Tokens never occur in game state or SSE.
 mod matches;
+mod deck_image;
 use crate::{
     catalog,
     model::Game,
@@ -914,6 +915,7 @@ pub fn router(store: Store) -> Router {
             ServeDir::new(&directory).fallback(ServeFile::new(format!("{directory}/index.html"))),
         )
         .with_state(store)
+        .merge(deck_image::routes())
 }
 
 #[cfg(test)]

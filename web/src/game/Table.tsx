@@ -1,3 +1,5 @@
+import { StackCardLabel } from './PressToRead';
+import { useDialogFocus } from './useDialogFocus';
 import { ActionButtons, ObjectActionButtons, actionLabel, costsOf, costHint } from './ActionButtons';
 import { TableHeader, teamName } from './TableHeader';
 import { PlayerMat } from './PlayerMat';
@@ -76,10 +78,23 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const [manualAfterRewind, setManualAfterRewind] = useState(!!view.practice?.branch);
   const autoPassEnabled = autoPassPreference && !manualAfterRewind;
   const [manualEpoch, setManualEpoch] = useState(0);
-  const onAction = (action: Action) => {
+  const [passFrame, setPassFrame] = useState<string>();
+  const livePassFrame = JSON.stringify([view.roomId, view.you, branch, view.version]);
+  const passDialog = useRef<HTMLElement>(null);
+  const actionRound = view.status === 'playing' && view.phase === 'action' && view.step.startsWith('team:') && !view.stack.length && !view.responseWindow;
+  const confirmedPass = passFrame === livePassFrame && actionRound && !view.pause && !modalPaused && !busy && !uncertain
+    && connection === 'online' && view.legalActions.find(action => action.kind === 'pass');
+  useDialogFocus(passDialog, !!confirmedPass, () => setPassFrame(undefined));
+  const dispatch = (action: Action) => {
     setManualEpoch(value => value + 1);
     if (preview || (nearby && action.kind !== 'beginResponse')) closeInspector();
     submitAction(action);
+  };
+  const onAction = (action: Action) => {
+    if (action.kind === 'pass' && actionRound) {
+      setManualEpoch(value => value + 1);
+      setPassFrame(livePassFrame);
+    } else dispatch(action);
   };
   const choiceDraftStore = useMemo(() => watching ? undefined : createChoiceDraftStore(view.roomId, view.you, view.practice?.branch), [watching, view.roomId, view.you, view.practice?.branch]);
   useEffect(() => { reconcileChoiceDraft(choiceDraftStore, view.pendingChoice); }, [choiceDraftStore, view.pendingChoice]);
@@ -147,6 +162,17 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
     privateJc057Choice: view.pendingChoice?.kind === 'jc057-hand-inspect' && !item.faceDown
       && view.pendingChoice.previewCards?.some(front => front.instanceId === item.instanceId && front.cardId === item.cardId)
       ? view.pendingChoice.id : undefined });
+  const stackCard = (effect: View['stack'][number]): Card | undefined => {
+    const def = effect.cardId && definitions.get(effect.cardId);
+    if (!effect.cardId) return;
+    return { instanceId: effect.id, cardId: effect.cardId, name: def ? def.name : effect.label,
+      kind: def ? def.kind : 'spell', owner: effect.controller, controller: effect.controller,
+      exhausted: false, faceDown: false };
+  };
+  const readStack = (effect: View['stack'][number]) => effect.cardId ? () => setReading({
+    instanceId: effect.id, roomId: view.roomId, viewerId: view.you,
+  }) : undefined;
+  const readingEffect = view.stack.find(effect => effect.id === reading?.instanceId);
   const readingRegion = activeRegions.find(item => item.id === reading?.instanceId);
   const regionCard: Card | undefined = readingRegion ? { instanceId: readingRegion.id, cardId: readingRegion.cardId, name: readingRegion.name, kind: 'region', owner: view.you, controller: view.you, exhausted: false, faceDown: false } : undefined;
   // An open reader resolves only against the latest authorized projection, never an old face payload.
@@ -165,7 +191,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
       : allCards.find(item => item.instanceId === reading.instanceId)
       || view.pendingChoice?.options.map(option => option.card && visibleCard(option.card, view.you)).find(item => item?.instanceId === reading.instanceId)
       || view.pendingChoice?.previewCards?.map(item => visibleCard(item, view.you)).find(item => item.instanceId === reading.instanceId)
-      || regionCard : undefined;
+      || regionCard || (readingEffect && stackCard(readingEffect)) : undefined;
   const selectedSociety = view.societyZones?.find(zone => zone.card?.instanceId === card?.instanceId);
   const attachedCards = card ? attachments.filter(item => item.hostId === (selectedSociety?.id || card.instanceId)) : [];
   const attachmentContext = (item: Attachment, includeInstance = true) => {
@@ -408,7 +434,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const choiceAction = view.legalActions.find(action => action.kind === 'choose' && (!action.choiceId || action.choiceId === view.pendingChoice?.id));
   const choicePlayer = view.pendingChoice?.playerId || view.waitingChoice?.playerId;
   const choiceName = view.players.find(player => player.id === choicePlayer)?.name;
-  const status = view.status === 'finished' ? '对局已结束' : view.pendingChoice ? '请你完成选择' : view.waitingChoice ? `等待 ${choiceName || '另一位玩家'}：${view.waitingChoice.title}` : view.legalActions.length ? '轮到你参与行动' : `等待 ${teamName(view.priorityTeam, view)} 行动`;
+  const status = view.status === 'finished' ? '对局已结束' : view.pendingChoice ? '请你完成选择' : view.waitingChoice ? `等待 ${choiceName || '另一位玩家'}：${view.waitingChoice.title}` : view.legalActions.length ? `轮到你参与行动${you ? `（${yourTeam === view.firstTeam ? '先手' : '后手'}）` : ''}` : `等待 ${teamName(view.priorityTeam, view)} 行动`;
   const myTurn = view.status === 'playing' && !view.pause && (!!view.pendingChoice || (!view.waitingChoice && view.legalActions.some(action => action.kind !== 'inspect-hidden')));
   const cloth = useMemo(() => tablecloth(view, definitions, yourTeam), [view, definitions, yourTeam]);
   const waitKey = view.status === 'playing' && !myTurn ? status : '';
@@ -663,7 +689,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
         {atWindow && <p>响应「{stackTop.label}」{choosingResponse && ' · 点连锁后选择行动'}</p>}
       </>}
       {atWindow && <ResponseWindow compact sampledAt={responseSampledAt} view={view} definitions={definitions} yourTeam={yourTeam} busy={busy} uncertain={uncertain} connection={connection}
-        onAction={onAction} onSelectCard={selectCard}/>}
+        onAction={onAction} onReadStack={readStack(stackTop)} onSelectCard={selectCard}/>}
     </>}
   </PlayBar>;
   const stackDetails = useRef<HTMLDetailsElement>(null);
@@ -699,7 +725,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
   const spotlight = !watching && !astral && !!spotTop && view.status === 'playing' && !view.pendingChoice && view.players.find(player => player.id === spotTop.controller)?.team !== yourTeam && dismissedSpot !== spotTop.id && !selectedCard && !selectedRegion;
   const responseLayer = <div className={`hg-response-layer ${view.stack.length ? 'hg-response-layer-active' : ''}${spotlight ? ' hg-spotlight' : ''}`} data-spotlight={spotlight || undefined}>{stackPicker}{spotlight && spotTop && <>
     <header className="hg-spotlight-heading"><span>对手打出</span><button type="button" className="hg-link-button" onClick={() => setDismissedSpot(spotTop.id)}>收起到右下 ›</button></header>
-    {spotTop.cardId && cardScanUrl(spotTop.cardId) && <figure className="hg-spotlight-card"><img src={cardScanUrl(spotTop.cardId)} alt={spotTop.label} /></figure>}</>}<ResponseWindow showActions={!watching && (!quickBar || hasSource || !!activeGroup)} sampledAt={responseSampledAt} view={view} definitions={definitions} yourTeam={yourTeam} busy={busy} uncertain={uncertain} connection={connection} targetIds={highlightedTargets} selectedIds={selectedIds} onPickTarget={selectCard} onAction={onAction} onSelectCard={id => { setFoldedPanel(null); setManualEpoch(value => value + 1); clearSelection(); setSelectedCard(id); }} />{view.stack.length > 1 && <details ref={stackDetails} open={view.stack.slice(0, -1).some(effect => highlightedTargets.has(effect.id)) || undefined} className="hg-stack"><summary>{midnight?'堆顶之后，依次结算':'其余待结算效果'} · {view.stack.length - 1}</summary><ol start={midnight?2:1}>{[...view.stack].reverse().slice(1).map(effect => <li key={effect.id} tabIndex={0} data-stack-targetable={highlightedTargets.has(effect.id) || undefined} onMouseEnter={() => setTraceId(effect.id)} onMouseLeave={() => setTraceId(undefined)} onFocus={() => setTraceId(effect.id)} onBlur={() => setTraceId(undefined)}><strong>{effect.label}</strong><small>{view.players.find(player => player.id === effect.controller)?.name}</small>{highlightedTargets.has(effect.id) && <button type="button" className="hg-button hg-stack-target-pick" aria-pressed={selectedIds.has(effect.id)} onClick={() => selectCard(effect.id)}>{selectedIds.has(effect.id) ? '已选此堆叠目标' : '点此选择'}</button>}<StackCues effect={effect} view={view} definitions={definitions} yourTeam={yourTeam} /><StackTargets effect={effect} view={view} /></li>)}</ol></details>}</div>;
+    {spotTop.cardId && cardScanUrl(spotTop.cardId) && <figure className="hg-spotlight-card"><img src={cardScanUrl(spotTop.cardId)} alt={spotTop.label} /></figure>}</>}<ResponseWindow showActions={!watching && (!quickBar || hasSource || !!activeGroup)} sampledAt={responseSampledAt} view={view} definitions={definitions} yourTeam={yourTeam} busy={busy} uncertain={uncertain} connection={connection} targetIds={highlightedTargets} selectedIds={selectedIds} onPickTarget={selectCard} onReadStack={spotTop && readStack(spotTop)} onAction={onAction} onSelectCard={id => { setFoldedPanel(null); setManualEpoch(value => value + 1); clearSelection(); setSelectedCard(id); }} />{view.stack.length > 1 && <details ref={stackDetails} open={view.stack.slice(0, -1).some(effect => highlightedTargets.has(effect.id)) || undefined} className="hg-stack"><summary>{midnight?'堆顶之后，依次结算':'其余待结算效果'} · {view.stack.length - 1}</summary><ol start={midnight?2:1}>{[...view.stack].reverse().slice(1).map(effect => <li key={effect.id} tabIndex={0} data-stack-targetable={highlightedTargets.has(effect.id) || undefined} onMouseEnter={() => setTraceId(effect.id)} onMouseLeave={() => setTraceId(undefined)} onFocus={() => setTraceId(effect.id)} onBlur={() => setTraceId(undefined)}><StackCardLabel label={effect.label} onRead={readStack(effect)} /><small>{view.players.find(player => player.id === effect.controller)?.name}</small>{highlightedTargets.has(effect.id) && <button type="button" className="hg-button hg-stack-target-pick" aria-pressed={selectedIds.has(effect.id)} onClick={() => selectCard(effect.id)}>{selectedIds.has(effect.id) ? '已选此堆叠目标' : '点此选择'}</button>}<StackCues effect={effect} view={view} definitions={definitions} yourTeam={yourTeam} /><StackTargets effect={effect} view={view} /></li>)}</ol></details>}</div>;
   // Reset interaction state before rendering a restored branch. Keep the GPU scene alive:
   // re-creating it here can consume most of the decision clock on a slow device.
   if (seenBranch !== branch) {
@@ -718,7 +744,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
     setDismissedSpot(null);
     setChoiceSelected({ ids: [], valid: false });
   }
-  return <main ref={tableRoot} data-surface={surface} data-trial={!!preview} data-astral={astral} data-closeup={focused!==null} data-world={world} data-motion={motion} data-winner={view.status === 'finished' ? view.winnerTeam : undefined} data-dragging={!!drag} className={`hg-table veil hg-table-${view.mode}`} data-panel-open={expanded} data-my-turn={myTurn} data-idle={idleStage || undefined} style={{ '--mine-a': `var(--cloth-${cloth.mine[0]})`, '--mine-b': `var(--cloth-${cloth.mine[1]})`, '--mine-tint': `var(--tint-${cloth.mine[0]})`, '--mine-tint-b': `var(--tint-${cloth.mine[1]})`, '--theirs-a': `var(--cloth-${cloth.theirs[0]})`, '--theirs-b': `var(--cloth-${cloth.theirs[1]})`, '--theirs-tint': `var(--tint-${cloth.theirs[0]})`, '--theirs-tint-b': `var(--tint-${cloth.theirs[1]})` } as CSSProperties} data-cloth={`${cloth.mine.join('-')}/${cloth.theirs.join('-')}`}>{sealCount > 0 && <div key={sealCount} className="hg-turn-seal" aria-hidden="true"><span>轮到你</span></div>}
+  return <main ref={tableRoot} data-surface={surface} data-trial={!!preview} data-astral={astral} data-closeup={focused!==null} data-world={world} data-motion={motion} data-winner={view.status === 'finished' ? view.winnerTeam : undefined} data-dragging={!!drag} className={`hg-table veil hg-table-${view.mode}`} data-panel-open={expanded} data-my-turn={myTurn} data-idle={idleStage || undefined} style={{ '--mine-a': `var(--cloth-${cloth.mine[0]})`, '--mine-b': `var(--cloth-${cloth.mine[1]})`, '--mine-tint': `var(--tint-${cloth.mine[0]})`, '--mine-tint-b': `var(--tint-${cloth.mine[1]})`, '--theirs-a': `var(--cloth-${cloth.theirs[0]})`, '--theirs-b': `var(--cloth-${cloth.theirs[1]})`, '--theirs-tint': `var(--tint-${cloth.theirs[0]})`, '--theirs-tint-b': `var(--tint-${cloth.theirs[1]})` } as CSSProperties} data-cloth={`${cloth.mine.join('-')}/${cloth.theirs.join('-')}`}>{sealCount > 0 && <div key={sealCount} className="hg-turn-seal" aria-hidden="true"><span>轮到你（{yourTeam === view.firstTeam ? '先手' : '后手'}）</span></div>}
     <TableHeader view={view} yourTeam={yourTeam} selfName={you?.name} actionTurn={myActionTurn} status={status} waited={waitKey ? waited : undefined}
       trialMidnight={!!preview && midnight} compact={small && !preview} readCard={readCard}
       onReview={canRewind ? openHistory : undefined} onReading={setReadingRecords}>{controls}</TableHeader>
@@ -818,7 +844,7 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
           </section>}{view.status === 'playing' && <section className="hg-action-availability" aria-label="当前窗口与候选行动">
             <strong>窗口：{responseWindow ? '响应窗口' : phaseLabel(view.step)}</strong><span>{candidateStatus}</span>
             <small>◇ 候选仍需确认目标、费用与后续选择。{view.legalActions.some(action => action.kind === 'pass') && '可直接让过，让过即交出优先权。'}</small>
-          </section>}<strong>{nextStep}</strong></div>}{!preview && <><AutoPass key={branch} definitions={definitions} view={view} busy={busy} uncertain={uncertain} connection={connection} onAction={submitAction} enabled={autoPassEnabled} onEnabledChange={enabled => { setManualAfterRewind(false); onAutoPassEnabledChange(enabled); }} inspecting={!!card || !!region || !!drag} interacting={historyOpen || readingRecords || !!drag || modalPaused || !!activeGroup || !!readingCard} manualEpoch={manualEpoch} onActivityChange={onAutoPassActivityChange} /><label className="hg-idle-toggle"><input type="checkbox" checked={idleHints} onChange={event => saveIdleHints(event.target.checked)} />空闲 15 秒时提示可用动作</label></>}
+          </section>}<strong>{nextStep}</strong></div>}{!preview && <><AutoPass key={branch} definitions={definitions} view={view} busy={busy} uncertain={uncertain} connection={connection} onAction={submitAction} enabled={autoPassEnabled} onEnabledChange={enabled => { setManualAfterRewind(false); onAutoPassEnabledChange(enabled); }} inspecting={!!card || !!region || !!drag} interacting={!!confirmedPass || historyOpen || readingRecords || !!drag || modalPaused || !!activeGroup || !!readingCard} manualEpoch={manualEpoch} onActivityChange={onAutoPassActivityChange} /><label className="hg-idle-toggle"><input type="checkbox" checked={idleHints} onChange={event => saveIdleHints(event.target.checked)} />空闲 15 秒时提示可用动作</label></>}
             {(!view.pendingChoice || view.pause) && privateInspectionControls}
             {view.pendingChoice || preview || quickPass ? null : globalActions.length ? <ActionButtons actions={globalActions} busy={actionBusy} onAction={onAction} unavailable={unavailable} /> : <button className="hg-button hg-button-primary" disabled={browsingOnly || busy} onClick={() => document.querySelector<HTMLButtonElement>('.hg-card[data-card-actionable="true"]')?.focus()}>{browsingOnly ? '等待玩家 · 可浏览' : '选择卡牌行动'}</button>}
           </div>}
@@ -826,6 +852,19 @@ function TableSurface({ openReplay, token, spectatorTeam, preview, onRematch, re
         <LatestPass history={view.passHistory} />
       </div>
     </section>
-    {readingCard && <ReadModal card={readingCard} definition={definitions.get(readingCard.cardId || '')} viewerId={view.you} context={reading?.privateInspection ? "监控员检视 · 仅你可见 · 该牌仍为暗藏者" : reading?.privateJc057Choice ? "检视的手牌 · 仅你可见" : reading?.privateJz46Choice ? "检视的暗藏者 · 仅你可见" : reading?.privateDeckTop ? "你的牌库顶牌 · 仅你可见" : readingSealed ? sealedContext(readingSealed) : readingAttachment ? attachmentContext(readingAttachment) : societyContext(readingCard) ?? objectContext(readingCard)} onClose={() => setReading(null)} />}
+    {confirmedPass && <div className="hg-modal-backdrop" onClick={() => setPassFrame(undefined)}>
+      <section ref={passDialog} className="hg-modal hg-pass-confirm" tabIndex={-1} role="dialog" aria-modal="true"
+        aria-label="确认让过行动轮" onClick={event => event.stopPropagation()}>
+        <h2 className={!you?.assetUsed ? 'hg-pass-warning' : undefined}>{you?.assetUsed ? '确认让过行动轮？' : '本回合尚未下费，确认让过行动轮？'}</h2>
+        <div className="hg-actions">
+          <button type="button" className="hg-button hg-button-quiet" onClick={() => setPassFrame(undefined)}>继续行动</button>
+          <button type="button" className="hg-button hg-button-primary" onClick={() => {
+            setPassFrame(undefined);
+            dispatch(confirmedPass);
+          }}>确认让过</button>
+        </div>
+      </section>
+    </div>}
+    {readingCard && <ReadModal key={readingCard.instanceId} card={readingCard} first={view.players.some(player => player.id === readingCard.controller && player.team === view.firstTeam)} definition={definitions.get(readingCard.cardId || '')} viewerId={view.you} context={readingEffect ? "堆叠区 · 待结算效果" : reading?.privateInspection ? "监控员检视 · 仅你可见 · 该牌仍为暗藏者" : reading?.privateJc057Choice ? "检视的手牌 · 仅你可见" : reading?.privateJz46Choice ? "检视的暗藏者 · 仅你可见" : reading?.privateDeckTop ? "你的牌库顶牌 · 仅你可见" : readingSealed ? sealedContext(readingSealed) : readingAttachment ? attachmentContext(readingAttachment) : societyContext(readingCard) ?? objectContext(readingCard)} onClose={() => setReading(null)} />}
   </main>;
 }

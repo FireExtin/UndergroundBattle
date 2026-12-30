@@ -86,7 +86,9 @@ it('shows a public response chain without the acting seat’s private sources or
   const chain = await screen.findByLabelText('当前待结算效果与响应');
   expect(chain).toHaveTextContent('派遣 无知路人');
   expect(chain).not.toHaveTextContent('正在确认你的响应');
-  expect(within(chain).queryByRole('button')).toBeNull();
+  expect(within(chain).getAllByRole('button')).toHaveLength(1);
+  fireEvent.click(within(chain).getByRole('button', { name: '放大阅读堆叠中的派遣 无知路人' }));
+  expect(screen.getByRole('dialog', { name: '放大阅读无知路人' })).toBeInTheDocument();
 });
 
 const board = vi.hoisted(() => ({ update: vi.fn(), dispose: vi.fn() }));

@@ -42,6 +42,7 @@ it('reads the current WASM own-hand spell view with no invented defense and open
   expect(Object.hasOwn(card, 'defense')).toBe(false);
   const rendered = render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()} />);
   const dialog = screen.getByRole('dialog', { name: '放大阅读裂解术' });
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(dialog).toHaveTextContent('法术/空间');
   expect(dialog).toHaveTextContent('资产区具有心灵领域图标');
   expect(dialog).not.toHaveTextContent('防御');

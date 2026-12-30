@@ -36,6 +36,7 @@ describe.each(originals)('$id original card-face candidate', original => {
   it('reads the pinned printed fields and original while retaining asset resource presentation', () => {
     const reader = render(<ReadModal card={card} definition={definition} viewerId="p0" onClose={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: '放大阅读' + original.name });
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(dialog).toHaveTextContent(original.text);
     expect(dialog).toHaveTextContent('黑色忠诚 ' + original.loyalty);
     expect(dialog).toHaveTextContent(original.subtypes.join(' · '));
@@ -81,6 +82,7 @@ describe.each(originals)('$id original card-face candidate', original => {
 
   it('authorizes concealed reading by the current controller when owner differs', () => {
     render(<ReadModal card={{ ...card, faceDown: true }} definition={definition} viewerId="p0" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(screen.getByRole('dialog', { name: '放大阅读' + original.name })).toHaveTextContent(original.text);
     fireEvent.click(screen.getByRole('button', { name: '原始牌面' }));
     expect(screen.getByRole('img', { name: original.name + '原始牌面' })).toHaveAttribute('src', '/cards/' + original.id + '.jpg');

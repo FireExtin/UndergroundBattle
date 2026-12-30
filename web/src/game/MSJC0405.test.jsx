@@ -38,6 +38,7 @@ describe('complete real red and gray society entry',()=>{
       expect(createHash('sha256').update(original).digest('hex')).toBe(spec.sha256);
       expect(createHash('sha256').update(readFileSync(resolve(`public/cards/${spec.id}.jpg`))).digest('hex')).toBe(publishedScanHash(spec.id));
       render(<ReadModal card={{...society,cardId:spec.id,instanceId:'reader',owner:'p0',controller:'p0',faceDown:false,exhausted:false}} definition={society} viewerId="p0" onClose={vi.fn()}/>);
+      fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
       expect(screen.getByRole('dialog')).toHaveTextContent(spec.subtitle);
       expect(screen.getByRole('dialog')).toHaveTextContent('起手 6 张');
       fireEvent.click(screen.getByRole('button',{name:'原始牌面'}));

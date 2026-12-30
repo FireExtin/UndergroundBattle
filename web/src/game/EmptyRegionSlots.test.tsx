@@ -189,6 +189,7 @@ describe('fixed empty world slots', () => {
     fireEvent.click(within(pile).getByRole('button', { name: '查看已赢得的纽约' }));
     fireEvent.click(screen.getByRole('button', { name: '放大文字与图标 ↗' }));
     const reading = screen.getByRole('dialog', { name: '放大阅读已赢得的纽约' });
+    fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
     expect(within(reading).getByText('已赢走地区的印刷文字')).toBeInTheDocument();
     fireEvent.click(within(reading).getByRole('button', { name: '关闭放大阅读' }));
     const world = container.querySelector('.hg-board') as HTMLElement;

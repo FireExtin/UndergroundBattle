@@ -30,6 +30,7 @@ it('reads the complete nonunique JC046 face, permanent and temporary icons, mand
   render(<ReadModal card={{...definition, cardId: 'JC046', instanceId: 'source-jc046', owner: 'p0', controller: 'p0'}} definition={definition} viewerId="p0" onClose={vi.fn()}/>);
   const dialog = screen.getByRole('dialog');
   expect(dialog).toHaveTextContent('无面屠戮者');
+  fireEvent.click(screen.getByRole('button', { name: '当前状态与文字' }));
   expect(dialog).toHaveTextContent('恶魔 · 异界');
   expect(dialog).toHaveTextContent('红色 · 鲜血');
   expect(dialog).toHaveTextContent('防御 3');
